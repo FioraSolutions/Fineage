@@ -57,15 +57,25 @@ public static class MapTileMovableStaticMeshBinding
         }
 
         host = new GameObject(childName);
-        host.transform.SetParent(parent, false);
+        host.transform.SetParent(parent, true);
 
         var spawned = new List<GameObject>(parsed.Records.Count);
+        var swaying = new List<L2MovableStaticMeshHost.SwayEntry>(parsed.Records.Count);
+        bool warnedV1NoPrePivot = false;
         for (int i = 0; i < parsed.Records.Count; i++)
         {
             L2MovableStaticMeshRecord record = parsed.Records[i];
-            if (!TrySpawn(tile, record, host.transform, out GameObject actor))
+            if (!parsed.HasPrePivot && !warnedV1NoPrePivot && L2MovableStaticMeshSway.HasSwayParameters(record))
+            {
+                warnedV1NoPrePivot = true;
+                Debug.LogWarning("[MovableStaticMesh] " + tile + ": archive is v" + parsed.Version
+                    + " without PrePivot; rotator sway disabled until re-extracted as v2.");
+            }
+            if (!TrySpawn(tile, record, i, host.transform, out GameObject actor, out L2MovableStaticMeshHost.SwayEntry sway))
                 continue;
             spawned.Add(actor);
+            if (sway.Target != null)
+                swaying.Add(sway);
         }
 
         if (spawned.Count == 0)
@@ -90,7 +100,7 @@ public static class MapTileMovableStaticMeshBinding
         }
 
         var keeper = host.AddComponent<L2MovableStaticMeshHost>();
-        keeper.Initialize(tile, spawned);
+        keeper.Initialize(tile, spawned, swaying);
         return true;
     }
 
@@ -102,9 +112,10 @@ public static class MapTileMovableStaticMeshBinding
             ApplyLayerRecursive(t.GetChild(i).gameObject, layer);
     }
 
-    static bool TrySpawn(string tile, L2MovableStaticMeshRecord record, Transform parent, out GameObject actor)
+    static bool TrySpawn(string tile, L2MovableStaticMeshRecord record, int index, Transform parent, out GameObject actor, out L2MovableStaticMeshHost.SwayEntry sway)
     {
         actor = null;
+        sway = default;
         string path = record.ResourcesMeshPath;
         if (string.IsNullOrEmpty(path))
         {
@@ -130,7 +141,7 @@ public static class MapTileMovableStaticMeshBinding
         L2Ue2ActorXform.Pose pose = L2Ue2ActorXform.Evaluate(
             record.LocationUu,
             rotUu,
-            Vector3.zero,
+            record.PrePivotUu,
             record.DrawScale,
             record.DrawScale3D,
             record.HasDrawScale3D,
@@ -139,9 +150,24 @@ public static class MapTileMovableStaticMeshBinding
             prefab.transform.localScale,
             record.ActorName);
 
-        actor = UnityEngine.Object.Instantiate(prefab, pose.position, pose.rotation, parent);
+        actor = UnityEngine.Object.Instantiate(prefab, pose.position, pose.rotation);
         actor.name = record.ActorName;
         actor.transform.localScale = pose.localScale;
+        actor.transform.SetParent(parent, true);
+        if (L2MovableStaticMeshSway.CanSway(record))
+        {
+            // Engine.u MovableStaticMeshActor.uc: bUseL2RotatorRandomStart=true.
+            float phase = L2MovableStaticMeshSway.ComputeDefaultPhaseOffsetSeconds(record, index);
+            sway = new L2MovableStaticMeshHost.SwayEntry
+            {
+                Target = actor.transform,
+                Record = record,
+                PrefabLocalRotation = prefab.transform.rotation,
+                PrefabLocalScale = prefab.transform.localScale,
+                MeshLocalYawFixDegrees = meshLocalYawFixDegrees,
+                PhaseOffsetSeconds = phase,
+            };
+        }
         return true;
     }
 }

@@ -58,8 +58,6 @@ namespace Fineage.TerrainBsp
         {
             if (Contains(polyFlags, "PF_Invisible"))
                 return false;
-            if (Contains(polyFlags, "PF_NotSolid"))
-                return false;
             if (Contains(polyFlags, "PF_Portal"))
                 return false;
             // UE2 renders this in the sky child, before clearing depth. Keeping
@@ -85,8 +83,6 @@ namespace Fineage.TerrainBsp
         public static bool ShouldRenderBrush(string[] brushPolyFlags)
         {
             if (Contains(brushPolyFlags, "PF_Invisible"))
-                return false;
-            if (Contains(brushPolyFlags, "PF_NotSolid"))
                 return false;
             return true;
         }

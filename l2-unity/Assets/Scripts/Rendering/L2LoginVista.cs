@@ -199,17 +199,8 @@ public static class L2LoginVista
     /// </summary>
     static void CoverLobbyBackToFrame(Camera cam)
     {
-        Renderer lobby = null;
         Renderer[] rends = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-        for (int i = 0; i < rends.Length; i++)
-        {
-            if (rends[i] != null
-                && rends[i].name.IndexOf("lobby_back", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                lobby = rends[i];
-                break;
-            }
-        }
+        Renderer lobby = FindLobbyBackRenderer(rends);
 
         if (lobby == null)
         {
@@ -461,13 +452,41 @@ public static class L2LoginVista
     static void WarnIfArchMissing()
     {
         Renderer[] rends = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        for (int i = 0; i < rends.Length; i++)
-        {
-            if (rends[i] != null && rends[i].name.IndexOf("lobby_back", System.StringComparison.OrdinalIgnoreCase) >= 0)
-                return;
-        }
+        if (FindLobbyBackRenderer(rends) != null)
+            return;
 
         Debug.LogError("[LoginVista] baked scene has no lobby_back (StaticMeshActor73). "
             + "Bake l2_lobby through L2InterludeTileBakePipeline; the login does not build a side scene.");
+    }
+
+    /// <summary>
+    /// Two-pass lookup for the <c>lobby_back</c> backdrop renderer: prefers an object-name match
+    /// first, then falls back to <c>MeshFilter.sharedMesh.name</c>. In baked
+    /// <c>l2_lobby/StaticMeshes.prefab</c>, <c>StaticMeshActor73</c> has
+    /// <c>m_StaticEditorFlags: 0</c> (not Batching Static), so <c>sharedMesh.name</c> stays
+    /// <c>lobby_back</c>.
+    /// </summary>
+    static Renderer FindLobbyBackRenderer(Renderer[] rends)
+    {
+        for (int i = 0; i < rends.Length; i++)
+        {
+            if (rends[i] != null
+                && rends[i].name.IndexOf("lobby_back", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                return rends[i];
+        }
+
+        for (int i = 0; i < rends.Length; i++)
+        {
+            Renderer r = rends[i];
+            if (r == null)
+                continue;
+            MeshFilter mf = r.GetComponent<MeshFilter>();
+            if (mf != null
+                && mf.sharedMesh != null
+                && mf.sharedMesh.name.IndexOf("lobby_back", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                return r;
+        }
+
+        return null;
     }
 }

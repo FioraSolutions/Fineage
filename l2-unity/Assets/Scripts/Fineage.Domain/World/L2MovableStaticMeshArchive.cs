@@ -7,11 +7,13 @@ using System.Text;
 public static class L2MovableStaticMeshArchive
 {
     public const string Magic = "L2MS";
-    public const int Version = 1;
+    public const int Version = 2;
 
     public sealed class ReadResult
     {
         public readonly List<L2MovableStaticMeshRecord> Records = new List<L2MovableStaticMeshRecord>();
+        public int Version;
+        public bool HasPrePivot => Version >= 2;
         public string Error;
     }
 
@@ -36,11 +38,13 @@ public static class L2MovableStaticMeshArchive
             }
 
             int version = reader.ReadInt32();
-            if (version != Version)
+            if (version != 1 && version != Version)
             {
                 result.Error = "unsupported version " + version;
                 return false;
             }
+
+            result.Version = version;
 
             int count = reader.ReadInt32();
             if (count < 0 || count > 100_000)
@@ -51,7 +55,7 @@ public static class L2MovableStaticMeshArchive
 
             for (int i = 0; i < count; i++)
             {
-                L2MovableStaticMeshRecord record = ReadRecord(reader);
+                L2MovableStaticMeshRecord record = ReadRecord(reader, version);
                 result.Records.Add(record);
             }
 
@@ -106,9 +110,12 @@ public static class L2MovableStaticMeshArchive
         writer.Write(record.AccelRatio.YawTime);
         writer.Write(record.AccelRatio.RollTime);
         writer.Write(record.PhaseOffsetSeconds);
+        writer.Write(record.PrePivotUu.x);
+        writer.Write(record.PrePivotUu.y);
+        writer.Write(record.PrePivotUu.z);
     }
 
-    static L2MovableStaticMeshRecord ReadRecord(BinaryReader reader)
+    static L2MovableStaticMeshRecord ReadRecord(BinaryReader reader, int version)
     {
         var record = new L2MovableStaticMeshRecord
         {
@@ -144,6 +151,10 @@ public static class L2MovableStaticMeshArchive
                 RollTime = reader.ReadSingle(),
             },
             PhaseOffsetSeconds = reader.ReadSingle(),
+            PrePivotUu = version >= 2
+                ? new UnityEngine.Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle())
+                : new UnityEngine.Vector3(0f, 0f, 0f),
+            HasPrePivot = version >= 2,
         };
         return record;
     }
