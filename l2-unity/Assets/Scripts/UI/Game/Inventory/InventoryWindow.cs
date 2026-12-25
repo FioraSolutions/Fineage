@@ -22,8 +22,6 @@ public partial class InventoryWindow : L2PopupWindow
     private InventoryTab _activeTab;
 
 
-    private MouseOverDetectionManipulator _minimizedInventoryMouseOverManipulator;
-    private DragManipulator _minimizedInventoryDragManipulator;
     [SerializeField] private bool _expanded = false;
     private VisualElement _expandButton;
 

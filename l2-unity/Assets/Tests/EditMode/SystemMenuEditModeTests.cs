@@ -105,7 +105,7 @@ public sealed class SystemMenuEditModeTests
     [Test]
     public void Docs_ui_original_exports_MenuWnd_SystemMenuWnd_and_textures_map()
     {
-        string docsDir = Path.GetFullPath(Path.Combine(Application.dataPath, "../Docs/ui-original"));
+        string docsDir = Path.GetFullPath(Path.Combine(Application.dataPath, "../docs/ui-original"));
         string menuJsonPath = Path.Combine(docsDir, "MenuWnd.json");
         string sysJsonPath = Path.Combine(docsDir, "SystemMenuWnd.json");
         string mapJsonPath = Path.Combine(docsDir, "textures-map.json");

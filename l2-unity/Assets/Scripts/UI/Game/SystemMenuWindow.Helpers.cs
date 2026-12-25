@@ -24,7 +24,7 @@ public partial class SystemMenuWindow : L2PopupWindow
             _windowEle,
             SystemMenuCatalog.WindowTitle,
             absolutePositioned: false);
-        InterludeWindowTitleChrome.ApplyOuterBorder(_windowEle);
+        InterludeWindowTitleChrome.ApplyOuterBorderOverlay(_windowEle);
 
         if (titleBar != null)
             titleBar.AddManipulator(new DragManipulator(titleBar, _windowEle));
@@ -92,5 +92,17 @@ public partial class SystemMenuWindow : L2PopupWindow
     {
         VisualElement host = _root.panel != null ? _root.panel.visualTree : _root;
         OptionsPanelToggle.Toggle(host, ref _options, _optionsState);
+    }
+
+    public override void ShowWindow()
+    {
+        base.ShowWindow();
+        SystemUIPacketServices.Ui?.WindowOpened(this);
+    }
+
+    public override void HideWindow()
+    {
+        base.HideWindow();
+        SystemUIPacketServices.Ui?.WindowClosed(this);
     }
 }

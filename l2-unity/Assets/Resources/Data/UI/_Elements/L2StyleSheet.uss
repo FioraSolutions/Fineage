@@ -1207,6 +1207,28 @@
     background-color: rgba(0, 0, 0, 0);
 }
 
+.menu-btn {
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    max-width: 34px;
+    max-height: 34px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+    overflow: hidden;
+}
+
+.menu-btn > .unity-button__text,
+.menu-btn > Label {
+    display: none;
+}
+
 .il-native-menu-plate-btn {
     position: relative;
     width: 34px;
@@ -1223,7 +1245,9 @@
     border-width: 0;
     border-radius: 0;
     background-color: rgba(0, 0, 0, 0);
-    -unity-background-scale-mode: stretch-to-fill;
+    background-size: 36px 36px;
+    background-position: left top;
+    background-repeat: no-repeat;
     overflow: hidden;
 }
 

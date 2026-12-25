@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 public partial class MenuWindow : L2Window
 {
-    public const string CharacterTooltip = "Status (Alt+T)";
+    public const string CharacterTooltip = "Character Status (Alt+I)";
     public const string InventoryTooltip = "Inventory (Alt+V)";
     public const string MapTooltip = "Map (Alt+M)";
     public const string SystemTooltip = "System (Alt+X)";

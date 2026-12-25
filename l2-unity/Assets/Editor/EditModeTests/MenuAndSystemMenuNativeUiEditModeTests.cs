@@ -30,7 +30,7 @@ public sealed class MenuAndSystemMenuNativeUiEditModeTests
 
         MenuWindow.WireButtonTooltips(menu);
 
-        Assert.AreEqual("Status (Alt+T)", menu.Q<Button>("CharacterButton").tooltip);
+        Assert.AreEqual("Character Status (Alt+I)", menu.Q<Button>("CharacterButton").tooltip);
         Assert.AreEqual("Inventory (Alt+V)", menu.Q<Button>("InventoryButton").tooltip);
         Assert.AreEqual("Map (Alt+M)", menu.Q<Button>("MapButton").tooltip);
         Assert.AreEqual("System (Alt+X)", menu.Q<Button>("SystemMenuButton").tooltip);
@@ -93,6 +93,60 @@ public sealed class MenuAndSystemMenuNativeUiEditModeTests
 
         wnd.InvokeRowClickForTest(SystemMenuItemId.Community);
         Assert.IsFalse(wnd.IsWindowVisible, "Row click must hide SystemMenuWindow");
+    }
+
+    [Test]
+    public void Escape_closes_open_SystemMenuWindow_before_clearing_selected_target()
+    {
+        SystemMenuWindow wnd = CreateInitializedSystemMenuWindow(out _, out VisualElement windowEle);
+
+        GameObject uiGo = new GameObject("L2GameUIEscTest");
+        GameObject targetGo = new GameObject("EscSelectedTarget");
+        GameObject tmGo = new GameObject("EscTargetManager");
+        try
+        {
+            L2GameUI ui = uiGo.AddComponent<L2GameUI>();
+            // EditMode AddComponent does not run Awake, so _openedWindows stays null.
+            MethodInfo awake = typeof(L2GameUI).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(awake, "L2GameUI.Awake");
+            awake.Invoke(ui, null);
+            SystemUIPacketServices.Bind(ui: ui);
+
+            TargetManager targets = tmGo.AddComponent<TargetManager>();
+            TargetData selected = new TargetData(new ObjectData(targetGo));
+            SetField(targets, "_target", selected);
+            ControllerPacketServices.Bind(targets: targets);
+            Assert.IsTrue(targets.HasTarget(), "Fixture must start with a selected target");
+
+            wnd.ShowWindow();
+            Assert.IsTrue(wnd.IsWindowVisible, "SystemMenuWindow open before Esc");
+
+            var opened = typeof(L2GameUI).GetField("_openedWindows", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(opened, "_openedWindows field");
+            var list = opened.GetValue(ui) as System.Collections.IList;
+            Assert.IsNotNull(list, "_openedWindows list");
+            Assert.IsTrue(list.Contains(wnd), "ShowWindow must register SystemMenuWindow in _openedWindows");
+
+            MethodInfo escape = typeof(L2GameUI).GetMethod("OnEscape", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(escape, "OnEscape");
+            escape.Invoke(ui, null);
+
+            Assert.IsFalse(wnd.IsWindowVisible, "Esc must close the open SystemMenuWindow");
+            Assert.IsTrue(targets.HasTarget(), "Esc must not clear the selected target while SystemMenuWindow is open");
+            Assert.IsFalse(list.Contains(wnd), "HideWindow must unregister SystemMenuWindow from _openedWindows");
+
+            VisualElement overlay = windowEle.Q("InterludeOuterBorderOverlay");
+            Assert.IsNotNull(overlay, "Outer border must be an overlay, not a border on the window host");
+            Assert.AreEqual(PickingMode.Ignore, overlay.pickingMode);
+            Assert.AreEqual(Position.Absolute, overlay.style.position.value);
+            Assert.AreEqual(0f, windowEle.style.borderLeftWidth.value, "Host border would shrink the 172x295 content box");
+        }
+        finally
+        {
+            Object.DestroyImmediate(uiGo);
+            Object.DestroyImmediate(targetGo);
+            Object.DestroyImmediate(tmGo);
+        }
     }
 
     SystemMenuWindow CreateInitializedSystemMenuWindow(out VisualElement root, out VisualElement windowEle)

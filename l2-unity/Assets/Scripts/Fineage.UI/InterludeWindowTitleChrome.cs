@@ -142,6 +142,41 @@ public static class InterludeWindowTitleChrome
         host.style.borderRightColor = OuterBorder;
     }
 
+    /// <summary>
+    /// Draws the 1px outer border as an absolute overlay so the host content box
+    /// stays the full window size. A border on the host itself shrinks the inner
+    /// box and shifts SystemMenuWnd icons off the xdat (13, 29) origin.
+    /// </summary>
+    public static void ApplyOuterBorderOverlay(VisualElement host)
+    {
+        if (host == null)
+            return;
+
+        const string overlayName = "InterludeOuterBorderOverlay";
+        VisualElement overlay = host.Q(overlayName);
+        if (overlay == null)
+        {
+            overlay = new VisualElement { name = overlayName };
+            overlay.pickingMode = PickingMode.Ignore;
+            host.Add(overlay);
+        }
+
+        overlay.style.position = Position.Absolute;
+        overlay.style.left = 0;
+        overlay.style.top = 0;
+        overlay.style.right = 0;
+        overlay.style.bottom = 0;
+        overlay.style.borderTopWidth = 1f;
+        overlay.style.borderBottomWidth = 1f;
+        overlay.style.borderLeftWidth = 1f;
+        overlay.style.borderRightWidth = 1f;
+        overlay.style.borderTopColor = OuterBorder;
+        overlay.style.borderBottomColor = OuterBorder;
+        overlay.style.borderLeftColor = OuterBorder;
+        overlay.style.borderRightColor = OuterBorder;
+        overlay.BringToFront();
+    }
+
     static bool IsMapBackWindow(InterludeLayoutControl root)
     {
         string tex = root.texture ?? "";
@@ -430,8 +465,23 @@ public static class InterludeWindowTitleChrome
             return;
         }
 
-        Texture2D over = Resources.Load<Texture2D>(overPath) ?? normal;
-        Texture2D down = Resources.Load<Texture2D>(downPath) ?? over;
+        Texture2D over = Resources.Load<Texture2D>(overPath);
+        if (over == null)
+        {
+            Debug.LogError(
+                "[InterludeTitleChrome] missing over texture Resources key '" +
+                overPath + "'.");
+            over = normal;
+        }
+
+        Texture2D down = Resources.Load<Texture2D>(downPath);
+        if (down == null)
+        {
+            Debug.LogError(
+                "[InterludeTitleChrome] missing down texture Resources key '" +
+                downPath + "'.");
+            down = over;
+        }
 
         ele.style.backgroundImage = new StyleBackground(normal);
         ele.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
