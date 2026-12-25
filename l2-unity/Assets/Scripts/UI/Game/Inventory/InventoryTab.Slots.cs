@@ -63,34 +63,6 @@ public partial class InventoryTab
         return new InventorySlot(i, slotElement, this, slotType , false);
     }
 
-    private void UpdatePadSlots()
-    {
-        int slotCount = InventoryPacketServices.Window.SlotCount;
-
-        // Interlude InventoryWnd bag is 6-wide; Classic expand used 9/12.
-        int rowLength = InventoryWindow.BagColumns;
-        if (InventoryPacketServices.Window != null && InventoryPacketServices.Window.Expanded)
-            rowLength = 12;
-
-        int padSlot = 0;
-        if (slotCount < 8 * rowLength)
-        {
-            padSlot = 8 * rowLength - slotCount;
-        }
-        else if (slotCount % rowLength != 0)
-        {
-            padSlot = rowLength - slotCount % rowLength;
-        }
-
-        VisualTreeAsset template = InventoryPacketServices.Window.InventorySlotTemplate;
-        for (int i = 0; i < padSlot; i++)
-        {
-            VisualElement slotElement = L2SlotGridLayout.InstantiateSlot(template, _contentContainer);
-            slotElement.AddToClassList("inventory-slot");
-            slotElement.AddToClassList("disabled");
-        }
-    }
-
     public void SetItemList(List<ItemInstance> allItems)
     {
 
