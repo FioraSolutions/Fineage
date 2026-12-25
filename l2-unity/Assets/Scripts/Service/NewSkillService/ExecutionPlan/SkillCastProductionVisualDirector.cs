@@ -63,10 +63,12 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
             return;
 
         LiveByGeneration.Remove(castId.Generation);
+        // Cancelled / interrupted / died / superseded / despawned BEFORE release: drop this cast's pending hit,
+        // delayed and unlaunched shoot parts now, before Object.Destroy (end of frame) could flush-spawn them.
+        // Projectiles already launched by this or an earlier cast are never touched (scoped by castId).
+        if (SkillCastEndLedger.SuppressPendingPartsFor(castId.CasterObjectId, castId.Generation))
+            handle.DiscardPendingParts();
         handle.Teardown();
-
-        IProjectileManager projectiles = ProjectilePacketServices.Projectiles;
-        projectiles?.StopAllProjectilesForAttacker(castId.CasterObjectId);
     }
 
     sealed class SkillCastVisualHandle
@@ -82,6 +84,21 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
                 return;
 
             CompositeProjectileLaunchHelper.SetPartVisualsVisible(VisualRoot.transform, false);
+        }
+
+        public void DiscardPendingParts()
+        {
+            if (VisualRoot == null)
+                return;
+            int cleared = 0;
+            CompositeEffectV2[] composites = VisualRoot.GetComponentsInChildren<CompositeEffectV2>(true);
+            for (int i = 0; i < composites.Length; i++)
+            {
+                if (composites[i] != null)
+                    cleared += composites[i].DiscardPendingPartsOnCancel();
+            }
+            Debug.Log("[CastSync] VFX.cancel discard pending cast=" + CastId + " composites=" + composites.Length +
+                      " cleared=" + cleared);
         }
 
         public void Teardown()

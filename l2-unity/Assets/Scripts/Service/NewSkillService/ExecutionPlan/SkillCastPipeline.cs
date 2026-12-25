@@ -58,6 +58,8 @@ public sealed class SkillCastPipeline
 
         int casterId = entity.Identity.Id;
         SkillCastId castId = _coordinator.NewCastId(casterId);
+        SkillCastEndLedger.BindPipelineCast(casterId, castId.Generation, magic.SkillId);
+        SkillCastEndLedger.NoteNewCast(casterId);
         SkillActorProfile actor = CaptureActor(entity);
         SkillCastSnapshot snapshot = SkillCastSnapshot.Capture(
             castId,
@@ -102,12 +104,15 @@ public sealed class SkillCastPipeline
                 session.Preempt();
                 break;
             case SkillRunEnd.Cancelled:
+                session.Cancel(SkillCastEndReason.Cancelled);
+                ClearLive(live);
+                break;
             case SkillRunEnd.Dead:
-                session.Cancel();
+                session.Cancel(SkillCastEndReason.CasterDied);
                 ClearLive(live);
                 break;
             case SkillRunEnd.Broken:
-                session.Cancel();
+                session.Cancel(SkillCastEndReason.Cancelled);
                 ClearLive(live);
                 break;
             default:
@@ -162,11 +167,20 @@ public sealed class SkillCastPipeline
         live.Session.NotifyImpact(atMs);
     }
 
-    public void CancelCast(int casterObjectId, string reason)
+    public void CancelCast(int casterObjectId, string reason) =>
+        CancelCast(casterObjectId, SkillCastEndLedger.ReasonFromText(reason), reason);
+
+    /// <summary>Unified pipeline end of the caster's live cast with an explicit reason. First end wins (idempotent).</summary>
+    public void CancelCast(int casterObjectId, SkillCastEndReason endReason, string reason)
     {
         if (!_liveByCaster.TryGetValue(casterObjectId, out SkillCastLiveContext live) || live == null)
+        {
+            // No live session (cast without phases, or already ended): still end this caster's audio by (reason, hasReleased).
+            if (endReason != SkillCastEndReason.Completed)
+                SkillCastSound.EndCastWithReason(casterObjectId, endReason, reason);
             return;
-        live.Session.Cancel();
+        }
+        live.Session.Cancel(endReason);
         FailSafeFlushIfAuthorized(live);
         _canceledCasters.Add(casterObjectId);
         ClearLive(live);
@@ -205,6 +219,7 @@ public sealed class SkillCastPipeline
         _liveByCaster.Clear();
         _liveByGeneration.Clear();
         _canceledCasters.Clear();
+        SkillCastEndLedger.ClearAll();
         _coordinator.Clear();
     }
 
@@ -321,6 +336,7 @@ public sealed class SkillCastPipeline
             return;
         int casterId = live.Session.CastId.CasterObjectId;
         ulong generation = live.Session.CastId.Generation;
+        SkillCastEndLedger.UnbindPipelineCast(casterId, generation);
         _liveByCaster.Remove(casterId);
         _liveByGeneration.Remove(generation);
     }

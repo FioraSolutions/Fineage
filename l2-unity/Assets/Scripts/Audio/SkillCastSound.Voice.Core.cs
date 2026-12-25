@@ -13,6 +13,8 @@ public static partial class SkillCastSound
         if (string.IsNullOrEmpty(prefix) || string.IsNullOrEmpty(kind))
             return;
         string primary = prefix + "_" + kind;
+        if (caster.Identity != null)
+            SkillCastEndLedger.TagVoiceChannel(caster.Identity.Id);
         if (PlayVoiceClip(primary))
         {
             Debug.Log("[CastSync] VOICE play=" + primary);
