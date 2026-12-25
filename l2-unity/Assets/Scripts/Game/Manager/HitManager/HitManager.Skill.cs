@@ -22,7 +22,7 @@ public partial class HitManager
     /// </summary>
     public void DeliverSkillCastRows(Entity attacker, int skillId, int skillLevel, Hit[] rows, SkillDeliveryPlan delivery)
     {
-        if (delivery != null && CombatTrace.Enabled)
+        if (CombatTrace.Enabled)
             CombatTrace.Write("hit.skill.gate",
                 "atk=" + (attacker != null && attacker.Identity != null ? attacker.Identity.Id : 0) +
                 " skill=" + skillId + " lvl=" + skillLevel + " shape=" + delivery.Shape);
