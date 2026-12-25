@@ -154,9 +154,14 @@ public static partial class MagicSkillPresentation
                 " lease=" + endedLease +
                 " t=" + Time.realtimeSinceStartup.ToString("F3"));
             CastBarOverlay.Cancel();
-            SkillCastSound.EndCast(objectId);
+            // (audio end is below, outside the lease/hold condition)
             TearDownCastMotionGraph(objectId);
         }
+
+        // Audio end never depends on the lease / hold: the pipeline session releases both before the cast's run exits,
+        // so on cancel / interrupt / death / despawn they are often already gone here. The ledger decides by
+        // (reason, hasReleased) and channel ownership; an already-ended cast is a no-op (first reason wins).
+        SkillCastSound.EndCastWithReason(objectId, SkillCastEndLedger.ReasonFromText(reason), reason);
 
         return ownsChannel || endedLease;
     }
@@ -190,7 +195,13 @@ public static partial class MagicSkillPresentation
     /// The caster died (Die packet; Mobius Creature.doDie, Creature.java:2451): the same end as
     /// <see cref="CancelCastChannel"/> — cast lease, hold and track — with the run's final transition Dead.
     /// </summary>
-    public static bool CasterDied(int objectId) => EndCaster(objectId, PhaseAwaitResult.Dead, "die");
+    public static bool CasterDied(int objectId)
+    {
+        // Death always ends this caster's throw voice, even when the cast lease/hold is already gone (the throw line
+        // outlives the release by ~0.1-0.2 s), so it never overlaps the death voice.
+        SkillCastSound.OnCasterDied(objectId);
+        return EndCaster(objectId, PhaseAwaitResult.Dead, "die");
+    }
 
     /// <summary>The one outside end of a caster's cast (cancel or death): lease and hold released, the run's track ended with <paramref name="cause"/>.</summary>
     static bool EndCaster(int objectId, PhaseAwaitResult cause, string reason)
@@ -267,14 +278,19 @@ public static partial class MagicSkillPresentation
     /// end together. Input (Escape → <c>RequestTargetCanceld</c>) and the server's answer go through the same point so
     /// the two can never disagree about whether a cast is in flight.
     /// </summary>
-    public static void AbortLocalCast()
+    public static void AbortLocalCast() => AbortLocalCast(false);
+
+    /// <param name="serverAck">true when called for the server's MagicSkillCanceled (not the local Escape).</param>
+    public static void AbortLocalCast(bool serverAck)
     {
-        CastBarOverlay.Cancel();
         Entity local = DomainPacketServices.LocalPlayer;
+        CastBarOverlay.Cancel();
         if (local?.Identity != null)
         {
             SkillCastPipelinePacketServices.Pipeline.CancelCast(local.Identity.Id, "abort-local");
             CancelCastChannel(local.Identity.Id, "abort-local");
+            if (!serverAck)
+                SkillCastEndLedger.NoteLocalAbort(local.Identity.Id);
         }
         CombatPacketServices.Facing?.EndFollowLocal("cast-aborted");
         if (PlayerStatePacketServices.PlayerState != null)

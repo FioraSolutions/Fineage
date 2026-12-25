@@ -92,6 +92,8 @@ public partial class AnimationManager
         {
             using (MagicSkillUseTrace.Measure("anim.playable"))
                 playedOnGraph = castBody.TryPlayCastPhase(overrideAnimationName, triggerName);
+            if (playedOnGraph)
+                SkillCastSound.NotifyCastPhaseStarted(objectId, overrideAnimationName);
         }
 
         // The cast graph is the one playback of an override phase. A body without it (no animator/graph) cannot play the take,
