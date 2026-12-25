@@ -53,6 +53,7 @@ public sealed class L2MovableStaticMeshRecord
     public L2UeRotatorInt RotatorMax;
     public L2RotatorTime AccelRatio = L2RotatorTime.DefaultOne;
     public float PhaseOffsetSeconds;
+    public Vector3 PrePivotUu;
 
     public string ResourcesMeshPath =>
         L2MovableStaticMeshResources.ResourcesPathFromMeshRef(MeshRef);

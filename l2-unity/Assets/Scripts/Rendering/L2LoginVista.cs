@@ -203,8 +203,7 @@ public static class L2LoginVista
         Renderer[] rends = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
         for (int i = 0; i < rends.Length; i++)
         {
-            if (rends[i] != null
-                && rends[i].name.IndexOf("lobby_back", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            if (IsLobbyBackRenderer(rends[i]))
             {
                 lobby = rends[i];
                 break;
@@ -463,11 +462,23 @@ public static class L2LoginVista
         Renderer[] rends = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         for (int i = 0; i < rends.Length; i++)
         {
-            if (rends[i] != null && rends[i].name.IndexOf("lobby_back", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            if (IsLobbyBackRenderer(rends[i]))
                 return;
         }
 
         Debug.LogError("[LoginVista] baked scene has no lobby_back (StaticMeshActor73). "
             + "Bake l2_lobby through L2InterludeTileBakePipeline; the login does not build a side scene.");
+    }
+
+    static bool IsLobbyBackRenderer(Renderer renderer)
+    {
+        if (renderer == null)
+            return false;
+        if (renderer.name.IndexOf("lobby_back", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            return true;
+        MeshFilter mf = renderer.GetComponent<MeshFilter>();
+        return mf != null
+            && mf.sharedMesh != null
+            && mf.sharedMesh.name.IndexOf("lobby_back", System.StringComparison.OrdinalIgnoreCase) >= 0;
     }
 }

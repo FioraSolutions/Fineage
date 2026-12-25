@@ -138,6 +138,7 @@ Shader "L2/Effects/BeamEmitter"
                 nointerpolation float ageSeconds : TEXCOORD1;
                 nointerpolation float lifetimeSeconds : TEXCOORD2;
                 nointerpolation float seed : TEXCOORD3;
+                nointerpolation float startTime : TEXCOORD4;
             };
 
             Varyings vert(Attributes input)
@@ -222,6 +223,7 @@ Shader "L2/Effects/BeamEmitter"
                 output.ageSeconds = ageSeconds;
                 output.lifetimeSeconds = lifetimeSeconds;
                 output.seed = _SpriteMotionRandStateBits;
+                output.startTime = _StartTime;
                 return output;
             }
 
@@ -248,7 +250,7 @@ Shader "L2/Effects/BeamEmitter"
                     _Opacity,
                     _OpacityRatio,
                     input.seed,
-                    _StartTime);
+                    input.startTime);
 
                 // Keep raw runtime color for verified PTDS_Translucent Blend One One.
                 half4 result = textureColor * (half4)runtimeColor;

@@ -175,10 +175,17 @@ l2_jar() {
 }
 
 if want_step 3; then
-  echo "== [3/9] BSP brushes (skybox box) of Lobby.unr (gap G4) =="
+  echo "== [3/9] BSP brushes (compiled LevelBsp + authored sky) of Lobby.unr (gap G4) =="
   l2_jar
   java -cp "$L2JAR" "$ROOT/tools/interlude/BrushDump.java" \
-    "$CLIENT/maps/Lobby.unr" "$WORK/l2_lobby/brushes.t3d"
+    "$CLIENT/maps/Lobby.unr" "$WORK/l2_lobby/brushes.authored.t3d"
+  java -cp "$L2JAR" "$ROOT/tools/interlude/LevelBspDump.java" \
+    "$CLIENT/maps/Lobby.unr" "$WORK/l2_lobby/level_bsp.t3d"
+  python3 "$ROOT/tools/interlude/merge_level_bsp.py" \
+    --authored "$WORK/l2_lobby/brushes.authored.t3d" \
+    --compiled "$WORK/l2_lobby/level_bsp.t3d" \
+    --keep-authored-exports \
+    --out "$WORK/l2_lobby/brushes.t3d"
   cp "$WORK/l2_lobby/brushes.t3d" "$WORLD/env/Lobby.brushes.t3d"
   echo "brushes -> $WORLD/env/Lobby.brushes.t3d"
 fi

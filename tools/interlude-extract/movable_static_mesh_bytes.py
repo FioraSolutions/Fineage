@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rebuild_deco_layers import full_name, import_index, load_json  # noqa: E402
 
 MAGIC = b"L2MS"
-VERSION = 1
+VERSION = 2
 
 
 def prop(export: dict, name: str) -> dict | None:
@@ -67,6 +67,8 @@ def parse_records(doc: dict, imps: dict) -> list[dict]:
         rate = read_rotator(prop(export, "L2RotatorRate"))
         mx = read_rotator(prop(export, "L2RotatorMax"))
         accel = read_l2_rotator_time(prop(export, "L2AccelRatio"))
+        pp = (prop(export, "PrePivot") or {}).get("vector") or {}
+        pre_pivot = (float(pp.get("x") or 0.0), float(pp.get("y") or 0.0), float(pp.get("z") or 0.0))
         phase = 0.0
         records.append(
             {
@@ -88,6 +90,7 @@ def parse_records(doc: dict, imps: dict) -> list[dict]:
                 "max": mx,
                 "accel": accel,
                 "phase": phase,
+                "pre_pivot": pre_pivot,
             }
         )
     return records
@@ -115,6 +118,7 @@ def build_archive(records: list[dict]) -> bytes:
         body.append(struct.pack("<3i", *rec["max"]))
         body.append(struct.pack("<3f", *rec["accel"]))
         body.append(struct.pack("<f", rec["phase"]))
+        body.append(struct.pack("<3f", *rec.get("pre_pivot", (0.0, 0.0, 0.0))))
     chunks.extend(body)
     return b"".join(chunks)
 
@@ -140,6 +144,9 @@ def movable_static_mesh_t3d_block(export: dict, imps: dict) -> str | None:
     draw = (prop(export, "DrawScale") or {}).get("value")
     if draw is not None:
         lines.append(f"    DrawScale={draw}")
+    pp = (prop(export, "PrePivot") or {}).get("vector")
+    if pp:
+        lines.append("    PrePivot=(X={x},Y={y},Z={z})".format(x=pp.get("x"), y=pp.get("y"), z=pp.get("z")))
     ds3 = (prop(export, "DrawScale3D") or {}).get("vector")
     if ds3:
         lines.append(
