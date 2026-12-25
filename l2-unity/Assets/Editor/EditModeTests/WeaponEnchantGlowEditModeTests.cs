@@ -293,6 +293,15 @@ public sealed class WeaponEnchantGlowEditModeTests
                 Assert.AreEqual(1f, mat.GetFloat("_OrientationMode"), 1e-4f, name + " PTDU_Up");
                 Assert.AreEqual(2f, mat.GetFloat("_MotionMode"), 1e-4f, name + " Drag motion mode");
             }
+
+            foreach (Renderer r in prefab.GetComponentsInChildren<Renderer>(true))
+            {
+                Assert.AreEqual(0, r.sortingLayerID, name + " sortingLayer");
+                Assert.LessOrEqual(r.sortingOrder, 0, name + " sortingOrder");
+                foreach (Material m in r.sharedMaterials)
+                    if (m != null)
+                        Assert.Less(m.renderQueue, WeaponGlowView.ShellRenderQueue, name + " queue");
+            }
         }
 
         Assert.AreEqual(12, totalEmitters, "c_u000..c_u008 must contain exactly 12 emitters.");
