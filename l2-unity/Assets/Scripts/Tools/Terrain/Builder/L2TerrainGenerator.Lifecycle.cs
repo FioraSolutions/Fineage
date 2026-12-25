@@ -87,15 +87,17 @@ public partial class L2TerrainGenerator
             AssetDatabase.Refresh();
         }
 
+        // All validation and heightmap generation succeeded. Persist the TerrainData asset BEFORE
+        // GenerateUVLayers assigns terrainLayers/SetAlphamaps so Unity retains the alphamap weights.
+        string savePath = Path.Combine(directoryPath, terrainInfo.mapName + ".asset");
+        AssetDatabase.CreateAsset(terrainData, savePath);
+
         if (generationData.generateUVLayers) {
             GenerateUVLayers(terrainInfo.mapName, terrainData, terrainInfo, grid);
         }
 
         terrainData.size = terrainSizeUnity;
-
-        // Save the terrainData asset only after every input and generation step succeeded.
-        string savePath = Path.Combine(directoryPath, terrainInfo.mapName + ".asset");
-        AssetDatabase.CreateAsset(terrainData, savePath);
+        EditorUtility.SetDirty(terrainData);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 

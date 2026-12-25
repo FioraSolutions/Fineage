@@ -101,7 +101,7 @@ public class L2TerrainSourceSlotRuleEditModeTests
     public void Real_tiles_classify_without_error_except_known_16_25_tail()
     {
         // Documents the source data: no tile has a gap followed by a real layer or a zero scale.
-        // 16_25 slot 10 (WR_02) names a Texture with no AlphaMap, which the rule now refuses.
+        // 16_25 slot 10 (WR_02) names a Texture with AlphaMap=None: isolated 2-arg Classify refuses it, while full-stack 3-arg Classify skips it with a warning as a trailing slot.
         foreach (string tile in new[] { "22_22", "l2_lobby", "16_26" })
         {
             TerrainDecoGapExpectations.ExpectMissingDecoMeshes(tile);

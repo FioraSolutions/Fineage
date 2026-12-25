@@ -51,6 +51,11 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         {
             File.Delete(_tempHeightmapPath);
         }
+        foreach (var go in UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (go != null && go.name.Contains(TempTileName))
+                UnityEngine.Object.DestroyImmediate(go);
+        }
     }
 
     [TestCase(128, 128, 512, 512)]
@@ -340,6 +345,7 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"TerrainScale"));
         Assert.Throws<InvalidOperationException>(() => TerrainConverter.ConvertTerrainToMesh(info));
         AssertSentinelsUntouched(sentinels);
+        Assert.AreEqual(0, CountLeakedDestObjects(), "destObject must not leak into scene on failure");
     }
 
     [Test]
@@ -368,6 +374,7 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"layer slot 0.*did not load"));
         Assert.Throws<InvalidOperationException>(() => TerrainConverter.ConvertTerrainToMesh(info));
         AssertSentinelsUntouched(sentinels);
+        Assert.AreEqual(0, CountLeakedDestObjects(), "destObject must not leak into scene on failure");
     }
 
     [Test]
@@ -423,5 +430,312 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"layer slot 1.*later layer follows"));
         Assert.Throws<InvalidOperationException>(() => TerrainConverter.ConvertTerrainToMesh(info));
         AssertSentinelsUntouched(sentinels);
+        Assert.AreEqual(0, CountLeakedDestObjects(), "destObject must not leak into scene on failure");
+    }
+
+    private static int CountLeakedDestObjects()
+    {
+        int count = 0;
+        foreach (var mf in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (mf != null && mf.gameObject.name.Contains(TempTileName))
+                count++;
+        }
+        return count;
+    }
+
+    // -------------------------------------------------------------------------
+    // R2 Must-Fix 1: Mixed 512/256/128 masks -> R8 Texture2DArray at max size, zero errors
+    // -------------------------------------------------------------------------
+
+    [Test]
+    public void BuildSplatmapsArray_Mixed512_256_128_WithSmallestInSlot0_UsesMaxSizeAndExactTexelsWithZeroErrors()
+    {
+        Texture2D m128 = MakePatternMask(128, 128, seed: 11);
+        Texture2D m512 = MakePatternMask(512, 512, seed: 23);
+        Texture2D m256 = MakePatternMask(256, 256, seed: 37);
+        var host = new GameObject("_TestArrayGenHost");
+        Texture2DArray arr = null;
+        try
+        {
+            var gen = host.AddComponent<Texture2DArrayGenerator>();
+            gen.sourceTextures = new[] { m128, m512, m256 }; // smallest in slot 0!
+            gen.generateMipmaps = false;
+            gen.format = TextureFormat.R8;
+
+            int maxW = Math.Max(m128.width, Math.Max(m512.width, m256.width));
+            int maxH = Math.Max(m128.height, Math.Max(m512.height, m256.height));
+            Assert.AreEqual(512, maxW);
+            Assert.AreEqual(512, maxH);
+
+            arr = gen.BuildTexture2DArray(
+                "mixed_r8_test",
+                targetWidth: maxW,
+                targetHeight: maxH,
+                modeOverride: L2TerrainMaskResizer.ResizeMode.MaskCornerAlignedClamped);
+
+            Assert.IsNotNull(arr);
+            Assert.AreEqual(512, arr.width);
+            Assert.AreEqual(512, arr.height);
+            Assert.AreEqual(3, arr.depth);
+            Assert.AreEqual(TextureFormat.R8, arr.format);
+
+            VerifySliceExact(arr, 0, m128);
+            VerifySliceExact(arr, 1, m512);
+            VerifySliceExact(arr, 2, m256);
+        }
+        finally
+        {
+            if (arr != null) UnityEngine.Object.DestroyImmediate(arr);
+            UnityEngine.Object.DestroyImmediate(host);
+            UnityEngine.Object.DestroyImmediate(m128);
+            UnityEngine.Object.DestroyImmediate(m512);
+            UnityEngine.Object.DestroyImmediate(m256);
+        }
+    }
+
+    private static Texture2D MakePatternMask(int w, int h, int seed)
+    {
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        var px = new Color32[w * h];
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                byte v = (byte)((x * 31 + y * 17 + seed) & 0xFF);
+                px[y * w + x] = new Color32(v, v, v, 255);
+            }
+        }
+        tex.SetPixels32(px);
+        tex.Apply(false, false);
+        return tex;
+    }
+
+    private static void VerifySliceExact(Texture2DArray arr, int slice, Texture2D src)
+    {
+        int kx = arr.width / src.width;
+        int ky = arr.height / src.height;
+        Color32[] srcPx = src.GetPixels32(0);
+        Color32[] dstPx = arr.GetPixels32(slice, 0);
+        for (int y = 0; y < src.height; y++)
+        {
+            for (int x = 0; x < src.width; x++)
+            {
+                byte expected = srcPx[y * src.width + x].r;
+                byte actual = dstPx[(y * ky) * arr.width + (x * kx)].r;
+                if (actual != expected)
+                {
+                    Assert.Fail($"Slice {slice} ({src.width}x{src.height}->512x512) mismatch at src({x},{y}): expected {expected}, got {actual}");
+                }
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // R2 Must-Fix 2: Separate diffuse resize (area average shrink + wrapped enlarge)
+    // -------------------------------------------------------------------------
+
+    [Test]
+    public void ResizeDiffuse_Shrink_512To256_PreservesOnePixelStripeViaAveraging()
+    {
+        const int srcW = 512, srcH = 512, dstW = 256, dstH = 256;
+        var src = new Color32[srcW * srcH];
+        // Alternating 1-pixel vertical stripes: even x = 0 (black), odd x = 255 (white).
+        // Point/corner-aligned sampling would drop all odd columns and produce solid black (0)!
+        for (int y = 0; y < srcH; y++)
+        {
+            for (int x = 0; x < srcW; x++)
+            {
+                byte v = (x & 1) == 1 ? (byte)255 : (byte)0;
+                src[y * srcW + x] = new Color32(v, v, v, 255);
+            }
+        }
+
+        Color32[] dst = L2TerrainMaskResizer.ResizeDiffuseCenterAlignedWrapped(src, srcW, srcH, dstW, dstH);
+        Assert.AreEqual(dstW * dstH, dst.Length);
+        for (int i = 0; i < dst.Length; i++)
+        {
+            Assert.AreEqual(128, dst[i].r, $"Pixel {i} should average 0 and 255 to 128, not drop the 1px stripe");
+        }
+    }
+
+    [Test]
+    public void ResizeDiffuse_Enlarge_WrapsSmoothlyAcrossEdgesInsteadOfClamping()
+    {
+        // 4x4 repeating diffuse where col 0 = 0, col 1 = 40, col 2 = 120, col 3 = 200.
+        var src = new Color32[16];
+        byte[] colVals = { 0, 40, 120, 200 };
+        for (int y = 0; y < 4; y++)
+            for (int x = 0; x < 4; x++)
+                src[y * 4 + x] = new Color32(colVals[x], colVals[x], colVals[x], 255);
+
+        Color32[] dst = L2TerrainMaskResizer.ResizeDiffuseCenterAlignedWrapped(src, 4, 4, 8, 8);
+        // At x = 0: s = (0.5 * 4 / 8) - 0.5 = -0.25 -> wraps 0.25 of col 3 (200) + 0.75 of col 0 (0) = 50.
+        // Clamped resize would give 0 instead of 50.
+        Assert.AreEqual(50, dst[0].r, "Left edge x=0 must wrap with col 3 (200)");
+        // At x = 7: s = (7.5 * 4 / 8) - 0.5 = 3.25 -> wraps 0.75 of col 3 (200) + 0.25 of col 0 (0) = 150.
+        // Clamped resize would give 200 instead of 150.
+        Assert.AreEqual(150, dst[7].r, "Right edge x=7 must wrap with col 0 (0)");
+    }
+
+    // -------------------------------------------------------------------------
+    // R2 Must-Fix 3: GenerateTerrain persists alphamapTextures & non-empty weights
+    // -------------------------------------------------------------------------
+
+    [Test]
+    public void GenerateTerrain_PersistsAlphamapTexturesAndNonEmptyLayerWeightsOnReload()
+    {
+        _tempMapFolder = "Assets/Resources/Data/Maps/" + TempTileName;
+        Directory.CreateDirectory(_tempMapFolder + "/UnityTerrain");
+
+        string hmPath = _tempMapFolder + "/hm.bmp";
+        _tempHeightmapPath = hmPath;
+        File.WriteAllBytes(hmPath, BuildMinimalBmp(8, 8));
+        AssetDatabase.Refresh();
+
+        string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Resources/Data/Textures" });
+        Assert.IsTrue(guids.Length > 0);
+        string texPath = AssetDatabase.GUIDToAssetPath(guids[0]);
+        var baseTex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+        string dirName = Path.GetFileName(Path.GetDirectoryName(texPath));
+        string fileStem = Path.GetFileNameWithoutExtension(texPath);
+        string baseRef = $"Texture'{dirName}.{fileStem}'";
+
+        // Build a non-zero AlphaMap so layer 1 has real non-zero weights on disk.
+        var alphaTex = new Texture2D(16, 16, TextureFormat.RGBA32, false);
+        var apx = new Color32[256];
+        for (int i = 0; i < 256; i++) apx[i] = new Color32(180, 180, 180, 255);
+        alphaTex.SetPixels32(apx);
+        alphaTex.Apply(false, false);
+
+        var info = new L2TerrainInfo
+        {
+            mapName = TempTileName,
+            terrainMapPath = hmPath,
+            terrainScale = new Vector3(128f, 128f, 128f),
+            location = new Vector3(16384f, 16384f, 0f),
+            uvLayers = new List<L2TerrainLayer>
+            {
+                new L2TerrainLayer
+                {
+                    sourceIndex = 0,
+                    diffuseTextureRef = baseRef,
+                    alphaMapTextureRef = "Texture'Test.Alpha0'",
+                    texture = baseTex,
+                    alphaMap = alphaTex,
+                    uScale = 1f, vScale = 1f,
+                },
+                new L2TerrainLayer
+                {
+                    sourceIndex = 1,
+                    diffuseTextureRef = baseRef,
+                    alphaMapTextureRef = "Texture'Test.Alpha1'",
+                    texture = baseTex,
+                    alphaMap = alphaTex,
+                    uScale = 1f, vScale = 1f,
+                },
+            },
+        };
+
+        var genData = new MapGenerationData
+        {
+            mapName = TempTileName,
+            generateHeightmaps = true,
+            generateUVLayers = true,
+            generateStaticMeshes = false,
+        };
+
+        Terrain created = null;
+        try
+        {
+            var generator = new L2TerrainGenerator();
+            created = generator.InstantiateTerrain(genData, info);
+            Assert.IsNotNull(created);
+
+            string assetPath = L2InterludeMapPaths.TerrainAssetFolder(TempTileName) + "/" + TempTileName + ".asset";
+            TerrainData reloaded = AssetDatabase.LoadAssetAtPath<TerrainData>(assetPath);
+            Assert.IsNotNull(reloaded, "Reloaded TerrainData asset should exist at " + assetPath);
+            Assert.IsNotNull(reloaded.alphamapTextures);
+            Assert.Greater(reloaded.alphamapTextures.Length, 0, "Reloaded TerrainData must have alphamapTextures");
+            Assert.IsNotNull(reloaded.alphamapTextures[0], "alphamapTextures[0] must not be null");
+            Assert.GreaterOrEqual(reloaded.alphamapLayers, 2, "Expected at least 2 terrain layers");
+
+            float[,,] weights = reloaded.GetAlphamaps(0, 0, Math.Min(16, reloaded.alphamapWidth), Math.Min(16, reloaded.alphamapHeight));
+            float sum = 0f;
+            for (int y = 0; y < weights.GetLength(0); y++)
+                for (int x = 0; x < weights.GetLength(1); x++)
+                    for (int l = 0; l < weights.GetLength(2); l++)
+                        sum += weights[y, x, l];
+            Assert.Greater(sum, 0f, "Reloaded TerrainData alphamap weights must be non-empty");
+        }
+        finally
+        {
+            if (created != null) UnityEngine.Object.DestroyImmediate(created.gameObject);
+            UnityEngine.Object.DestroyImmediate(alphaTex);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // R2 Must-Fix 4 & 5: Empty layer list / empty slot 0 -> throw, untouched, no scene leak
+    // -------------------------------------------------------------------------
+
+    [Test]
+    public void ConvertTerrainToMesh_EmptyLayerList_ThrowsLeavesAssetsUntouchedAndNoSceneLeak()
+    {
+        var sentinels = CreateSentinelConvertedAssets(out string hmPath);
+        ConfigureTerrainConverterStaticState();
+        int leakedBefore = CountLeakedDestObjects();
+
+        var info = new L2TerrainInfo
+        {
+            mapName = TempTileName,
+            terrainMapPath = hmPath,
+            terrainScale = new Vector3(128f, 128f, 128f),
+            uvLayers = new List<L2TerrainLayer>(),
+        };
+
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"base layer slot 0 is missing or empty"));
+        Assert.Throws<InvalidOperationException>(() => TerrainConverter.ConvertTerrainToMesh(info));
+        AssertSentinelsUntouched(sentinels);
+        Assert.AreEqual(leakedBefore, CountLeakedDestObjects(), "destObject must not leak into scene on failure");
+    }
+
+    [Test]
+    public void ConvertTerrainToMesh_EmptyBaseSlot0_ThrowsLeavesAssetsUntouchedAndNoSceneLeak()
+    {
+        var sentinels = CreateSentinelConvertedAssets(out string hmPath);
+        ConfigureTerrainConverterStaticState();
+        int leakedBefore = CountLeakedDestObjects();
+
+        var info = new L2TerrainInfo
+        {
+            mapName = TempTileName,
+            terrainMapPath = hmPath,
+            terrainScale = new Vector3(128f, 128f, 128f),
+            uvLayers = new List<L2TerrainLayer>
+            {
+                new L2TerrainLayer
+                {
+                    sourceIndex = 0,
+                    diffuseTextureRef = "Texture=None",
+                    texture = null,
+                    uScale = 1f, vScale = 1f,
+                },
+                new L2TerrainLayer
+                {
+                    sourceIndex = 1,
+                    diffuseTextureRef = "Texture'T_test.Overlay'",
+                    alphaMapTextureRef = "Texture'T_test.Mask'",
+                    texture = _texA,
+                    alphaMap = _mask,
+                    uScale = 1f, vScale = 1f,
+                },
+            },
+        };
+
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"base layer slot 0 is missing or empty"));
+        Assert.Throws<InvalidOperationException>(() => TerrainConverter.ConvertTerrainToMesh(info));
+        AssertSentinelsUntouched(sentinels);
+        Assert.AreEqual(leakedBefore, CountLeakedDestObjects(), "destObject must not leak into scene on failure");
     }
 }

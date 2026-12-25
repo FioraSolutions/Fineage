@@ -43,37 +43,41 @@ public partial class TerrainConverter
 
         if(terrainOk && convertTerrain) {
             // Build the mesh in memory FIRST so any mesh/scale/heightmap failure stops before
-            // GenerateMaterial writes _Layer.asset or _Alphamap.asset to disk.
+            // GenerateMaterial writes _Layer.asset or _Alphamap.asset to disk. Always destroy
+            // destObject if an exception occurs so nothing leaks into the active scene.
             GameObject destObject = GenerateMesh(terrainToConvert, null, true, applyHoles: true);
-
-            Material terrainMat = GenerateMaterial(saveFolder, terrainInfo);
-            if (terrainMat == null) {
-                UnityEngine.Object.DestroyImmediate(destObject);
-                throw new InvalidOperationException(
-                    "[Interlude terrain] " + mapToConvert + ": terrain material was not built;"
-                    + " see prior LogError for shader or layer assets.");
-            }
-
-            MeshRenderer destRenderer = destObject.GetComponent<MeshRenderer>();
-            if (destRenderer == null) {
-                UnityEngine.Object.DestroyImmediate(destObject);
-                throw new InvalidOperationException(
-                    "[Interlude terrain] " + mapToConvert + ": terrain mesh has no MeshRenderer");
-            }
-            destRenderer.sharedMaterial = terrainMat;
-
-            if(saveAssets) {
-                // Persist heightmap mesh and bind it before prefab save; otherwise prefab
-                // keeps MeshFilter.m_Mesh {fileID:0} (runtime-only mesh) => white void.
-                Mesh savedMesh = SaveMesh(saveFolder, destObject, false);
-                if (savedMesh != null) {
-                    destObject.GetComponent<MeshFilter>().sharedMesh = savedMesh;
-                    MeshCollider mc = destObject.GetComponent<MeshCollider>();
-                    if (mc != null) mc.sharedMesh = savedMesh;
+            try {
+                Material terrainMat = GenerateMaterial(saveFolder, terrainInfo);
+                if (terrainMat == null) {
+                    throw new InvalidOperationException(
+                        "[Interlude terrain] " + mapToConvert + ": terrain material was not built;"
+                        + " see prior LogError for shader or layer assets.");
                 }
-                Material persistedMat = SaveMaterial(saveFolder, terrainMat);
-                destRenderer.sharedMaterial = persistedMat;
-                SaveTerrain(saveFolder, destObject);
+
+                MeshRenderer destRenderer = destObject.GetComponent<MeshRenderer>();
+                if (destRenderer == null) {
+                    throw new InvalidOperationException(
+                        "[Interlude terrain] " + mapToConvert + ": terrain mesh has no MeshRenderer");
+                }
+                destRenderer.sharedMaterial = terrainMat;
+
+                if(saveAssets) {
+                    // Persist heightmap mesh and bind it before prefab save; otherwise prefab
+                    // keeps MeshFilter.m_Mesh {fileID:0} (runtime-only mesh) => white void.
+                    Mesh savedMesh = SaveMesh(saveFolder, destObject, false);
+                    if (savedMesh != null) {
+                        destObject.GetComponent<MeshFilter>().sharedMesh = savedMesh;
+                        MeshCollider mc = destObject.GetComponent<MeshCollider>();
+                        if (mc != null) mc.sharedMesh = savedMesh;
+                    }
+                    Material persistedMat = SaveMaterial(saveFolder, terrainMat);
+                    destRenderer.sharedMaterial = persistedMat;
+                    SaveTerrain(saveFolder, destObject);
+                }
+            } catch {
+                if (destObject != null)
+                    UnityEngine.Object.DestroyImmediate(destObject);
+                throw;
             }
         }
 

@@ -36,6 +36,12 @@ public partial class TerrainConverter
         // the dump can skip slots (22_22 lists 0..9 and 31), and renumbering would move masks.
         L2TerrainLayer[] slots = L2TerrainSourceSlotRule.PlaceBySourceSlot(mapToConvert, terrainInfo.uvLayers);
         int slotCount = slots.Length;
+        if (slotCount == 0 || L2TerrainSourceSlotRule.IsEmptyInSource(slots[0])) {
+            string msg = "[TerrainUv] " + mapToConvert
+                + ": base layer slot 0 is missing or empty (Texture=None). The terrain material is not written.";
+            Debug.LogError(msg);
+            throw new InvalidOperationException(msg);
+        }
 
         // Generate alphamap
         Texture2D[] alphaMaps = new Texture2D[Math.Max(slotCount - 1, 0)];
@@ -60,18 +66,10 @@ public partial class TerrainConverter
                 alphaMaps[i - 1] = uvl.alphaMap;
                 layers[i - 1] = uvl.texture;
                 layerOn[i] = L2TerrainOverlayRule.IsEnabled(uvl.texture, uvl.alphaMap);
-                // Every official AlphaMap of a tile is the same size (ToMaskmap is one
-                // tile per axis); the array build resizes them all to the first one.
-                if (maskWidth == 0) {
-                    maskWidth = uvl.alphaMap.width;
-                    maskHeight = uvl.alphaMap.height;
-                } else if (uvl.alphaMap.width != maskWidth || uvl.alphaMap.height != maskHeight) {
-                    Debug.LogError(
-                        "[TerrainUv] " + mapToConvert + " layer " + i + " AlphaMap is "
-                        + uvl.alphaMap.width + "x" + uvl.alphaMap.height + " but layer "
-                        + i + "'s stack mate is " + maskWidth + "x" + maskHeight
-                        + "; one tile has one mask size.");
-                }
+                // Official tiles can mix AlphaMap sizes (e.g. 128, 256, 512); build _Splatmaps at the
+                // per-axis maximum so every mask is upscaled (never downsampled) with corner-aligned resize.
+                if (uvl.alphaMap.width > maskWidth) maskWidth = uvl.alphaMap.width;
+                if (uvl.alphaMap.height > maskHeight) maskHeight = uvl.alphaMap.height;
             } else {
                 // uvl.texture may be a readable in-memory copy for the array build;
                 // a .mat only serializes a reference to the imported asset.
@@ -123,8 +121,8 @@ public partial class TerrainConverter
                     layerH = layers[i].height;
                 }
                 if (alphaMaps[i] != null) {
-                    maskW = alphaMaps[i].width;
-                    maskH = alphaMaps[i].height;
+                    if (alphaMaps[i].width > maskW) maskW = alphaMaps[i].width;
+                    if (alphaMaps[i].height > maskH) maskH = alphaMaps[i].height;
                 }
             }
             Texture2D holeLayer = null;
@@ -156,7 +154,11 @@ public partial class TerrainConverter
         string saveLayerPath = Path.Combine(saveFolder, mapToConvert + "_Layer.asset");
         if (layers.Length > 0) {
             texture2DArrayGenerator.sourceTextures = layers;
-            builtLayerArray = texture2DArrayGenerator.BuildTexture2DArray(saveLayerPath);
+            builtLayerArray = texture2DArrayGenerator.BuildTexture2DArray(
+                saveLayerPath,
+                targetWidth: 0,
+                targetHeight: 0,
+                modeOverride: L2TerrainMaskResizer.ResizeMode.DiffuseCenterAlignedWrapped);
             if (builtLayerArray == null) {
                 throw new InvalidOperationException(
                     "[TerrainUv] " + mapToConvert + ": failed to build _Layers Texture2DArray.");
@@ -175,7 +177,11 @@ public partial class TerrainConverter
             texture2DArrayGenerator.format = TextureFormat.R8;
             texture2DArrayGenerator.sourceTextures = alphaMaps;
             try {
-                builtAlphamapArray = texture2DArrayGenerator.BuildTexture2DArray(saveAlphamapPath);
+                builtAlphamapArray = texture2DArrayGenerator.BuildTexture2DArray(
+                    saveAlphamapPath,
+                    targetWidth: maskWidth,
+                    targetHeight: maskHeight,
+                    modeOverride: L2TerrainMaskResizer.ResizeMode.MaskCornerAlignedClamped);
             } finally {
                 texture2DArrayGenerator.generateMipmaps = prevMips;
                 texture2DArrayGenerator.format = prevFmt;

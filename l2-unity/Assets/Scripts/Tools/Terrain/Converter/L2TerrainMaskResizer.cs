@@ -1,27 +1,30 @@
 #if UNITY_EDITOR
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Pure-CPU linear bilinear resizer for terrain overlay textures and AlphaMap masks.
-/// Uses corner-aligned coordinates matching <c>L2_TerrainSplatUv</c>:
-/// <c>srcX = x * srcW / dstW</c> (clamped to <c>[0, srcW - 1]</c>),
-/// <c>srcY = y * srcH / dstH</c> (clamped to <c>[0, srcH - 1]</c>),
-/// in Unity's own bottom-up pixel array row order (row 0 at bottom) with no extra flip and no GPU/sRGB Graphics.Blit.
-/// For whole-number scale ratios k = dst / src, <c>dst[x * k, y * k] == src[x, y]</c> bit-for-bit.
+/// Pure-CPU linear resizers for terrain <see cref="Texture2DArray"/> slices (no GPU/sRGB Graphics.Blit).
+/// <list type="bullet">
+/// <item><see cref="ResizeMode.MaskCornerAlignedClamped"/> (for <c>_Splatmaps</c>): corner-aligned
+///   bilinear with clamped edges matching <c>L2_TerrainSplatUv</c> (<c>srcX = x * srcW / dstW</c>).</item>
+/// <item><see cref="ResizeMode.DiffuseCenterAlignedWrapped"/> (for <c>_Layers</c>): center-aligned
+///   with repeating/wrapped edges when enlarging, and exact box/area averaging when shrinking so
+///   1-pixel details are preserved instead of dropped.</item>
+/// </list>
+/// Both modes operate in Unity's bottom-up pixel row order with no extra flip.
 /// </summary>
 public static class L2TerrainMaskResizer
 {
+    public enum ResizeMode
+    {
+        MaskCornerAlignedClamped,
+        DiffuseCenterAlignedWrapped,
+    }
+
     public static Color32[] ResizeBilinearCornerAligned(Color32[] src, int srcW, int srcH, int dstW, int dstH)
     {
-        if (src == null)
-            throw new ArgumentNullException(nameof(src));
-        if (srcW <= 0 || srcH <= 0)
-            throw new ArgumentOutOfRangeException(nameof(srcW), "source dimensions must be positive");
-        if (dstW <= 0 || dstH <= 0)
-            throw new ArgumentOutOfRangeException(nameof(dstW), "destination dimensions must be positive");
-        if (src.Length < srcW * srcH)
-            throw new ArgumentException("source pixel buffer is smaller than srcW * srcH", nameof(src));
+        ValidateArgs(src, srcW, srcH, dstW, dstH);
 
         if (srcW == dstW && srcH == dstH)
         {
@@ -96,7 +99,66 @@ public static class L2TerrainMaskResizer
         return dst;
     }
 
+    /// <summary>
+    /// Resizes a repeating diffuse texture in linear space:
+    /// - Axes that shrink (<c>dst &lt; src</c>) use exact box/area averaging over each destination
+    ///   texel's source footprint so thin features (e.g. 1-pixel stripes) are averaged rather than dropped.
+    /// - Axes that enlarge or stay equal (<c>dst &gt;= src</c>) use center-aligned bilinear filtering
+    ///   with wrapped (repeating) edges so tiling seams blend smoothly.
+    /// </summary>
+    public static Color32[] ResizeDiffuseCenterAlignedWrapped(Color32[] src, int srcW, int srcH, int dstW, int dstH)
+    {
+        ValidateArgs(src, srcW, srcH, dstW, dstH);
+
+        if (srcW == dstW && srcH == dstH)
+        {
+            var copy = new Color32[srcW * srcH];
+            Array.Copy(src, copy, copy.Length);
+            return copy;
+        }
+
+        var xTaps = BuildDiffuseAxisTaps(srcW, dstW);
+        var yTaps = BuildDiffuseAxisTaps(srcH, dstH);
+
+        var dst = new Color32[dstW * dstH];
+        for (int y = 0; y < dstH; y++)
+        {
+            var yt = yTaps[y];
+            int dstRow = y * dstW;
+            for (int x = 0; x < dstW; x++)
+            {
+                var xt = xTaps[x];
+                double r = 0.0, g = 0.0, b = 0.0, a = 0.0;
+                for (int iy = 0; iy < yt.Length; iy++)
+                {
+                    int srcRow = yt[iy].Index * srcW;
+                    double wy = yt[iy].Weight;
+                    for (int ix = 0; ix < xt.Length; ix++)
+                    {
+                        double w = wy * xt[ix].Weight;
+                        Color32 c = src[srcRow + xt[ix].Index];
+                        r += c.r * w;
+                        g += c.g * w;
+                        b += c.b * w;
+                        a += c.a * w;
+                    }
+                }
+                dst[dstRow + x] = new Color32(
+                    (byte)Math.Clamp((int)Math.Round(r), 0, 255),
+                    (byte)Math.Clamp((int)Math.Round(g), 0, 255),
+                    (byte)Math.Clamp((int)Math.Round(b), 0, 255),
+                    (byte)Math.Clamp((int)Math.Round(a), 0, 255));
+            }
+        }
+        return dst;
+    }
+
     public static Color32[] ResizeTextureCornerAligned(Texture2D source, int dstW, int dstH)
+    {
+        return ResizeTexture(source, dstW, dstH, ResizeMode.MaskCornerAlignedClamped);
+    }
+
+    public static Color32[] ResizeTexture(Texture2D source, int dstW, int dstH, ResizeMode mode)
     {
         if (source == null)
             throw new ArgumentNullException(nameof(source));
@@ -106,7 +168,83 @@ public static class L2TerrainMaskResizer
             Debug.LogError(msg);
             throw new InvalidOperationException(msg);
         }
-        return ResizeBilinearCornerAligned(source.GetPixels32(0), source.width, source.height, dstW, dstH);
+        Color32[] pixels = source.GetPixels32(0);
+        return mode == ResizeMode.MaskCornerAlignedClamped
+            ? ResizeBilinearCornerAligned(pixels, source.width, source.height, dstW, dstH)
+            : ResizeDiffuseCenterAlignedWrapped(pixels, source.width, source.height, dstW, dstH);
+    }
+
+    private readonly struct AxisTap
+    {
+        public readonly int Index;
+        public readonly double Weight;
+        public AxisTap(int index, double weight) { Index = index; Weight = weight; }
+    }
+
+    private static int WrapIndex(int idx, int size)
+    {
+        int m = idx % size;
+        return m < 0 ? m + size : m;
+    }
+
+    private static AxisTap[][] BuildDiffuseAxisTaps(int srcN, int dstN)
+    {
+        var table = new AxisTap[dstN][];
+        if (dstN < srcN)
+        {
+            // Shrinking: exact box/area average over [d * srcN / dstN, (d + 1) * srcN / dstN).
+            double span = (double)srcN / dstN;
+            var buf = new List<AxisTap>(4);
+            for (int d = 0; d < dstN; d++)
+            {
+                buf.Clear();
+                double start = d * span;
+                double end = (d + 1) * span;
+                int first = (int)Math.Floor(start);
+                int last = (int)Math.Ceiling(end) - 1;
+                double invSpan = 1.0 / span;
+                for (int i = first; i <= last; i++)
+                {
+                    double lo = Math.Max(start, i);
+                    double hi = Math.Min(end, i + 1.0);
+                    double overlap = hi - lo;
+                    if (overlap > 1e-12)
+                        buf.Add(new AxisTap(WrapIndex(i, srcN), overlap * invSpan));
+                }
+                table[d] = buf.ToArray();
+            }
+        }
+        else
+        {
+            // Enlarging or 1:1: center-aligned bilinear with wrapped (repeating) edges.
+            for (int d = 0; d < dstN; d++)
+            {
+                double s = (d + 0.5) * srcN / dstN - 0.5;
+                int i0 = (int)Math.Floor(s);
+                double frac = s - i0;
+                int w0 = WrapIndex(i0, srcN);
+                int w1 = WrapIndex(i0 + 1, srcN);
+                if (w0 == w1 || frac <= 1e-12)
+                    table[d] = new[] { new AxisTap(w0, 1.0) };
+                else if (frac >= 1.0 - 1e-12)
+                    table[d] = new[] { new AxisTap(w1, 1.0) };
+                else
+                    table[d] = new[] { new AxisTap(w0, 1.0 - frac), new AxisTap(w1, frac) };
+            }
+        }
+        return table;
+    }
+
+    private static void ValidateArgs(Color32[] src, int srcW, int srcH, int dstW, int dstH)
+    {
+        if (src == null)
+            throw new ArgumentNullException(nameof(src));
+        if (srcW <= 0 || srcH <= 0)
+            throw new ArgumentOutOfRangeException(nameof(srcW), "source dimensions must be positive");
+        if (dstW <= 0 || dstH <= 0)
+            throw new ArgumentOutOfRangeException(nameof(dstW), "destination dimensions must be positive");
+        if (src.Length < srcW * srcH)
+            throw new ArgumentException("source pixel buffer is smaller than srcW * srcH", nameof(src));
     }
 }
 #endif

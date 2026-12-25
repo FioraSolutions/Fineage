@@ -255,7 +255,7 @@ public sealed class L2TileBakeRegressionEditModeTests
     [Test]
     public void Empty_or_gray_mask_slice_is_detected_by_average_difference()
     {
-        // 22_22 slot 1 source mask average is ~0.31; an empty (0) or flat gray (0.5) slice is far outside 0.02.
+        // 22_22 slot 1 source mask average is ~0.31; an empty (0) or flat gray (0.5) slice is far outside 0.01.
         ExpectDeco("22_22");
         L2TerrainInfo info = L2T3DInfoParser.LoadMetadata("22_22");
         L2TerrainLayer[] slots = L2TerrainSourceSlotRule.PlaceBySourceSlot("22_22", info.uvLayers);
