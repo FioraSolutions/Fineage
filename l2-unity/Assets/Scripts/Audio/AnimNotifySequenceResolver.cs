@@ -224,14 +224,14 @@ public static class AnimNotifySequenceResolver
             if (!AnimNotifyTable.AnimationHasSequence(owner, stripped))
                 return false;
             animation = owner;
-            sequence = stripped;
+            sequence = CanonicalSequenceName(owner, stripped);
             return true;
         }
 
         if (owners.Count == 1)
         {
             animation = owners[0];
-            sequence = stripped;
+            sequence = CanonicalSequenceName(animation, stripped);
             return true;
         }
 
@@ -248,6 +248,15 @@ public static class AnimNotifySequenceResolver
             + owners.Count + " MeshAnimations (for example " + sample
             + ") and the owner MeshAnimation is missing. clip=\"" + clipName
             + "\". Other packages are not played.";
+    }
+
+    static string CanonicalSequenceName(string animation, string sequenceFromClip)
+    {
+        if (AnimNotifyTable.TryCanonicalSequenceForAnimation(animation, sequenceFromClip, out string canonical))
+            return canonical;
+        if (AnimNotifyTable.TryCanonicalSequence(sequenceFromClip, out canonical))
+            return canonical;
+        return sequenceFromClip;
     }
 
     static string StripCloneSuffix(string name)
