@@ -1,9 +1,23 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 public partial class SkillbarMin : AbstractSkillbar
 {
+    public void SetExpandedImmediate(bool expanded)
+    {
+        if (expanded)
+        {
+            ShowBar();
+            AdjustHeight(46f);
+        }
+        else
+        {
+            AdjustHeight(0f);
+            HideBar();
+        }
+    }
+
     public IEnumerator Expand()
     {
         ShowBar();

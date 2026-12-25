@@ -54,19 +54,21 @@ public partial class InputManager : MonoBehaviour
         _communityBoardAction = _playerInput.actions.FindAction("CommunityBoard", false);
         _macroAction = _playerInput.actions.FindAction("Macro", false);
 
-        SkillbarActions = new InputAction[5, 12];
+        int barCount = SkillbarHotkeyRepeatEngine.BarCount;
+        int slotCount = SkillbarHotkeyRepeatEngine.SlotCount;
+        SkillbarActions = new InputAction[barCount, slotCount];
 
-        for (int skillbar = 1; skillbar <= 5; skillbar++)
+        for (int skillbar = 1; skillbar <= barCount; skillbar++)
         {
-            for (int i = 1; i <= 12; i++)
+            for (int i = 1; i <= slotCount; i++)
             {
                 SkillbarActions[skillbar - 1, i - 1] = _playerInput.actions[$"Shortcut{skillbar}-{i}"];
             }
         }
 
-        SkillbarInputs = new bool[5, 12];
-        SkillbarPressedThisFrame = new bool[5, 12];
-        SkillbarReleasedThisFrame = new bool[5, 12];
-        SkillbarHeld = new bool[5, 12];
+        SkillbarInputs = new bool[barCount, slotCount];
+        SkillbarPressedThisFrame = new bool[barCount, slotCount];
+        SkillbarReleasedThisFrame = new bool[barCount, slotCount];
+        SkillbarHeld = new bool[barCount, slotCount];
     }
 }

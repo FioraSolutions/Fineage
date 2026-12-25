@@ -172,20 +172,21 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
         string uss = File.ReadAllText(ussPath);
 
         AssertCssPx(uss, ".skillbar-window", "width", InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx);
+        AssertCssPx(uss, ".skillbar-window", "height", InterludeHudLeftFrameRail.ShortcutWndHorizontalHeightPx);
         AssertCssPx(uss, ".skillbar-horizontal", "width", InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx);
+        AssertCssPx(uss, ".skillbar-horizontal", "height", InterludeHudLeftFrameRail.ShortcutWndHorizontalHeightPx);
         AssertCssPx(uss, ".skillbar-drag", "width", InterludeSmallWndLeftRail.StandardGutterWidthPx);
-        AssertCssPx(uss, ".skillbar-arrow-control", "width", InterludeHudLeftFrameRail.ShortcutWndArrowColumnWidthPx);
-        AssertCssPx(uss, ".skillbar-slot-container", "padding-left", InterludeHudLeftFrameRail.ShortcutWndSlotLeftPaddingPx);
+        AssertCssPx(uss, ".il-shortcut-back-h", "left", InterludeSmallWndLeftRail.StandardGutterWidthPx);
+        AssertCssPx(uss, ".il-shortcut-back-h", "width", 492f);
+        AssertCssPx(uss, ".il-shortcut-left-spacer-h", "width", InterludeHudLeftFrameRail.ShortcutWndFirstSlotXPx);
+        AssertCssPx(uss, ".il-shortcut-slots-h", "width", 453f);
+        AssertCssPx(uss, ".il-shortcut-right-controls-h", "width", 19f);
 
-        float firstSlotX =
-            InterludeSmallWndLeftRail.StandardGutterWidthPx +
-            InterludeHudLeftFrameRail.ShortcutWndArrowColumnWidthPx +
-            InterludeHudLeftFrameRail.ShortcutWndSlotLeftPaddingPx;
         Assert.AreEqual(
-            InterludeHudLeftFrameRail.ShortcutWndFirstSlotXPx,
-            firstSlotX,
+            InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx,
+            InterludeHudLeftFrameRail.ShortcutWndFirstSlotXPx + 453f + 19f,
             0.01f,
-            "12 px rail + 18 px arrow control + 2 px padding must land Shortcut1 flush at x = 32 px");
+            "32 px left area + 453 px 3 slot groups + 19 px right area must total 504 px");
     }
 
     [Test]
