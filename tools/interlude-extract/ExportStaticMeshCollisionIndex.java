@@ -148,6 +148,8 @@ public class ExportStaticMeshCollisionIndex {
         int errors = 0;
         int totalMeshes = 0;
         int totalPackages = 0;
+        long totalModelExports = 0;
+        long totalMeshesWithCollisionModel = 0;
 
         TriCount ecCount = new TriCount();
         TriCount ubCount = new TriCount();
@@ -173,13 +175,23 @@ public class ExportStaticMeshCollisionIndex {
                 String pkgName = usx.getFileName().toString();
                 pkgName = pkgName.substring(0, pkgName.length() - 4);
                 Path tmp = Files.createTempFile("usx_", ".tmp");
+                int modelExports = 0;
+                int meshesWithCollisionModel = 0;
                 try {
                     L2Decryptor.decryptFile(usx, tmp);
                     try (Package pkg = new Package(new PackageReader(tmp));
                          PackageReader r = new StaticMeshVerReader(tmp, pkg.version)) {
 
+                        // Completeness guard: every Model export in the package must be accounted for by a
+                        // StaticMesh marked hasCollisionModel. More Model exports than such meshes means the
+                        // hasCollisionModel rule missed a collision model, and the index must not be trusted.
                         // Find any Model / KMeshProps child exports grouped under a StaticMesh export
                         Set<Integer> meshesWithChildModel = new HashSet<>();
+                        for (int idx = 0; idx < pkg.objects.length; idx++) {
+                            ExportedObject obj = pkg.objects[idx];
+                            if (obj == null) continue;
+                            if ("Model".equals(obj.classIndex.get().name().name)) modelExports++;
+                        }
                         for (int idx = 0; idx < pkg.objects.length; idx++) {
                             ExportedObject obj = pkg.objects[idx];
                             if (obj == null) continue;
@@ -211,6 +223,7 @@ public class ExportStaticMeshCollisionIndex {
                                     || Boolean.TRUE.equals(props.get("KPhysicsProps"));
                                 boolean hasCmChild = meshesWithChildModel.contains(idx + 1);
                                 boolean hasCm = hasCmProp || hasCmChild;
+                                if (hasCm) meshesWithCollisionModel++;
 
                                 @SuppressWarnings("unchecked")
                                 List<SlotRaw> mats = (List<SlotRaw>) props.get("Materials");
@@ -266,6 +279,15 @@ public class ExportStaticMeshCollisionIndex {
                             }
                         }
                     }
+                        if (modelExports > meshesWithCollisionModel) {
+                            errors++;
+                            System.err.printf(
+                                "ERROR package %s: %d Model exports but only %d StaticMesh exports marked hasCollisionModel; "
+                                + "the collision index would miss collision models.%n",
+                                pkgName, modelExports, meshesWithCollisionModel);
+                        }
+                        totalModelExports += modelExports;
+                        totalMeshesWithCollisionModel += meshesWithCollisionModel;
                 } catch (Exception e) {
                     errors++;
                     System.err.printf("ERROR opening package %s: %s%n", pkgName, e);
@@ -304,6 +326,8 @@ public class ExportStaticMeshCollisionIndex {
                 for (String row : rows) pw.println(row);
             }
             System.out.printf("Exported %d meshes (%d errors) to %s%n", rows.size(), errors, outTsv);
+            System.out.printf("Model completeness: %d Model exports, %d meshes with hasCollisionModel across %d packages%n",
+                totalModelExports, totalMeshesWithCollisionModel, totalPackages);
         }
     }
 }

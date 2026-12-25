@@ -77,9 +77,13 @@ public partial class L2TerrainInfoParser
                 "Tile " + tile + " UV layer " + layer.sourceIndex + " diffuse");
         }
 
+        layer.alphaMapTextureRef = alphaMapInfo;
+        bool emptyAlphaMap = string.IsNullOrWhiteSpace(alphaMapInfo)
+            || alphaMapInfo.IndexOf("AlphaMap=None", StringComparison.OrdinalIgnoreCase) >= 0;
+
         // A mask on a slot with no diffuse is half a layer: the bake cannot paint it and must not
         // invent the missing side, so name the tile and slot here rather than in the writer.
-        if (!emptyTexture && alphaMapInfo != string.Empty) {
+        if (!emptyTexture && !emptyAlphaMap) {
             layer.alphaMap = TextureUtils.LoadTexture2DStrict(
                 alphaMapInfo, L2TerrainGeneratorTool.UV_LAYER_ALPHAMAP_SIZE,
                 "Tile " + tile + " UV layer " + layer.sourceIndex + " AlphaMap");

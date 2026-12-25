@@ -35,6 +35,15 @@ public sealed class L2TileBakeStructuralSnapshot
     public int terrainReferencedLayerCount;
     public int terrainLayersWithNullDiffuse;
 
+    // Converted terrain mesh prefab (<tile>/<tile>.prefab), checked by L2ConvertedTerrainValidator.
+    public bool convertedTerrainFound;
+    public int convertedMeshVertices;
+    public int convertedMeshTriangles;
+    public int convertedEnabledOverlayCount;
+    public int convertedSourceOverlayCount;
+    public int convertedSplatWidth;
+    public int convertedSplatHeight;
+
     public static L2TileBakeStructuralSnapshot Capture(string tileId)
     {
         if (string.IsNullOrWhiteSpace(tileId))
@@ -109,7 +118,24 @@ public sealed class L2TileBakeStructuralSnapshot
             .ToArray();
 
         CaptureTerrain(snap);
+        CaptureConvertedTerrain(snap);
         return snap;
+    }
+
+    /// <summary>Errors from the last converted-terrain check, keyed by tile. Not serialized.</summary>
+    [NonSerialized] public List<string> convertedTerrainErrors = new List<string>();
+
+    static void CaptureConvertedTerrain(L2TileBakeStructuralSnapshot snap)
+    {
+        L2ConvertedTerrainValidator.Result r = L2ConvertedTerrainValidator.Validate(snap.tileId);
+        snap.convertedTerrainFound = r.prefabFound;
+        snap.convertedMeshVertices = r.meshVertices;
+        snap.convertedMeshTriangles = r.meshTriangles;
+        snap.convertedEnabledOverlayCount = r.enabledOverlayCount;
+        snap.convertedSourceOverlayCount = r.sourceOverlayCount;
+        snap.convertedSplatWidth = r.splatWidth;
+        snap.convertedSplatHeight = r.splatHeight;
+        snap.convertedTerrainErrors = r.errors;
     }
 
     static string ColliderMeshKey(Mesh mesh)
@@ -275,6 +301,19 @@ public sealed class L2TileBakeStructuralSnapshot
         if (terrainReferencedLayerCount != baseline.terrainReferencedLayerCount)
             deltas.Add("terrainReferencedLayerCount " + terrainReferencedLayerCount + " (expected "
                 + baseline.terrainReferencedLayerCount + ")");
+        if (convertedTerrainFound != baseline.convertedTerrainFound)
+            deltas.Add("convertedTerrainFound " + convertedTerrainFound + " (expected " + baseline.convertedTerrainFound + ")");
+        if (convertedMeshVertices != baseline.convertedMeshVertices)
+            deltas.Add("convertedMeshVertices " + convertedMeshVertices + " (expected " + baseline.convertedMeshVertices + ")");
+        if (convertedMeshTriangles != baseline.convertedMeshTriangles)
+            deltas.Add("convertedMeshTriangles " + convertedMeshTriangles + " (expected " + baseline.convertedMeshTriangles + ")");
+        if (convertedEnabledOverlayCount != baseline.convertedEnabledOverlayCount)
+            deltas.Add("convertedEnabledOverlayCount " + convertedEnabledOverlayCount + " (expected " + baseline.convertedEnabledOverlayCount + ")");
+        if (convertedSourceOverlayCount != baseline.convertedSourceOverlayCount)
+            deltas.Add("convertedSourceOverlayCount " + convertedSourceOverlayCount + " (expected " + baseline.convertedSourceOverlayCount + ")");
+        if (convertedSplatWidth != baseline.convertedSplatWidth || convertedSplatHeight != baseline.convertedSplatHeight)
+            deltas.Add("convertedSplatSize " + convertedSplatWidth + "x" + convertedSplatHeight + " (expected "
+                + baseline.convertedSplatWidth + "x" + baseline.convertedSplatHeight + ")");
         if (terrainLayersWithNullDiffuse != baseline.terrainLayersWithNullDiffuse)
             deltas.Add("terrainLayersWithNullDiffuse " + terrainLayersWithNullDiffuse + " (expected "
                 + baseline.terrainLayersWithNullDiffuse + ")");
@@ -352,12 +391,40 @@ public static class L2TileBakeRegressionValidator
         return false;
     }
 
-    public static bool TryValidateTile(string tileId, out string report, string baselineAssetPath = null)
+    /// <summary>
+    /// Validates a tile. <paramref name="terrainGeneratedInThisRun"/> is true when the same CLI invocation
+    /// ran GenerateTerrain: then TerrainLayer slots with null diffuse are a hard error (the generator must
+    /// write persistent diffuse bindings). On committed data (<c>--validate-only</c>) they are a warning,
+    /// because the converter never reads diffuse textures from <c>TerrainData.terrainLayers</c>.
+    /// </summary>
+    public static bool TryValidateTile(string tileId, out string report, string baselineAssetPath = null, bool terrainGeneratedInThisRun = false)
     {
         try
         {
             L2TileBakeStructuralSnapshot captured = L2TileBakeStructuralSnapshot.Capture(tileId);
-            return TryValidateCaptured(captured, out report, baselineAssetPath);
+            bool ok = TryValidateCaptured(captured, out report, baselineAssetPath);
+            var problems = new List<string>();
+            if (!ok)
+                problems.Add(report);
+            if (captured.convertedTerrainErrors != null)
+                problems.AddRange(captured.convertedTerrainErrors);
+            if (captured.terrainLayersWithNullDiffuse > 0)
+            {
+                string msg = "[TileBakeValidate] " + tileId + ": terrainLayersWithNullDiffuse="
+                    + captured.terrainLayersWithNullDiffuse + " of " + captured.terrainReferencedLayerCount
+                    + " TerrainLayer slots in UnityTerrain/" + tileId + ".asset";
+                if (terrainGeneratedInThisRun)
+                    problems.Add(msg + " right after GenerateTerrain; the generator must bind persistent diffuse textures");
+                else
+                    Debug.LogWarning(msg + " (warning: committed TerrainData; the converter reads diffuse textures from TerrainInfo/.t3d, not from TerrainData.terrainLayers)");
+            }
+            if (problems.Count == 0)
+            {
+                report = null;
+                return true;
+            }
+            report = string.Join(" | ", problems);
+            return false;
         }
         catch (Exception ex)
         {
@@ -399,13 +466,15 @@ public static class L2TileBakeRegressionValidator
             return false;
         }
 
+        // terrainLayersWithNullDiffuse does not block a baseline: on committed data it is a warning.
         if (!allowBrokenBaseline
-            && (captured.terrainLayersWithNullDiffuse > 0
-                || captured.missingScriptComponents > 0
-                || captured.missingMaterialSlots > 0))
+            && (captured.missingScriptComponents > 0
+                || captured.missingMaterialSlots > 0
+                || (captured.convertedTerrainErrors != null && captured.convertedTerrainErrors.Count > 0)))
         {
             report = "refusing to write baseline for " + captured.tileId
-                + ": terrainLayersWithNullDiffuse=" + captured.terrainLayersWithNullDiffuse
+                + ": convertedTerrainErrors=" + (captured.convertedTerrainErrors == null ? 0 : captured.convertedTerrainErrors.Count)
+                + (captured.convertedTerrainErrors != null && captured.convertedTerrainErrors.Count > 0 ? " [" + string.Join("; ", captured.convertedTerrainErrors) + "]" : "")
                 + " missingScriptComponents=" + captured.missingScriptComponents
                 + " missingMaterialSlots=" + captured.missingMaterialSlots
                 + " (pass --allow-broken-baseline to override)";

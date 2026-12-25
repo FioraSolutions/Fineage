@@ -78,6 +78,9 @@ public readonly struct TerrainGridSpec
             (texelY + 0.5f) / maskHeight);
     }
 
+    /// <summary>UE2 heightmap vertical span constant (65536 / 256 = 256); never follows heightmap width/height.</summary>
+    public const float HeightScaleConstant = 256f;
+
     /// <summary>
     /// Sheet extent in Unreal units (UE X, Y, Z): heightmap pixels times the per-pixel
     /// <c>TerrainScale</c>, never quads times scale. A 256x256 heightmap at scale (64, 64, 128) is
@@ -86,7 +89,7 @@ public readonly struct TerrainGridSpec
     /// </summary>
     public Vector3 SheetSizeUu(Vector3 terrainScaleUu)
     {
-        return new Vector3(Width * terrainScaleUu.x, Height * terrainScaleUu.y, Width * terrainScaleUu.z);
+        return new Vector3(Width * terrainScaleUu.x, Height * terrainScaleUu.y, HeightScaleConstant * terrainScaleUu.z);
     }
 
     /// <summary>
