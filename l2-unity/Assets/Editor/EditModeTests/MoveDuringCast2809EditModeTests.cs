@@ -331,5 +331,5 @@ public sealed class MoveDuringCast2809EditModeTests
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Dead }, deadEnds);
     }
 
-    static Hit[] StubRows() => new[] { new Hit { TargetObjId = 902811, Damage = 10 } };
+    static Hit[] StubRows() => new[] { new Hit(902811, 10, 0) };
 }
