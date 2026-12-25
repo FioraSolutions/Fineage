@@ -332,7 +332,7 @@ public sealed class SkillHitPresentationKindEditModeTests
         public readonly Entity Target;
         public Entity SecondTarget;
         public readonly HitManager Hits;
-        public readonly CombatPipelineRecorder Rec = new CombatPipelineRecorder();
+        internal readonly CombatPipelineRecorder Rec = new CombatPipelineRecorder();
 
         readonly GameObject _worldGo;
         readonly World _world;
@@ -495,7 +495,7 @@ public sealed class SkillHitPresentationKindEditModeTests
                 UnityEngine.Object.DestroyImmediate(_worldGo);
         }
 
-        sealed class CombatPipelineRecorder : ICombatSoundSink, ICombatReactionSink
+        internal sealed class CombatPipelineRecorder : ICombatSoundSink, ICombatReactionSink
         {
             public readonly List<CombatSoundCue> Cues = new List<CombatSoundCue>();
             public readonly List<string> Reactions = new List<string>();
