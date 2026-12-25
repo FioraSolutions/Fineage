@@ -1,62 +1,40 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xsi="http://www.w3.org/2001/XMLSchema-instance" engine="UnityEngine.UIElements" editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <ui:GroupBox name="SystemMenuWindow" class="system-menu-window">
-        <ui:GroupBox name="Container" class="system-menu-window-container">
-            <ui:VisualElement name="Header" class="system-menu-header">
-                <ui:Label name="Title" text="System Menu" class="system-menu-header-title" />
-                <ui:Button name="CloseButton" class="close-btn btn-close-frame system-menu-close" />
-            </ui:VisualElement>
-            <ui:GroupBox name="Rows" class="system-menu">
-                <ui:Button name="CommunityRow" class="community-btn system-menu-row">
-                    <ui:VisualElement name="Bg" class="system-menu-button-bg" />
-                    <ui:GroupBox name="Content" class="system-menu-button-content">
-                        <ui:VisualElement name="icon" class="system-menu-row-icon" />
-                        <ui:Label name="text" text="Community (Alt+B)" class="system-menu-row-text" />
-                    </ui:GroupBox>
-                </ui:Button>
-                <ui:Button name="MacroRow" class="macro-btn system-menu-row">
-                    <ui:VisualElement name="Bg" class="system-menu-button-bg" />
-                    <ui:GroupBox name="Content" class="system-menu-button-content">
-                        <ui:VisualElement name="icon" class="system-menu-row-icon" />
-                        <ui:Label name="text" text="Macro (Alt+R)" class="system-menu-row-text" />
-                    </ui:GroupBox>
-                </ui:Button>
-                <ui:Button name="HelpRow" class="help-btn system-menu-row">
-                    <ui:VisualElement name="Bg" class="system-menu-button-bg" />
-                    <ui:GroupBox name="Content" class="system-menu-button-content">
-                        <ui:VisualElement name="icon" class="system-menu-row-icon" />
-                        <ui:Label name="text" text="Help" class="system-menu-row-text" />
-                    </ui:GroupBox>
-                </ui:Button>
-                <ui:Button name="PetitionRow" class="petition-btn system-menu-row">
-                    <ui:VisualElement name="Bg" class="system-menu-button-bg" />
-                    <ui:GroupBox name="Content" class="system-menu-button-content">
-                        <ui:VisualElement name="icon" class="system-menu-row-icon" />
-                        <ui:Label name="text" text="Petition" class="system-menu-row-text" />
-                    </ui:GroupBox>
-                </ui:Button>
-                <ui:Button name="OptionsRow" class="options-btn system-menu-row">
-                    <ui:VisualElement name="Bg" class="system-menu-button-bg" />
-                    <ui:GroupBox name="Content" class="system-menu-button-content">
-                        <ui:VisualElement name="icon" class="system-menu-row-icon" />
-                        <ui:Label name="text" text="Options" class="system-menu-row-text" />
-                    </ui:GroupBox>
-                </ui:Button>
-                <ui:Button name="RestartRow" class="restart-btn system-menu-row">
-                    <ui:VisualElement name="Bg" class="system-menu-button-bg" />
-                    <ui:GroupBox name="Content" class="system-menu-button-content">
-                        <ui:VisualElement name="icon" class="system-menu-row-icon" />
-                        <ui:Label name="text" text="Restart" class="system-menu-row-text" />
-                    </ui:GroupBox>
-                </ui:Button>
-                <ui:Button name="ExitRow" class="exit-btn system-menu-row">
-                    <ui:VisualElement name="Bg" class="system-menu-button-bg" />
-                    <ui:GroupBox name="Content" class="system-menu-button-content">
-                        <ui:VisualElement name="icon" class="system-menu-row-icon" />
-                        <ui:Label name="text" text="Exit Game" class="system-menu-row-text" />
-                    </ui:GroupBox>
-                </ui:Button>
-            </ui:GroupBox>
-        </ui:GroupBox>
-    </ui:GroupBox>
+    <!--
+      Interlude SystemMenuWnd (docs/ui-original/SystemMenuWnd.json): 172x295 anchored BOTTOM_RIGHT (0, -46).
+      Shared 20 px titlebar (InterludeWindowTitleChrome) inserted at index 0 at runtime;
+      172x275 body draws systemmenu_back 1:1 with 7 native flex rows (36x36 icon + #DCDCDC label, pitch 37 px).
+    -->
+    <ui:VisualElement name="SystemMenuWindow" class="il-native-sysmenu-window" picking-mode="Position">
+        <ui:VisualElement name="Rows" class="il-native-sysmenu-body" picking-mode="Position">
+            <ui:Button name="CommunityRow" class="il-native-sysmenu-row community-btn" text="">
+                <ui:VisualElement name="icon" class="il-native-sysmenu-icon" picking-mode="Ignore" />
+                <ui:Label name="text" text="Community(Alt+B)" class="il-native-sysmenu-label" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:Button name="MacroRow" class="il-native-sysmenu-row macro-btn" text="">
+                <ui:VisualElement name="icon" class="il-native-sysmenu-icon" picking-mode="Ignore" />
+                <ui:Label name="text" text="Macro(Alt+R)" class="il-native-sysmenu-label" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:Button name="HelpRow" class="il-native-sysmenu-row help-btn" text="">
+                <ui:VisualElement name="icon" class="il-native-sysmenu-icon" picking-mode="Ignore" />
+                <ui:Label name="text" text="Help" class="il-native-sysmenu-label" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:Button name="PetitionRow" class="il-native-sysmenu-row petition-btn" text="">
+                <ui:VisualElement name="icon" class="il-native-sysmenu-icon" picking-mode="Ignore" />
+                <ui:Label name="text" text="Petition" class="il-native-sysmenu-label" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:Button name="OptionsRow" class="il-native-sysmenu-row options-btn" text="">
+                <ui:VisualElement name="icon" class="il-native-sysmenu-icon" picking-mode="Ignore" />
+                <ui:Label name="text" text="Options" class="il-native-sysmenu-label" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:Button name="RestartRow" class="il-native-sysmenu-row restart-btn" text="">
+                <ui:VisualElement name="icon" class="il-native-sysmenu-icon" picking-mode="Ignore" />
+                <ui:Label name="text" text="Restart" class="il-native-sysmenu-label" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:Button name="ExitRow" class="il-native-sysmenu-row exit-btn il-native-sysmenu-row-last" text="">
+                <ui:VisualElement name="icon" class="il-native-sysmenu-icon" picking-mode="Ignore" />
+                <ui:Label name="text" text="Exit Game" class="il-native-sysmenu-label" picking-mode="Ignore" />
+            </ui:Button>
+        </ui:VisualElement>
+    </ui:VisualElement>
 </ui:UXML>

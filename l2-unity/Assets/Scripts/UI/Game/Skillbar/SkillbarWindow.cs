@@ -9,8 +9,7 @@ public partial class SkillbarWindow : L2PopupWindow
 {
     const string PrefLeft = "fineage.ui.skillbar.left";
     const string PrefTop = "fineage.ui.skillbar.top";
-    /// <summary>Interlude MenuWnd width flush to corner; see .menu-window.</summary>
-    const float MenuDockWidth = 165f;
+    const string PrefMenuWidthMigrated = "fineage.ui.skillbar.menu_width_173_migrated";
 
     [Inject] PlayerShortcuts _shortcuts;
     [Inject] PlayerInventory _inventory;

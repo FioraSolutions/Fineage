@@ -247,25 +247,6 @@
     border-width: 0;
 }
 
-.system-menu-row {
-    padding: 0;
-    margin: 1px 0;
-    height: 20px;
-    justify-content: center;
-}
-
-.system-menu-row:active #Bg {
-    opacity: 0.7;
-}
-
-.system-menu-row:active:hover #Bg {
-    background-image: resource('Data/UI/Assets/Menu/icon_over_items_menu');
-}
-
-.system-menu-row:hover #Bg {
-    background-image: resource('Data/UI/Assets/Menu/icon_over_items_menu');
-}
-
 .chat-window .chatting-option {
     background-image: resource('Data/UI/Assets/Chat/chatting_option1');
 }
@@ -1147,17 +1128,17 @@
 .unity-group-box {
 }
 
-/* ---- Interlude MenuWnd: 4 icons flush to bottom-right screen corner ---- */
+/* Interlude MenuWnd (docs/ui-original/MenuWnd.json): 173x46 bottom-right HUD plate.
+   12 px left rail (InterludeSmallWndLeftRail) + Back1 (16) + Back2 (129) + Back3 (16) = 173 px. */
 .menu-window {
     position: absolute;
     right: 0;
     bottom: 0;
-    /* left chrome 12 + 4x34 @ pitch 37 ending at 12+3*37+34 = 157, + right cap 8 ? 165 */
-    width: 165px;
+    width: 173px;
     height: 46px;
-    min-width: 165px;
+    min-width: 173px;
     min-height: 46px;
-    max-width: 165px;
+    max-width: 173px;
     max-height: 46px;
     margin: 0;
     padding: 0;
@@ -1168,28 +1149,34 @@
     flex-shrink: 0;
 }
 
-.menu-window-back {
+.il-native-menu-plate {
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.il-native-menu-plate-back {
     position: absolute;
-    left: 0;
+    left: 12px;
     top: 0;
-    width: 165px;
+    width: 161px;
     height: 46px;
     flex-direction: row;
     background-color: rgba(0, 0, 0, 0);
 }
 
-.menu-window-back-left {
-    /* Reserved for the shared frame rail (InterludeSmallWndLeftRail); plate Back1 is not painted here. */
-    width: 12px;
+.il-native-menu-plate-back-left {
+    width: 16px;
     height: 46px;
-    min-width: 12px;
-    max-width: 12px;
+    min-width: 16px;
+    max-width: 16px;
     flex-grow: 0;
     flex-shrink: 0;
-    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Menu/Interlude/Menu_Interlude_Smallwindow_Back1');
+    -unity-background-scale-mode: stretch-to-fill;
 }
 
-.menu-window-back-mid {
+.il-native-menu-plate-back-mid {
+    width: 129px;
     height: 46px;
     flex-grow: 1;
     flex-shrink: 1;
@@ -1197,26 +1184,41 @@
     -unity-background-scale-mode: stretch-to-fill;
 }
 
-.menu-window-back-right {
-    width: 8px;
+.il-native-menu-plate-back-right {
+    width: 16px;
     height: 46px;
-    min-width: 8px;
-    max-width: 8px;
+    min-width: 16px;
+    max-width: 16px;
     flex-grow: 0;
     flex-shrink: 0;
     background-image: resource('Data/UI/Menu/Interlude/Menu_Interlude_Smallwindow_Back3');
     -unity-background-scale-mode: stretch-to-fill;
 }
 
-.menu-btn {
+.il-native-menu-plate-buttons {
     position: absolute;
+    left: 20px;
+    top: 6px;
+    height: 34px;
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-menu-plate-btn {
+    position: relative;
     width: 34px;
     height: 34px;
     min-width: 34px;
     min-height: 34px;
     max-width: 34px;
     max-height: 34px;
-    margin: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    margin-right: 3px;
     padding: 0;
     border-width: 0;
     border-radius: 0;
@@ -1225,16 +1227,14 @@
     overflow: hidden;
 }
 
-.menu-btn > .unity-button__text,
-.menu-btn > Label {
-    display: none;
+.il-native-menu-plate-btn-last {
+    margin-right: 0;
 }
 
-/* Icons flush after left cap; pitch 37 ? hammer lands on the right edge. */
-.menu-btn-0 { left: 12px; top: 6px; }
-.menu-btn-1 { left: 49px; top: 6px; }
-.menu-btn-2 { left: 86px; top: 6px; }
-.menu-btn-3 { left: 123px; top: 6px; }
+.il-native-menu-plate-btn > .unity-button__text,
+.il-native-menu-plate-btn > Label {
+    display: none;
+}
 
 #CharacterButton {
     background-image: resource('Data/UI/Menu/Interlude/Menu_Interlude_MenuButton1');
@@ -4478,144 +4478,6 @@
     min-height: 28px;
 }
 
-.system-menu-window {
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    background-image: resource('Data/UI/Assets/Menu/bg_menu_original');
-    flex-grow: 0;
-    width: 165px;
-    position: absolute;
-}
-
-.system-menu-header {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    height: 22px;
-    margin-left: 4px;
-    margin-right: 4px;
-    margin-top: 2px;
-    margin-bottom: 2px;
-    padding-left: 2px;
-    padding-right: 2px;
-}
-
-.system-menu-header-title {
-    color: rgb(223, 222, 222);
-    font-size: 12px;
-    margin: 0;
-    padding: 0;
-    -unity-font-style: bold;
-}
-
-.system-menu-close {
-    width: 16px;
-    height: 16px;
-    min-width: 16px;
-    min-height: 16px;
-    margin: 0;
-    padding: 0;
-}
-
-.system-menu-window-container {
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 1px;
-    padding-bottom: 3px;
-    padding-left: 0;
-    width: 100%;
-    opacity: 0.95;
-    -unity-slice-left: 15;
-    -unity-slice-top: 15;
-    -unity-slice-right: 15;
-    -unity-slice-bottom: 15;
-    -unity-slice-scale: 1px;
-}
-
-.system-menu {
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    padding-left: 1px;
-    position: relative;
-    left: 0;
-    top: 1%;
-    display: flex;
-    visibility: visible;
-    overflow: visible;
-}
-
-.system-menu-button-bg {
-    flex-grow: 1;
-    position: absolute;
-    width: 100%;
-    height: 100%;
-}
-
-.system-menu-row {
-    background-color: rgba(188, 188, 188, 0);
-    border-top-width: 0;
-    border-right-width: 0;
-    border-bottom-width: 0;
-    border-left-width: 0;
-    align-items: auto;
-    align-self: flex-start;
-    width: 100%;
-}
-
-.system-menu-button-bg {
-}
-
-.system-menu-button-content {
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 10px;
-    padding-top: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    flex-direction: row;
-    align-self: center;
-    flex-grow: 0;
-    width: 100%;
-}
-
-.system-menu-row-icon {
-    flex-grow: 1;
-    width: 14px;
-    height: 15px;
-    background-image: resource('Data/UI/Assets/Menu/Icon_df_SystemMenuWnd_ReStart_clear');
-    max-width: 16px;
-    max-height: 16px;
-    opacity: 1;
-}
-
-.system-menu-row-text {
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 7px;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    color: rgb(223, 222, 222);
-    font-size: 13px;
-    align-self: flex-start;
-    align-items: flex-start;
-    -unity-text-outline-width: 0.1px;
-}
-
 .inventory-extra-buttons {
     left: auto;
     right: 30px;
@@ -6215,4 +6077,196 @@
     min-width: 28px;
     height: 28px;
     min-height: 28px;
+}
+
+/* Interlude SystemMenuWnd (docs/ui-original/SystemMenuWnd.json): 172x295 anchored BOTTOM_RIGHT (0, -46).
+   20 px shared InterludeWindowTitleChrome + 172x275 systemmenu_back drawn 1:1 (no 9-slice). */
+.il-native-sysmenu-window {
+    position: absolute;
+    right: 0;
+    bottom: 46px;
+    width: 172px;
+    height: 295px;
+    min-width: 172px;
+    max-width: 172px;
+    min-height: 295px;
+    max-height: 295px;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-sysmenu-body {
+    width: 172px;
+    height: 275px;
+    min-width: 172px;
+    max-width: 172px;
+    min-height: 275px;
+    max-height: 275px;
+    flex-direction: column;
+    margin: 0;
+    padding-top: 9px;
+    padding-left: 13px;
+    padding-right: 0;
+    padding-bottom: 0;
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Back');
+    background-size: 172px 275px;
+    background-position: left top;
+    background-repeat: no-repeat;
+    -unity-slice-left: 0;
+    -unity-slice-top: 0;
+    -unity-slice-right: 0;
+    -unity-slice-bottom: 0;
+    overflow: hidden;
+}
+
+.il-native-sysmenu-row {
+    flex-direction: row;
+    align-items: center;
+    width: 159px;
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    margin-top: 0;
+    margin-bottom: 1px;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+}
+
+.il-native-sysmenu-row-last {
+    margin-bottom: 0;
+}
+
+.il-native-sysmenu-row > .unity-button__text {
+    display: none;
+}
+
+.il-native-sysmenu-icon {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    max-width: 36px;
+    max-height: 36px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-size: 36px 36px;
+    background-position: left top;
+    background-repeat: no-repeat;
+}
+
+.il-native-sysmenu-label {
+    flex-grow: 1;
+    height: 25px;
+    margin-top: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    margin-right: 0;
+    padding: 0;
+    color: rgb(220, 220, 220);
+    font-size: 12px;
+    -unity-text-align: middle-left;
+    overflow: hidden;
+}
+
+.il-native-sysmenu-row.community-btn #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon1');
+}
+.il-native-sysmenu-row.community-btn:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon1_Over');
+}
+.il-native-sysmenu-row.community-btn:active #icon,
+.il-native-sysmenu-row.community-btn:active:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon1_Down');
+}
+
+.il-native-sysmenu-row.macro-btn #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon2');
+}
+.il-native-sysmenu-row.macro-btn:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon2_Over');
+}
+.il-native-sysmenu-row.macro-btn:active #icon,
+.il-native-sysmenu-row.macro-btn:active:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon2_Down');
+}
+
+.il-native-sysmenu-row.help-btn #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon3');
+}
+.il-native-sysmenu-row.help-btn:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon3_Over');
+}
+.il-native-sysmenu-row.help-btn:active #icon,
+.il-native-sysmenu-row.help-btn:active:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon3_Down');
+}
+
+.il-native-sysmenu-row.petition-btn #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon4');
+}
+.il-native-sysmenu-row.petition-btn:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon4_Over');
+}
+.il-native-sysmenu-row.petition-btn:active #icon,
+.il-native-sysmenu-row.petition-btn:active:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon4_Down');
+}
+
+.il-native-sysmenu-row.options-btn #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon5');
+}
+.il-native-sysmenu-row.options-btn:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon5_Over');
+}
+.il-native-sysmenu-row.options-btn:active #icon,
+.il-native-sysmenu-row.options-btn:active:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon5_Down');
+}
+
+.il-native-sysmenu-row.restart-btn #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon6');
+}
+.il-native-sysmenu-row.restart-btn:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon6_Over');
+}
+.il-native-sysmenu-row.restart-btn:active #icon,
+.il-native-sysmenu-row.restart-btn:active:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon6_Down');
+}
+
+.il-native-sysmenu-row.exit-btn #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon7');
+}
+.il-native-sysmenu-row.exit-btn:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon7_Over');
+}
+.il-native-sysmenu-row.exit-btn:active #icon,
+.il-native-sysmenu-row.exit-btn:active:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon7_Down');
+}
+
+.il-native-minimized-icon {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    max-width: 32px;
+    max-height: 32px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
 }

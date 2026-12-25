@@ -1,19 +1,21 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
     <!--
-      Interlude MenuWnd — 4 icons flush to bottom-right corner.
-      Smallwindow_back chrome + menuButton1–4 (Char/Inventory/Map/System).
-      Pitch 37; 12 px left gutter carries InterludeSmallWndLeftRail (blue frame + gold caps).
+      Interlude MenuWnd (docs/ui-original/MenuWnd.json): 173x46 bottom-right HUD plate.
+      12 px left rail (InterludeSmallWndLeftRail) + Back1 (16) + Back2 (129) + Back3 (16) = 173 px.
+      4 native 34x34 buttons in a flex row at x=20, y=6 with 3 px gap (pitch 37: 20, 57, 94, 131).
     -->
-    <ui:VisualElement name="MenuWindow" class="menu-window" picking-mode="Position">
-        <ui:VisualElement name="MenuWndBack" class="menu-window-back" picking-mode="Ignore">
-            <ui:VisualElement name="MenuWndBackTexLeft" class="menu-window-back-left" picking-mode="Ignore" />
-            <ui:VisualElement name="MenuWndBackTexMiddle" class="menu-window-back-mid" picking-mode="Ignore" />
-            <ui:VisualElement name="MenuWndBackTexRight" class="menu-window-back-right" picking-mode="Ignore" />
+    <ui:VisualElement name="MenuWindow" class="menu-window il-native-menu-plate" picking-mode="Position">
+        <ui:VisualElement name="MenuWndBack" class="il-native-menu-plate-back" picking-mode="Ignore">
+            <ui:VisualElement name="MenuWndBackTexLeft" class="il-native-menu-plate-back-left" picking-mode="Ignore" />
+            <ui:VisualElement name="MenuWndBackTexMiddle" class="il-native-menu-plate-back-mid" picking-mode="Ignore" />
+            <ui:VisualElement name="MenuWndBackTexRight" class="il-native-menu-plate-back-right" picking-mode="Ignore" />
         </ui:VisualElement>
-        <ui:Button name="CharacterButton" class="menu-btn menu-btn-0" text="" />
-        <ui:Button name="InventoryButton" class="menu-btn menu-btn-1" text="" />
-        <ui:Button name="MapButton" class="menu-btn menu-btn-2" text="" />
-        <ui:Button name="SystemMenuButton" class="menu-btn menu-btn-3" text="" />
+        <ui:VisualElement name="MenuWndButtons" class="il-native-menu-plate-buttons" picking-mode="Ignore">
+            <ui:Button name="CharacterButton" class="il-native-menu-plate-btn menu-btn" text="" />
+            <ui:Button name="InventoryButton" class="il-native-menu-plate-btn menu-btn" text="" />
+            <ui:Button name="MapButton" class="il-native-menu-plate-btn menu-btn" text="" />
+            <ui:Button name="SystemMenuButton" class="il-native-menu-plate-btn menu-btn il-native-menu-plate-btn-last" text="" />
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

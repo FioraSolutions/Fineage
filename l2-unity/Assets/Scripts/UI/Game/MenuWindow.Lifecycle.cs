@@ -5,6 +5,19 @@ using UnityEngine.UIElements;
 
 public partial class MenuWindow : L2Window
 {
+    public const string CharacterTooltip = "Status (Alt+T)";
+    public const string InventoryTooltip = "Inventory (Alt+V)";
+    public const string MapTooltip = "Map (Alt+M)";
+    public const string SystemTooltip = "System (Alt+X)";
+
+    public static readonly (string ButtonName, string Tooltip)[] ButtonTooltips =
+    {
+        ("CharacterButton", CharacterTooltip),
+        ("InventoryButton", InventoryTooltip),
+        ("MapButton", MapTooltip),
+        ("SystemMenuButton", SystemTooltip),
+    };
+
     private void Awake()
     {
         if (_instance == null)
@@ -44,7 +57,7 @@ public partial class MenuWindow : L2Window
 
         yield return new WaitForEndOfFrame();
 
-        ApplyInterludeMenuTextures();
+        AttachLeftFrameRail();
         DockToBottomRight();
         InterludeHudLeftFrameRail.WireDragHandle(_windowEle, _windowEle, InterludeHudLeftFrameRail.MenuWndContext);
 
@@ -53,10 +66,7 @@ public partial class MenuWindow : L2Window
         WireMenuButton("InventoryButton", () => InventoryPacketServices.Window.ToggleHideWindowManual());
         WireMenuButton("MapButton", () => HudCorePacketServices.Map.ToggleHideWindow());
         WireMenuButton("SystemMenuButton", () => SystemUIPacketServices.Menu.ToggleHideWindow());
-
-        Button systemMenuButton = _windowEle.Q<Button>("SystemMenuButton");
-        if (systemMenuButton != null)
-            systemMenuButton.AddManipulator(new TooltipManipulator(systemMenuButton, "System (Alt+X)"));
+        WireButtonTooltips(_windowEle);
 
         yield return new WaitForEndOfFrame();
         DockToBottomRight();

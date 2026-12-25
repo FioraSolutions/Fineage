@@ -1,6 +1,6 @@
 {
   "description": "Map of every Unreal texture referenced by l2-unity/docs/ui-original window layouts to the Unity asset path under l2-unity/Assets. Newly imported textures (imported=true) are the exact USize×VSize of the Interlude .utx export, not cropped to a widget. Non-map UI uses point filter, no mipmaps, and the ImportPolicy 'ui' Standalone BC7 / mobile ASTC settings (same as Status/Interlude siblings). Assets under UI/Map use the 'ui-map' rule: bilinear, no mipmaps, uncompressed RGBA32 on Standalone.",
-  "count": 204,
+  "count": 240,
   "importedThisChange": 137,
   "alreadyPresent": 30,
   "textures": [
@@ -503,18 +503,22 @@
       "imported": false
     },
     {
-      "unreal": "L2UI_CH3.SmallWnd.SmallWindow_Back1",
+      "unreal": "L2UI_ch3.SmallWnd.Smallwindow_back1",
       "unityPaths": [
         "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_Smallwindow_Back1.png"
       ],
-      "imported": false
+      "imported": false,
+      "width": 16,
+      "height": 46
     },
     {
-      "unreal": "L2UI_CH3.SmallWnd.SmallWindow_Back2",
+      "unreal": "L2UI_ch3.SmallWnd.Smallwindow_back2",
       "unityPaths": [
         "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_Smallwindow_Back2.png"
       ],
-      "imported": false
+      "imported": false,
+      "width": 16,
+      "height": 46
     },
     {
       "unreal": "L2UI_CH3.SmallWnd.SmallWindow_Back3_ex",
@@ -1998,6 +2002,353 @@
       "height": 512,
       "imported": true,
       "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemmenu_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Back.png"
+      ],
+      "width": 172,
+      "height": 275,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.MenuIcon.Menuicon4",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuIcon4.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon1.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon1_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon1_Over.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon1_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon1_Down.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon2.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon2_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon2_Over.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon2_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon2_Down.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon3.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon3_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon3_Over.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon3_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon3_Down.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon4",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon4.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon4_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon4_Over.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon4_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon4_Down.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon5",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon5.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon5_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon5_Over.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon5_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon5_Down.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon6",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon6.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon6_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon6_Over.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon6_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon6_Down.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon7",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon7.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon7_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon7_Over.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SystemMenuWnd.systemicon7_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon7_Down.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.MenuIcon.menuButton1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton1.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": false
+    },
+    {
+      "unreal": "L2UI_CH3.MenuIcon.menuButton1_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton1_Over.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": false
+    },
+    {
+      "unreal": "L2UI_CH3.MenuIcon.menuButton1_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton1_Down.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": false
+    },
+    {
+      "unreal": "L2UI_CH3.MenuIcon.menuButton2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton2.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": false
+    },
+    {
+      "unreal": "L2UI_CH3.MenuIcon.menuButton2_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton2_Over.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": false
+    },
+    {
+      "unreal": "L2UI_CH3.MenuIcon.menuButton2_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton2_Down.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": false
+    },
+    {
+      "unreal": "L2UI_CH3.MenuIcon.menuButton3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton3.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": false
+    },
+    {
+      "unreal": "L2UI_CH3.MenuIcon.menuButton3_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton3_Over.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": false
+    },
+    {
+      "unreal": "L2UI_CH3.MenuIcon.menuButton3_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton3_Down.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": false
+    },
+    {
+      "unreal": "L2UI_CH3.MenuIcon.menuButton4",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton4.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": false
+    },
+    {
+      "unreal": "L2UI_CH3.MenuIcon.menuButton4_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton4_Over.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": false
+    },
+    {
+      "unreal": "L2UI_CH3.MenuIcon.menuButton4_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton4_Down.png"
+      ],
+      "width": 36,
+      "height": 36,
+      "imported": false
+    },
+    {
+      "unreal": "L2UI_ch3.SmallWnd.Smallwindow_back3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_Smallwindow_Back3.png"
+      ],
+      "width": 16,
+      "height": 46,
+      "imported": false
     }
   ]
 }
