@@ -70,7 +70,7 @@ public sealed class UnifiedSkillCastPipelineCombatEditModeTests
             use,
             Environment.TickCount);
 
-        _pipeline.OnSkillHitRows(_caster, PowerStrike, StubRows());
+        _pipeline.OnSkillHitRows(_caster, PowerStrike, 1, StubRows());
         Assert.AreEqual(0, _deliverCount);
         _pipeline.TryNotifyAnimationRelease(_caster, 400);
         Assert.AreEqual(1, _deliverCount);
@@ -94,7 +94,7 @@ public sealed class UnifiedSkillCastPipelineCombatEditModeTests
             use,
             Environment.TickCount);
         _pipeline.CancelCast(ObjectId, "test");
-        _pipeline.OnSkillHitRows(_caster, PowerStrike, StubRows());
+        _pipeline.OnSkillHitRows(_caster, PowerStrike, 1, StubRows());
         _pipeline.TryNotifyAnimationRelease(_caster, 300);
         Assert.AreEqual(0, _deliverCount);
     }

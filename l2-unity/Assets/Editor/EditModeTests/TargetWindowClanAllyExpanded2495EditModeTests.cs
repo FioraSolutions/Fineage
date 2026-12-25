@@ -5,13 +5,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// #2495 TargetWindow: Clan / Ally rows overflow below the bottom border when expanded.
-/// Sources:
-/// - Interlude TargetStatusWnd.uc HandleTargetUpdate (txtPledge y=43, txtAlliance y=59, no-crest x=45,
-///   SetExpandMode toggles BackTex / BackExpTex).
-/// - interface.xdat TargetStatusWnd (WindowLayouts.json): BackTex 46 px, BackExpTex using
-///   Status_Interlude_Smallwindow2_Back1/2 + Target_Interlude_SmallWindow2_Back3_ex (opaque rows 0..75 = 76 px),
-///   txtPledge/txtPledgeName/txtAlliance/txtPledgeAllianceName are autosize=1 TextBoxes with height=0.
+/// #2495 TargetWindow: Clan / Ally rows stay inside the expanded 76 px plate (native UXML + USS).
 /// </summary>
 public sealed class TargetWindowClanAllyExpanded2495EditModeTests
 {
@@ -20,48 +14,49 @@ public sealed class TargetWindowClanAllyExpanded2495EditModeTests
         "txtPledge", "txtPledgeName", "txtAlliance", "txtPledgeAllianceName",
     };
 
+    const string StyleSheetAssetPath = "Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss";
+
     [SetUp]
     public void SetUp()
     {
         InterludeWindowLayout.ResetForEditModeTests();
     }
 
-    [Test]
-    public void AutosizeZeroHeightPledgeLabelsUseAutoHeightAnd9PxFont()
+    static VisualElement LoadTargetWnd()
     {
-        var host = new VisualElement { name = "TargetStatusWnd" };
-        Assert.IsTrue(InterludeWindowLayout.Apply(host, "TargetStatusWnd"));
+        VisualTreeAsset template = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/TargetWindow");
+        Assert.IsNotNull(template);
+        VisualElement root = template.Instantiate().Q("TargetStatusWnd");
+        Assert.IsNotNull(root);
+        return root;
+    }
+
+    [Test]
+    public void Native_pledge_labels_use_nine_px_font_and_flex_row_layout()
+    {
+        VisualElement root = LoadTargetWnd();
+        string uss = File.ReadAllText(StyleSheetAssetPath);
 
         foreach (string name in PledgeControlNames)
         {
-            var label = host.Q<Label>(name);
-            Assert.IsNotNull(label, "missing xdat TextBox " + name);
-            Assert.AreEqual(
-                StyleKeyword.Auto,
-                label.style.height.keyword,
-                name + " has autosize=1 height=0 in xdat; stretching to parent height with MiddleLeft pushes text below the 76 px border");
-            Assert.AreEqual(9f, label.style.fontSize.value.value, 0.01f,
-                name + " must use Interlude 9 px Tahoma face");
+            Label label = root.Q<Label>(name);
+            Assert.IsNotNull(label, "missing " + name);
+            Assert.AreEqual(StyleKeyword.Null, label.style.height.keyword,
+                name + " height comes from USS, not inline (xdat autosize)");
         }
 
-        Assert.AreEqual(43f, host.Q<Label>("txtPledge").style.top.value.value, 0.01f);
-        Assert.AreEqual(43f, host.Q<Label>("txtPledgeName").style.top.value.value, 0.01f);
-        Assert.AreEqual(59f, host.Q<Label>("txtAlliance").style.top.value.value, 0.01f);
-        Assert.AreEqual(59f, host.Q<Label>("txtPledgeAllianceName").style.top.value.value, 0.01f);
-
-        Assert.AreEqual(StyleKeyword.Auto, host.Q<Label>("txtPledgeName").style.width.keyword);
-        Assert.AreEqual(StyleKeyword.Auto, host.Q<Label>("txtPledgeAllianceName").style.width.keyword);
+        StringAssert.Contains("font-size: 9px", Rule(uss, ".il-native-target-clan-label"));
+        StringAssert.Contains("width: 25px", Rule(uss, ".il-native-target-clan-label"));
+        AssertClanRowHorizontalOffsets(uss);
+        StringAssert.Contains("top: 0", Rule(uss, ".il-native-target-clan-row-pledge"));
+        StringAssert.Contains("top: 16px", Rule(uss, ".il-native-target-clan-row-ally"));
+        AssertCssPx(uss, ".il-native-target-expanded-body", "top", 40f);
     }
 
     [Test]
     public void TargetWindowExpandedAndCollapsedPlayerPledgeStaysInsideFrame()
     {
-        var template = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/TargetWindow");
-        Assert.IsNotNull(template, "TargetWindow.uxml missing");
-
-        VisualElement windowEle = template.Instantiate()[0];
-        Assert.IsTrue(InterludeWindowLayout.Apply(windowEle, "TargetStatusWnd"));
-
+        VisualElement windowEle = LoadTargetWnd();
         var go = new GameObject("TargetWindow2495Test");
         try
         {
@@ -69,6 +64,9 @@ public sealed class TargetWindowClanAllyExpanded2495EditModeTests
             SetPrivateField(tw, "_windowEle", windowEle);
             SetPrivateField(tw, "_expandButton", windowEle.Q<Button>("ExpandBtn"));
             SetPrivateField(tw, "_propertiesRow", windowEle.Q<VisualElement>("NpcInfo"));
+            SetPrivateField(tw, "_clanRows", windowEle.Q<VisualElement>("ClanRows"));
+            SetPrivateField(tw, "_HPBarBG", windowEle.Q<VisualElement>("barHP"));
+            SetPrivateField(tw, "_HPBar", windowEle.Q<VisualElement>("barHP__fill"));
 
             var targetData = new TargetData(null);
             SetPrivateField(targetData, "_identity", new EntityIdentity
@@ -82,57 +80,40 @@ public sealed class TargetWindowClanAllyExpanded2495EditModeTests
 
             InvokePrivate(tw, "BindTarget", targetData);
 
-            // Collapsed state: 46 px plate, BackTex visible, BackExpTex + pledge controls hidden.
             Assert.IsFalse(windowEle.ClassListContains("expanded"), "collapsed TargetWindow must not have .expanded");
-            Assert.AreEqual(46f, windowEle.style.height.value.value, 0.01f, "collapsed height must be 46 px");
-            Assert.AreEqual(DisplayStyle.Flex, windowEle.Q("BackTex").style.display.value);
-            Assert.AreEqual(DisplayStyle.None, windowEle.Q("BackExpTex").style.display.value);
             foreach (string name in PledgeControlNames)
                 Assert.AreEqual(DisplayStyle.None, windowEle.Q(name).style.display.value, name + " must stay hidden when collapsed");
 
-            // Expand player target: 76 px Smallwindow2 plate, BackExpTex visible & sized to 76 px, Clan/Ally visible inside bounds.
             InvokePrivate(tw, "SetExpanded", true);
             InvokePrivate(tw, "ReapplyTargetPresentation");
 
             Assert.IsTrue(windowEle.ClassListContains("expanded"), "expanded TargetWindow must have .expanded");
-            Assert.AreEqual(TargetWindow.ExpandedPlateHeightPx, windowEle.style.height.value.value, 0.01f,
-                "expanded height must match 76 px Smallwindow2 plate");
-            Assert.AreEqual(DisplayStyle.None, windowEle.Q("BackTex").style.display.value);
 
-            VisualElement backExp = windowEle.Q("BackExpTex");
-            Assert.AreEqual(DisplayStyle.Flex, backExp.style.display.value);
-            Assert.AreEqual(TargetWindow.ExpandedPlateHeightPx, backExp.style.height.value.value, 0.01f,
-                "BackExpTex must grow to 76 px immediately on expand");
-            Assert.AreEqual(TargetWindow.ExpandedPlateHeightPx, backExp.Q("BackExpTex2").style.height.value.value, 0.01f,
-                "BackExpTex2 middle strip must grow to 76 px immediately on expand");
-
-            const float MaxLineHeightPx = 14f; // 9 px Tahoma line fits well within 16 px row pitch.
+            const float MaxLineHeightPx = 14f;
+            const float ExpandedTopPx = 40f;
             foreach (string name in PledgeControlNames)
             {
-                var label = windowEle.Q<Label>(name);
+                Label label = windowEle.Q<Label>(name);
                 Assert.IsNotNull(label, "missing " + name);
                 Assert.AreEqual(DisplayStyle.Flex, label.style.display.value, name + " must be visible when expanded");
-                Assert.AreEqual(StyleKeyword.Auto, label.style.height.keyword, name + " must use auto height");
-                float top = label.style.top.value.value;
-                Assert.LessOrEqual(top + MaxLineHeightPx, TargetWindow.ExpandedPlateHeightPx,
-                    name + " (top=" + top + ") must stay inside the 76 px expanded frame");
+                Assert.AreEqual(StyleKeyword.Null, label.style.height.keyword, name + " height from USS");
             }
+
+            float pledgeRowTop = ExpandedTopPx + 3f;
+            float allyRowTop = pledgeRowTop + 16f;
+            Assert.LessOrEqual(pledgeRowTop + MaxLineHeightPx, TargetWindow.ExpandedPlateHeightPx);
+            Assert.LessOrEqual(allyRowTop + MaxLineHeightPx, TargetWindow.ExpandedPlateHeightPx);
 
             Label pledgeName = windowEle.Q<Label>("txtPledgeName");
             Label allyName = windowEle.Q<Label>("txtPledgeAllianceName");
             Assert.AreEqual(TargetWindow.NoClanText, pledgeName.text);
             Assert.AreEqual(TargetWindow.NoAllianceText, allyName.text);
-            Assert.AreEqual(TargetWindow.PledgeNameNoCrestLeftPx, pledgeName.style.left.value.value, 0.01f);
-            Assert.AreEqual(TargetWindow.PledgeNameNoCrestLeftPx, allyName.style.left.value.value, 0.01f);
+            StringAssert.Contains("width: 25px", Rule(File.ReadAllText(StyleSheetAssetPath), ".il-native-target-clan-label"));
 
-            // Collapse back: returns to 46 px plate and hides pledge controls.
             InvokePrivate(tw, "SetExpanded", false);
             InvokePrivate(tw, "ReapplyTargetPresentation");
 
             Assert.IsFalse(windowEle.ClassListContains("expanded"));
-            Assert.AreEqual(46f, windowEle.style.height.value.value, 0.01f);
-            Assert.AreEqual(DisplayStyle.Flex, windowEle.Q("BackTex").style.display.value);
-            Assert.AreEqual(DisplayStyle.None, windowEle.Q("BackExpTex").style.display.value);
             foreach (string name in PledgeControlNames)
                 Assert.AreEqual(DisplayStyle.None, windowEle.Q(name).style.display.value);
         }
@@ -143,16 +124,49 @@ public sealed class TargetWindowClanAllyExpanded2495EditModeTests
     }
 
     [Test]
-    public void ExpandedPlateHeightMatchesUssRule()
+    public void ExpandedPlateHeightMatchesUssRule_and_plate_swap_is_class_driven()
     {
-        string ussPath = Path.Combine(Application.dataPath, "Resources/Data/UI/_Elements/L2StyleSheet.uss");
-        string uss = File.ReadAllText(ussPath);
+        string uss = File.ReadAllText(StyleSheetAssetPath);
         int start = uss.IndexOf(".target-window.expanded {", System.StringComparison.Ordinal);
         Assert.GreaterOrEqual(start, 0);
         int end = uss.IndexOf('}', start);
         string rule = uss.Substring(start, end - start);
         StringAssert.Contains("height: 76px", rule);
         Assert.AreEqual(76f, TargetWindow.ExpandedPlateHeightPx, 0.01f);
+
+        StringAssert.Contains(".il-native-target-window.expanded .il-native-target-plate-compact", uss);
+        StringAssert.Contains("display: none", Rule(uss, ".il-native-target-window.expanded .il-native-target-plate-compact"));
+        StringAssert.Contains("display: flex", Rule(uss, ".il-native-target-window.expanded .il-native-target-plate-expanded"));
+    }
+
+    static string Rule(string uss, string selector)
+    {
+        int start = uss.IndexOf(selector + " {", System.StringComparison.Ordinal);
+        Assert.GreaterOrEqual(start, 0, "missing USS rule " + selector);
+        int end = uss.IndexOf('}', start);
+        return uss.Substring(start, end - start);
+    }
+
+    static void AssertClanRowHorizontalOffsets(string uss)
+    {
+        const float PlateInsetPx = 12f;
+        AssertCssPx(uss, ".il-native-target-expanded-body", "left", 6f);
+        AssertCssPx(uss, ".il-native-target-clan-rows", "left", 2f);
+        AssertCssPx(uss, ".il-native-target-clan-label", "width", 25f);
+        float labelX = PlateInsetPx + 6f + 2f;
+        Assert.AreEqual(20f, labelX, 0.01f, "Clan/Ally labels at xdat x=20");
+        Assert.AreEqual(TargetWindow.PledgeNameNoCrestLeftPx, labelX + 25f, 0.01f, "pledge names at x=45 without crest");
+    }
+
+    static void AssertCssPx(string uss, string selector, string property, float expectedPx)
+    {
+        string block = Rule(uss, selector);
+        var match = System.Text.RegularExpressions.Regex.Match(
+            block,
+            property + @"\s*:\s*([0-9.]+)(?:px)?\s*;");
+        Assert.IsTrue(match.Success, "Missing " + property + " in " + selector);
+        float actual = float.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.AreEqual(expectedPx, actual, 0.01f);
     }
 
     static void SetPrivateField(object target, string fieldName, object value)

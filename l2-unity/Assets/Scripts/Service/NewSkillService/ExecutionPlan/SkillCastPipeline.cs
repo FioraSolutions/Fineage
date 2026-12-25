@@ -122,7 +122,7 @@ public sealed class SkillCastPipeline
         }
     }
 
-    public void OnSkillHitRows(Entity attacker, int skillId, Hit[] rows)
+    public void OnSkillHitRows(Entity attacker, int skillId, int skillLevel, Hit[] rows)
     {
         if (attacker == null || attacker.Identity == null || rows == null || rows.Length == 0)
             return;
@@ -132,13 +132,13 @@ public sealed class SkillCastPipeline
             return;
         if (!_liveByCaster.TryGetValue(casterId, out SkillCastLiveContext live) || live == null)
         {
-            CombatPacketServices.Hits?.ApplySkillHitRows(attacker, skillId, rows);
+            CombatPacketServices.Hits?.ApplySkillHitRows(attacker, skillId, skillLevel, rows);
             return;
         }
 
         if (live.Magic == null || live.Magic.SkillId != skillId)
         {
-            CombatPacketServices.Hits?.ApplySkillHitRows(attacker, skillId, rows);
+            CombatPacketServices.Hits?.ApplySkillHitRows(attacker, skillId, skillLevel, rows);
             return;
         }
 
@@ -267,7 +267,7 @@ public sealed class SkillCastPipeline
             return;
         }
 
-        hits.DeliverSkillCastRows(attacker, live.Magic.SkillId, rows, delivery);
+        hits.DeliverSkillCastRows(attacker, live.Magic.SkillId, live.Magic.SkillLvl, rows, delivery);
     }
 
     /// <summary>Starts a cast session on this pipeline's coordinator (EditMode combat wiring).</summary>

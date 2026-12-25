@@ -154,7 +154,7 @@ public sealed partial class WorldPacketApply
                                " skillId=" + dto.SkillId);
                 return;
             }
-            SkillCastPipelinePacketServices.Pipeline.OnSkillHitRows(entity, dto.SkillId, dto.Hits);
+            SkillCastPipelinePacketServices.Pipeline.OnSkillHitRows(entity, dto.SkillId, dto.SkillLvl, dto.Hits);
         }
     }
 }
