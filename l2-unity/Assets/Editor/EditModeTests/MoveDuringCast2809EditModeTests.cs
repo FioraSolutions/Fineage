@@ -352,12 +352,27 @@ public sealed class MoveDuringCast2809EditModeTests
         SkillCastPipeline.TestDeliverSink = (_, __, ___, ____) => deliverCount++;
         try
         {
-            MagicSkillUseDto use = _fixture.Use(WindStrike, HitMs, CastTimeMs, targetId, 1);
-            SkillExecutionPlan plan = WindStrikePlan();
-            pipeline.OnCastPlanned(_fixture.Caster, use, plan);
-            pipeline.OnSkillHitRows(_fixture.Caster, WindStrike, StubRows());
-            pipeline.OnCastRunEnded(ObjectId, WindStrike, SkillRunEnd.Moved);
+            using SkillPlanRealTiming fighterFixture = new SkillPlanRealTiming(FighterObjectId, "MFighter");
+            MagicSkillUseDto use = fighterFixture.Use(TripleSlash, TripleSlashHitMs, CastTimeMs, targetId, 1);
+            SkillExecutionPlan plan = fighterFixture.Build(
+                use, SkillPlanKind.Physical, new[] { "SpAtk08" }, () => fighterFixture.Manager.BodyProfileOf(FighterObjectId));
+            Assert.AreEqual(SkillPlanPlayback.CombatTrigger, plan.Phases[0].Playback);
+
+            SkillCastSnapshot snap = SkillCastSnapshot.Capture(
+                new SkillCastId(FighterObjectId, 1),
+                use,
+                new SkillActorProfile(new EntityHandle(FighterObjectId, 1), "MFighter", "dual", false),
+                () => SkillCastTargetCapture.FromMagic(use, FighterObjectId));
+            SkillTimelinePlan timeline = SkillTimelinePlanResolver.Build(snap, plan);
+            SkillCastSession session = pipeline.TestStartSession(
+                snap, timeline, new PipelineTestFacing(), new PipelineTestVisual(), use, Environment.TickCount);
+            Assert.IsTrue(session.Timeline.Delivery.UsesAnimationContact);
+
+            pipeline.OnSkillHitRows(fighterFixture.Caster, TripleSlash, StubRows());
+            pipeline.OnCastRunEnded(FighterObjectId, TripleSlash, SkillRunEnd.Moved);
             Assert.AreEqual(1, deliverCount, "Moved must synthesize animation release for UsesAnimationContact");
+            pipeline.TryNotifyAnimationRelease(fighterFixture.Caster, 900);
+            Assert.AreEqual(1, deliverCount);
         }
         finally
         {
@@ -395,4 +410,17 @@ public sealed class MoveDuringCast2809EditModeTests
     }
 
     static Hit[] StubRows() => new[] { new Hit(902811, 10, 0) };
+
+    sealed class PipelineTestFacing : ISkillFacingDriver
+    {
+        public void BeginCast(in SkillCastSnapshot snapshot) { }
+        public void EndCast(in SkillCastId castId) { }
+    }
+
+    sealed class PipelineTestVisual : ISkillVisualDirector
+    {
+        public void BeginCast(SkillCastSession session) { }
+        public void DetachAnimation(in SkillCastId castId) { }
+        public void EndCast(in SkillCastId castId) { }
+    }
 }
