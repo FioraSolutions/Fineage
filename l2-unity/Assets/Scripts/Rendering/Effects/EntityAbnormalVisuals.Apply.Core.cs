@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public sealed partial class EntityAbnormalVisuals : MonoBehaviour
@@ -24,6 +25,8 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         if (_activeFx.Count == 0)
             return;
 
+        if (dt > 0f)
+            AdvanceEmitterRotations(dt);
         RefreshAllActiveFxTransforms();
         if (dt <= 0f)
             return;
@@ -37,12 +40,19 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             AbnormalAveFlags flag = _tickKeysScratch[i];
             if (!_activeFx.TryGetValue(flag, out ActiveFxEntry entry))
                 continue;
-            if (entry.Descriptor.Playback != AbnormalVisualPlayback.PeriodicBurst)
+            if (!AbnormalVisualCatalog.IsTimedReplay(entry.Descriptor.Playback))
                 continue;
 
             float interval = entry.Descriptor.PeriodicIntervalSeconds > 0.0001f
                 ? entry.Descriptor.PeriodicIntervalSeconds
                 : AbnormalVisualCatalog.DefaultPeriodicBurstIntervalSeconds;
+
+            // AutoResetLoop (UE2 AutoReset=True): restart only once the previous cycle's particles died,
+            // so the replay follows the authored particle lifetime rather than cutting live particles.
+            if (entry.Descriptor.Playback == AbnormalVisualPlayback.AutoResetLoop &&
+                entry.PeriodicTimer >= interval &&
+                CountLiveParticles(entry) > 0)
+                continue;
 
             entry.PeriodicTimer += dt;
             if (entry.PeriodicTimer >= interval)
@@ -52,6 +62,35 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
                 TriggerBurst(entry);
             }
         }
+    }
+
+    void AdvanceEmitterRotations(float dt)
+    {
+        foreach (KeyValuePair<AbnormalAveFlags, ActiveFxEntry> kvp in _activeFx)
+        {
+            ActiveFxEntry entry = kvp.Value;
+            if (entry == null || entry.GameObject == null)
+                continue;
+            Vector3 deg = entry.EmitterRotationDegreesPerSecond;
+            if (deg == Vector3.zero)
+                continue;
+            // Same integration as OfficialSkillVisualMotion: local-space rotation by RotPerSecond * dt.
+            entry.EmitterRotation = entry.EmitterRotation * Quaternion.Euler(deg * dt);
+        }
+    }
+
+    static int CountLiveParticles(ActiveFxEntry entry)
+    {
+        if (entry.GameObject == null)
+            return 0;
+        int live = 0;
+        ParticleGroupV2[] groups = entry.GameObject.GetComponentsInChildren<ParticleGroupV2>(true);
+        for (int i = 0; i < groups.Length; i++)
+        {
+            if (groups[i] != null)
+                live += groups[i].ActiveParticleCount;
+        }
+        return live;
     }
 
     /// <summary>
@@ -95,11 +134,12 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         if (pose != _pose)
             ApplyPose(pose);
 
-        if (flags != _flags || modelSwapped)
+        bool missingFx = HasDestroyedActiveFx();
+        if (flags != _flags || modelSwapped || missingFx)
         {
             SyncBigHead(flags, modelSwapped);
             SyncBigBody(flags);
-            SyncFx(flags, modelSwapped);
+            SyncFx(flags, modelSwapped || missingFx);
             SyncTint(flags, modelSwapped);
         }
 
@@ -126,7 +166,11 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         _loggedUnknownNormalBits = 0u;
         _loggedUnknownSpecialBits = 0u;
         _trackedEffectBone = null;
+        _hasTrackedEffectBone = false;
         _trackedPrimarySkinnedRenderer = null;
+        _trackedPrimarySharedMesh = null;
+        _cachedPrimaryInstanceId = 0;
         _trackedModelSignature = 0;
+        _modelCacheValid = false;
     }
 }

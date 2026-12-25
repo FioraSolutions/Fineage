@@ -39,8 +39,13 @@ public enum AbnormalVisualPlayback
     Loop = 1,
     /// <summary>Burst emitter (RespawnDeadParticles=False) re-triggered every 3.0 s while flag is set.</summary>
     PeriodicBurst = 2,
-    /// <summary>Single burst (RespawnDeadParticles=False) played once while flag stays set (e.g. FloatingRoot).</summary>
+    /// <summary>Single burst (RespawnDeadParticles=False) played once while flag stays set.</summary>
     OneShot = 3,
+    /// <summary>
+    /// UE2 AutoReset=True emitter without AutoDestroy (FloatingRoot mb_frintessa_trance_a_tc):
+    /// the whole emitter restarts once its particles have died, looping while the flag stays set.
+    /// </summary>
+    AutoResetLoop = 4,
 }
 
 /// <summary>Interlude <c>Engine.dll</c> <c>SetSizeScale</c> formula for an abnormal visual effect.</summary>
@@ -164,6 +169,8 @@ public readonly struct AbnormalVisualDescriptor
 public static class AbnormalVisualCatalog
 {
     public const float DefaultPeriodicBurstIntervalSeconds = 3.0f;
+    /// <summary>mb_frintessa_trance_a_tc Spirit meshes: LifetimeRange=(Min=10,Max=10); AutoReset restarts after they die.</summary>
+    public const float FloatingRootAutoResetIntervalSeconds = 10.0f;
     public const float InterludeStandardCollisionRadiusUu = 9.0f;
     public const float InterludeBleedingRefAreaUu2 = 207.0f; // 9 UU * 23 UU (MFighter)
 
@@ -175,9 +182,35 @@ public static class AbnormalVisualCatalog
     public const string RootPrefabPath = "Data/Effects/ave/a_u006_a/a_u006_a/a_u006_a";
     public const string FloatingRootPrefabPath = "Data/Effects/ave/mb_frintessa_trance_a_tc/mb_frintessa_trance_a_tc/mb_frintessa_trance_a_tc";
 
-    public static readonly Color StoneTintColor = new Color(0.55f, 0.56f, 0.58f, 1f);
-    public static readonly Color BlindTintColor = new Color(0.32f, 0.30f, 0.38f, 1f);
-    public static readonly Color ChangeTextureTintColor = new Color(0.75f, 0.85f, 1.0f, 1f);
+    public static readonly Color StoneTintColor = new Color(0.55f, 0.55f, 0.58f, 1f);
+    public static readonly Color BlindTintColor = new Color(0.42f, 0.42f, 0.48f, 1f);
+    public static readonly Color ChangeTextureTintColor = new Color(0.85f, 0.78f, 0.62f, 1f);
+
+    /// <summary>
+    /// UE2 actor-level <c>bRotEmitter=True</c> + <c>RotPerSecond</c> of the LineageEffect abnormal emitters,
+    /// converted to Unity euler degrees/second (VectorUtils.ConvertRotToUnity). The emitter actor spins
+    /// continuously while the abnormal state is active (Stun stars ring, Silence, Bleeding spray).
+    /// </summary>
+    public static Vector3 EmitterRotationDegreesPerSecond(string resourcePath)
+    {
+        if (string.IsNullOrEmpty(resourcePath))
+            return Vector3.zero;
+        // a_u002_a: RotPerSecond=(Pitch=0,Yaw=-8000,Roll=0)
+        if (resourcePath == StunPrefabPath)
+            return VectorUtils.ConvertRotToUnity(new Vector3(0f, -8000f, 0f));
+        // a_u001_a: RotPerSecond=(Pitch=0,Yaw=10000,Roll=0)
+        if (resourcePath == BleedingPrefabPath)
+            return VectorUtils.ConvertRotToUnity(new Vector3(0f, 10000f, 0f));
+        // a_u005_a: RotPerSecond=(Pitch=0,Yaw=1500,Roll=0)
+        if (resourcePath == SilencePrefabPath)
+            return VectorUtils.ConvertRotToUnity(new Vector3(0f, 1500f, 0f));
+        // a_u000_a, a_u004_a, a_u006_a, mb_frintessa_trance_a_tc: no bRotEmitter in lineageeffect.u.
+        return Vector3.zero;
+    }
+
+    /// <summary>Playback modes that re-trigger the same instance on a timer while the flag stays set.</summary>
+    public static bool IsTimedReplay(AbnormalVisualPlayback playback) =>
+        playback == AbnormalVisualPlayback.PeriodicBurst || playback == AbnormalVisualPlayback.AutoResetLoop;
 
     public static readonly AbnormalVisualDescriptor[] AllDescriptors =
     {
@@ -303,9 +336,9 @@ public static class AbnormalVisualCatalog
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.FloatingRoot, "FLOATING_ROOT", 0x00020000u, 0u,
             AbnormalVisualKind.Prefab, FloatingRootPrefabPath, AbnormalVisualAttachPoint.Feet,
-            AbnormalVisualPlayback.OneShot, AbnormalVisualScaleRule.RadiusOver9,
-            0f, false, Color.white,
-            "Engine.dll FNAbnormalStat_FLOATING_ROOT (0x104b4e50) / LineageEffect.mb_frintessa_trance_a_tc (RespawnDeadParticles=False)"),
+            AbnormalVisualPlayback.AutoResetLoop, AbnormalVisualScaleRule.RadiusOver9,
+            FloatingRootAutoResetIntervalSeconds, false, Color.white,
+            "Engine.dll FNAbnormalStat_FLOATING_ROOT (0x104b4e50) / LineageEffect.mb_frintessa_trance_a_tc (RespawnDeadParticles=False, AutoReset=True)"),
 
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.DanceRoot, "DANCE_ROOT", 0x00040000u, 0u,

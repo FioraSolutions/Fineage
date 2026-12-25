@@ -175,4 +175,3 @@ defaultproperties
      DrawScale=0.300000
      SwayRotationOrig=(Pitch=14712,Yaw=23640,Roll=-2024)
 }
-[write_lineageeffect_uc] done ok=1 fail=0

@@ -35,6 +35,8 @@ defaultproperties
          TextureVSubdivisions=2
          BlendBetweenSubdivisions=True
          UseSubdivisionScale=True
+         SubdivisionScale(0)=0.800000
+         SubdivisionScale(1)=0.200000
          SubdivisionEnd=2
          LifetimeRange=(Min=1.000000,Max=2.000000)
      End Object
@@ -46,4 +48,3 @@ defaultproperties
      bSelfRotation=True
      bDirectional=True
 }
-[write_lineageeffect_uc] done ok=1 fail=0

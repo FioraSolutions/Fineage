@@ -22,6 +22,9 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         public float BaseScale = 1f;
         public float PeriodicTimer;
         public int BurstCount;
+        /// <summary>Accumulated UE2 bRotEmitter spin (identity when the emitter does not rotate).</summary>
+        public Quaternion EmitterRotation = Quaternion.identity;
+        public Vector3 EmitterRotationDegreesPerSecond;
     }
 
     Entity _entity;
@@ -37,6 +40,10 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
     Transform _trackedEffectBone;
     SkinnedMeshRenderer _trackedPrimarySkinnedRenderer;
     int _trackedModelSignature;
+    Mesh _trackedPrimarySharedMesh;
+    int _cachedPrimaryInstanceId;
+    bool _modelCacheValid;
+    bool _hasTrackedEffectBone;
 
     bool _animFrozen;
     Animator _frozenAnimator;

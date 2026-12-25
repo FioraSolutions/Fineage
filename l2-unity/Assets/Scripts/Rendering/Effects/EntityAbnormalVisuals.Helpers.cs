@@ -21,22 +21,78 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             DestroyImmediate(obj);
     }
 
+    /// <summary>
+    /// Detects a model/skeleton swap. Per frame this only does cheap reference checks on the cached
+    /// primary SkinnedMeshRenderer (destroyed / deactivated / sharedMesh changed) and the cached alias
+    /// bone (destroyed / deactivated / detached); the hierarchy is rescanned only when one of those
+    /// cached references became invalid.
+    /// </summary>
     bool DetectModelSwap(AbnormalAveFlags flags)
     {
         if (flags == AbnormalAveFlags.None && _flags == AbnormalAveFlags.None)
             return false;
 
+        bool destroyedFx = HasDestroyedActiveFx();
+        if (_modelCacheValid && !destroyedFx && !CachedModelInvalidated())
+            return false;
+
         SkinnedMeshRenderer primary = FindPrimarySkinnedRenderer();
         int sig = ComputeModelSignature(primary);
-        bool boneInvalidated = _trackedEffectBone != null &&
-            (!_trackedEffectBone.IsChildOf(transform) || !_trackedEffectBone.gameObject.activeInHierarchy);
-        bool swapped = (_trackedModelSignature != 0 && sig != _trackedModelSignature)
-            || (_trackedPrimarySkinnedRenderer != null && _trackedPrimarySkinnedRenderer != primary)
-            || boneInvalidated;
+        bool boneInvalidated = _hasTrackedEffectBone &&
+            (_trackedEffectBone == null ||
+             !_trackedEffectBone.IsChildOf(transform) ||
+             !_trackedEffectBone.gameObject.activeInHierarchy);
+        bool swapped = _modelCacheValid &&
+            ((sig != _trackedModelSignature)
+            || (_trackedPrimarySkinnedRenderer != primary)
+            || boneInvalidated
+            || destroyedFx);
 
         _trackedPrimarySkinnedRenderer = primary;
+        _trackedPrimarySharedMesh = primary != null ? primary.sharedMesh : null;
         _trackedModelSignature = sig;
+        _modelCacheValid = true;
         return swapped;
+    }
+
+    bool CachedModelInvalidated()
+    {
+        SkinnedMeshRenderer cached = _trackedPrimarySkinnedRenderer;
+        if (cached == null)
+        {
+            // Destroyed cached renderer (fake-null) vs. a pawn that never had one.
+            if (_trackedPrimarySharedMesh != null || _cachedPrimaryInstanceId != 0)
+                return true;
+        }
+        else
+        {
+            if (!cached.gameObject.activeInHierarchy)
+                return true;
+            if (cached.sharedMesh != _trackedPrimarySharedMesh)
+                return true;
+        }
+
+        if (_hasTrackedEffectBone)
+        {
+            if (_trackedEffectBone == null)
+                return true;
+            if (!_trackedEffectBone.IsChildOf(transform) || !_trackedEffectBone.gameObject.activeInHierarchy)
+                return true;
+        }
+
+        // An alias effect whose instance was destroyed together with its bone must be respawned.
+        return false;
+    }
+
+    bool HasDestroyedActiveFx()
+    {
+        foreach (KeyValuePair<AbnormalAveFlags, ActiveFxEntry> kvp in _activeFx)
+        {
+            ActiveFxEntry entry = kvp.Value;
+            if (entry == null || entry.GameObject == null)
+                return true;
+        }
+        return false;
     }
 
     SkinnedMeshRenderer FindPrimarySkinnedRenderer()
@@ -63,11 +119,14 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         if (primary != null)
         {
             h = h * 31 + primary.GetInstanceID();
+            _cachedPrimaryInstanceId = primary.GetInstanceID();
             if (primary.sharedMesh != null)
                 h = h * 31 + primary.sharedMesh.GetInstanceID();
             if (primary.rootBone != null)
                 h = h * 31 + primary.rootBone.GetInstanceID();
         }
+        if (primary == null)
+            _cachedPrimaryInstanceId = 0;
         Transform head = ResolveHeadBone();
         if (head != null)
             h = h * 31 + head.GetInstanceID();
@@ -150,7 +209,17 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
 
             if (want)
             {
-                if (!had || !_activeFx.ContainsKey(desc.Flag))
+                // Destroyed instance (e.g. its skeleton/bone was destroyed): treat as missing and respawn,
+                // even when flags and model signature are unchanged.
+                if (_activeFx.TryGetValue(desc.Flag, out ActiveFxEntry current) && current.GameObject == null)
+                {
+                    _activeFx.Remove(desc.Flag);
+                    if (_periodicPool.TryGetValue(desc.Flag, out ActiveFxEntry pooledDead) &&
+                        (pooledDead == null || pooledDead.GameObject == null))
+                        _periodicPool.Remove(desc.Flag);
+                    EnsureFx(desc);
+                }
+                else if (!had || !_activeFx.ContainsKey(desc.Flag))
                 {
                     EnsureFx(desc);
                 }
@@ -170,6 +239,24 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
                 ClearFx(desc.Flag);
             }
         }
+
+        if (!HasAliasAttachedFx())
+        {
+            _trackedEffectBone = null;
+            _hasTrackedEffectBone = false;
+        }
+    }
+
+    bool HasAliasAttachedFx()
+    {
+        foreach (KeyValuePair<AbnormalAveFlags, ActiveFxEntry> kvp in _activeFx)
+        {
+            ActiveFxEntry entry = kvp.Value;
+            if (entry != null && entry.GameObject != null &&
+                entry.Descriptor.AttachPoint == AbnormalVisualAttachPoint.EffectBoneAlias)
+                return true;
+        }
+        return false;
     }
 
     void SyncStealth(AbnormalAveFlags flags)
@@ -291,6 +378,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             case AbnormalVisualAttachPoint.EffectBoneAlias:
                 ResolveEffectBoneAlias(out parent, out localOffset);
                 _trackedEffectBone = parent;
+                _hasTrackedEffectBone = parent != null;
                 return;
 
             case AbnormalVisualAttachPoint.Feet:
@@ -319,7 +407,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         float scale = AbnormalVisualCatalog.ComputeEffectScale(desc.ScaleRule, _entity != null ? _entity.Appearance : null);
 
         // Reuse pooled burst instance for PeriodicBurst descriptors (zero Instantiate/Destroy every 3 s).
-        if (desc.Playback == AbnormalVisualPlayback.PeriodicBurst &&
+        if (AbnormalVisualCatalog.IsTimedReplay(desc.Playback) &&
             _periodicPool.TryGetValue(desc.Flag, out ActiveFxEntry pooled) &&
             pooled.GameObject != null)
         {
@@ -328,6 +416,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             pooled.BaseLocalOffset = localOffset;
             pooled.BaseScale = scale;
             pooled.PeriodicTimer = 0f;
+            pooled.EmitterRotationDegreesPerSecond = AbnormalVisualCatalog.EmitterRotationDegreesPerSecond(desc.ResourcePath);
             pooled.GameObject.transform.SetParent(parent != null ? parent : transform, false);
             ApplyFxTransform(pooled);
             pooled.GameObject.SetActive(true);
@@ -376,7 +465,10 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         ApplyFxTransform(entry);
         _activeFx[desc.Flag] = entry;
 
-        if (desc.Playback == AbnormalVisualPlayback.PeriodicBurst)
+        entry.EmitterRotationDegreesPerSecond = AbnormalVisualCatalog.EmitterRotationDegreesPerSecond(desc.ResourcePath);
+        entry.EmitterRotation = Quaternion.identity;
+
+        if (AbnormalVisualCatalog.IsTimedReplay(desc.Playback))
         {
             _periodicPool[desc.Flag] = entry;
             TriggerBurst(entry);
@@ -415,13 +507,13 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             // Keep EffectBoneAlias upright in entity space so rotated 3ds Max Biped head bones
             // never tilt Stun's horizontal star ring or push Sleep's +Z offset downward.
             float offsetScale = isBigHeadParent ? BigHeadScaleMultiplier : 1f;
-            t.rotation = transform.rotation;
+            t.rotation = transform.rotation * entry.EmitterRotation;
             t.position = t.parent.position + transform.TransformDirection(entry.BaseLocalOffset * offsetScale);
         }
         else
         {
             t.localPosition = entry.BaseLocalOffset;
-            t.localRotation = Quaternion.identity;
+            t.localRotation = entry.EmitterRotation;
         }
 
         // Compensate BigHead bone scale: alias offset scales by BigHeadScaleMultiplier (matching Interlude),
@@ -451,7 +543,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         if (entry.GameObject == null)
             return;
 
-        if (entry.Descriptor.Playback == AbnormalVisualPlayback.PeriodicBurst)
+        if (AbnormalVisualCatalog.IsTimedReplay(entry.Descriptor.Playback))
         {
             // Immediate clear on removal while retaining the pooled GameObject for reuse.
             StopFxEmitters(entry.GameObject);
@@ -572,11 +664,12 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         if (target.Length == 0)
             return null;
 
-        Transform[] all = GetComponentsInChildren<Transform>(true);
+        // Active bones only: a deactivated old skeleton left in the hierarchy must never be returned.
+        Transform[] all = GetComponentsInChildren<Transform>(false);
         for (int i = 0; i < all.Length; i++)
         {
             Transform t = all[i];
-            if (t == null || t == transform)
+            if (t == null || t == transform || !t.gameObject.activeInHierarchy)
                 continue;
             if (string.Equals(EffectBoneAliasTable.NormalizeBoneName(t.name), target, StringComparison.OrdinalIgnoreCase))
                 return t;

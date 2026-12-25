@@ -36,4 +36,3 @@ defaultproperties
      bNoDelete=False
      bDirectional=True
 }
-[write_lineageeffect_uc] done ok=1 fail=0

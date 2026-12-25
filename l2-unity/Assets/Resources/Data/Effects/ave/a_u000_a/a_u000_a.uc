@@ -45,4 +45,3 @@ defaultproperties
      bNoDelete=False
      DrawScale=0.200000
 }
-[write_lineageeffect_uc] done ok=1 fail=0

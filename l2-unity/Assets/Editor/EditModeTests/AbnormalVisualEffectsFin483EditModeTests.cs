@@ -100,13 +100,15 @@ public sealed class AbnormalVisualEffectsFin483EditModeTests
             AbnormalAveFlags.Stun,
             AbnormalAveFlags.Silence,
             AbnormalAveFlags.Root,
+            AbnormalAveFlags.FloatingRoot,
         };
 
-        // ParticleGroupV2 clones slot materials via renderer.material when binding GPU streams in EditMode.
-        bool prevIgnore = LogAssert.ignoreFailingMessages;
-        LogAssert.ignoreFailingMessages = true;
-        try
-        {
+        // ParticleGroupV2 clones slot materials via renderer.materials when a GO slot is first activated
+        // in EditMode; Unity reports that once per such emitter activation. Expect exactly that message.
+        var editModeMaterialClone = new Regex(@"Instantiating material due to calling renderer\.material during edit mode");
+        for (int e = 0; e < 2; e++)
+            LogAssert.Expect(LogType.Error, editModeMaterialClone);
+
         foreach (AbnormalAveFlags flag in loopingFlags)
         {
             GameObject pawn = Track(new GameObject("LoopPawn_" + flag));
@@ -135,33 +137,37 @@ public sealed class AbnormalVisualEffectsFin483EditModeTests
             while (t < 5.0f)
             {
                 t += 0.25f;
+                visuals.Tick(0.25f);
                 for (int g = 0; g < groups.Length; g++)
                     groups[g].TickAt(baseNow + t);
             }
 
             Assert.IsTrue(fx != null && fx.activeInHierarchy, flag + " destroyed or inactive at t=5s");
-            int activeAt5 = 0;
+            // Assert each emitter separately so a dead emitter cannot hide behind another one.
             for (int g = 0; g < groups.Length; g++)
-                activeAt5 += groups[g].ActiveParticleCount;
-            Assert.Greater(activeAt5, 0, flag + " must have live rendered particles at t=5s");
+                Assert.Greater(groups[g].ActiveParticleCount, 0,
+                    flag + " emitter[" + g + "] '" + groups[g].name + "' must have live rendered particles at t=5s");
 
             while (t < 30.0f)
             {
                 t += 0.5f;
+                visuals.Tick(0.5f);
                 for (int g = 0; g < groups.Length; g++)
                     groups[g].TickAt(baseNow + t);
             }
 
             Assert.IsTrue(fx != null && fx.activeInHierarchy, flag + " destroyed or inactive at t=30s");
-            int activeAt30 = 0;
             for (int g = 0; g < groups.Length; g++)
-                activeAt30 += groups[g].ActiveParticleCount;
-            Assert.Greater(activeAt30, 0, flag + " must have live rendered particles at t=30s");
-        }
-        }
-        finally
-        {
-            LogAssert.ignoreFailingMessages = prevIgnore;
+                Assert.Greater(groups[g].ActiveParticleCount, 0,
+                    flag + " emitter[" + g + "] '" + groups[g].name + "' must have live rendered particles at t=30s");
+
+            if (flag == AbnormalAveFlags.FloatingRoot)
+            {
+                Assert.AreEqual(AbnormalVisualPlayback.AutoResetLoop, desc.Playback,
+                    "FloatingRoot mb_frintessa_trance_a_tc has AutoReset=True and must replay while the flag stays set");
+                Assert.GreaterOrEqual(visuals.GetPeriodicBurstCount(flag), 3,
+                    "FloatingRoot must AutoReset-replay after each 10 s particle lifetime (t=30s)");
+            }
         }
     }
 
@@ -351,5 +357,129 @@ public sealed class AbnormalVisualEffectsFin483EditModeTests
         Assert.AreEqual(0, visuals.ActiveFxCount, "Non-Interlude/deferred/freeze-only bits must spawn 0 prefabs");
         Assert.IsFalse(visuals.IsTinted, "Freezing/UltimateDefence/TurnFlee/Invincibility must not tint");
         Assert.AreEqual(AbnormalPoseKind.Freeze, visuals.ActivePose, "Freezing pose rule remains active");
+    }
+
+    GameObject MakeAliasSkeleton(Transform pawn, string label, out Transform aliasBone)
+    {
+        // Alias-mapped mesh: SkinnedMeshRenderer whose sharedMesh name is the Interlude mesh
+        // MFighter_m000_f (EffectBoneAlias.tsv: e_bone -> Bip01_head).
+        var skeleton = new GameObject(label);
+        skeleton.transform.SetParent(pawn, false);
+        var mesh = new Mesh { name = "MFighter_m000_f" };
+        _cleanup.Add(mesh);
+        skeleton.AddComponent<SkinnedMeshRenderer>().sharedMesh = mesh;
+        var bone = new GameObject("Bip01 head");
+        bone.transform.SetParent(skeleton.transform, false);
+        aliasBone = bone.transform;
+        return skeleton;
+    }
+
+    [Test]
+    public void Model_swap_alias_mesh_destroyed_old_skeleton_respawns_effect_on_new_active_alias_bone()
+    {
+        GameObject pawn = Track(new GameObject("AliasSwapDestroyedPawn"));
+        Entity entity = pawn.AddComponent<Entity>();
+        GameObject oldSkeleton = MakeAliasSkeleton(pawn.transform, "OldSkeleton", out Transform oldBone);
+
+        entity.SetAbnormalEffectMask(0x00000080u); // SLEEP
+        EntityAbnormalVisuals visuals = pawn.GetComponent<EntityAbnormalVisuals>();
+        Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject sleepFx));
+        Assert.AreEqual(oldBone, sleepFx.transform.parent, "Sleep must attach to the alias bone of the alias-mapped mesh");
+
+        // Destroy the old skeleton: the attached effect is destroyed with its bone.
+        UnityEngine.Object.DestroyImmediate(oldSkeleton);
+        Assert.IsTrue(sleepFx == null, "Effect parented to the destroyed skeleton must be destroyed with it");
+
+        GameObject newSkeleton = MakeAliasSkeleton(pawn.transform, "NewSkeleton", out Transform newBone);
+        visuals.SyncNow();
+
+        Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject respawned),
+            "Sleep must be respawned after its instance was destroyed with the old skeleton");
+        Assert.AreNotSame(sleepFx, respawned);
+        Assert.AreEqual(newBone, respawned.transform.parent, "Respawned Sleep must attach to the new skeleton's active alias bone");
+        Assert.IsTrue(respawned.activeInHierarchy);
+
+        visuals.SyncNow();
+        Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject again));
+        Assert.AreSame(respawned, again, "Stable model must not respawn the effect again");
+        Assert.AreEqual(newBone, again.transform.parent);
+    }
+
+    [Test]
+    public void Model_swap_alias_mesh_deactivated_old_skeleton_moves_effect_to_new_active_alias_bone_without_loop()
+    {
+        GameObject pawn = Track(new GameObject("AliasSwapDeactivatedPawn"));
+        Entity entity = pawn.AddComponent<Entity>();
+        GameObject oldSkeleton = MakeAliasSkeleton(pawn.transform, "OldSkeleton", out Transform oldBone);
+
+        entity.SetAbnormalEffectMask(0x00000080u); // SLEEP
+        EntityAbnormalVisuals visuals = pawn.GetComponent<EntityAbnormalVisuals>();
+        Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject sleepFx));
+        Assert.AreEqual(oldBone, sleepFx.transform.parent);
+
+        // Deactivate old skeleton (kept in hierarchy) and add the new skeleton. Effect is NOT moved manually.
+        oldSkeleton.SetActive(false);
+        GameObject newSkeleton = MakeAliasSkeleton(pawn.transform, "NewSkeleton", out Transform newBone);
+
+        visuals.SyncNow();
+        Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject moved));
+        Assert.AreSame(sleepFx, moved, "Deactivated skeleton keeps the instance; it must be reattached, not recreated");
+        Assert.AreEqual(newBone, moved.transform.parent, "Sleep must move to the new active skeleton's alias bone, not stay on the hidden bone");
+        Assert.IsTrue(moved.activeInHierarchy, "Moved Sleep must be visible on the active skeleton");
+
+        for (int i = 0; i < 5; i++)
+        {
+            visuals.SyncNow();
+            visuals.Tick(0.1f);
+            Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject stable));
+            Assert.AreSame(sleepFx, stable, "No repeated swap/respawn loop after the model swap settled");
+            Assert.AreEqual(newBone, stable.transform.parent, "Effect must stay on the new active alias bone");
+        }
+    }
+
+    [Test]
+    public void RotEmitter_bRotEmitter_spin_is_not_overwritten_by_per_frame_transform_refresh()
+    {
+        GameObject pawn = Track(new GameObject("RotEmitterPawn"));
+        Entity entity = pawn.AddComponent<Entity>();
+        MakeAliasSkeleton(pawn.transform, "Skeleton", out Transform bone);
+        entity.SetAbnormalEffectMask(0x00000040u | 0x00000100u | 0x00000001u); // STUN + SILENCE + DOT_BLEEDING
+        EntityAbnormalVisuals visuals = pawn.GetComponent<EntityAbnormalVisuals>();
+
+        var cases = new (AbnormalAveFlags flag, float yawUe)[]
+        {
+            (AbnormalAveFlags.Stun, -8000f),
+            (AbnormalAveFlags.Silence, 1500f),
+            (AbnormalAveFlags.DotBleeding, 10000f),
+        };
+        var before = new Dictionary<AbnormalAveFlags, Quaternion>();
+        foreach (var c in cases)
+        {
+            Assert.IsTrue(visuals.TryGetActiveFx(c.flag, out GameObject fx), c.flag + " missing");
+            before[c.flag] = fx.transform.rotation;
+        }
+
+        const float dt = 0.5f;
+        for (int i = 0; i < 4; i++)
+        {
+            visuals.SyncNow();
+            visuals.Tick(dt);
+        }
+
+        foreach (var c in cases)
+        {
+            Assert.IsTrue(visuals.TryGetActiveFx(c.flag, out GameObject fx));
+            float expectedYaw = VectorUtils.ConvertRotToUnity(new Vector3(0f, c.yawUe, 0f)).y * dt * 4f;
+            float delta = Quaternion.Angle(before[c.flag], fx.transform.rotation);
+            Assert.AreEqual(Mathf.Abs(Mathf.DeltaAngle(0f, expectedYaw)), delta, 0.5f,
+                c.flag + " bRotEmitter rotation must accumulate and survive ApplyFxTransform");
+        }
+
+        // Sleep has no bRotEmitter in lineageeffect.u: root orientation stays fixed.
+        entity.SetAbnormalEffectMask(0x00000080u);
+        Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject sleep));
+        Quaternion s0 = sleep.transform.rotation;
+        visuals.Tick(1f);
+        Assert.AreEqual(0f, Quaternion.Angle(s0, sleep.transform.rotation), 0.01f);
     }
 }

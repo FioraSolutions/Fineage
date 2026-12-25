@@ -99,6 +99,9 @@ public static class EffectBoneAliasTable
             s = s.Substring(0, s.Length - "(Clone)".Length).Trim();
         if (s.EndsWith(" Instance", StringComparison.OrdinalIgnoreCase))
             s = s.Substring(0, s.Length - " Instance".Length).Trim();
+        // Unity-imported Lineage monster meshes keep the source object suffix, e.g. "giant_leech_m00.mo".
+        if (s.EndsWith(".mo", StringComparison.OrdinalIgnoreCase))
+            s = s.Substring(0, s.Length - ".mo".Length).Trim();
         return s;
     }
 
