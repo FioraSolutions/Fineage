@@ -1,4 +1,38 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <ui:VisualElement name="StatusWnd" class="status-window" />
+    <!-- Interlude StatusWnd, laid out natively in UI Toolkit (flex). interface.xdat: 176x84, TOP_LEFT 0,0;
+         the 12px left column is the native frame rail (painted by InterludeHudLeftFrameRail), the plate
+         trio StatusWndLeftTex / CenterTex / RightTex sits behind the content. Element names are the xdat names. -->
+    <ui:VisualElement name="StatusWnd" class="status-window il-native-hud-window">
+        <ui:VisualElement name="StatusWndLeftTex" picking-mode="Ignore" class="il-native-hud-plate-left" />
+        <ui:VisualElement name="StatusWndCenterTex" picking-mode="Ignore" class="il-native-hud-plate-center" />
+        <!-- Right end cap of the SmallWindow2 plate: right border + gold ">" chevron at the top (native resize frame art). -->
+        <ui:VisualElement name="StatusWndRightCap" picking-mode="Ignore" class="il-native-hud-plate-right" />
+        <ui:VisualElement name="StatusWndContent" picking-mode="Ignore" class="il-native-hud-content">
+            <ui:VisualElement name="StatusWndHeader" picking-mode="Ignore" class="il-native-hud-header">
+                <ui:VisualElement name="StatusWnd_LevelTextBox_back" picking-mode="Ignore" class="il-native-level-badge">
+                    <ui:Label tabindex="-1" picking-mode="Ignore" text="" name="StatusWnd_LevelTextBox" class="il-native-level-badge-text" />
+                </ui:VisualElement>
+                <ui:Label tabindex="-1" picking-mode="Ignore" text="" name="UserName" class="il-native-hud-name" />
+            </ui:VisualElement>
+            <ui:VisualElement name="CPBar" picking-mode="Ignore" class="il-native-gauge il-native-gauge-cp">
+                <ui:VisualElement name="CPBar__fill" picking-mode="Ignore" class="il-native-gauge-fill l2-bar-percent-fill" />
+                <ui:Label tabindex="-1" picking-mode="Ignore" text="CP" name="CPBar__text" class="il-native-gauge-text" />
+            </ui:VisualElement>
+            <ui:VisualElement name="HPBar" picking-mode="Ignore" class="il-native-gauge il-native-gauge-hp">
+                <ui:VisualElement name="HPBar__fill" picking-mode="Ignore" class="il-native-gauge-fill l2-bar-percent-fill" />
+                <ui:Label tabindex="-1" picking-mode="Ignore" text="HP" name="HPBar__text" class="il-native-gauge-text" />
+            </ui:VisualElement>
+            <ui:VisualElement name="MPBar" picking-mode="Ignore" class="il-native-gauge il-native-gauge-mp">
+                <ui:VisualElement name="MPBar__fill" picking-mode="Ignore" class="il-native-gauge-fill l2-bar-percent-fill" />
+                <ui:Label tabindex="-1" picking-mode="Ignore" text="MP" name="MPBar__text" class="il-native-gauge-text" />
+            </ui:VisualElement>
+            <ui:VisualElement name="EXPBar" picking-mode="Ignore" class="il-native-gauge il-native-gauge-exp">
+                <ui:VisualElement name="EXPBar__fill" picking-mode="Ignore" class="il-native-gauge-fill l2-bar-percent-fill" />
+                <ui:Label tabindex="-1" picking-mode="Ignore" text="0.00%" name="EXPBar__text" class="il-native-gauge-text" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <!-- StatusWndRightTex (ps_sizecontrol1) is fully transparent in Interlude: an invisible horizontal resize grip. -->
+        <ui:VisualElement name="StatusWndRightTex" class="il-native-hud-resize-grip" />
+    </ui:VisualElement>
 </ui:UXML>

@@ -34,7 +34,12 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
             "All 7 Interlude unk114==1 SmallWnd HUD layouts in WindowLayouts.json must be covered.");
     }
 
-    [TestCaseSource(typeof(InterludeHudLeftFrameRail), nameof(InterludeHudLeftFrameRail.XdatWindowsWithRootGutter))]
+    // StatusWnd is native UXML now (StatusWindow.uxml + PaintRootGutter); its rail is covered by
+    // Native_StatusWnd_paints_the_shared_root_rail instead of the unused InterludeWindowLayout path.
+    static readonly string[] LayoutBuiltWindowsWithRootGutter =
+        System.Array.FindAll(InterludeHudLeftFrameRail.XdatWindowsWithRootGutter, name => name != "StatusWnd");
+
+    [TestCaseSource(nameof(LayoutBuiltWindowsWithRootGutter))]
     public void Xdat_layout_windows_carry_the_shared_rail_on_the_window_root(string windowName)
     {
         var host = new VisualElement();
@@ -66,6 +71,28 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
         Assert.IsNotNull(
             Resources.Load<Texture2D>(InterludeSmallWndLeftRail.BottomCapTexturePath),
             "Missing bottom gold cap texture: " + InterludeSmallWndLeftRail.BottomCapTexturePath);
+    }
+
+    [Test]
+    public void Native_StatusWnd_paints_the_shared_root_rail()
+    {
+        VisualTreeAsset uxml = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/StatusWindow");
+        Assert.IsNotNull(uxml, "StatusWindow.uxml must load from Resources");
+
+        VisualElement status = uxml.Instantiate().Q("StatusWnd");
+        Assert.IsNotNull(status, "StatusWnd root element");
+        status.style.width = 176f;
+        status.style.height = 84f;
+
+        VisualElement rail = InterludeHudLeftFrameRail.PaintRootGutter(status, "StatusWnd");
+        Assert.IsNotNull(rail, "StatusWnd rail must attach");
+        AssertSharedRail(status, "StatusWnd");
+        Assert.AreEqual(0f, rail.style.left.value.value, 0.01f, "StatusWnd rail starts at the window edge");
+        Assert.AreEqual(
+            InterludeSmallWndLeftRail.StandardGutterWidthPx,
+            rail.style.width.value.value,
+            0.01f,
+            "StatusWnd rail width");
     }
 
     [Test]
