@@ -16,7 +16,6 @@ public partial class EffectManager : MonoBehaviour
     // Scene ref is World/Effects/Active — dies on LoadMenu while EffectManager may DDOL.
     // EnsureActiveEffectsContainer() recreates under this transform when the scene ref is gone.
     [SerializeField] private Transform _activeEffectsContainer;
-    [Inject] IObjectResolver _container;
     [Inject] IAnimationManager _animations;
     private const string IMPACT_DEBUG_TAG = "[HIT_DEBUG]";
     private int _impactSpawnCounter = 0;
