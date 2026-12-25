@@ -19,7 +19,7 @@ public partial class UserGear
             bool naked = itemId == ItemTable.NAKED_CHEST || itemId == ItemTable.NAKED_LEGS ||
                 itemId == ItemTable.NAKED_GLOVES || itemId == ItemTable.NAKED_BOOTS;
             int enchant = naked ? 0 : SlotEnchant(appearance, PaperdollIndex(slot));
-            ItemEnchantGlowView view = mesh.GetComponent<ItemEnchantGlowView>();
+            ArmorEnchantEmissionView view = mesh.GetComponent<ArmorEnchantEmissionView>();
             if (enchant <= 0)
             {
                 if (view != null)
@@ -27,8 +27,8 @@ public partial class UserGear
                 return;
             }
             if (view == null)
-                view = mesh.AddComponent<ItemEnchantGlowView>();
-            view.ApplyArmor(enchant);
+                view = mesh.AddComponent<ArmorEnchantEmissionView>();
+            view.Apply(enchant);
         });
     }
 
