@@ -34,6 +34,11 @@ public static class InterludeSmallWndLeftRail
     public const string TopCapName = "SmallWndLeftRailTopCap";
     public const string BottomCapName = "SmallWndLeftRailBottomCap";
     public const string BodyName = "SmallWndLeftRailBody";
+    public const string TopElementName = "SmallWndTopRail";
+    public const string TopBandName = "SmallWndTopRailBand";
+    public const string LeftCapName = "SmallWndTopRailLeftCap";
+    public const string RightCapName = "SmallWndTopRailRightCap";
+    public const string TopBodyName = "SmallWndTopRailBody";
 
     /// <summary>Frame chrome gold corner — the title strip's right cap.</summary>
     public const string TopCapTexturePath = "Data/UI/Frame/Interlude/FrameBackRight";
@@ -160,6 +165,157 @@ public static class InterludeSmallWndLeftRail
         PaintRail(rail, textures, left, inset, ResolveHostLength(bodyHost));
         TrackHostBox(rail, bodyHost, textures, box);
         return rail;
+    }
+
+    /// <summary>
+    /// Paints the horizontal 12 px top frame rail for vertical Interlude HUD windows
+    /// (<c>unk114 == 3</c>, e.g. <c>ShortcutWndVertical</c>) using the same three-piece
+    /// <c>FrameBackLeft</c> + <c>FrameBackMid</c> + <c>FrameBackRight</c> title strip unrotated.
+    /// </summary>
+    public static VisualElement AttachTopRail(
+        VisualElement bodyHost,
+        float width,
+        float height,
+        string context)
+    {
+        if (bodyHost == null)
+        {
+            Debug.LogError("[InterludeSmallWndRail] '" + context + "' has no host for the top rail.");
+            return null;
+        }
+
+        RailTextures textures;
+        if (!TryLoadTextures(context, out textures))
+            return null;
+
+        float resolvedHeight = height > 0f ? height : StandardGutterWidthPx;
+        float resolvedWidth = width > 0f ? width : ResolveHostWidth(bodyHost);
+
+        VisualElement rail = bodyHost.Q<VisualElement>(TopElementName);
+        if (rail == null)
+        {
+            rail = new VisualElement { name = TopElementName };
+            rail.pickingMode = PickingMode.Ignore;
+            rail.AddToClassList("il-xdat");
+        }
+
+        if (rail.parent != bodyHost || bodyHost.IndexOf(rail) != 0)
+        {
+            rail.RemoveFromHierarchy();
+            bodyHost.Insert(0, rail);
+        }
+
+        VisualElement band = rail.Q<VisualElement>(TopBandName);
+        if (band == null)
+        {
+            band = new VisualElement { name = TopBandName };
+            band.pickingMode = PickingMode.Ignore;
+            rail.Add(band);
+        }
+
+        EnsureSlice(band, LeftCapName);
+        EnsureSlice(band, TopBodyName);
+        EnsureSlice(band, RightCapName);
+
+        PaintTopRail(rail, textures, resolvedWidth, resolvedHeight);
+        bodyHost.RegisterCallback<GeometryChangedEvent>(evt =>
+        {
+            float w = evt.newRect.width > 0f ? evt.newRect.width : resolvedWidth;
+            float h = evt.newRect.height > 0f ? evt.newRect.height : resolvedHeight;
+            PaintTopRail(rail, textures, w, h);
+        });
+        return rail;
+    }
+
+    static float ResolveHostWidth(VisualElement bodyHost)
+    {
+        float resolved = bodyHost.resolvedStyle.width;
+        if (!float.IsNaN(resolved) && resolved > 0f)
+            return resolved;
+
+        Length declared = bodyHost.style.width.value;
+        if (declared.unit == LengthUnit.Pixel && declared.value > 0f)
+            return declared.value;
+
+        return 0f;
+    }
+
+    static void PaintTopRail(VisualElement rail, RailTextures textures, float width, float height)
+    {
+        VisualElement band = rail.Q<VisualElement>(TopBandName);
+        if (band == null)
+            return;
+
+        if (width <= 0f || height <= 0f)
+        {
+            rail.style.display = DisplayStyle.None;
+            return;
+        }
+
+        rail.style.display = DisplayStyle.Flex;
+        ResetBox(rail);
+        rail.style.position = Position.Absolute;
+        rail.style.left = 0f;
+        rail.style.top = 0f;
+        rail.style.width = width;
+        rail.style.height = height;
+        rail.style.backgroundColor = Color.clear;
+        rail.style.backgroundImage = StyleKeyword.None;
+        rail.style.overflow = Overflow.Hidden;
+
+        ResetBox(band);
+        band.style.position = Position.Absolute;
+        band.style.left = 0f;
+        band.style.top = 0f;
+        band.style.width = width;
+        band.style.height = BevelDepth;
+        band.style.backgroundColor = Color.clear;
+        band.style.backgroundImage = StyleKeyword.None;
+        band.style.overflow = Overflow.Hidden;
+
+        float cap = Mathf.Min(CapLength, width * 0.5f);
+        VisualElement leftCap = band.Q<VisualElement>(LeftCapName);
+        VisualElement rightCap = band.Q<VisualElement>(RightCapName);
+        VisualElement body = band.Q<VisualElement>(TopBodyName);
+
+        float bodyWidth = Mathf.Max(0f, width - (cap * 2f));
+        StyleTopSlice(leftCap, textures.BottomCap, 0f, cap, BevelDepth, 0f);
+        StyleTopSlice(body, textures.Body, cap, bodyWidth, BevelDepth, 0f);
+        StyleTopSlice(rightCap, textures.TopCap, width - cap, cap, BevelDepth, -(textures.TopCap.width - cap));
+    }
+
+    static void StyleTopSlice(
+        VisualElement slice,
+        Texture2D texture,
+        float left,
+        float width,
+        float height,
+        float bgOffsetX)
+    {
+        if (slice == null)
+            return;
+
+        ResetBox(slice);
+        slice.style.position = Position.Absolute;
+        slice.style.left = left;
+        slice.style.top = 0f;
+        slice.style.width = width;
+        slice.style.height = height;
+        slice.style.overflow = Overflow.Hidden;
+        slice.style.backgroundColor = Color.clear;
+        slice.style.backgroundImage = new StyleBackground(texture);
+        slice.style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
+        if (Mathf.Approximately(bgOffsetX, 0f) && width > texture.width)
+        {
+            slice.style.backgroundSize = new BackgroundSize(Length.Percent(100f), Length.Pixels(texture.height));
+            slice.style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Left);
+        }
+        else
+        {
+            slice.style.backgroundSize = new BackgroundSize(Length.Pixels(texture.width), Length.Pixels(texture.height));
+            slice.style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Left, Length.Pixels(bgOffsetX));
+        }
+        slice.style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Top);
     }
 
     /// <summary>

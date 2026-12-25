@@ -1,7 +1,6 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UIElements;
 using static L2Slot;
-using System.Collections;
 
 public partial class SkillbarSlot : L2ClickableSlot
 {
@@ -11,7 +10,6 @@ public partial class SkillbarSlot : L2ClickableSlot
     private int _skillbarId;
     private int _slot;
     private int _itemId;
-    private VisualElement _keyElement;
     private VisualElement _reuseElement;
     private VisualElement _rechargeMaskBg;
     private VisualElement _autoShotMask;

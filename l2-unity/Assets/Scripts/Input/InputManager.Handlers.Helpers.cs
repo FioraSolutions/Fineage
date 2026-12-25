@@ -102,9 +102,11 @@ public partial class InputManager : MonoBehaviour
         if (SkillbarActions == null || SkillbarPressedThisFrame == null)
             return;
 
-        for (int skillbar = 0; skillbar < 5; skillbar++)
+        int barCount = SkillbarActions.GetLength(0);
+        int slotCount = SkillbarActions.GetLength(1);
+        for (int skillbar = 0; skillbar < barCount; skillbar++)
         {
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < slotCount; i++)
             {
                 InputAction action = SkillbarActions[skillbar, i];
                 bool pressed = action.WasPerformedThisFrame();

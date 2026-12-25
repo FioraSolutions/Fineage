@@ -41,6 +41,15 @@ public static class InterludeHudLeftFrameRail
     /// <summary>Retail Interlude <c>ShortcutWndHorizontal</c> total width in <c>interface.xdat</c>.</summary>
     public const float ShortcutWndHorizontalWidthPx = 504f;
 
+    /// <summary>Retail Interlude <c>ShortcutWndHorizontal</c> total height in <c>interface.xdat</c>.</summary>
+    public const float ShortcutWndHorizontalHeightPx = 46f;
+
+    /// <summary>Retail Interlude <c>ShortcutWndVertical</c> total width in <c>interface.xdat</c>.</summary>
+    public const float ShortcutWndVerticalWidthPx = 46f;
+
+    /// <summary>Retail Interlude <c>ShortcutWndVertical</c> total height in <c>interface.xdat</c>.</summary>
+    public const float ShortcutWndVerticalHeightPx = 504f;
+
     /// <summary>Retail Interlude <c>ShortcutWndHorizontal</c> arrow/page column width abutting the 12 px rail.</summary>
     public const float ShortcutWndArrowColumnWidthPx = 18f;
 
@@ -77,6 +86,34 @@ public static class InterludeHudLeftFrameRail
         barRoot.style.flexShrink = 0;
         barRoot.style.width = ShortcutWndHorizontalWidthPx;
         barRoot.style.minWidth = ShortcutWndHorizontalWidthPx;
+        barRoot.style.height = ShortcutWndHorizontalHeightPx;
+    }
+
+    /// <summary>
+    /// Applies retail <c>ShortcutWndVertical</c> root metrics (46×504) to <c>SkillBar1</c>.
+    /// </summary>
+    public static void ApplyShortcutWndVerticalRootLayout(VisualElement barRoot)
+    {
+        if (barRoot == null)
+        {
+            Debug.LogError(
+                "[InterludeHudLeftFrameRail] Cannot apply ShortcutWndVertical root layout: barRoot is null.");
+            return;
+        }
+
+        if (!barRoot.ClassListContains("skillbar-vertical"))
+        {
+            Debug.LogError(
+                "[InterludeHudLeftFrameRail] Cannot apply ShortcutWndVertical root layout on '" +
+                barRoot.name + "': missing skillbar-vertical class.");
+            return;
+        }
+
+        barRoot.style.flexGrow = 0;
+        barRoot.style.flexShrink = 0;
+        barRoot.style.width = ShortcutWndVerticalWidthPx;
+        barRoot.style.height = ShortcutWndVerticalHeightPx;
+        barRoot.style.minHeight = ShortcutWndVerticalHeightPx;
     }
 
     /// <summary>
@@ -104,6 +141,24 @@ public static class InterludeHudLeftFrameRail
     /// </summary>
     public static bool PaintEdgeHost(VisualElement host, string context) =>
         L2InterludeHudVerticalFrame.PaintHostRail(host, context);
+
+    /// <summary>
+    /// Paints the horizontal 12 px top rail on a vertical shortcut bar drag header (46×12).
+    /// </summary>
+    public static bool PaintTopEdgeHost(VisualElement host, string context)
+    {
+        if (host == null)
+        {
+            Debug.LogError("[InterludeHudLeftFrameRail] Null host when painting top rail for '" + context + "'.");
+            return false;
+        }
+
+        return InterludeSmallWndLeftRail.AttachTopRail(
+            host,
+            ShortcutWndVerticalWidthPx,
+            InterludeSmallWndLeftRail.StandardGutterWidthPx,
+            context) != null;
+    }
 
     /// <summary>
     /// Attaches a <see cref="DragManipulator"/> so dragging the left frame handle moves

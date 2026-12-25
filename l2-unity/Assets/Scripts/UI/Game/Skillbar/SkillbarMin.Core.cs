@@ -1,11 +1,9 @@
-﻿using UnityEngine;
 using UnityEngine.UIElements;
-using System.Collections;
 
 public partial class SkillbarMin : AbstractSkillbar
 {
     public SkillbarMin(VisualElement skillbarWindowElement, int skillbarIndex, int page, bool horizontalBar)
-    : base(skillbarWindowElement, skillbarIndex, page, horizontalBar)
+        : base(skillbarWindowElement, skillbarIndex, page, horizontalBar)
     {
     }
 
@@ -13,18 +11,19 @@ public partial class SkillbarMin : AbstractSkillbar
     {
         PaintInterludeHudChrome();
 
-        _windowEle.Q<VisualElement>("Footer").style.display = DisplayStyle.None;
-        _windowEle.Q<VisualElement>("ExpandBtn").style.display = DisplayStyle.None;
-        _windowEle.Q<VisualElement>("MinimizeBtn").style.display = DisplayStyle.None;
+        VisualElement footer = _windowEle.Q<VisualElement>("Footer");
+        if (footer != null) footer.style.display = DisplayStyle.None;
+
+        VisualElement expandBtn = _windowEle.Q<VisualElement>("ExpandButton");
+        if (expandBtn != null) expandBtn.style.display = DisplayStyle.None;
+
+        VisualElement reduceBtn = _windowEle.Q<VisualElement>("ReduceButton");
+        if (reduceBtn != null) reduceBtn.style.display = DisplayStyle.None;
 
         if (_horizontalBar)
-        {
-            _windowEle.style.marginBottom = -3;
-        }
+            _windowEle.style.marginBottom = 0;
         else
-        {
-            _windowEle.style.marginRight = -3;
-        }
+            _windowEle.style.marginRight = 0;
 
         HideBar();
     }

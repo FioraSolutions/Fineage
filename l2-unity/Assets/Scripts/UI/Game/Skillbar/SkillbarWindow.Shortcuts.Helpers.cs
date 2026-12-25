@@ -1,89 +1,149 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using System;
 using UnityEngine.UIElements;
-using VContainer;
 
 public partial class SkillbarWindow
 {
-    public void RemoveShortcut(int oldSlot)
+    public void RemoveShortcut(int slot)
     {
-        int slot = oldSlot % PlayerShortcuts.MAXIMUM_SHORTCUTS_PER_BAR;
-        int page = oldSlot / PlayerShortcuts.MAXIMUM_SHORTCUTS_PER_BAR;
+        int page = slot / PlayerShortcuts.MAXIMUM_SHORTCUTS_PER_BAR;
 
-        _skillbars.ForEach((skillbar) =>
+        _skillbars.ForEach(skillbar =>
         {
             if (skillbar.Page == page)
             {
-                skillbar.DeleteShortcut(oldSlot);
+                skillbar.DeleteShortcut(slot);
             }
         });
     }
 
     public Shortcut GetShortcutByPosition(int skillbarListPosition)
     {
-        if(skillbarListPosition > PlayerShortcuts.MAXIMUM_SHORTCUTS_PER_BAR * PlayerShortcuts.MAXIMUM_SKILLBAR_COUNT)
-        {
+        PlayerShortcuts ps = Shortcuts;
+        if (ps != null)
+            return ps.GetShortcutBySlot(skillbarListPosition);
+
+        if (_skillbars == null)
             return null;
+
+        foreach (var skillbar in _skillbars)
+        {
+            if (skillbar.BarSlots == null)
+                continue;
+            foreach (var slot in skillbar.BarSlots)
+            {
+                if (slot.Position == skillbarListPosition && slot.Shortcut != null)
+                    return slot.Shortcut;
+            }
         }
-
-        int slotPosition = skillbarListPosition % PlayerShortcuts.MAXIMUM_SHORTCUTS_PER_BAR;
-        int pagePosition = skillbarListPosition / PlayerShortcuts.MAXIMUM_SHORTCUTS_PER_BAR;
-
-        AbstractSkillbar skillbar = _skillbars[pagePosition];
-        //backup
-        //foreach (var slot in skillbar.BarSlots)
-        //{
-        //  if (slot.Position == slotPosition)
-        // {
-        //     return slot.Shortcut;
-        // }
-        //}
-
-       
-        return GetSlotByPosition(skillbar, slotPosition)?.Shortcut;
-
-        //Debug.LogError($"No skill found at position {skillbarListPosition}");
-        //return null;
+        return null;
     }
 
-    private SkillbarSlot GetSlotBySkillId(List<AbstractSkillbar> skillbars, int skillId, int type)
+    public List<SkillbarSlot> GetAllSlotsBySkillId(int skillId, int type)
     {
-        foreach (var skillbar in skillbars)
+        var matches = new List<SkillbarSlot>();
+        if (_skillbars == null)
+            return matches;
+
+        foreach (var skillbar in _skillbars)
         {
+            if (skillbar.BarSlots == null)
+                continue;
             foreach (var slot in skillbar.BarSlots)
             {
                 if (slot.Shortcut?.Type == type && slot.Shortcut?.Id == skillId)
-                {
-                    return slot;
-                }
+                    matches.Add(slot);
             }
         }
-        return null;
+        return matches;
     }
 
-    private SkillbarSlot GetSlotByPosition(AbstractSkillbar skillbar, int slotPosition)
+    public void ShowCooldown(int skillId, int shortcutType, int reuseDelay)
     {
-        foreach (var slot in skillbar.BarSlots)
+        if (reuseDelay <= 50)
+            return;
+
+        float now = CooldownClock();
+        _cooldownEndTimes[(shortcutType, skillId)] = now + (reuseDelay / 1000f);
+
+        List<SkillbarSlot> matchingSlots = GetAllSlotsBySkillId(skillId, shortcutType);
+        foreach (SkillbarSlot slot in matchingSlots)
         {
-            if (slot.Position == slotPosition)
+            StartCooldownOnSlot(slot, reuseDelay);
+        }
+    }
+
+    public void ReapplyActiveCooldowns()
+    {
+        if (_cooldownEndTimes.Count == 0 || _skillbars == null)
+            return;
+
+        float now = CooldownClock();
+        List<(int type, int id)> expired = null;
+
+        foreach (var kv in _cooldownEndTimes)
+        {
+            float remainingSec = kv.Value - now;
+            if (remainingSec <= 0.05f)
             {
-                return slot;
+                if (expired == null) expired = new List<(int, int)>();
+                expired.Add(kv.Key);
+                continue;
+            }
+
+            float remainingMs = remainingSec * 1000f;
+            List<SkillbarSlot> matchingSlots = GetAllSlotsBySkillId(kv.Key.id, kv.Key.type);
+            foreach (SkillbarSlot slot in matchingSlots)
+            {
+                StartCooldownOnSlot(slot, remainingMs);
             }
         }
-        return null;
+
+        if (expired != null)
+        {
+            foreach (var key in expired)
+                _cooldownEndTimes.Remove(key);
+        }
     }
 
-    public void ShowCooldown(int skillId , int shortcutType , int reuseDelay)
+    private void StartCooldownOnSlot(SkillbarSlot slot, float durationMs)
     {
-        SkillbarSlot skillbarSlot = GetSlotBySkillId(_skillbars, skillId, shortcutType);
+        if (slot == null)
+            return;
 
-        if(skillbarSlot != null)
+        if (_slotCooldownCoroutines.TryGetValue(slot, out Coroutine existing) && existing != null)
+            StopCoroutine(existing);
+
+        VisualElement reuse = slot.GetReuseElement();
+        VisualElement mask = slot.GetRechargeMaskElement();
+        if (reuse == null)
+            return;
+
+        if (Application.isPlaying)
         {
-            StartCoroutine(_cooldownAnimationService.CooldownCoroutine(skillbarSlot.GetReuseElement(), skillbarSlot.GetRechargeMaskElement(), reuseDelay));
+            if (_cooldownAnimationService == null)
+                _cooldownAnimationService = new CooldownAnimationService();
+            _slotCooldownCoroutines[slot] = StartCoroutine(
+                _cooldownAnimationService.CooldownCoroutine(reuse, mask, durationMs));
         }
+        else
+        {
+            // EditMode test path: display reuse overlay synchronously so cooldown visibility is verifiable.
+            reuse.style.display = DisplayStyle.Flex;
+            reuse.style.opacity = 1f;
+        }
+    }
 
-
+    private void StopAllSlotCooldownCoroutines()
+    {
+        if (Application.isPlaying)
+        {
+            foreach (var kv in _slotCooldownCoroutines)
+            {
+                if (kv.Value != null)
+                    StopCoroutine(kv.Value);
+            }
+        }
+        _slotCooldownCoroutines.Clear();
     }
 }

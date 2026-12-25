@@ -1,17 +1,15 @@
-﻿using UnityEngine;
 using UnityEngine.UIElements;
 using static L2Slot;
-using System.Collections;
 
 public partial class SkillbarSlot
 {
-    public SkillbarSlot(VisualElement slotElement, int position, int skillbarId, int slot) : base(slotElement, position, SlotType.SkillBar, true, false)
+    public SkillbarSlot(VisualElement slotElement, int position, int skillbarId, int slot)
+        : base(slotElement, position, SlotType.SkillBar, true, false)
     {
         _slotElement = slotElement;
         _position = position;
         _skillbarId = skillbarId;
         _slot = slot;
-        _keyElement = _slotElement.Q<VisualElement>("Key");
         _reuseElement = _slotElement.Q<VisualElement>("ReuseBg");
         _rechargeMaskBg = _slotElement.Q<VisualElement>("RechargeMaskBg");
         // UITK Button.Clickable steals pointer capture from SlotDragManipulator and leaves the
@@ -33,8 +31,6 @@ public partial class SkillbarSlot
     public void AssignShortcut(Shortcut shortcut)
     {
         ClearInnerSlot();
-        // Do not ClearManipulators() here — that nulls SkillbarSlot._hoverManipulator while
-        // MouseUp handlers stay registered → NRE in HandleSlotClickUp and dead clicks.
         if (_buttonClickSoundManipulator != null)
         {
             _slotElement.RemoveManipulator(_buttonClickSoundManipulator);
@@ -43,7 +39,6 @@ public partial class SkillbarSlot
 
         _shortcut = shortcut;
         _itemId = 0;
-        // Re-assert: UITK may reattach Clickable on Button targets.
         if (_slotElement is Button button)
             button.clickable = null;
         _buttonClickSoundManipulator = new ButtonClickSoundManipulator(_slotElement);
@@ -63,7 +58,7 @@ public partial class SkillbarSlot
             case Shortcut.TYPE_RECIPE:
                 break;
             case Shortcut.TYPE_SKILL:
-                AssignSkill(shortcut.Id , shortcut.Level);
+                AssignSkill(shortcut.Id, shortcut.Level);
                 break;
         }
     }
