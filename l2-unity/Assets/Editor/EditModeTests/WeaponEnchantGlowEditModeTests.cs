@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
@@ -322,10 +323,32 @@ public sealed class WeaponEnchantGlowEditModeTests
         Assert.IsFalse(view.ShellChild.activeSelf, "Shell must hide on OnDisable.");
         Assert.IsFalse(view.EffectAnchor.activeSelf, "Effect must hide on OnDisable.");
 
+        // EditMode does not dispatch OnDisable to children without [ExecuteAlways], so run the same
+        // stop that ParticleGroupV2.OnDisable performs in Play Mode (runtime.Stop(Drain)).
+        ParticleGroupV2[] hiddenGroups = view.LiveEffect.GetComponentsInChildren<ParticleGroupV2>(true);
+        Assert.Greater(hiddenGroups.Length, 0);
+        foreach (ParticleGroupV2 g in hiddenGroups)
+        {
+            Assert.AreEqual("Emitting", EmitterStateName(g), g.name + " emitter must be emitting before disable.");
+            SimulatePlayModeDisableStop(g);
+            Assert.AreNotEqual("Emitting", EmitterStateName(g), g.name + " emitter must stop when disabled.");
+        }
+
         weaponGo.SetActive(true);
         onEnable.Invoke(view, null);
         Assert.IsTrue(view.ShellChild.activeSelf, "Shell must restore on OnEnable.");
         Assert.IsTrue(view.EffectAnchor.activeSelf, "Effect must restore on OnEnable.");
+        Assert.IsNotNull(view.LiveEffect, "Live effect must be kept across disable/enable.");
+        Assert.IsTrue(view.LiveEffect.gameObject.activeInHierarchy, "Live effect must be active in hierarchy after OnEnable.");
+        ParticleGroupV2[] restoredGroups = view.LiveEffect.GetComponentsInChildren<ParticleGroupV2>(true);
+        Assert.Greater(restoredGroups.Length, 0, "c_u effect must contain ParticleGroupV2 emitters.");
+        foreach (ParticleGroupV2 g in restoredGroups)
+        {
+            Assert.IsTrue(g.isActiveAndEnabled, g.name + " emitter must be active after OnEnable.");
+            Assert.AreEqual("Emitting", EmitterStateName(g),
+                g.name + " emitter must be restarted (Play) after disable/enable, not left stopped.");
+        }
+        Debug.Log("[FIN-482] Test11 emitters after re-enable: " + restoredGroups.Length + " all Emitting");
 
         // 11b. ArmorEnchantEmissionView clear restores _EmissionColor and preserves unrelated property.
         var armorGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -500,6 +523,220 @@ public sealed class WeaponEnchantGlowEditModeTests
         // Non-uniform shell scale: offset (10,-1.5,0) * scale (1,0.6,0.6) on dual id 2516 -> X negated, Z stays 0.
         WeaponGlowAxis.ComputeShellPose(new Vector3(1f, 0.6f, 0.6f), new Vector3(10f, -1.5f, 0f), out _, out Vector3 dualPos, out _, out _);
         AssertVec3(new Vector3(-10f * uu, -0.9f * uu, 0f), dualPos, 1e-6f, "dual hand shell position");
+    }
+
+    static object EmitterRuntime(ParticleGroupV2 g)
+    {
+        FieldInfo f = typeof(ParticleGroupV2).GetField("_runtime", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(f, "ParticleGroupV2._runtime field missing.");
+        return f.GetValue(g);
+    }
+
+    static string EmitterStateName(ParticleGroupV2 g)
+    {
+        object rt = EmitterRuntime(g);
+        if (rt == null)
+            return "NoRuntime";
+        FieldInfo f = rt.GetType().GetField("_state", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(f, "ParticleStreamRuntime._state field missing.");
+        return f.GetValue(rt).ToString();
+    }
+
+    static void SimulatePlayModeDisableStop(ParticleGroupV2 g)
+    {
+        MethodInfo onDisable = typeof(ParticleGroupV2).GetMethod("OnDisable", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(onDisable, "ParticleGroupV2.OnDisable missing.");
+        onDisable.Invoke(g, null);
+    }
+
+    // Test 14: root -> mesh node transform is identity for every weapongrp weapon prefab that has a shell.
+    [Test]
+    public void Test14_Weapon_root_to_mesh_node_is_identity_for_all_shell_weapons()
+    {
+        Dictionary<int, WeaponGlowSpec> specs = LoadAllWeapongrpSpecs();
+        string path = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Weapongrp_interlude.txt");
+        var modelsById = new Dictionary<int, string[]>();
+        foreach (string line in File.ReadAllLines(path).Skip(1))
+        {
+            if (string.IsNullOrWhiteSpace(line))
+                continue;
+            string[] cols = line.Split('\t');
+            if (cols.Length > 27 && int.TryParse(cols[1], out int id))
+                modelsById[id] = new[] { cols[26].Trim(), cols[27].Trim() };
+        }
+
+        var checkedPrefabs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var failures = new List<string>();
+        var missing = new List<string>();
+        int meshFilterNodes = 0;
+        int skinnedNodes = 0;
+        int shellRows = 0;
+
+        foreach (KeyValuePair<int, WeaponGlowSpec> kv in specs)
+        {
+            WeaponGlowSpec spec = kv.Value;
+            if (!spec.Right.HasShellMesh && !spec.Left.HasShellMesh)
+                continue;
+            shellRows++;
+            if (!modelsById.TryGetValue(kv.Key, out string[] models))
+                continue;
+
+            for (int h = 0; h < models.Length; h++)
+            {
+                bool handHasShell = h == 0 ? spec.Right.HasShellMesh : spec.Left.HasShellMesh;
+                string model = models[h];
+                if (!handHasShell || !WeaponGlowHandSpec.IsValidAssetName(model))
+                    continue;
+                if (!checkedPrefabs.Add(model))
+                    continue;
+
+                GameObject prefab = LoadWeaponModelPrefab(model);
+                if (prefab == null)
+                {
+                    missing.Add(kv.Key + ":" + model);
+                    continue;
+                }
+
+                GameObject inst = UnityEngine.Object.Instantiate(prefab);
+                _cleanup.Add(inst);
+                inst.transform.SetParent(null, false);
+                Transform root = inst.transform;
+
+                var nodes = new List<Transform>();
+                foreach (MeshFilter mf in inst.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.sharedMesh != null && mf.GetComponent<MeshRenderer>() != null)
+                    {
+                        nodes.Add(mf.transform);
+                        meshFilterNodes++;
+                    }
+                }
+                foreach (SkinnedMeshRenderer smr in inst.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (smr.sharedMesh != null)
+                    {
+                        nodes.Add(smr.transform);
+                        skinnedNodes++;
+                    }
+                }
+
+                if (nodes.Count == 0)
+                {
+                    failures.Add(model + " (id " + kv.Key + "): no mesh node");
+                    continue;
+                }
+
+                foreach (Transform meshNode in nodes)
+                {
+                    Matrix4x4 m = root.worldToLocalMatrix * meshNode.localToWorldMatrix;
+                    if (!IsIdentity(m, 1e-4f))
+                        failures.Add(model + " (id " + kv.Key + ") mesh node '" + meshNode.name + "' root->mesh = " + MatrixToString(m));
+                }
+            }
+        }
+
+        Debug.Log("[FIN-482] Test14 shell rows=" + shellRows + " unique weapon prefabs=" + checkedPrefabs.Count
+            + " missing prefabs=" + missing.Count + " MeshFilter nodes=" + meshFilterNodes
+            + " SkinnedMeshRenderer nodes=" + skinnedNodes + " failures=" + failures.Count);
+        if (missing.Count > 0)
+            Debug.Log("[FIN-482] Test14 missing prefabs: " + string.Join(", ", missing));
+        foreach (string f in failures)
+            Debug.Log("[FIN-482] Test14 FAIL " + f);
+
+        // weapongrp rows whose wpn_mesh has no committed prefab cannot be instantiated; report them, do not
+        // substitute another mesh. Every prefab that does load is checked below.
+        int loaded = checkedPrefabs.Count - missing.Count;
+        Debug.Log("[FIN-482] Test14 loaded weapon prefabs checked=" + loaded);
+        Assert.Greater(loaded, 0);
+        Assert.AreEqual(0, failures.Count,
+            failures.Count + " weapon mesh node(s) whose root->mesh transform is not identity; first: "
+            + string.Join(" | ", failures.Count > 10 ? failures.GetRange(0, 10) : failures));
+    }
+
+    // Test 15: effect scale from junk1A: id 81 (dragon_slayer) = 1.55, id 270 (dragon_grinder) = 0 (literal).
+    [Test]
+    public void Test15_Effect_scale_id81_is_1_55_and_id270_is_0()
+    {
+        Dictionary<int, WeaponGlowSpec> specs = LoadAllWeapongrpSpecs();
+        Assert.IsTrue(specs.TryGetValue(81, out WeaponGlowSpec s81), "Missing row 81");
+        Assert.IsTrue(specs.TryGetValue(270, out WeaponGlowSpec s270), "Missing row 270");
+
+        ResolvedWeaponGlow r81 = WeaponGlowResolver.Resolve(s81, 10);
+        ResolvedWeaponGlow r270 = WeaponGlowResolver.Resolve(s270, 10);
+        Assert.IsTrue(r81.ShowEffect, "id 81 +10 must show effect");
+        Assert.AreEqual(1.55f, r81.EffectScale, 1e-4f, "id 81 effect scale");
+        Assert.AreEqual(0f, r270.EffectScale, 1e-6f, "id 270 effect scale");
+
+        var go81 = new GameObject("test-id81");
+        _cleanup.Add(go81);
+        WeaponGlowView v81 = go81.AddComponent<WeaponGlowView>();
+        v81.Apply(r81);
+        Assert.IsNotNull(v81.EffectAnchor, "id 81 effect anchor");
+        AssertVec3(new Vector3(1.55f, 1.55f, 1.55f), v81.EffectAnchor.transform.localScale, 1e-4f, "id 81 anchor scale");
+
+        var go270 = new GameObject("test-id270");
+        _cleanup.Add(go270);
+        WeaponGlowView v270 = go270.AddComponent<WeaponGlowView>();
+        v270.Apply(r270);
+        string scale270 = v270.EffectAnchor != null ? v270.EffectAnchor.transform.localScale.ToString("F4") : "<no anchor>";
+        Debug.Log("[FIN-482] Test15 id81 effect=" + r81.EffectName + " show=" + r81.ShowEffect + " anchorScale=" + v81.EffectAnchor.transform.localScale.ToString("F4")
+            + "; id270 effect=" + r270.EffectName + " show=" + r270.ShowEffect + " anchorScale=" + scale270);
+        if (r270.ShowEffect)
+        {
+            Assert.IsNotNull(v270.EffectAnchor, "id 270 effect anchor");
+            AssertVec3(Vector3.zero, v270.EffectAnchor.transform.localScale, 1e-6f, "id 270 anchor scale");
+        }
+    }
+
+    static GameObject LoadWeaponModelPrefab(string model)
+    {
+        string[] parts = model.Split('.');
+        if (parts.Length < 2)
+            return null;
+        string pkg = parts[0];
+        string asset = parts[1];
+        string[] candidates =
+        {
+            $"Data/Animations/{pkg}/{asset}",
+            $"Data/Animations/{pkg}/{asset}/{asset}",
+            $"Data/StaticMeshes/{pkg}/{asset}",
+            $"Data/StaticMeshes/{pkg}/{asset}/{asset}",
+        };
+        foreach (string c in candidates)
+        {
+            GameObject go = Resources.Load<GameObject>(c);
+            if (go != null)
+                return go;
+        }
+        return null;
+    }
+
+    static bool IsIdentity(Matrix4x4 m, float tol)
+    {
+        for (int r = 0; r < 4; r++)
+            for (int c = 0; c < 4; c++)
+            {
+                float expected = r == c ? 1f : 0f;
+                if (Mathf.Abs(m[r, c] - expected) > tol)
+                    return false;
+            }
+        return true;
+    }
+
+    static string MatrixToString(Matrix4x4 m)
+    {
+        var sb = new System.Text.StringBuilder();
+        for (int r = 0; r < 4; r++)
+        {
+            sb.Append('[');
+            for (int c = 0; c < 4; c++)
+            {
+                if (c > 0) sb.Append(',');
+                sb.Append(m[r, c].ToString("F5"));
+            }
+            sb.Append(']');
+        }
+        return sb.ToString();
     }
 
     static Dictionary<int, WeaponGlowSpec> LoadAllWeapongrpSpecs()

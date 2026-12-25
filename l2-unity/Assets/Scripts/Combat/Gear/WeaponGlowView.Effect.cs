@@ -30,7 +30,14 @@ public sealed partial class WeaponGlowView
             EnsureEffectAnchor();
             ApplyEffectTransform(_effectAnchor.transform, state);
             SetLayerRecursively(_effectAnchor, gameObject.layer);
+
+            // OnDisable hid the anchor; ParticleGroupV2.OnDisable stopped (drained) its emitters.
+            // Reactivating the anchor does not restart them, so replay the kept effect.
+            bool wasHidden = !_effectAnchor.activeSelf || !_liveEffect.gameObject.activeSelf;
             _effectAnchor.SetActive(true);
+            _liveEffect.gameObject.SetActive(true);
+            if (wasHidden)
+                _liveEffect.Play();
             return;
         }
 
