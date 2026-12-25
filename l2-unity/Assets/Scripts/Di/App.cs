@@ -31,7 +31,7 @@ public static class App
         {
             GameLifetimeScope scope = Object.FindFirstObjectByType<GameLifetimeScope>(FindObjectsInactive.Include);
             if (scope != null)
-                AppContainers.GameContainer = scope.Container;
+                GameLifetimeScope.TryAdoptLiveScopeForInjection(scope);
         }
         if (AppContainers.GameContainer != null)
             AppContainers.GameContainer.InjectGameObject(go);
