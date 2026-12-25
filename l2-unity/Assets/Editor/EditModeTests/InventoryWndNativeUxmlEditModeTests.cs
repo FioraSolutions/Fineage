@@ -218,7 +218,12 @@ public sealed class InventoryWndNativeUxmlEditModeTests
             AssertBackLocal(back, root.Q("EquipItem_Hair2"), 92f, 16f);
             AssertBackLocal(back, root.Q("EquipItem_Feet"), 92f, 92f);
             AssertBackLocal(back, root.Q("EquipItem_LFinger"), 176f, 92f);
-            AssertBackLocal(back, root.Q("InventoryTab"), 12f, 139f);
+            // Original Tab "InventoryTab" is x=12 w=189; the row host spans the full plate and holds
+            // tab-headers (the tabs) plus ItemCount, so the xdat rect belongs to tab-headers.
+            VisualElement tabHeaders = root.Q("InventoryTab").Q("tab-headers");
+            AssertBackLocal(back, tabHeaders, 12f, 139f);
+            Assert.AreEqual(189f, tabHeaders.worldBound.width, 1f, "tab-headers width (xdat InventoryTab)");
+            Assert.AreEqual(23f, tabHeaders.worldBound.height, 1f, "tab-headers height (xdat InventoryTab)");
             AssertBackLocal(back, root.Q("AdenaIcon"), 98f, 335f);
             AssertBackLocal(back, root.Q("InvenWeight"), 117f, 352f);
             AssertBackLocal(back, root.Q("TrashButton"), 208f, 331f);
@@ -293,7 +298,8 @@ public sealed class InventoryWndNativeUxmlEditModeTests
         Assert.AreEqual(DisplayStyle.Flex, h3.style.display.value);
     }
 
-    static InventoryWndLayoutMeasureWindow s_measureHost;
+    static IPanel s_measurePanel;
+    static PanelSettings s_measureOwner;
 
     static VisualElement InstantiateInventoryTabPage(VisualTreeAsset tabTemplate, string pageName, bool hidden)
     {
@@ -332,30 +338,55 @@ public sealed class InventoryWndNativeUxmlEditModeTests
         for (int i = 0; i < 7; i++)
             content.Add(bagSlotTemplate.Instantiate());
 
-        s_measureHost?.Close();
-        s_measureHost = EditorWindow.GetWindow<InventoryWndLayoutMeasureWindow>(true, "InventoryWndLayoutMeasure", false);
-        s_measureHost.minSize = new Vector2(400, 500);
-        s_measureHost.rootVisualElement.style.flexGrow = 1;
-        s_measureHost.rootVisualElement.styleSheets.Add(sheet);
-        s_measureHost.rootVisualElement.Add(root);
+        DisposeMeasurePanel();
+        // Standalone editor panel: no EditorWindow, so layout also works in -batchmode -nographics
+        // (showing an EditorWindow there logs "No graphic device is available").
+        System.Type panelType = typeof(IPanel).Assembly.GetType("UnityEngine.UIElements.Panel");
+        Assert.IsNotNull(panelType, "UI Toolkit Panel type not found");
+        System.Reflection.MethodInfo createEditorPanel = panelType.GetMethod(
+            "CreateEditorPanel",
+            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+        Assert.IsNotNull(createEditorPanel, "UI Toolkit Panel.CreateEditorPanel not found");
+        s_measureOwner = ScriptableObject.CreateInstance<PanelSettings>();
+        s_measurePanel = (IPanel)createEditorPanel.Invoke(null, new object[] { s_measureOwner });
+        VisualElement panelRoot = s_measurePanel.visualTree;
+        panelRoot.style.width = 400;
+        panelRoot.style.height = 500;
+        panelRoot.styleSheets.Add(sheet);
+        panelRoot.Add(root);
         return root;
     }
 
     static void ForceLayout(VisualElement root)
     {
-        s_measureHost?.Repaint();
-        EditorApplication.QueuePlayerLoopUpdate();
-        root.MarkDirtyRepaint();
-        s_measureHost?.Repaint();
+        // Nothing repaints in batchmode, so run the panel's layout pass synchronously
+        // (otherwise worldBound stays NaN).
+        IPanel panel = root.panel;
+        Assert.IsNotNull(panel, "InventoryWnd must be attached to the measure panel");
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance
+            | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+        System.Reflection.MethodInfo applyStyles = panel.GetType().GetMethod("ApplyStyles", flags);
+        System.Reflection.MethodInfo validateLayout = panel.GetType().GetMethod("ValidateLayout", flags);
+        Assert.IsNotNull(applyStyles, "UI Toolkit panel ApplyStyles not found");
+        Assert.IsNotNull(validateLayout, "UI Toolkit panel ValidateLayout not found");
+        applyStyles.Invoke(panel, null);
+        validateLayout.Invoke(panel, null);
     }
 
     static void TearDownMeasureHost(VisualElement root)
     {
         root.RemoveFromHierarchy();
-        if (s_measureHost != null)
+        DisposeMeasurePanel();
+    }
+
+    static void DisposeMeasurePanel()
+    {
+        (s_measurePanel as System.IDisposable)?.Dispose();
+        s_measurePanel = null;
+        if (s_measureOwner != null)
         {
-            s_measureHost.Close();
-            s_measureHost = null;
+            UnityEngine.Object.DestroyImmediate(s_measureOwner);
+            s_measureOwner = null;
         }
     }
 
@@ -371,5 +402,4 @@ public sealed class InventoryWndNativeUxmlEditModeTests
         Assert.AreEqual(y, localY, tolerance, control.name + " y relative to BackTexture");
     }
 
-    sealed class InventoryWndLayoutMeasureWindow : EditorWindow { }
 }
