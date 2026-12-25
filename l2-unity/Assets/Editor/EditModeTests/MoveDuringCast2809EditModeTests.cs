@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
@@ -11,10 +12,15 @@ public sealed class MoveDuringCast2809EditModeTests
 {
     const int ObjectId = 902809;
     const int RemoteObjectId = 902810;
+    const int FighterObjectId = 902812;
     const int WindStrike = 1177;
+    const int TripleSlash = 1;
     const int HitMs = 4000;
+    const int TripleSlashHitMs = 1733;
     const int CastTimeMs = 60000;
     const float RunWaitSeconds = 8f;
+
+    const BindingFlags InstanceNonPublic = BindingFlags.Instance | BindingFlags.NonPublic;
 
     static readonly string[] WindStrikeCycle = { "CastMid", "CastEnd", "MagicShot" };
 
@@ -173,18 +179,58 @@ public sealed class MoveDuringCast2809EditModeTests
         SkillExecutionPlan plan = WindStrikePlan();
         _fixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
         AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
-        _phaseFinishCount = 0;
+        var finishedPhases = new List<string>();
+#if UNITY_INCLUDE_TESTS
+        AnimationManager.EditModeMagicPhaseFinished = (_, name) => finishedPhases.Add(name);
+#endif
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), ObjectId, _fixture.Manager, (_, __) => { });
 
         Advance(Body, 2.2f);
         yield return null;
-        Assert.AreEqual(1, _phaseFinishCount, "CastMid finished once");
+        Assert.AreEqual(1, finishedPhases.Count, "CastMid finished once");
+        StringAssert.Contains("CastMid", finishedPhases[0]);
 
         ArmMove(_fixture.Caster);
         _fixture.Manager.PlayAnimation(ObjectId, AnimationNames.WALK.ToString(), true);
 
         yield return Settle(run);
-        Assert.AreEqual(1, _phaseFinishCount, "CastEnd must not start after Moved");
+        Assert.AreEqual(1, finishedPhases.Count, "CastEnd must not start after Moved");
+        foreach (string name in finishedPhases)
+            Assert.IsFalse(name.IndexOf("CastEnd", StringComparison.Ordinal) >= 0, "CastEnd must not finish if it never started");
+    }
+
+    /// <summary>CombatTrigger (no cast overlay) still ends the run as Moved when locomotion starts.</summary>
+    [UnityTest]
+    public IEnumerator Combat_trigger_plan_ends_as_moved_when_locomotion_starts()
+    {
+        using SkillPlanRealTiming fighterFixture = new SkillPlanRealTiming(FighterObjectId, "MFighter", _clock);
+        IAnimationManager previous = AnimationPacketServices.Animations;
+        AnimationPacketServices.Bind(animations: fighterFixture.Manager);
+        DomainPacketServices.Bind(fighterFixture.Caster);
+
+        var body = (BaseAnimationController)fighterFixture.Manager.GetRegisteredController(FighterObjectId);
+        EnsureMotionPipelineRig(body);
+
+        MagicSkillUseDto use = fighterFixture.Use(TripleSlash, TripleSlashHitMs, CastTimeMs, 0, 1);
+        SkillExecutionPlan plan = fighterFixture.Build(
+            use, SkillPlanKind.Physical, new[] { "SpAtk08" }, () => fighterFixture.Manager.BodyProfileOf(FighterObjectId));
+        Assert.AreEqual(SkillPlanPlayback.CombatTrigger, plan.Phases[0].Playback);
+
+        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(FighterObjectId, 1));
+        var ends = new List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), FighterObjectId, fighterFixture.Manager,
+            (end, _) => ends.Add(end));
+        yield return null;
+        Assert.IsFalse(body.IsMotionGraphBound, "combat trigger plays on the base animator, not the cast overlay");
+
+        ArmMove(fighterFixture.Caster);
+        fighterFixture.Manager.PlayAnimation(FighterObjectId, AnimationNames.RUN.ToString(), true);
+        yield return Settle(run);
+
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Moved }, ends);
+
+        AnimationPacketServices.Bind(animations: previous);
+        DomainPacketServices.Bind(_playerGo != null ? _playerGo.GetComponent<PlayerEntity>() : _previousPlayer);
     }
 
     /// <summary>Base layer already on run: ShouldSkip would skip crossfade but overlay must still release.</summary>
@@ -222,6 +268,13 @@ public sealed class MoveDuringCast2809EditModeTests
     [UnityTest]
     public IEnumerator Remote_caster_moved_does_not_crossfade_to_wait()
     {
+        CombatFacingService previousFacing = CombatPacketServices.Facing;
+        var facingGo = new GameObject("remote2809-facing");
+        CombatFacingService facing = facingGo.AddComponent<CombatFacingService>();
+        typeof(CombatFacingService).GetField("_pawnYaw", InstanceNonPublic)
+            ?.SetValue(facing, new L2PawnYaw());
+        CombatPacketServices.Bind(facing: facing);
+
         using SkillPlanRealTiming remoteFixture = new SkillPlanRealTiming(RemoteObjectId, "MMagic", _clock);
         ControllerPacketServices.Bind(animations: remoteFixture.Manager, moves: _moves);
         DomainPacketServices.Bind(null);
@@ -237,6 +290,14 @@ public sealed class MoveDuringCast2809EditModeTests
         remoteUser.Appearance = new PlayerAppearance();
         remoteUserGo.AddComponent<UserGear>().Initialize(RemoteObjectId, CharacterRaceAnimation.MMagic);
         var nac = remoteUserGo.AddComponent<NetworkAnimationController>();
+        typeof(Entity).GetField("_networkAnimationReceive", InstanceNonPublic)
+            ?.SetValue(remoteUser, nac);
+        var targetGo = new GameObject("remote2809-target");
+        targetGo.transform.position = remoteUserGo.transform.position + Vector3.forward * 8f;
+        facing.BeginFollow(RemoteObjectId, remoteUserGo.transform, targetGo.transform);
+        Assert.AreEqual(1, facing.ActiveCount, "precondition: facing follow is active");
+        remoteUser.BeginAttackVisual(5f);
+        Assert.IsTrue(remoteUser.IsAttackVisualPlaying());
         remoteUserGo.SetActive(true);
 
         MagicSkillUseDto use = remoteFixture.Use(WindStrike, HitMs, CastTimeMs, 0, 1);
@@ -255,8 +316,13 @@ public sealed class MoveDuringCast2809EditModeTests
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Moved }, ends);
         Assert.AreEqual(0, remoteBody.EditModeCrossFadeInFixedTimeCount,
             "Moved must not crossfade remote caster to wait");
+        Assert.AreEqual(0, facing.ActiveCount, "Moved must end remote facing follow");
+        Assert.IsFalse(remoteUser.IsAttackVisualPlaying(), "Moved must clear remote attack visual");
 
+        UnityEngine.Object.DestroyImmediate(targetGo);
         UnityEngine.Object.DestroyImmediate(remoteUserGo);
+        UnityEngine.Object.DestroyImmediate(facingGo);
+        CombatPacketServices.Bind(facing: previousFacing);
     }
 
     /// <summary>Skill run exit on Moved restores animator speed (unlike Preempted leave-as-is on speed).</summary>
@@ -289,12 +355,9 @@ public sealed class MoveDuringCast2809EditModeTests
             MagicSkillUseDto use = _fixture.Use(WindStrike, HitMs, CastTimeMs, targetId, 1);
             SkillExecutionPlan plan = WindStrikePlan();
             pipeline.OnCastPlanned(_fixture.Caster, use, plan);
-            pipeline.OnCastRunEnded(ObjectId, WindStrike, SkillRunEnd.Moved);
             pipeline.OnSkillHitRows(_fixture.Caster, WindStrike, StubRows());
-            pipeline.TryNotifyAnimationRelease(_fixture.Caster, 300);
-            Assert.AreEqual(1, deliverCount);
-            pipeline.TryNotifyAnimationRelease(_fixture.Caster, 900);
-            Assert.AreEqual(1, deliverCount);
+            pipeline.OnCastRunEnded(ObjectId, WindStrike, SkillRunEnd.Moved);
+            Assert.AreEqual(1, deliverCount, "Moved must synthesize animation release for UsesAnimationContact");
         }
         finally
         {

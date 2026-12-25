@@ -187,6 +187,8 @@ public partial class SkillAnimationRunner
             if (run != null)
                 animationManager.EndRun(run);
             RestorePawnSpeed(animationManager, objectId, end, ownsTrack);
+            if (ownsTrack && end == SkillRunEnd.Moved)
+                EntityActionSkill.ReleaseRemoteCastPresentationOnMoved(objectId);
             if (ownsTrack && end != SkillRunEnd.Preempted && end != SkillRunEnd.Moved && animationManager != null && plan != null)
                 animationManager.CompleteSkillRunPresentation(objectId, plan, end);
             FinishRun(end, handle, objectId, phaseIndex, detail, ownsTrack, onComplete);

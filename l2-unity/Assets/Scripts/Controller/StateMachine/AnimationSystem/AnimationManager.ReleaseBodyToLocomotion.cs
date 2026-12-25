@@ -5,12 +5,12 @@ public partial class AnimationManager
 {
     struct RunCastDiag
     {
+        public long RunId;
         public float RunStartedAt;
         public int SkillId;
         public float RunDeadlineAt;
     }
 
-    readonly Dictionary<int, long> _bodyReleaseRunId = new Dictionary<int, long>();
     readonly Dictionary<int, RunCastDiag> _runCastDiag = new Dictionary<int, RunCastDiag>();
 
     /// <summary>
@@ -28,21 +28,15 @@ public partial class AnimationManager
             !run.IsLive)
             return;
 
-        BaseAnimationController body = GetRegisteredController(objectId) as BaseAnimationController;
-        if (body == null || !body.IsMotionGraphBound)
-            return;
-
-        if (!body.IsCastClipActive && body.CastOverlayMixerWeight <= 0.01f)
-            return;
-
-        if (_bodyReleaseRunId.TryGetValue(objectId, out long releasingRunId) && releasingRunId == run.RunId)
-            return;
-
         LogReleaseBodyTiming(objectId, run);
-
-        _bodyReleaseRunId[objectId] = run.RunId;
         _tracks.Cancel(entity, PhaseAwaitResult.Moved);
-        body.BlendOutCastClip(fadeDuration, CastClipExitReason.Moved);
+
+        BaseAnimationController body = GetRegisteredController(objectId) as BaseAnimationController;
+        if (body != null && body.IsMotionGraphBound &&
+            (body.IsCastClipActive || body.CastOverlayMixerWeight > 0.01f))
+        {
+            body.BlendOutCastClip(fadeDuration, CastClipExitReason.Moved);
+        }
     }
 
     /// <summary>Recorded when the runner hands a plan to a new run (diagnostics + stale-move guards).</summary>
@@ -52,9 +46,9 @@ public partial class AnimationManager
             return;
 
         int objectId = run.Entity.ObjectId;
-        _bodyReleaseRunId.Remove(objectId);
         _runCastDiag[objectId] = new RunCastDiag
         {
+            RunId = run.RunId,
             RunStartedAt = _clock.Now,
             SkillId = plan.SkillId,
             RunDeadlineAt = run.DeadlineAt,
@@ -63,9 +57,7 @@ public partial class AnimationManager
 
     void ClearBodyReleaseState(int objectId, long runId)
     {
-        if (_bodyReleaseRunId.TryGetValue(objectId, out long releasing) && releasing == runId)
-            _bodyReleaseRunId.Remove(objectId);
-        if (_runCastDiag.TryGetValue(objectId, out _))
+        if (_runCastDiag.TryGetValue(objectId, out RunCastDiag diag) && diag.RunId == runId)
             _runCastDiag.Remove(objectId);
     }
 
@@ -87,7 +79,7 @@ public partial class AnimationManager
 
     void LogReleaseBodyTiming(int objectId, RunLease run)
     {
-        if (!_runCastDiag.TryGetValue(objectId, out RunCastDiag diag))
+        if (!_runCastDiag.TryGetValue(objectId, out RunCastDiag diag) || diag.RunId != run.RunId)
             return;
 
         float elapsed = _clock.Now - diag.RunStartedAt;
