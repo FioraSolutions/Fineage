@@ -250,31 +250,4 @@ public sealed partial class WeaponGlowView
         return cube;
     }
 
-    public static void ClearSharedShellCacheForTests()
-    {
-        foreach (var kv in SharedMaterialsByLevel)
-        {
-            if (kv.Value != null)
-            {
-                if (Application.isPlaying)
-                    Destroy(kv.Value);
-                else
-                    DestroyImmediate(kv.Value);
-            }
-        }
-        SharedMaterialsByLevel.Clear();
-
-        if (_sharedAuraCubemap != null)
-        {
-            if (Application.isPlaying)
-                Destroy(_sharedAuraCubemap);
-            else
-                DestroyImmediate(_sharedAuraCubemap);
-            _sharedAuraCubemap = null;
-        }
-        _sharedRangesampleMesh = null;
-        _loggedMissingShader = false;
-        _loggedMissingMesh = false;
-        _loggedMissingFaces = false;
-    }
 }

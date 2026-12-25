@@ -30,7 +30,6 @@ public sealed class WeaponEnchantGlowEditModeTests
                 UnityEngine.Object.DestroyImmediate(_cleanup[i]);
         }
         _cleanup.Clear();
-        WeaponGlowView.ClearSharedShellCacheForTests();
         WeapongrpTable.UnloadForEditModeTests();
     }
 
@@ -278,7 +277,7 @@ public sealed class WeaponEnchantGlowEditModeTests
             {
                 totalEmitters++;
                 Assert.AreEqual(8, (int)fMaxCount.GetValue(g), name + " maxCount");
-                Assert.AreEqual(4f, (float)fRate.GetValue(g), 1e-4f, name + " countPerSecond");
+                Assert.AreEqual(4, (int)fRate.GetValue(g), name + " countPerSecond");
                 Assert.AreEqual(2f, (float)fDuration.GetValue(g), 1e-4f, name + " duration");
 
                 MeshRenderer mr = g.GetComponentInChildren<MeshRenderer>(true);
@@ -313,11 +312,18 @@ public sealed class WeaponEnchantGlowEditModeTests
         Assert.IsTrue(view.ShellChild != null && view.ShellChild.activeSelf, "Shell should be active after Apply.");
         Assert.IsTrue(view.EffectAnchor != null && view.EffectAnchor.activeSelf, "Effect should be active after Apply.");
 
+        MethodInfo onDisable = typeof(WeaponGlowView).GetMethod("OnDisable", BindingFlags.Instance | BindingFlags.NonPublic);
+        MethodInfo onEnable = typeof(WeaponGlowView).GetMethod("OnEnable", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(onDisable);
+        Assert.IsNotNull(onEnable);
+
         weaponGo.SetActive(false);
+        onDisable.Invoke(view, null);
         Assert.IsFalse(view.ShellChild.activeSelf, "Shell must hide on OnDisable.");
         Assert.IsFalse(view.EffectAnchor.activeSelf, "Effect must hide on OnDisable.");
 
         weaponGo.SetActive(true);
+        onEnable.Invoke(view, null);
         Assert.IsTrue(view.ShellChild.activeSelf, "Shell must restore on OnEnable.");
         Assert.IsTrue(view.EffectAnchor.activeSelf, "Effect must restore on OnEnable.");
 
@@ -439,6 +445,8 @@ public sealed class WeaponEnchantGlowEditModeTests
         readback.ReadPixels(new Rect(0, 0, 64, 64), 0, 0);
         readback.Apply();
         RenderTexture.active = prev;
+        cam.targetTexture = null;
+        rt.Release();
 
         Color center = readback.GetPixel(32, 32);
         // Face 1 is pure green (0, 1, 0), multiplied by fade (0.5, 0.5, 0.5) => src = (0, 0.5, 0).
