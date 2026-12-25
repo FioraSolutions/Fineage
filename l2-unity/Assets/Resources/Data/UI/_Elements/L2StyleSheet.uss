@@ -5584,6 +5584,463 @@
     -unity-font-definition: initial;
 }
 
+
+/* =====================================================================
+   Interlude DialogBox (interface.xdat): native flex layout.
+   Fullscreen host DialogBoxRoot centres the 306x128 panel (434x128 with the
+   number pad); style 7 anchors it to BottomCenter. Calculate12_back is a
+   512x128 canvas with the art in its left 306 px and is drawn 1:1, clipped.
+   ===================================================================== */
+.il-native-dialog-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* DialogBox.uc SetWindowStyle: style 7 SetAnchor("", "BottomCenter", "BottomCenter", 0, 0). */
+.il-native-dialog-root-bottom {
+    justify-content: flex-end;
+}
+
+.il-native-dialog {
+    width: 306px;
+    min-width: 306px;
+    height: 128px;
+    min-height: 128px;
+    flex-direction: row;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    position: relative;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-dialog-wide {
+    width: 434px;
+    min-width: 434px;
+}
+
+/* Calculate12_back: 512x128 canvas, drawn at native size from the top-left; the panel clips it. */
+.il-native-dialog-back {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 512px;
+    height: 128px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate12_back');
+    -unity-background-scale-mode: stretch-to-fill;
+    background-size: 512px 128px;
+    background-position-x: 0;
+    background-position-y: 0;
+}
+
+.il-native-dialog-body {
+    width: 306px;
+    min-width: 306px;
+    height: 128px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    position: relative;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-dialog-text {
+    position: absolute;
+    left: 41px;
+    top: 9px;
+    width: 258px;
+    height: 50px;
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    color: rgb(220, 220, 220);
+    white-space: normal;
+    -unity-text-align: upper-left;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-dialog-reading {
+    position: absolute;
+    left: 0;
+    top: 57px;
+    width: 306px;
+    height: 12px;
+    margin: 0;
+    padding: 0;
+    font-size: 9px;
+    color: rgb(228, 202, 127);
+    -unity-text-align: middle-center;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* DialogBoxEdit: TOP_CENTER of the 306 px body, 156x17 at y=73 -> left 75. Style 6 only. */
+.il-native-dialog-edit {
+    position: absolute;
+    left: 75px;
+    top: 73px;
+    width: 156px;
+    height: 17px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-dialog-edit-text {
+    position: absolute;
+    right: 3px;
+    top: 0;
+    height: 17px;
+    margin: 0;
+    padding: 0;
+    font-size: 9px;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-right;
+    -unity-font: resource('Data/UI/Font/tahoma');
+}
+
+/* DialogProgress: CENTER/CENTER of the body, 222x6 -> 42,61. */
+.il-native-dialog-progress {
+    position: absolute;
+    left: 42px;
+    top: 61px;
+    width: 222px;
+    height: 6px;
+    overflow: hidden;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_minibar_back');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-dialog-progress-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 6px;
+    width: 100%;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_minibar_time1');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* btn1_normal 76x23 face on a 128x32 canvas: drawn at native canvas size and clipped to the button. */
+.il-native-btn-sm {
+    position: absolute;
+    top: 100px;
+    width: 76px;
+    min-width: 76px;
+    max-width: 76px;
+    height: 23px;
+    min-height: 23px;
+    max-height: 23px;
+    margin: 0;
+    padding: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    overflow: hidden;
+    flex-grow: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Login/Interlude/btn1_normal');
+    -unity-background-scale-mode: stretch-to-fill;
+    background-size: 128px 32px;
+    background-position-x: 0;
+    background-position-y: 0;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0;
+    color: rgba(0, 0, 0, 0);
+    -unity-font: resource('Data/UI/Font/tahoma');
+}
+
+/* Interlude btn1 has no hover face: only the pushed face btn1_normalon. */
+.il-native-btn-sm:active {
+    background-image: resource('Data/UI/Login/Interlude/btn1_normalon');
+}
+
+.il-native-dialog #OKButton {
+    left: 75px;
+}
+
+.il-native-dialog #CancelButton {
+    left: 155px;
+}
+
+.il-native-dialog #CenterOKButton {
+    left: 115px;
+}
+
+/* NumberPad 128x128 at x=306 on Calculate1_back. Key faces sit on larger canvases (32x32, 64x32, 32x64)
+   with the art at the top-left, so each face is drawn at native canvas size and clipped to its rect. */
+.il-native-dialog-numpad {
+    width: 128px;
+    min-width: 128px;
+    height: 128px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    position: relative;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_back');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-dialog-num {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    overflow: hidden;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+    background-position-x: 0;
+    background-position-y: 0;
+    color: rgba(0, 0, 0, 0);
+}
+
+.il-native-dialog-num1 {
+    left: 7px;
+    top: 7px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_1');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num1:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_1_over');
+}
+
+.il-native-dialog-num1:active,
+.il-native-dialog-num1:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_1_down');
+}
+
+.il-native-dialog-num2 {
+    left: 36px;
+    top: 7px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_2');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num2:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_2_over');
+}
+
+.il-native-dialog-num2:active,
+.il-native-dialog-num2:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_2_down');
+}
+
+.il-native-dialog-num3 {
+    left: 65px;
+    top: 7px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_3');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num3:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_3_over');
+}
+
+.il-native-dialog-num3:active,
+.il-native-dialog-num3:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_3_down');
+}
+
+.il-native-dialog-num4 {
+    left: 7px;
+    top: 36px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_4');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num4:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_4_over');
+}
+
+.il-native-dialog-num4:active,
+.il-native-dialog-num4:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_4_down');
+}
+
+.il-native-dialog-num5 {
+    left: 36px;
+    top: 36px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_5');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num5:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_5_over');
+}
+
+.il-native-dialog-num5:active,
+.il-native-dialog-num5:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_5_down');
+}
+
+.il-native-dialog-num6 {
+    left: 65px;
+    top: 36px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_6');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num6:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_6_over');
+}
+
+.il-native-dialog-num6:active,
+.il-native-dialog-num6:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_6_down');
+}
+
+.il-native-dialog-num7 {
+    left: 7px;
+    top: 65px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_7');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num7:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_7_over');
+}
+
+.il-native-dialog-num7:active,
+.il-native-dialog-num7:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_7_down');
+}
+
+.il-native-dialog-num8 {
+    left: 36px;
+    top: 65px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_8');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num8:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_8_over');
+}
+
+.il-native-dialog-num8:active,
+.il-native-dialog-num8:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_8_down');
+}
+
+.il-native-dialog-num9 {
+    left: 65px;
+    top: 65px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_9');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num9:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_9_over');
+}
+
+.il-native-dialog-num9:active,
+.il-native-dialog-num9:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_9_down');
+}
+
+.il-native-dialog-num0 {
+    left: 7px;
+    top: 94px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_0');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num0:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_0_over');
+}
+
+.il-native-dialog-num0:active,
+.il-native-dialog-num0:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_0_down');
+}
+
+.il-native-dialog-numAll {
+    left: 36px;
+    top: 94px;
+    width: 57px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_all');
+    background-size: 64px 32px;
+}
+
+.il-native-dialog-numAll:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_all_over');
+}
+
+.il-native-dialog-numAll:active,
+.il-native-dialog-numAll:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_all_down');
+}
+
+.il-native-dialog-numBS {
+    left: 94px;
+    top: 7px;
+    width: 28px;
+    height: 57px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_bs');
+    background-size: 32px 64px;
+}
+
+.il-native-dialog-numBS:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_bs_over');
+}
+
+.il-native-dialog-numBS:active,
+.il-native-dialog-numBS:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_bs_down');
+}
+
+.il-native-dialog-numC {
+    left: 94px;
+    top: 65px;
+    width: 28px;
+    height: 57px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_c');
+    background-size: 32px 64px;
+}
+
+.il-native-dialog-numC:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_c_over');
+}
+
+.il-native-dialog-numC:active,
+.il-native-dialog-numC:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_c_down');
+}
+
+
 /* Label + control row (ID/PWD on login, Name and arrow rows on creation). */
 .il-native-field-row {
     flex-direction: row;
