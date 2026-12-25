@@ -48,15 +48,35 @@ public static class InterludeHudWindowCatalog
 
     public static readonly InterludeHudWindowEntry ShortcutWnd = new InterludeHudWindowEntry(
         "ShortcutWnd",
-        508f,
-        48f,
+        504f,
+        46f,
         new[]
         {
-            SmallWndBack1,
-            SmallWndBack2,
-            SmallWndBack3Ex,
-            "Data/UI/Assets/SkillBar/ShortcutWnd_DF_NumberGroupBox",
-            "Data/UI/ShortCut/footer/Back_ShortCut_Footer",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_Back",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_BackV",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_Expand",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_Minimize",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_ExpandV",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_MinimizeV",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_NextV",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_PrevV",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_Next",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_Prev",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_Rotate",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_Lock",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_Unlock",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_F01",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_F02",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_F03",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_F04",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_F05",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_F06",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_F07",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_F08",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_F09",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_F10",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_F11",
+            "Data/UI/ShortCut/Interlude/ShortCut_Interlude_F12",
         });
 
     public static readonly InterludeHudWindowEntry RadarWnd = new InterludeHudWindowEntry(

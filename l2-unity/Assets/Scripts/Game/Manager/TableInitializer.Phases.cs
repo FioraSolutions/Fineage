@@ -139,6 +139,11 @@ public sealed partial class TableInitializer
         list.Add(new LoginStartupRunner.WorkChunk(
             "animLengths.Initialize",
             () => TablePacketServices.AnimLengths.Initialize()));
+        // Lobby pawns resolve their weapon wait/walk clips through AnimTween. The world phase loads in the
+        // background after the lobby is shown, so loading AnimTween there left the lobby on the hand fallback.
+        list.Add(new LoginStartupRunner.WorkChunk(
+            "animTweens.Initialize",
+            () => TablePacketServices.AnimTweens.InitializeAsync()));
         list.Add(new LoginStartupRunner.WorkChunk(
             "logonGrps.Initialize",
             () => TablePacketServices.LogonGrps.Initialize()));
@@ -182,9 +187,6 @@ public sealed partial class TableInitializer
         list.Add(new LoginStartupRunner.WorkChunk(
             "mobSkillAnimGrps.Initialize",
             () => TablePacketServices.MobSkillAnimGrps.InitializeAsync()));
-        list.Add(new LoginStartupRunner.WorkChunk(
-            "animTweens.Initialize",
-            () => TablePacketServices.AnimTweens.InitializeAsync()));
         list.Add(new LoginStartupRunner.WorkChunk(
             "skillAnimDatabase.InitializeSpAtkCatalog",
             () => SkillAnimationDatabase.InitializeSpAtkCatalog(new ResourcesAnimationClipLoader())));

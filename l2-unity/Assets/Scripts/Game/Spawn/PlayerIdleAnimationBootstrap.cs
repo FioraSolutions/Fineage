@@ -64,9 +64,9 @@ public static class PlayerIdleAnimationBootstrap
         }
 
         string animationRequest = ResolveStandingAnimationRequest(entity);
-        animations.PlayAnimation(objectId, animationRequest, true);
-        if (animator.isActiveAndEnabled)
-            animator.Update(0f);
+        // Spawn idle enters wait_<weapon> / atkwait_<weapon> immediately: a CrossFade from the default wait_hand
+        // (after Rebind) showed the unarmed pose with the weapon raised on the first rendered frame.
+        animations.SnapAnimation(objectId, animationRequest);
     }
 
     static string ResolveStandingAnimationRequest(Entity entity)

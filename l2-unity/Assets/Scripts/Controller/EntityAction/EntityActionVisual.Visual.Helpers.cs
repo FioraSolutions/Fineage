@@ -45,6 +45,14 @@ public static partial class EntityActionVisual
             return;
         }
 
+        // Deferred while translating (#2501): do not swap the social clip / rebuild the motion graph base layer
+        // before the deferred gesture actually plays. FlushDeferred replays PlaySocial once locomotion stops.
+        if (IsEntityTranslating(entity))
+        {
+            SocialActionLocomotionArbitration.DeferWhileTranslating(entity, actionId);
+            return;
+        }
+
         string socialState = InterludeSocialAnimationCatalog.SocialAnimatorStateName;
         if (entity is PlayerEntity || entity is UserEntity)
         {
@@ -89,12 +97,6 @@ public static partial class EntityActionVisual
 
         if (!CreatureSocialAnimApply.ShouldPlayCreatureSocial(entity, animator))
             return;
-
-        if (IsEntityTranslating(entity))
-        {
-            SocialActionLocomotionArbitration.DeferWhileTranslating(entity, actionId);
-            return;
-        }
 
         AnimPlayback.PrepareGesture(controller);
         controller.CrossFadeInFixedTime(socialState, LocomotionCrossFadeSettings.FixedDuration);

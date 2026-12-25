@@ -1,53 +1,31 @@
-﻿
 using UnityEngine.UIElements;
 
 public partial class SkillbarMain : AbstractSkillbar
 {
-    public void ToggleDisableTooltip()
-    {
-        if (!SkillbarPacketServices.Skillbar.TooltipDisabled)
-        {
-            if (_tooltipButton.ClassListContains("min"))
-            {
-                _tooltipButton.RemoveFromClassList("min");
-
-            }
-        }
-        else
-        {
-            if (!_tooltipButton.ClassListContains("min"))
-            {
-
-                _tooltipButton.AddToClassList("min");
-            }
-        }
-    }
-
     private void HandleLockClick()
     {
-        SkillbarPacketServices.Skillbar.ToggleLockSkillBar();
+        SkillbarPacketServices.Skillbar?.ToggleLockSkillBar();
+    }
+
+    /// <summary>
+    /// Interlude ShortcutWnd semantics: visible <c>LockBtn</c> means locked (click to unlock);
+    /// visible <c>UnlockBtn</c> means unlocked (click to lock).
+    /// </summary>
+    public void UpdateLockVisual(bool locked)
+    {
+        if (_lockButton != null)
+            _lockButton.style.display = locked ? DisplayStyle.Flex : DisplayStyle.None;
+        if (_unlockButton != null)
+            _unlockButton.style.display = locked ? DisplayStyle.None : DisplayStyle.Flex;
     }
 
     public void ToggleLockSkillBar()
     {
-        if (!SkillbarPacketServices.Skillbar.Locked)
-        {
-            if (_lockButton.ClassListContains("locked"))
-            {
-                _lockButton.RemoveFromClassList("locked");
-            }
-        }
-        else
-        {
-            if (!_lockButton.ClassListContains("locked"))
-            {
-                _lockButton.AddToClassList("locked");
-            }
-        }
+        UpdateLockVisual(SkillbarPacketServices.Skillbar != null && SkillbarPacketServices.Skillbar.Locked);
     }
 
     private void HandleRotateClick()
     {
-        SkillbarPacketServices.Skillbar.ToggleRotate();
+        SkillbarPacketServices.Skillbar?.ToggleRotate();
     }
 }

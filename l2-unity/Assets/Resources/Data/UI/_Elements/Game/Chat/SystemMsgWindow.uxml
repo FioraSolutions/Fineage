@@ -1,8 +1,10 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <!-- Interlude SystemMsgWnd: list-only window above ChatWnd (C4+). Background = chatting_system. -->
-    <ui:VisualElement name="SystemMsgWnd" class="system-msg-window" picking-mode="Position">
-        <ui:ScrollView name="SystemMsgList" mode="Vertical" horizontal-scrolling="false" vertical-scrolling="true" vertical-scroller-visibility="Auto" horizontal-scroller-visibility="Hidden" class="system-msg-list l2-scroll-view l2-scroll-view--left-column">
+    <!-- Interlude SystemMsgWnd: list-only window above ChatWnd. interface.xdat: 348x125, anchored above ChatWnd
+         with a 5 px gap. Background = chatting_system. SystemMsgList keeps the always-visible left scrollbar
+         at x 5, aligned with the chat scrollbar column. -->
+    <ui:VisualElement name="SystemMsgWnd" class="system-msg-window il-native-sysmsg" picking-mode="Position">
+        <ui:ScrollView name="SystemMsgList" mode="Vertical" horizontal-scrolling="false" vertical-scrolling="true" vertical-scroller-visibility="AlwaysVisible" horizontal-scroller-visibility="Hidden" class="system-msg-list l2-scroll-view l2-scroll-view--left-column">
             <ui:VisualElement name="SystemMsgContent" class="system-msg-content" />
         </ui:ScrollView>
     </ui:VisualElement>

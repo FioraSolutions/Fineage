@@ -15,6 +15,18 @@ public sealed partial class CastClipPlayable
             return;
         }
 
+        // Building a missing Avatar rebinds the Animator (MotionGraphAvatar.Ensure), which drops the state it is
+        // in back to the default wait_hand. A remote player binds its graph lazily, after the spawn snap already put
+        // it in wait_<weapon>, so remember that state and transition before the avatar is built.
+        bool canSampleBeforeAvatar = animator.isActiveAndEnabled;
+        AnimatorStateInfo beforeAvatar = default;
+        LayerTransition transitionBeforeAvatar = default;
+        if (canSampleBeforeAvatar && (animator.avatar == null || !animator.avatar.isValid))
+        {
+            beforeAvatar = animator.GetCurrentAnimatorStateInfo(0);
+            transitionBeforeAvatar = LayerTransition.Capture(animator, beforeAvatar);
+        }
+
         MotionGraphAvatar.Ensure(animator);
         if (animator.avatar == null || !animator.avatar.isValid)
         {
@@ -31,8 +43,16 @@ public sealed partial class CastClipPlayable
         ParameterSample[] saved = null;
         if (canSampleAnimator)
         {
-            playing = animator.GetCurrentAnimatorStateInfo(0);
-            transition = LayerTransition.Capture(animator, playing);
+            if (beforeAvatar.fullPathHash != 0)
+            {
+                playing = beforeAvatar;
+                transition = transitionBeforeAvatar;
+            }
+            else
+            {
+                playing = animator.GetCurrentAnimatorStateInfo(0);
+                transition = LayerTransition.Capture(animator, playing);
+            }
             AnimatorControllerParameter[] parameters = animator.parameters;
             saved = new ParameterSample[parameters.Length];
             for (int i = 0; i < parameters.Length; i++)
@@ -106,7 +126,7 @@ public sealed partial class CastClipPlayable
             output.SetSourcePlayable(_scaleLock.Playable);
             _graph.Play();
             _ready = true;
-            MatchAnimatorState();
+            MatchAnimatorState(commit: false);
             ApplyFrozenPlayableSpeeds();
         }
         catch

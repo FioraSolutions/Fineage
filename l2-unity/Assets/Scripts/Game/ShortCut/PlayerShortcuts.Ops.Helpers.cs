@@ -16,6 +16,8 @@ public partial class PlayerShortcuts : MonoBehaviour
 
     public void UpdatePageMapping(int skillbarIndex, int page)
     {
+        if (_pageMap == null || skillbarIndex < 0 || skillbarIndex >= _pageMap.Length)
+            return;
         _pageMap[skillbarIndex] = page;
     }
 

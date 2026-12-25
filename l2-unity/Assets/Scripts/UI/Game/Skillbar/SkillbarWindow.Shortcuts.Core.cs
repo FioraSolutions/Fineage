@@ -1,15 +1,10 @@
-using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
-using System;
-using UnityEngine.UIElements;
-using VContainer;
 
 public partial class SkillbarWindow
 {
     public void UpdateAllShortcuts()
     {
-        UpdateAllShortcuts(Shortcuts.Shortcuts);
+        UpdateAllShortcuts(Shortcuts?.Shortcuts);
     }
 
     public void UpdateAllShortcuts(List<Shortcut> shortcuts)
@@ -17,33 +12,28 @@ public partial class SkillbarWindow
         if (_skillbars == null || !IsReady)
             return;
 
-        _skillbars.ForEach((skillbar) => skillbar.ResetShortcuts());
+        StopAllSlotCooldownCoroutines();
+        _skillbars.ForEach(skillbar => skillbar.ResetShortcuts());
 
-        if (shortcuts == null)
-            return;
-
-        shortcuts.ForEach((shortcut) =>
+        if (shortcuts != null)
         {
-            UpdateBarShortcut(shortcut);
-        });
+            shortcuts.ForEach(shortcut => UpdateBarShortcut(shortcut));
+        }
+
+        ReapplyActiveCooldowns();
     }
 
     private void UpdateBarShortcut(Shortcut shortcut)
     {
-        if (shortcut.Slot < 12)
+        if (shortcut.Slot < PlayerShortcuts.MAXIMUM_SHORTCUTS_PER_BAR)
         {
-            _skillbars.ForEach((skillbar) =>
+            _skillbars.ForEach(skillbar =>
             {
                 if (skillbar.Page == shortcut.Page)
                 {
-                   // Debug.Log($"Add shortcut at page {shortcut.Page} in slot {shortcut.Slot}.");
                     skillbar.UpdateShortcut(shortcut, shortcut.Slot);
                 }
             });
-        }
-        else
-        {
-            // Debug.LogError($"Slot value {shortcut.Slot} is too high.");
         }
     }
 
@@ -52,6 +42,7 @@ public partial class SkillbarWindow
         if (!IsReady)
             return;
         UpdateBarShortcut(shortcut);
+        ReapplyActiveCooldowns();
     }
 
     public void RefreshAutoShotMarks()

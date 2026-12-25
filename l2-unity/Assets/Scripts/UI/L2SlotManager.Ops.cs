@@ -8,6 +8,9 @@ public partial class L2SlotManager
 {
     private void AddActionToSkillbar()
     {
+        if (SkillbarPacketServices.Skillbar != null && SkillbarPacketServices.Skillbar.Locked)
+            return;
+
         int actionId = ((ActionSlot)_draggedSlot).ActionId;
         int slot = _hoverSlot.Position;
         // Debug.LogWarning($"Add action ID {actionId} into skillbar slot {slot}.");
@@ -27,6 +30,9 @@ public partial class L2SlotManager
 
     private void AddItemToSkillbar()
     {
+        if (SkillbarPacketServices.Skillbar != null && SkillbarPacketServices.Skillbar.Locked)
+            return;
+
         int itemId = ((InventorySlot)_draggedSlot).ObjectId;
         int slot = _hoverSlot.Position;
         // Debug.LogWarning($"Add item {itemId} to skillbar slot {slot}.");

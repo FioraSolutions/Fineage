@@ -78,7 +78,7 @@ public partial class TerrainToMesh : MonoBehaviour
         if (!(terrainSize.x > 0f && terrainSize.y > 0f && terrainSize.z > 0f)) {
             throw new System.InvalidOperationException(
                 "[Interlude terrain] terrain '" + terrain.name + "' has size " + terrainSize +
-                "; SampleHeight would return NaN. Check GeneratedSectorCounter in its TerrainInfo0.txt.");
+                "; SampleHeight would return NaN. Check heightmap dimensions and TerrainScale.");
         }
 
         // get the bounds of the terrain

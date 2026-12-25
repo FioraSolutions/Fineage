@@ -7,6 +7,8 @@ public static partial class SkillCastSound
 {
     static void PlayRelease(int casterId, Entity caster, string shotClip, string throwVoiceKind, string reason)
     {
+        // Local release: the first of local release / MagicSkillLaunched marks this cast released.
+        SkillCastEndLedger.MarkReleased(casterId);
         PendingCast pending;
         float t = 0f;
         float planned = 0f;
@@ -34,6 +36,7 @@ public static partial class SkillCastSound
         bool castWasPlaying = InterludeSfx.IsCastPlaying;
         float castLeft = InterludeSfx.CastRemainingSec;
         InterludeSfx.StopCast();
+        SkillCastEndLedger.ClearCastChannelOwner();
 
         Vector3 pos = caster != null ? caster.transform.position : Vector3.zero;
         InterludeSfx.PlaceAtCaster(pos, caster == DomainPacketServices.LocalPlayer);
@@ -49,8 +52,7 @@ public static partial class SkillCastSound
             shotOk = PlayCue(CueFromStem(shotClip), "shot", skillId, pos, listener, asCast: false);
         }
 
-        // 2) Release hero voice — PlayVoice cuts any still-playing cast line.
-        PlayVoiceKind(caster, throwVoiceKind, skillId);
+        PlayThrowVoiceAtRelease(casterId, throwVoiceKind, t, planned);
 
         float barRem = CastBarOverlay.Remaining01;
         Debug.Log(

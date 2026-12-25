@@ -165,6 +165,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         public void ToggleAnimationCrossFade(string name, float duration = 0.3f) { }
         public void CrossFadeInFixedTime(string stateName, float fixedDuration, int layer = 0) { }
         public void CrossFadeRestartInFixedTime(string stateName, float fixedDuration, int layer = 0) { }
+        public void SnapToState(int stateHash, float normalizedTime = 0f) { }
         public float GetEventTimeByName(AnimationClip clip, string eventName) => 0f;
         public bool GetBool(string name) => false;
         public int GetInt(string name) => 0;

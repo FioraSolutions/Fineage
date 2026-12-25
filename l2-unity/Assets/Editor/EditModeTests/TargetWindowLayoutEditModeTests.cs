@@ -175,8 +175,8 @@ public sealed class TargetWindowLayoutEditModeTests
     {
         var template = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/TargetWindow");
         Assert.IsNotNull(template);
-        VisualElement windowEle = template.Instantiate()[0];
-        Assert.IsTrue(InterludeWindowLayout.Apply(windowEle, "TargetStatusWnd"));
+        VisualElement windowEle = template.Instantiate().Q("TargetStatusWnd");
+        Assert.IsNotNull(windowEle, "TargetStatusWnd root");
 
         var go = new GameObject("TargetWindowLayoutTest");
         TargetWindow tw = go.AddComponent<TargetWindow>();
@@ -186,6 +186,7 @@ public sealed class TargetWindowLayoutEditModeTests
         SetPrivateField(tw, "_effectsRow", windowEle.Q<VisualElement>("EffectsRow"));
         SetPrivateField(tw, "_HPBarBG", windowEle.Q<VisualElement>("barHP"));
         SetPrivateField(tw, "_HPBar", windowEle.Q<VisualElement>("barHP__fill"));
+        SetPrivateField(tw, "_clanRows", windowEle.Q<VisualElement>("ClanRows"));
 
         InvokePrivate(tw, "BindTarget", new object[] { null });
         return new TestHarness(tw, windowEle, go);

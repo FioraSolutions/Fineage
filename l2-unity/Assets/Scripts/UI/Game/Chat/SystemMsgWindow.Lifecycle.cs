@@ -50,14 +50,13 @@ public partial class SystemMsgWindow : L2Window
         yield return new WaitForEndOfFrame();
 
         _list = _windowEle.Q<ScrollView>("SystemMsgList");
-        L2InterludeScrollView.ApplyLeftColumn(_list);
+        if (_list == null)
+            Debug.LogError("[SystemMsgWindow] SystemMsgList is missing from SystemMsgWindow.uxml.");
+        L2InterludeScrollView.ApplyLeftColumn(_list, alwaysVisible: true);
         L2InterludeScrollView.ValidateInterludeTextures(nameof(SystemMsgWindow));
         _content = _windowEle.Q<VisualElement>("SystemMsgContent");
-        _windowEle.style.position = Position.Absolute;
         FitHeight();
-
-        if (_chatAnchor != null)
-            BindDock(_chatAnchor);
+        ChatStackLayout.PlaceSystemMsg(_root, _windowEle, _chatAnchor);
 
         _ready = true;
         for (int i = 0; i < _pending.Count; i++)

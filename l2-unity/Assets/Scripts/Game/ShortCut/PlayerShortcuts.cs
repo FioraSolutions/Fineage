@@ -19,7 +19,7 @@ public partial class PlayerShortcuts : MonoBehaviour
 
     private PlayerInventory Inventory => ShortcutPacketServices.Inventory;
     public const int MAXIMUM_SHORTCUTS_PER_BAR = 12;
-    public const int MAXIMUM_SKILLBAR_COUNT = 5;
+    public const int MAXIMUM_SKILLBAR_COUNT = 3;
     private int[] _pageMap;
 
     private Dictionary<int, Shortcut> _shortcuts;

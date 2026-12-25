@@ -33,9 +33,20 @@ public static class PlayerSocialAnimApply
             return false;
         }
 
-        Animator animator = ResolveAnimator(entity, socialActionId);
+        IAnimationController rosterController = ResolveController(entity, socialActionId);
+        Animator animator = rosterController?.GetAnimator();
         if (animator == null)
             return false;
+
+        BaseAnimationController body = rosterController as BaseAnimationController;
+        if (body == null)
+        {
+            Debug.LogError(
+                "[SocialAnim] action id=" + socialActionId + " entity=" + entity.name +
+                " registered animation controller " + rosterController.GetType().Name +
+                " is not a BaseAnimationController — cannot swap the social override through the shared controller swap.");
+            return false;
+        }
 
         AnimatorOverrideController oc = animator.runtimeAnimatorController as AnimatorOverrideController;
         if (oc == null)
@@ -50,7 +61,6 @@ public static class PlayerSocialAnimApply
             return false;
         }
 
-        RuntimeAnimatorController previous = animator.runtimeAnimatorController;
         AnimatorOverrideController built;
         try
         {
@@ -62,8 +72,8 @@ public static class PlayerSocialAnimApply
             return false;
         }
 
-        AnimatorOverrideControllerRuntime.AssignIfChanged(animator, built);
-        AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(previous);
+        // Shared swap: Animator + motion graph controller playable + ownership (see BaseAnimationController.SwapOverrideController).
+        body.SwapOverrideController(built);
         return true;
     }
 

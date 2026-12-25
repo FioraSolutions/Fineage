@@ -21,46 +21,9 @@ public partial class InventoryWindow
         if (_weightLabel != null)
             _weightLabel.text = $"{weightRatio * 100f:0.00}%";
 
-        // WeightBg = track, WeightGauge = Left/Center/Right fill clipped by width.
-        VisualElement track = _weiBar;
-        VisualElement fill = _weiBarBg;
-        if (track == null || fill == null)
+        if (_weightFill == null || _weightTrack == null)
             return;
 
-        PaintWeightFillParts();
-        ApplyInventoryWeightFill(weightRatio);
-
-        // First open often runs before UITK has resolved the track width — retry next frame.
-        if (track.resolvedStyle.width <= 1f)
-            StartCoroutine(ApplyInventoryWeightFillNextFrame(weightRatio));
-    }
-
-    IEnumerator ApplyInventoryWeightFillNextFrame(float weightRatio)
-    {
-        yield return null;
-        ApplyInventoryWeightFill(weightRatio);
-    }
-
-    void ApplyInventoryWeightFill(float weightRatio)
-    {
-        VisualElement track = _weiBar;
-        VisualElement fill = _weiBarBg;
-        if (track == null || fill == null)
-            return;
-
-        float trackWidth = track.resolvedStyle.width;
-        if (float.IsNaN(trackWidth) || trackWidth <= 1f)
-            trackWidth = track.layout.width;
-        if (float.IsNaN(trackWidth) || trackWidth <= 1f)
-            trackWidth = 104f;
-
-        fill.style.position = Position.Absolute;
-        fill.style.left = 0;
-        fill.style.top = 0;
-        fill.style.height = 12f;
-        fill.style.overflow = Overflow.Hidden;
-        fill.style.flexDirection = FlexDirection.Row;
-        fill.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
-        L2ResourceBarView.SetFillFixed(fill, track, weightRatio, trackWidth);
+        L2ResourceBarView.SetFill(_weightFill, _weightTrack, weightRatio);
     }
 }

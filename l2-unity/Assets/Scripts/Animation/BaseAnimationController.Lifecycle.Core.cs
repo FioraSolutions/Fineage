@@ -16,6 +16,7 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     public virtual void Initialize()
     {
+        ReleaseRetiredController();
         _lastAnimationVariableName = "wait_hand";
         if (!TryGetAnimator() || _animator.runtimeAnimatorController == null)
             return;
@@ -37,6 +38,7 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         if (needsIndependentRuntimeCopy)
         {
             _overrideController = AnimatorOverrideControllerRuntime.CreateRuntimeWrap(previousController);
+            _runtimeWrap = _overrideController;
             AnimatorOverrideControllerRuntime.AssignIfChanged(_animator, _overrideController, forceRebind: true);
             AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(previousController);
         }
@@ -86,6 +88,16 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
             return;
         _castPlayable ??= new CastClipPlayable();
         _castPlayable.Bind(this, _animator);
+        // A remote player skips the graph in Initialize and binds it later, after the spawn snap has already put
+        // the Animator in wait_<weapon>. Bind copies that state onto the new controller playable but does not
+        // evaluate it (commit stays false: the hero binds while still in the default wait_hand). Until the graph
+        // is evaluated its current state is still the default, so commit the copied state here.
+        if (_castIdleSkip && !_animator.IsInTransition(0))
+        {
+            AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
+            if (state.fullPathHash != 0)
+                _castPlayable.SnapToState(state.fullPathHash, state.normalizedTime);
+        }
     }
 
     void Update()
@@ -141,6 +153,7 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     protected void OnDestroy()
     {
+        ReleaseRetiredController();
         if (_overrideController != null
             && !LobbyPawnAnimatorSetup.IsSharedAnimatorController(_overrideController))
         {

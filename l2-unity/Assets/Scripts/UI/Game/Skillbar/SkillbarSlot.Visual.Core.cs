@@ -1,24 +1,10 @@
-﻿using UnityEngine;
 using UnityEngine.UIElements;
-using static L2Slot;
-using System.Collections;
 
 public partial class SkillbarSlot
 {
     private void UpdateInputInfo()
     {
         _slotElement.RemoveFromClassList("empty");
-
-        string key = SkillbarPacketServices.Shortcuts.GetKeybindForShortcut(_skillbarId, _slot);
-
-        //Debug.Log("UpdateInputInfo поиску по KeyImageTable");
-        Texture2D inputTexture = TablePacketServices.KeyImages.LoadTextureByKey(key);
-
-        if (inputTexture != null)
-        {
-            _keyElement.style.backgroundImage = inputTexture;
-            _keyElement.style.width = inputTexture.width;
-        }
     }
 
     public override void ClearManipulators()
