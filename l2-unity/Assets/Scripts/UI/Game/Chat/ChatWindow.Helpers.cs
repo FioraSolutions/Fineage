@@ -95,6 +95,7 @@ public static class ChatStackLayout
         VisualElement stack = EnsureStack(root, chat);
         if (chat.parent != stack)
             stack.Add(chat);
+        RemoveStaleWindowInstances(root, stack, chat, "ChatWnd");
 
         VisualElement system = stack.Q("SystemMsgWnd") ?? root.Q("SystemMsgWnd");
         Order(stack, system, chat);
@@ -116,8 +117,28 @@ public static class ChatStackLayout
             stack.Add(chat);
         if (system.parent != stack)
             stack.Add(system);
+        RemoveStaleWindowInstances(root, stack, system, "SystemMsgWnd");
+        if (chat != null)
+            RemoveStaleWindowInstances(root, stack, chat, "ChatWnd");
         Order(stack, system, chat);
         return stack;
+    }
+
+    /// <summary>UI rebuild can instantiate a new ChatWnd/SystemMsgWnd while the old one remains in the stack.</summary>
+    static void RemoveStaleWindowInstances(VisualElement root, VisualElement stack, VisualElement keep, string windowName)
+    {
+        if (keep == null)
+            return;
+        foreach (VisualElement scope in new[] { stack, root })
+        {
+            if (scope == null)
+                continue;
+            foreach (VisualElement candidate in scope.Query<VisualElement>(windowName).ToList())
+            {
+                if (candidate != keep)
+                    candidate.RemoveFromHierarchy();
+            }
+        }
     }
 
     static VisualElement EnsureStack(VisualElement root, VisualElement anchor)

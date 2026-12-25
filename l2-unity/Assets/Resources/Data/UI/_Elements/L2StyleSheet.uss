@@ -6596,10 +6596,35 @@
 }
 
 .il-native-chat-tabctrl > .tab-header {
+    background-image: resource('Data/UI/Chat/chatting_tab2');
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+    width: 64px;
+    min-width: 64px;
+    max-width: 64px;
+    height: 23px;
+    color: rgb(214, 204, 160);
+    font-size: 10px;
+    -unity-text-align: middle-center;
     margin: 0;
     padding: 0;
     border-width: 0;
-    background-color: rgba(0, 0, 0, 0);
+    flex-grow: 0;
+    flex-shrink: 0;
+    overflow: hidden;
+    justify-content: center;
+}
+
+.il-native-chat-tabctrl > .tab-header.active {
+    background-image: resource('Data/UI/Chat/chatting_tab1');
+}
+
+.il-native-chat-tabctrl > .tab-header.active:hover {
+    background-image: resource('Data/UI/Chat/chatting_tab2_over');
+}
+
+.il-native-chat-tabctrl > .tab-header:hover {
+    background-image: resource('Data/UI/Chat/chatting_tab2_over');
 }
 
 .il-native-chat-inputrow {

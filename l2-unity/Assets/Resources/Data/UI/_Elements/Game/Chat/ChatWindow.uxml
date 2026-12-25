@@ -40,24 +40,24 @@
                     <ui:VisualElement name="Content" class="il-native-chat-content" />
                 </ui:ScrollView>
             </ui:VisualElement>
-            <ui:Button name="ChatFilterBtn" class="il-native-chat-filter-btn" />
+            <ui:Button name="ChatFilterBtn" focusable="false" class="il-native-chat-filter-btn" />
         </ui:VisualElement>
         <ui:VisualElement name="ChatWndBottom" class="il-native-chat-bottom">
             <ui:VisualElement name="ChatTabRow" class="il-native-chat-tabrow">
                 <ui:VisualElement name="ChatTabRowLeft" class="il-native-chat-tabrow-left">
-                    <ui:Button name="MessengerBtn" class="il-native-chat-messenger-btn" />
+                    <ui:Button name="MessengerBtn" focusable="false" class="il-native-chat-messenger-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement name="ChatTabCtrl" class="il-native-chat-tabctrl">
                     <ui:VisualElement name="TabBackgroundTexture" picking-mode="Ignore" class="il-native-chat-tab-back" />
-                    <ui:Button name="ChatTabCtrl_NormalChat" text="All" class="tab-header" />
-                    <ui:Button name="ChatTabCtrl_TradeChat" text="+Trade" class="tab-header" />
-                    <ui:Button name="ChatTabCtrl_PartyChat" text="#Party" class="tab-header" />
-                    <ui:Button name="ChatTabCtrl_ClanChat" text="@Clan" class="tab-header" />
-                    <ui:Button name="ChatTabCtrl_AllyChat" text="$Alliance" class="tab-header" />
+                    <ui:Button name="ChatTabCtrl_NormalChat" text="All" focusable="false" class="tab-header" />
+                    <ui:Button name="ChatTabCtrl_TradeChat" text="+Trade" focusable="false" class="tab-header" />
+                    <ui:Button name="ChatTabCtrl_PartyChat" text="#Party" focusable="false" class="tab-header" />
+                    <ui:Button name="ChatTabCtrl_ClanChat" text="@Clan" focusable="false" class="tab-header" />
+                    <ui:Button name="ChatTabCtrl_AllyChat" text="$Alliance" focusable="false" class="tab-header" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="ChatInputRow" class="il-native-chat-inputrow">
-                <ui:Button name="PartyMatchingBtn" class="il-native-chat-party-btn" />
+                <ui:Button name="PartyMatchingBtn" focusable="false" class="il-native-chat-party-btn" />
                 <ui:VisualElement name="LanguageTexture" picking-mode="Ignore" class="il-native-chat-language" />
                 <ui:VisualElement name="ChatEditBox" class="il-native-chat-editbox">
                     <ui:TextField name="ChatInputField" class="il-native-chat-input" />

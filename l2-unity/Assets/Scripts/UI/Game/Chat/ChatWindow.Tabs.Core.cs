@@ -82,12 +82,10 @@ public partial class ChatWindow
             {
                 _activeTab.TabContainer.AddToClassList(HiddenPageClass);
                 _activeTab.TabHeader.RemoveFromClassList("active");
-                InterludeWindowLayout.SetPressed(_activeTab.TabHeader, "ChatWnd", _activeTab.TabHeader.name, false);
             }
 
             switchTo.TabContainer.RemoveFromClassList(HiddenPageClass);
             switchTo.TabHeader.AddToClassList("active");
-            InterludeWindowLayout.SetPressed(switchTo.TabHeader, "ChatWnd", switchTo.TabHeader.name, true);
 
             _activeTab = switchTo;
 
