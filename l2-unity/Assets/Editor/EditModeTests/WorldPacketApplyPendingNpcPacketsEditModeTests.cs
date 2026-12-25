@@ -51,7 +51,6 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
     {
         _savedGameContainer = App.GameContainer;
         App.GameContainer = null;
-        ExpectWorldMetaTableBootstrapLogs();
         _savedControllerMoves = ControllerMovesField.GetValue(null);
         ControllerPacketServices.EditorClearMovesBinding();
         ClearMoveAllCharactersSingleton();
@@ -64,6 +63,8 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         _mgrGo = new GameObject("gm");
         var manager = _mgrGo.AddComponent<GameManager>();
         manager.WorldSpawnReady = true;
+
+        ExpectWorldMetaTableBootstrapLogs();
         _worldGo = new GameObject("world");
         _world = _worldGo.AddComponent<World>();
         InjectWorldField("_entities", _entities);
@@ -201,19 +202,12 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
 
     public static void ExpectWorldMetaTableBootstrapLogs()
     {
-        NpcgrpTable.Unbind();
-        NpcNameTable.Unbind();
-        var savedContainer = App.GameContainer;
-        App.GameContainer = null;
         LogAssert.Expect(
             LogType.Error,
             "[World] MetaTable NpcgrpTable: using non-DI empty instance; check GameLifetimeScope table registration");
         LogAssert.Expect(
             LogType.Error,
             "[World] MetaTable NpcNameTable: using non-DI empty instance; check GameLifetimeScope table registration");
-        _ = NpcgrpTable.Instance;
-        _ = NpcNameTable.Instance;
-        App.GameContainer = savedContainer;
     }
 
     public static void DestroyGameLifetimeScope()

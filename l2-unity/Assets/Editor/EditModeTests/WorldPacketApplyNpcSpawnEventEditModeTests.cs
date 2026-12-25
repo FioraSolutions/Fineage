@@ -27,7 +27,6 @@ public sealed class WorldPacketApplyNpcSpawnEventEditModeTests
     public void SetUp()
     {
         _savedGameContainer = App.GameContainer;
-        WorldPacketApplyPendingNpcPacketsEditModeTests.ExpectWorldMetaTableBootstrapLogs();
         _savedNpcMeta = EditModeNpcMetaTablesBootstrap.CaptureBindings();
         _models = new ModelTable();
         _savedBinding = TablePacketServices.Models;
@@ -40,6 +39,8 @@ public sealed class WorldPacketApplyNpcSpawnEventEditModeTests
         _mgrGo = new GameObject("gm");
         var manager = _mgrGo.AddComponent<GameManager>();
         manager.WorldSpawnReady = true;
+
+        WorldPacketApplyPendingNpcPacketsEditModeTests.ExpectWorldMetaTableBootstrapLogs();
         _worldGo = new GameObject("world");
         _world = _worldGo.AddComponent<World>();
         _entities = new WorldEntityRegistry<Entity>();
