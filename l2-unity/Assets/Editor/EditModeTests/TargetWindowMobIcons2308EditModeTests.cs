@@ -80,10 +80,10 @@ public sealed class TargetWindowMobIcons2308EditModeTests
         StringAssert.DoesNotContain("24px", icon);
 
         string row = Rule(uss, ".target-window .target-properties-row");
-        StringAssert.Contains("left: 18px", row, "xdat NpcInfo x=18");
-        StringAssert.Contains("top: 40px", row, "xdat NpcInfo y=40");
         StringAssert.Contains("width: 158px", row, "xdat NpcInfo width 158");
         StringAssert.Contains("height: 33px", row, "xdat NpcInfo height 33");
+        StringAssert.Contains("top: 40px", Rule(uss, ".il-native-target-expanded-body"), "xdat NpcInfo y=40 via expanded body");
+        StringAssert.Contains("left: 6px", Rule(uss, ".il-native-target-expanded-body"), "xdat NpcInfo x=18 (12+6)");
 
         // 8 icons per row: 8 * 18 - 3 trailing gap = 141 <= 158.
         Assert.LessOrEqual(8 * 18 - 3, 158);
@@ -138,8 +138,7 @@ public sealed class TargetWindowMobIcons2308EditModeTests
         StringAssert.Contains("Data/Meta/NpcgrpPropertyList_Interlude.txt", helpers);
         StringAssert.Contains("InterludeDataMissingException", helpers, "missing Interlude table must fail loudly");
 
-        string props = ReadAsset("Scripts/UI/Game/TargetWindow.Properties.cs")
-            + ReadAsset("Scripts/UI/Game/TargetWindow.Properties.Helpers.cs");
+        string props = ReadAsset("Scripts/UI/Game/TargetWindow.Properties.Helpers.cs");
         StringAssert.DoesNotContain("ClassicPropertySkillRemap", props);
     }
 

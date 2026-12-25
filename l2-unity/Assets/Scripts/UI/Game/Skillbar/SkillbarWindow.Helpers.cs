@@ -1,9 +1,7 @@
-﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
-using VContainer;
 
 public partial class SkillbarWindow : L2PopupWindow
 {
@@ -17,7 +15,6 @@ public partial class SkillbarWindow : L2PopupWindow
     {
         SkillToggleState.Changed -= OnToggleStateChanged;
         SkillToggleState.Changed += OnToggleStateChanged;
-        // Toggles may have switched while this window was hidden; repaint from the current set.
         OnToggleStateChanged();
     }
 
@@ -26,10 +23,6 @@ public partial class SkillbarWindow : L2PopupWindow
         SkillToggleState.Changed -= OnToggleStateChanged;
     }
 
-    /// <summary>
-    /// Mobius abnormal row changed: repaint the toggle shine on every bar slot so a running toggle
-    /// (operate_type 3) shows the ToggleEffect marker and a switched-off one clears it.
-    /// </summary>
     void OnToggleStateChanged()
     {
         if (_skillbars == null || !IsReady)
@@ -54,22 +47,19 @@ public partial class SkillbarWindow : L2PopupWindow
         RegisterClickWindowEvent(_windowEle, null);
         _skillbarContainerHorizontal = GetElementById("SkillbarContainerHorizontal");
         _skillbarContainerVertical = GetElementById("SkillbarContainerVertical");
-        ToggleRotate();
+
+        LoadPersistedState();
+        SetOrientation(_vertical, preserveBottomRightAnchor: false);
 
         _skillbars = new List<AbstractSkillbar>();
-
         InitializeSkillbars();
 
         yield return new WaitForEndOfFrame();
 
-        for (int i = 0; i < _defaultSkillbarCount; i++)
-        {
-            AddSkillbar();
-        }
+        ApplyRestoredStateToBars();
 
         yield return new WaitForEndOfFrame();
         ApplyPosition();
-        // Prefs / dock need resolved parent size — re-clamp after first layout pass.
         _windowEle.RegisterCallback<GeometryChangedEvent>(OnSkillbarGeometryChanged);
     }
 
@@ -78,6 +68,79 @@ public partial class SkillbarWindow : L2PopupWindow
         if (_windowEle == null)
             return;
         _windowEle.UnregisterCallback<GeometryChangedEvent>(OnSkillbarGeometryChanged);
+        ApplyPosition();
+    }
+
+    public void LoadPersistedState()
+    {
+        _locked = PlayerPrefs.GetInt(PrefLocked, 0) != 0;
+        _vertical = PlayerPrefs.GetInt(PrefVertical, 0) != 0;
+        int defaultExpanded = Mathf.Clamp(_defaultSkillbarCount, 0, PlayerShortcuts.MAXIMUM_SKILLBAR_COUNT - 1);
+        _expandedSkillbarCount = Mathf.Clamp(
+            PlayerPrefs.GetInt(PrefExpandedCount, defaultExpanded),
+            0,
+            PlayerShortcuts.MAXIMUM_SKILLBAR_COUNT - 1);
+    }
+
+    private void ApplyRestoredStateToBars()
+    {
+        if (_skillbars == null)
+            return;
+
+        int maxPerAxis = PlayerShortcuts.MAXIMUM_SKILLBAR_COUNT;
+        bool atMax = _expandedSkillbarCount >= maxPerAxis - 1;
+        for (int x = 0; x < 2; x++)
+        {
+            if (x * maxPerAxis >= _skillbars.Count)
+                break;
+
+            var main = (SkillbarMain)_skillbars[x * maxPerAxis];
+            main.UpdateExpandInput(atMax ? 1 : 0);
+            main.UpdateLockVisual(_locked);
+
+            for (int i = 1; i < maxPerAxis; i++)
+            {
+                var extra = (SkillbarMin)_skillbars[i + maxPerAxis * x];
+                extra.SetExpandedImmediate(i <= _expandedSkillbarCount);
+            }
+        }
+    }
+
+    /// <summary>Synchronous test harness initializer (no coroutines / WaitForEndOfFrame).</summary>
+    public void BuildForEditModeTests(VisualElement hostRoot)
+    {
+        if (_cooldownAnimationService == null)
+            _cooldownAnimationService = new CooldownAnimationService();
+        if (_expandCoroutines == null)
+            _expandCoroutines = new List<Coroutine>();
+        if (_minimizeCoroutines == null)
+            _minimizeCoroutines = new List<Coroutine>();
+
+        LoadAssets();
+        _windowEle = _windowTemplate.Instantiate()[0];
+        hostRoot.Add(_windowEle);
+
+        _skillbarContainerHorizontal = _windowEle.Q<VisualElement>("SkillbarContainerHorizontal");
+        _skillbarContainerVertical = _windowEle.Q<VisualElement>("SkillbarContainerVertical");
+
+        LoadPersistedState();
+        SetOrientation(_vertical, preserveBottomRightAnchor: false);
+
+        _skillbars = new List<AbstractSkillbar>();
+        for (int x = 0; x < 2; x++)
+        {
+            bool horizontalBar = x == 0;
+            VisualTreeAsset template = horizontalBar ? _skillbarHorizontalTemplate : _skillbarVerticalTemplate;
+            VisualElement container = horizontalBar ? _skillbarContainerHorizontal : _skillbarContainerVertical;
+            for (int i = 0; i < PlayerShortcuts.MAXIMUM_SKILLBAR_COUNT; i++)
+            {
+                AbstractSkillbar bar = CreateSkillbar(i, horizontalBar);
+                bar.BuildImmediate(template, container);
+                _skillbars.Add(bar);
+            }
+        }
+
+        ApplyRestoredStateToBars();
         ApplyPosition();
     }
 }

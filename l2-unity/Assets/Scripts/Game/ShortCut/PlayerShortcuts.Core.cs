@@ -21,7 +21,7 @@ public partial class PlayerShortcuts : MonoBehaviour
         }
 
         _shortcuts = new Dictionary<int, Shortcut>();
-        _pageMap = new int[5] { 0, 1, 2, 3, 4 };
+        _pageMap = new int[MAXIMUM_SKILLBAR_COUNT] { 0, 1, 2 };
         WireShortcutPacketServices();
     }
 

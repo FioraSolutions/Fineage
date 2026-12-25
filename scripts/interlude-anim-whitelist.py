@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Emit InterludeAnimResourceTake.tsv: AnimTween sequence id → shipped .anim take (after .ao_).
+"""Emit InterludeAnimResourceTake.tsv: (meshStem, meshAnim, animTweenSequence) -> shipped .anim take (after .ao_).
 
-Every (meshAnim, animTweenSequence) with a shipped take on disk gets a row, including identity
-(single-segment) takes. Runtime lookup has no passthrough — missing row is an error.
+Every shipped (meshStem, animTweenSequence) on disk gets a row, including identity takes.
+Keying by (meshStem, sequence) prevents collisions when multiple SkeletalMeshes share one
+MeshAnimation (e.g. a_common_peopleC_MHuman_m00 and a_traderA_MHuman_m00 both use
+a_traderA_Mhuman_anim, or a_traderC_FHuman_m00 and a_sanctuary_teacher_FHuman_m00 both use
+a_sanctuary_teacher_FHuman_anim) while having different on-disk take names.
 
-Scan rules mirror Fineage.Controller Anim/InterludeAnimClipNameParse and
-InterludeAnimationClipResolver (last `.ao_` sequence, nested LineageNPCs takes, creature meshAnim remap).
+Mesh -> MeshAnimation resolution reads InterludeSkeletalMeshAnimation.tsv first (extracted
+from original Interlude .ukx SkeletalMesh.DefaultAnim), then exact DeriveMeshAnimKey in
+AnimTween.txt, with NO token-stripping fallback. This mirrors InterludeAnimationClipResolver.cs.
 """
 from __future__ import annotations
 
@@ -16,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ANIM_ROOT = ROOT / "l2-unity/Assets/Resources/Data/Animations"
 ANIM_TWEEN = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/AnimTween.txt"
+SKEL_MESH_ANIM = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/InterludeSkeletalMeshAnimation.tsv"
 OUT = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/InterludeAnimResourceTake.tsv"
 
 AO_PATTERN = re.compile(r"\.ao_([^./\\]+)\.anim$", re.IGNORECASE)
@@ -57,7 +62,7 @@ def clip_mesh_stem(clip_name: str) -> str | None:
 
 
 def anim_tween_sequence_from_shipped_clip(clip_stem: str, resources_take: str) -> str | None:
-    """AnimTween sequence id for a shipped clip (handles LineageNPCs `.ao_ao_` export stems)."""
+    """AnimTween sequence id for a shipped clip (handles LineageNPCs .ao_ao_ export stems)."""
     if resources_take:
         lower_rt = resources_take.lower()
         marker = ".ao_ao_"
@@ -86,9 +91,6 @@ def anim_tween_sequence_from_name(name: str) -> str | None:
     if idx >= 0:
         if idx + 4 >= len(name):
             return None
-        # Resources takes may nest the Model prefix again (LineageNPCs `mesh.ao_ao_Seq`):
-        # mirror InterludeAnimClipNameParse.AnimTweenSequenceFromClipName, which strips
-        # every leading `ao_` so the suffix is the AnimTween sequence id.
         suffix = name[idx + 4 :]
         while suffix.lower().startswith("ao_") and len(suffix) > 3:
             suffix = suffix[3:]
@@ -108,6 +110,23 @@ def try_resources_take_suffix(clip_file_stem: str, clip_file_name_without_extens
     return take if take else None
 
 
+def load_skeletal_mesh_animation_map() -> dict[str, str]:
+    """meshStem.lower() -> MeshAnimation name from InterludeSkeletalMeshAnimation.tsv."""
+    mapping: dict[str, str] = {}
+    if not SKEL_MESH_ANIM.is_file():
+        return mapping
+    for line in SKEL_MESH_ANIM.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        cols = line.split("\t")
+        if len(cols) < 2:
+            continue
+        mesh_stem, mesh_anim = cols[0].strip(), cols[1].strip()
+        if mesh_stem and mesh_anim:
+            mapping[mesh_stem.lower()] = mesh_anim
+    return mapping
+
+
 def canonical_mesh_animation(mesh_anim: str, mesh_by_lower: dict[str, str]) -> str | None:
     return mesh_by_lower.get(mesh_anim.lower())
 
@@ -115,25 +134,35 @@ def canonical_mesh_animation(mesh_anim: str, mesh_by_lower: dict[str, str]) -> s
 def resolve_creature_mesh_animation(
     mesh_stem: str,
     clip_name_hint: str | None,
+    skel_map: dict[str, str],
     mesh_by_lower: dict[str, str],
-) -> str:
-    derived = derive_mesh_anim_key(mesh_stem)
-    canonical = canonical_mesh_animation(derived, mesh_by_lower)
-    if canonical is not None:
-        return canonical
+) -> str | None:
+    """Table-first resolution matching InterludeAnimationClipResolver.ResolveCreatureMeshAnimation.
+    No token-stripping fallback."""
+    if mesh_stem:
+        mapped = skel_map.get(mesh_stem.lower())
+        if mapped is not None:
+            return canonical_mesh_animation(mapped, mesh_by_lower) or mapped
 
-    stem = clip_mesh_stem(clip_name_hint or "") or mesh_stem
-    while stem:
-        key = derive_mesh_anim_key(stem)
-        canonical = canonical_mesh_animation(key, mesh_by_lower)
+    hint_stem = clip_mesh_stem(clip_name_hint or "")
+    if hint_stem and hint_stem.lower() != (mesh_stem or "").lower():
+        mapped = skel_map.get(hint_stem.lower())
+        if mapped is not None:
+            return canonical_mesh_animation(mapped, mesh_by_lower) or mapped
+
+    if mesh_stem:
+        derived = derive_mesh_anim_key(mesh_stem)
+        canonical = canonical_mesh_animation(derived, mesh_by_lower)
         if canonical is not None:
             return canonical
-        us = stem.find("_")
-        if us <= 0 or us >= len(stem) - 1:
-            break
-        stem = stem[us + 1 :]
 
-    return derived
+    if hint_stem:
+        derived = derive_mesh_anim_key(hint_stem)
+        canonical = canonical_mesh_animation(derived, mesh_by_lower)
+        if canonical is not None:
+            return canonical
+
+    return None
 
 
 def load_anim_tween_sequences() -> dict[str, set[str]]:
@@ -152,11 +181,18 @@ def load_anim_tween_sequences() -> dict[str, set[str]]:
     return by_mesh
 
 
-def scan_shipped_by_mesh_sequence(mesh_by_lower: dict[str, str]) -> dict[tuple[str, str], str]:
-    """(mesh_anim canonical, animtween_sequence lower) -> resources take suffix on disk."""
-    found: dict[tuple[str, str], str] = {}
+def scan_shipped_by_mesh_stem_sequence(
+    skel_map: dict[str, str],
+    mesh_by_lower: dict[str, str],
+) -> tuple[dict[tuple[str, str, str], str], dict[str, str]]:
+    """Returns:
+    - (file_mesh_stem_lower, canonical_mesh_anim, seq_lower) -> resources_take
+    - file_mesh_stem_lower -> canonical file_mesh_stem casing on disk
+    """
+    found: dict[tuple[str, str, str], str] = {}
+    stem_casing: dict[str, str] = {}
     if not ANIM_ROOT.is_dir():
-        return found
+        return found, stem_casing
 
     for anim in sorted(ANIM_ROOT.rglob("*.anim"), key=lambda p: p.relative_to(ANIM_ROOT).as_posix()):
         stem = anim.stem
@@ -173,25 +209,29 @@ def scan_shipped_by_mesh_sequence(mesh_by_lower: dict[str, str]) -> dict[tuple[s
             continue
         seq = anim_tween_sequence_for_catalog(seq)
 
-        mesh_anim = resolve_creature_mesh_animation(file_mesh_stem, stem, mesh_by_lower)
+        mesh_anim = resolve_creature_mesh_animation(file_mesh_stem, stem, skel_map, mesh_by_lower)
+        if mesh_anim is None:
+            continue
         canonical_mesh = canonical_mesh_animation(mesh_anim, mesh_by_lower)
         if canonical_mesh is None:
             continue
 
-        key = (canonical_mesh, seq.lower())
+        stem_l = file_mesh_stem.lower()
+        stem_casing.setdefault(stem_l, file_mesh_stem)
+
+        key = (stem_l, canonical_mesh, seq.lower())
         prev = found.get(key)
         if prev is None or prev == resources_take:
             found[key] = resources_take
         elif prev.lower() != resources_take.lower():
-            # Same AnimTween row from two on-disk exports: keep the nested LineageNPCs take path.
             chosen = resources_take if len(resources_take) > len(prev) else prev
             if chosen != prev:
                 found[key] = chosen
             print(
-                f"warning: duplicate take for {canonical_mesh} seq={seq}: kept {chosen!r}, dropped {prev if chosen == resources_take else resources_take!r}",
+                f"warning: duplicate take for meshStem={file_mesh_stem} meshAnim={canonical_mesh} seq={seq}: kept {chosen!r}, dropped {prev if chosen == resources_take else resources_take!r}",
                 file=sys.stderr,
             )
-    return found
+    return found, stem_casing
 
 
 def scan_shipped_takes() -> dict[str, str]:
@@ -210,48 +250,59 @@ def scan_shipped_takes() -> dict[str, str]:
 
 def main() -> int:
     tween = load_anim_tween_sequences()
+    skel_map = load_skeletal_mesh_animation_map()
     mesh_by_lower = {mesh.lower(): mesh for mesh in tween}
-    shipped_by_mesh = scan_shipped_by_mesh_sequence(mesh_by_lower)
+    shipped_by_stem, stem_casing = scan_shipped_by_mesh_stem_sequence(skel_map, mesh_by_lower)
     shipped_tail = scan_shipped_takes()
-    rows_dict: dict[tuple[str, str], str] = {}
 
-    for (canonical_mesh, seq_l), take in shipped_by_mesh.items():
+    # (meshStem, meshAnim, animTweenSequence) -> resourcesTake
+    rows_dict: dict[tuple[str, str, str], str] = {}
+    stems_by_mesh_anim: dict[str, set[str]] = {}
+
+    for (stem_l, canonical_mesh, seq_l), take in shipped_by_stem.items():
         mesh = mesh_by_lower.get(canonical_mesh.lower())
         if mesh is None:
             continue
         seq = next((s for s in tween[mesh] if s.lower() == seq_l), None)
         if seq is None:
             continue
-        rows_dict[(mesh, seq)] = take
+        mesh_stem = stem_casing[stem_l]
+        rows_dict[(mesh_stem, mesh, seq)] = take
+        stems_by_mesh_anim.setdefault(mesh, set()).add(stem_l)
 
+    # AnimTween plain locomotion (Wait/Walk/run/atkwait/atk01) where shipped UKX takes only exist
+    # under *_Hand (e.g. a_trader_FElf_anim) or *_1HS (e.g. a_fighterguild_teacher_Mhuman_anim).
+    # Resolved per (meshStem, meshAnim) so meshes sharing a MeshAnimation keep their own takes.
+    for mesh, stem_lowers in sorted(stems_by_mesh_anim.items()):
+        for stem_l in sorted(stem_lowers):
+            mesh_stem = stem_casing[stem_l]
+            for seq in sorted(tween[mesh]):
+                if (mesh_stem, mesh, seq) in rows_dict or not PLAIN_LOCO_SEQS.fullmatch(seq):
+                    continue
+                base = seq.lower()
+                for suffix in ("hand", "1hs"):
+                    take = shipped_by_stem.get((stem_l, mesh, f"{base}_{suffix}"))
+                    if take is not None:
+                        rows_dict[(mesh_stem, mesh, seq)] = take
+                        break
+
+    # Fallback rows for AnimTween sequences whose mesh has no shipped .anim on disk yet,
+    # or whose casing differs from shipped_tail (keyed by meshAnim as meshStem).
+    has_mesh_anim_seq = {(m, s) for (_, m, s) in rows_dict}
     for mesh, sequences in sorted(tween.items()):
         for seq in sorted(sequences):
-            if (mesh, seq) in rows_dict:
+            if (mesh, seq) in has_mesh_anim_seq:
                 continue
             canonical = shipped_tail.get(seq.lower())
             if canonical is None or canonical == seq:
                 continue
-            rows_dict[(mesh, seq)] = canonical
-
-    # AnimTween plain locomotion (Wait/Walk/run/atkwait/atk01) where shipped UKX takes only exist
-    # under *_Hand (e.g. a_trader_FElf_anim) or *_1HS (e.g. a_fighterguild_teacher_Mhuman_anim).
-    # Prefer *_hand over *_1hs when both exist.
-    for mesh, sequences in sorted(tween.items()):
-        for seq in sorted(sequences):
-            if (mesh, seq) in rows_dict or not PLAIN_LOCO_SEQS.fullmatch(seq):
-                continue
-            base = seq.lower()
-            for suffix in ("hand", "1hs"):
-                take = shipped_by_mesh.get((mesh, f"{base}_{suffix}"))
-                if take is not None:
-                    rows_dict[(mesh, seq)] = take
-                    break
+            rows_dict[(mesh, mesh, seq)] = canonical
 
     lines = [
-        "# meshAnim\tanimTweenSequence\tresourcesTake (generated via scripts/interlude-anim-whitelist.py)",
+        "# meshStem\tmeshAnim\tanimTweenSequence\tresourcesTake (generated via scripts/interlude-anim-whitelist.py)",
     ]
-    for (mesh, seq), take in sorted(rows_dict.items()):
-        lines.append(f"{mesh}\t{seq}\t{take}")
+    for (mesh_stem, mesh, seq), take in sorted(rows_dict.items(), key=lambda kv: (kv[0][0].lower(), kv[0][1].lower(), kv[0][2].lower())):
+        lines.append(f"{mesh_stem}\t{mesh}\t{seq}\t{take}")
 
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {OUT} ({len(rows_dict)} rows)")

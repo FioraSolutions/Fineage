@@ -34,10 +34,11 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
             "All 7 Interlude unk114==1 SmallWnd HUD layouts in WindowLayouts.json must be covered.");
     }
 
-    // StatusWnd is native UXML now (StatusWindow.uxml + PaintRootGutter); its rail is covered by
-    // Native_StatusWnd_paints_the_shared_root_rail instead of the unused InterludeWindowLayout path.
+    // StatusWnd and TargetStatusWnd are native UXML (PaintRootGutter); covered by dedicated native tests.
     static readonly string[] LayoutBuiltWindowsWithRootGutter =
-        System.Array.FindAll(InterludeHudLeftFrameRail.XdatWindowsWithRootGutter, name => name != "StatusWnd");
+        System.Array.FindAll(
+            InterludeHudLeftFrameRail.XdatWindowsWithRootGutter,
+            name => name != "StatusWnd" && name != "TargetStatusWnd");
 
     [TestCaseSource(nameof(LayoutBuiltWindowsWithRootGutter))]
     public void Xdat_layout_windows_carry_the_shared_rail_on_the_window_root(string windowName)
@@ -71,6 +72,24 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
         Assert.IsNotNull(
             Resources.Load<Texture2D>(InterludeSmallWndLeftRail.BottomCapTexturePath),
             "Missing bottom gold cap texture: " + InterludeSmallWndLeftRail.BottomCapTexturePath);
+    }
+
+    [Test]
+    public void Native_TargetStatusWnd_paints_the_shared_root_rail()
+    {
+        VisualTreeAsset uxml = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/TargetWindow");
+        Assert.IsNotNull(uxml, "TargetWindow.uxml must load from Resources");
+
+        VisualElement target = uxml.Instantiate().Q("TargetStatusWnd");
+        Assert.IsNotNull(target, "TargetStatusWnd root element");
+        target.style.width = 176f;
+        target.style.height = 46f;
+
+        VisualElement rail = InterludeHudLeftFrameRail.PaintRootGutter(target, "TargetStatusWnd");
+        Assert.IsNotNull(rail, "TargetStatusWnd rail must attach");
+        AssertSharedRail(target, "TargetStatusWnd");
+        Assert.AreEqual(0f, rail.style.left.value.value, 0.01f);
+        Assert.AreEqual(12f, rail.style.width.value.value, 0.01f);
     }
 
     [Test]
@@ -172,20 +191,21 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
         string uss = File.ReadAllText(ussPath);
 
         AssertCssPx(uss, ".skillbar-window", "width", InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx);
+        AssertCssPx(uss, ".skillbar-window", "height", InterludeHudLeftFrameRail.ShortcutWndHorizontalHeightPx);
         AssertCssPx(uss, ".skillbar-horizontal", "width", InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx);
+        AssertCssPx(uss, ".skillbar-horizontal", "height", InterludeHudLeftFrameRail.ShortcutWndHorizontalHeightPx);
         AssertCssPx(uss, ".skillbar-drag", "width", InterludeSmallWndLeftRail.StandardGutterWidthPx);
-        AssertCssPx(uss, ".skillbar-arrow-control", "width", InterludeHudLeftFrameRail.ShortcutWndArrowColumnWidthPx);
-        AssertCssPx(uss, ".skillbar-slot-container", "padding-left", InterludeHudLeftFrameRail.ShortcutWndSlotLeftPaddingPx);
+        AssertCssPx(uss, ".il-shortcut-back-h", "left", InterludeSmallWndLeftRail.StandardGutterWidthPx);
+        AssertCssPx(uss, ".il-shortcut-back-h", "width", 492f);
+        AssertCssPx(uss, ".il-shortcut-left-spacer-h", "width", InterludeHudLeftFrameRail.ShortcutWndFirstSlotXPx);
+        AssertCssPx(uss, ".il-shortcut-slots-h", "width", 453f);
+        AssertCssPx(uss, ".il-shortcut-right-controls-h", "width", 19f);
 
-        float firstSlotX =
-            InterludeSmallWndLeftRail.StandardGutterWidthPx +
-            InterludeHudLeftFrameRail.ShortcutWndArrowColumnWidthPx +
-            InterludeHudLeftFrameRail.ShortcutWndSlotLeftPaddingPx;
         Assert.AreEqual(
-            InterludeHudLeftFrameRail.ShortcutWndFirstSlotXPx,
-            firstSlotX,
+            InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx,
+            InterludeHudLeftFrameRail.ShortcutWndFirstSlotXPx + 453f + 19f,
             0.01f,
-            "12 px rail + 18 px arrow control + 2 px padding must land Shortcut1 flush at x = 32 px");
+            "32 px left area + 453 px 3 slot groups + 19 px right area must total 504 px");
     }
 
     [Test]

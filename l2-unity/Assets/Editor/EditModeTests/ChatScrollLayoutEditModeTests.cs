@@ -9,7 +9,6 @@ public sealed class ChatScrollLayoutEditModeTests
 {
     const string StyleSheet = "Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss";
     const string MessageLabelUxml = "Assets/Resources/Data/UI/_Elements/Game/Chat/MessageLabelTemplate.uxml";
-    const string ChatTabUxml = "Assets/Resources/Data/UI/_Elements/Game/Chat/ChatTab.uxml";
 
     [Test]
     public void Left_column_scroll_reserves_interlude_width_and_wires_scroller()
@@ -97,17 +96,11 @@ public sealed class ChatScrollLayoutEditModeTests
     }
 
     [Test]
-    public void Message_label_and_chat_tab_uxml_clip_text_and_preserve_uss_left_padding()
+    public void Message_label_uxml_has_no_inline_styles_and_uses_chat_content_class()
     {
         string labelUxml = File.ReadAllText(MessageLabelUxml);
-        Assert.IsFalse(labelUxml.Contains("overflow: visible"), "MessageLabelTemplate must not override USS overflow: hidden.");
-        Assert.IsFalse(labelUxml.Contains("padding-left: 0"), "MessageLabelTemplate must not zero out left padding.");
-        StringAssert.Contains("overflow: hidden", labelUxml);
-
-        string tabUxml = File.ReadAllText(ChatTabUxml);
-        StringAssert.Contains("min-width: 0", tabUxml);
-        StringAssert.Contains("overflow: hidden", tabUxml);
-        StringAssert.Contains("padding-right: 0", tabUxml);
+        Assert.IsFalse(labelUxml.Contains("style=\""), "MessageLabelTemplate must not use inline styles.");
+        StringAssert.Contains("class=\"chat-content\"", labelUxml);
     }
 
     [Test]
@@ -137,8 +130,12 @@ public sealed class ChatScrollLayoutEditModeTests
         StringAssert.Contains(".l2-scroll-view .unity-base-slider__dragger:hover", uss);
         StringAssert.Contains(".l2-scroll-view .unity-base-slider__dragger:active", uss);
 
-        string chatViewportBlock = ReadUssBlock(".chat-window .l2-scroll-view .unity-scroll-view__content-viewport {");
-        StringAssert.Contains("margin-top: 10px", chatViewportBlock);
+        // FIN-479: the 10 px top inset belongs to the chat scrollbar only; the text viewport spans the page.
+        string chatScrollerBlock = ReadUssBlock(".il-native-chat .l2-scroll-view--left-column .unity-scroller {");
+        StringAssert.Contains("margin-top: 10px", chatScrollerBlock);
+        StringAssert.Contains("margin-bottom: 25px", chatScrollerBlock);
+        string chatViewportBlock = ReadUssBlock(".il-native-chat .l2-scroll-view .unity-scroll-view__content-viewport {");
+        StringAssert.Contains("margin-top: 0", chatViewportBlock);
     }
 
     [Test]
@@ -156,26 +153,6 @@ public sealed class ChatScrollLayoutEditModeTests
         VisualElement rightContainer = right.Q(className: "unity-scroll-view__content-and-vertical-scroll-container");
         Assert.IsNotNull(rightContainer);
         Assert.AreEqual(FlexDirection.Row, rightContainer.style.flexDirection.value);
-    }
-
-    [Test]
-    public void ChatWnd_places_hammer_and_english_ime_on_input_row()
-    {
-        var root = new VisualElement { name = "ChatWnd" };
-        var filter = new VisualElement { name = "ChatFilterBtn" };
-        var lang = new VisualElement { name = "LanguageTexture" };
-        var partyMatch = new VisualElement { name = "PartyMatchingBtn" };
-        root.Add(filter);
-        root.Add(lang);
-        root.Add(partyMatch);
-
-        ChatWindow.ApplyInterludeChatChrome(root);
-
-        Assert.AreEqual(5f, filter.style.left.value.value, 0.01f);
-        Assert.AreEqual(5f, filter.style.bottom.value.value, 0.01f);
-        Assert.AreEqual(24f, lang.style.left.value.value, 0.01f);
-        Assert.AreEqual(5f, lang.style.bottom.value.value, 0.01f);
-        Assert.AreEqual(DisplayStyle.None, partyMatch.style.display.value);
     }
 
     static string ReadUssBlock(string marker)

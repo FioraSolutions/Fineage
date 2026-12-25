@@ -14,6 +14,12 @@ public static class CombatPipelineRuntime
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetForPlaySession() => _pipeline = null;
 
+    /// <summary>EditMode: replace the production pipeline with a recording instance.</summary>
+    internal static void BindPipelineForEditModeTests(CombatEventPipeline pipeline) => _pipeline = pipeline;
+
+    /// <summary>EditMode: drop a test pipeline so the next <see cref="Pipeline"/> access creates a fresh production instance.</summary>
+    internal static void ClearPipelineForEditModeTests() => _pipeline = null;
+
     public static int IdOf(Entity entity) =>
         entity != null && entity.Identity != null ? entity.Identity.Id : 0;
 

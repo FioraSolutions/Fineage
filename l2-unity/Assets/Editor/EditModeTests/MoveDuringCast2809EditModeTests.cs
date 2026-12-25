@@ -376,7 +376,7 @@ public sealed class MoveDuringCast2809EditModeTests
                 snap, timeline, new PipelineTestFacing(), new PipelineTestVisual(), use, Environment.TickCount);
             Assert.IsTrue(session.Timeline.Delivery.UsesAnimationContact);
 
-            pipeline.OnSkillHitRows(fighterFixture.Caster, TripleSlash, StubRows());
+            pipeline.OnSkillHitRows(fighterFixture.Caster, TripleSlash, 1, StubRows());
             pipeline.OnCastRunEnded(FighterObjectId, TripleSlash, SkillRunEnd.Moved);
             Assert.AreEqual(1, deliverCount, "Moved must synthesize animation release for UsesAnimationContact");
             pipeline.TryNotifyAnimationRelease(fighterFixture.Caster, 900);

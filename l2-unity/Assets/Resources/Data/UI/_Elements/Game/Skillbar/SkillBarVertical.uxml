@@ -1,71 +1,81 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
-    <ui:Template name="Slot" src="project://database/Assets/Resources/Data/UI/_Elements/Template/Slot.uxml" />
-    <ui:Template name="InterludeHudVerticalColumn" src="project://database/Assets/Resources/Data/UI/_Elements/Template/InterludeHudVerticalColumn.uxml" />
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <ui:VisualElement name="SkillBar1" class="skillbar skillbar-vertical" style="height: 508px; min-height: 508px;">
-        <ui:VisualElement name="Wrapper" class="skillbar-wrapper skillbar-wrapper-vertical">
-            <ui:VisualElement name="DragArea" class="skillbar-drag skillbar-drag-vertical">
-                <ui:Instance template="InterludeHudVerticalColumn" class="interlude-hud-vertical-column interlude-hud-vertical-column-vertical" />
-                <ui:Button parse-escape-sequences="true" display-tooltip-when-elided="true" name="ExpandBtn" class="skillbar-footer-btn button-expand button-expand-vertical" />
-                <ui:Button parse-escape-sequences="true" display-tooltip-when-elided="true" name="MinimizeBtn" class="skillbar-footer-btn button-minimize button-minimize-vertical" />
-            </ui:VisualElement>
-            <ui:VisualElement name="InnerContainer" class="skillbar-inner-container skillbar-inner-container-vertical">
-                <ui:VisualElement name="NumberGroupBox" class="skillbar-arrow-control skillbar-arrow-control-vertical">
-                    <ui:VisualElement name="SkillArrowInputVertical" class="skill-arrow-input skill-arrow-input-vertical">
-                        <ui:Button parse-escape-sequences="true" display-tooltip-when-elided="true" name="RightArrow" class="skillbar-footer-btn skillbar-arrow-input-right" style="margin-right: 5px;" />
-                        <ui:TextField picking-mode="Ignore" focusable="false" readonly="true" name="DataField" value="1" class="skill-arrow-input-label" />
-                        <ui:Button parse-escape-sequences="true" display-tooltip-when-elided="true" name="LeftArrow" class="skillbar-footer-btn skillbar-arrow-input-left" style="margin-left: -1px;" />
-                    </ui:VisualElement>
+    <!--
+      Interlude ShortcutWndVertical (interface.xdat): 46x504.
+      12 px top rail (SmallWndTopRail) + 46x492 shortcut_backv at y=12.
+      Top controls (0..32) absolute; 3 slot groups (453 px) + bottom controls (19 px) in native flex (32 + 453 + 19 = 504).
+    -->
+    <ui:VisualElement name="SkillBar1" class="skillbar skillbar-vertical">
+        <ui:VisualElement name="ShortcutBack" class="il-shortcut-back-v" picking-mode="Ignore" />
+        <ui:VisualElement name="DragArea" class="skillbar-drag-vertical" />
+        <ui:VisualElement name="TopControls" class="il-shortcut-top-controls-v" picking-mode="Ignore">
+            <ui:Button name="ExpandButton" class="il-shortcut-btn il-shortcut-expand-v" text="" />
+            <ui:Button name="ReduceButton" class="il-shortcut-btn il-shortcut-reduce-v" text="" />
+            <ui:Button name="PrevBtn" class="il-shortcut-btn il-shortcut-prev-v" text="" />
+            <ui:Label name="PageNumTextBox" text="1" class="il-shortcut-page-num il-shortcut-page-num-v" picking-mode="Ignore" />
+            <ui:Button name="NextBtn" class="il-shortcut-btn il-shortcut-next-v" text="" />
+        </ui:VisualElement>
+        <ui:VisualElement name="TopSpacer" class="il-shortcut-top-spacer-v" picking-mode="Ignore" />
+        <ui:VisualElement name="SlotContainer" class="il-shortcut-slots-v" picking-mode="Ignore">
+            <ui:VisualElement name="SlotGroup1" class="il-shortcut-slot-group-v" picking-mode="Ignore">
+                <ui:VisualElement name="SlotCell1" class="il-shortcut-slot-cell-v" picking-mode="Ignore">
+                    <ui:VisualElement name="SlotAnchor1" class="il-shortcut-slot-anchor" />
+                    <ui:VisualElement name="F1Tex" class="il-shortcut-f-tex il-shortcut-f-tex-v il-shortcut-f01" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:VisualElement name="SlotContainer" class="skillbar-slot-container skillbar-slot-container-vertical" style="margin-left: 4px; margin-top: 0; align-items: flex-start; padding-top: 1px; padding-bottom: 5px;">
-                    <ui:VisualElement name="Darkener" class="skillbar-darkener skillbar-darkener-vertical" style="margin-left: -3px; width: 41px; margin-top: 151px; height: 153px;" />
-                    <ui:VisualElement name="SlotAnchor1" class="skillbar-slot-anchor skillbar-slot-anchor-vertical">
-                        <ui:Instance template="Slot" name="Slot" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="SlotAnchor2" class="skillbar-slot-anchor skillbar-slot-anchor-vertical">
-                        <ui:Instance template="Slot" name="Slot" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="SlotAnchor3" class="skillbar-slot-anchor skillbar-slot-anchor-vertical">
-                        <ui:Instance template="Slot" name="Slot" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="SlotAnchor4" class="skillbar-slot-anchor skillbar-slot-anchor-vertical">
-                        <ui:Instance template="Slot" name="Slot" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="Spacer" class="skillbar-slot-spacer" style="flex-shrink: 0; width: 39px; flex-grow: 1;" />
-                    <ui:VisualElement name="SlotAnchor5" class="skillbar-slot-anchor skillbar-slot-anchor-vertical">
-                        <ui:Instance template="Slot" name="Slot" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="SlotAnchor6" class="skillbar-slot-anchor skillbar-slot-anchor-vertical">
-                        <ui:Instance template="Slot" name="Slot" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="SlotAnchor7" class="skillbar-slot-anchor skillbar-slot-anchor-vertical">
-                        <ui:Instance template="Slot" name="Slot" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="SlotAnchor8" class="skillbar-slot-anchor skillbar-slot-anchor-vertical">
-                        <ui:Instance template="Slot" name="Slot" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="Spacer" class="skillbar-slot-spacer" style="flex-shrink: 0; width: 38px;" />
-                    <ui:VisualElement name="SlotAnchor9" class="skillbar-slot-anchor skillbar-slot-anchor-vertical">
-                        <ui:Instance template="Slot" name="Slot" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="SlotAnchor10" class="skillbar-slot-anchor skillbar-slot-anchor-vertical">
-                        <ui:Instance template="Slot" name="Slot" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="SlotAnchor11" class="skillbar-slot-anchor skillbar-slot-anchor-vertical">
-                        <ui:Instance template="Slot" name="Slot" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="SlotAnchor12" class="skillbar-slot-anchor skillbar-slot-anchor-vertical">
-                        <ui:Instance template="Slot" name="Slot" />
-                    </ui:VisualElement>
+                <ui:VisualElement name="SlotCell2" class="il-shortcut-slot-cell-v" picking-mode="Ignore">
+                    <ui:VisualElement name="SlotAnchor2" class="il-shortcut-slot-anchor" />
+                    <ui:VisualElement name="F2Tex" class="il-shortcut-f-tex il-shortcut-f-tex-v il-shortcut-f02" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:VisualElement name="FooterContainer" class="footer-container-vertical">
-                    <ui:VisualElement name="Footer" class="skillbar-footer skillbar-footer-vertical">
-                        <ui:Button parse-escape-sequences="true" display-tooltip-when-elided="true" name="TooltipBtn" class="skillbar-footer-btn button-tooltip" />
-                        <ui:Button parse-escape-sequences="true" display-tooltip-when-elided="true" name="RotateBtn" class="skillbar-footer-btn button-rotate" style="margin-top: 1px;" />
-                        <ui:Button parse-escape-sequences="true" display-tooltip-when-elided="true" name="LockBtn" class="skillbar-footer-btn button-lock" style="margin-top: 1px;" />
-                    </ui:VisualElement>
+                <ui:VisualElement name="SlotCell3" class="il-shortcut-slot-cell-v" picking-mode="Ignore">
+                    <ui:VisualElement name="SlotAnchor3" class="il-shortcut-slot-anchor" />
+                    <ui:VisualElement name="F3Tex" class="il-shortcut-f-tex il-shortcut-f-tex-v il-shortcut-f03" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="SlotCell4" class="il-shortcut-slot-cell-v il-shortcut-slot-cell-v-last" picking-mode="Ignore">
+                    <ui:VisualElement name="SlotAnchor4" class="il-shortcut-slot-anchor" />
+                    <ui:VisualElement name="F4Tex" class="il-shortcut-f-tex il-shortcut-f-tex-v il-shortcut-f04" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:VisualElement name="SlotGroup2" class="il-shortcut-slot-group-v" picking-mode="Ignore">
+                <ui:VisualElement name="SlotCell5" class="il-shortcut-slot-cell-v" picking-mode="Ignore">
+                    <ui:VisualElement name="SlotAnchor5" class="il-shortcut-slot-anchor" />
+                    <ui:VisualElement name="F5Tex" class="il-shortcut-f-tex il-shortcut-f-tex-v il-shortcut-f05" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="SlotCell6" class="il-shortcut-slot-cell-v" picking-mode="Ignore">
+                    <ui:VisualElement name="SlotAnchor6" class="il-shortcut-slot-anchor" />
+                    <ui:VisualElement name="F6Tex" class="il-shortcut-f-tex il-shortcut-f-tex-v il-shortcut-f06" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="SlotCell7" class="il-shortcut-slot-cell-v" picking-mode="Ignore">
+                    <ui:VisualElement name="SlotAnchor7" class="il-shortcut-slot-anchor" />
+                    <ui:VisualElement name="F7Tex" class="il-shortcut-f-tex il-shortcut-f-tex-v il-shortcut-f07" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="SlotCell8" class="il-shortcut-slot-cell-v il-shortcut-slot-cell-v-last" picking-mode="Ignore">
+                    <ui:VisualElement name="SlotAnchor8" class="il-shortcut-slot-anchor" />
+                    <ui:VisualElement name="F8Tex" class="il-shortcut-f-tex il-shortcut-f-tex-v il-shortcut-f08" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="SlotGroup3" class="il-shortcut-slot-group-v il-shortcut-slot-group-v-last" picking-mode="Ignore">
+                <ui:VisualElement name="SlotCell9" class="il-shortcut-slot-cell-v" picking-mode="Ignore">
+                    <ui:VisualElement name="SlotAnchor9" class="il-shortcut-slot-anchor" />
+                    <ui:VisualElement name="F9Tex" class="il-shortcut-f-tex il-shortcut-f-tex-v il-shortcut-f09" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="SlotCell10" class="il-shortcut-slot-cell-v" picking-mode="Ignore">
+                    <ui:VisualElement name="SlotAnchor10" class="il-shortcut-slot-anchor" />
+                    <ui:VisualElement name="F10Tex" class="il-shortcut-f-tex il-shortcut-f-tex-v il-shortcut-f10" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="SlotCell11" class="il-shortcut-slot-cell-v" picking-mode="Ignore">
+                    <ui:VisualElement name="SlotAnchor11" class="il-shortcut-slot-anchor" />
+                    <ui:VisualElement name="F11Tex" class="il-shortcut-f-tex il-shortcut-f-tex-v il-shortcut-f11" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="SlotCell12" class="il-shortcut-slot-cell-v il-shortcut-slot-cell-v-last" picking-mode="Ignore">
+                    <ui:VisualElement name="SlotAnchor12" class="il-shortcut-slot-anchor" />
+                    <ui:VisualElement name="F12Tex" class="il-shortcut-f-tex il-shortcut-f-tex-v il-shortcut-f12" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="Footer" class="il-shortcut-bottom-controls-v" picking-mode="Ignore">
+            <ui:Button name="RotateBtn" class="il-shortcut-btn il-shortcut-btn-15 il-shortcut-rotate il-shortcut-rotate-v" text="" />
+            <ui:Button name="LockBtn" class="il-shortcut-btn il-shortcut-btn-15 il-shortcut-lock il-shortcut-lock-v" text="" />
+            <ui:Button name="UnlockBtn" class="il-shortcut-btn il-shortcut-btn-15 il-shortcut-unlock il-shortcut-unlock-v" text="" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

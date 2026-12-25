@@ -112,6 +112,33 @@ public static class L2Ue2Terrain
         return locationZ + (sample - 32768f) * (terrainScaleZ / 256f);
     }
 
+    /// <summary>
+    /// Validates <paramref name="terrainScaleUu"/> (every component finite and &gt; 0) and returns the
+    /// Unity TerrainData.size derived from the heightmap dimensions and UE2's 256 vertical constant
+    /// (X = Height * scale.Y, Y = 256 * scale.Z, Z = Width * scale.X) * UuToUnity.
+    /// </summary>
+    public static Vector3 UnitySize(TerrainGridSpec grid, Vector3 terrainScaleUu, string tileId = null)
+    {
+        ValidateTerrainScale(terrainScaleUu, tileId);
+        Vector3 sheetUu = grid.SheetSizeUu(terrainScaleUu);
+        return new Vector3(sheetUu.y, sheetUu.z, sheetUu.x) * VectorUtils.L2UuToUnity;
+    }
+
+    public static void ValidateTerrainScale(Vector3 terrainScaleUu, string tileId = null)
+    {
+        bool valid = !float.IsNaN(terrainScaleUu.x) && !float.IsInfinity(terrainScaleUu.x) && terrainScaleUu.x > 0f
+            && !float.IsNaN(terrainScaleUu.y) && !float.IsInfinity(terrainScaleUu.y) && terrainScaleUu.y > 0f
+            && !float.IsNaN(terrainScaleUu.z) && !float.IsInfinity(terrainScaleUu.z) && terrainScaleUu.z > 0f;
+        if (!valid)
+        {
+            string who = string.IsNullOrEmpty(tileId) ? "(unknown tile)" : tileId;
+            string message = "[Interlude terrain] " + who + ": invalid TerrainScale " + terrainScaleUu
+                + " (all components must be finite and > 0).";
+            Debug.LogError(message);
+            throw new System.InvalidOperationException(message);
+        }
+    }
+
     public static Vector3 UnityCorner(Vector3 locationUu, Vector3 sheetSizeUu)
     {
         // Sheet centre minus half the sheet extent. The size comes from TerrainGridSpec, which is

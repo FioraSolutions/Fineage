@@ -135,20 +135,28 @@ public static class AnimNotifySequenceResolver
     public static string ResolveExistingOwner(string animationHint, string clipName)
     {
         AnimNotifyTable.Load();
-        if (TryCanonicalAnimationOrAlias(animationHint, out string canonical))
+
+        // 1. Authoritative SkeletalMesh -> MeshAnimation table first (e.g. ti_mi_tran_m00 -> ti_mi_riran_anim,
+        // goblin_m00 -> Goblin_animation, hunter_gargoyle_m00 -> hunter_gargolye_anim, young_fox_m00 -> Fox_anim).
+        string stem = ClipMeshStem(clipName);
+        if (!string.IsNullOrEmpty(stem)
+            && InterludeSkeletalMeshAnimationTable.TryGetMeshAnimation(stem, out string mapped))
+        {
+            if (AnimNotifyTable.TryCanonicalAnimationAny(mapped, out string mappedCanonical))
+                return mappedCanonical;
+            return mapped;
+        }
+
+        // 2. Explicit animationHint (e.g. player race MFighter_anim or OwnerMeshAnimation result).
+        if (AnimNotifyTable.TryCanonicalAnimationAny(animationHint, out string canonical))
             return canonical;
 
-        string stem = ClipMeshStem(clipName);
-        while (!string.IsNullOrEmpty(stem))
+        // 3. Exact DeriveMeshAnimKey(stem) without token-stripping fallback.
+        if (!string.IsNullOrEmpty(stem))
         {
             string key = InterludeAnimationClipResolver.DeriveMeshAnimKey(stem);
-            if (TryCanonicalAnimationOrAlias(key, out canonical))
+            if (AnimNotifyTable.TryCanonicalAnimationAny(key, out canonical))
                 return canonical;
-
-            int us = stem.IndexOf('_');
-            if (us <= 0 || us >= stem.Length - 1)
-                break;
-            stem = stem.Substring(us + 1);
         }
 
         return string.IsNullOrEmpty(animationHint) ? null : animationHint;
@@ -190,11 +198,19 @@ public static class AnimNotifySequenceResolver
 
         string meshAnim = owner;
         if (string.IsNullOrEmpty(meshAnim)
-            && TryCanonicalAnimationOrAlias(animationHint, out string hinted))
+            && AnimNotifyTable.TryCanonicalAnimationAny(animationHint, out string hinted))
             meshAnim = hinted;
 
         if (string.IsNullOrEmpty(meshAnim))
             return false;
+
+        if (AnimNotifyTable.TryCanonicalSequenceInClockTable(
+            meshAnim, sequenceFromTake, out string clockAnim, out string clockSeq))
+        {
+            animation = clockAnim;
+            sequence = clockSeq;
+            return true;
+        }
 
         if (!InterludeAnimResourceTakeTable.TryResolveOfficialAnimTweenSequence(
             meshAnim, sequenceFromTake, out string officialSequence))

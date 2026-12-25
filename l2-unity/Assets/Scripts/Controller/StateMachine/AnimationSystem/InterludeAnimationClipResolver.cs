@@ -4,23 +4,25 @@ using System.Text;
 using UnityEngine;
 
 /// <summary>
-/// Single clip resolve path: AnimTween / skill data → exact Resources take name → load or log.
+/// Single clip resolve path: SkeletalMesh -> MeshAnimation table -> AnimTween / skill data -> exact Resources take name -> load or log.
 /// </summary>
 public static class InterludeAnimationClipResolver
 {
     static readonly HashSet<string> LoggedMissing = new HashSet<string>(StringComparer.Ordinal);
-    static readonly HashSet<string> LoggedAlias = new HashSet<string>(StringComparer.Ordinal);
+    static readonly HashSet<string> LoggedUnmappedMesh = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     static readonly string[] CreaturePackages =
     {
         "LineageMonsters",
+        "LineageMonsters2",
         "LineageNPCs",
         "LineageNPCs4",
+        "LineageNPCsEV",
     };
 
     /// <summary>
     /// MeshAnimation key from a mesh / clip stem. Strips only the LOD body suffix
-    /// <c>_m00</c>, <c>_m000_b</c>, … — not an earlier <c>_m</c> inside a name like
+    /// <c>_m00</c>, <c>_m000_b</c>, ... — not an earlier <c>_m</c> inside a name like
     /// <c>a_fighterguild_master_MHuman_m00</c>.
     /// </summary>
     public static string DeriveMeshAnimKey(string meshStem)
@@ -57,34 +59,67 @@ public static class InterludeAnimationClipResolver
     }
 
     /// <summary>
-    /// Official MeshAnimation for a creature mesh: AnimTween row that exists.
-    /// When npcgrp invents <c>keltir_m00</c> / <c>keltir_anim</c> but the take stem is
-    /// <c>young_fox_m00</c>, strip leading stem tokens until <c>Fox_anim</c> (or another
-    /// AnimTween package) matches — same rule as notify owner resolution.
+    /// Official MeshAnimation for a creature mesh:
+    /// 1. Lookup in InterludeSkeletalMeshAnimation.tsv (extracted from Interlude .ukx SkeletalMesh.DefaultAnim).
+    /// 2. Lookup clipNameHint mesh stem in InterludeSkeletalMeshAnimation.tsv.
+    /// 3. Exact DeriveMeshAnimKey(meshStem) or DeriveMeshAnimKey(hintStem) in AnimTweenTable.
+    /// No token-stripping fallback. Unmapped meshes log a clear Debug.LogError and return null.
     /// </summary>
     public static string ResolveCreatureMeshAnimation(string meshStem, string clipNameHint)
     {
         AnimTweenTable table = TablePacketServices.AnimTweens;
-        string derived = DeriveMeshAnimKey(meshStem);
-        if (table != null && table.TryCanonicalMeshAnimation(derived, out string canonical))
-            return canonical;
 
-        string stem = ClipMeshStem(clipNameHint);
-        if (string.IsNullOrEmpty(stem))
-            stem = meshStem;
-        while (!string.IsNullOrEmpty(stem))
+        if (!string.IsNullOrEmpty(meshStem)
+            && InterludeSkeletalMeshAnimationTable.TryGetMeshAnimation(meshStem, out string mapped))
         {
-            string key = DeriveMeshAnimKey(stem);
-            if (table != null && table.TryCanonicalMeshAnimation(key, out canonical))
+            if (table != null && table.TryCanonicalMeshAnimation(mapped, out string canonical))
                 return canonical;
-
-            int us = stem.IndexOf('_');
-            if (us <= 0 || us >= stem.Length - 1)
-                break;
-            stem = stem.Substring(us + 1);
+            return mapped;
         }
 
-        return derived;
+        string hintStem = ClipMeshStem(clipNameHint);
+        if (!string.IsNullOrEmpty(hintStem)
+            && !string.Equals(hintStem, meshStem, StringComparison.OrdinalIgnoreCase)
+            && InterludeSkeletalMeshAnimationTable.TryGetMeshAnimation(hintStem, out mapped))
+        {
+            if (table != null && table.TryCanonicalMeshAnimation(mapped, out string canonical))
+                return canonical;
+            return mapped;
+        }
+
+        string derived = DeriveMeshAnimKey(meshStem);
+        if (!string.IsNullOrEmpty(derived)
+            && table != null
+            && table.TryCanonicalMeshAnimation(derived, out string derivedCanonical))
+        {
+            return derivedCanonical;
+        }
+
+        if (!string.IsNullOrEmpty(hintStem))
+        {
+            string hintDerived = DeriveMeshAnimKey(hintStem);
+            if (!string.IsNullOrEmpty(hintDerived)
+                && table != null
+                && table.TryCanonicalMeshAnimation(hintDerived, out string hintCanonical))
+            {
+                return hintCanonical;
+            }
+        }
+
+        LogUnmappedCreatureMesh(meshStem, clipNameHint, derived);
+        return null;
+    }
+
+    static void LogUnmappedCreatureMesh(string meshStem, string clipNameHint, string derived)
+    {
+        string key = (meshStem ?? "") + "|" + (clipNameHint ?? "");
+        if (!LoggedUnmappedMesh.Add(key))
+            return;
+        Debug.LogError(
+            "[InterludeAnim] unmapped creature meshStem=\"" + (meshStem ?? "")
+            + "\" clipHint=\"" + (clipNameHint ?? "")
+            + "\" derived=\"" + (derived ?? "")
+            + "\" (not found in InterludeSkeletalMeshAnimation.tsv or AnimTween.txt)");
     }
 
     static string ClipMeshStem(string clipName)
@@ -116,9 +151,19 @@ public static class InterludeAnimationClipResolver
         return path;
     }
 
-    public static void LogMissing(string context, string resourcesPath)
+    public static void ResetMissingLogForTests()
     {
-        if (!LoggedMissing.Add(resourcesPath ?? context))
+        LoggedMissing.Clear();
+        LoggedUnmappedMesh.Clear();
+    }
+
+    public static void LogMissing(string context, string resourcesPath) =>
+        LogMissing(resourcesPath ?? context, context, resourcesPath);
+
+    public static void LogMissing(string dedupKey, string context, string resourcesPath)
+    {
+        string key = string.IsNullOrEmpty(dedupKey) ? (resourcesPath ?? context ?? "") : dedupKey;
+        if (!LoggedMissing.Add(key))
             return;
         Debug.LogError(
             "[InterludeAnim] clip missing "
@@ -178,9 +223,9 @@ public static class InterludeAnimationClipResolver
         {
             if (table != null && table.HasMeshAnimation(meshAnim) && !table.HasLocomotionForWeapon(meshAnim, weaponSuffix))
             {
-                // The original table has no such stance for this mesh at all: one error per mesh and
-                // weapon, not one per slot.
+                string stanceLabel = string.IsNullOrEmpty(weaponSuffix) ? "unarmed" : weaponSuffix;
                 LogMissing(
+                    "animtween-stance|" + meshAnim + "|" + stanceLabel + "|no_weapon_rows",
                     "AnimTween has no " + (string.IsNullOrEmpty(weaponSuffix) ? "unarmed" : "'" + weaponSuffix + "'")
                     + " locomotion rows for meshAnim=" + meshAnim
                     + " (rows exist for: " + string.Join(", ", table.LocomotionWeaponSuffixes(meshAnim)) + ")",
@@ -189,20 +234,32 @@ public static class InterludeAnimationClipResolver
             }
 
             LogMissing(
+                "animtween|" + meshAnim + "|" + (slotFamily ?? "") + "|" + (weaponSuffix ?? "") + "|missing_sequence",
                 "AnimTween locomotion meshAnim=" + meshAnim + " slot=" + slotFamily + " weapon=" + weaponSuffix,
                 null);
             return null;
         }
 
-        if (!InterludeAnimResourceTakeTable.TryGetResourcesTakeName(meshAnim, animTweenSequence, out string take))
+        string take;
+        bool hasTake = InterludeAnimResourceTakeTable.TryGetResourcesTakeNameForMesh(
+            clipFileStem, meshAnim, animTweenSequence, out take);
+        if (!hasTake && !string.Equals(folderStem, clipFileStem, StringComparison.OrdinalIgnoreCase))
+        {
+            hasTake = InterludeAnimResourceTakeTable.TryGetResourcesTakeNameForMesh(
+                folderStem, meshAnim, animTweenSequence, out take);
+        }
+
+        if (!hasTake)
         {
             LogMissing(
-                "InterludeAnimResourceTake catalog row missing animTweenSequence=" + animTweenSequence
+                "catalog|" + clipFileStem + "|" + animTweenSequence + "|missing_take_row",
+                "InterludeAnimResourceTake catalog row missing mesh=" + clipFileStem
+                + " sequence=" + animTweenSequence
+                + " reason=missing_take_row"
                 + " meshAnim=" + meshAnim
                 + " slotFamily=" + slotFamily
                 + " weaponSuffix=" + (string.IsNullOrEmpty(weaponSuffix) ? "(unarmed)" : weaponSuffix)
-                + " folderStem=" + folderStem
-                + " clipStem=" + clipFileStem,
+                + " folderStem=" + folderStem,
                 InterludeAnimResourceTakeTable.CatalogPath);
             return null;
         }
@@ -234,6 +291,7 @@ public static class InterludeAnimationClipResolver
         }
 
         LogMissing(
+            "resources|" + clipFileStem + "|" + animTweenSequence + "|clip_not_found",
             "creature locomotion animTween=" + animTweenSequence
             + " folderStem=" + folderStem
             + " clipStem=" + clipFileStem
@@ -243,8 +301,9 @@ public static class InterludeAnimationClipResolver
     }
 
     /// <summary>
-    /// MeshAnimation name for this pawn: race + "_anim" for players, npcgrp mesh stem for NPCs.
-    /// Null when the pawn has no race and no npcgrp mesh. Callers must not substitute another package.
+    /// MeshAnimation name for this pawn: race + "_anim" for players, resolved via
+    /// InterludeSkeletalMeshAnimation.tsv (or exact AnimTween key) for NPCs/monsters.
+    /// Null when the pawn has no race and no mapped npcgrp mesh. Callers must not substitute another package.
     /// </summary>
     public static string OwnerMeshAnimation(Entity entity)
     {
@@ -273,6 +332,6 @@ public static class InterludeAnimationClipResolver
         int slash = Math.Max(mesh.LastIndexOf('/'), mesh.LastIndexOf('\\'));
         if (slash >= 0 && slash < mesh.Length - 1)
             mesh = mesh.Substring(slash + 1);
-        return DeriveMeshAnimKey(mesh);
+        return ResolveCreatureMeshAnimation(mesh, null);
     }
 }
