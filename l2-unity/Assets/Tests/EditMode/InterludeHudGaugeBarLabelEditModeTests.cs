@@ -35,20 +35,24 @@ public sealed class InterludeHudGaugeBarLabelEditModeTests
         StringAssert.Contains(".bar-label-numbers {", uss);
         StringAssert.DoesNotContain(".bar-label-numbers:not(", uss,
             "Unity UI Toolkit does not support :not(); HUD gauges use il-hud-gauge-bar-label in code (#2639)");
-        StringAssert.Contains(".status-window .il-hud-gauge-bar-label", uss);
+        StringAssert.DoesNotContain(".status-window .il-hud-gauge-bar-label", uss,
+            "Native StatusWnd captions use .il-native-gauge-text; the legacy .status-window gauge rule is dead");
+        StringAssert.Contains(".target-window .il-hud-gauge-bar-label", uss);
     }
 
     [Test]
-    public void StatusWnd_gauges_get_retail_light_overlay_text()
+    public void Native_StatusWnd_gauges_use_the_native_caption_class()
     {
-        VisualElement host = new VisualElement();
-        host.AddToClassList("status-window");
-        Assert.IsTrue(ApplyStatusWnd(host));
+        VisualElement root = InstantiateNativeStatusWnd();
 
-        AssertGaugeLabel(host.Q<Label>("CPBar__text"));
-        AssertGaugeLabel(host.Q<Label>("HPBar__text"));
-        AssertGaugeLabel(host.Q<Label>("MPBar__text"));
-        AssertGaugeLabel(host.Q<Label>("EXPBar__text"));
+        foreach (string name in new[] { "CPBar__text", "HPBar__text", "MPBar__text", "EXPBar__text" })
+        {
+            Label label = root.Q<Label>(name);
+            Assert.IsNotNull(label, "native StatusWindow.uxml missing " + name);
+            Assert.IsTrue(label.ClassListContains("il-native-gauge-text"), name + " must use .il-native-gauge-text");
+            Assert.IsFalse(label.ClassListContains(InterludeHudGaugeBarLabelStyle.ClassName),
+                name + " must not use the layout-built il-hud-gauge-bar-label");
+        }
     }
 
     [Test]
@@ -60,12 +64,14 @@ public sealed class InterludeHudGaugeBarLabelEditModeTests
     }
 
     [Test]
-    public void StatusWnd_root_carries_smallwnd_frame_rail_at_twelve_px_gutter()
+    public void Native_StatusWnd_root_carries_smallwnd_frame_rail_at_twelve_px_gutter()
     {
-        VisualElement host = new VisualElement();
-        Assert.IsTrue(ApplyStatusWnd(host));
+        VisualElement root = InstantiateNativeStatusWnd();
+        root.style.width = 176f;
+        root.style.height = 84f;
+        Assert.IsNotNull(InterludeHudLeftFrameRail.PaintRootGutter(root, "StatusWnd"));
 
-        VisualElement rail = host.Q(InterludeSmallWndLeftRail.ElementName);
+        VisualElement rail = root.Q(InterludeSmallWndLeftRail.ElementName);
         Assert.IsNotNull(rail, "StatusWnd must paint InterludeSmallWndLeftRail in the root gutter");
         Assert.AreEqual(0f, rail.style.left.value.value, 0.01f);
         Assert.AreEqual(12f, rail.style.width.value.value, 0.01f);
@@ -84,8 +90,14 @@ public sealed class InterludeHudGaugeBarLabelEditModeTests
         Assert.IsNotNull(bottom);
     }
 
-    static bool ApplyStatusWnd(VisualElement host) =>
-        InterludeWindowLayout.Apply(host, "StatusWnd");
+    static VisualElement InstantiateNativeStatusWnd()
+    {
+        VisualTreeAsset uxml = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/StatusWindow");
+        Assert.IsNotNull(uxml, "StatusWindow.uxml must load from Resources");
+        VisualElement root = uxml.Instantiate().Q("StatusWnd");
+        Assert.IsNotNull(root, "StatusWnd root element");
+        return root;
+    }
 
     static void AssertWindowGaugeLabel(string windowName, string labelPath)
     {

@@ -38,11 +38,13 @@ public sealed class EditorLog2503EditModeTests
     }
 
     [Test]
-    public void StatusWnd_apply_does_not_log_UserName_height_debt()
+    public void Native_StatusWnd_uxml_authors_UserName_label()
     {
-        VisualElement host = new VisualElement();
-        Assert.IsTrue(InterludeWindowLayout.Apply(host, "StatusWnd"));
-        Assert.IsNotNull(host.Q("UserName"));
+        VisualTreeAsset uxml = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/StatusWindow");
+        Assert.IsNotNull(uxml, "StatusWindow.uxml must load from Resources");
+        VisualElement root = uxml.Instantiate().Q("StatusWnd");
+        Assert.IsNotNull(root, "StatusWnd root element");
+        Assert.IsNotNull(root.Q<Label>("UserName"), "native StatusWindow.uxml must author the UserName label");
     }
 
     [Test]
