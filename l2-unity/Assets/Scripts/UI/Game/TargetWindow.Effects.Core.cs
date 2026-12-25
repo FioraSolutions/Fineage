@@ -111,12 +111,11 @@ public partial class TargetWindow
     /// </summary>
     public const float ExpandedPlateHeightPx = 76f;
 
-    bool _loggedMissingPlates;
-
     /// <summary>
     /// The SmallWnd plate is 46 px; it swaps to the 76 px SmallWindow2 trio while the player
     /// clan/alliance block or the NpcInfo property tree is open. The abnormal strip below the plate
-    /// never changes it.
+    /// never changes it. Compact / expanded geometry and plate visibility come from USS on
+    /// <c>.target-window</c> / <c>.target-window.expanded</c>.
     /// </summary>
     void RefreshPlateHeight()
     {
@@ -133,120 +132,5 @@ public partial class TargetWindow
             _windowEle.AddToClassList("expanded");
         else
             _windowEle.RemoveFromClassList("expanded");
-
-        float targetHeight;
-        if (hasProperties)
-        {
-            targetHeight = ExpandedPlateHeightPx;
-            _windowEle.style.height = targetHeight;
-        }
-        else if (InterludeWindowLayout.TryWindowSize(TargetWindowLayoutName, out _, out float compactHeight))
-        {
-            targetHeight = compactHeight;
-            _windowEle.style.height = targetHeight;
-        }
-        else
-        {
-            Debug.LogError("[TargetWindow] Failed to resolve compact window size for '" + TargetWindowLayoutName + "'.");
-            return;
-        }
-
-        VisualElement compact = _windowEle.Q<VisualElement>("BackTex");
-        VisualElement expandedFrame = _windowEle.Q<VisualElement>("BackExpTex");
-        if (compact == null || expandedFrame == null)
-        {
-            if (!_loggedMissingPlates)
-            {
-                _loggedMissingPlates = true;
-                Debug.LogError(
-                    "[TargetWindow] Missing plate container in '" + TargetWindowLayoutName +
-                    "' (BackTex=" + (compact != null) + ", BackExpTex=" + (expandedFrame != null) + ").");
-            }
-        }
-        else
-        {
-            compact.style.display = hasProperties ? DisplayStyle.None : DisplayStyle.Flex;
-            expandedFrame.style.display = hasProperties ? DisplayStyle.Flex : DisplayStyle.None;
-            if (hasProperties)
-            {
-                // Sync immediately so BackExpTex and its stretched middle strip are not clipped to the
-                // initial 46 px box while waiting for the next GeometryChangedEvent layout pass.
-                expandedFrame.style.height = targetHeight;
-                expandedFrame.style.maxHeight = targetHeight;
-                VisualElement expandedMid = expandedFrame.Q<VisualElement>("BackExpTex2");
-                if (expandedMid != null)
-                {
-                    expandedMid.style.height = targetHeight;
-                    expandedMid.style.maxHeight = targetHeight;
-                }
-            }
-        }
-
-        PlaceExpandButtonOnRail();
     }
-
-    /// <summary>
-    /// The frame expander is the left rail's own widget: retail draws it flush with the window edge,
-    /// on the same line as the title-bar close button. It keeps the authored 15 px face — wider than
-    /// the 12 px gutter, so it overhangs the plate — and its centre is aligned with the authored close
-    /// button. Opening NpcInfo grows the plate and must not drag the chevron down, so the reference is
-    /// the close button, not the live window height.
-    /// </summary>
-    void PlaceExpandButtonOnRail()
-    {
-        if (_expandButton == null)
-            return;
-
-        // Fixed authored face size, one pixel in from the window's left edge. The chevron is the
-        // frame's own widget, so it is not derived from the 12 px gutter: a 15 px face is wider than
-        // the rail and overhangs onto the plate, which is how it reads in the original client.
-        SetExpandButtonSize(ExpandButtonFaceSize);
-
-        // Line the chevron up with the authored close button: same vertical centre, which is the
-        // "just under the frame top" position the original client shows.
-        float closeLeft;
-        float closeTop;
-        float closeWidth;
-        float closeHeight;
-        float centreY;
-        if (InterludeWindowLayout.TryControlRect(
-                TargetWindowLayoutName, CloseControlName,
-                out closeLeft, out closeTop, out closeWidth, out closeHeight))
-        {
-            centreY = closeTop + (closeHeight * 0.5f);
-        }
-        else
-        {
-            float compactHeight;
-            if (!InterludeWindowLayout.TryWindowSize(TargetWindowLayoutName, out closeWidth, out compactHeight))
-                return;
-            centreY = compactHeight * 0.5f;
-        }
-
-        float buttonHeight = _expandButton.resolvedStyle.height;
-        if (float.IsNaN(buttonHeight) || buttonHeight <= 0f)
-            buttonHeight = ExpandButtonFaceSize;
-
-        _expandButton.style.left = ExpandButtonLeftInset;
-        _expandButton.style.top = Mathf.Max(0f, centreY - (buttonHeight * 0.5f));
-    }
-
-    void SetExpandButtonSize(float size)
-    {
-        _expandButton.style.width = size;
-        _expandButton.style.height = size;
-        _expandButton.style.minWidth = size;
-        _expandButton.style.minHeight = size;
-        _expandButton.style.maxWidth = size;
-        _expandButton.style.maxHeight = size;
-    }
-
-    const string TargetWindowLayoutName = "TargetStatusWnd";
-    const string CloseControlName = "btnClose";
-
-    /// <summary>Authored face size of <c>Target_Interlude_InfoButton</c>, used before the first layout.</summary>
-    const float ExpandButtonFaceSize = 15f;
-
-    /// <summary>Distance from the window's left edge; the authored art sits 1 px in.</summary>
-    const float ExpandButtonLeftInset = 1f;
 }
