@@ -380,7 +380,7 @@ public sealed class WeaponEnchantGlowEditModeTests
         Assert.AreEqual(Color.blue, facePixels[3 * 4], "Cubemap bottom row must come from Texture2D bottom row (y=0).");
     }
 
-    // Test 12: GPU (skipped under -nographics): source 0.5 over bg 0.4 gives 0.70 +- 2/255; six-colour cubemap shows face 1 at shell centre.
+    // Test 12: GPU (skipped under -nographics): source 0.5 over bg 0.4 gives 0.90 +- 2/255 (OB_Translucent = One/One in D3DDrv.dll); six-colour cubemap shows face 1 at shell centre.
     [Test]
     public void Test12_GPU_Blend_and_Cubemap_Face1_at_Shell_Centre()
     {
@@ -450,11 +450,56 @@ public sealed class WeaponEnchantGlowEditModeTests
 
         Color center = readback.GetPixel(32, 32);
         // Face 1 is pure green (0, 1, 0), multiplied by fade (0.5, 0.5, 0.5) => src = (0, 0.5, 0).
-        // Blend One OneMinusSrcColor over bg (0.4, 0.4, 0.4) => (0.4, 0.5 + 0.4 * 0.5 = 0.70, 0.4).
+        // Blend One One (D3DDrv.dll OB_Translucent: SRCBLEND=ONE, DESTBLEND=ONE) over bg (0.4, 0.4, 0.4) => (0.4, 0.5 + 0.4 = 0.90, 0.4).
         float tol = 2f / 255f;
         Assert.AreEqual(0.4f, center.r, tol, "R channel should remain background 0.4 (face 1 has R=0).");
-        Assert.AreEqual(0.70f, center.g, tol, "G channel should be 0.5 + 0.4*(1-0.5) = 0.70 (face 1 at shell centre).");
+        Assert.AreEqual(0.90f, center.g, tol, "G channel should be 0.5 + 0.4 = 0.90 (face 1 at shell centre).");
         Assert.AreEqual(0.4f, center.b, tol, "B channel should remain background 0.4 (face 1 has B=0).");
+    }
+
+    // Test 13: vertex-matched UE->Unity mapping. Weapon meshes are imported as Unity = (-UE.x, UE.y, UE.z) (det -1).
+    // A non-zero Z offset must keep its sign; effect orientation must be right-handed (det +1).
+    [Test]
+    public void Test13_Axis_mapping_matches_vertex_verified_reflection_with_nonzero_Z_offset()
+    {
+        float uu = L2WorldUnits.UuToUnity;
+        Vector3 ue = new Vector3(10f, 2f, 3f);
+        Vector3 expected = new Vector3(-10f * uu, 2f * uu, 3f * uu);
+
+        AssertVec3(expected, WeaponGlowAxis.UeUuToUnityMeters(ue), 1e-6f, "UE (10,2,3) UU -> Unity (-10,2,3) * UuToUnity m");
+        Assert.Greater(WeaponGlowAxis.UeUuToUnityMeters(ue).z, 0f, "Z offset must not be flipped");
+
+        // Shell: offset * scale, then reflection on position only.
+        WeaponGlowAxis.ComputeShellPose(
+            new Vector3(1f, 1f, 1f),
+            ue,
+            out _,
+            out Vector3 shellPos,
+            out Quaternion shellRot,
+            out _);
+        AssertVec3(expected, shellPos, 1e-6f, "shell local position for offset (10,2,3) UU");
+        Vector3 sr = shellRot * Vector3.right, su = shellRot * Vector3.up, sf = shellRot * Vector3.forward;
+        Assert.Greater(Vector3.Dot(Vector3.Cross(sr, su), sf), 0.999f, "shell rotation must be right-handed (det +1)");
+
+        // Effect offset is mapped by the same reflection.
+        WeaponGlowAxis.ComputeEffectPose(ue, 1f, out Vector3 effectPos, out Quaternion effectRot, out _);
+        AssertVec3(expected, effectPos, 1e-6f, "effect local position for offset (10,2,3) UU");
+
+        // Effect sprites live in Unity object space (UE x, UE z, UE y). After the anchor rotation they must
+        // land where the weapon mesh maps the same UE vector: (-x, y, z).
+        Vector3[] ueDirs = { Vector3.right, Vector3.up, Vector3.forward, new Vector3(10f, 2f, 3f) };
+        foreach (Vector3 d in ueDirs)
+        {
+            Vector3 effectSpace = new Vector3(d.x, d.z, d.y);
+            Vector3 weaponSpace = new Vector3(-d.x, d.y, d.z);
+            AssertVec3(weaponSpace, effectRot * effectSpace, 1e-4f, "effect direction " + d + " mapped into weapon space");
+        }
+        Vector3 er = effectRot * Vector3.right, eu = effectRot * Vector3.up, ef = effectRot * Vector3.forward;
+        Assert.Greater(Vector3.Dot(Vector3.Cross(er, eu), ef), 0.999f, "effect rotation must be right-handed (det +1)");
+
+        // Non-uniform shell scale: offset (10,-1.5,0) * scale (1,0.6,0.6) on dual id 2516 -> X negated, Z stays 0.
+        WeaponGlowAxis.ComputeShellPose(new Vector3(1f, 0.6f, 0.6f), new Vector3(10f, -1.5f, 0f), out _, out Vector3 dualPos, out _, out _);
+        AssertVec3(new Vector3(-10f * uu, -0.9f * uu, 0f), dualPos, 1e-6f, "dual hand shell position");
     }
 
     static Dictionary<int, WeaponGlowSpec> LoadAllWeapongrpSpecs()

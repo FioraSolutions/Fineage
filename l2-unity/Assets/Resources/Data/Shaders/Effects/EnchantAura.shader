@@ -21,8 +21,8 @@ Shader "L2/Effects/EnchantAura"
         Pass
         {
             Name "EnchantAura"
-            // OB_Translucent in UE2 D3D9: Src=ONE, Dst=INVSRCCOLOR
-            Blend One OneMinusSrcColor
+            // OB_Translucent (3) in D3DDrv.dll: Src=D3DBLEND_ONE (2), Dst=D3DBLEND_ONE (2)
+            Blend One One
             ZWrite On
             ZTest LEqual
             Cull Back
