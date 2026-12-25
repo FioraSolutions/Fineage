@@ -151,6 +151,36 @@ public static class LobbyPlayerWaitClipResolver
             paths.Add(alternate);
     }
 
+    /// <summary>
+    /// True when an armed pawn's wait or walk clip cannot come from AnimTween (table not loaded yet, or no row)
+    /// and the resolver falls back to the unarmed hand clip. Such a result must not be cached.
+    /// </summary>
+    public static bool UsesHandCatalogFallback(CharacterRaceAnimation race, string weaponToken)
+    {
+        if (NormalizeWeaponSuffix(weaponToken) == null)
+            return false;
+        return GaitUsesHandCatalogFallback(race, weaponToken, PlayerLocomotionPose.WaitFamily)
+            || GaitUsesHandCatalogFallback(race, weaponToken, PlayerLocomotionPose.WalkFamily);
+    }
+
+    static bool GaitUsesHandCatalogFallback(
+        CharacterRaceAnimation race,
+        string weaponToken,
+        string locomotionFamily)
+    {
+        if (!TryResolvePrimaryPath(
+                race,
+                weaponToken,
+                locomotionFamily,
+                out string _,
+                out bool usedCatalogFallback))
+        {
+            return false;
+        }
+
+        return usedCatalogFallback;
+    }
+
     public static AnimationClip Load(CharacterRaceAnimation race, string weaponSuffix) =>
         Load(race, weaponSuffix, PlayerLocomotionPose.WaitFamily);
 

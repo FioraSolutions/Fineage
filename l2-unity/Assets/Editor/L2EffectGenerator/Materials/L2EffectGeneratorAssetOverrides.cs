@@ -37,6 +37,8 @@ public static class L2EffectGeneratorAssetOverrides
             { "windblowin01", new[] { "fx_m_t0001" } },
             { "black_vampire01", new[] { "fx_m_t0032", "fx_m_t0032", "fx_m_t0009" } },
             { "sh2", new[] { "FX_M_T8030" } },
+            { "water00", new[] { "fx_m_t0097" } },
+            { "Water01", new[] { "fx_m_t0097" } },
             // Fire/impact meshes on black-atlas textures (umodel Materials[]).
             // Also gated by TryGetBlackAtlasMeshAdditive / TryGetImpactDiscSpinRemap.
             { "skill_forcerage", new[] { "fx_m_t1043", "fx_m_t0105" } },

@@ -143,9 +143,10 @@ public static class L2TileBakeCli
 
         AssetDatabase.SaveAssets();
 
+        bool generatedTerrain = (steps & L2InterludeBakeStep.GenerateTerrain) != 0;
         if (ok && parsed.validateStructural)
         {
-            if (!RunStructuralValidation(parsed.tileIds, out string validateReport))
+            if (!RunStructuralValidation(parsed.tileIds, out string validateReport, generatedTerrain))
             {
                 Debug.LogError(validateReport);
                 ok = false;
@@ -153,6 +154,22 @@ public static class L2TileBakeCli
             else
             {
                 Debug.Log(validateReport);
+            }
+        }
+        else if (ok && generatedTerrain)
+        {
+            // GenerateTerrain just wrote UnityTerrain/<tile>.asset in this invocation: TerrainLayer slots
+            // with null diffuse are a hard error here (on committed data they are only a warning).
+            foreach (string tile in parsed.tileIds)
+            {
+                L2TileBakeStructuralSnapshot snap = L2TileBakeStructuralSnapshot.Capture(tile);
+                if (snap.terrainLayersWithNullDiffuse > 0)
+                {
+                    Debug.LogError("[TileBakeValidate] " + tile + ": terrainLayersWithNullDiffuse="
+                        + snap.terrainLayersWithNullDiffuse + " of " + snap.terrainReferencedLayerCount
+                        + " TerrainLayer slots right after GenerateTerrain; the generator must bind persistent diffuse textures");
+                    ok = false;
+                }
             }
         }
 
@@ -185,13 +202,13 @@ public static class L2TileBakeCli
         return allOk;
     }
 
-    static bool RunStructuralValidation(IEnumerable<string> tileIds, out string report)
+    static bool RunStructuralValidation(IEnumerable<string> tileIds, out string report, bool terrainGeneratedInThisRun = false)
     {
         var lines = new List<string> { "=== L2TileBakeCli structural validation ===" };
         bool allOk = true;
         foreach (string tile in tileIds)
         {
-            if (!L2TileBakeRegressionValidator.TryValidateTile(tile, out string tileReport))
+            if (!L2TileBakeRegressionValidator.TryValidateTile(tile, out string tileReport, terrainGeneratedInThisRun: terrainGeneratedInThisRun))
             {
                 allOk = false;
                 lines.Add("tile=" + tile + " FAILED: " + tileReport);

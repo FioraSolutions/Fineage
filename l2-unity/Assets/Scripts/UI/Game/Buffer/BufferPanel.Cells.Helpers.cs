@@ -35,6 +35,7 @@ public partial class BufferPanel
 
             if (cell != null)
             {
+                 slot.style.display = DisplayStyle.None;
                  cell.style.display = DisplayStyle.None;
                  labelTemplate.style.display = DisplayStyle.None;
                 _dictElement.Add(i, new DataCell(-1, cell , labelTemplate  , slot ,  i));

@@ -95,6 +95,9 @@ CBUFFER_START(UnityPerMaterial)
     float4 _SizeKey2;
     float4 _SizeKey3;
     float4 _SizeKey4;
+    float4 _SizeKey5;
+    float4 _SizeKey6;
+    float4 _SizeKey7;
 
     float4 _StartLocationOffsetUc;
     float4 _StartLocationOffsetUe;
@@ -204,18 +207,21 @@ float L2FxUnified_ResolveAge(float lifetime, float delay)
 
 float L2FxUnified_ResolveSizeScale(float ageNorm)
 {
-    return L2Fx_MeshSizeScale_ScalarFromKeys5(
+    return L2Fx_MeshSizeScale_ScalarFromKeys8(
         ageNorm,
         _UseSizeScale,
         0.0,
         1.0,
         0.0,
-        (int)clamp(_SizeKeyCount, 1.0, 5.0),
+        (int)clamp(_SizeKeyCount, 1.0, 8.0),
         _SizeKey0.x, _SizeKey0.y,
         _SizeKey1.x, _SizeKey1.y,
         _SizeKey2.x, _SizeKey2.y,
         _SizeKey3.x, _SizeKey3.y,
-        _SizeKey4.x, _SizeKey4.y);
+        _SizeKey4.x, _SizeKey4.y,
+        _SizeKey5.x, _SizeKey5.y,
+        _SizeKey6.x, _SizeKey6.y,
+        _SizeKey7.x, _SizeKey7.y);
 }
 
 // Sprite _ColorFadeAlphaBlend: PTDS_AlphaBlend fades A only.
@@ -585,8 +591,11 @@ Varyings vert(Attributes IN)
             : meshPositionOS * float3(finalSizeUe.x, finalSizeUe.z, finalSizeUe.y);
         if (_SpinParticles > 0.5)
         {
+            // Y<->Z mesh basis inverts visual yaw spin sense; fix spin rate only (not StartSpin).
+            float3 spinRateMesh = spinRateC012;
+            spinRateMesh.x = -spinRateMesh.x;
             float3 yawPitchRollUru = L2Fx_MeshSpin_EvaluateYawPitchRollUru(
-                startSpinC012, spinRateC012, ageSeconds);
+                startSpinC012, spinRateMesh, ageSeconds);
             float3 pitchYawRollRadians =
                 L2Fx_MeshSpin_YawPitchRollToPitchYawRoll(
                     L2Fx_MeshSpin_YawPitchRollUruToRadians(yawPitchRollUru));

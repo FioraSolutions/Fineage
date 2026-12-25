@@ -1,114 +1,113 @@
-<engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+<engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
     <engine:Template name="SlotBuffer" src="project://database/Assets/Resources/Data/UI/_Elements/Template/SlotBuffer.uxml?fileID=9197481963319205126&amp;guid=bc1201d7332d12243a722a3e73e6171b&amp;type=3#SlotBuffer" />
     <engine:Template name="LabelBuffer" src="project://database/Assets/Resources/Data/UI/_Elements/Template/TextBuffer.uxml?fileID=9197481963319205126&amp;guid=0989c94b2d2087c43a3acd6c1b79ad18&amp;type=3#TextBuffer" />
-    <engine:Template name="InterludeHudVerticalColumn" src="project://database/Assets/Resources/Data/UI/_Elements/Template/InterludeHudVerticalColumn.uxml" />
-    <engine:GroupBox name="content" class="buff-tray" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; height: auto; position: absolute;">
-        <engine:GroupBox name="box" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; height: auto; flex-direction: row;">
-            <engine:VisualElement name="InterludeHudVerticalRail" class="drag-area interlude-hud-vertical-rail" style="height: auto; width: 15px; max-width: 15px; flex-grow: 1; align-items: flex-start; justify-content: flex-start; align-self: auto; -unity-background-scale-mode: stretch-to-fill; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: -1px; margin-right: 0; margin-bottom: 0; margin-left: 0; max-height: none;">
-                <engine:Instance template="InterludeHudVerticalColumn" style="height: auto; width: 15px; max-width: 18px; margin-top: -1.5px; margin-right: 0; margin-bottom: -1.5px; margin-left: 0;" />
+    <!-- Interlude AbnormalStatusWnd (buff tray), laid out natively in UI Toolkit (flex). interface.xdat: StatusIcon at x=12,
+         one 26px cell; AbnormalStatusWnd.uc NSTATUSICON_MAXCOL = 12 icons per row, and UpdateWindowSize sizes the window to the
+         StatusIcon rect (+12px left frame rail). The window itself sizes to its icons. Slots 1..12 are the buff row, slots 13..24
+         the passive / penalty row (as the original etc/short status rows); each row is a native flex row. -->
+    <engine:VisualElement name="content" class="buff-tray il-native-buff-window">
+        <engine:VisualElement name="anchor" class="il-native-buff-icons">
+            <engine:VisualElement name="SlotAnchor1" class="il-native-buff-row">
+            <engine:VisualElement name="border1" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer1" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer1" />
             </engine:VisualElement>
-            <engine:GroupBox name="anchor" style="flex-direction: column; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; display: flex;">
-                <engine:VisualElement name="SlotAnchor1" class="skillbar-slot-anchor" style="border-top-width: 0; border-bottom-width: 0; width: auto; height: auto; flex-direction: row; justify-content: flex-start; align-items: stretch; margin-top: 0; display: flex;">
-                    <engine:GroupBox name="border1" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer1" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer1" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border2" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer2" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; visibility: visible; overflow: visible;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer2" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border3" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer3" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer3" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border4" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer4" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer4" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border5" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer5" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer5" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border6" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer6" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer6" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border7" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer7" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer7" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border8" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer8" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer8" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border9" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer9" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer9" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border10" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer10" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer10" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border11" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer11" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer11" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border12" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer12" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer12" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                </engine:VisualElement>
-                <engine:VisualElement name="SlotAnchor2" class="skillbar-slot-anchor" style="border-top-width: 0; border-bottom-width: 0; width: auto; height: auto; flex-direction: row; justify-content: flex-start; align-items: stretch; margin-top: 0; display: flex;">
-                    <engine:GroupBox name="border13" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer13" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer13" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border14" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer14" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer14" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border15" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer15" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer15" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border16" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer16" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer16" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border17" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer17" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer17" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border18" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer18" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer18" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border19" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer19" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer19" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border20" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer20" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer20" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border21" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer21" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer21" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border22" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer22" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer22" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border23" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer23" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer23" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                    <engine:GroupBox name="border24" style="width: auto; height: auto; max-width: 26px; max-height: 26px; min-width: auto; min-height: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
-                        <engine:Instance template="SlotBuffer" name="SlotBuffer24" style="width: auto; height: auto; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0;" />
-                        <engine:Instance template="LabelBuffer" name="LabelBuffer24" style="width: 26px; height: 26px; max-width: none; max-height: none; min-height: auto; min-width: auto; background-image: none; margin-top: 0; display: flex; -unity-text-align: upper-left; align-self: center; justify-content: center; align-items: center;" />
-                    </engine:GroupBox>
-                </engine:VisualElement>
-            </engine:GroupBox>
-        </engine:GroupBox>
-    </engine:GroupBox>
+            <engine:VisualElement name="border2" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer2" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer2" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border3" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer3" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer3" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border4" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer4" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer4" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border5" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer5" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer5" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border6" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer6" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer6" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border7" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer7" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer7" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border8" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer8" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer8" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border9" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer9" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer9" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border10" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer10" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer10" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border11" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer11" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer11" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border12" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer12" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer12" />
+            </engine:VisualElement>
+            </engine:VisualElement>
+            <engine:VisualElement name="SlotAnchor2" class="il-native-buff-row">
+            <engine:VisualElement name="border13" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer13" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer13" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border14" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer14" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer14" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border15" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer15" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer15" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border16" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer16" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer16" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border17" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer17" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer17" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border18" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer18" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer18" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border19" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer19" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer19" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border20" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer20" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer20" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border21" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer21" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer21" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border22" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer22" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer22" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border23" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer23" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer23" />
+            </engine:VisualElement>
+            <engine:VisualElement name="border24" class="il-native-buff-cell">
+                <engine:Instance template="SlotBuffer" name="SlotBuffer24" />
+                <engine:Instance template="LabelBuffer" name="LabelBuffer24" />
+            </engine:VisualElement>
+            </engine:VisualElement>
+        </engine:VisualElement>
+    </engine:VisualElement>
 </engine:UXML>

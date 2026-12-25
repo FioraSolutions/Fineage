@@ -16,6 +16,14 @@ public sealed class L2VertMeshFrameBank : ScriptableObject
     public float sequenceRate = 30f;
     [Tooltip("UC StartSize for VertMeshEmitter47")]
     public float startSizeUu = 0.12f;
+    [Tooltip("World calibration K for this VertMesh (Interlude UE2 = 1.0; High Elves sh2 = 1.1)")]
+    public float worldCalibration = 1f;
+    [Tooltip("Mesh material uses alpha blend (SrcAlpha/OneMinusSrcAlpha) when UseMeshBlendMode=true")]
+    public bool meshAlphaBlend;
+    [Tooltip("Mesh material is two-sided (Cull Off) when UseMeshBlendMode=true")]
+    public bool meshTwoSided = true;
+    [Tooltip("Default texture name from the VertMesh package material (e.g. fx_m_t0097)")]
+    public string defaultTextureName = "";
 
     [Tooltip("RGBAHalf tex: width=vertCount, height=frameCount, RGB=XYZ in UU")]
     public Texture2D framePositionTex;

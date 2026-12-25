@@ -94,6 +94,7 @@ public sealed class UcEmitterDefinition
     public int LowFrequencyPoints = 2;
 
     public bool RenderTwoSided;
+    public bool HasRenderTwoSided;
     // UE2 MeshEmitter/VertMeshEmitter defaults: UseMeshBlendMode is authored true in
     // defaultproperties, UseParticleColor has no defaultproperties line (false). The Has*
     // flags keep "absent" distinguishable from "authored false" — the gate depends on it.

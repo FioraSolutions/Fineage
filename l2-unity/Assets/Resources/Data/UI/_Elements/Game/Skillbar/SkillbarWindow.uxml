@@ -1,13 +1,11 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
-    <ui:Template name="SkillBarHorizontal" src="project://database/Assets/Resources/Data/UI/_Elements/Game/Skillbar/SkillBarHorizontal.uxml" />
-    <ui:Template name="SkillBarVertical" src="project://database/Assets/Resources/Data/UI/_Elements/Game/Skillbar/SkillBarVertical.uxml" />
-    <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss" />
-    <ui:VisualElement name="SkillbarWindow" class="skillbar-window" style="height: 46px; bottom: 0; flex-direction: column-reverse; width: 504px;">
-        <ui:VisualElement name="SkillbarContainerHorizontal" class="skillbar-container" style="position: absolute;">
-            <ui:Instance template="SkillBarHorizontal" name="SkillBarHorizontal" style="display: none;" />
-        </ui:VisualElement>
-        <ui:VisualElement name="SkillbarContainerVertical" class="skillbar-container skillbar-container-vertical">
-            <ui:Instance template="SkillBarVertical" name="SkillBarVertical" style="display: none;" />
-        </ui:VisualElement>
+    <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
+    <!--
+      Interlude ShortcutWnd (interface.xdat):
+      Horizontal 504x46 (extra rows grow upward), Vertical 46x504 (extra columns grow leftward).
+    -->
+    <ui:VisualElement name="SkillbarWindow" class="skillbar-window">
+        <ui:VisualElement name="SkillbarContainerHorizontal" class="skillbar-container skillbar-container-horizontal" />
+        <ui:VisualElement name="SkillbarContainerVertical" class="skillbar-container skillbar-container-vertical" style="display: none;" />
     </ui:VisualElement>
 </ui:UXML>
