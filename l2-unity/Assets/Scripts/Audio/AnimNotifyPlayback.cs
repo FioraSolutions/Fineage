@@ -313,7 +313,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     void LogNotifylessUkVerificationOnce(string clipName)
     {
         string key = "ukverify:" + _ownerAnimation + "\0" + _sequence;
-        if (!_logged.Add(key))
+        if (!AudioErrorThrottle.TryEmit(key, Time.unscaledTime, once: true, out _))
             return;
         Debug.LogWarning(
             "AnimNotifyPlayback: official sequence has no notifies; not yet verified against .ukx animation=\""

@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// #2811: notifyless official sequences must not log missing notify rows; binding resolution is explicit.
@@ -104,6 +105,7 @@ public sealed class AnimNotifyIdleWait2811EditModeTests
     [Test]
     public void Table_failed_to_load_surfaces_error_not_silent_empty()
     {
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("AnimNotifyTable"));
         AnimNotifyTable.LoadFrom("", "missing-notify-table.tsv");
         Assert.IsFalse(string.IsNullOrEmpty(AnimNotifyTable.LoadError));
 
