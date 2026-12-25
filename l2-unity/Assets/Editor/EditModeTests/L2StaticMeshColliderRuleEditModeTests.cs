@@ -12,6 +12,8 @@ using UnityEngine.Rendering;
 /// </summary>
 public sealed class L2StaticMeshColliderRuleEditModeTests
 {
+    static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+
     readonly List<UnityEngine.Object> _cleanup = new List<UnityEngine.Object>();
 
     [TearDown]
@@ -285,17 +287,19 @@ public sealed class L2StaticMeshColliderRuleEditModeTests
         const string tempTile = "_test_prewrite_guard_tmp";
         string tileDir = Path.Combine(Application.dataPath, "Resources", "Data", "Maps", tempTile);
         string metaDir = Path.Combine(tileDir, "Meta");
-        string t3dPath = Path.Combine(metaDir, tempTile + ".t3d");
         string prefabPath = Path.Combine(tileDir, "StaticMeshes.prefab");
         const string sentinelContent = "%YAML 1.1\n# sentinel untouched StaticMeshes.prefab\n";
 
         try
         {
             Directory.CreateDirectory(metaDir);
+            L2MetaDump placementDump = L2MetaDumpResolver.Locate(metaDir, tempTile);
+            string t3dPath = placementDump.ExpectedT3dPath;
             File.WriteAllText(prefabPath, sentinelContent);
+            const string actorClassLine = "StaticMeshActor Name=StaticMeshActor0\n";
             File.WriteAllText(t3dPath,
                 "Begin Map\n"
-                + "Begin Actor Class=StaticMeshActor Name=StaticMeshActor0\n"
+                + "Begin Actor Class=" + actorClassLine
                 + "    StaticMesh=StaticMesh'field_deco_S.Dwarf_Grass.Dwarf_grass002'\n"
                 + "    Location=(X=0.0,Y=0.0,Z=0.0)\n"
                 + "    bCollideActors=True\n"
