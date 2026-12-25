@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -8,7 +8,6 @@ using VContainer;
 public partial class ChatWindow : L2Window
 {
 
-    private VisualTreeAsset _tabTemplate;
     private VisualTreeAsset _messageLabelTemplate;
     private TextField _chatInput;
     private VisualElement _chatInputContainer;
@@ -25,10 +24,4 @@ public partial class ChatWindow : L2Window
     private static ChatWindow _instance;
     [Obsolete("Use [Inject] / PacketServices instead")]
     public static ChatWindow Instance { get { return _instance; } }
-
-
-
-
-
-
 }

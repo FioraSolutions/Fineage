@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -7,6 +7,9 @@ using VContainer;
 
 public partial class ChatWindow : L2Window
 {
+    /// <summary>interface.xdat ChatWnd.ChatEditBox maxLength.</summary>
+    public const int ChatEditBoxMaxLength = 100;
+
     private void OnDestroy()
     {
         Ready = false;
@@ -17,7 +20,6 @@ public partial class ChatWindow : L2Window
     protected override void LoadAssets()
     {
         _windowTemplate = LoadAsset("Data/UI/_Elements/Game/Chat/ChatWindow");
-        _tabTemplate = LoadAsset("Data/UI/_Elements/Game/Chat/ChatTab");
         _messageLabelTemplate = LoadAsset("Data/UI/_Elements/Game/Chat/MessageLabelTemplate");
     }
 
@@ -25,92 +27,134 @@ public partial class ChatWindow : L2Window
     {
         Ready = false;
         InitWindow(root);
+        ChatStackLayout.PlaceChat(root, _windowEle);
 
         yield return new WaitForEndOfFrame();
-
-        InterludeWindowLayout.Apply(_windowEle, "ChatWnd");
-        ApplyInterludeChatChrome(_windowEle);
 
         _chatInput = GetElementById("ChatInputField") as TextField;
         VisualElement edit = GetElementById("ChatEditBox");
         if (_chatInput == null || edit == null)
         {
-            Debug.LogError("[ChatWindow] ChatInputField or ChatEditBox is missing from the extracted layout.");
+            Debug.LogError("[ChatWindow] ChatInputField or ChatEditBox is missing from ChatWindow.uxml.");
         }
         else
         {
-            if (_chatInput.parent != edit)
-                edit.Add(_chatInput);
-            _chatInput.style.position = Position.Absolute;
-            _chatInput.style.left = 0f;
-            _chatInput.style.top = 0f;
-            _chatInput.style.right = 0f;
-            _chatInput.style.bottom = 0f;
-            _chatInput.style.marginLeft = 0f;
-            _chatInput.style.marginRight = 0f;
-            _chatInput.style.marginTop = 0f;
-            _chatInput.style.marginBottom = 0f;
             _chatInput.RegisterCallback<FocusEvent>(OnChatInputFocus);
             _chatInput.RegisterCallback<BlurEvent>(OnChatInputBlur);
-            int limit = InterludeWindowLayout.ControlMaxLength("ChatWnd", "ChatEditBox");
-            if (limit <= 0)
-                Debug.LogError("[ChatWindow] ChatEditBox has no maxLength in the extracted layout.");
-            else
-                _chatInput.maxLength = limit;
+            _chatInput.maxLength = ChatEditBoxMaxLength;
             _chatInput.AddManipulator(new BlinkingCursorManipulator(_chatInput));
             _chatInputContainer = edit;
         }
 
-        // SystemMsgWnd sits above ChatWnd. Start before tabs so Flush can queue into it.
+        if (_windowEle.Q("ChatFilterBtn") == null)
+            Debug.LogError("[ChatWindow] ChatFilterBtn is missing from ChatWindow.uxml.");
+        if (_windowEle.Q("PartyMatchingBtn") == null)
+            Debug.LogError("[ChatWindow] PartyMatchingBtn is missing from ChatWindow.uxml.");
+        if (_windowEle.Q("MessengerBtn") == null)
+            Debug.LogError("[ChatWindow] MessengerBtn is missing from ChatWindow.uxml.");
+        if (_windowEle.Q("LanguageTexture") == null)
+            Debug.LogError("[ChatWindow] LanguageTexture is missing from ChatWindow.uxml.");
+
+        // SystemMsgWnd sits above ChatWnd inside ChatStack. Start before tabs so Flush can queue into it.
         SystemMsgWindow sysMsg = SystemMsgWindow.Ensure();
         sysMsg.AddWindow(root);
-        sysMsg.DockAboveChat(_windowEle);
+        sysMsg.AttachToChatStack(root, _windowEle);
 
         // TutorialBtnWnd / QuestBtnWnd anchor to ChatWnd (and to SystemMsgWnd while it is shown).
         HudNotificationButtons.Ensure().DockAboveChat(_windowEle);
 
         CreateTabs();
 
-        yield return new WaitForEndOfFrame();
-        SystemMsgWindow.Ensure()?.SyncDock();
-        yield return null;
-        SystemMsgWindow.Ensure()?.SyncDock();
         L2InterludeHudSkinPipeline.ValidateTextures(
             InterludeHudWindowCatalog.ChatWnd,
             nameof(ChatWindow));
         L2InterludeScrollView.ValidateInterludeTextures(nameof(ChatWindow));
     }
+}
 
-    /// <summary>
-    /// Interlude C6 ChatWnd bottom-left chrome (#1954):
-    /// Hammer (<c>ChatFilterBtn</c>) at (5, bottom 5), English IME <c>A</c> (<c>LanguageTexture</c>)
-    /// at (24, bottom 5), <c>MessengerBtn</c> left of the tab row at (5, bottom 24).
-    /// Hides <c>PartyMatchingBtn</c> which collided at (5, bottom 5) in the Korean xdat dump.
-    /// </summary>
-    public static void ApplyInterludeChatChrome(VisualElement chatRoot)
+/// <summary>
+/// Bottom-left HUD stack holding SystemMsgWnd (top) and ChatWnd (bottom).
+/// interface.xdat: SystemMsgWnd is anchored above ChatWnd with a 5 px gap (USS margin-bottom on SystemMsgWnd).
+/// The stack takes the sibling slot ChatWnd had under the HUD root. Order is explicit, so it does not
+/// depend on which window finishes building first, and a rebuild reuses the existing stack.
+/// </summary>
+public static class ChatStackLayout
+{
+    public const string StackName = "ChatStack";
+    public const string StackClass = "il-native-chat-stack";
+    const string StyleSheetResource = "Data/UI/_Elements/L2StyleSheet";
+
+    public static VisualElement PlaceChat(VisualElement root, VisualElement chat)
     {
-        if (chatRoot == null)
+        if (root == null || chat == null)
+        {
+            Debug.LogError("[ChatStack] cannot place ChatWnd: HUD root or ChatWnd is missing.");
+            return null;
+        }
+
+        VisualElement stack = EnsureStack(root, chat);
+        if (chat.parent != stack)
+            stack.Add(chat);
+
+        VisualElement system = stack.Q("SystemMsgWnd") ?? root.Q("SystemMsgWnd");
+        Order(stack, system, chat);
+        return stack;
+    }
+
+    public static VisualElement PlaceSystemMsg(VisualElement root, VisualElement system, VisualElement chat)
+    {
+        if (root == null || system == null)
+        {
+            Debug.LogError("[ChatStack] cannot place SystemMsgWnd: HUD root or SystemMsgWnd is missing.");
+            return null;
+        }
+
+        VisualElement stack = EnsureStack(root, chat ?? system);
+        if (chat == null)
+            chat = stack.Q("ChatWnd") ?? root.Q("ChatWnd");
+        if (chat != null && chat.parent != stack)
+            stack.Add(chat);
+        if (system.parent != stack)
+            stack.Add(system);
+        Order(stack, system, chat);
+        return stack;
+    }
+
+    static VisualElement EnsureStack(VisualElement root, VisualElement anchor)
+    {
+        List<VisualElement> stacks = root.Query<VisualElement>(StackName).ToList();
+        VisualElement stack = stacks.Count > 0 ? stacks[0] : null;
+        for (int i = 1; i < stacks.Count; i++)
+        {
+            VisualElement extra = stacks[i];
+            while (extra.childCount > 0)
+                stack.Add(extra[0]);
+            extra.RemoveFromHierarchy();
+        }
+
+        if (stack == null)
+        {
+            stack = new VisualElement { name = StackName, pickingMode = PickingMode.Ignore };
+            stack.AddToClassList(StackClass);
+            StyleSheet sheet = Resources.Load<StyleSheet>(StyleSheetResource);
+            if (sheet == null)
+                Debug.LogError("[ChatStack] stylesheet '" + StyleSheetResource + "' is missing; ChatStack cannot be placed.");
+            else if (!stack.styleSheets.Contains(sheet))
+                stack.styleSheets.Add(sheet);
+
+            int index = anchor != null && anchor.parent == root ? root.IndexOf(anchor) : root.childCount;
+            root.Insert(index, stack);
+        }
+
+        return stack;
+    }
+
+    /// <summary>SystemMsgWnd always precedes ChatWnd inside the stack.</summary>
+    static void Order(VisualElement stack, VisualElement system, VisualElement chat)
+    {
+        if (system == null || chat == null || system.parent != stack || chat.parent != stack)
             return;
-
-        VisualElement partyMatch = chatRoot.Q("PartyMatchingBtn");
-        if (partyMatch != null)
-            partyMatch.style.display = DisplayStyle.None;
-
-        VisualElement filterBtn = chatRoot.Q("ChatFilterBtn");
-        if (filterBtn != null)
-        {
-            filterBtn.style.left = 5f;
-            filterBtn.style.bottom = 5f;
-            filterBtn.style.top = StyleKeyword.Auto;
-        }
-
-        VisualElement langTex = chatRoot.Q("LanguageTexture");
-        if (langTex != null)
-        {
-            langTex.style.left = 24f;
-            langTex.style.bottom = 5f;
-            langTex.style.top = StyleKeyword.Auto;
-            L2SlotIconView.TrySetResourcesBackground(langTex, "Data/UI/Chat/chatting_imeen");
-        }
+        if (stack.IndexOf(system) > stack.IndexOf(chat))
+            stack.Insert(stack.IndexOf(chat), system);
     }
 }

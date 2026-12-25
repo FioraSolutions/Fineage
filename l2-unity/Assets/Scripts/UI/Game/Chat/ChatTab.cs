@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -31,6 +31,7 @@ public class ChatTab
     public VisualElement TabHeader { get { return _tabHeader; } }
     public Scroller Scroller { get { return _scroller; } }
     private VisualTreeAsset _messageLabelTemplate;
+    private EventCallback<GeometryChangedEvent> _pendingBottomScroll;
 
     public void SetMessageTemplate(VisualTreeAsset messageLabelTemplate)
     {
@@ -41,13 +42,15 @@ public class ChatTab
         _chatWindowEle = chatWindowEle;
         _tabContainer = tabContainer;
         _tabHeader = tabHeader;
-        _scrollView = tabContainer.Q<ScrollView>("ScrollView");
+        // Pages are authored in ChatWindow.uxml; each page owns its ScrollView and Content.
+        _scrollView = tabContainer.Q<ScrollView>();
         if (_scrollView == null)
         {
             Debug.LogError($"[ChatTab] ScrollView is missing in tab '{_tabName}'.");
             return;
         }
-        L2InterludeScrollView.ApplyLeftColumn(_scrollView);
+        // Interlude always draws the chat scrollbar, also for a short log.
+        L2InterludeScrollView.ApplyLeftColumn(_scrollView, alwaysVisible: true);
         _scroller = _scrollView.verticalScroller;
         if (_scroller == null)
         {
@@ -200,6 +203,52 @@ public class ChatTab
             }
         });
     }
+
+    /// <summary>
+    /// Tab switch: a page that was display:none has no fresh scroll range yet, so scroll to the bottom only
+    /// after the ScrollView content is laid out again. Does nothing when the player scrolled this page up.
+    /// </summary>
+    public void ScrollToBottomAfterLayout()
+    {
+        if (!_autoscroll || _scrollView == null || _scroller == null)
+            return;
+
+        VisualElement content = _scrollView.contentContainer;
+        if (content == null)
+        {
+            Debug.LogError($"[ChatTab] contentContainer is missing in tab '{_tabName}'.");
+            return;
+        }
+
+        if (_pendingBottomScroll != null)
+            content.UnregisterCallback(_pendingBottomScroll);
+
+        EventCallback<GeometryChangedEvent> onGeometry = null;
+        onGeometry = _ =>
+        {
+            content.UnregisterCallback(onGeometry);
+            if (_pendingBottomScroll == onGeometry)
+                _pendingBottomScroll = null;
+            ScrollToBottomIfFollowing();
+        };
+        _pendingBottomScroll = onGeometry;
+        content.RegisterCallback(onGeometry);
+
+        // Fallback when the content geometry does not change (same size as before hiding).
+        // The geometry listener stays registered until it runs, so a fallback that fires before the
+        // range is recalculated cannot cancel the later correction.
+        _scrollView.schedule.Execute(ScrollToBottomIfFollowing).ExecuteLater(1);
+    }
+
+    void ScrollToBottomIfFollowing()
+    {
+        if (_autoscroll && _scroller != null)
+            _scroller.value = _scroller.highValue > 0f ? _scroller.highValue : 0f;
+    }
+
+    public bool AutoScroll => _autoscroll;
+
+    public ScrollView ScrollView => _scrollView;
 
     private void VerifyScrollValue() {
         if (_scroller == null)

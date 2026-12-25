@@ -1,7 +1,68 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <!-- Chrome (frame, 64x23 tabs, ChatEditBox) comes from InterludeWindowLayout ChatWnd. -->
-    <ui:VisualElement name="ChatWnd" focusable="true" class="chat-window">
-        <ui:TextField name="ChatInputField" style="color: rgb(226, 226, 226); font-size: 11px; -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');" />
+    <!-- Interlude ChatWnd, laid out natively in UI Toolkit (flex). interface.xdat: 348x187, BOTTOM_LEFT 0,0.
+         ChatFrame paints the four back textures behind the content; ChatPages holds the five chat lists
+         (width 100% - 5) and the single ChatFilterBtn at (5, bottom 5) of the pages area = xdat (5, bottom 51).
+         ChatWnd.uc SetScrollBarPosition(5, 10, -25): the left scrollbar starts 10 below the top and ends 25
+         above the list bottom, leaving room for ChatFilterBtn. Element names are the xdat names. -->
+    <ui:VisualElement name="ChatWnd" focusable="true" class="chat-window il-native-chat">
+        <ui:VisualElement name="ChatFrame" picking-mode="Ignore" class="il-native-chat-frame">
+            <ui:VisualElement name="ChatWndHeadTex" picking-mode="Ignore" class="il-native-chat-head">
+                <ui:VisualElement name="ChatResizeGrip" picking-mode="Ignore" class="il-native-chat-resize-grip" />
+            </ui:VisualElement>
+            <ui:VisualElement name="ChatWndBody" picking-mode="Ignore" class="il-native-chat-body" />
+            <ui:VisualElement name="ChatWndBottomTex" picking-mode="Ignore" class="il-native-chat-bottom-tex" />
+            <ui:VisualElement name="ChatWndBottomTex1" picking-mode="Ignore" class="il-native-chat-bottom-tex1" />
+        </ui:VisualElement>
+        <ui:VisualElement name="ChatPages" class="il-native-chat-pages">
+            <ui:VisualElement name="NormalChat" class="il-native-chat-page">
+                <ui:ScrollView name="ScrollView_NormalChat" mode="Vertical" vertical-scroller-visibility="AlwaysVisible" horizontal-scroller-visibility="Hidden" class="l2-scroll-view l2-scroll-view--left-column il-native-chat-scroll">
+                    <ui:VisualElement name="Content" class="il-native-chat-content" />
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement name="TradeChat" class="il-native-chat-page il-native-chat-page-hidden">
+                <ui:ScrollView name="ScrollView_TradeChat" mode="Vertical" vertical-scroller-visibility="AlwaysVisible" horizontal-scroller-visibility="Hidden" class="l2-scroll-view l2-scroll-view--left-column il-native-chat-scroll">
+                    <ui:VisualElement name="Content" class="il-native-chat-content" />
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement name="PartyChat" class="il-native-chat-page il-native-chat-page-hidden">
+                <ui:ScrollView name="ScrollView_PartyChat" mode="Vertical" vertical-scroller-visibility="AlwaysVisible" horizontal-scroller-visibility="Hidden" class="l2-scroll-view l2-scroll-view--left-column il-native-chat-scroll">
+                    <ui:VisualElement name="Content" class="il-native-chat-content" />
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement name="ClanChat" class="il-native-chat-page il-native-chat-page-hidden">
+                <ui:ScrollView name="ScrollView_ClanChat" mode="Vertical" vertical-scroller-visibility="AlwaysVisible" horizontal-scroller-visibility="Hidden" class="l2-scroll-view l2-scroll-view--left-column il-native-chat-scroll">
+                    <ui:VisualElement name="Content" class="il-native-chat-content" />
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement name="AllyChat" class="il-native-chat-page il-native-chat-page-hidden">
+                <ui:ScrollView name="ScrollView_AllyChat" mode="Vertical" vertical-scroller-visibility="AlwaysVisible" horizontal-scroller-visibility="Hidden" class="l2-scroll-view l2-scroll-view--left-column il-native-chat-scroll">
+                    <ui:VisualElement name="Content" class="il-native-chat-content" />
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:Button name="ChatFilterBtn" class="il-native-chat-filter-btn" />
+        </ui:VisualElement>
+        <ui:VisualElement name="ChatWndBottom" class="il-native-chat-bottom">
+            <ui:VisualElement name="ChatTabRow" class="il-native-chat-tabrow">
+                <ui:VisualElement name="ChatTabRowLeft" class="il-native-chat-tabrow-left">
+                    <ui:Button name="MessengerBtn" class="il-native-chat-messenger-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement name="ChatTabCtrl" class="il-native-chat-tabctrl">
+                    <ui:VisualElement name="TabBackgroundTexture" picking-mode="Ignore" class="il-native-chat-tab-back" />
+                    <ui:Button name="ChatTabCtrl_NormalChat" text="All" class="tab-header" />
+                    <ui:Button name="ChatTabCtrl_TradeChat" text="+Trade" class="tab-header" />
+                    <ui:Button name="ChatTabCtrl_PartyChat" text="#Party" class="tab-header" />
+                    <ui:Button name="ChatTabCtrl_ClanChat" text="@Clan" class="tab-header" />
+                    <ui:Button name="ChatTabCtrl_AllyChat" text="$Alliance" class="tab-header" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="ChatInputRow" class="il-native-chat-inputrow">
+                <ui:Button name="PartyMatchingBtn" class="il-native-chat-party-btn" />
+                <ui:VisualElement name="LanguageTexture" picking-mode="Ignore" class="il-native-chat-language" />
+                <ui:VisualElement name="ChatEditBox" class="il-native-chat-editbox">
+                    <ui:TextField name="ChatInputField" class="il-native-chat-input" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

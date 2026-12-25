@@ -235,10 +235,13 @@ public sealed class HudNotificationButtons : MonoBehaviour
             if (effect.Host == null)
                 continue;
             float x = effect == _quest ? QuestX : TutorialX;
-            // Anchor semantics of the xdat root: this TOP_LEFT sits on the anchor's TOP_LEFT + (x, -5),
-            // i.e. 5 px above the anchor's top edge — the retail "above the chat" notification row.
+            // SetAnchor(button, anchor, "TopLeft", "BottomLeft", x, -5): the anchor's TOP_LEFT receives the
+            // button's BOTTOM_LEFT + (x, -5), so the button's bottom edge is 5 px above the anchor's top edge.
+            float height = effect.Host.resolvedStyle.height;
+            if (float.IsNaN(height) || height <= 1f)
+                height = FaceSize;
             effect.Host.style.left = rect.x - parent.x + x;
-            effect.Host.style.top = rect.y - parent.y + AnchorY;
+            effect.Host.style.top = rect.y - parent.y + AnchorY - height;
         }
     }
 
