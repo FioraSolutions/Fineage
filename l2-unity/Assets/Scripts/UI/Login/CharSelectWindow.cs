@@ -14,8 +14,7 @@ public partial class CharSelectWindow : L2Window
 
     private GameManager Manager => LoginPacketServices.Manager;
 
-    private VisualTreeAsset _arrowInputTemplate;
-    private ArrowInputManipulator _charNameManipulator;
+    private LobbyCharacterCombo _charNameManipulator;
     private List<CharSelectionInfoPackage> _characters;
     private List<CharSelectInfoPackage> _charactersInterlude;
     private List<LobbyCharacter> _lobbyCharacters;
@@ -30,8 +29,7 @@ public partial class CharSelectWindow : L2Window
     private Label _deleteButtonLabel;
     private Label _lobbyStatus;
 
-    private Label _levelLabel;
-    private Label _classLabel;
+    private Label _levelClassLabel;
     private Label _hpLabel;
     private Label _mpLabel;
     private Label _expLabel;

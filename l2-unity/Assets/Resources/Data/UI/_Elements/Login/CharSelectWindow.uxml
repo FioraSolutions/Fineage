@@ -2,102 +2,101 @@
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
     <!-- Overlay host: Ignore so empty screen passes clicks to 3D heroes. Only the three panels pick. -->
     <ui:VisualElement name="CharSelectWindow" picking-mode="Ignore" class="char-select-window il-char-select">
-        <ui:VisualElement name="CharSelectDetailWindow" class="char-select-detail">
-            <ui:VisualElement name="row" class="char-select-row" style="height: 28px; width: 80%;">
-                <ui:VisualElement name="UserSelectContainer" class="char-select-col" style="width: 50%; padding-right: 4px; padding-left: 16px; height: auto;" />
-            </ui:VisualElement>
-            <ui:VisualElement name="row" class="char-select-row" style="height: 30px; align-items: center;">
-                <ui:VisualElement name="col" class="char-select-col" style="width: 50%; padding-right: 4px; padding-left: 16px;">
-                    <ui:Label tabindex="-1" text="ui.char_select.level" name="Label" class="char-select-label l10n" style="color: rgb(165, 143, 113); width: 18px;" />
-                    <ui:Label tabindex="-1" text="1" name="LevelLabel" class="char-select-label" style="color: rgb(165, 143, 113); width: 20px;" />
-                    <ui:Label tabindex="-1" text="Dark Fighter" name="ClassLabel" class="char-select-label" style="color: rgb(165, 143, 113); width: auto; flex-grow: 1;" />
+        <!-- Top-left status panel, laid out natively in UI Toolkit (flex rows). No select1_back raster:
+             every caption, bar track and value box is a real element, so nothing can drift against baked art. -->
+        <ui:VisualElement name="CharSelectDetailWindow" class="char-select-detail cs-panel il-native-panel">
+            <ui:VisualElement name="CsNameRow" class="cs-row cs-name-row">
+                <ui:Label tabindex="-1" picking-mode="Ignore" text="ui.char_select.name" name="NameLabel" class="cs-label cs-name-label l10n" />
+                <ui:VisualElement name="UserSelectContainer" class="cs-combo">
+                    <ui:Label tabindex="-1" picking-mode="Ignore" text="" name="CharNameText" class="cs-combo-text" />
+                    <ui:VisualElement name="CharComboButton" class="cs-combo-button" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement name="row" class="char-select-row" style="align-items: flex-start;">
-                <ui:VisualElement name="col" class="char-select-col" style="width: 50%; padding-right: 4px; padding-left: 16px; align-items: flex-end;">
-                    <ui:Label tabindex="-1" text="ui.char_select.hp" name="Label" class="char-select-label l10n" style="color: rgb(255, 255, 255);" />
-                    <ui:VisualElement name="HPBarContainer" class="bar-container" style="height: 14px; flex-direction: row; flex-grow: 1;">
-                        <ui:GroupBox name="HPBarBG" class="bar-inner" style="width: 100%;">
-                            <ui:VisualElement name="BGLeft" class="left bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar_Back');" />
-                            <ui:VisualElement name="BGCenter" class="center bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar_Back');" />
-                            <ui:VisualElement name="BGRight" class="right bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar_Back');" />
-                        </ui:GroupBox>
-                        <ui:GroupBox name="LobbyHPBar" class="bar-inner">
+
+            <ui:VisualElement name="CsLevelRow" class="cs-row cs-level-row">
+                <ui:Label tabindex="-1" picking-mode="Ignore" text="ui.char_select.level" name="LevelCaption" class="cs-label cs-level-caption l10n" />
+                <ui:Label tabindex="-1" picking-mode="Ignore" text="" name="LevelClassLabel" class="cs-label cs-level-class" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="CsHpRow" class="cs-row cs-stat-row">
+                <ui:VisualElement name="CsHpLeft" picking-mode="Ignore" class="cs-left">
+                    <ui:Label tabindex="-1" picking-mode="Ignore" text="ui.char_select.hp" name="HpCaption" class="cs-label cs-stat-label l10n" />
+                    <ui:VisualElement name="HPBarContainer" picking-mode="Ignore" class="cs-bar">
+                        <ui:VisualElement name="HPBarBG" picking-mode="Ignore" class="cs-bar-track" />
+                        <ui:GroupBox name="LobbyHPBar" class="bar-inner cs-bar-fill">
                             <ui:VisualElement name="BGLeft" class="left bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar');" />
                             <ui:VisualElement name="BGCenter" class="center bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar');" />
                             <ui:VisualElement name="BGRight" class="right bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar');" />
                         </ui:GroupBox>
-                        <ui:Label text="1234/1234" name="HPText" class="bar-label bar-label-numbers hp-text-label" style="flex-shrink: 0; flex-grow: 1; padding-left: 0; -unity-font: resource('Data/UI/Font/tahoma');" />
+                        <ui:Label text="0/0" picking-mode="Ignore" name="HPText" class="cs-bar-value" />
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement name="col" class="char-select-col" style="width: 50%; padding-right: 16px; padding-left: 4px; align-items: center;">
-                    <ui:Label tabindex="-1" text="ui.char_select.sp" name="Label" class="char-select-label l10n" style="color: rgb(255, 255, 255);" />
-                    <ui:VisualElement name="HPBarContainer" style="height: 14px; flex-direction: row; flex-grow: 1;">
-                        <ui:VisualElement name="UserInputBg" tabindex="-1" class="login-input-bg" style="flex-grow: 1; position: absolute; width: 106%; height: 21px;" />
-                        <ui:Label tabindex="-1" text="0" name="SPLabel" style="flex-grow: 1; font-size: 12px; -unity-font: resource('Data/UI/Font/tahoma'); color: rgb(165, 143, 113); -unity-text-align: middle-right; padding-right: 4px;" />
+                <ui:VisualElement name="CsSpRight" picking-mode="Ignore" class="cs-right">
+                    <ui:Label tabindex="-1" picking-mode="Ignore" text="ui.char_select.sp" name="SpCaption" class="cs-label cs-side-label l10n" />
+                    <ui:VisualElement name="SpBox" picking-mode="Ignore" class="cs-value-box">
+                        <ui:Label tabindex="-1" picking-mode="Ignore" text="0" name="SPLabel" class="cs-box-value" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement name="row" class="char-select-row" style="margin-top: 4px; align-items: flex-start;">
-                <ui:VisualElement name="col" class="char-select-col" style="width: 50%; padding-right: 4px; padding-left: 16px; align-items: flex-end;">
-                    <ui:Label tabindex="-1" text="ui.char_select.mp" name="Label" class="char-select-label l10n" style="color: rgb(255, 255, 255);" />
-                    <ui:VisualElement name="MPBarContainer" class="bar-container" style="height: 14px; flex-direction: row; flex-grow: 1;">
-                        <ui:GroupBox name="MPBarBG" class="bar-inner" style="width: 100%;">
-                            <ui:VisualElement name="BGLeft" class="left bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar_Back');" />
-                            <ui:VisualElement name="BGCenter" class="center bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar_Back');" />
-                            <ui:VisualElement name="BGRight" class="right bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar_Back');" />
-                        </ui:GroupBox>
-                        <ui:GroupBox name="LobbyMPBar" class="bar-inner">
+
+            <ui:VisualElement name="CsMpRow" class="cs-row cs-stat-row">
+                <ui:VisualElement name="CsMpLeft" picking-mode="Ignore" class="cs-left">
+                    <ui:Label tabindex="-1" picking-mode="Ignore" text="ui.char_select.mp" name="MpCaption" class="cs-label cs-stat-label l10n" />
+                    <ui:VisualElement name="MPBarContainer" picking-mode="Ignore" class="cs-bar">
+                        <ui:VisualElement name="MPBarBG" picking-mode="Ignore" class="cs-bar-track" />
+                        <ui:GroupBox name="LobbyMPBar" class="bar-inner cs-bar-fill">
                             <ui:VisualElement name="BGLeft" class="left bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar');" />
                             <ui:VisualElement name="BGCenter" class="center bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar');" />
                             <ui:VisualElement name="BGRight" class="right bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar');" />
                         </ui:GroupBox>
-                        <ui:Label text="1234/1234" name="MPText" class="bar-label bar-label-numbers hp-text-label" style="flex-shrink: 0; flex-grow: 1; padding-left: 0;" />
+                        <ui:Label text="0/0" picking-mode="Ignore" name="MPText" class="cs-bar-value" />
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement name="col" class="char-select-col" style="width: 50%; padding-right: 16px; padding-left: 4px;">
-                    <ui:Label tabindex="-1" text="ui.char_select.karma" name="Label" class="char-select-label l10n" style="color: rgb(255, 255, 255);" />
-                    <ui:VisualElement name="HPBarContainer" style="height: 14px; flex-direction: row; flex-grow: 1;">
-                        <ui:VisualElement name="UserInputBg" tabindex="-1" class="login-input-bg" style="flex-grow: 1; position: absolute; width: 106%; height: 21px;" />
-                        <ui:Label tabindex="-1" text="0" name="KarmaLabel" style="flex-grow: 1; font-size: 12px; -unity-font: resource('Data/UI/Font/tahoma'); color: rgb(165, 143, 113); -unity-text-align: middle-right; padding-right: 4px;" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-            </ui:VisualElement>
-            <ui:VisualElement name="row" class="char-select-row" style="margin-top: 4px; align-items: flex-start;">
-                <ui:VisualElement name="col" class="char-select-col" style="width: 50%; padding-right: 16px; padding-left: 16px; align-items: flex-end;">
-                    <ui:Label tabindex="-1" text="ui.char_select.exp" name="Label" class="char-select-label l10n" style="color: rgb(255, 255, 255);" />
-                    <ui:VisualElement name="ExpBarContainer" class="bar-container" style="height: 13px; flex-direction: row; flex-grow: 1; max-width: 225px;">
-                        <ui:GroupBox name="ExpBarBG" class="bar-inner" style="width: 100%; height: 12px; max-width: 225px;">
-                            <ui:VisualElement name="BGLeft" class="left bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar_Back');" />
-                            <ui:VisualElement name="BGCenter" class="center bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar_Back');" />
-                            <ui:VisualElement name="BGRight" class="right bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar_Back');" />
-                        </ui:GroupBox>
-                        <ui:GroupBox name="ExpBar" class="bar-inner" style="height: 12px; max-width: 225px;">
-                            <ui:VisualElement name="BGLeft" class="left bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar');" />
-                            <ui:VisualElement name="BGCenter" class="center bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar');" />
-                            <ui:VisualElement name="BGRight" class="right bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar');" />
-                        </ui:GroupBox>
-                        <ui:Label text="0.00%" name="ExpText" class="bar-label bar-label-numbers hp-text-label" style="flex-shrink: 0; flex-grow: 1; padding-left: 0;" />
+                <ui:VisualElement name="CsKarmaRight" picking-mode="Ignore" class="cs-right">
+                    <ui:Label tabindex="-1" picking-mode="Ignore" text="ui.char_select.karma" name="KarmaCaption" class="cs-label cs-side-label l10n" />
+                    <ui:VisualElement name="KarmaBox" picking-mode="Ignore" class="cs-value-box">
+                        <ui:Label tabindex="-1" picking-mode="Ignore" text="0" name="KarmaLabel" class="cs-box-value" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
+
+            <ui:VisualElement name="CsExpRow" class="cs-row cs-exp-row">
+                <ui:Label tabindex="-1" picking-mode="Ignore" text="ui.char_select.exp" name="ExpCaption" class="cs-label cs-stat-label l10n" />
+                <ui:VisualElement name="ExpBarContainer" picking-mode="Ignore" class="cs-bar cs-exp-bar">
+                    <ui:VisualElement name="ExpBarBG" picking-mode="Ignore" class="cs-bar-track" />
+                    <ui:GroupBox name="ExpBar" class="bar-inner cs-bar-fill">
+                        <ui:VisualElement name="BGLeft" class="left bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar');" />
+                        <ui:VisualElement name="BGCenter" class="center bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar');" />
+                        <ui:VisualElement name="BGRight" class="right bar-height" style="background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar');" />
+                    </ui:GroupBox>
+                    <ui:Label text="0.00%" picking-mode="Ignore" name="ExpText" class="cs-bar-value" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Last child of the panel: the roster popup paints above every row and bar. -->
+            <ui:VisualElement name="CharComboList" class="cs-combo-list" style="display: none;" />
         </ui:VisualElement>
 
-        <ui:VisualElement name="StartButtonWindow" class="char-select-start">
-            <ui:Button text="Log In" name="btnStart" tabindex="-1" focusable="false" class="l2-button il-char-select-start-btn" style="height: 31px;">
-                <ui:Label tabindex="-1" text="ui.char_select.start" picking-mode="Ignore" name="ButtonLabel" class="button-label il-char-select-btn-label l10n" style="letter-spacing: 0; padding-top: 2px; padding-bottom: 0;" />
+        <!-- Bottom status strip (original Interlude bottom bar): errors, status and the deletion countdown. -->
+        <ui:VisualElement name="CharSelectStatusStrip" picking-mode="Ignore" class="cs-status-strip il-native-status-strip">
+            <ui:Label tabindex="-1" picking-mode="Ignore" text="" name="LobbyStatusLabel" class="cs-status-text il-native-status-text" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="StartButtonWindow" class="char-select-start il-native-panel">
+            <ui:Button text="" name="btnStart" tabindex="-1" focusable="false" class="l2-button il-native-btn-lg">
+                <ui:Label tabindex="-1" text="ui.char_select.start" picking-mode="Ignore" name="ButtonLabel" class="button-label il-native-btn-label l10n" />
             </ui:Button>
         </ui:VisualElement>
 
-        <ui:VisualElement name="MenuWindow" class="char-select-menu">
-            <ui:Button text="Log In" name="btnCreate" tabindex="-1" focusable="false" class="l2-button il-char-select-menu-btn" style="height: 23px;">
-                <ui:Label tabindex="-1" text="ui.char_select.create" picking-mode="Ignore" name="ButtonLabel" class="button-label il-char-select-btn-label l10n" style="letter-spacing: 0;" />
+        <ui:VisualElement name="MenuWindow" class="char-select-menu il-native-panel">
+            <ui:Button text="" name="btnCreate" tabindex="-1" focusable="false" class="l2-button il-native-btn">
+                <ui:Label tabindex="-1" text="ui.char_select.create" picking-mode="Ignore" name="ButtonLabel" class="button-label il-native-btn-label l10n" />
             </ui:Button>
-            <ui:Button text="Log In" name="btnDelete" tabindex="-1" focusable="false" class="l2-button il-char-select-menu-btn" style="height: 23px;">
-                <ui:Label tabindex="-1" text="ui.char_select.delete" picking-mode="Ignore" name="ButtonLabel" class="button-label il-char-select-btn-label l10n" style="letter-spacing: 0;" />
+            <ui:Button text="" name="btnDelete" tabindex="-1" focusable="false" class="l2-button il-native-btn">
+                <ui:Label tabindex="-1" text="ui.char_select.delete" picking-mode="Ignore" name="ButtonLabel" class="button-label il-native-btn-label l10n" />
             </ui:Button>
-            <ui:Button text="Log In" name="btnReLogin" tabindex="-1" focusable="false" class="l2-button il-char-select-menu-btn" style="height: 23px;">
-                <ui:Label tabindex="-1" text="ui.char_select.relogin" picking-mode="Ignore" name="ButtonLabel" class="button-label il-char-select-btn-label l10n" style="letter-spacing: 0;" />
+            <ui:Button text="" name="btnReLogin" tabindex="-1" focusable="false" class="l2-button il-native-btn">
+                <ui:Label tabindex="-1" text="ui.char_select.relogin" picking-mode="Ignore" name="ButtonLabel" class="button-label il-native-btn-label l10n" />
             </ui:Button>
         </ui:VisualElement>
     </ui:VisualElement>

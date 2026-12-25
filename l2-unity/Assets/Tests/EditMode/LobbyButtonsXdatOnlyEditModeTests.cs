@@ -43,18 +43,26 @@ public sealed class LobbyButtonsXdatOnlyEditModeTests
     }
 
     [Test]
-    public void LobbyButtonsHaveNoStylesheetFace()
+    public void LobbyButtonsHaveSingleStylesheetFace()
     {
-        string uss = Load(UssPath);
-        foreach (Match rule in Regex.Matches(uss, @"([^{}]*)\{([^}]*)\}"))
+        // CharSelect Start/menu are laid out natively now (InterludeWindowLayout.Apply is no longer
+        // called on them), so the one face is the stylesheet texture on the Button itself.
+        string uss = Regex.Replace(Load(UssPath), @"/\*.*?\*/", "", RegexOptions.Singleline);
+        foreach (string cls in new[] { "il-native-btn-lg", "il-native-btn" })
         {
-            string selector = rule.Groups[1].Value;
-            if (!selector.Contains("il-char-select-start-btn") && !selector.Contains("il-char-select-menu-btn"))
-                continue;
-            StringAssert.DoesNotContain("l2-button-bg", selector,
-                "stylesheet rule '" + selector.Trim() + "' paints a second face on a lobby xdat button");
-            StringAssert.DoesNotMatch(@"background-image\s*:\s*resource\(", rule.Groups[2].Value,
-                "stylesheet rule '" + selector.Trim() + "' paints a texture on a lobby xdat button");
+            int faces = 0;
+            foreach (Match rule in Regex.Matches(uss, @"([^{}]*)\{([^}]*)\}"))
+            {
+                string selector = rule.Groups[1].Value;
+                if (!selector.Contains(cls))
+                    continue;
+                StringAssert.DoesNotContain("l2-button-bg", selector,
+                    "stylesheet rule '" + selector.Trim() + "' paints a second face on a lobby button");
+                if (Regex.IsMatch(selector.Trim(), @"^\." + cls + "$")
+                    && Regex.IsMatch(rule.Groups[2].Value, @"background-image\s*:\s*resource\("))
+                    faces++;
+            }
+            Assert.AreEqual(1, faces, cls + " must have exactly one base face rule");
         }
     }
 }
