@@ -130,14 +130,29 @@ public sealed class InventoryWndNativeUxmlEditModeTests
         Assert.IsTrue(root.Q("EquipItem_Hair2").ClassListContains("il-native-inventory-gear-slot-row-end"));
         Assert.IsTrue(root.Q("EquipItem_LHand").ClassListContains("il-native-inventory-gear-slot-row-end"));
         Assert.IsTrue(root.Q("EquipItem_Feet").ClassListContains("il-native-inventory-gear-slot-row-end"));
-        Assert.IsTrue(root.Q("EquipItem_Feet").ClassListContains("il-native-inventory-gear-slot-last-row"));
         Assert.IsTrue(root.Q("EquipItem_Neck").ClassListContains("il-native-inventory-gear-slot-row-end"));
         Assert.IsTrue(root.Q("EquipItem_LFinger").ClassListContains("il-native-inventory-gear-slot-row-end"));
-        Assert.IsTrue(root.Q("EquipItem_LFinger").ClassListContains("il-native-inventory-gear-slot-last-row"));
+
+        // FIN-484 / #2872: paperdoll rows are explicit containers; the vertical gap is on the row.
+        foreach (string rowName in new[] { "ArmorRow1", "ArmorRow2", "ArmorRow3", "JewelRow1", "JewelRow2", "JewelRow3" })
+        {
+            VisualElement row = root.Q(rowName);
+            Assert.IsNotNull(row, "missing explicit paperdoll row " + rowName);
+            Assert.IsTrue(row.ClassListContains("il-native-inventory-gear-row"), rowName + " gear-row class");
+        }
+        Assert.IsTrue(root.Q("ArmorRow3").ClassListContains("il-native-inventory-gear-row--last"));
+        Assert.IsTrue(root.Q("JewelRow3").ClassListContains("il-native-inventory-gear-row--last"));
+        Assert.AreSame(root.Q("ArmorRow3"), root.Q("EquipItem_Legs").parent, "Legs lives in ArmorRow3");
+        Assert.AreSame(root.Q("JewelRow3"), root.Q("EquipItem_LFinger").parent, "LFinger lives in JewelRow3");
+        foreach (string name in EquipItemNames)
+            Assert.IsFalse(root.Q(name).ClassListContains("il-native-inventory-gear-slot-last-row"), name + " must not carry a slot-level last-row class");
 
         string uss = File.ReadAllText("Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss");
         StringAssert.Contains(".il-native-inventory-gear-slot-row-end", uss);
-        StringAssert.Contains(".il-native-inventory-gear-slot-last-row", uss);
+        StringAssert.Contains(".il-native-inventory-gear-row--last", uss);
+        Assert.IsFalse(uss.Contains(".il-native-inventory-gear-slot-last-row"), "slot-level last-row rule must be removed");
+        // row-end must be declared after the slot rule so margin-right: 0 beats the slot margin shorthand.
+        Assert.Greater(uss.IndexOf(".il-native-inventory-gear-slot-row-end {"), uss.IndexOf(".il-native-inventory-gear-slot {"));
         Assert.IsFalse(uss.Contains(".il-native-inventory-armor .il-native-inventory-gear-slot:nth-child"));
         Assert.IsFalse(uss.Contains(".il-native-inventory-bag-slot:nth-child"));
     }
@@ -402,4 +417,230 @@ public sealed class InventoryWndNativeUxmlEditModeTests
         Assert.AreEqual(y, localY, tolerance, control.name + " y relative to BackTexture");
     }
 
+    // ---- FIN-484 / #2872 regression: paperdoll grid must not depend on flex-wrap exact fit ----
+    // PanelSettings Lineage2 uses ScaleWithScreenSize (1280x720); at 1920x1080 the panel scale is 1.5,
+    // and pixel rounding turns the 5px slot gap into 8 device px (5.333pt), so 3 armor slots no longer
+    // fit the 112px wrap container. Scales below cover 1.0 and the fractional scales seen in game.
+
+    static readonly (string Name, float X, float Y)[] GearSlotExpected =
+    {
+        ("EquipItem_Hair", 14f, 16f), ("EquipItem_Head", 53f, 16f), ("EquipItem_Hair2", 92f, 16f),
+        ("EquipItem_RHand", 14f, 54f), ("EquipItem_Chest", 53f, 54f), ("EquipItem_LHand", 92f, 54f),
+        ("EquipItem_Gloves", 14f, 92f), ("EquipItem_Legs", 53f, 92f), ("EquipItem_Feet", 92f, 92f),
+        ("EquipItem_Underwear", 137f, 16f), ("EquipItem_Neck", 176f, 16f),
+        ("EquipItem_REar", 137f, 54f), ("EquipItem_LEar", 176f, 54f),
+        ("EquipItem_RFinger", 137f, 92f), ("EquipItem_LFinger", 176f, 92f),
+    };
+
+    static readonly string[][] ArmorRows =
+    {
+        new[] { "EquipItem_Hair", "EquipItem_Head", "EquipItem_Hair2" },
+        new[] { "EquipItem_RHand", "EquipItem_Chest", "EquipItem_LHand" },
+        new[] { "EquipItem_Gloves", "EquipItem_Legs", "EquipItem_Feet" },
+    };
+
+    static readonly string[][] JewelRows =
+    {
+        new[] { "EquipItem_Underwear", "EquipItem_Neck" },
+        new[] { "EquipItem_REar", "EquipItem_LEar" },
+        new[] { "EquipItem_RFinger", "EquipItem_LFinger" },
+    };
+
+    static readonly float[] RowYs = { 16f, 54f, 92f };
+
+    static void SetPanelScale(IPanel panel, float scale)
+    {
+        System.Reflection.PropertyInfo prop = panel.GetType().GetProperty("scale",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+        Assert.IsNotNull(prop, "UI Toolkit panel scale property not found");
+        prop.SetValue(panel, scale);
+        Assert.AreEqual(scale, panel.scaledPixelsPerPoint, 0.001f, "panel scale applied");
+    }
+
+    static float BackLocalY(VisualElement back, VisualElement e) => e.worldBound.yMin - back.worldBound.yMin;
+    static float BackLocalX(VisualElement back, VisualElement e) => e.worldBound.xMin - back.worldBound.xMin;
+
+    static string DescribeGear(VisualElement root, VisualElement back)
+    {
+        return string.Join("; ", EquipItemNames.Select(n =>
+        {
+            VisualElement e = root.Q(n);
+            return n + "=(" + BackLocalX(back, e).ToString("F2") + "," + BackLocalY(back, e).ToString("F2") + ")";
+        }));
+    }
+
+    static void AssertPaperdollFrame(VisualElement root, VisualElement back, string context)
+    {
+        VisualElement paperdoll = root.Q("Paperdoll");
+        Assert.AreEqual(126f, paperdoll.worldBound.height, 1f, context + " paperdoll height " + DescribeGear(root, back));
+
+        VisualElement tabHeaders = root.Q("InventoryTab").Q("tab-headers");
+        Assert.AreEqual(139f, BackLocalY(back, tabHeaders), 1f, context + " tab-headers y");
+
+        VisualElement bag = root.Q("BagHost");
+        Assert.AreEqual(168f, BackLocalY(back, bag), 1f, context + " BagHost y");
+
+        ScrollView scroll = root.Q("InventoryItem").Q<ScrollView>("ScrollView");
+        Assert.IsNotNull(scroll, "InventoryItem ScrollView");
+        Assert.AreEqual(139f, scroll.worldBound.height, 1.5f, context + " item ScrollView height must span the bag, not one row");
+
+        VisualElement footer = root.Q("FooterRow");
+        float footerBottom = footer.worldBound.yMax - back.worldBound.yMin;
+        Assert.LessOrEqual(footerBottom, 380f + 1f, context + " footer bottom must stay inside BackTexture");
+        Assert.Greater(footer.worldBound.height, 1f, context + " footer laid out");
+    }
+
+    [Test]
+    public void Native_InventoryWnd_paperdoll_grid_holds_at_panel_scale(
+        [Values(1f, 1.25f, 1.5f, 1.75f, 2f)] float scale)
+    {
+        VisualElement root = BuildRuntimeLikeInventoryWndForMeasure(scale, extraGearSlotMarginLeft: 0f);
+        try
+        {
+            VisualElement back = root.Q("BackTexture");
+            ForceLayout(root);
+            string context = "scale " + scale.ToString("F3");
+            foreach (var expected in GearSlotExpected)
+            {
+                VisualElement slot = root.Q(expected.Name);
+                Assert.IsNotNull(slot, context + " missing " + expected.Name);
+                Assert.AreEqual(expected.X, BackLocalX(back, slot), 1f, context + " " + expected.Name + " x");
+                Assert.AreEqual(expected.Y, BackLocalY(back, slot), 1f, context + " " + expected.Name + " y");
+            }
+            AssertPaperdollFrame(root, back, context);
+        }
+        finally
+        {
+            TearDownMeasureHost(root);
+        }
+    }
+
+    [Test]
+    public void Native_InventoryWnd_paperdoll_grid_survives_extra_gear_slot_margin_left(
+        [Values(1f, 1.5f)] float scale)
+    {
+        VisualElement root = BuildRuntimeLikeInventoryWndForMeasure(scale, extraGearSlotMarginLeft: 1f);
+        try
+        {
+            VisualElement back = root.Q("BackTexture");
+            ForceLayout(root);
+            string context = "scale " + scale.ToString("F3") + " + margin-left 1px";
+            AssertRowsShareY(root, back, ArmorRows, 3, context + " armor");
+            AssertRowsShareY(root, back, JewelRows, 2, context + " jewels");
+            AssertPaperdollFrame(root, back, context);
+        }
+        finally
+        {
+            TearDownMeasureHost(root);
+        }
+    }
+
+    [Test]
+    public void Native_InventoryWnd_paperdoll_rows_do_not_wrap_at_fractional_scale_1_3333()
+    {
+        const float scale = 1.3333f;
+        VisualElement root = BuildRuntimeLikeInventoryWndForMeasure(scale, extraGearSlotMarginLeft: 0f);
+        try
+        {
+            VisualElement back = root.Q("BackTexture");
+            ForceLayout(root);
+            string context = "scale " + scale.ToString("F4");
+            AssertRowsShareY(root, back, ArmorRows, 3, context + " armor", tolerance: 2f);
+            AssertRowsShareY(root, back, JewelRows, 2, context + " jewels", tolerance: 2f);
+        }
+        finally
+        {
+            TearDownMeasureHost(root);
+        }
+    }
+
+    static void AssertRowsShareY(VisualElement root, VisualElement back, string[][] rows, int perRow, string context, float tolerance = 1f)
+    {
+        for (int r = 0; r < rows.Length; r++)
+        {
+            Assert.AreEqual(perRow, rows[r].Length);
+            float prevX = float.NegativeInfinity;
+            foreach (string name in rows[r])
+            {
+                VisualElement slot = root.Q(name);
+                Assert.AreEqual(RowYs[r], BackLocalY(back, slot), tolerance,
+                    context + " " + name + " must stay on row " + (r + 1) + " y=" + RowYs[r] + " " + DescribeGear(root, back));
+                float x = BackLocalX(back, slot);
+                Assert.Greater(x, prevX, context + " " + name + " must stay right of the previous slot in its row " + DescribeGear(root, back));
+                prevX = x;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Measure tree built the way InventoryWindow builds it at runtime: runtime theme from the Lineage2
+    /// PanelSettings, shared title bar + outer border, Item/Quest tab headers, tab pages, and 81 bag slots
+    /// instantiated through L2SlotGridLayout.InstantiateSlot.
+    /// </summary>
+    static VisualElement BuildRuntimeLikeInventoryWndForMeasure(float scale, float extraGearSlotMarginLeft)
+    {
+        StyleSheet sheet = Resources.Load<StyleSheet>("Data/UI/_Elements/L2StyleSheet");
+        Assert.IsNotNull(sheet, "L2StyleSheet.uss");
+        ThemeStyleSheet theme = Resources.Load<ThemeStyleSheet>("Unity/UI Toolkit/UnityThemes/UnityDefaultRuntimeTheme");
+        Assert.IsNotNull(theme, "UnityDefaultRuntimeTheme (Lineage2 PanelSettings theme)");
+
+        VisualElement root = LoadInventoryWnd();
+        root.style.position = Position.Absolute;
+        root.style.left = 0;
+        root.style.top = 0;
+        root.style.right = StyleKeyword.Undefined;
+        root.style.translate = new StyleTranslate(new Translate(0, 0));
+        root.styleSheets.Add(sheet);
+
+        InterludeWindowTitleChrome.EnsureTitleBar(root, string.Empty, absolutePositioned: false);
+        InterludeWindowTitleChrome.ApplyOuterBorderOverlay(root);
+
+        VisualTreeAsset tabTemplate = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/Inventory/InventoryTab");
+        VisualTreeAsset bagSlotTemplate = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/Inventory/InventoryBagSlot");
+        VisualTreeAsset headerTemplate = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/Inventory/InventoryTabHeader");
+        Assert.IsNotNull(tabTemplate);
+        Assert.IsNotNull(bagSlotTemplate);
+        Assert.IsNotNull(headerTemplate);
+
+        VisualElement headerHost = root.Q("tab-headers");
+        foreach (string headerName in new[] { "Items", "Quest" })
+        {
+            VisualElement header = headerTemplate.Instantiate()[0];
+            header.name = headerName;
+            headerHost.Add(header);
+        }
+
+        VisualElement inventoryItem = InstantiateInventoryTabPage(tabTemplate, "InventoryItem", hidden: false);
+        VisualElement questItem = InstantiateInventoryTabPage(tabTemplate, "QuestItem", hidden: true);
+        root.Q("tab-content-container").Add(inventoryItem);
+        root.Q("tab-content-container").Add(questItem);
+
+        VisualElement content = inventoryItem.Q("Content");
+        for (int i = 0; i < 81; i++)
+            L2SlotGridLayout.InstantiateSlot(bagSlotTemplate, content);
+
+        if (extraGearSlotMarginLeft > 0f)
+        {
+            foreach (string name in EquipItemNames)
+                root.Q(name).style.marginLeft = extraGearSlotMarginLeft;
+        }
+
+        DisposeMeasurePanel();
+        System.Type panelType = typeof(IPanel).Assembly.GetType("UnityEngine.UIElements.Panel");
+        Assert.IsNotNull(panelType, "UI Toolkit Panel type not found");
+        System.Reflection.MethodInfo createEditorPanel = panelType.GetMethod(
+            "CreateEditorPanel",
+            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+        Assert.IsNotNull(createEditorPanel, "UI Toolkit Panel.CreateEditorPanel not found");
+        s_measureOwner = ScriptableObject.CreateInstance<PanelSettings>();
+        s_measurePanel = (IPanel)createEditorPanel.Invoke(null, new object[] { s_measureOwner });
+        SetPanelScale(s_measurePanel, scale);
+        VisualElement panelRoot = s_measurePanel.visualTree;
+        panelRoot.style.width = 1280;
+        panelRoot.style.height = 720;
+        panelRoot.styleSheets.Add(theme);
+        panelRoot.styleSheets.Add(sheet);
+        panelRoot.Add(root);
+        return root;
+    }
 }

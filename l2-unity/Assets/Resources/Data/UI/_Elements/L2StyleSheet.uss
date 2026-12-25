@@ -6921,20 +6921,34 @@
 }
 
 .il-native-inventory-armor {
-    flex-direction: row;
-    flex-wrap: wrap;
+    flex-direction: column;
+    flex-wrap: nowrap;
     width: 112px;
     min-width: 112px;
     max-width: 112px;
 }
 
 .il-native-inventory-jewels {
-    flex-direction: row;
-    flex-wrap: wrap;
+    flex-direction: column;
+    flex-wrap: nowrap;
     width: 73px;
     min-width: 73px;
     max-width: 73px;
     margin-left: 11px;
+}
+
+/* Explicit paperdoll rows (FIN-484 / #2872): column count is structural, not flex-wrap exact fit.
+   The 4px vertical gap lives on the row, so slot margins cannot change row pitch. */
+.il-native-inventory-gear-row {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    height: 34px;
+    margin-bottom: 4px;
+}
+
+.il-native-inventory-gear-row--last {
+    margin-bottom: 0;
 }
 
 .il-native-inventory-gear-slot {
@@ -6944,8 +6958,7 @@
     max-height: 34px;
     max-width: 34px;
     min-height: 34px;
-    margin-right: 5px;
-    margin-bottom: 4px;
+    margin: 0 5px 0 0;
     overflow: hidden;
     flex-grow: 0;
     flex-shrink: 0;
@@ -6953,10 +6966,6 @@
 
 .il-native-inventory-gear-slot-row-end {
     margin-right: 0;
-}
-
-.il-native-inventory-gear-slot-last-row {
-    margin-bottom: 0;
 }
 
 .il-native-inventory-gear-slot > .slot-frame {

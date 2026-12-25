@@ -5,67 +5,79 @@
         <ui:VisualElement name="BackTexture" picking-mode="Ignore" class="il-native-inventory-back">
             <ui:VisualElement name="Paperdoll" picking-mode="Ignore" class="il-native-inventory-paperdoll">
                 <ui:VisualElement name="ArmorBlock" picking-mode="Ignore" class="il-native-inventory-armor">
-                    <ui:VisualElement name="EquipItem_Hair" class="il-native-inventory-gear-slot">
-                        <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
-                        <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                    <ui:VisualElement name="ArmorRow1" picking-mode="Ignore" class="il-native-inventory-gear-row">
+                        <ui:VisualElement name="EquipItem_Hair" class="il-native-inventory-gear-slot">
+                            <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
+                            <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="EquipItem_Head" class="il-native-inventory-gear-slot">
+                            <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
+                            <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="EquipItem_Hair2" class="il-native-inventory-gear-slot il-native-inventory-gear-slot-row-end">
+                            <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
+                            <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement name="EquipItem_Head" class="il-native-inventory-gear-slot">
-                        <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
-                        <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                    <ui:VisualElement name="ArmorRow2" picking-mode="Ignore" class="il-native-inventory-gear-row">
+                        <ui:VisualElement name="EquipItem_RHand" class="il-native-inventory-gear-slot">
+                            <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
+                            <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="EquipItem_Chest" class="il-native-inventory-gear-slot">
+                            <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
+                            <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="EquipItem_LHand" class="il-native-inventory-gear-slot il-native-inventory-gear-slot-row-end">
+                            <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
+                            <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement name="EquipItem_Hair2" class="il-native-inventory-gear-slot il-native-inventory-gear-slot-row-end">
-                        <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
-                        <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="EquipItem_RHand" class="il-native-inventory-gear-slot">
-                        <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
-                        <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="EquipItem_Chest" class="il-native-inventory-gear-slot">
-                        <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
-                        <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="EquipItem_LHand" class="il-native-inventory-gear-slot il-native-inventory-gear-slot-row-end">
-                        <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
-                        <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="EquipItem_Gloves" class="il-native-inventory-gear-slot il-native-inventory-gear-slot-last-row">
-                        <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
-                        <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="EquipItem_Legs" class="il-native-inventory-gear-slot il-native-inventory-gear-slot-last-row">
-                        <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
-                        <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="EquipItem_Feet" class="il-native-inventory-gear-slot il-native-inventory-gear-slot-row-end il-native-inventory-gear-slot-last-row">
-                        <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
-                        <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                    <ui:VisualElement name="ArmorRow3" picking-mode="Ignore" class="il-native-inventory-gear-row il-native-inventory-gear-row--last">
+                        <ui:VisualElement name="EquipItem_Gloves" class="il-native-inventory-gear-slot">
+                            <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
+                            <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="EquipItem_Legs" class="il-native-inventory-gear-slot">
+                            <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
+                            <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="EquipItem_Feet" class="il-native-inventory-gear-slot il-native-inventory-gear-slot-row-end">
+                            <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
+                            <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement name="JewelBlock" picking-mode="Ignore" class="il-native-inventory-jewels">
-                    <ui:VisualElement name="EquipItem_Underwear" class="il-native-inventory-gear-slot">
-                        <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
-                        <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                    <ui:VisualElement name="JewelRow1" picking-mode="Ignore" class="il-native-inventory-gear-row">
+                        <ui:VisualElement name="EquipItem_Underwear" class="il-native-inventory-gear-slot">
+                            <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
+                            <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="EquipItem_Neck" class="il-native-inventory-gear-slot il-native-inventory-gear-slot-row-end">
+                            <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
+                            <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement name="EquipItem_Neck" class="il-native-inventory-gear-slot il-native-inventory-gear-slot-row-end">
-                        <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
-                        <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                    <ui:VisualElement name="JewelRow2" picking-mode="Ignore" class="il-native-inventory-gear-row">
+                        <ui:VisualElement name="EquipItem_REar" class="il-native-inventory-gear-slot">
+                            <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
+                            <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="EquipItem_LEar" class="il-native-inventory-gear-slot il-native-inventory-gear-slot-row-end">
+                            <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
+                            <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement name="EquipItem_REar" class="il-native-inventory-gear-slot">
-                        <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
-                        <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="EquipItem_LEar" class="il-native-inventory-gear-slot il-native-inventory-gear-slot-row-end">
-                        <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
-                        <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="EquipItem_RFinger" class="il-native-inventory-gear-slot il-native-inventory-gear-slot-last-row">
-                        <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
-                        <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="EquipItem_LFinger" class="il-native-inventory-gear-slot il-native-inventory-gear-slot-row-end il-native-inventory-gear-slot-last-row">
-                        <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
-                        <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                    <ui:VisualElement name="JewelRow3" picking-mode="Ignore" class="il-native-inventory-gear-row il-native-inventory-gear-row--last">
+                        <ui:VisualElement name="EquipItem_RFinger" class="il-native-inventory-gear-slot">
+                            <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
+                            <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="EquipItem_LFinger" class="il-native-inventory-gear-slot il-native-inventory-gear-slot-row-end">
+                            <ui:VisualElement name="SlotBg" picking-mode="Ignore" class="slot-bg" />
+                            <ui:VisualElement name="SlotFrame" picking-mode="Ignore" class="slot-frame" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement name="HennaItem" picking-mode="Ignore" class="il-native-inventory-henna">
