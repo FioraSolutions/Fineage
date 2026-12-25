@@ -98,7 +98,7 @@ public sealed partial class GameLifetimeScope
             RequirePlayerPawn(container);
             RequirePlayerIntention(container);
             RequireWorldPlacement(container);
-            App.GameContainer = container;
+            PublishGameContainer(this, container);
             try
             {
                 GameRuntime runtime = container.Resolve<GameRuntime>();
@@ -167,7 +167,7 @@ public sealed partial class GameLifetimeScope
             catch (Exception ex)
             {
                 Debug.LogError("GameLifetimeScope BindGame failed: " + ex);
-                App.GameContainer = null;
+                ClearPublishedGameContainer(this);
                 GameLifetimeScope broken = UnityEngine.Object.FindFirstObjectByType<GameLifetimeScope>();
                 if (broken != null)
                     UnityEngine.Object.DestroyImmediate(broken.gameObject);

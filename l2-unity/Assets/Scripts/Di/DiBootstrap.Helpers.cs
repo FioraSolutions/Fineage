@@ -14,7 +14,7 @@ public static partial class DiBootstrap
         if (existing != null)
         {
             RequireGameScopeReady(existing);
-            App.GameContainer = existing.Container;
+            GameLifetimeScope.PublishGameContainer(existing, existing.Container);
             return;
         }
 
@@ -36,7 +36,7 @@ public static partial class DiBootstrap
 
         GameLifetimeScope built = go.GetComponent<GameLifetimeScope>();
         RequireGameScopeReady(built);
-        App.GameContainer = built.Container;
+        GameLifetimeScope.PublishGameContainer(built, built.Container);
     }
 
     public static void EnsureLoginScope()

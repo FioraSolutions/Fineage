@@ -1,3 +1,4 @@
+using UnityEngine;
 using VContainer;
 
 /// <summary>
@@ -6,6 +7,13 @@ using VContainer;
 /// </summary>
 public static class AppContainers
 {
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStaticsForFastEnterPlayMode()
+    {
+        Container = null;
+        GameContainer = null;
+    }
+
     public static IObjectResolver Container { get; set; }
     public static IObjectResolver GameContainer { get; set; }
 
