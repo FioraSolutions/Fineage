@@ -1,7 +1,8 @@
-﻿<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
     <!-- Placed by InterludeWindowLayout from docs/ui-original/Login.json. -->
     <ui:VisualElement name="LoginWindow" picking-mode="Ignore" class="login-window il-login">
+        <ui:VisualElement name="InterludeMiniLogo" picking-mode="Ignore" class="il-login-minilogo" />
         <ui:VisualElement name="L2Logo" picking-mode="Ignore" class="il-login-logo" />
         <ui:VisualElement name="LoginFrame" picking-mode="Ignore" class="il-login-frame">
             <ui:VisualElement name="IDInput" picking-mode="Ignore" class="il-field">
@@ -22,7 +23,9 @@
                 </ui:VisualElement>
                 <ui:TextField password="true" tabindex="2" max-length="16" name="PasswordInputField" class="il-login-input" />
             </ui:VisualElement>
-            <ui:Toggle label="ui.login.remember" name="RememberToggle" focusable="false" class="il-login-remember l10n" />
+            <ui:Toggle label="ui.login.remember" name="RememberToggle" focusable="false" class="il-login-remember l10n">
+                <ui:VisualElement name="RememberBox" picking-mode="Ignore" class="il-login-remember-box" />
+            </ui:Toggle>
             <ui:Button text="ui.login.log_in" name="LoginButton" focusable="false" class="l2-button il-login-btn l10n">
                 <ui:VisualElement name="ButtonBg" picking-mode="Ignore" class="l2-button-bg" />
                 <ui:Label text="ui.login.log_in" name="ButtonLabel" picking-mode="Ignore" class="button-label il-login-btn-label l10n" />
@@ -49,10 +52,6 @@
             <ui:Button text="ui.login.production_team" name="ProductionTeamButton" focusable="false" class="l2-button il-login-menu-btn l10n">
                 <ui:VisualElement name="ButtonBg" picking-mode="Ignore" class="l2-button-bg" />
                 <ui:Label text="ui.login.production_team" name="ButtonLabel" picking-mode="Ignore" class="button-label il-login-btn-label l10n" />
-            </ui:Button>
-            <ui:Button text="ui.login.replay" name="ReplayButton" focusable="false" class="l2-button il-login-menu-btn l10n">
-                <ui:VisualElement name="ButtonBg" picking-mode="Ignore" class="l2-button-bg" />
-                <ui:Label text="ui.login.replay" name="ButtonLabel" picking-mode="Ignore" class="button-label il-login-btn-label l10n" />
             </ui:Button>
         </ui:VisualElement>
     </ui:VisualElement>

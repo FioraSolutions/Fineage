@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
@@ -108,17 +108,115 @@ public partial class LoginWindow
             InterludeWindowLayout.Apply(frame, "NCAuthWnd");
         if (menu != null)
             InterludeWindowLayout.Apply(menu, "NCLoginFunctionWnd");
+
+        ApplyFineageLoginChrome(root);
+        if (frame != null)
+            frame.RegisterCallback<GeometryChangedEvent>(_ => ApplyFineageLoginChrome(root));
+        if (menu != null)
+            menu.RegisterCallback<GeometryChangedEvent>(_ => ApplyFineageLoginChrome(root));
+        if (logo != null)
+            logo.RegisterCallback<GeometryChangedEvent>(_ => ApplyFineageLoginChrome(root));
+    }
+
+    // Layout re-applies extracted rects on geometry changes, so Fineage login deviations are restored after it.
+    void ApplyFineageLoginChrome(VisualElement root)
+    {
+        VisualElement mini = root.Q<VisualElement>("InterludeMiniLogo");
+        if (mini != null)
+        {
+            mini.style.position = Position.Absolute;
+            mini.style.left = 0f;
+            mini.style.top = 0f;
+            mini.style.width = 256f;
+            mini.style.height = 256f;
+            mini.style.display = DisplayStyle.Flex;
+        }
+
+        VisualElement logo = root.Q<VisualElement>("L2Logo");
+        if (logo != null)
+        {
+            // 190px box: Fineage mark was enlarged to 270 and its lower tips sat on the login frame.
+            // top 12px lifts it so the gap under the logo is closer to the original login screen.
+            logo.style.width = 190f;
+            logo.style.height = 190f;
+            logo.style.top = 12f;
+            logo.style.translate = new Translate(-95f, 0f);
+        }
+
+        ShowLoginFieldLabel(root.Q<VisualElement>("IDInput"));
+        ShowLoginFieldLabel(root.Q<VisualElement>("PasswordInput"));
+
+        VisualElement loginButton = root.Q<VisualElement>("LoginButton");
+        VisualElement exitButton = root.Q<VisualElement>("ExitButton");
+        if (loginButton != null)
+            loginButton.style.top = InterludeLoginFrameMetrics.ButtonsTop;
+        if (exitButton != null)
+            exitButton.style.top = InterludeLoginFrameMetrics.ButtonsTop;
+
         if (_rememberToggle != null)
         {
-            // Password edit is (84, 42, 128, 17), so the next free row is y=59.
-            // The buttons start at y=72. Option-tab checkboxes are 12px tall.
             _rememberToggle.style.position = Position.Absolute;
-            _rememberToggle.style.left = 84f;
-            _rememberToggle.style.top = 59f;
+            _rememberToggle.style.left = InterludeLoginFrameMetrics.RememberLeft;
+            _rememberToggle.style.top = InterludeLoginFrameMetrics.RememberTop;
+            _rememberToggle.style.height = 16f;
             _rememberToggle.style.marginLeft = 0f;
             _rememberToggle.style.marginTop = 0f;
             _rememberToggle.style.marginBottom = 0f;
+            ApplyRememberCheckboxArt(_rememberToggle);
         }
+
+        VisualElement menu = root.Q<VisualElement>("LoginMenu");
+        if (menu != null)
+        {
+            VisualElement replay = menu.Q<VisualElement>("ReplayButton");
+            if (replay != null)
+                replay.RemoveFromHierarchy();
+            // Four 23px buttons at y=8,33,58,83. Bottom padding matches the original 8px top padding.
+            menu.style.height = 114f;
+        }
+
+    }
+
+    static void ShowLoginFieldLabel(VisualElement field)
+    {
+        if (field == null)
+            return;
+        field.style.overflow = Overflow.Visible;
+        Label label = field.Q<Label>(className: "il-login-label");
+        if (label == null)
+            return;
+        label.style.display = DisplayStyle.Flex;
+        label.style.visibility = Visibility.Visible;
+    }
+
+    // Box art comes from USS: .il-login-remember-box is unchecked, and
+    // .il-login-remember:checked > .il-login-remember-box swaps in the checked frame.
+    // :checked is set on the Toggle itself, also by SetValueWithoutNotify (LoadRemembered).
+    static void ApplyRememberCheckboxArt(Toggle toggle)
+    {
+        // Own element: Unity's toggle checkmark stays hidden while unchecked in the runtime theme.
+        VisualElement mark = toggle.Q("RememberBox");
+        if (mark == null)
+        {
+            mark = new VisualElement { name = "RememberBox", pickingMode = PickingMode.Ignore };
+            mark.AddToClassList("il-login-remember-box");
+            toggle.Insert(0, mark);
+        }
+
+        mark.style.width = 16f;
+        mark.style.height = 16f;
+        mark.style.minWidth = 16f;
+        mark.style.minHeight = 16f;
+        mark.style.display = DisplayStyle.Flex;
+        mark.style.visibility = Visibility.Visible;
+        mark.style.opacity = 1f;
+        mark.style.marginRight = 6f;
+        if (mark.parent == toggle && toggle.IndexOf(mark) != 0)
+            toggle.Insert(0, mark);
+
+        VisualElement input = toggle.Q(className: "unity-toggle__input");
+        if (input != null)
+            input.style.display = DisplayStyle.None;
     }
 
     // The status line lives inside the frame, below Login/Exit. The frame grows downward
