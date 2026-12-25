@@ -30,8 +30,7 @@ public partial class CharSelectWindow
         }
 
         if (slot == -1) {
-            _levelLabel.text = "0";
-            _classLabel.text = "??";
+            SetLevelClass(null, null);
             _hpLabel.text = "0/0";
             _mpLabel.text = "0/0";
             _expLabel.text = "0.00%";
@@ -40,8 +39,7 @@ public partial class CharSelectWindow
             _charNameManipulator.ClearInput();
         } else if(slot < _charactersInterlude.Count) {
             _selectChar = _charactersInterlude[slot];
-            _levelLabel.text = _charactersInterlude[slot].Lvl.ToString();
-            _classLabel.text =  ((CharacterClass)(_characters[slot].ClassId)).ToString();
+            SetLevelClass(_charactersInterlude[slot].Lvl, LobbyCharacterText.ClassLabel(_charactersInterlude[slot].ClassId));
             _hpLabel.text = $"{_charactersInterlude[slot].Hp}/{_charactersInterlude[slot].MaxHp}";
             _mpLabel.text = $"{_charactersInterlude[slot].Mp}/{_charactersInterlude[slot].MaxMp}";
             _expLabel.text = _charactersInterlude[slot].ExpProcent.ToString("0.00") + "%";
@@ -56,8 +54,7 @@ public partial class CharSelectWindow
 
     private void SetEmptyData()
     {
-        _levelLabel.text = "0";
-        _classLabel.text = "";
+        SetLevelClass(null, null);
         _hpLabel.text = "0/0";
         _mpLabel.text = "0/0";
         _expLabel.text = "0.00%";
@@ -76,8 +73,7 @@ public partial class CharSelectWindow
         
         if (slot == -1)
         {
-            _levelLabel.text = "0";
-            _classLabel.text = "??";
+            SetLevelClass(null, null);
             _hpLabel.text = "0/0";
             _mpLabel.text = "0/0";
             _expLabel.text = "0.00%";
@@ -90,8 +86,7 @@ public partial class CharSelectWindow
             _selectChar = _charactersInterlude[slot];
             int s = _charactersInterlude[slot].Lvl;
             int classId = _charactersInterlude[slot].ClassId;
-            _levelLabel.text = _charactersInterlude[slot].Lvl.ToString();
-            _classLabel.text = LobbyCharacterText.ClassLabel(_charactersInterlude[slot].ClassId);
+            SetLevelClass(_charactersInterlude[slot].Lvl, LobbyCharacterText.ClassLabel(_charactersInterlude[slot].ClassId));
             _hpLabel.text = $"{_charactersInterlude[slot].Hp}/{_charactersInterlude[slot].MaxHp}";
             _mpLabel.text = $"{_charactersInterlude[slot].Mp}/{_charactersInterlude[slot].MaxMp}";
             _expLabel.text = _charactersInterlude[slot].ExpProcent.ToString("0.00") + "%";
@@ -169,4 +164,13 @@ public partial class CharSelectWindow
         L2ResourceBarView.SetFill(_MPBar, _MPBarBG, mpRatio);
         L2ResourceBarView.SetFill(_ExpBar, _ExpBarBG, expRatio);
     }
+
+    // NCLobbyWnd_CharInfo OnPaint draws "%d %s" (level, class name) at (32,39) in #B09B79, next to the "Lv." caption.
+    void SetLevelClass(int? level, string className)
+    {
+        if (_levelClassLabel != null)
+            _levelClassLabel.text = level.HasValue ? level.Value + " " + (className ?? "") : "";
+    }
+
+
 }

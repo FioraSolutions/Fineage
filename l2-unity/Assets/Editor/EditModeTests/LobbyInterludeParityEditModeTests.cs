@@ -36,7 +36,7 @@ public sealed class LobbyInterludeParityEditModeTests
     public void Char_select_stylesheet_scopes_bar_labels_and_row_height()
     {
         string uss = File.ReadAllText(StyleSheet);
-        StringAssert.Contains(".il-char-select .char-select-row", uss);
+        StringAssert.Contains(".il-char-select .cs-row", uss);
         StringAssert.Contains("height: auto", uss);
         StringAssert.Contains(".il-char-select .bar-label-numbers", uss);
         StringAssert.Contains("letter-spacing: 0", uss);

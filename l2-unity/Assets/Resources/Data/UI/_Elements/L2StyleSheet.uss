@@ -1532,95 +1532,6 @@
     margin-left: 0;
 }
 
-.login-input-bg {
-    flex-grow: 1;
-    position: absolute;
-    width: 100%;
-    height: 30px;
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBox');
-    flex-direction: column;
-}
-
-.bg-highlight-0 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus');
-}
-
-.bg-highlight-1 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus01');
-}
-
-.bg-highlight-2 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus02');
-}
-
-.bg-highlight-3 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus03');
-}
-
-.bg-highlight-4 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus04');
-}
-
-.bg-highlight-5 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus05');
-}
-
-.bg-highlight-6 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus06');
-}
-
-.bg-highlight-7 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus07');
-}
-
-.bg-highlight-8 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus08');
-}
-
-.bg-highlight-9 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus09');
-}
-
-.bg-highlight-10 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus10');
-}
-
-.bg-highlight-11 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus11');
-}
-
-.bg-highlight-12 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus12');
-}
-
-.bg-highlight-13 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus13');
-}
-
-.bg-highlight-14 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus14');
-}
-
-.bg-highlight-15 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus15');
-}
-
-.bg-highlight-16 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus16');
-}
-
-.bg-highlight-17 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus17');
-}
-
-.bg-highlight-18 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus18');
-}
-
-.bg-highlight-19 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus19');
-}
-
 .char-creation-window .unity-base-text-field__input {
     margin: 0;
     padding: 0;
@@ -1682,7 +1593,6 @@
     border-right-width: 0;
     border-bottom-width: 0;
     border-left-width: 0;
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarLeftBtn');
     background-color: rgba(188, 188, 188, 0);
 }
 
@@ -1709,15 +1619,7 @@
     color: rgb(220, 220, 220);
 }
 
-.char-select-row .arrow-label {
-    width: 38px;
-    color: rgb(165, 143, 113);
-}
 
-.char-select-row .arrow-label label {
-    width: 38px;
-    color: rgb(165, 143, 113);
-}
 
 .arrows-container {
     flex-grow: 0;
@@ -1808,114 +1710,6 @@
     overflow: visible;
 }
 
-.arrow-bg {
-    flex-grow: 1;
-    position: absolute;
-    width: 40px;
-    height: 40px;
-}
-
-.arrow-right .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Next');
-}
-
-.arrow-right:active .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Next_Down');
-}
-
-.arrow-right:active:hover .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Next_Down');
-}
-
-.arrow-right:hover .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Next_Over');
-}
-
-.arrow-left .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Pre');
-}
-
-.arrow-left:active .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Pre_Down');
-}
-
-.arrow-left:active:hover .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Pre_Down');
-}
-
-.arrow-left:hover .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Pre_Over');
-}
-
-.arrow-bg {
-    height: 20px;
-    width: 20px;
-}
-
-.char-creation-window #TurnLeftButton .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_LEFT');
-}
-
-.char-creation-window #TurnLeftButton:active .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_LEFT_Down');
-}
-
-.char-creation-window #TurnLeftButton:active:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_LEFT_Down');
-}
-
-.char-creation-window #TurnLeftButton:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_LEFT_Over');
-}
-
-.char-creation-window #TurnRightButton .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_RIGHT');
-}
-
-.char-creation-window #TurnRightButton:active .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_RIGHT_DOWN');
-}
-
-.char-creation-window #TurnRightButton:active:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_RIGHT_DOWN');
-}
-
-.char-creation-window #TurnRightButton:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_RIGHT_OVER');
-}
-
-.char-creation-window #ZoomButton .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMIN');
-}
-
-.char-creation-window #ZoomButton:active .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMIN_Down');
-}
-
-.char-creation-window #ZoomButton:active:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMIN_Down');
-}
-
-.char-creation-window #ZoomButton:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMIN_Over');
-}
-
-.char-creation-window #ZoomButton.toggle .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMOUT');
-}
-
-.char-creation-window #ZoomButton.toggle:active .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMOUT_Down');
-}
-
-.char-creation-window #ZoomButton.toggle:active:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMOUT_Down');
-}
-
-.char-creation-window #ZoomButton.toggle:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMOUT_Over');
-}
-
 .rotate_img90 {
     rotate: -90deg;
 }
@@ -1982,43 +1776,10 @@
     color: rgb(255, 0, 0);
 }
 
-.char-select-col {
-    flex-grow: 1;
-    flex-direction: row;
-    height: 15px;
-    width: 50%;
-    align-items: center;
-}
 
-.char-select-row {
-    flex-grow: 0;
-    flex-direction: row;
-    height: 14px;
-}
 
-.char-select-label {
-    color: rgb(255, 255, 255);
-    width: 40px;
-}
 
-.char-select-col {
-}
 
-.char-select-label {
-    font-size: 12px;
-    color: rgb(165, 143, 113);
-    -unity-text-outline-width: 0.4px;
-    width: 30px;
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    -unity-font: resource('Data/UI/Assets/Font/tahoma');
-}
 
 .char-select-window {
     position: absolute;
@@ -2035,7 +1796,6 @@
     width: 300px;
     height: auto;
     flex-shrink: 0;
-    background-image: resource('Data/UI/Windows/Windows_DF_Drawer_Bg_Darker');
     -unity-slice-bottom: 10;
     -unity-slice-left: 27;
     -unity-slice-top: 10;
@@ -2053,7 +1813,6 @@
     translate: -50% 0;
     height: auto;
     flex-shrink: 0;
-    background-image: resource('Data/UI/Windows/Windows_DF_Drawer_Bg_Darker');
     -unity-slice-bottom: 10;
     -unity-slice-left: 27;
     -unity-slice-top: 10;
@@ -2071,7 +1830,6 @@
     width: 109px;
     height: auto;
     flex-shrink: 0;
-    background-image: resource('Data/UI/Windows/Windows_DF_Drawer_Bg_Darker');
     -unity-slice-bottom: 10;
     -unity-slice-left: 27;
     -unity-slice-top: 10;
@@ -2082,93 +1840,66 @@
     padding-left: 5px;
 }
 
-/* Interlude L2UI_CH3 char-select (StatusWnd Ps bars + bigbutton; not Gracia DF chrome). */
-.il-char-select .char-select-detail {
-    background-image: resource('Data/UI/Login/Interlude/select1_back');
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-bottom: 0;
-    -unity-slice-left: 0;
-    -unity-slice-top: 0;
-    -unity-slice-right: 0;
-    background-color: rgba(0, 0, 0, 0);
-}
-
 .il-char-select .char-select-start {
     width: 140px;
     height: 49px;
-    background-image: resource('Data/UI/Login/Interlude/lobby_startbtnback');
-    -unity-background-scale-mode: stretch-to-fill;
-    background-color: rgba(0, 0, 0, 0);
+    bottom: 36px;
+    left: 50%;
+    translate: -50% 0;
+    background-image: none;
+    background-color: rgba(20, 20, 22, 0.72);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(150, 150, 150, 0.45);
+    border-right-color: rgba(150, 150, 150, 0.45);
+    border-top-color: rgba(150, 150, 150, 0.45);
+    border-bottom-color: rgba(150, 150, 150, 0.45);
     padding-top: 0;
     padding-right: 0;
     padding-bottom: 0;
     padding-left: 0;
+    align-items: center;
+    justify-content: center;
 }
 
 .il-char-select .char-select-menu {
     width: 120px;
     height: 138px;
-    background-image: resource('Data/UI/Login/Interlude/lobby_menuback');
-    -unity-background-scale-mode: stretch-to-fill;
-    background-color: rgba(0, 0, 0, 0);
+    right: 34px;
+    bottom: 36px;
+    background-image: none;
+    background-color: rgba(20, 20, 22, 0.72);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(150, 150, 150, 0.45);
+    border-right-color: rgba(150, 150, 150, 0.45);
+    border-top-color: rgba(150, 150, 150, 0.45);
+    border-bottom-color: rgba(150, 150, 150, 0.45);
     padding-top: 0;
     padding-right: 0;
     padding-bottom: 0;
     padding-left: 0;
-}
-
-.il-char-select .login-input-bg {
-    height: 21px;
-    background-image: resource('Data/UI/Login/Interlude/inputbox2');
-    -unity-background-scale-mode: stretch-to-fill;
-}
-
-/* NCLobbyStartWnd / NCLobbyFunctionWnd buttons: rect, face (BigButton*, BigButton2*) and pushed swap
-   come only from InterludeWindowLayout (WindowLayouts.json <- docs/ui-original/CharacterSelect.json).
-   No ButtonBg overlay here: it was a second face (min-height 32, 9-slice 15) over the xdat one. */
-.il-char-select .il-char-select-start-btn {
-    width: 116px;
-    height: 31px;
-    min-height: 31px;
-    max-height: 31px;
-    margin: 0;
-    padding: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: none;
-    -unity-font: resource('Data/UI/Font/tahoma');
-}
-
-.il-char-select .il-char-select-menu-btn {
-    width: 96px;
-    height: 23px;
-    min-height: 23px;
-    max-height: 23px;
-    margin: 0;
-    padding: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: none;
-    -unity-font: resource('Data/UI/Font/tahoma');
-}
-
-.il-char-select .il-char-select-btn-label {
-    font-size: 11px;
-    letter-spacing: 0;
-    color: rgba(255, 244, 214, 0.96);
-    -unity-font: resource('Data/UI/Font/tahoma');
-}
-
-/* Char-select StatusWnd Ps layout: two-column stat rows, not in-game status bar stack. */
-.il-char-select .char-select-row {
-    height: auto;
-    min-height: 18px;
-    flex-shrink: 0;
-}
-
-.il-char-select .char-select-col {
-    height: auto;
-    min-height: 16px;
     align-items: center;
 }
+
+/* Original rects: btnCreate (13,20), btnDelete (13,45), btnReLogin (13,95) in the 120x138 menu. */
+.il-char-select .char-select-menu #btnCreate {
+    margin-top: 19px;
+}
+
+.il-char-select .char-select-menu #btnDelete {
+    margin-top: 2px;
+}
+
+.il-char-select .char-select-menu #btnReLogin {
+    margin-top: 27px;
+}
+
+
 
 .il-char-select .bar-label-numbers {
     letter-spacing: 0;
@@ -5096,72 +4827,7 @@
     background-color: rgba(0, 0, 0, 0);
 }
 
-.il-login-center {
-    flex-grow: 0;
-    flex-shrink: 0;
-    width: 256px;
-    align-items: stretch;
-}
 
-.il-login-menu {
-    position: absolute;
-    right: 34px;
-    bottom: 62px;
-    width: 120px;
-    height: 114px;
-    flex-direction: column;
-    align-items: stretch;
-    flex-grow: 0;
-    flex-shrink: 0;
-    background-image: resource('Data/UI/Login/Interlude/lobby_menuback');
-    -unity-background-scale-mode: stretch-to-fill;
-}
-
-.il-login-copyright {
-    display: none;
-}
-
-/* logon_back.png is 256×108. Remember me sits in the gap under the password edit.
-   The 5px border is 9-sliced so the frame can grow downward for the status line
-   (LoginWindow.UpdateStatusLayout); at 108px high it is pixel-identical to the plain texture. */
-.il-login-frame {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 256px;
-    height: 125px;
-    translate: -128px -54px;
-    flex-grow: 0;
-    flex-shrink: 0;
-    background-image: resource('Data/UI/Login/Interlude/logon_back');
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 5;
-    -unity-slice-right: 5;
-    -unity-slice-top: 5;
-    -unity-slice-bottom: 5;
-    background-color: rgba(0, 0, 0, 0);
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-}
-
-.il-login-row {
-    flex-direction: row;
-    align-items: center;
-    height: 17px;
-    flex-shrink: 0;
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 6px;
-    margin-left: 0;
-    width: 100%;
-}
-
-/* PWD row sits tighter above Remember. */
-.il-login-frame > #Password.il-login-row {
-    margin-bottom: 2px;
-}
 
 .il-login-label {
     width: 48px;
@@ -5198,225 +4864,10 @@
 }
 
 /* ID/PWD hang left of the 128px edit. Layout marks the edit overflow:hidden, which clipped them. */
-.il-login-frame > .il-field {
-    overflow: visible;
-}
 
-.il-login-frame .il-login-label {
-    position: absolute;
-    right: 100%;
-    top: 0;
-    height: 17px;
-    margin-right: 4px;
-}
 
-.il-edit {
-    flex-direction: row;
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 17px;
-}
 
-.il-edit-l {
-    width: 8px;
-    height: 17px;
-    flex-shrink: 0;
-    background-image: resource('Data/UI/Login/Interlude/inputbox1');
-    -unity-background-scale-mode: stretch-to-fill;
-}
 
-.il-edit-m {
-    flex-grow: 1;
-    height: 17px;
-    background-image: resource('Data/UI/Login/Interlude/inputbox2');
-    -unity-background-scale-mode: stretch-to-fill;
-}
-
-.il-edit-r {
-    width: 8px;
-    height: 17px;
-    flex-shrink: 0;
-    background-image: resource('Data/UI/Login/Interlude/inputbox3');
-    -unity-background-scale-mode: stretch-to-fill;
-}
-
-/* Do not use legacy .login-input here — it forces margin-left: 6px. */
-.il-login .il-login-input,
-.il-login TextField.il-login-input {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    width: 128px;
-    height: 17px;
-    min-height: 0;
-    max-height: 17px;
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    border-top-width: 0;
-    border-right-width: 0;
-    border-bottom-width: 0;
-    border-left-width: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: none;
-    -unity-font: resource('Data/UI/Font/tahoma');
-    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
-    font-size: 11px;
-    color: rgb(236, 232, 216);
-    -unity-text-align: middle-left;
-    letter-spacing: 0;
-    overflow: hidden;
-}
-
-.il-login-buttons {
-    flex-direction: row;
-    justify-content: center;
-    align-items: center;
-    height: 23px;
-    flex-shrink: 0;
-    margin-top: 2px;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    width: 100%;
-}
-
-.il-login .il-login-btn {
-    width: 96px;
-    min-width: 96px;
-    max-width: 96px;
-    height: 23px;
-    min-height: 23px;
-    max-height: 23px;
-    margin-top: 0;
-    margin-left: 6px;
-    margin-right: 6px;
-    margin-bottom: 0;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    flex-grow: 0;
-    flex-shrink: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: none;
-    letter-spacing: 0;
-    font-size: 11px;
-    -unity-font: resource('Data/UI/Font/tahoma');
-    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
-}
-
-.il-login .il-login-btn .l2-button-bg {
-    background-image: resource('Data/UI/Login/Interlude/bigbutton');
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: 23px;
-    min-height: 0;
-    -unity-slice-left: 0;
-    -unity-slice-top: 0;
-    -unity-slice-right: 0;
-    -unity-slice-bottom: 0;
-}
-
-.il-login .il-login-btn:hover .l2-button-bg {
-    background-image: resource('Data/UI/Login/Interlude/bigbutton_over');
-}
-
-.il-login .il-login-btn:active .l2-button-bg,
-.il-login .il-login-btn:active:hover .l2-button-bg {
-    background-image: resource('Data/UI/Login/Interlude/bigbutton_down');
-}
-
-.il-login .il-login-btn-label {
-    font-size: 11px;
-    letter-spacing: 0;
-    color: rgba(255, 244, 214, 0.96);
-    -unity-font: resource('Data/UI/Font/tahoma');
-    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
-}
-
-/* NCLoginFunctionWnd: equal vertical stack, Interlude bigbutton art. */
-.il-login .il-login-menu-btn {
-    width: 96px;
-    height: 23px;
-    min-height: 23px;
-    max-height: 23px;
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 4px;
-    margin-left: 0;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: none;
-    letter-spacing: 0;
-    font-size: 11px;
-    -unity-font: resource('Data/UI/Font/tahoma');
-    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
-}
-
-.il-login .il-login-menu-btn .l2-button-bg {
-    background-image: resource('Data/UI/Login/Interlude/bigbutton');
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: 23px;
-    min-height: 0;
-    -unity-slice-left: 8;
-    -unity-slice-top: 0;
-    -unity-slice-right: 8;
-    -unity-slice-bottom: 0;
-}
-
-.il-login .il-login-menu-btn:hover .l2-button-bg {
-    background-image: resource('Data/UI/Login/Interlude/bigbutton_over');
-}
-
-.il-login .il-login-menu-btn:active .l2-button-bg,
-.il-login .il-login-menu-btn:active:hover .l2-button-bg {
-    background-image: resource('Data/UI/Login/Interlude/bigbutton_down');
-}
-
-/* Status / error line: inside the frame, under Login/Exit (buttons end at y=95), wraps at 228px. */
-.il-login .il-login-error {
-    position: absolute;
-    left: 14px;
-    top: 116px;
-    width: 228px;
-    min-width: 228px;
-    max-width: 228px;
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    color: rgb(255, 214, 190);
-    font-size: 11px;
-    -unity-text-align: upper-center;
-    -unity-font: resource('Data/UI/Font/tahoma');
-    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
-    white-space: normal;
-    text-overflow: clip;
-    display: none;
-}
 
 
 
@@ -5477,30 +4928,6 @@
     border-left-width: 0;
 }
 
-/* Remember: Fineage-only under PWD — L2 checkbox left, English label. */
-.il-login .il-login-remember {
-    position: absolute;
-    left: 84px;
-    top: 66px;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    align-self: flex-start;
-    height: 16px;
-    margin-top: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    margin-right: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    padding-right: 0;
-    background-color: rgba(0, 0, 0, 0);
-    border-top-width: 0;
-    border-right-width: 0;
-    border-bottom-width: 0;
-    border-left-width: 0;
-}
 .il-login .il-login-remember-box {
     width: 16px;
     height: 16px;
@@ -5517,11 +4944,6 @@
     display: flex;
     -unity-background-scale-mode: stretch-to-fill;
     background-image: resource("Data/UI/Common/Interlude/Interlude_CheckBox");
-}
-
-/* RememberBox is a direct child of the Toggle; :checked lives on the Toggle (also after SetValueWithoutNotify). */
-.il-login .il-login-remember:checked > .il-login-remember-box {
-    background-image: resource("Data/UI/Common/Interlude/Interlude_CheckBox_Checked");
 }
 
 .il-login .il-login-remember > .unity-toggle__input {
@@ -5869,4 +5291,928 @@
     -unity-text-outline-width: 0;
     text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
     white-space: nowrap;
+}
+/* Char-select top-left status panel: native UI Toolkit flex layout, no select1_back raster.
+   Structure follows the original NCLobbyWnd_CharInfo: Name + combo, Lv. line, HP|SP, MP|Karma, Exp. */
+.il-char-select .char-select-detail.cs-panel {
+    position: absolute;
+    left: 24px;
+    top: 27px;
+    width: 256px;
+    height: auto;
+    padding: 6px 8px;
+    margin: 0;
+    flex-direction: column;
+    align-items: stretch;
+    background-image: none;
+    background-color: rgba(20, 20, 22, 0.72);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(150, 150, 150, 0.45);
+    border-right-color: rgba(150, 150, 150, 0.45);
+    border-top-color: rgba(150, 150, 150, 0.45);
+    border-bottom-color: rgba(150, 150, 150, 0.45);
+    overflow: visible;
+}
+
+.il-char-select .cs-row {
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+}
+
+.il-char-select .cs-label {
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    letter-spacing: 0;
+    white-space: nowrap;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+    -unity-text-align: middle-left;
+    -unity-text-outline-width: 0;
+    color: rgb(220, 220, 220);
+}
+
+/* Row 1: Name + combo */
+.il-char-select .cs-name-row {
+    height: 17px;
+}
+
+.il-char-select .cs-name-label {
+    width: 36px;
+    flex-shrink: 0;
+}
+
+.il-char-select .cs-combo {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 138px;
+    height: 17px;
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(10, 10, 12, 0.85);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(110, 110, 115, 0.65);
+    border-right-color: rgba(110, 110, 115, 0.65);
+    border-top-color: rgba(110, 110, 115, 0.65);
+    border-bottom-color: rgba(110, 110, 115, 0.65);
+    overflow: hidden;
+}
+
+.il-char-select .cs-combo-text {
+    flex-grow: 1;
+    height: 15px;
+    margin: 0;
+    padding: 0;
+    padding-left: 4px;
+    font-size: 11px;
+    letter-spacing: 0;
+    color: rgb(234, 234, 234);
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.il-char-select .cs-combo-button {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin: 0;
+    background-image: resource('Data/UI/Login/Interlude/ComboBox3_Lobby');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* Row 2: Lv. N Class */
+.il-char-select .cs-level-row {
+    height: 14px;
+    margin-top: 3px;
+    margin-bottom: 2px;
+}
+
+.il-char-select .cs-level-caption {
+    margin-right: 4px;
+    color: rgb(200, 181, 138);
+}
+
+.il-char-select .cs-level-class {
+    color: rgb(200, 181, 138);
+}
+
+/* Rows 3-4: HP|SP, MP|Karma */
+.il-char-select .cs-stat-row {
+    height: 14px;
+    margin-bottom: 2px;
+}
+
+.il-char-select .cs-left {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.il-char-select .cs-right {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    margin-left: 8px;
+}
+
+.il-char-select .cs-stat-label {
+    width: 26px;
+    flex-shrink: 0;
+}
+
+.il-char-select .cs-side-label {
+    width: 40px;
+    flex-shrink: 0;
+}
+
+.il-char-select .cs-bar {
+    width: 85px;
+    height: 13px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(90, 90, 95, 0.45);
+    border-right-color: rgba(90, 90, 95, 0.45);
+    border-top-color: rgba(90, 90, 95, 0.45);
+    border-bottom-color: rgba(90, 90, 95, 0.45);
+}
+
+.il-char-select .cs-bar-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(10, 10, 12, 0.82);
+}
+
+.il-char-select .cs-bar .bar-inner.cs-bar-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 11px;
+    min-height: 11px;
+    max-height: 11px;
+    margin: 0;
+    padding: 0;
+    flex-direction: row;
+    overflow: hidden;
+}
+
+.il-char-select .cs-bar .cs-bar-fill .bar-height {
+    height: 11px;
+    min-height: 11px;
+    max-height: 11px;
+}
+
+.il-char-select .cs-bar-value {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 10px;
+    letter-spacing: 0;
+    color: rgb(242, 242, 242);
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 0;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
+}
+
+.il-char-select .cs-value-box {
+    flex-grow: 1;
+    height: 13px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    background-color: rgba(10, 10, 12, 0.82);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(90, 90, 95, 0.45);
+    border-right-color: rgba(90, 90, 95, 0.45);
+    border-top-color: rgba(90, 90, 95, 0.45);
+    border-bottom-color: rgba(90, 90, 95, 0.45);
+}
+
+.il-char-select .cs-box-value {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    padding-right: 4px;
+    font-size: 11px;
+    letter-spacing: 0;
+    color: rgb(220, 220, 220);
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+    -unity-text-align: middle-right;
+    white-space: nowrap;
+}
+
+/* Row 5: Exp */
+.il-char-select .cs-exp-row {
+    height: 14px;
+}
+
+.il-char-select .cs-bar.cs-exp-bar {
+    flex-grow: 1;
+    width: auto;
+    flex-shrink: 1;
+}
+
+/* Empty Exp track: original L2UI_CH3.PlayerStatusWnd.ps_expbar_back (violet-silver), not a black fill. */
+.il-char-select .cs-exp-bar .cs-bar-track {
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar_Back');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* Roster popup: last child of the panel, placed under the combo by LobbyCharacterCombo. */
+.il-char-select .cs-combo-list {
+    position: absolute;
+    background-color: rgba(12, 12, 15, 0.96);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-top-width: 1px;
+    border-left-color: rgba(130, 130, 135, 0.7);
+    border-right-color: rgba(130, 130, 135, 0.7);
+    border-bottom-color: rgba(130, 130, 135, 0.7);
+    border-top-color: rgba(130, 130, 135, 0.7);
+    padding: 0;
+    margin: 0;
+}
+
+.il-char-select .cs-combo-item {
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    padding-left: 5px;
+    font-size: 12px;
+    letter-spacing: 0;
+    color: rgb(220, 220, 220);
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+}
+
+.il-char-select .cs-combo-item:hover {
+    background-color: rgb(60, 52, 40);
+    color: rgb(255, 244, 214);
+}
+
+/* =====================================================================
+   Interlude native UI primitives (.il-native-*).
+   Shared by Login, CharSelect, CharCreate and future lobby/game windows.
+   Surfaces are drawn natively (flat translucent panels, 1px borders), button
+   faces are the original Interlude bigbutton textures on the Button itself,
+   captions come only from the child .il-native-btn-label.
+   ===================================================================== */
+.il-native-panel {
+    background-image: none;
+    background-color: rgba(20, 20, 22, 0.72);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(150, 150, 150, 0.45);
+    border-right-color: rgba(150, 150, 150, 0.45);
+    border-top-color: rgba(150, 150, 150, 0.45);
+    border-bottom-color: rgba(150, 150, 150, 0.45);
+    padding: 0;
+    margin: 0;
+}
+
+/* BigButton 96x23 (NCLobbyFunctionWnd, NCAuthWnd, NCLoginFunctionWnd, NCPawnCreateFunctionWnd). */
+.il-native-btn {
+    width: 96px;
+    min-width: 96px;
+    max-width: 96px;
+    height: 23px;
+    min-height: 23px;
+    max-height: 23px;
+    margin: 0;
+    padding: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    flex-grow: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Login/Interlude/bigbutton');
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 0;
+    -unity-slice-top: 0;
+    -unity-slice-right: 0;
+    -unity-slice-bottom: 0;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0;
+    /* The Button's own text is hidden; the child .il-native-btn-label is the single caption. */
+    color: rgba(0, 0, 0, 0);
+    -unity-font: resource('Data/UI/Font/tahoma');
+}
+
+.il-native-btn:hover {
+    background-image: resource('Data/UI/Login/Interlude/bigbutton_over');
+}
+
+.il-native-btn:active,
+.il-native-btn:active:hover {
+    background-image: resource('Data/UI/Login/Interlude/bigbutton_down');
+}
+
+/* BigButton2 116x31 (NCLobbyStartWnd). The texture canvas is 128x32 with the 116x31 face at the
+   top-left and transparent padding on the right/bottom; drawing it at native size (clipped to the
+   button) keeps the face filling the button instead of shrinking it toward the top-left. */
+.il-native-btn-lg {
+    width: 116px;
+    min-width: 116px;
+    max-width: 116px;
+    height: 31px;
+    min-height: 31px;
+    max-height: 31px;
+    margin: 0;
+    padding: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    flex-grow: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Login/Interlude/bigbutton2');
+    -unity-background-scale-mode: stretch-to-fill;
+    background-size: 128px 32px;
+    background-position-x: 0px;
+    background-position-y: 0px;
+    -unity-slice-left: 0;
+    -unity-slice-top: 0;
+    -unity-slice-right: 0;
+    -unity-slice-bottom: 0;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0;
+    color: rgba(0, 0, 0, 0);
+    -unity-font: resource('Data/UI/Font/tahoma');
+}
+
+.il-native-btn-lg:active,
+.il-native-btn-lg:active:hover {
+    background-image: resource('Data/UI/Login/Interlude/bigbutton2_down');
+}
+
+.il-native-btn-label {
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    letter-spacing: 0;
+    color: rgb(242, 242, 242);
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 0;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+}
+
+/* Label + control row (ID/PWD on login, Name and arrow rows on creation). */
+.il-native-field-row {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-field-label {
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    letter-spacing: 0;
+    color: rgb(220, 220, 220);
+    -unity-text-align: middle-left;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
+}
+
+/* Editable dark box. */
+.il-native-input {
+    height: 17px;
+    flex-direction: row;
+    align-items: center;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0.55);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(120, 120, 120, 0.55);
+    border-right-color: rgba(120, 120, 120, 0.55);
+    border-top-color: rgba(120, 120, 120, 0.55);
+    border-bottom-color: rgba(120, 120, 120, 0.55);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+/* Read-only value box (selectors). */
+.il-native-value-box {
+    height: 17px;
+    flex-direction: row;
+    align-items: center;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0.45);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(120, 120, 120, 0.45);
+    border-right-color: rgba(120, 120, 120, 0.45);
+    border-top-color: rgba(120, 120, 120, 0.45);
+    border-bottom-color: rgba(120, 120, 120, 0.45);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+/* Small square arrow / rotate button with a glyph caption. */
+.il-native-arrow-btn {
+    width: 17px;
+    min-width: 17px;
+    height: 17px;
+    min-height: 17px;
+    margin: 0;
+    padding: 0;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(150, 150, 150, 0.45);
+    border-right-color: rgba(150, 150, 150, 0.45);
+    border-top-color: rgba(150, 150, 150, 0.45);
+    border-bottom-color: rgba(150, 150, 150, 0.45);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    background-image: none;
+    background-color: rgba(30, 30, 34, 0.85);
+    color: rgb(220, 220, 220);
+    font-size: 8px;
+    -unity-text-align: middle-center;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.il-native-arrow-btn:hover {
+    background-color: rgba(60, 60, 66, 0.9);
+    color: rgb(255, 255, 255);
+}
+
+.il-native-arrow-btn:active {
+    background-color: rgba(12, 12, 14, 0.95);
+}
+
+/* Checkbox: Interlude_CheckBox / Interlude_CheckBox_Checked on the child box. */
+.il-native-checkbox-box {
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0 6px 0 0;
+    background-image: resource("Data/UI/Common/Interlude/Interlude_CheckBox");
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-checkbox:checked .il-native-checkbox-box {
+    background-image: resource("Data/UI/Common/Interlude/Interlude_CheckBox_Checked");
+}
+
+/* Full-width bottom status strip (errors, status, deletion countdown). */
+.il-native-status-strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 26px;
+    background-color: rgba(0, 0, 0, 0.55);
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-status-text {
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    letter-spacing: 0;
+    color: rgb(230, 230, 230);
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 0;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+    white-space: nowrap;
+}
+
+/* ---------- Login (native flex) ---------- */
+/* Login frame: native .il-native-panel laid out by flex. Pinned by its top edge
+   (left/top 50% + translate -128px -54px), so a status line grows the frame downward
+   and the frame, logo and edits never jump up. */
+.il-login .il-login-frame {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -128px -54px;
+    width: 256px;
+    height: auto;
+    min-height: 125px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    /* NCAuthWnd: edits at x=84; the 48px label + 4px gap hang to the left of the edit. */
+    padding: 19px 0 8px 0;
+}
+
+.il-login .il-login-frame > .il-field {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    height: 17px;
+    margin-bottom: 5px;
+    margin-left: 32px;
+    overflow: visible;
+}
+
+.il-login .il-login-frame .il-login-label {
+    position: relative;
+    right: auto;
+    top: auto;
+    width: 48px;
+    min-width: 48px;
+    max-width: 48px;
+    height: 17px;
+    margin-right: 4px;
+    -unity-text-align: middle-right;
+}
+
+.il-login .il-edit {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    width: 128px;
+    height: 17px;
+}
+
+/* Do not use legacy .login-input here — it forces margin-left: 6px. */
+.il-login .il-login-input,
+.il-login TextField.il-login-input {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    flex-grow: 1;
+    width: auto;
+    height: 15px;
+    max-height: 15px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
+    font-size: 11px;
+    color: rgb(236, 232, 216);
+    -unity-text-align: middle-left;
+    letter-spacing: 0;
+    overflow: hidden;
+}
+
+/* Remember: Fineage-only under PWD — L2 checkbox left, English label. */
+.il-login .il-login-remember {
+    position: relative;
+    left: auto;
+    top: auto;
+    margin-left: 84px;
+    margin-top: 2px;
+    margin-bottom: 5px;
+    height: 16px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    align-self: flex-start;
+    margin-right: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
+.il-login .il-login-buttons {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    align-self: stretch;
+    height: 23px;
+    margin: 0;
+    padding: 0;
+}
+
+.il-login .il-login-buttons > .il-native-btn {
+    margin-left: 2px;
+    margin-right: 2px;
+}
+
+/* Status / error line: inside the frame, under Login/Exit, wraps at the frame width. */
+.il-login .il-login-error {
+    position: relative;
+    left: auto;
+    top: auto;
+    align-self: stretch;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin: 4px 14px 0 14px;
+    padding-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    color: rgb(255, 214, 190);
+    font-size: 11px;
+    -unity-text-align: upper-center;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
+    white-space: normal;
+    text-overflow: clip;
+    display: none;
+}
+
+.il-login .il-login-menu {
+    position: absolute;
+    right: 34px;
+    bottom: 62px;
+    width: 120px;
+    height: auto;
+    flex-direction: column;
+    align-items: center;
+    padding: 7px 0;
+    flex-grow: 0;
+    flex-shrink: 0;
+    background-image: none;
+}
+
+.il-login .il-login-menu > .il-native-btn {
+    margin-top: 1px;
+    margin-bottom: 1px;
+}
+
+/* ---------- Character creation (native flex) ---------- */
+.il-char-create {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: auto;
+    height: auto;
+}
+
+.il-char-create .il-char-create-panel {
+    position: absolute;
+    left: 24px;
+    top: 27px;
+    width: 256px;
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px 8px 10px 8px;
+    overflow: visible;
+}
+
+.il-char-create .il-char-create-name-row {
+    height: 17px;
+    margin-bottom: 7px;
+}
+
+.il-char-create .il-char-create-name-label,
+.il-char-create .arrow-label {
+    width: 72px;
+    min-width: 72px;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0 6px 0 0;
+}
+
+.il-char-create .il-char-create-name-label > Label,
+.il-char-create .arrow-label > Label {
+    margin: 0;
+    padding: 0;
+}
+
+.il-char-create .il-char-create-name-input {
+    flex-grow: 1;
+    height: 17px;
+}
+
+.il-char-create .arrow-input {
+    height: 17px;
+    margin-top: 7px;
+    flex-grow: 0;
+}
+
+.il-char-create .arrow-input-field {
+    flex-grow: 1;
+    height: 17px;
+}
+
+.il-char-create .arrows-container {
+    flex-direction: row;
+    height: 17px;
+    margin-left: 4px;
+}
+
+.il-char-create .arrows-container > .il-native-arrow-btn {
+    margin-left: 2px;
+}
+
+.il-char-create .il-char-create-input,
+.il-char-create .il-char-create-input .unity-base-text-field__input,
+.il-char-create .il-char-create-input .unity-base-field__input {
+    flex-grow: 1;
+    height: 15px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    font-size: 11px;
+    color: rgb(236, 232, 216);
+    letter-spacing: 0;
+    -unity-text-align: middle-left;
+    -unity-font: resource('Data/UI/Font/tahoma');
+}
+
+.il-char-create .il-char-create-input #unity-text-input {
+    margin: 0;
+    padding: 0 4px 0 5px;
+    border-width: 0;
+}
+
+.il-char-create .il-char-create-input .unity-base-field__label {
+    display: none;
+}
+
+.il-char-create .il-char-create-menu {
+    position: absolute;
+    right: 34px;
+    bottom: 36px;
+    width: 120px;
+    height: auto;
+    flex-direction: column;
+    align-items: center;
+    /* NCPawnCreateFunctionWnd: buttons at y=20 and y=45 in the lobby_menuback frame. */
+    padding: 19px 0;
+}
+
+.il-char-create .il-char-create-menu > .il-native-btn {
+    margin-top: 1px;
+    margin-bottom: 1px;
+}
+
+.il-char-create .il-char-create-rotate {
+    position: absolute;
+    left: 50%;
+    bottom: 40px;
+    translate: -50% 0;
+    flex-direction: row;
+    align-items: center;
+    height: 28px;
+}
+
+.il-char-create .il-char-create-rotate-btn {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+    margin: 0 6px;
+    font-size: 12px;
+}
+
+/* Zoom: the DF character-turn zoom icons the rotate window used before; .toggle = face view, icon becomes zoom-out. */
+.il-char-create .il-char-create-zoom-btn {
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMIN');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-char-create .il-char-create-zoom-btn:hover {
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMIN_Over');
+}
+
+.il-char-create .il-char-create-zoom-btn:active,
+.il-char-create .il-char-create-zoom-btn:active:hover {
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMIN_Down');
+}
+
+.il-char-create .il-char-create-zoom-btn.toggle {
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMOUT');
+}
+
+.il-char-create .il-char-create-zoom-btn.toggle:hover {
+    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMOUT_Over');
+}
+
+.il-char-create .il-char-create-zoom-btn.toggle:active,
+.il-char-create .il-char-create-zoom-btn.toggle:active:hover {
+    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMOUT_Down');
+}
+
+/* Left/right arrow buttons: ComboBox3_Lobby (cropped to its 15x15 face) rotated 90 degrees,
+   clockwise for left, counter-clockwise for right, so border, face and white triangle match the lobby combo button. */
+.il-native-arrow-left,
+.il-native-arrow-right {
+    width: 15px;
+    min-width: 15px;
+    height: 15px;
+    min-height: 15px;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+    color: rgba(0, 0, 0, 0);
+}
+
+.il-native-arrow-left {
+    background-image: resource('Data/UI/Login/Interlude/ArrowLeft_Lobby');
+}
+
+.il-native-arrow-right {
+    background-image: resource('Data/UI/Login/Interlude/ArrowRight_Lobby');
+}
+
+.il-native-arrow-left:hover,
+.il-native-arrow-right:hover {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+    opacity: 0.8;
+}
+
+.il-native-arrow-left:active,
+.il-native-arrow-right:active,
+.il-native-arrow-left:active:hover,
+.il-native-arrow-right:active:hover {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(160, 160, 160);
+    opacity: 1;
+}
+
+/* Rotate controls reuse the same arrow art at 28px. */
+.il-char-create .il-char-create-rotate-btn.il-native-arrow-left,
+.il-char-create .il-char-create-rotate-btn.il-native-arrow-right {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
 }
