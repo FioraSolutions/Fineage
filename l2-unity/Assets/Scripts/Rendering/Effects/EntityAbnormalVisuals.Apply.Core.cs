@@ -12,12 +12,53 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         if (!Application.isPlaying)
             return;
         SyncNow();
+        Tick(Time.deltaTime);
     }
 
     /// <summary>
-    /// Synchronizes all active Interlude abnormal visual effects (prefabs, stun stars,
-    /// material tints, animation freeze/pose, stealth fade, BigHead/BigBody scale)
-    /// against the entity's current abnormal bitmask and effect list.
+    /// Advances periodic burst timers (e.g. 3.0 s Poison/Bleeding bursts) by <paramref name="dt"/> seconds.
+    /// Driven by <see cref="LateUpdate"/> at runtime and callable directly from EditMode tests.
+    /// </summary>
+    public void Tick(float dt)
+    {
+        if (_activeFx.Count == 0)
+            return;
+
+        RefreshAllActiveFxTransforms();
+        if (dt <= 0f)
+            return;
+
+        _tickKeysScratch.Clear();
+        foreach (AbnormalAveFlags key in _activeFx.Keys)
+            _tickKeysScratch.Add(key);
+
+        for (int i = 0; i < _tickKeysScratch.Count; i++)
+        {
+            AbnormalAveFlags flag = _tickKeysScratch[i];
+            if (!_activeFx.TryGetValue(flag, out ActiveFxEntry entry))
+                continue;
+            if (entry.Descriptor.Playback != AbnormalVisualPlayback.PeriodicBurst)
+                continue;
+
+            float interval = entry.Descriptor.PeriodicIntervalSeconds > 0.0001f
+                ? entry.Descriptor.PeriodicIntervalSeconds
+                : AbnormalVisualCatalog.DefaultPeriodicBurstIntervalSeconds;
+
+            entry.PeriodicTimer += dt;
+            if (entry.PeriodicTimer >= interval)
+            {
+                // Clamp against large frame hitches: fire once and keep phase remainder.
+                entry.PeriodicTimer %= interval;
+                TriggerBurst(entry);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Synchronizes all active Interlude abnormal visual effects (prefabs, material tints,
+    /// animation freeze/pose, stealth fade, BigHead/BigBody scale) against the entity's
+    /// current abnormal bitmask and effect list. Unchanged flags never restart loops or
+    /// reset periodic burst timers; model swaps re-resolve and reattach active visuals.
     /// </summary>
     public void SyncNow()
     {
@@ -49,16 +90,21 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         }
 
         AbnormalPoseKind pose = AbnormalVisualCatalog.ResolvePose(flags);
+        bool modelSwapped = DetectModelSwap(flags);
 
         if (pose != _pose)
             ApplyPose(pose);
-        if (flags != _flags)
+
+        if (flags != _flags || modelSwapped)
         {
-            SyncFx(flags);
-            SyncTint(flags);
-            SyncBigHead(flags);
+            SyncBigHead(flags, modelSwapped);
             SyncBigBody(flags);
+            SyncFx(flags, modelSwapped);
+            SyncTint(flags, modelSwapped);
         }
+
+        if (modelSwapped && _stealthed)
+            ClearStealth();
         SyncStealth(flags);
 
         _pose = pose;
@@ -72,7 +118,6 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         ClearAnimFreeze();
         ClearTint();
         ClearAllFx();
-        ClearStunStars();
         ClearStealth();
         ClearBigHead();
         ClearBigBody();
@@ -80,5 +125,8 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         _flags = AbnormalAveFlags.None;
         _loggedUnknownNormalBits = 0u;
         _loggedUnknownSpecialBits = 0u;
+        _trackedEffectBone = null;
+        _trackedPrimarySkinnedRenderer = null;
+        _trackedModelSignature = 0;
     }
 }

@@ -12,14 +12,31 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
     const float BigHeadScaleMultiplier = 2.0f;
     const float BigBodyScaleMultiplier = 1.35f;
 
+    sealed class ActiveFxEntry
+    {
+        public GameObject GameObject;
+        public BaseEffect BaseEffect;
+        public AbnormalVisualDescriptor Descriptor;
+        public Transform AttachedBone;
+        public Vector3 BaseLocalOffset;
+        public float BaseScale = 1f;
+        public float PeriodicTimer;
+        public int BurstCount;
+    }
+
     Entity _entity;
     AbnormalPoseKind _pose;
     AbnormalAveFlags _flags;
     uint _loggedUnknownNormalBits;
     uint _loggedUnknownSpecialBits;
 
-    readonly Dictionary<AbnormalAveFlags, GameObject> _activeFx = new Dictionary<AbnormalAveFlags, GameObject>();
-    EntityStunStars _stunFx;
+    readonly Dictionary<AbnormalAveFlags, ActiveFxEntry> _activeFx = new Dictionary<AbnormalAveFlags, ActiveFxEntry>();
+    readonly Dictionary<AbnormalAveFlags, ActiveFxEntry> _periodicPool = new Dictionary<AbnormalAveFlags, ActiveFxEntry>();
+    readonly List<AbnormalAveFlags> _tickKeysScratch = new List<AbnormalAveFlags>();
+
+    Transform _trackedEffectBone;
+    SkinnedMeshRenderer _trackedPrimarySkinnedRenderer;
+    int _trackedModelSignature;
 
     bool _animFrozen;
     Animator _frozenAnimator;
@@ -37,7 +54,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
     bool _bigBodyApplied;
     Vector3 _bigBodyOriginalScale = Vector3.one;
 
-    // Official AActor::SetAlphaTexModifier(~128) for AVE_STEALTH / semi-invisible.
+    // Official AActor::SetAlphaTexModifier for AVE_STEALTH / semi-invisible.
     const byte StealthAlphaByte = 128;
     readonly L2ActorFade _stealthFade = new L2ActorFade();
     bool _stealthed;
@@ -47,13 +64,42 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
 
     public AbnormalAveFlags ActiveFlags => _flags;
     public AbnormalPoseKind ActivePose => _pose;
-    public int ActiveFxCount => _activeFx.Count + (_stunFx != null ? 1 : 0);
+    public int ActiveFxCount => _activeFx.Count;
     public bool IsAnimFrozen => _animFrozen;
     public bool IsTinted => _hasActiveTint;
     public bool IsStealthed => _stealthed;
     public bool IsBigHeadApplied => _bigHeadApplied;
     public bool IsBigBodyApplied => _bigBodyApplied;
 
+    public bool TryGetActiveFx(AbnormalAveFlags flag, out GameObject fx)
+    {
+        if (_activeFx.TryGetValue(flag, out ActiveFxEntry entry) && entry.GameObject != null)
+        {
+            fx = entry.GameObject;
+            return true;
+        }
+        fx = null;
+        return false;
+    }
+
+    public int GetPeriodicBurstCount(AbnormalAveFlags flag)
+    {
+        if (_activeFx.TryGetValue(flag, out ActiveFxEntry entry))
+            return entry.BurstCount;
+        if (_periodicPool.TryGetValue(flag, out ActiveFxEntry pooled))
+            return pooled.BurstCount;
+        return 0;
+    }
+
+    public float GetPeriodicTimer(AbnormalAveFlags flag)
+    {
+        return _activeFx.TryGetValue(flag, out ActiveFxEntry entry) ? entry.PeriodicTimer : 0f;
+    }
+
     void OnDisable() => ClearAllVisuals();
-    void OnDestroy() => ClearAllVisuals();
+    void OnDestroy()
+    {
+        ClearAllVisuals();
+        DestroyPeriodicPool();
+    }
 }

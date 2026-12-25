@@ -21,13 +21,69 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             DestroyImmediate(obj);
     }
 
-    void SyncTint(AbnormalAveFlags flags)
+    bool DetectModelSwap(AbnormalAveFlags flags)
+    {
+        if (flags == AbnormalAveFlags.None && _flags == AbnormalAveFlags.None)
+            return false;
+
+        SkinnedMeshRenderer primary = FindPrimarySkinnedRenderer();
+        int sig = ComputeModelSignature(primary);
+        bool boneInvalidated = _trackedEffectBone != null &&
+            (!_trackedEffectBone.IsChildOf(transform) || !_trackedEffectBone.gameObject.activeInHierarchy);
+        bool swapped = (_trackedModelSignature != 0 && sig != _trackedModelSignature)
+            || (_trackedPrimarySkinnedRenderer != null && _trackedPrimarySkinnedRenderer != primary)
+            || boneInvalidated;
+
+        _trackedPrimarySkinnedRenderer = primary;
+        _trackedModelSignature = sig;
+        return swapped;
+    }
+
+    SkinnedMeshRenderer FindPrimarySkinnedRenderer()
+    {
+        SkinnedMeshRenderer[] smrs = GetComponentsInChildren<SkinnedMeshRenderer>(false);
+        SkinnedMeshRenderer fallback = null;
+        for (int i = 0; i < smrs.Length; i++)
+        {
+            SkinnedMeshRenderer smr = smrs[i];
+            if (smr == null || smr.gameObject.layer == L2FxCompositorLayers.SkillEffect)
+                continue;
+            // Face meshes (e.g. MFighter_m000_f) carry player e_bone aliases in Interlude UKX.
+            string meshName = smr.sharedMesh != null ? smr.sharedMesh.name : smr.name;
+            if (!string.IsNullOrEmpty(meshName) && meshName.EndsWith("_f", StringComparison.OrdinalIgnoreCase))
+                return smr;
+            fallback ??= smr;
+        }
+        return fallback;
+    }
+
+    int ComputeModelSignature(SkinnedMeshRenderer primary)
+    {
+        int h = 17;
+        if (primary != null)
+        {
+            h = h * 31 + primary.GetInstanceID();
+            if (primary.sharedMesh != null)
+                h = h * 31 + primary.sharedMesh.GetInstanceID();
+            if (primary.rootBone != null)
+                h = h * 31 + primary.rootBone.GetInstanceID();
+        }
+        Transform head = ResolveHeadBone();
+        if (head != null)
+            h = h * 31 + head.GetInstanceID();
+        return h;
+    }
+
+    void SyncTint(AbnormalAveFlags flags, bool forceReapply)
     {
         if (!AbnormalVisualCatalog.TryResolveTint(flags, out Color targetColor))
         {
             ClearTint();
             return;
         }
+
+        if (forceReapply)
+            ClearTint();
 
         if (_hasActiveTint && _activeTintColor == targetColor)
             return;
@@ -79,35 +135,41 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         _activeTintColor = Color.white;
     }
 
-    void SyncFx(AbnormalAveFlags flags)
+    void SyncFx(AbnormalAveFlags flags, bool modelSwapped)
     {
         AbnormalVisualDescriptor[] descriptors = AbnormalVisualCatalog.AllDescriptors;
         for (int i = 0; i < descriptors.Length; i++)
         {
             AbnormalVisualDescriptor desc = descriptors[i];
-            if (desc.Kind == AbnormalVisualKind.StunStars || string.IsNullOrEmpty(desc.ResourcePath))
+            // Branch strictly on Kind (never on non-empty path).
+            if (desc.Kind != AbnormalVisualKind.Prefab)
                 continue;
 
             bool want = (flags & desc.Flag) != 0;
+            bool had = (_flags & desc.Flag) != 0;
+
             if (want)
             {
-                Transform parent = desc.AttachPoint == AbnormalVisualAttachPoint.Head
-                    ? ResolveHeadBone()
-                    : transform;
-                EnsureFx(desc, parent);
+                if (!had || !_activeFx.ContainsKey(desc.Flag))
+                {
+                    EnsureFx(desc);
+                }
+                else if (modelSwapped)
+                {
+                    ReattachFx(_activeFx[desc.Flag]);
+                }
+                else
+                {
+                    // Unchanged active flag: never restart loop or reset burst timer;
+                    // only refresh transform compensation (e.g. if BigHead toggled).
+                    ApplyFxTransform(_activeFx[desc.Flag]);
+                }
             }
-            else
+            else if (had || _activeFx.ContainsKey(desc.Flag))
             {
                 ClearFx(desc.Flag);
             }
         }
-
-        // Interlude AVE_STUN / AVE_GHOST_STUN — three stars circling the head.
-        bool wantStun = (flags & (AbnormalAveFlags.Stun | AbnormalAveFlags.GhostStun)) != 0;
-        if (wantStun)
-            EnsureStunStars();
-        else
-            ClearStunStars();
     }
 
     void SyncStealth(AbnormalAveFlags flags)
@@ -147,8 +209,11 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         _stealthed = false;
     }
 
-    void SyncBigHead(AbnormalAveFlags flags)
+    void SyncBigHead(AbnormalAveFlags flags, bool modelSwapped)
     {
+        if (modelSwapped && _bigHeadApplied)
+            ClearBigHead();
+
         if ((flags & AbnormalAveFlags.BigHead) != 0)
             ApplyBigHead();
         else
@@ -169,6 +234,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         _bigHeadOriginalScale = head.localScale;
         head.localScale = _bigHeadOriginalScale * BigHeadScaleMultiplier;
         _bigHeadApplied = true;
+        RefreshAllActiveFxTransforms();
     }
 
     void ClearBigHead()
@@ -180,6 +246,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         _bigHeadBone = null;
         _bigHeadOriginalScale = Vector3.one;
         _bigHeadApplied = false;
+        RefreshAllActiveFxTransforms();
     }
 
     void SyncBigBody(AbnormalAveFlags flags)
@@ -208,28 +275,66 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         _bigBodyApplied = false;
     }
 
-    void EnsureStunStars()
+    void RefreshAllActiveFxTransforms()
     {
-        if (_stunFx != null)
-            return;
-
-        Transform head = ResolveHeadBone();
-        // Head bone sits at the skull's base; lift the ring above the crown so the stars read over the head.
-        _stunFx = EntityStunStars.Attach(head != null ? head : transform, new Vector3(0f, 0.25f, 0f));
+        foreach (KeyValuePair<AbnormalAveFlags, ActiveFxEntry> kvp in _activeFx)
+            ApplyFxTransform(kvp.Value);
     }
 
-    void ClearStunStars()
+    void ResolveAttachment(
+        AbnormalVisualDescriptor desc,
+        out Transform parent,
+        out Vector3 localOffset)
     {
-        if (_stunFx == null)
-            return;
-        DestroyVisualObject(_stunFx.gameObject);
-        _stunFx = null;
+        switch (desc.AttachPoint)
+        {
+            case AbnormalVisualAttachPoint.EffectBoneAlias:
+                ResolveEffectBoneAlias(out parent, out localOffset);
+                _trackedEffectBone = parent;
+                return;
+
+            case AbnormalVisualAttachPoint.Feet:
+                // Fineage player and NPC roots are already at feet (y = 0); do not subtract CollisionHeight.
+                parent = transform;
+                localOffset = Vector3.zero;
+                return;
+
+            case AbnormalVisualAttachPoint.PawnRoot:
+            default:
+                parent = transform;
+                localOffset = Vector3.zero;
+                return;
+        }
     }
 
-    void EnsureFx(AbnormalVisualDescriptor desc, Transform parent)
+    void EnsureFx(AbnormalVisualDescriptor desc)
     {
-        if (_activeFx.TryGetValue(desc.Flag, out GameObject existing) && existing != null)
+        if (_activeFx.TryGetValue(desc.Flag, out ActiveFxEntry existing) && existing.GameObject != null)
             return;
+
+        if (string.IsNullOrEmpty(desc.ResourcePath))
+            return;
+
+        ResolveAttachment(desc, out Transform parent, out Vector3 localOffset);
+        float scale = AbnormalVisualCatalog.ComputeEffectScale(desc.ScaleRule, _entity != null ? _entity.Appearance : null);
+
+        // Reuse pooled burst instance for PeriodicBurst descriptors (zero Instantiate/Destroy every 3 s).
+        if (desc.Playback == AbnormalVisualPlayback.PeriodicBurst &&
+            _periodicPool.TryGetValue(desc.Flag, out ActiveFxEntry pooled) &&
+            pooled.GameObject != null)
+        {
+            pooled.Descriptor = desc;
+            pooled.AttachedBone = parent;
+            pooled.BaseLocalOffset = localOffset;
+            pooled.BaseScale = scale;
+            pooled.PeriodicTimer = 0f;
+            pooled.GameObject.transform.SetParent(parent != null ? parent : transform, false);
+            ApplyFxTransform(pooled);
+            pooled.GameObject.SetActive(true);
+            _activeFx[desc.Flag] = pooled;
+            TriggerBurst(pooled);
+            return;
+        }
 
         GameObject prefab = Resources.Load<GameObject>(desc.ResourcePath);
         if (prefab == null)
@@ -243,30 +348,240 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             return;
         }
 
-        bool hasParent = parent != null && parent != transform;
-        GameObject fx = Instantiate(prefab, hasParent ? parent : transform);
+        GameObject fx = Instantiate(prefab, parent != null ? parent : transform);
         fx.name = "AVE_" + desc.InterludeName;
-        fx.transform.localPosition = hasParent ? desc.LocalOffsetIfBone : desc.LocalOffsetIfRoot;
-        fx.transform.localRotation = Quaternion.identity;
         L2FxCompositorLayers.ApplySkillEffectLayer(fx);
-        _activeFx[desc.Flag] = fx;
+
+        BaseEffect baseEffect = fx.GetComponent<BaseEffect>();
+        if (baseEffect != null)
+        {
+            // Host owns AVE lifetime: prevents self-destruction after nominal duration and keeps
+            // RespawnDeadParticles=True emitters looping indefinitely (e.g. Sleep moon, Stun stars, Root).
+            baseEffect.BindLifetimeToHost();
+            baseEffect.Setup(null, null, fx.transform);
+        }
+
+        var entry = new ActiveFxEntry
+        {
+            GameObject = fx,
+            BaseEffect = baseEffect,
+            Descriptor = desc,
+            AttachedBone = parent,
+            BaseLocalOffset = localOffset,
+            BaseScale = scale,
+            PeriodicTimer = 0f,
+            BurstCount = 0,
+        };
+
+        ApplyFxTransform(entry);
+        _activeFx[desc.Flag] = entry;
+
+        if (desc.Playback == AbnormalVisualPlayback.PeriodicBurst)
+        {
+            _periodicPool[desc.Flag] = entry;
+            TriggerBurst(entry);
+        }
+        else if (baseEffect != null)
+        {
+            baseEffect.Play();
+        }
+    }
+
+    void ReattachFx(ActiveFxEntry entry)
+    {
+        if (entry == null || entry.GameObject == null)
+            return;
+        ResolveAttachment(entry.Descriptor, out Transform parent, out Vector3 localOffset);
+        entry.AttachedBone = parent;
+        entry.BaseLocalOffset = localOffset;
+        entry.BaseScale = AbnormalVisualCatalog.ComputeEffectScale(
+            entry.Descriptor.ScaleRule,
+            _entity != null ? _entity.Appearance : null);
+        entry.GameObject.transform.SetParent(parent != null ? parent : transform, false);
+        ApplyFxTransform(entry);
+    }
+
+    void ApplyFxTransform(ActiveFxEntry entry)
+    {
+        if (entry == null || entry.GameObject == null)
+            return;
+
+        Transform t = entry.GameObject.transform;
+        bool isBigHeadParent = _bigHeadApplied && _bigHeadBone != null && t.parent == _bigHeadBone;
+
+        if (entry.Descriptor.AttachPoint == AbnormalVisualAttachPoint.EffectBoneAlias &&
+            t.parent != null && t.parent != transform)
+        {
+            // Keep EffectBoneAlias upright in entity space so rotated 3ds Max Biped head bones
+            // never tilt Stun's horizontal star ring or push Sleep's +Z offset downward.
+            float offsetScale = isBigHeadParent ? BigHeadScaleMultiplier : 1f;
+            t.rotation = transform.rotation;
+            t.position = t.parent.position + transform.TransformDirection(entry.BaseLocalOffset * offsetScale);
+        }
+        else
+        {
+            t.localPosition = entry.BaseLocalOffset;
+            t.localRotation = Quaternion.identity;
+        }
+
+        // Compensate BigHead bone scale: alias offset scales by BigHeadScaleMultiplier (matching Interlude),
+        // while the effect particles themselves stay unscaled.
+        float scale = entry.BaseScale;
+        if (isBigHeadParent)
+            t.localScale = Vector3.one * (scale / BigHeadScaleMultiplier);
+        else
+            t.localScale = Vector3.one * scale;
+    }
+
+    static void TriggerBurst(ActiveFxEntry entry)
+    {
+        if (entry == null || entry.GameObject == null)
+            return;
+        entry.BurstCount++;
+        if (entry.BaseEffect != null)
+            entry.BaseEffect.Play();
     }
 
     void ClearFx(AbnormalAveFlags flag)
     {
-        if (!_activeFx.TryGetValue(flag, out GameObject fx))
+        if (!_activeFx.TryGetValue(flag, out ActiveFxEntry entry))
             return;
         _activeFx.Remove(flag);
-        DestroyVisualObject(fx);
+
+        if (entry.GameObject == null)
+            return;
+
+        if (entry.Descriptor.Playback == AbnormalVisualPlayback.PeriodicBurst)
+        {
+            // Immediate clear on removal while retaining the pooled GameObject for reuse.
+            StopFxEmitters(entry.GameObject);
+            entry.PeriodicTimer = 0f;
+            entry.GameObject.SetActive(false);
+            return;
+        }
+
+        DestroyVisualObject(entry.GameObject);
     }
 
     void ClearAllFx()
     {
         if (_activeFx.Count == 0)
             return;
-        foreach (KeyValuePair<AbnormalAveFlags, GameObject> kvp in _activeFx)
-            DestroyVisualObject(kvp.Value);
+
+        _tickKeysScratch.Clear();
+        foreach (AbnormalAveFlags key in _activeFx.Keys)
+            _tickKeysScratch.Add(key);
+
+        for (int i = 0; i < _tickKeysScratch.Count; i++)
+            ClearFx(_tickKeysScratch[i]);
+
         _activeFx.Clear();
+    }
+
+    void DestroyPeriodicPool()
+    {
+        if (_periodicPool.Count == 0)
+            return;
+        foreach (KeyValuePair<AbnormalAveFlags, ActiveFxEntry> kvp in _periodicPool)
+        {
+            if (kvp.Value != null && kvp.Value.GameObject != null)
+                DestroyVisualObject(kvp.Value.GameObject);
+        }
+        _periodicPool.Clear();
+    }
+
+    static void StopFxEmitters(GameObject fx)
+    {
+        if (fx == null)
+            return;
+        ParticleGroupV2[] groups = fx.GetComponentsInChildren<ParticleGroupV2>(true);
+        for (int i = 0; i < groups.Length; i++)
+        {
+            if (groups[i] != null)
+                groups[i].StopPart();
+        }
+    }
+
+    /// <summary>
+    /// Resolves Interlude <c>e_bone</c> alias bone + offset for this entity's skeletal mesh.
+    /// Falls back to <see cref="ResolveHeadBone"/> and then entity root (mirroring <c>AttachToBone(..., 0, 1)</c>).
+    /// </summary>
+    void ResolveEffectBoneAlias(out Transform bone, out Vector3 localOffset)
+    {
+        // Try primary skinned mesh names first (player face mesh *_f, then monster/NPC mesh, then entity name).
+        SkinnedMeshRenderer[] smrs = GetComponentsInChildren<SkinnedMeshRenderer>(false);
+        for (int pass = 0; pass < 2; pass++)
+        {
+            for (int i = 0; i < smrs.Length; i++)
+            {
+                SkinnedMeshRenderer smr = smrs[i];
+                if (smr == null || smr.gameObject.layer == L2FxCompositorLayers.SkillEffect)
+                    continue;
+                string candidate = smr.sharedMesh != null ? smr.sharedMesh.name : smr.name;
+                bool isFace = !string.IsNullOrEmpty(candidate) && candidate.EndsWith("_f", StringComparison.OrdinalIgnoreCase);
+                if (pass == 0 && !isFace)
+                    continue;
+                if (pass == 1 && isFace)
+                    continue;
+
+                if (EffectBoneAliasTable.TryGet(candidate, out EffectBoneAliasEntry aliasEntry))
+                {
+                    Transform found = FindBoneByNormalizedName(aliasEntry.BoneName);
+                    if (found != null)
+                    {
+                        bone = found;
+                        localOffset = aliasEntry.LocalOffsetUnityMeters;
+                        return;
+                    }
+                    Debug.LogWarning(
+                        "[AVE] e_bone alias '" + aliasEntry.BoneName + "' for mesh '" + candidate
+                        + "' not found on '" + gameObject.name + "'; falling back to head/root.");
+                }
+            }
+        }
+
+        if (EffectBoneAliasTable.TryGet(gameObject.name, out EffectBoneAliasEntry byRootName))
+        {
+            Transform found = FindBoneByNormalizedName(byRootName.BoneName);
+            if (found != null)
+            {
+                bone = found;
+                localOffset = byRootName.LocalOffsetUnityMeters;
+                return;
+            }
+        }
+
+        Transform head = ResolveHeadBone();
+        if (head != null)
+        {
+            bone = head;
+            localOffset = Vector3.zero;
+            return;
+        }
+
+        Debug.LogWarning(
+            "[AVE] No e_bone alias or head bone found on '" + gameObject.name
+            + "'; falling back to entity root (Interlude AttachToBone idx 0).");
+        bone = transform;
+        localOffset = Vector3.zero;
+    }
+
+    Transform FindBoneByNormalizedName(string rawBoneName)
+    {
+        string target = EffectBoneAliasTable.NormalizeBoneName(rawBoneName);
+        if (target.Length == 0)
+            return null;
+
+        Transform[] all = GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < all.Length; i++)
+        {
+            Transform t = all[i];
+            if (t == null || t == transform)
+                continue;
+            if (string.Equals(EffectBoneAliasTable.NormalizeBoneName(t.name), target, StringComparison.OrdinalIgnoreCase))
+                return t;
+        }
+        return null;
     }
 
     Transform ResolveHeadBone()
@@ -283,14 +598,17 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         int bestScore = int.MinValue;
         foreach (Transform t in GetComponentsInChildren<Transform>())
         {
+            if (t == transform)
+                continue;
             string boneName = t.name;
             if (boneName.IndexOf("head", StringComparison.OrdinalIgnoreCase) < 0)
                 continue;
             int score = 0;
             if (boneName.IndexOf("nub", StringComparison.OrdinalIgnoreCase) >= 0)
                 score -= 10;
-            if (boneName.Equals("Bip01 head", StringComparison.OrdinalIgnoreCase) ||
-                boneName.Equals("Head", StringComparison.OrdinalIgnoreCase))
+            string norm = EffectBoneAliasTable.NormalizeBoneName(boneName);
+            if (norm.Equals("Bip01 head", StringComparison.OrdinalIgnoreCase) ||
+                norm.Equals("Head", StringComparison.OrdinalIgnoreCase))
                 score += 20;
             if (boneName.IndexOf("Bip01", StringComparison.OrdinalIgnoreCase) >= 0)
                 score += 5;

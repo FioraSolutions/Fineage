@@ -13,7 +13,7 @@ public enum AbnormalPoseKind
     Idle = 1,
     /// <summary>Freeze current skeleton frame + stone tint — Anchor / Medusa (FLESH_STONE).</summary>
     Petrify = 2,
-    /// <summary>Freeze current skeleton frame + ice tint + frost FX — FREEZING.</summary>
+    /// <summary>Freeze current skeleton frame — FREEZING (pose rule kept; no persistent Interlude AVE emitter/tint).</summary>
     Freeze = 3,
     /// <summary>Freeze current skeleton frame without stone tint — Hold Undead / Paralysis (PARALYZE).</summary>
     Paralyze = 4,
@@ -22,15 +22,42 @@ public enum AbnormalPoseKind
 /// <summary>Where an abnormal visual effect attaches on a creature.</summary>
 public enum AbnormalVisualAttachPoint
 {
-    Root = 0,
-    Head = 1,
+    None = 0,
+    /// <summary>Attached to entity root (Interlude AttachToBone idx 0).</summary>
+    PawnRoot = 1,
+    /// <summary>Attached to per-mesh <c>e_bone</c> alias (Interlude USkeletalMeshInstance::GetAliasesTagBoneName).</summary>
+    EffectBoneAlias = 2,
+    /// <summary>Spawned at entity feet (Fineage pawn root is already at feet, y = 0).</summary>
+    Feet = 3,
+}
+
+/// <summary>Playback lifecycle of an Interlude abnormal visual effect prefab.</summary>
+public enum AbnormalVisualPlayback
+{
+    None = 0,
+    /// <summary>Continuous looping emitters (RespawnDeadParticles=True) kept alive while flag is set.</summary>
+    Loop = 1,
+    /// <summary>Burst emitter (RespawnDeadParticles=False) re-triggered every 3.0 s while flag is set.</summary>
+    PeriodicBurst = 2,
+    /// <summary>Single burst (RespawnDeadParticles=False) played once while flag stays set (e.g. FloatingRoot).</summary>
+    OneShot = 3,
+}
+
+/// <summary>Interlude <c>Engine.dll</c> <c>SetSizeScale</c> formula for an abnormal visual effect.</summary>
+public enum AbnormalVisualScaleRule
+{
+    None = 0,
+    /// <summary>Interlude ROOT / FLOATING_ROOT / SEIZURE: <c>CollisionRadius(UU) / 9.0</c> (0x104b38f8, 0x104b4fdd, 0x104b17e9).</summary>
+    RadiusOver9 = 1,
+    /// <summary>Interlude DOT_BLEEDING / FIRE / WATER / WIND: <c>max(1.0, sqrt(CollisionRadius(UU) * CollisionHeight(UU)) / sqrt(207.0))</c> (0x104af437..0x104af48c).</summary>
+    CollisionRadiusHeightSqrt207 = 2,
 }
 
 /// <summary>Visual presentation mode for an Interlude abnormal visual effect bit.</summary>
 public enum AbnormalVisualKind
 {
-    Prefab = 0,
-    StunStars = 1,
+    None = 0,
+    Prefab = 1,
     MaterialTintAndFreeze = 2,
     FreezeOnly = 3,
     StealthFade = 4,
@@ -92,8 +119,9 @@ public readonly struct AbnormalVisualDescriptor
     public readonly AbnormalVisualKind Kind;
     public readonly string ResourcePath;
     public readonly AbnormalVisualAttachPoint AttachPoint;
-    public readonly Vector3 LocalOffsetIfBone;
-    public readonly Vector3 LocalOffsetIfRoot;
+    public readonly AbnormalVisualPlayback Playback;
+    public readonly AbnormalVisualScaleRule ScaleRule;
+    public readonly float PeriodicIntervalSeconds;
     public readonly bool HasTint;
     public readonly Color TintColor;
     public readonly string SourceReference;
@@ -106,8 +134,9 @@ public readonly struct AbnormalVisualDescriptor
         AbnormalVisualKind kind,
         string resourcePath,
         AbnormalVisualAttachPoint attachPoint,
-        Vector3 localOffsetIfBone,
-        Vector3 localOffsetIfRoot,
+        AbnormalVisualPlayback playback,
+        AbnormalVisualScaleRule scaleRule,
+        float periodicIntervalSeconds,
         bool hasTint,
         Color tintColor,
         string sourceReference)
@@ -117,199 +146,250 @@ public readonly struct AbnormalVisualDescriptor
         NormalBitMask = normalBitMask;
         SpecialBitMask = specialBitMask;
         Kind = kind;
-        ResourcePath = resourcePath ?? string.Empty;
+        ResourcePath = resourcePath;
         AttachPoint = attachPoint;
-        LocalOffsetIfBone = localOffsetIfBone;
-        LocalOffsetIfRoot = localOffsetIfRoot;
+        Playback = playback;
+        ScaleRule = scaleRule;
+        PeriodicIntervalSeconds = periodicIntervalSeconds;
         HasTint = hasTint;
         TintColor = tintColor;
-        SourceReference = sourceReference ?? string.Empty;
+        SourceReference = sourceReference;
     }
 }
 
 /// <summary>
-/// Single authoritative Interlude abnormal visual effect resolver.
-/// Maps Mobius CT0 <c>AbnormalVisualEffect</c> bitmasks and <c>AbnormalStatusUpdate</c> rows
-/// to authentic Interlude <c>Resources/Data/Effects</c> assets, material tints, scale, and pose rules.
+/// Authoritative Interlude abnormal visual effect table mapping every Mobius CT0 / Engine.dll AVE bit
+/// to original baked <c>LineageEffect.a_u00X_a</c> assets, attachment aliases, scale rules, tints, and pose rules.
 /// </summary>
 public static class AbnormalVisualCatalog
 {
-    public const string BleedingPrefabPath = "Data/Effects/imported-missing/ab_bleeding/ab_bleeding/ab_bleeding";
-    public const string PoisonPrefabPath = "Data/Effects/curse_poison/bl_curse_poison_ta/bl_curse_poison_ta";
-    public const string FirePrefabPath = "Data/Effects/bl_berserker_spirit_v1159/el_flame_strike_ta/el_flame_strike_ta";
-    public const string WaterPrefabPath = "Data/Effects/el_aqua_swirl_v1175/el_aqua_swirl_ta/el_aqua_swirl_ta";
-    public const string WindPrefabPath = "Data/Effects/el_wind_strike/el_wind_strike_ta/el_wind_strike_ta";
-    public const string SoilPrefabPath = "Data/Effects/imported-missing/e_u828_conestone_ta/e_u828_conestone_ta/e_u828_conestone_ta";
-    public const string SleepPrefabPath = "Data/Effects/su_empower_v1069/su_sleep_ta/su_sleep_ta";
-    public const string SilencePrefabPath = "Data/Effects/viz_353/at_shield_slam_ta/at_shield_slam_ta";
-    public const string RootPrefabPath = "Data/Effects/m_u013_a_v1201/sp_dryad_root_ta/sp_dryad_root_ta";
-    public const string ParalyzePrefabPath = "Data/Effects/at_fatal_strike_v279/pm_lightening_strike_ta/pm_lightening_strike_ta";
-    public const string DotMpPrefabPath = "Data/Effects/el_aura_burn_v1172/el_aura_burn_ta/el_aura_burn_ta";
-    public const string FreezingPrefabPath = "Data/Effects/el_ice_bolt/el_ice_bolt_ta/el_ice_bolt_ta";
-    public const string UltimateDefencePrefabPath = "Data/Effects/s_u612_ca_a_v110/mo_ultimate_defence_ta/mo_ultimate_defence_ta";
-    public const string FearPrefabPath = "Data/Effects/m_u025_a_v1092/m_u025_a/m_u025_a";
-    public const string InvincibilityPrefabPath = "Data/Effects/s_u804_a_v443/s_u804_a_ca/s_u804_a_ca";
-    public const string MagicSquarePrefabPath = "Data/Effects/wh_heal_v1036/wh_magic_barrier_ta/wh_magic_barrier_ta";
-    public const string StunStarTexturePath = "Data/Textures/LineageEffectsTextures/fx_m_t7018";
+    public const float DefaultPeriodicBurstIntervalSeconds = 3.0f;
+    public const float InterludeStandardCollisionRadiusUu = 9.0f;
+    public const float InterludeBleedingRefAreaUu2 = 207.0f; // 9 UU * 23 UU (MFighter)
 
-    public static readonly Color StoneTintColor = new Color(0.55f, 0.55f, 0.58f, 1f);
-    public static readonly Color FreezeTintColor = new Color(0.55f, 0.78f, 1.00f, 1f);
-    public static readonly Color BlindTintColor = new Color(0.42f, 0.42f, 0.48f, 1f);
-    public static readonly Color ChangeTextureTintColor = new Color(0.85f, 0.78f, 0.62f, 1f);
+    public const string PoisonPrefabPath = "Data/Effects/ave/a_u000_a/a_u000_a/a_u000_a";
+    public const string BleedingPrefabPath = "Data/Effects/ave/a_u001_a/a_u001_a/a_u001_a";
+    public const string StunPrefabPath = "Data/Effects/ave/a_u002_a/a_u002_a/a_u002_a";
+    public const string SleepPrefabPath = "Data/Effects/ave/a_u004_a/a_u004_a/a_u004_a";
+    public const string SilencePrefabPath = "Data/Effects/ave/a_u005_a/a_u005_a/a_u005_a";
+    public const string RootPrefabPath = "Data/Effects/ave/a_u006_a/a_u006_a/a_u006_a";
+    public const string FloatingRootPrefabPath = "Data/Effects/ave/mb_frintessa_trance_a_tc/mb_frintessa_trance_a_tc/mb_frintessa_trance_a_tc";
 
-    /// <summary>Complete Interlude abnormal visual effect mapping table (29 normal bits + special Invincibility).</summary>
+    public static readonly Color StoneTintColor = new Color(0.55f, 0.56f, 0.58f, 1f);
+    public static readonly Color BlindTintColor = new Color(0.32f, 0.30f, 0.38f, 1f);
+    public static readonly Color ChangeTextureTintColor = new Color(0.75f, 0.85f, 1.0f, 1f);
+
     public static readonly AbnormalVisualDescriptor[] AllDescriptors =
     {
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.DotBleeding, "DOT_BLEEDING", 0x00000001u, 0u,
-            AbnormalVisualKind.Prefab, BleedingPrefabPath, AbnormalVisualAttachPoint.Root,
-            new Vector3(0f, 0.9f, 0f), new Vector3(0f, 0.9f, 0f), false, Color.white,
-            "Engine.dll FNAbnormalStat_DOT_BLEEDING / LineageEffect.ab_bleeding"),
+            AbnormalVisualKind.Prefab, BleedingPrefabPath, AbnormalVisualAttachPoint.PawnRoot,
+            AbnormalVisualPlayback.PeriodicBurst, AbnormalVisualScaleRule.CollisionRadiusHeightSqrt207,
+            DefaultPeriodicBurstIntervalSeconds, false, Color.white,
+            "Engine.dll FNAbnormalStat_BLEEDING (0x104af2a0) / LineageEffect.a_u001_a"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.DotPoison, "DOT_POISON", 0x00000002u, 0u,
-            AbnormalVisualKind.Prefab, PoisonPrefabPath, AbnormalVisualAttachPoint.Root,
-            new Vector3(0f, 0.4f, 0f), new Vector3(0f, 0.4f, 0f), false, Color.white,
-            "Engine.dll FNAbnormalStat_DOT_POISON / LineageEffect.bl_curse_poison_ta"),
+            AbnormalVisualKind.Prefab, PoisonPrefabPath, AbnormalVisualAttachPoint.EffectBoneAlias,
+            AbnormalVisualPlayback.PeriodicBurst, AbnormalVisualScaleRule.None,
+            DefaultPeriodicBurstIntervalSeconds, false, Color.white,
+            "Engine.dll FNAbnormalStat_POISON (0x104b2540) / LineageEffect.a_u000_a"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.DotFire, "DOT_FIRE", 0x00000004u, 0u,
-            AbnormalVisualKind.Prefab, FirePrefabPath, AbnormalVisualAttachPoint.Root,
-            new Vector3(0f, 0.5f, 0f), new Vector3(0f, 0.5f, 0f), false, Color.white,
-            "Engine.dll FNAbnormalStat_DOT_FIRE / LineageEffect.el_flame_strike_ta"),
+            AbnormalVisualKind.Prefab, BleedingPrefabPath, AbnormalVisualAttachPoint.PawnRoot,
+            AbnormalVisualPlayback.PeriodicBurst, AbnormalVisualScaleRule.CollisionRadiusHeightSqrt207,
+            DefaultPeriodicBurstIntervalSeconds, false, Color.white,
+            "Engine.dll FNAbnormalStat_FIRE (0x104af7b0) / LineageEffect.a_u001_a"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.DotWater, "DOT_WATER", 0x00000008u, 0u,
-            AbnormalVisualKind.Prefab, WaterPrefabPath, AbnormalVisualAttachPoint.Root,
-            new Vector3(0f, 0.5f, 0f), new Vector3(0f, 0.5f, 0f), false, Color.white,
-            "Engine.dll FNAbnormalStat_DOT_WATER / LineageEffect.el_aqua_swirl_ta"),
+            AbnormalVisualKind.Prefab, BleedingPrefabPath, AbnormalVisualAttachPoint.PawnRoot,
+            AbnormalVisualPlayback.PeriodicBurst, AbnormalVisualScaleRule.CollisionRadiusHeightSqrt207,
+            DefaultPeriodicBurstIntervalSeconds, false, Color.white,
+            "Engine.dll FNAbnormalStat_WATER (0x104afcc0) / LineageEffect.a_u001_a"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.DotWind, "DOT_WIND", 0x00000010u, 0u,
-            AbnormalVisualKind.Prefab, WindPrefabPath, AbnormalVisualAttachPoint.Root,
-            new Vector3(0f, 0.5f, 0f), new Vector3(0f, 0.5f, 0f), false, Color.white,
-            "Engine.dll FNAbnormalStat_DOT_WIND / LineageEffect.el_wind_strike_ta"),
+            AbnormalVisualKind.Prefab, BleedingPrefabPath, AbnormalVisualAttachPoint.PawnRoot,
+            AbnormalVisualPlayback.PeriodicBurst, AbnormalVisualScaleRule.CollisionRadiusHeightSqrt207,
+            DefaultPeriodicBurstIntervalSeconds, false, Color.white,
+            "Engine.dll FNAbnormalStat_WIND (0x104b01d0) / LineageEffect.a_u001_a"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.DotSoil, "DOT_SOIL", 0x00000020u, 0u,
-            AbnormalVisualKind.Prefab, SoilPrefabPath, AbnormalVisualAttachPoint.Root,
-            Vector3.zero, Vector3.zero, false, Color.white,
-            "Engine.dll FNAbnormalStat_DOT_SOIL / LineageEffect.e_u828_conestone_ta"),
+            AbnormalVisualKind.None, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_SOIL (0x104b06e0) / LineageEffect.a_u008_a (deferred)"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.Stun, "STUN", 0x00000040u, 0u,
-            AbnormalVisualKind.StunStars, StunStarTexturePath, AbnormalVisualAttachPoint.Head,
-            new Vector3(0f, 0.25f, 0f), new Vector3(0f, 2.2f, 0f), false, Color.white,
-            "Engine.dll FNAbnormalStat_STUN / LineageEffectsStaticmeshes.starz + fx_m_t7018"),
+            AbnormalVisualKind.Prefab, StunPrefabPath, AbnormalVisualAttachPoint.EffectBoneAlias,
+            AbnormalVisualPlayback.Loop, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_STUN (0x104b2c20) / LineageEffect.a_u002_a"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.Sleep, "SLEEP", 0x00000080u, 0u,
-            AbnormalVisualKind.Prefab, SleepPrefabPath, AbnormalVisualAttachPoint.Head,
-            new Vector3(0f, 0.15f, 0f), new Vector3(0f, 2.2f, 0f), false, Color.white,
-            "Engine.dll FNAbnormalStat_SLEEP / LineageEffect.su_sleep_ta"),
+            AbnormalVisualKind.Prefab, SleepPrefabPath, AbnormalVisualAttachPoint.EffectBoneAlias,
+            AbnormalVisualPlayback.Loop, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_SLEEP (0x104b2fd0) / LineageEffect.a_u004_a"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.Silence, "SILENCE", 0x00000100u, 0u,
-            AbnormalVisualKind.Prefab, SilencePrefabPath, AbnormalVisualAttachPoint.Head,
-            new Vector3(0f, 0.2f, 0f), new Vector3(0f, 2.1f, 0f), false, Color.white,
-            "Engine.dll FNAbnormalStat_SILENCE / LineageEffect.at_shield_slam_ta"),
+            AbnormalVisualKind.Prefab, SilencePrefabPath, AbnormalVisualAttachPoint.EffectBoneAlias,
+            AbnormalVisualPlayback.Loop, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_SILENCE (0x104b3380) / LineageEffect.a_u005_a"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.Root, "ROOT", 0x00000200u, 0u,
-            AbnormalVisualKind.Prefab, RootPrefabPath, AbnormalVisualAttachPoint.Root,
-            Vector3.zero, Vector3.zero, false, Color.white,
-            "Engine.dll FNAbnormalStat_ROOT / LineageEffect.sp_dryad_root_ta"),
+            AbnormalVisualKind.Prefab, RootPrefabPath, AbnormalVisualAttachPoint.Feet,
+            AbnormalVisualPlayback.Loop, AbnormalVisualScaleRule.RadiusOver9,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_ROOT (0x104b3730) / LineageEffect.a_u006_a"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.Paralyze, "PARALYZE", 0x00000400u, 0u,
-            AbnormalVisualKind.FreezeOnly, ParalyzePrefabPath, AbnormalVisualAttachPoint.Root,
-            new Vector3(0f, 0.4f, 0f), new Vector3(0f, 0.4f, 0f), false, Color.white,
-            "Engine.dll FNAbnormalStat_PARALYZE / LineageEffect.pm_lightening_strike_ta + FreezeAnimAt"),
+            AbnormalVisualKind.FreezeOnly, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_PARALYZE (0x104b0cb0) / pose freeze only, no emitter"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.FleshStone, "FLESH_STONE", 0x00000800u, 0u,
-            AbnormalVisualKind.MaterialTintAndFreeze, string.Empty, AbnormalVisualAttachPoint.Root,
-            Vector3.zero, Vector3.zero, true, StoneTintColor,
-            "Engine.dll FNAbnormalStat_FLESH_STONE (R/G/B stone tint + USkeletalMeshInstance::FreezeAnimAt)"),
+            AbnormalVisualKind.MaterialTintAndFreeze, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, true, StoneTintColor,
+            "Engine.dll FNAbnormalStat_FLESH_STONE (0x104b0d80) / stone material ramp + freeze"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.DotMp, "DOT_MP", 0x00001000u, 0u,
-            AbnormalVisualKind.Prefab, DotMpPrefabPath, AbnormalVisualAttachPoint.Root,
-            new Vector3(0f, 0.6f, 0f), new Vector3(0f, 0.6f, 0f), false, Color.white,
-            "Engine.dll FNAbnormalStat_DOT_MP / LineageEffect.el_aura_burn_ta"),
+            AbnormalVisualKind.None, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_DOT_MP (0x103392b0) / no emitter in Interlude"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.BigHead, "BIG_HEAD", 0x00002000u, 0u,
-            AbnormalVisualKind.HeadScale, string.Empty, AbnormalVisualAttachPoint.Head,
-            Vector3.zero, Vector3.zero, false, Color.white,
-            "Engine.dll FNAbnormalStat_BIGHEAD / APawn::IsBigHead (2.0x head bone scale)"),
+            AbnormalVisualKind.HeadScale, string.Empty, AbnormalVisualAttachPoint.EffectBoneAlias,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_BIG_HEAD (0x104b3c80) / head bone scale"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.DotFireArea, "DOT_FIRE_AREA", 0x00004000u, 0u,
-            AbnormalVisualKind.Prefab, FirePrefabPath, AbnormalVisualAttachPoint.Root,
-            Vector3.zero, Vector3.zero, false, Color.white,
-            "Engine.dll FNAbnormalStat_DOT_FIRE_AREA / LineageEffect.el_flame_strike_ta"),
+            AbnormalVisualKind.None, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_FIRE_AREA (0x104b3eb0) / LineageEffect.a_u007_a (deferred)"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.ChangeTexture, "CHANGE_TEXTURE", 0x00008000u, 0u,
-            AbnormalVisualKind.MaterialTint, string.Empty, AbnormalVisualAttachPoint.Root,
-            Vector3.zero, Vector3.zero, true, ChangeTextureTintColor,
-            "Engine.dll FNAbnormalStat_CHANGE_TEXTURE"),
+            AbnormalVisualKind.MaterialTint, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, true, ChangeTextureTintColor,
+            "Engine.dll FNAbnormalStat_CHANGE_TEXTURE (0x104b1310) / material tint"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.BigBody, "BIG_BODY", 0x00010000u, 0u,
-            AbnormalVisualKind.BodyScale, string.Empty, AbnormalVisualAttachPoint.Root,
-            Vector3.zero, Vector3.zero, false, Color.white,
-            "Engine.dll FNAbnormalStat_BIGBODY (1.35x pawn body scale)"),
+            AbnormalVisualKind.BodyScale, string.Empty, AbnormalVisualAttachPoint.PawnRoot,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_BIG_BODY (0x104b4ab0) / body scale"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.FloatingRoot, "FLOATING_ROOT", 0x00020000u, 0u,
-            AbnormalVisualKind.Prefab, RootPrefabPath, AbnormalVisualAttachPoint.Root,
-            new Vector3(0f, 0.25f, 0f), new Vector3(0f, 0.25f, 0f), false, Color.white,
-            "Engine.dll FNAbnormalStat_FLOATING_ROOT / LineageEffect.sp_dryad_root_ta"),
+            AbnormalVisualKind.Prefab, FloatingRootPrefabPath, AbnormalVisualAttachPoint.Feet,
+            AbnormalVisualPlayback.OneShot, AbnormalVisualScaleRule.RadiusOver9,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_FLOATING_ROOT (0x104b4e50) / LineageEffect.mb_frintessa_trance_a_tc (RespawnDeadParticles=False)"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.DanceRoot, "DANCE_ROOT", 0x00040000u, 0u,
-            AbnormalVisualKind.Prefab, RootPrefabPath, AbnormalVisualAttachPoint.Root,
-            Vector3.zero, Vector3.zero, false, Color.white,
-            "Engine.dll FNAbnormalStat_DANCE_ROOT / LineageEffect.sp_dryad_root_ta"),
+            AbnormalVisualKind.Prefab, StunPrefabPath, AbnormalVisualAttachPoint.EffectBoneAlias,
+            AbnormalVisualPlayback.Loop, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_DANCE_ROOT (0x104b50d0) / LineageEffect.a_u002_a"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.GhostStun, "GHOST_STUN", 0x00080000u, 0u,
-            AbnormalVisualKind.StunStars, StunStarTexturePath, AbnormalVisualAttachPoint.Head,
-            new Vector3(0f, 0.25f, 0f), new Vector3(0f, 2.2f, 0f), false, Color.white,
-            "Engine.dll FNAbnormalStat_GHOST_STUN / LineageEffectsStaticmeshes.starz + fx_m_t7018"),
+            AbnormalVisualKind.None, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_GHOST_STUN (0x104b5490) / LineageEffect.a_u002_a + mb_frintessa_ghost_clamp_cs (explicitly deferred)"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.Stealth, "STEALTH", 0x00100000u, 0u,
-            AbnormalVisualKind.StealthFade, string.Empty, AbnormalVisualAttachPoint.Root,
-            Vector3.zero, Vector3.zero, false, Color.white,
-            "Engine.dll FNAbnormalStat_STEALTH / AActor::SetAlphaTexModifier(128)"),
+            AbnormalVisualKind.StealthFade, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_STEALTH (0x104b13d0) / alpha modifier"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.Seizure1, "SEIZURE1", 0x00200000u, 0u,
-            AbnormalVisualKind.Prefab, ParalyzePrefabPath, AbnormalVisualAttachPoint.Root,
-            new Vector3(0f, 0.5f, 0f), new Vector3(0f, 0.5f, 0f), false, Color.white,
-            "Engine.dll FNAbnormalStat_SEIZURE1 / LineageEffect.pm_lightening_strike_ta"),
+            AbnormalVisualKind.None, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.RadiusOver9,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_SEIZURE1 (0x104b1620) / LineageEffect.s_u805_ta (deferred)"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.Seizure2, "SEIZURE2", 0x00400000u, 0u,
-            AbnormalVisualKind.Prefab, ParalyzePrefabPath, AbnormalVisualAttachPoint.Root,
-            new Vector3(0f, 0.5f, 0f), new Vector3(0f, 0.5f, 0f), false, Color.white,
-            "Engine.dll FNAbnormalStat_SEIZURE2 / LineageEffect.pm_lightening_strike_ta"),
+            AbnormalVisualKind.None, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.RadiusOver9,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_SEIZURE2 (0x104b18d0) / LineageEffect.s_u805_ta (deferred)"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.MagicSquare, "MAGIC_SQUARE", 0x00800000u, 0u,
-            AbnormalVisualKind.Prefab, MagicSquarePrefabPath, AbnormalVisualAttachPoint.Root,
-            Vector3.zero, Vector3.zero, false, Color.white,
-            "Engine.dll FNAbnormalStat_MAGIC_SQUARE / LineageEffect.wh_magic_barrier_ta"),
+            AbnormalVisualKind.None, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Engine.dll FNAbnormalStat_MAGIC_SQUARE (0x104b1b80) / LineageEffect.m_u020_long_ta (deferred)"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.Freezing, "FREEZING", 0x01000000u, 0u,
-            AbnormalVisualKind.MaterialTintAndFreeze, FreezingPrefabPath, AbnormalVisualAttachPoint.Root,
-            new Vector3(0f, 0.4f, 0f), new Vector3(0f, 0.4f, 0f), true, FreezeTintColor,
-            "Mobius AbnormalVisualEffect.FREEZING / LineageEffect.el_ice_bolt_ta + ice tint + FreezeAnimAt"),
+            AbnormalVisualKind.FreezeOnly, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Interlude Engine.dll has no FNAbnormalStat_FREEZING emitter/tint; pose freeze rule kept"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.Shake, "SHAKE", 0x02000000u, 0u,
-            AbnormalVisualKind.Prefab, SoilPrefabPath, AbnormalVisualAttachPoint.Root,
-            Vector3.zero, Vector3.zero, false, Color.white,
-            "Mobius AbnormalVisualEffect.SHAKE / LineageEffect.e_u828_conestone_ta"),
+            AbnormalVisualKind.None, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Interlude Engine.dll has no FNAbnormalStat_SHAKE persistent AVE"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.Blind, "BLIND", 0x04000000u, 0u,
-            AbnormalVisualKind.MaterialTint, string.Empty, AbnormalVisualAttachPoint.Head,
-            Vector3.zero, Vector3.zero, true, BlindTintColor,
-            "Mobius AbnormalVisualEffect.BLIND"),
+            AbnormalVisualKind.MaterialTint, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, true, BlindTintColor,
+            "Mobius AbnormalVisualEffect.BLIND (0x04000000) / darken tint"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.UltimateDefence, "ULTIMATE_DEFENCE", 0x08000000u, 0u,
-            AbnormalVisualKind.Prefab, UltimateDefencePrefabPath, AbnormalVisualAttachPoint.Root,
-            Vector3.zero, Vector3.zero, false, Color.white,
-            "Mobius AbnormalVisualEffect.ULTIMATE_DEFENCE / LineageEffect.mo_ultimate_defence_ta"),
+            AbnormalVisualKind.None, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Interlude Engine.dll has no FNAbnormalStat_ULTIMATE_DEFENCE persistent AVE"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.TurnFlee, "TURN_FLEE", 0x80000000u, 0u,
-            AbnormalVisualKind.Prefab, FearPrefabPath, AbnormalVisualAttachPoint.Head,
-            new Vector3(0f, 0.25f, 0f), new Vector3(0f, 2.2f, 0f), false, Color.white,
-            "Mobius AbnormalVisualEffect.TURN_FLEE (Fear/Horror) / LineageEffect.m_u025_a"),
+            AbnormalVisualKind.None, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Interlude Engine.dll has no FNAbnormalStat_TURN_FLEE persistent AVE (Fear removed for Interlude parity)"),
+
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.Invincibility, "INVINCIBILITY", 0u, 0x00000001u,
-            AbnormalVisualKind.Prefab, InvincibilityPrefabPath, AbnormalVisualAttachPoint.Root,
-            Vector3.zero, Vector3.zero, false, Color.white,
-            "Mobius AbnormalVisualEffect.INVINCIBILITY (special 0x01) / LineageEffect.s_u804_a_ca"),
+            AbnormalVisualKind.None, string.Empty, AbnormalVisualAttachPoint.None,
+            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
+            0f, false, Color.white,
+            "Interlude Engine.dll has no persistent INVINCIBILITY AVE class"),
     };
 
     static readonly Dictionary<AbnormalAveFlags, AbnormalVisualDescriptor> ByFlag;
@@ -356,6 +436,38 @@ public static class AbnormalVisualCatalog
         KnownSpecialMask = knownSpecial;
     }
 
+    /// <summary>
+    /// Computes the uniform effect scale for <paramref name="rule"/> from <paramref name="appearance"/>,
+    /// normalizing both UU (player packets/templates) and metre (NpcgrpTable) collision fields into UU first.
+    /// </summary>
+    public static float ComputeEffectScale(AbnormalVisualScaleRule rule, Appearance appearance)
+    {
+        if (rule == AbnormalVisualScaleRule.None || appearance == null)
+            return 1.0f;
+
+        float radiusMeters = PlayerPawnCollisionApply.CollisionRadiusToUnityMeters(appearance.CollisionRadius);
+        float radiusUu = radiusMeters * L2WorldUnits.UuPerMeter;
+
+        switch (rule)
+        {
+            case AbnormalVisualScaleRule.RadiusOver9:
+                return radiusUu > 0.0001f ? radiusUu / InterludeStandardCollisionRadiusUu : 1.0f;
+
+            case AbnormalVisualScaleRule.CollisionRadiusHeightSqrt207:
+            {
+                float heightMeters = L2NameplateAnchor.CollisionHeightToUnityMeters(appearance.CollisionHeight);
+                float heightUu = heightMeters * L2WorldUnits.UuPerMeter;
+                if (radiusUu <= 0.0001f || heightUu <= 0.0001f)
+                    return 1.0f;
+                float ratio = Mathf.Sqrt(radiusUu * heightUu) / Mathf.Sqrt(InterludeBleedingRefAreaUu2);
+                return ratio > 1.0f ? ratio : 1.0f;
+            }
+
+            default:
+                return 1.0f;
+        }
+    }
+
     public static bool TryGetDescriptor(AbnormalAveFlags singleBit, out AbnormalVisualDescriptor descriptor)
     {
         return ByFlag.TryGetValue(singleBit, out descriptor);
@@ -370,10 +482,6 @@ public static class AbnormalVisualCatalog
             "Unmapped Interlude abnormal visual effect bit: 0x" + ((ulong)singleBit).ToString("X16") + " (" + singleBit + ").");
     }
 
-    /// <summary>
-    /// Strict Interlude bitmask decoder: decodes every set bit in <paramref name="normalMask"/> and
-    /// <paramref name="specialMask"/>; throws <see cref="ArgumentOutOfRangeException"/> naming any unmapped bit.
-    /// </summary>
     public static AbnormalAveFlags DecodeMask(uint normalMask, uint specialMask = 0u)
     {
         AbnormalAveFlags flags = DecodeMaskLenient(normalMask, specialMask, out uint unknownNormal, out uint unknownSpecial);
@@ -387,10 +495,6 @@ public static class AbnormalVisualCatalog
         return flags;
     }
 
-    /// <summary>
-    /// Lenient decoder for runtime packet paths: decodes all known bits and reports any unknown bits
-    /// so the caller can fail-loud via <see cref="Debug.LogError"/> without dropping valid active effects.
-    /// </summary>
     public static AbnormalAveFlags DecodeMaskLenient(
         uint normalMask,
         uint specialMask,
@@ -411,7 +515,6 @@ public static class AbnormalVisualCatalog
         return flags;
     }
 
-    /// <summary>Resolves an Interlude wire bitmask strictly into ordered descriptors; throws on any unmapped bit.</summary>
     public static List<AbnormalVisualDescriptor> ResolveDescriptors(uint normalMask, uint specialMask = 0u)
     {
         AbnormalAveFlags flags = DecodeMask(normalMask, specialMask);
@@ -431,6 +534,9 @@ public static class AbnormalVisualCatalog
             return AbnormalAveFlags.None;
 
         string trimmed = visual.Trim();
+        if (trimmed.Equals("NONE", StringComparison.OrdinalIgnoreCase))
+            return AbnormalAveFlags.None;
+
         if (ByName.TryGetValue(trimmed, out AbnormalAveFlags single))
             return single;
 
@@ -477,7 +583,7 @@ public static class AbnormalVisualCatalog
 
     public static AbnormalPoseKind ResolvePose(AbnormalAveFlags flags)
     {
-        // Priority: Petrify (stone + freeze) > Freeze (ice + freeze) > Paralyze (freeze) > Idle (wait/atkwait).
+        // Priority: Petrify (stone + freeze) > Freeze > Paralyze (freeze) > Idle (wait/atkwait).
         if ((flags & AbnormalAveFlags.FleshStone) != 0)
             return AbnormalPoseKind.Petrify;
         if ((flags & AbnormalAveFlags.Freezing) != 0)
@@ -503,11 +609,6 @@ public static class AbnormalVisualCatalog
             tint = StoneTintColor;
             return true;
         }
-        if ((flags & AbnormalAveFlags.Freezing) != 0)
-        {
-            tint = FreezeTintColor;
-            return true;
-        }
         if ((flags & AbnormalAveFlags.Blind) != 0)
         {
             tint = BlindTintColor;
@@ -524,9 +625,9 @@ public static class AbnormalVisualCatalog
 
     static AbnormalAveFlags FlagFor(EffectHolder e)
     {
-        AbnormalAveFlags fromVisual = ParseVisualName(e.Visual);
-        if (fromVisual != AbnormalAveFlags.None)
-            return fromVisual;
+        // Server-supplied Visual field is authoritative when present.
+        if (!string.IsNullOrWhiteSpace(e.Visual))
+            return ParseVisualName(e.Visual);
 
         if (FleshStoneSkillIds.Contains(e.Id))
             return AbnormalAveFlags.FleshStone;
@@ -593,6 +694,8 @@ public static class AbnormalVisualCatalog
                 return AbnormalAveFlags.Stun;
             case 1069:
             case 1072:
+            case 1097:
+            case 1394:
             case 4046:
             case 4185:
                 return AbnormalAveFlags.Sleep;
