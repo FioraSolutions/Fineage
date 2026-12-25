@@ -94,7 +94,9 @@ public static class SkillExecutionPlanResolver
             throw new InvalidOperationException(
                 "[SkillPlan] skill=" + magic.SkillId + " level=" + magic.SkillLvl +
                 " has no skillgrp row (Data/Meta/Skillgrp_Interlude.txt): its plan kind cannot be resolved");
-        return grp.IsMagic == 1 || SetupDurationHelper.IsCastStyleCombo(magic) ? SkillPlanKind.Magic : SkillPlanKind.Physical;
+        return grp.IsMagic == 1 || SetupDurationHelper.IsCastStyleCombo(magic.SkillId, magic.SkillLvl)
+            ? SkillPlanKind.Magic
+            : SkillPlanKind.Physical;
     }
 
     /// <summary>The skillgrp animation authors no body animation: empty after the table normalised the retail "None", or the literal.</summary>
