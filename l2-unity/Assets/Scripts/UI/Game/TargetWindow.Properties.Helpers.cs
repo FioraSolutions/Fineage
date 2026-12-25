@@ -29,7 +29,7 @@ public partial class TargetWindow
         if (!painted)
             return false;
 
-        string tip = BuildPropertyTooltip(nameData, skillId, level);
+        string tip = BuildPropertyTooltip(nameData, skillId, level, _boundNpcId);
         if (!string.IsNullOrEmpty(tip))
             icon.AddManipulator(new TooltipManipulator(icon, tip));
 
@@ -43,10 +43,15 @@ public partial class TargetWindow
     /// (mob property levels are tier/race enum indices, not spell levels), followed by the
     /// description on a new line when non-empty.
     /// </summary>
-    public static string BuildPropertyTooltip(SkillNameData nameData, int skillId, int level)
+    public static string BuildPropertyTooltip(SkillNameData nameData, int skillId, int level, int npcId)
     {
         if (nameData == null)
-            return "Skill " + skillId + " Lv." + level;
+        {
+            Debug.LogError(
+                "[TargetWindow] skillname missing for npc property skillId=" + skillId +
+                " level=" + level + " npcId=" + npcId);
+            return string.Empty;
+        }
 
         var sb = new StringBuilder();
         string name = nameData.Name != null ? nameData.Name.Trim() : string.Empty;
@@ -63,7 +68,15 @@ public partial class TargetWindow
             sb.Append(desc);
         }
 
-        return sb.Length > 0 ? sb.ToString() : ("Skill " + skillId + " Lv." + level);
+        if (sb.Length == 0)
+        {
+            Debug.LogError(
+                "[TargetWindow] skillname missing for npc property skillId=" + skillId +
+                " level=" + level + " npcId=" + npcId);
+            return string.Empty;
+        }
+
+        return sb.ToString();
     }
 
     void ClearProperties()

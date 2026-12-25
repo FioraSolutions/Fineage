@@ -3,16 +3,11 @@ using UnityEngine.UIElements;
 
 public partial class TargetWindow
 {
-    /// <summary>Every Interlude pledge / alliance control from TargetStatusWnd (layout extract + UXML host).</summary>
+    /// <summary>Every Interlude pledge / alliance control from TargetStatusWnd (native UXML).</summary>
     public static readonly string[] PledgeAllianceControlNames =
     {
         "txtPledge", "txtPledgeName", "txtAlliance", "txtPledgeAllianceName",
         "texPledgeCrest", "texPledgeAllianceCrest",
-    };
-
-    static readonly string[] RetailAlwaysHiddenControlNames =
-    {
-        "RankName", "barMP",
     };
 
     TargetKind _targetKind = TargetKind.None;
@@ -20,7 +15,7 @@ public partial class TargetWindow
 
     readonly VisualElement[] _pledgeAllianceElements = new VisualElement[PledgeAllianceControlNames.Length];
     readonly bool[] _loggedMissingPledgeAlliance = new bool[PledgeAllianceControlNames.Length];
-    readonly VisualElement[] _retailAlwaysHidden = new VisualElement[RetailAlwaysHiddenControlNames.Length];
+    VisualElement _clanRows;
 
     /// <summary>Used by <see cref="TargetWindowLayoutResolver"/> and EditMode tests.</summary>
     public static bool CanShowTargetAbnormals(TargetData targetData) => CanShowTargetEffects(targetData);
@@ -30,8 +25,6 @@ public partial class TargetWindow
     {
         if (_windowEle == null)
             return;
-
-        ApplyRetailAlwaysHidden();
 
         for (int i = 0; i < PledgeAllianceControlNames.Length; i++)
         {
@@ -44,6 +37,12 @@ public partial class TargetWindow
                 continue;
             }
             element.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        if (_clanRows != null)
+        {
+            bool showClanRows = layout.ShowPledge || layout.ShowAlliance;
+            _clanRows.style.display = showClanRows ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         if (!layout.ShowPledge && !layout.ShowAlliance)
@@ -77,22 +76,6 @@ public partial class TargetWindow
                 return layout.ShowAllianceCrest;
             default:
                 return false;
-        }
-    }
-
-    void ApplyRetailAlwaysHidden()
-    {
-        for (int i = 0; i < RetailAlwaysHiddenControlNames.Length; i++)
-        {
-            VisualElement element = _retailAlwaysHidden[i];
-            if (element == null && _windowEle != null)
-            {
-                element = _windowEle.Q<VisualElement>(RetailAlwaysHiddenControlNames[i]);
-                if (element != null)
-                    _retailAlwaysHidden[i] = element;
-            }
-            if (element != null && element.style.display != DisplayStyle.None)
-                element.style.display = DisplayStyle.None;
         }
     }
 
@@ -133,4 +116,6 @@ public partial class TargetWindow
     }
 
     bool PledgePanelOpen => (_targetKind == TargetKind.Self || _targetKind == TargetKind.Player) && _expanded;
+
+    const string TargetWindowLayoutName = "TargetStatusWnd";
 }

@@ -8,22 +8,24 @@ public partial class TargetWindow : L2Window
 {
     protected override IEnumerator BuildWindow(VisualElement root) {
         InitWindow(root);
-        InterludeWindowLayout.Apply(_windowEle, "TargetStatusWnd");
+        if (_windowEle == null)
+        {
+            Debug.LogError("[TargetWindow] TargetWindow.uxml did not instantiate — the target HUD is missing.");
+            yield break;
+        }
 
         yield return new WaitForEndOfFrame();
+
+        VisualElement rail = InterludeHudLeftFrameRail.PaintRootGutter(_windowEle, "TargetStatusWnd");
+        if (rail == null)
+        {
+            Debug.LogError("[TargetWindow] Failed to attach shared left frame rail (InterludeSmallWndLeftRail).");
+        }
 
         DragManipulator drag = new DragManipulator(_windowEle, _windowEle);
         _windowEle.AddManipulator(drag);
 
-        float minWidth = _targetWindowMinWidth;
-        float layoutWidth;
-        float layoutHeight;
-        if (InterludeWindowLayout.TryWindowSize("TargetStatusWnd", out layoutWidth, out layoutHeight))
-            minWidth = layoutWidth;
-        VisualElement horizontalResizeHandle = GetElementByClass("hor-resize-handle");
-        AttachInvisibleHorizontalResize(horizontalResizeHandle, minWidth, _targetWindowMaxWidth);
-
-        Button closeBtnHandle = (Button)GetElementById("btnClose");
+        Button closeBtnHandle = RequireButton("btnClose");
         if (closeBtnHandle != null)
         {
             closeBtnHandle.AddManipulator(new ButtonClickSoundManipulator(closeBtnHandle));
@@ -32,38 +34,56 @@ public partial class TargetWindow : L2Window
             });
         }
 
-        _nameLabel = (Label)GetElementById("UserName");
-        _HPBar = GetElementById("barHP__fill");
-        _HPBarBG = GetElementById("barHP");
-        _effectsRow = GetElementById("EffectsRow");
-        _propertiesRow = GetElementById("NpcInfo");
-        _expandButton = GetElementById("ExpandBtn") as Button;
-
-        // Keep foreground controls above layout-injected SmallWnd/SmallWindow2 plates and left rail.
-        _nameLabel?.BringToFront();
-        _HPBarBG?.BringToFront();
-        closeBtnHandle?.BringToFront();
-        _effectsRow?.BringToFront();
+        _nameLabel = RequireLabel("UserName");
+        _HPBarBG = RequireElement("barHP");
+        _HPBar = RequireElement("barHP__fill");
+        _effectsRow = RequireElement("EffectsRow");
+        _propertiesRow = RequireElement("NpcInfo");
+        _expandButton = RequireButton("ExpandBtn");
+        _clanRows = RequireElement("ClanRows");
 
         if (_expandButton != null)
         {
             _expandButton.AddManipulator(new ButtonClickSoundManipulator(_expandButton));
             _expandButton.RegisterCallback<MouseDownEvent>(OnExpandPressed, TrickleDown.TrickleDown);
             _expandButton.style.display = DisplayStyle.None;
-            // The shared layout creates the SmallWnd body plate (and its left rail) after this UXML
-            // child, so the chevron would be painted under the rail it sits on.
-            _expandButton.BringToFront();
-        }
-
-        if (_propertiesRow != null)
-        {
-            _propertiesRow.style.display = DisplayStyle.None;
-            // Keep NpcInfo above layout-injected SmallWnd/SmallWindow2 plates so hover tooltips receive pointer events.
-            _propertiesRow.BringToFront();
         }
 
         ApplyLayout(TargetWindowLayoutResolver.Resolve(TargetKind.None, null, false, false));
         RefreshPlateHeight();
+    }
+
+    VisualElement RequireElement(string elementName)
+    {
+        VisualElement element = _windowEle.Q<VisualElement>(elementName);
+        if (element == null)
+        {
+            Debug.LogError("[TargetWindow] TargetWindow.uxml is missing element '" + elementName + "'.");
+        }
+
+        return element;
+    }
+
+    Label RequireLabel(string elementName)
+    {
+        Label label = _windowEle.Q<Label>(elementName);
+        if (label == null)
+        {
+            Debug.LogError("[TargetWindow] TargetWindow.uxml is missing label '" + elementName + "'.");
+        }
+
+        return label;
+    }
+
+    Button RequireButton(string elementName)
+    {
+        Button button = _windowEle.Q<Button>(elementName);
+        if (button == null)
+        {
+            Debug.LogError("[TargetWindow] TargetWindow.uxml is missing button '" + elementName + "'.");
+        }
+
+        return button;
     }
 
     private void FixedUpdate()

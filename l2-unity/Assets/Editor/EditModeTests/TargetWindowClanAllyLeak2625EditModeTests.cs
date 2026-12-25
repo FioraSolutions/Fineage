@@ -82,9 +82,6 @@ public sealed class TargetWindowClanAllyLeak2625EditModeTests
             Assert.IsTrue(string.IsNullOrEmpty(label.text), context + ": " + name + " keeps stale text '" + label.text + "'");
         }
         Assert.IsFalse(h.Ele.ClassListContains("expanded"), context + ": plate stayed expanded");
-        float compactHeight;
-        Assert.IsTrue(InterludeWindowLayout.TryWindowSize("TargetStatusWnd", out _, out compactHeight));
-        Assert.AreEqual(compactHeight, h.Ele.style.height.value.value, 0.01f, context + ": plate height");
         Assert.AreEqual(DisplayStyle.None, h.Ele.Q("NpcInfo").style.display.value, context + ": NpcInfo row visible");
     }
 
@@ -141,8 +138,8 @@ public sealed class TargetWindowClanAllyLeak2625EditModeTests
         {
             var template = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/TargetWindow");
             Assert.IsNotNull(template);
-            VisualElement ele = template.Instantiate()[0];
-            Assert.IsTrue(InterludeWindowLayout.Apply(ele, "TargetStatusWnd"));
+            VisualElement ele = template.Instantiate().Q("TargetStatusWnd");
+            Assert.IsNotNull(ele);
             var h = new Harness();
             h._go = new GameObject("TargetWindowClanAllyLeak2625");
             h.Window = h._go.AddComponent<TargetWindow>();
@@ -153,6 +150,7 @@ public sealed class TargetWindowClanAllyLeak2625EditModeTests
             SetField(h.Window, "_effectsRow", ele.Q<VisualElement>("EffectsRow"));
             SetField(h.Window, "_HPBarBG", ele.Q<VisualElement>("barHP"));
             SetField(h.Window, "_HPBar", ele.Q<VisualElement>("barHP__fill"));
+            SetField(h.Window, "_clanRows", ele.Q<VisualElement>("ClanRows"));
             h.Bind(null);
             return h;
         }
