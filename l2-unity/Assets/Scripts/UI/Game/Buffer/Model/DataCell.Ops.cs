@@ -1,13 +1,17 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 public partial class DataCell : L2Slot
 {
     public void ShowCell(bool show)
     {
+        // The border is the flex cell of the tray grid: hide it with the icon so empty cells take no
+        // space and the tray wraps / grows only for visible buffs.
+        if (_slotElement != null)
+            _slotElement.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+
         if (show)
         {
-            
             _element.style.display = DisplayStyle.Flex;
             _labelTemplate.style.display = DisplayStyle.Flex;
         }
