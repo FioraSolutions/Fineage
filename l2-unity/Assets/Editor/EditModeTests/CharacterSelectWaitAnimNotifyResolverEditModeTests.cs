@@ -38,11 +38,13 @@ public sealed class CharacterSelectWaitAnimNotifyResolverEditModeTests
             meshAnim,
             out string animation,
             out string sequence,
+            out bool hasNotifyRows,
             out string error),
             error);
         Assert.IsNull(error);
         Assert.AreEqual(meshAnim, animation);
         Assert.IsNotNull(sequence);
+        Assert.IsFalse(hasNotifyRows, "wait poses resolve via InterludeAnimResourceTake, not notify rows");
         Assert.IsFalse(AnimNotifyTable.TryGetByMeshSequence(meshAnim, sequence, out _),
             "wait poses with no notifies must not require anim-sequence-notifies.tsv rows");
     }
@@ -56,9 +58,11 @@ public sealed class CharacterSelectWaitAnimNotifyResolverEditModeTests
             "FDarkElf_anim",
             out string animation,
             out string sequence,
+            out bool hasNotifyRows,
             out string error),
             error);
         Assert.IsNull(error);
+        Assert.IsTrue(hasNotifyRows, "scoring match must retain notify rows");
         Assert.AreEqual("FDarkElf_anim", animation);
         Assert.AreEqual("Walk_1HS_FDarkElf", sequence);
         Assert.IsTrue(AnimNotifyTable.TryGetByMeshSequence(animation, sequence, out var bindings));

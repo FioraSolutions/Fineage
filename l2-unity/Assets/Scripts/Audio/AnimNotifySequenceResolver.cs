@@ -9,19 +9,35 @@ using System.Collections.Generic;
 public static class AnimNotifySequenceResolver
 {
     public static bool TryResolve(string clipName, string animationHint, out string sequence, out string error) =>
-        TryResolve(clipName, animationHint, out _, out sequence, out error);
+        TryResolve(clipName, animationHint, out _, out sequence, out _, out error);
 
     public static bool TryResolve(
         string clipName,
         string animationHint,
         out string animation,
         out string sequence,
+        out string error) =>
+        TryResolve(clipName, animationHint, out animation, out sequence, out _, out error);
+
+    public static bool TryResolve(
+        string clipName,
+        string animationHint,
+        out string animation,
+        out string sequence,
+        out bool hasNotifyRows,
         out string error)
     {
         animation = null;
         sequence = null;
+        hasNotifyRows = false;
         error = null;
         AnimNotifyTable.Load();
+        if (!string.IsNullOrEmpty(AnimNotifyTable.LoadError))
+        {
+            error = AnimNotifyTable.LoadError;
+            return false;
+        }
+
         if (string.IsNullOrEmpty(clipName))
         {
             error = "AnimNotifyPlayback: empty clip name, cannot bind a sequence.";
@@ -34,7 +50,16 @@ public static class AnimNotifySequenceResolver
         // the baked take is young_fox_m00.ao_Walk — resolve an existing MeshAnimation first.
         string owner = ResolveExistingOwner(animationHint, stripped);
         if (TryTakeExact(sequenceFromTake, owner, clipName, out animation, out sequence, out error))
-            return sequence != null;
+        {
+            if (sequence != null)
+            {
+                hasNotifyRows = true;
+                return true;
+            }
+
+            return false;
+        }
+
         if (error != null)
             return false;
 
@@ -76,6 +101,7 @@ public static class AnimNotifySequenceResolver
                 && single.Count == 1)
                 animation = single[0];
             sequence = best;
+            hasNotifyRows = true;
             return true;
         }
 
@@ -87,8 +113,13 @@ public static class AnimNotifySequenceResolver
             return false;
         }
 
-        if (TryResolveNotifylessOfficialSequence(owner, animationHint, sequenceFromTake, out animation, out sequence))
+        if (AnimNotifyTable.IsLoaded
+            && string.IsNullOrEmpty(AnimNotifyTable.LoadError)
+            && TryResolveNotifylessOfficialSequence(owner, animationHint, sequenceFromTake, out animation, out sequence))
+        {
+            hasNotifyRows = false;
             return true;
+        }
 
         error = "AnimNotifyPlayback: no official sequence for clip=\"" + clipName + "\""
             + (string.IsNullOrEmpty(animationHint) ? "" : " animation=\"" + animationHint + "\"")
