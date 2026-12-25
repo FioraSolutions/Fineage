@@ -283,8 +283,43 @@ public static class L2EffectGeneratorMaterialConfigurator
             0f));
     }
 
-    const string Sh2VertMeshBankPath =
-        "Assets/Resources/Data/StaticMeshes/LineageEffectsStaticmeshes/sh2_frames/sh2_VertMeshFrameBank.asset";
+    const string VertMeshBankFolder =
+        "Assets/Resources/Data/StaticMeshes/LineageEffectsStaticmeshes";
+
+    public static L2VertMeshFrameBank TryLoadVertMeshFrameBank(string meshName)
+    {
+        if (string.IsNullOrWhiteSpace(meshName))
+        {
+            return null;
+        }
+
+        string directPath = VertMeshBankFolder + "/" + meshName + "_frames/" +
+            meshName + "_VertMeshFrameBank.asset";
+        L2VertMeshFrameBank bank = AssetDatabase.LoadAssetAtPath<L2VertMeshFrameBank>(directPath);
+        if (bank != null)
+        {
+            return bank;
+        }
+
+        string[] guids = AssetDatabase.FindAssets("t:L2VertMeshFrameBank", new[] { VertMeshBankFolder });
+        for (int i = 0; i < guids.Length; i++)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+            L2VertMeshFrameBank candidate = AssetDatabase.LoadAssetAtPath<L2VertMeshFrameBank>(path);
+            if (candidate == null)
+            {
+                continue;
+            }
+
+            if (string.Equals(candidate.sequenceName, meshName, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(candidate.name, meshName + "_VertMeshFrameBank", StringComparison.OrdinalIgnoreCase))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
 
     static void ConfigureVertMesh(
         Material material,
@@ -303,30 +338,43 @@ public static class L2EffectGeneratorMaterialConfigurator
         }
 
         string meshName = L2EffectGeneratorAssetOverrides.GetUcObjectName(emitter.StaticMeshReference);
-        L2VertMeshFrameBank bank = null;
-        if (string.Equals(meshName, "sh2", StringComparison.OrdinalIgnoreCase))
-        {
-            bank = AssetDatabase.LoadAssetAtPath<L2VertMeshFrameBank>(Sh2VertMeshBankPath);
-        }
-
+        L2VertMeshFrameBank bank = TryLoadVertMeshFrameBank(meshName);
         if (bank == null || bank.framePositionTex == null || bank.frameCount <= 0)
         {
             SetFloat(material, "_VertMeshAnimEnable", 0f);
-            Debug.LogWarning(
-                "[L2EffectGenerator] VertMesh '" + meshName +
-                "' has no frame bank — GetFrame anim disabled.");
+            Debug.LogError(
+                "[L2EffectGenerator] VertMeshEmitter '" + emitter.EmitterName +
+                "' references VertMesh '" + meshName +
+                "' but no L2VertMeshFrameBank was found under " + VertMeshBankFolder +
+                " — GetFrame anim disabled.");
             return;
         }
 
         SetFloat(material, "_VertMeshAnimEnable", 1f);
         SetFloat(material, "_VertMeshFrameCount", bank.frameCount);
         SetFloat(material, "_VertMeshSeqRate", bank.sequenceRate > 0f ? bank.sequenceRate : 30f);
-        // VertMesh bank is UU like sprites, not imported MeshEmitter FBX.
-        SetFloat(material, "_L2FxWorldCalibration", 1.1f);
+        // Interlude VertMesh frame banks store raw UE2 UU matching L2Fx_UcPositionToUnityMeters (K=1.0).
+        float calibK = bank.worldCalibration > 0f ? bank.worldCalibration : 1f;
+        SetFloat(material, "_L2FxWorldCalibration", calibK);
         // Vertex animation expands far past imported frame0 AABB.
         SetFloat(material, "_ExpandShaderBounds", 1f);
-        // Flat VertMesh ribbon — same two-sided draw as live RenderDoc faces.
-        SetFloat(material, "_Cull", (float)CullMode.Off);
+
+        // UE2 VertMeshEmitter defaults: UseMeshBlendMode=true, RenderTwoSided=true.
+        // When UseMeshBlendMode is active, blend mode comes from the mesh's own UE2 material
+        // (e.g. WaterTexture Diffuse+Opacity -> SrcAlpha/OneMinusSrcAlpha) rather than DrawStyle.
+        if (emitter.UseMeshBlendMode && bank.meshAlphaBlend)
+        {
+            SetFloat(material, "_SrcBlend", (float)BlendMode.SrcAlpha);
+            SetFloat(material, "_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            SetFloat(material, "_ZWrite", 0f);
+            if (material.HasProperty("_ColorFadeAlphaBlend"))
+            {
+                SetFloat(material, "_ColorFadeAlphaBlend", 1f);
+            }
+        }
+
+        bool cullOff = emitter.RenderTwoSided || (emitter.UseMeshBlendMode && bank.meshTwoSided);
+        SetFloat(material, "_Cull", cullOff ? (float)CullMode.Off : (float)CullMode.Back);
         if (material.HasProperty("_VertMeshFramePosTex"))
         {
             material.SetTexture("_VertMeshFramePosTex", bank.framePositionTex);
@@ -605,12 +653,13 @@ public static class L2EffectGeneratorMaterialConfigurator
             });
         }
 
-        int count = Math.Min(keys.Count, 5);
+        int maxKeys = material.HasProperty("_SizeKey7") ? 8 : 5;
+        int count = Math.Min(keys.Count, maxKeys);
         SetFloat(material, "_UseSizeScale", emitter.UseSizeScale ? 1f : 0f);
         SetFloat(material, "_SizeScaleRepeats", emitter.SizeScaleRepeats);
         SetFloat(material, "_SizeScaleCount", count);
         SetFloat(material, "_SizeKeyCount", count);
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < maxKeys; i++)
         {
             UcSizeScaleKey key = keys[Math.Min(i, count - 1)];
             SetVector(material, "_SizeKey" + i,

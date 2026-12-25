@@ -206,4 +206,78 @@ float L2Fx_MeshSizeScale_ApplyKeys6(
         time5, value5);
 }
 
+
+void L2Fx_MeshSizeScale_BuildKeys8(
+    uint sizeScaleCount,
+    float time0, float value0,
+    float time1, float value1,
+    float time2, float value2,
+    float time3, float value3,
+    float time4, float value4,
+    float time5, float value5,
+    float time6, float value6,
+    float time7, float value7,
+    out float times[8],
+    out float3 values[8])
+{
+    L2Fx_MeshSizeScale_BuildKeys6(
+        sizeScaleCount,
+        time0, value0,
+        time1, value1,
+        time2, value2,
+        time3, value3,
+        time4, value4,
+        time5, value5,
+        times,
+        values);
+    if (sizeScaleCount >= 7) { times[6] = time6; values[6] = value6.xxx; }
+    if (sizeScaleCount >= 8) { times[7] = time7; values[7] = value7.xxx; }
+}
+
+float L2Fx_MeshSizeScale_ScalarFromKeys8(
+    float lifeNorm,
+    float useSizeScale,
+    float useRegularSizeScale,
+    float sizeScaleParam,
+    float sizeScaleRepeats,
+    uint sizeScaleCount,
+    float time0, float value0,
+    float time1, float value1,
+    float time2, float value2,
+    float time3, float value3,
+    float time4, float value4,
+    float time5, float value5,
+    float time6, float value6,
+    float time7, float value7)
+{
+    if (useSizeScale < 0.5)
+    {
+        return 1.0;
+    }
+
+    float times[8];
+    float3 values[8];
+    L2Fx_MeshSizeScale_BuildKeys8(
+        sizeScaleCount,
+        time0, value0,
+        time1, value1,
+        time2, value2,
+        time3, value3,
+        time4, value4,
+        time5, value5,
+        time6, value6,
+        time7, value7,
+        times,
+        values);
+
+    return L2Fx_SampleSizeScale(
+        lifeNorm,
+        sizeScaleParam,
+        sizeScaleRepeats,
+        sizeScaleCount,
+        times,
+        values,
+        useRegularSizeScale > 0.5).x;
+}
+
 #endif // L2_FX_MESH_SIZE_SCALE_INCLUDED

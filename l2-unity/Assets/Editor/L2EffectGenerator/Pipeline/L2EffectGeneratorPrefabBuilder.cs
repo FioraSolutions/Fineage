@@ -1194,15 +1194,20 @@ public static class L2EffectGeneratorPrefabBuilder
             return null;
         }
 
-        // VertMesh sh2: prefer frame0 mesh that matches VERTMESH_FRAME_BANK vertex order.
-        if (string.Equals(meshFileName, "sh2", StringComparison.OrdinalIgnoreCase))
+        // VertMesh frame bank: prefer baseMesh / frame0 mesh whose vertex order matches VAT SV_VertexID.
+        L2VertMeshFrameBank bank =
+            L2EffectGeneratorMaterialConfigurator.TryLoadVertMeshFrameBank(meshFileName);
+        if (bank != null && bank.baseMesh != null)
         {
-            Mesh bankMesh = AssetDatabase.LoadAssetAtPath<Mesh>(
-                LineageEffectsStaticMeshesFolder + "/sh2_frames/sh2_frame0_mesh.asset");
-            if (bankMesh != null)
-            {
-                return bankMesh;
-            }
+            return bank.baseMesh;
+        }
+
+        Mesh frame0Mesh = AssetDatabase.LoadAssetAtPath<Mesh>(
+            LineageEffectsStaticMeshesFolder + "/" + meshFileName + "_frames/" +
+            meshFileName + "_frame0_mesh.asset");
+        if (frame0Mesh != null)
+        {
+            return frame0Mesh;
         }
 
         Mesh mesh = LoadMeshFromProjectFile(meshFileName);
