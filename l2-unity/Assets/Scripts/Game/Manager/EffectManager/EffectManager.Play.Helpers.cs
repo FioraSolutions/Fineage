@@ -37,10 +37,9 @@ public partial class EffectManager
         if (instance == null)
             return;
 
-        IObjectResolver resolver = App.GameContainer ?? _container;
-        if (resolver == null)
+        if (App.GameContainer == null)
             return;
 
-        resolver.InjectGameObject(instance.gameObject);
+        App.GameContainer.InjectGameObject(instance.gameObject);
     }
 }

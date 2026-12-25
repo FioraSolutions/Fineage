@@ -24,6 +24,16 @@ public sealed class GameScopeTeardownEditModeTests
         App.GameContainer = _savedGame;
     }
 
+    static GameLifetimeScope CreateUnbuiltScope(string name)
+    {
+        var go = new GameObject(name);
+        go.SetActive(false);
+        GameLifetimeScope scope = go.AddComponent<GameLifetimeScope>();
+        scope.autoRun = false;
+        go.SetActive(true);
+        return scope;
+    }
+
     [Test]
     public void PacketServicesGameResolve_returns_null_when_game_container_is_null()
     {
@@ -34,23 +44,19 @@ public sealed class GameScopeTeardownEditModeTests
     [Test]
     public void PublishGameContainer_refuses_null_container()
     {
-        var go = new GameObject("scope");
-        var scope = go.AddComponent<GameLifetimeScope>();
-        scope.autoRun = false;
+        GameLifetimeScope scope = CreateUnbuiltScope("scope");
         var ex = Assert.Throws<InvalidOperationException>(() =>
             GameLifetimeScope.PublishGameContainer(scope, null));
         StringAssert.Contains("Refused to publish", ex.Message);
-        UnityEngine.Object.DestroyImmediate(go);
+        UnityEngine.Object.DestroyImmediate(scope.gameObject);
     }
 
     [Test]
     public void PublishGameContainer_refuses_destroyed_scope()
     {
-        var go = new GameObject("scope");
-        var scope = go.AddComponent<GameLifetimeScope>();
-        scope.autoRun = false;
+        GameLifetimeScope scope = CreateUnbuiltScope("scope");
         IObjectResolver container = new ContainerBuilder().Build();
-        UnityEngine.Object.DestroyImmediate(go);
+        UnityEngine.Object.DestroyImmediate(scope.gameObject);
         var ex = Assert.Throws<InvalidOperationException>(() =>
             GameLifetimeScope.PublishGameContainer(scope, container));
         StringAssert.Contains("Refused to publish", ex.Message);
@@ -58,17 +64,24 @@ public sealed class GameScopeTeardownEditModeTests
     }
 
     [Test]
+    public void PublishGameContainer_does_not_gate_on_scene_isLoaded()
+    {
+        GameLifetimeScope scope = CreateUnbuiltScope("scope");
+        IObjectResolver container = new ContainerBuilder().Build();
+        Assert.DoesNotThrow(() => GameLifetimeScope.PublishGameContainer(scope, container));
+        Assert.AreSame(container, App.GameContainer);
+        UnityEngine.Object.DestroyImmediate(scope.gameObject);
+        (container as IDisposable)?.Dispose();
+    }
+
+    [Test]
     public void ClearPublishedGameContainer_only_clears_when_this_scope_published()
     {
-        var goA = new GameObject("scope-a");
-        var scopeA = goA.AddComponent<GameLifetimeScope>();
-        scopeA.autoRun = false;
+        GameLifetimeScope scopeA = CreateUnbuiltScope("scope-a");
         IObjectResolver containerA = new ContainerBuilder().Build();
         GameLifetimeScope.PublishGameContainer(scopeA, containerA);
 
-        var goB = new GameObject("scope-b");
-        var scopeB = goB.AddComponent<GameLifetimeScope>();
-        scopeB.autoRun = false;
+        GameLifetimeScope scopeB = CreateUnbuiltScope("scope-b");
         IObjectResolver containerB = new ContainerBuilder().Build();
         GameLifetimeScope.PublishGameContainer(scopeB, containerB);
 
@@ -78,8 +91,8 @@ public sealed class GameScopeTeardownEditModeTests
         GameLifetimeScope.ClearPublishedGameContainer(scopeB);
         Assert.IsNull(App.GameContainer);
 
-        UnityEngine.Object.DestroyImmediate(goA);
-        UnityEngine.Object.DestroyImmediate(goB);
+        UnityEngine.Object.DestroyImmediate(scopeA.gameObject);
+        UnityEngine.Object.DestroyImmediate(scopeB.gameObject);
         (containerA as IDisposable)?.Dispose();
         (containerB as IDisposable)?.Dispose();
     }

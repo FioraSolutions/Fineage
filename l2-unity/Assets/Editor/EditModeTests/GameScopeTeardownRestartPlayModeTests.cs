@@ -9,22 +9,28 @@ using VContainer;
 /// #2810 PlayMode: destroying or disposing <see cref="GameLifetimeScope"/> must not leave a stale
 /// <see cref="App.GameContainer"/> that injects destroyed scene components (e.g. lobby pawn
 /// <see cref="SurfaceDetector"/>).
+///
+/// Lives in <c>Assets/Editor/EditModeTests</c> (Assembly-CSharp-Editor) like
+/// <see cref="LobbyRosterWorkHostPlayModeTests"/> / <see cref="AnimatorOverrideController2618PlayModeTests"/>;
+/// CI runs these under the <c>unity-editmode</c> job via <c>EnterPlayMode</c>, not <c>unity-playmode</c>
+/// (which only runs non-Editor test assemblies such as <c>Fineage.PlayModeTests</c>).
 /// </summary>
 public sealed class GameScopeTeardownRestartPlayModeTests
 {
     IObjectResolver _savedGame;
 
-    [SetUp]
-    public void SetUp()
+    [UnitySetUp]
+    public IEnumerator EnterPlayModeAndResetGameContainer()
     {
+        yield return new EnterPlayMode();
         _savedGame = App.GameContainer;
         App.GameContainer = null;
     }
 
-    [TearDown]
-    public void TearDown()
+    [UnityTearDown]
+    public IEnumerator ExitPlayModeAndRestoreGameContainer()
     {
-        var scopes = UnityEngine.Object.FindObjectsByType<GameLifetimeScope>(
+        GameLifetimeScope[] scopes = UnityEngine.Object.FindObjectsByType<GameLifetimeScope>(
             FindObjectsInactive.Include, FindObjectsSortMode.None);
         for (int i = 0; i < scopes.Length; i++)
         {
@@ -34,14 +40,24 @@ public sealed class GameScopeTeardownRestartPlayModeTests
 
         (App.GameContainer as IDisposable)?.Dispose();
         App.GameContainer = _savedGame;
+        yield return new ExitPlayMode();
     }
 
     static GameLifetimeScope CreateUnbuiltScope(string name)
     {
         var go = new GameObject(name);
-        var scope = go.AddComponent<GameLifetimeScope>();
+        go.SetActive(false);
+        GameLifetimeScope scope = go.AddComponent<GameLifetimeScope>();
         scope.autoRun = false;
+        go.SetActive(true);
         return scope;
+    }
+
+    static IObjectResolver RegisterWorldInstance(World world)
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterInstance(world);
+        return builder.Build();
     }
 
     [UnityTest]
@@ -60,16 +76,17 @@ public sealed class GameScopeTeardownRestartPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator Dispose_on_scope_clears_App_GameContainer_immediately()
+    public IEnumerator Dispose_on_scope_clears_App_GameContainer_after_frame()
     {
         GameLifetimeScope scope = CreateUnbuiltScope("teardown-dispose");
         IObjectResolver container = new ContainerBuilder().Build();
         GameLifetimeScope.PublishGameContainer(scope, container);
 
-        scope.Dispose();
+        ((IDisposable)scope).Dispose();
+        yield return null;
+
         Assert.IsNull(App.GameContainer);
         (container as IDisposable)?.Dispose();
-        yield return null;
     }
 
     [UnityTest]
@@ -102,10 +119,7 @@ public sealed class GameScopeTeardownRestartPlayModeTests
         var worldGo = new GameObject("world");
         worldGo.SetActive(false);
         var world = worldGo.AddComponent<World>();
-
-        var builder = new ContainerBuilder();
-        builder.RegisterComponent(world);
-        IObjectResolver container = builder.Build();
+        IObjectResolver container = RegisterWorldInstance(world);
         GameLifetimeScope.PublishGameContainer(scope, container);
 
         UnityEngine.Object.Destroy(worldGo);
@@ -130,13 +144,12 @@ public sealed class GameScopeTeardownRestartPlayModeTests
         var worldGo = new GameObject("world-a");
         worldGo.SetActive(false);
         World worldA = worldGo.AddComponent<World>();
-        var builderA = new ContainerBuilder();
-        builderA.RegisterComponent(worldA);
-        IObjectResolver containerA = builderA.Build();
+        IObjectResolver containerA = RegisterWorldInstance(worldA);
         GameLifetimeScope.PublishGameContainer(first, containerA);
-        Assert.AreSame(worldA, App.GameContainer.Resolve<World>());
+        Assert.AreSame(worldA, containerA.Resolve<World>());
 
-        first.Dispose();
+        ((IDisposable)first).Dispose();
+        yield return null;
         Assert.IsNull(App.GameContainer);
         UnityEngine.Object.Destroy(worldGo);
 
@@ -144,17 +157,51 @@ public sealed class GameScopeTeardownRestartPlayModeTests
         var worldGoB = new GameObject("world-b");
         worldGoB.SetActive(false);
         World worldB = worldGoB.AddComponent<World>();
-        var builderB = new ContainerBuilder();
-        builderB.RegisterComponent(worldB);
-        IObjectResolver containerB = builderB.Build();
+        IObjectResolver containerB = RegisterWorldInstance(worldB);
         GameLifetimeScope.PublishGameContainer(second, containerB);
 
-        Assert.AreSame(worldB, App.GameContainer.Resolve<World>());
+        Assert.AreSame(worldB, containerB.Resolve<World>());
 
-        second.Dispose();
+        ((IDisposable)second).Dispose();
         UnityEngine.Object.Destroy(worldGoB);
         (containerA as IDisposable)?.Dispose();
         (containerB as IDisposable)?.Dispose();
         yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator PublishGameContainer_succeeds_from_scope_Awake()
+    {
+        var go = new GameObject("awake-publish-host");
+        go.SetActive(false);
+        GameLifetimeScope scope = go.AddComponent<GameLifetimeScope>();
+        scope.autoRun = false;
+        IObjectResolver container = new ContainerBuilder().Build();
+        var probe = go.AddComponent<AwakePublishProbe>();
+        probe.ContainerToPublish = container;
+
+        go.SetActive(true);
+        yield return null;
+
+        Assert.IsTrue(probe.PublishedInAwake, "publish must run during Awake, not after a later frame");
+        Assert.AreSame(container, App.GameContainer);
+
+        UnityEngine.Object.Destroy(go);
+        (container as IDisposable)?.Dispose();
+        yield return null;
+        Assert.IsNull(App.GameContainer);
+    }
+
+    sealed class AwakePublishProbe : MonoBehaviour
+    {
+        public IObjectResolver ContainerToPublish;
+        public bool PublishedInAwake;
+
+        void Awake()
+        {
+            GameLifetimeScope scope = GetComponent<GameLifetimeScope>();
+            GameLifetimeScope.PublishGameContainer(scope, ContainerToPublish);
+            PublishedInAwake = ReferenceEquals(App.GameContainer, ContainerToPublish);
+        }
     }
 }

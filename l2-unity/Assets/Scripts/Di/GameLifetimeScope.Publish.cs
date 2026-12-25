@@ -6,10 +6,12 @@ using VContainer;
 public sealed partial class GameLifetimeScope
 {
     IObjectResolver _published;
+    bool _tornDown;
 
     /// <summary>
     /// Publishes the built game container to <see cref="App.GameContainer"/> when this scope is live.
     /// All writes to the static game resolver must go through this API (and <see cref="ClearPublishedGameContainer"/>).
+    /// Does not gate on <see cref="Scene.isLoaded"/> — Unity reports false during scene-load <c>Awake</c> (known Unity behavior).
     /// </summary>
     public static void PublishGameContainer(GameLifetimeScope scope, IObjectResolver container)
     {
@@ -29,7 +31,8 @@ public sealed partial class GameLifetimeScope
     /// </summary>
     public static void ClearPublishedGameContainer(GameLifetimeScope scope)
     {
-        if (scope == null)
+        // Reference null check — Unity's == treats destroyed components as null and would skip cleanup.
+        if (scope is null)
             return;
 
         if (scope._published != null && ReferenceEquals(App.GameContainer, scope._published))
@@ -39,16 +42,23 @@ public sealed partial class GameLifetimeScope
 
     /// <summary>
     /// Attempts to adopt an existing scene scope for injection only (no overwrite when another container is published).
+    /// Requires a loaded scene so a dying unload scope is not re-published.
     /// </summary>
     internal static bool TryAdoptLiveScopeForInjection(GameLifetimeScope scope)
     {
-        if (scope == null || App.GameContainer != null)
-            return false;
-        if (!CanPublishFromScope(scope, scope.Container))
+        if (scope is null || App.GameContainer != null || scope._tornDown || !scope)
             return false;
 
-        scope._published = scope.Container;
-        App.GameContainer = scope.Container;
+        IObjectResolver container = scope.Container;
+        if (container == null)
+            return false;
+
+        Scene scene = scope.gameObject.scene;
+        if (!scene.IsValid() || !scene.isLoaded)
+            return false;
+
+        scope._published = container;
+        App.GameContainer = container;
         return true;
     }
 
@@ -57,12 +67,7 @@ public sealed partial class GameLifetimeScope
         if (container == null)
             return false;
 
-        // UnityEngine.Object fake-null after destroy.
-        if (!scope)
-            return false;
-
-        Scene scene = scope.gameObject.scene;
-        if (!scene.IsValid() || !scene.isLoaded)
+        if (!scope || scope._tornDown)
             return false;
 
         return true;
@@ -73,14 +78,9 @@ public sealed partial class GameLifetimeScope
         ClearPublishedGameContainer(this);
     }
 
-    public new void Dispose()
-    {
-        ClearPublishedFromInstance();
-        base.Dispose();
-    }
-
     protected override void OnDestroy()
     {
+        _tornDown = true;
         ClearPublishedFromInstance();
         base.OnDestroy();
     }
