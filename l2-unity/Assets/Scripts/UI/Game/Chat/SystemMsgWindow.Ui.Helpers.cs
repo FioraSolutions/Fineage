@@ -53,7 +53,7 @@ public partial class SystemMsgWindow : L2Window
         // interface.xdat SystemMsgWnd absolute height is 125.
         _windowEle.style.height = n <= 0 ? 0f : 125f;
         _windowEle.style.display = n <= 0 ? DisplayStyle.None : DisplayStyle.Flex;
-        SyncDock();
+        NotifyAnchor();
     }
 
     void ScheduleScrollDown()
