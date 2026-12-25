@@ -58,8 +58,6 @@ public partial class CharSelectWindow : L2Window
         if (_lobbyStatus == null)
             Debug.LogError("[CharSelect] CharSelectWindow.uxml is missing LobbyStatusLabel in CharSelectStatusStrip.");
 
-        ApplyLobbyScreenAnchors();
-
         // Three full-height flex columns; only named chrome must pick so world pawn clicks work.
         ConfigureWorldClickThrough();
 
@@ -71,16 +69,6 @@ public partial class CharSelectWindow : L2Window
             if (selected >= 0)
                 SelectLobbySlot(selected);
         }
-    }
-
-    void ApplyLobbyScreenAnchors()
-    {
-        // The status panel is laid out natively in UXML/USS (.cs-panel: top-left 24,27 like NCLobbyWnd_CharInfo).
-        // Neither Apply nor PlaceOnly is used here: Apply would instantiate the extracted HPBar/MPBar/EXPBar
-        // controls on top of the panel, and PlaceOnly would force the old 256x108 raster size.
-        // Start and menu panels are laid out natively in UXML/USS too (.char-select-start / .char-select-menu).
-        // InterludeWindowLayout.Apply is not used: it instantiates the extracted btnStart/btnCreate/btnDelete/
-        // btnReLogin controls on top of the UXML buttons, which drew every caption twice.
     }
 
     void ConfigureWorldClickThrough()

@@ -75,7 +75,6 @@ public partial class LoginWindow
             L10nUiBinder.SetText(_rememberToggle, "ui.login.remember");
             _rememberToggle.RegisterValueChangedCallback(evt =>
             {
-                ApplyRememberCheckboxArt(_rememberToggle);
                 if (!evt.newValue)
                     StoreRemembered(false, null, null);
             });
@@ -136,8 +135,9 @@ public partial class LoginWindow
 
     }
 
-    // The status line lives inside the frame, below Login/Exit. The frame grows downward
-    // (nine-sliced border, top edge and all controls stay put) only while a message is shown.
+    // The status line lives inside the frame, below Login/Exit. The frame is pinned by its top edge
+    // (.il-login .il-login-frame: position absolute, top 50%, translate -128px -54px) and has height: auto,
+    // so it grows downward only while a message is shown; the top edge and all controls stay put.
     void WireStatusLine()
     {
         if (_loginFrame == null)

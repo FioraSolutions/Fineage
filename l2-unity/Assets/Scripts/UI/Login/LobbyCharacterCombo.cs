@@ -17,6 +17,7 @@ public sealed class LobbyCharacterCombo
     private readonly Action<int, string> _onSelected;
     private string[] _values = Array.Empty<string>();
     private int _index = -1;
+    private VisualElement _outsidePointerTree;
 
     public LobbyCharacterCombo(VisualElement root, Action<int, string> onSelected)
     {
@@ -49,14 +50,13 @@ public sealed class LobbyCharacterCombo
         _text.pickingMode = PickingMode.Position;
 
         // A click anywhere else closes the open list, like NCComboBox::ReleaseFocus.
-        root.RegisterCallback<AttachToPanelEvent>(_ =>
-        {
-            root.panel?.visualTree.RegisterCallback<PointerDownEvent>(OnOutsidePointerDown, TrickleDown.TrickleDown);
-        });
-        root.RegisterCallback<DetachFromPanelEvent>(_ =>
-        {
-            root.panel?.visualTree.UnregisterCallback<PointerDownEvent>(OnOutsidePointerDown, TrickleDown.TrickleDown);
-        });
+        // The combo may be built after the tree is already on a panel, so attach now when possible;
+        // AttachToPanelEvent covers later (re)attachments. The handler lives on the panel root, which is
+        // already gone from root.panel during DetachFromPanelEvent, so remember the tree we registered on.
+        if (root.panel != null)
+            RegisterOutsidePointerDown(root.panel.visualTree);
+        root.RegisterCallback<AttachToPanelEvent>(evt => RegisterOutsidePointerDown(evt.destinationPanel?.visualTree));
+        root.RegisterCallback<DetachFromPanelEvent>(_ => UnregisterOutsidePointerDown());
     }
 
     public int Index { get { return _index; } }
@@ -77,6 +77,7 @@ public sealed class LobbyCharacterCombo
         _index = index;
         if (_text != null)
             _text.text = _values[index];
+        Close();
     }
 
     public void ClearInput()
@@ -137,6 +138,23 @@ public sealed class LobbyCharacterCombo
     {
         if (_list != null)
             _list.style.display = DisplayStyle.None;
+    }
+
+    void RegisterOutsidePointerDown(VisualElement panelTree)
+    {
+        if (panelTree == null || panelTree == _outsidePointerTree)
+            return;
+        UnregisterOutsidePointerDown();
+        panelTree.RegisterCallback<PointerDownEvent>(OnOutsidePointerDown, TrickleDown.TrickleDown);
+        _outsidePointerTree = panelTree;
+    }
+
+    void UnregisterOutsidePointerDown()
+    {
+        if (_outsidePointerTree == null)
+            return;
+        _outsidePointerTree.UnregisterCallback<PointerDownEvent>(OnOutsidePointerDown, TrickleDown.TrickleDown);
+        _outsidePointerTree = null;
     }
 
     void OnOutsidePointerDown(PointerDownEvent evt)
