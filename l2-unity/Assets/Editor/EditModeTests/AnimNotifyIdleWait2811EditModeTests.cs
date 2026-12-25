@@ -68,6 +68,9 @@ public sealed class AnimNotifyIdleWait2811EditModeTests
     public void ResolveBindings_table_match_without_mesh_rows_returns_error()
     {
         string table = Header + "\n" + Row("FDarkElf_anim", "Walk_1HS_FDarkElf") + "\n";
+        LogAssert.Expect(
+            LogType.Error,
+            new System.Text.RegularExpressions.Regex("empty walk/run footstep notifies.*test-gap\\.tsv"));
         AnimNotifyTable.LoadFrom(table, "test-gap.tsv");
         StripMeshSequenceRows("FDarkElf_anim", "Walk_1HS_FDarkElf");
 
