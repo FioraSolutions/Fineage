@@ -31,6 +31,12 @@ public static class InterludeHudLeftFrameRail
     /// UXML HUD hosts that are not full xdat layouts but still use the same 12 px frame gutter.
     /// </summary>
     public const string MenuWndContext = "MenuWnd";
+    /// <summary>Interlude MenuWnd width from docs/ui-original/MenuWnd.json (12 rail + 16 + 129 + 16 = 173 px).</summary>
+    public const float MenuWndWidthPx = 173f;
+    /// <summary>Interlude MenuWnd height from docs/ui-original/MenuWnd.json.</summary>
+    public const float MenuWndHeightPx = 46f;
+    /// <summary>Pre-migration MenuWnd width used for one-time Skillbar dock PlayerPrefs migration.</summary>
+    public const float LegacyMenuDockWidthPx = 165f;
 
     /// <summary>Retail Interlude <c>ShortcutWndHorizontal</c> total width in <c>interface.xdat</c>.</summary>
     public const float ShortcutWndHorizontalWidthPx = 504f;

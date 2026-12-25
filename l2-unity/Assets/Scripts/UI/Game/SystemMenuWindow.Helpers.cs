@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UIElements;
-using VContainer;
 
 public partial class SystemMenuWindow : L2PopupWindow
 {
@@ -15,14 +14,33 @@ public partial class SystemMenuWindow : L2PopupWindow
 
         yield return new WaitForEndOfFrame();
 
+        InitializeNativeChromeAndRows();
+        HideWindow();
+    }
+
+    internal void InitializeNativeChromeAndRows()
+    {
+        VisualElement titleBar = InterludeWindowTitleChrome.EnsureTitleBar(
+            _windowEle,
+            SystemMenuCatalog.WindowTitle,
+            absolutePositioned: false);
+        InterludeWindowTitleChrome.ApplyOuterBorderOverlay(_windowEle);
+
+        if (titleBar != null)
+            titleBar.AddManipulator(new DragManipulator(titleBar, _windowEle));
+
         ApplyCatalogPresentation();
         WireCatalogRows();
-        RegisterCloseWindowEventByName("CloseButton");
+        RegisterCloseWindowEventByName(InterludeWindowTitleChrome.CloseButtonName);
 
-        _windowHeight = _windowEle.worldBound.height;
-        RegisterClickWindowEvent(_windowEle, null);
+        Button minimizeButton = _windowEle.Q<Button>(InterludeWindowTitleChrome.MinimizeButtonName);
+        RegisterMinimizeToIcon(
+            minimizeButton,
+            SystemMenuCatalog.MinimizedIconPath,
+            SystemMenuCatalog.MinimizedTooltip,
+            "SystemMenuWindowMinimized");
 
-        HideWindow();
+        RegisterClickWindowEvent(_windowEle, titleBar);
     }
 
     void ApplyCatalogPresentation()
@@ -39,14 +57,6 @@ public partial class SystemMenuWindow : L2PopupWindow
             Label label = row.Q<Label>("text");
             if (label != null)
                 label.text = entry.Label;
-
-            VisualElement icon = row.Q<VisualElement>("icon");
-            if (icon != null)
-            {
-                Texture2D tex = L2UiResources.LoadTexture(entry.IconResourcePath);
-                if (tex != null)
-                    icon.style.backgroundImage = new StyleBackground(tex);
-            }
         }
     }
 
@@ -63,6 +73,8 @@ public partial class SystemMenuWindow : L2PopupWindow
             row.RegisterCallback<ClickEvent>(_ => OnMenuRowClicked(captured));
         }
     }
+
+    internal void InvokeRowClickForTest(SystemMenuItemId item) => OnMenuRowClicked(item);
 
     void OnMenuRowClicked(SystemMenuItemId item)
     {
@@ -82,22 +94,15 @@ public partial class SystemMenuWindow : L2PopupWindow
         OptionsPanelToggle.Toggle(host, ref _options, _optionsState);
     }
 
-    public override void ToggleHideWindow()
-    {
-        Vector2 basePosition = HudCorePacketServices.Menu.GetWindowPosition();
-        _windowEle.transform.position = new Vector2(basePosition.x, basePosition.y - _windowHeight);
-        base.ToggleHideWindow();
-    }
-
     public override void ShowWindow()
     {
         base.ShowWindow();
-        SystemUIPacketServices.Ui.WindowOpened(this);
+        SystemUIPacketServices.Ui?.WindowOpened(this);
     }
 
     public override void HideWindow()
     {
         base.HideWindow();
-        SystemUIPacketServices.Ui.WindowClosed(this);
+        SystemUIPacketServices.Ui?.WindowClosed(this);
     }
 }

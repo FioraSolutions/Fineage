@@ -69,12 +69,13 @@ public abstract partial class L2PopupWindow : L2Window
 
     public override void ShowWindow()
     {
+        HideMinimizedIcon();
         bool wasHidden = _isWindowHidden;
         base.ShowWindow();
         BringToFront();
         if (wasHidden)
         {
-            AudioPacketServices.Audio.PlayUISound(InterfaceWindowSounds.OpenToken(GetType().Name));
+            AudioPacketServices.Audio?.PlayUISound(InterfaceWindowSounds.OpenToken(GetType().Name));
             SystemUIPacketServices.Ui?.RegisterWorldInputBlocker(this);
         }
     }
@@ -85,6 +86,6 @@ public abstract partial class L2PopupWindow : L2Window
         base.HideWindow();
         SystemUIPacketServices.Ui?.UnregisterWorldInputBlocker(this);
         if (wasVisible)
-            AudioPacketServices.Audio.PlayUISound(InterfaceWindowSounds.CloseToken(GetType().Name));
+            AudioPacketServices.Audio?.PlayUISound(InterfaceWindowSounds.CloseToken(GetType().Name));
     }
 }

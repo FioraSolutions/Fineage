@@ -781,6 +781,8 @@ NEEDED = {
     "ItemEnchantWnd": ["ItemEnchantWnd"],
     "PetWnd": ["PetWnd"],
     "SummonedWnd": ["SummonedWnd"],
+    "MenuWnd": ["MenuWnd"],
+    "SystemMenuWnd": ["SystemMenuWnd"],
 }
 
 

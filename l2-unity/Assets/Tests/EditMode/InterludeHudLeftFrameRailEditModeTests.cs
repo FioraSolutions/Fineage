@@ -104,8 +104,8 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
         VisualElement tree = uxml.Instantiate();
         VisualElement menu = tree.Q("MenuWindow");
         Assert.IsNotNull(menu, "MenuWindow root element");
-        menu.style.width = 165f;
-        menu.style.height = 46f;
+        menu.style.width = InterludeHudLeftFrameRail.MenuWndWidthPx;
+        menu.style.height = InterludeHudLeftFrameRail.MenuWndHeightPx;
 
         VisualElement rail = InterludeHudLeftFrameRail.PaintRootGutter(menu, InterludeHudLeftFrameRail.MenuWndContext);
         Assert.IsNotNull(rail, "MenuWnd rail must attach");
@@ -114,6 +114,11 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
         DragManipulator drag = InterludeHudLeftFrameRail.WireDragHandle(menu, menu, InterludeHudLeftFrameRail.MenuWndContext);
         Assert.IsNotNull(drag, "MenuWnd must wire DragManipulator");
         Assert.AreSame(menu, drag.target, "MenuWnd drag handle targets the window root");
+
+        string ussPath = Path.Combine(Application.dataPath, "Resources/Data/UI/_Elements/L2StyleSheet.uss");
+        string uss = File.ReadAllText(ussPath);
+        AssertCssPx(uss, ".menu-window", "width", InterludeHudLeftFrameRail.MenuWndWidthPx);
+        AssertCssPx(uss, ".menu-window", "height", InterludeHudLeftFrameRail.MenuWndHeightPx);
     }
 
     [Test]
