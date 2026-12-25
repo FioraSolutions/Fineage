@@ -43,7 +43,7 @@ public partial class InventoryWindow : L2PopupWindow
         _windowTemplate = LoadAsset("Data/UI/_Elements/Game/Inventory/InventoryWindow");
         _tabTemplate = LoadAsset(L2InventoryUiAssets.Tab);
         _tabHeaderTemplate = LoadAsset(L2InventoryUiAssets.TabHeader);
-        _inventorySlotTemplate = LoadAsset(L2InventoryUiAssets.Slot);
+        _inventorySlotTemplate = LoadAsset(L2InventoryUiAssets.InventoryBagSlot);
         _minimizedTemplate = LoadAsset("Data/UI/_Elements/Game/Inventory/InventoryMin");
     }
 }
