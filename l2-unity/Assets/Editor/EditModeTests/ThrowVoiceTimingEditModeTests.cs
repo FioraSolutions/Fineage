@@ -4,8 +4,9 @@ using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
-/// Throw voice starts with the cast's throw phase (MagicShot / MagicThrow / MagicNoTarget), not at the release
-/// (HitTime − flight) where the *_shot SFX plays. Casts without a throw phase keep the release cue.
+/// Throw voice (*_throw) plays once at cast release (HitTime − flight) with *_shot — Interlude TriggerShot /
+/// AnimNotify_AttackShot. Pending voice is dropped on cancel / death / supersede before release; a completed end
+/// before release must not block the release voice (flight = 0 self-casts).
 /// </summary>
 public sealed class ThrowVoiceTimingEditModeTests
 {
@@ -18,6 +19,7 @@ public sealed class ThrowVoiceTimingEditModeTests
     [SetUp]
     public void SetUp()
     {
+        SkillCastEndLedger.ClearAll();
         _played.Clear();
         _stopped.Clear();
         SkillCastSound.ThrowVoicePlaySinkForTests = (id, kind) => _played.Add(kind);
@@ -33,6 +35,7 @@ public sealed class ThrowVoiceTimingEditModeTests
         SkillCastSound.ThrowVoicePlaySinkForTests = null;
         SkillCastSound.ThrowVoiceStopSinkForTests = null;
         SkillCastSound.EndCast(CasterId);
+        SkillCastEndLedger.ClearAll();
         if (_root != null)
             UnityEngine.Object.DestroyImmediate(_root);
     }
@@ -44,11 +47,9 @@ public sealed class ThrowVoiceTimingEditModeTests
             _ => new SkillPlanTiming(hitMs, 0f, SkillPlanPhaseLength.Clips(lengths), 0f, 1, false, 0, hitMs)));
     }
 
-    // Wind Shackle 1206: tag j = CastEnd + MagicNoTarget.
     static SkillExecutionPlan WindShackle() =>
         Plan(1206, new[] { "CastEnd", "MagicNoTarget" }, new[] { 0.125f, 1.875f }, 1178);
 
-    // Hydro Blast 1235: tag f = CastMid + CastEnd + MagicThrow.
     static SkillExecutionPlan HydroBlast() =>
         Plan(1235, new[] { "CastMid", "CastEnd", "MagicThrow" }, new[] { 2.25f, 0.125f, 1.875f }, 3141);
 
@@ -62,66 +63,181 @@ public sealed class ThrowVoiceTimingEditModeTests
     void Begin(int skillId, string kind, float release)
     {
         SkillCastSound.ThrowVoiceBeginForTests(CasterId, _caster, skillId, kind, release);
+        int gen = SkillCastSound.ScheduleGenerationForTests(CasterId);
+        SkillCastEndLedger.BeginAudioCast(CasterId, gen, skillId);
+        SkillCastEndLedger.NoteNewCast(CasterId);
     }
 
-    [Test]
-    public void Two_clip_cast_throw_phase_starts_after_CastEnd()
-    {
-        SkillExecutionPlan plan = WindShackle();
-        Assert.IsTrue(SkillCastSound.TryResolveThrowPhaseStart(plan, out float start));
-        Assert.AreEqual(plan.Timing.Cast.PhaseWallEndSeconds, start, 0.0001f);
-        Assert.Greater(start, 0f);
-        Assert.Less(start, 1.178f);
-    }
+    void Release() => SkillCastSound.ThrowVoiceReleaseForTests(CasterId);
 
     [Test]
-    public void Three_clip_cast_throw_phase_starts_after_CastEnd()
-    {
-        SkillExecutionPlan plan = HydroBlast();
-        Assert.IsTrue(SkillCastSound.TryResolveThrowPhaseStart(plan, out float start));
-        Assert.AreEqual(plan.Timing.Cast.PhaseWallEndSeconds, start, 0.0001f);
-        Assert.Greater(start, plan.Timing.Cast.PhaseWallMidSeconds);
-    }
-
-    [Test]
-    public void Wind_Shackle_plays_throw_voice_when_MagicNoTarget_starts_not_at_release()
-    {
-        Begin(1206, "Notarget", 1.178f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1206, 1178), WindShackle());
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "CastEnd");
-        Assert.AreEqual(0, _played.Count, "cast phase is not the throw phase");
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicNoTarget");
-        CollectionAssert.AreEqual(new[] { "Notarget" }, _played);
-        SkillCastSound.ThrowVoiceReleaseForTests(CasterId);
-        Assert.AreEqual(1, _played.Count, "release does not replay the throw voice");
-    }
-
-    [Test]
-    public void Hydro_Blast_plays_throw_voice_when_MagicThrow_starts()
+    public void Launched_then_cancel_before_local_release_never_plays_voice()
     {
         Begin(1235, "Throw", 3.141f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1235, 3141), HydroBlast());
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "CastMid");
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "CastEnd");
+        Assert.IsTrue(SkillCastEndLedger.MarkReleasedFromLaunched(CasterId, 1235));
+        SkillCastSound.EndCast(CasterId, "magic-skill-canceled");
+        Release();
         Assert.AreEqual(0, _played.Count);
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicThrow");
+        Assert.IsTrue(SkillCastSound.ThrowVoiceDroppedForTests(CasterId));
+    }
+
+    [Test]
+    public void Launched_then_death_before_local_release_never_plays_voice()
+    {
+        Begin(1235, "Throw", 3.141f);
+        Assert.IsTrue(SkillCastEndLedger.MarkReleasedFromLaunched(CasterId, 1235));
+        SkillCastSound.EndCast(CasterId, "die");
+        Release();
+        Assert.AreEqual(0, _played.Count);
+    }
+
+    [Test]
+    public void Launched_then_normal_release_plays_voice_once()
+    {
+        Begin(1235, "Throw", 3.141f);
+        Assert.IsTrue(SkillCastEndLedger.MarkReleasedFromLaunched(CasterId, 1235));
+        Release();
+        CollectionAssert.AreEqual(new[] { "Throw" }, _played);
+        Release();
+        Assert.AreEqual(1, _played.Count);
+    }
+
+    [Test]
+    public void Old_release_timer_after_new_cast_does_not_play_old_or_consume_new()
+    {
+        Begin(1235, "Throw", 3.141f);
+        Begin(1206, "Notarget", 1.178f);
+        Release();
+        Assert.AreEqual(0, _played.Count, "first cast superseded before its release");
+        Release();
+        CollectionAssert.AreEqual(new[] { "Notarget" }, _played);
+    }
+
+    [Test]
+    public void Voice_plays_at_release_when_timeline_never_built()
+    {
+        Begin(1235, "Throw", 3.141f);
+        Assert.AreEqual(0, _played.Count);
+        Release();
         CollectionAssert.AreEqual(new[] { "Throw" }, _played);
     }
 
     [Test]
-    public void Throw_phase_is_detected_by_clip_type_not_position()
+    public void Voice_without_shot_sfx_still_plays_at_release()
     {
-        Assert.IsTrue(SkillCastSound.IsThrowPhaseClip("MagicShot"));
-        Assert.IsTrue(SkillCastSound.IsThrowPhaseClip("MagicThrow"));
-        Assert.IsTrue(SkillCastSound.IsThrowPhaseClip("MagicNoTarget"));
-        Assert.IsTrue(SkillCastSound.IsThrowPhaseClip("MagicFriend"));
-        Assert.IsFalse(SkillCastSound.IsThrowPhaseClip("CastEnd"));
-        Assert.IsFalse(SkillCastSound.IsThrowPhaseClip("CastMid"));
-        Assert.IsFalse(SkillCastSound.IsThrowPhaseClip("SpAtk01"));
+        Begin(10, "Throw", 2.5f);
+        Release();
+        CollectionAssert.AreEqual(new[] { "Throw" }, _played);
     }
 
     [Test]
-    public void Shot_release_is_still_scheduled_at_hit_minus_flight()
+    public void Hydro_Blast_nothing_at_throw_phase_start_voice_once_at_release()
+    {
+        SkillExecutionPlan plan = HydroBlast();
+        float release = 3.141f;
+        float throwStart = plan.Timing.Cast.PhaseWallEndSeconds;
+        Assert.Less(throwStart, release, "release is HitTime − flight, after throw phase wall");
+
+        Begin(1235, "Throw", release);
+        Assert.AreEqual(0, _played.Count, "MagicThrow phase start must not play throw voice");
+
+        Release();
+        CollectionAssert.AreEqual(new[] { "Throw" }, _played, "voice at release (AttackShot / HitTime − flight)");
+    }
+
+    [Test]
+    public void Wind_Shackle_nothing_at_MagicNoTarget_start_voice_at_release()
+    {
+        float release = 1.178f;
+        Begin(1206, "Notarget", release);
+        Assert.AreEqual(0, _played.Count);
+        Release();
+        CollectionAssert.AreEqual(new[] { "Notarget" }, _played);
+    }
+
+    [Test]
+    public void Zero_flight_completed_before_release_still_plays_voice_once()
+    {
+        Begin(3633, "Notarget", 0f);
+        SkillCastSound.EndCastWithReason(CasterId, SkillCastEndReason.Completed, "completed");
+        Assert.IsFalse(SkillCastSound.ThrowVoiceDroppedForTests(CasterId),
+            "completed must not drop pending release voice");
+        Release();
+        CollectionAssert.AreEqual(new[] { "Notarget" }, _played);
+        Assert.AreEqual(1, _played.Count);
+    }
+
+    [Test]
+    public void Stale_server_cancel_after_launched_still_plays_once_at_release()
+    {
+        Begin(1235, "Throw", 3.141f);
+        Assert.IsTrue(SkillCastEndLedger.MarkReleasedFromLaunched(CasterId, 1235));
+        SkillCastSound.EndCast(CasterId, "abort-local");
+        SkillCastEndLedger.NoteLocalAbort(CasterId);
+        Begin(1206, "Notarget", 1.178f);
+        Assert.IsTrue(SkillCastEndLedger.ConsumeStaleServerCancel(CasterId));
+        Release();
+        CollectionAssert.AreEqual(new[] { "Notarget" }, _played);
+    }
+
+    [Test]
+    public void Timer_and_cast_bar_both_release_play_voice_once()
+    {
+        Begin(1206, "Notarget", 1.178f);
+        Release();
+        Release();
+        Assert.AreEqual(1, _played.Count);
+    }
+
+    [Test]
+    public void Cancel_before_release_drops_pending_voice()
+    {
+        Begin(1235, "Throw", 3.141f);
+        SkillCastSound.EndCast(CasterId, "magic-skill-canceled");
+        Release();
+        Assert.AreEqual(0, _played.Count);
+    }
+
+    [Test]
+    public void Death_after_release_stops_playing_voice()
+    {
+        Begin(1235, "Throw", 3.141f);
+        Release();
+        SkillCastSound.EndCast(CasterId, "die");
+        CollectionAssert.AreEqual(new[] { CasterId }, _stopped);
+    }
+
+    [Test]
+    public void Normal_end_after_release_does_not_cut_voice()
+    {
+        Begin(1206, "Notarget", 1.178f);
+        Release();
+        SkillCastSound.EndCastWithReason(CasterId, SkillCastEndReason.Completed, "completed");
+        Assert.AreEqual(1, _played.Count);
+        Assert.AreEqual(0, _stopped.Count);
+    }
+
+    [Test]
+    public void Cancel_after_release_does_not_stop_throw_tail()
+    {
+        Begin(1235, "Throw", 3.141f);
+        Release();
+        SkillCastEndLedger.MarkReleased(CasterId);
+        SkillCastSound.EndCast(CasterId, "magic-skill-canceled");
+        Assert.AreEqual(1, _played.Count);
+        Assert.AreEqual(0, _stopped.Count);
+    }
+
+    [Test]
+    public void Empty_throw_kind_plays_nothing_at_release()
+    {
+        Begin(1206, "", 1.178f);
+        Release();
+        Assert.AreEqual(0, _played.Count);
+    }
+
+    [Test]
+    public void Shot_release_timer_still_scheduled_at_hit_minus_flight()
     {
         var delayed = new List<float>();
         Action<float, System.Action> prev = InterludeSfxBridge.PlayDelayed;
@@ -138,186 +254,5 @@ public sealed class ThrowVoiceTimingEditModeTests
         {
             InterludeSfxBridge.PlayDelayed = prev;
         }
-    }
-
-    [Test]
-    public void Exactly_once_when_timer_and_cast_bar_both_release()
-    {
-        Begin(1206, "Notarget", 1.178f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1206, 1178), WindShackle());
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicNoTarget");
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicNoTarget");
-        SkillCastSound.ThrowVoiceReleaseForTests(CasterId);
-        SkillCastSound.ThrowVoiceReleaseForTests(CasterId);
-        Assert.AreEqual(1, _played.Count);
-    }
-
-    [Test]
-    public void Cancel_before_throw_phase_drops_the_voice()
-    {
-        Begin(1235, "Throw", 3.141f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1235, 3141), HydroBlast());
-        SkillCastSound.EndCast(CasterId, "magic-skill-canceled");
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicThrow");
-        SkillCastSound.ThrowVoiceReleaseForTests(CasterId);
-        Assert.AreEqual(0, _played.Count);
-        Assert.AreEqual(0, _stopped.Count);
-    }
-
-    [Test]
-    public void Death_before_throw_phase_drops_the_voice()
-    {
-        Begin(1235, "Throw", 3.141f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1235, 3141), HydroBlast());
-        SkillCastSound.EndCast(CasterId, "die");
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicThrow");
-        Assert.AreEqual(0, _played.Count);
-    }
-
-    [Test]
-    public void New_cast_before_throw_phase_drops_the_old_voice()
-    {
-        Begin(1235, "Throw", 3.141f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1235, 3141), HydroBlast());
-        Begin(1206, "Notarget", 1.178f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1206, 1178), WindShackle());
-        Assert.AreEqual(0, _played.Count);
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicNoTarget");
-        CollectionAssert.AreEqual(new[] { "Notarget" }, _played, "only the new cast's voice");
-    }
-
-    [Test]
-    public void Cancel_after_throw_phase_stops_the_voice()
-    {
-        // Nikita (2026-12-25): on cancel / interrupt the cast, skill and voice sounds stop, even if the throw voice started.
-        Begin(1235, "Throw", 3.141f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1235, 3141), HydroBlast());
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicThrow");
-        SkillCastSound.EndCast(CasterId, "magic-skill-canceled");
-        Assert.AreEqual(1, _played.Count);
-        CollectionAssert.AreEqual(new[] { CasterId }, _stopped);
-    }
-
-    [Test]
-    public void New_cast_after_throw_phase_does_not_stop_the_voice()
-    {
-        Begin(1235, "Throw", 3.141f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1235, 3141), HydroBlast());
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicThrow");
-        Begin(1206, "Notarget", 1.178f);
-        Assert.AreEqual(0, _stopped.Count);
-    }
-
-    [Test]
-    public void Death_after_throw_phase_stops_the_voice()
-    {
-        Begin(1235, "Throw", 3.141f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1235, 3141), HydroBlast());
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicThrow");
-        SkillCastSound.EndCast(CasterId, "die");
-        CollectionAssert.AreEqual(new[] { CasterId }, _stopped);
-    }
-
-    [Test]
-    public void Normal_end_does_not_cut_the_playing_throw_voice()
-    {
-        Begin(1206, "Notarget", 1.178f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1206, 1178), WindShackle());
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicNoTarget");
-        SkillCastSound.ThrowVoiceReleaseForTests(CasterId);
-        SkillCastSound.EndCast(CasterId);
-        Assert.AreEqual(1, _played.Count);
-        Assert.AreEqual(0, _stopped.Count, "release / normal end never stops the throw voice");
-    }
-
-    [Test]
-    public void Large_dt_past_phase_start_and_release_does_not_play()
-    {
-        Begin(1206, "Notarget", 1.178f);
-        SkillCastSound.ThrowVoiceAgeForTests(CasterId, 1.5f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1206, 1178), WindShackle());
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicNoTarget");
-        Assert.AreEqual(0, _played.Count);
-    }
-
-    [Test]
-    public void Mid_cast_join_after_throw_start_before_release_plays_immediately()
-    {
-        SkillExecutionPlan plan = HydroBlast();
-        SkillCastSound.TryResolveThrowPhaseStart(plan, out float start);
-        Begin(1235, "Throw", 3.141f);
-        SkillCastSound.ThrowVoiceAgeForTests(CasterId, (start + 3.141f) * 0.5f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1235, 3141), plan);
-        CollectionAssert.AreEqual(new[] { "Throw" }, _played);
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicThrow");
-        Assert.AreEqual(1, _played.Count, "no duplicate when the phase then starts");
-    }
-
-    [Test]
-    public void Mid_cast_join_after_release_does_not_play()
-    {
-        Begin(1235, "Throw", 3.141f);
-        SkillCastSound.ThrowVoiceAgeForTests(CasterId, 3.3f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1235, 3141), HydroBlast());
-        Assert.AreEqual(0, _played.Count);
-    }
-
-    [Test]
-    public void Two_consecutive_casts_do_not_leak_state()
-    {
-        Begin(1206, "Notarget", 1.178f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1206, 1178), WindShackle());
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicNoTarget");
-        SkillCastSound.ThrowVoiceReleaseForTests(CasterId);
-
-        Begin(1235, "Throw", 3.141f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1235, 3141), HydroBlast());
-        Assert.AreEqual(1, _played.Count, "second cast waits for its own throw phase");
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicThrow");
-        CollectionAssert.AreEqual(new[] { "Notarget", "Throw" }, _played);
-    }
-
-    [Test]
-    public void Empty_throw_voice_plays_nothing()
-    {
-        Begin(1206, "", 1.178f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1206, 1178), WindShackle());
-        SkillCastSound.NotifyCastPhaseStarted(CasterId, "MagicNoTarget");
-        SkillCastSound.ThrowVoiceReleaseForTests(CasterId);
-        Assert.AreEqual(0, _played.Count);
-    }
-
-    [Test]
-    public void Cast_without_throw_phase_falls_back_to_release()
-    {
-        SkillExecutionPlan plan = Plan(3, new[] { "CastEnd" }, new[] { 1f }, 1080);
-        Assert.IsFalse(SkillCastSound.TryResolveThrowPhaseStart(plan, out _));
-        Begin(3, "Shot", 1.08f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(3, 1080), plan);
-        Assert.AreEqual(0, _played.Count, "not before release");
-        SkillCastSound.ThrowVoiceReleaseForTests(CasterId);
-        CollectionAssert.AreEqual(new[] { "Shot" }, _played);
-        SkillCastSound.ThrowVoiceReleaseForTests(CasterId);
-        Assert.AreEqual(1, _played.Count);
-    }
-
-    [Test]
-    public void Instant_release_before_timeline_still_falls_back_once_timeline_is_built()
-    {
-        SkillExecutionPlan plan = Plan(3633, new[] { "CastEnd" }, new[] { 1f }, 0);
-        Begin(3633, "Notarget", 0f);
-        SkillCastSound.ThrowVoiceReleaseForTests(CasterId);
-        Assert.AreEqual(0, _played.Count, "fallback waits until the timeline decides");
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(3633, 0), plan);
-        CollectionAssert.AreEqual(new[] { "Notarget" }, _played);
-    }
-
-    [Test]
-    public void Throw_phase_with_throw_phase_is_not_replayed_at_release_when_phase_never_started()
-    {
-        Begin(1235, "Throw", 3.141f);
-        SkillCastSound.OnCastTimelineBuilt(_caster, Dto(1235, 3141), HydroBlast());
-        SkillCastSound.ThrowVoiceReleaseForTests(CasterId);
-        Assert.AreEqual(0, _played.Count, "release is not a catch-all for a cast that has a throw phase");
     }
 }

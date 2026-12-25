@@ -49,10 +49,6 @@ public sealed class SkillCastPipeline
     {
         if (SuppressHooks || entity == null || magic == null || plan == null)
             return;
-        // Throw voice timing: decided from this cast's plan (throw phase, or release fallback when it has none).
-        // Before the empty-phase return: a creature / no-body cast has no phases and keeps the release cue.
-        if (MagicSkillPresentation.OpensCast(magic))
-            SkillCastSound.OnCastTimelineBuilt(entity, magic, plan);
         if (plan.Phases.Count == 0)
             return;
         if (!MagicSkillPresentation.OpensCast(magic))

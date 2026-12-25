@@ -169,7 +169,7 @@ public static partial class SkillCastSound
         if (reason == null)
         {
             // Legacy / test reset: drop schedules without touching playing channels.
-            EndThrowVoiceCast(casterId, false);
+            EndThrowVoiceCast(casterId, died: false, dropPendingVoice: true);
             BumpScheduleGeneration(casterId);
             _pending.Remove(casterId);
             if (_localReleaseCasterId == casterId)
@@ -213,7 +213,7 @@ public static partial class SkillCastSound
         bool stoppedVoice = false;
         if (stopPlaying)
         {
-            EndThrowVoiceCast(casterId, true);
+            EndThrowVoiceCast(casterId, died, dropPendingVoice: true);
             BumpScheduleGeneration(casterId);
             _pending.Remove(casterId);
             if (_localReleaseCasterId == casterId)
@@ -243,7 +243,7 @@ public static partial class SkillCastSound
         {
             // Completed, or ended after release: scheduled explode / impact stays, a playing throw voice finishes.
             // Death still stops the throw voice so it never overlaps the death voice.
-            EndThrowVoiceCast(casterId, died);
+            EndThrowVoiceCast(casterId, died, dropPendingVoice: false);
         }
 
         Debug.Log(
@@ -286,6 +286,9 @@ public static partial class SkillCastSound
             return false;
         return _scheduleGeneration.TryGetValue(casterId, out int current) && current == generation;
     }
+
+    internal static int ScheduleGenerationForTests(int casterId) =>
+        _scheduleGeneration.TryGetValue(casterId, out int g) ? g : 0;
 
     internal static bool TryGetPendingExplodeState(int casterId, out bool pendingExplode, out bool explodePlayed)
     {

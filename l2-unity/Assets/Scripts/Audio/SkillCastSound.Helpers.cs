@@ -52,9 +52,7 @@ public static partial class SkillCastSound
             shotOk = PlayCue(CueFromStem(shotClip), "shot", skillId, pos, listener, asCast: false);
         }
 
-        // 2) Release hero voice — only for a cast whose timeline has no throw phase (fallback decided at timeline
-        // build). Otherwise the throw voice already started with the throw phase and is not replayed or cut here.
-        OnReleaseForThrowVoice(casterId);
+        PlayThrowVoiceAtRelease(casterId, throwVoiceKind, skillId, t, planned);
 
         float barRem = CastBarOverlay.Remaining01;
         Debug.Log(

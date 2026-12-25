@@ -78,13 +78,13 @@ public sealed class CastCancelEndEditModeTests
     }
 
     [Test]
-    public void Cancel_after_throw_phase_started_stops_the_throw_voice()
+    public void Cancel_before_release_voice_started_stops_cast_not_pending_throw()
     {
         BeginCast(Caster, 1235, _caster);
-        SkillCastSound.NotifyCastPhaseStarted(Caster, "MagicThrow");
         SkillCastSound.EndCast(Caster, "magic-skill-canceled");
-        CollectionAssert.AreEqual(new[] { Caster }, _voiceStopped);
         CollectionAssert.AreEqual(new[] { Caster }, _castStopped);
+        Assert.AreEqual(0, _throwPlayed.Count);
+        Assert.AreEqual(0, _voiceStopped.Count, "throw voice had not started yet");
     }
 
     [Test]
@@ -109,7 +109,6 @@ public sealed class CastCancelEndEditModeTests
     public void Cancel_after_release_keeps_shot_and_throw_tail()
     {
         BeginCast(Caster, 1235, _caster);
-        SkillCastSound.NotifyCastPhaseStarted(Caster, "MagicThrow");
         SkillCastSound.ThrowVoiceReleaseForTests(Caster);
         SkillCastEndLedger.MarkReleased(Caster);
         SkillCastEndLedger.BindPipelineCast(Caster, 900002, 1235);
@@ -123,7 +122,7 @@ public sealed class CastCancelEndEditModeTests
     public void Completed_never_stops_throw_tail()
     {
         BeginCast(Caster, 1206, _caster);
-        SkillCastSound.NotifyCastPhaseStarted(Caster, "MagicNoTarget");
+        SkillCastSound.ThrowVoiceReleaseForTests(Caster);
         SkillCastSound.EndCastWithReason(Caster, SkillCastEndReason.Completed, "completed");
         Assert.AreEqual(0, _voiceStopped.Count);
         Assert.AreEqual(0, _castStopped.Count);
