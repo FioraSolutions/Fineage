@@ -44,23 +44,21 @@ public partial class Gear
         Weapon weapon = itemId != 0 && TablePacketServices.Items != null
             ? TablePacketServices.Items.GetWeapon(itemId)
             : null;
-        EnchantGlowPlacement placement = EnchantGlowPlacement.None;
-        if (weapon != null && weapon.Weapongrp != null)
-        {
-            placement = EnchantGlow.PickHand(
-                weapon.Weapongrp.EnchantedRight,
-                weapon.Weapongrp.EnchantedLeft,
-                leftHand);
-        }
+        WeaponGlowSpec spec = weapon != null && weapon.Weapongrp != null
+            ? weapon.Weapongrp.GlowSpec
+            : WeaponGlowSpec.None;
 
-        ItemEnchantGlowView view = hand.GetComponent<ItemEnchantGlowView>();
+        ResolvedWeaponGlow resolved = WeaponGlowResolver.Resolve(spec, leftHand, enchantLevel);
+
+        WeaponGlowView view = hand.GetComponent<WeaponGlowView>();
         if (view == null)
         {
-            if (!placement.Present || !EnchantGlow.TryStyle(EnchantGlow.KindWeapon, enchantLevel, out _))
+            if (!resolved.HasAny)
                 return;
-            view = hand.gameObject.AddComponent<ItemEnchantGlowView>();
+            view = hand.gameObject.AddComponent<WeaponGlowView>();
         }
-        view.ApplyWeapon(placement, enchantLevel);
+
+        view.Apply(resolved);
     }
 
     static Transform FindPrefixedChild(Transform bone, string prefix)

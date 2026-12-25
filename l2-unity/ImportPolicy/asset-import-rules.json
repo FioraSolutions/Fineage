@@ -23,6 +23,42 @@
   ],
   "textureRules": [
     {
+      "id": "enchant-aura-cubemap-faces",
+      "pathGlobs": [
+        "Assets/Resources/Data/SysTextures/LineageEffectsTextures/etc/aura001_*.png"
+      ],
+      "readable": true,
+      "mipmaps": false,
+      "streamingMipmaps": false,
+      "filterMode": "Bilinear",
+      "npotScale": "None",
+      "wrapMode": "Clamp",
+      "platforms": [
+        {
+          "name": "Standalone",
+          "overridden": true,
+          "format": "RGBA32",
+          "compression": "Uncompressed",
+          "maxTextureSize": 256
+        },
+        {
+          "name": "Android",
+          "overridden": true,
+          "format": "RGBA32",
+          "compression": "Uncompressed",
+          "maxTextureSize": 256
+        },
+        {
+          "name": "iPhone",
+          "overridden": true,
+          "format": "RGBA32",
+          "compression": "Uncompressed",
+          "maxTextureSize": 256
+        }
+      ],
+      "compression": "Uncompressed"
+    },
+    {
       "id": "terrain-splat",
       "pathGlobs": [
         "Assets/Resources/Data/Textures/**"
