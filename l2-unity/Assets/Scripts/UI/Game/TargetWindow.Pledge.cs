@@ -14,8 +14,8 @@ public partial class TargetWindow
     static readonly Color PledgeGold = new Color(176f / 255f, 155f / 255f, 121f / 255f);
 
     /// <summary>
-    /// TargetStatusWnd.uc HandleTargetUpdate: without a crest, txtPledgeName and txtPledgeAllianceName
-    /// sit at x=45 (with a crest they sit at x=63).
+    /// TargetStatusWnd.uc HandleTargetUpdate (lines 277+): without a crest, txtPledgeName and
+    /// txtPledgeAllianceName sit at x=45 (with a crest they sit at x=63). Native USS: 12 + 6 + 2 + 25.
     /// </summary>
     public const float PledgeNameNoCrestLeftPx = 45f;
 
@@ -63,7 +63,6 @@ public partial class TargetWindow
         {
             pledgeName.text = clanName;
             pledgeName.style.color = clanName == NoClanText ? PledgeGrey : PledgeGold;
-            pledgeName.style.left = PledgeNameNoCrestLeftPx;
         }
 
         Label allyName = _windowEle?.Q<Label>("txtPledgeAllianceName");
@@ -71,7 +70,6 @@ public partial class TargetWindow
         {
             allyName.text = allianceName;
             allyName.style.color = allianceName == NoAllianceText ? PledgeGrey : PledgeGold;
-            allyName.style.left = PledgeNameNoCrestLeftPx;
         }
     }
 }
