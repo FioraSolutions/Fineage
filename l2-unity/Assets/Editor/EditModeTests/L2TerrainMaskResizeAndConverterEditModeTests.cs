@@ -345,7 +345,7 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"TerrainScale"));
         Assert.Throws<InvalidOperationException>(() => TerrainConverter.ConvertTerrainToMesh(info));
         AssertSentinelsUntouched(sentinels);
-        Assert.AreEqual(0, CountLeakedDestObjects(), "destObject must not leak into scene on failure");
+        AssertNoConvertSceneLeak("InvalidScale failure");
     }
 
     [Test]
@@ -374,7 +374,7 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"layer slot 0.*did not load"));
         Assert.Throws<InvalidOperationException>(() => TerrainConverter.ConvertTerrainToMesh(info));
         AssertSentinelsUntouched(sentinels);
-        Assert.AreEqual(0, CountLeakedDestObjects(), "destObject must not leak into scene on failure");
+        AssertNoConvertSceneLeak("MissingDiffuse failure");
     }
 
     [Test]
@@ -430,9 +430,13 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"layer slot 1.*later layer follows"));
         Assert.Throws<InvalidOperationException>(() => TerrainConverter.ConvertTerrainToMesh(info));
         AssertSentinelsUntouched(sentinels);
-        Assert.AreEqual(0, CountLeakedDestObjects(), "destObject must not leak into scene on failure");
+        AssertNoConvertSceneLeak("MissingMiddleAlphaMap failure");
     }
 
+    /// <summary>
+    /// Mesh bake creates <c>destObject</c> named like the instantiated terrain prefab
+    /// (<see cref="TerrainConverter"/> passes <c>terrainToConvert.gameObject.name</c>, e.g. <c>_TestConvGuard_PR2c(Clone)</c>).
+    /// </summary>
     private static int CountLeakedDestObjects()
     {
         int count = 0;
@@ -442,6 +446,23 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
                 count++;
         }
         return count;
+    }
+
+    private static int CountLeakedTerrainPrefabClones()
+    {
+        int count = 0;
+        foreach (var terrain in UnityEngine.Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (terrain != null && terrain.gameObject.name.Contains(TempTileName))
+                count++;
+        }
+        return count;
+    }
+
+    private static void AssertNoConvertSceneLeak(string context)
+    {
+        Assert.AreEqual(0, CountLeakedDestObjects(), context + ": destObject must not leak into scene on failure");
+        Assert.AreEqual(0, CountLeakedTerrainPrefabClones(), context + ": terrain prefab clone must not leak on failure");
     }
 
     // -------------------------------------------------------------------------
@@ -658,15 +679,30 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
             Assert.IsNotNull(reloaded.alphamapTextures);
             Assert.Greater(reloaded.alphamapTextures.Length, 0, "Reloaded TerrainData must have alphamapTextures");
             Assert.IsNotNull(reloaded.alphamapTextures[0], "alphamapTextures[0] must not be null");
+            Assert.IsTrue(
+                AssetDatabase.Contains(reloaded.alphamapTextures[0]),
+                "alphamapTextures[0] must be a persisted sub-asset, not a runtime-only texture");
             Assert.GreaterOrEqual(reloaded.alphamapLayers, 2, "Expected at least 2 terrain layers");
 
-            float[,,] weights = reloaded.GetAlphamaps(0, 0, Math.Min(16, reloaded.alphamapWidth), Math.Min(16, reloaded.alphamapHeight));
-            float sum = 0f;
-            for (int y = 0; y < weights.GetLength(0); y++)
+            int sampleW = Math.Min(16, reloaded.alphamapWidth);
+            int sampleH = Math.Min(16, reloaded.alphamapHeight);
+            float[,,] weights = reloaded.GetAlphamaps(0, 0, sampleW, sampleH);
+            Assert.GreaterOrEqual(weights.GetLength(2), 2, "Expected overlay layer at alphamap index 1");
+            bool layer1HasWeight = false;
+            for (int y = 0; y < weights.GetLength(0) && !layer1HasWeight; y++)
+            {
                 for (int x = 0; x < weights.GetLength(1); x++)
-                    for (int l = 0; l < weights.GetLength(2); l++)
-                        sum += weights[y, x, l];
-            Assert.Greater(sum, 0f, "Reloaded TerrainData alphamap weights must be non-empty");
+                {
+                    if (weights[y, x, 1] > 0f)
+                    {
+                        layer1HasWeight = true;
+                        break;
+                    }
+                }
+            }
+            Assert.IsTrue(
+                layer1HasWeight,
+                "Overlay layer (index 1) must have non-zero weight after CreateAsset + GenerateUVLayers reload");
         }
         finally
         {
@@ -684,7 +720,6 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
     {
         var sentinels = CreateSentinelConvertedAssets(out string hmPath);
         ConfigureTerrainConverterStaticState();
-        int leakedBefore = CountLeakedDestObjects();
 
         var info = new L2TerrainInfo
         {
@@ -697,7 +732,7 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"base layer slot 0 is missing or empty"));
         Assert.Throws<InvalidOperationException>(() => TerrainConverter.ConvertTerrainToMesh(info));
         AssertSentinelsUntouched(sentinels);
-        Assert.AreEqual(leakedBefore, CountLeakedDestObjects(), "destObject must not leak into scene on failure");
+        AssertNoConvertSceneLeak("EmptyLayerList failure");
     }
 
     [Test]
@@ -705,7 +740,6 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
     {
         var sentinels = CreateSentinelConvertedAssets(out string hmPath);
         ConfigureTerrainConverterStaticState();
-        int leakedBefore = CountLeakedDestObjects();
 
         var info = new L2TerrainInfo
         {
@@ -736,6 +770,6 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"base layer slot 0 is missing or empty"));
         Assert.Throws<InvalidOperationException>(() => TerrainConverter.ConvertTerrainToMesh(info));
         AssertSentinelsUntouched(sentinels);
-        Assert.AreEqual(leakedBefore, CountLeakedDestObjects(), "destObject must not leak into scene on failure");
+        AssertNoConvertSceneLeak("EmptyBaseSlot0 failure");
     }
 }

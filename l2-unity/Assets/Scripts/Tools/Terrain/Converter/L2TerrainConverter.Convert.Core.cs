@@ -30,69 +30,78 @@ public partial class TerrainConverter
         }
 
         bool terrainOk = true;
+        GameObject terrainPrefabClone = null;
         bool needTerrainPrefab = convertTerrain || createMapSafenet;
-        if (needTerrainPrefab) {
-            GameObject map = L2InterludeMapPaths.LoadTerrainPrefab(mapToConvert);
-            map = Instantiate(map);
-            terrainToConvert = map.GetComponent<Terrain>();
-            if (terrainToConvert == null) {
-                Debug.LogError("[Interlude terrain] " + mapToConvert + ": prefab has no Terrain");
-                terrainOk = false;
+        try {
+            if (needTerrainPrefab) {
+                GameObject map = L2InterludeMapPaths.LoadTerrainPrefab(mapToConvert);
+                map = Instantiate(map);
+                terrainPrefabClone = map;
+                terrainToConvert = map.GetComponent<Terrain>();
+                if (terrainToConvert == null) {
+                    Debug.LogError("[Interlude terrain] " + mapToConvert + ": prefab has no Terrain");
+                    terrainOk = false;
+                }
             }
-        }
 
-        if(terrainOk && convertTerrain) {
+            if(terrainOk && convertTerrain) {
             // Build the mesh in memory FIRST so any mesh/scale/heightmap failure stops before
             // GenerateMaterial writes _Layer.asset or _Alphamap.asset to disk. Always destroy
             // destObject if an exception occurs so nothing leaks into the active scene.
-            GameObject destObject = GenerateMesh(terrainToConvert, null, true, applyHoles: true);
-            try {
-                Material terrainMat = GenerateMaterial(saveFolder, terrainInfo);
-                if (terrainMat == null) {
-                    throw new InvalidOperationException(
-                        "[Interlude terrain] " + mapToConvert + ": terrain material was not built;"
-                        + " see prior LogError for shader or layer assets.");
-                }
-
-                MeshRenderer destRenderer = destObject.GetComponent<MeshRenderer>();
-                if (destRenderer == null) {
-                    throw new InvalidOperationException(
-                        "[Interlude terrain] " + mapToConvert + ": terrain mesh has no MeshRenderer");
-                }
-                destRenderer.sharedMaterial = terrainMat;
-
-                if(saveAssets) {
-                    // Persist heightmap mesh and bind it before prefab save; otherwise prefab
-                    // keeps MeshFilter.m_Mesh {fileID:0} (runtime-only mesh) => white void.
-                    Mesh savedMesh = SaveMesh(saveFolder, destObject, false);
-                    if (savedMesh != null) {
-                        destObject.GetComponent<MeshFilter>().sharedMesh = savedMesh;
-                        MeshCollider mc = destObject.GetComponent<MeshCollider>();
-                        if (mc != null) mc.sharedMesh = savedMesh;
+                GameObject destObject = GenerateMesh(terrainToConvert, null, true, applyHoles: true);
+                try {
+                    Material terrainMat = GenerateMaterial(saveFolder, terrainInfo);
+                    if (terrainMat == null) {
+                        throw new InvalidOperationException(
+                            "[Interlude terrain] " + mapToConvert + ": terrain material was not built;"
+                            + " see prior LogError for shader or layer assets.");
                     }
-                    Material persistedMat = SaveMaterial(saveFolder, terrainMat);
-                    destRenderer.sharedMaterial = persistedMat;
-                    SaveTerrain(saveFolder, destObject);
+
+                    MeshRenderer destRenderer = destObject.GetComponent<MeshRenderer>();
+                    if (destRenderer == null) {
+                        throw new InvalidOperationException(
+                            "[Interlude terrain] " + mapToConvert + ": terrain mesh has no MeshRenderer");
+                    }
+                    destRenderer.sharedMaterial = terrainMat;
+
+                    if(saveAssets) {
+                        // Persist heightmap mesh and bind it before prefab save; otherwise prefab
+                        // keeps MeshFilter.m_Mesh {fileID:0} (runtime-only mesh) => white void.
+                        Mesh savedMesh = SaveMesh(saveFolder, destObject, false);
+                        if (savedMesh != null) {
+                            destObject.GetComponent<MeshFilter>().sharedMesh = savedMesh;
+                            MeshCollider mc = destObject.GetComponent<MeshCollider>();
+                            if (mc != null) mc.sharedMesh = savedMesh;
+                        }
+                        Material persistedMat = SaveMaterial(saveFolder, terrainMat);
+                        destRenderer.sharedMaterial = persistedMat;
+                        SaveTerrain(saveFolder, destObject);
+                    }
+                } catch {
+                    if (destObject != null)
+                        UnityEngine.Object.DestroyImmediate(destObject);
+                    throw;
                 }
-            } catch {
-                if (destObject != null)
-                    UnityEngine.Object.DestroyImmediate(destObject);
-                throw;
             }
+
+            if(terrainOk && createMapSafenet) {
+                GameObject destObject = GenerateMesh(terrainToConvert, null, false, applyHoles: false);
+                SaveMesh(saveFolder, destObject, true);
+            }
+
+            bool decoOk = true;
+            if (convertDecoLayer)
+                decoOk = L2DecoArchiveBake.WriteForMap(mapToConvert);
+
+            if (terrainToConvert != null)
+                terrainToConvert.gameObject.SetActive(false);
+            return terrainOk && decoOk;
+        } catch {
+            if (terrainPrefabClone != null)
+                UnityEngine.Object.DestroyImmediate(terrainPrefabClone);
+            terrainToConvert = null;
+            throw;
         }
-
-        if(terrainOk && createMapSafenet) {
-            GameObject destObject = GenerateMesh(terrainToConvert, null, false, applyHoles: false);
-            SaveMesh(saveFolder, destObject, true);
-        }
-
-        bool decoOk = true;
-        if (convertDecoLayer)
-            decoOk = L2DecoArchiveBake.WriteForMap(mapToConvert);
-
-        if (terrainToConvert != null)
-            terrainToConvert.gameObject.SetActive(false);
-        return terrainOk && decoOk;
     }
 }
 #endif
