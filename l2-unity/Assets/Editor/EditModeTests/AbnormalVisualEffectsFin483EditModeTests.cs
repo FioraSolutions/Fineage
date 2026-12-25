@@ -172,7 +172,7 @@ public sealed class AbnormalVisualEffectsFin483EditModeTests
     }
 
     [Test]
-    public void Sleep_moon_a_u004_a_rotates_at_0_2_rev_per_sec_with_crescent_moon_texture()
+    public void Sleep_moon_a_u004_a_rotates_at_0_2_rev_per_sec_with_disc_texture()
     {
         GameObject prefab = Resources.Load<GameObject>(AbnormalVisualCatalog.SleepPrefabPath);
         Assert.IsNotNull(prefab);
@@ -181,7 +181,7 @@ public sealed class AbnormalVisualEffectsFin483EditModeTests
         Assert.IsNotNull(mr);
         Material mat = mr.sharedMaterial;
         Assert.IsNotNull(mat);
-        Assert.AreEqual("fx_head_texture22", mat.GetTexture("_MainTex").name, "Sleep must use crescent moon texture fx_head_texture22");
+        Assert.AreEqual("fx_head_texture22", mat.GetTexture("_MainTex").name, "Sleep must use disc texture with concentric rings fx_head_texture22");
         Assert.AreEqual(1f, mat.GetFloat("_SpinMode"), 0.001f, "Sleep moon must have SpinParticles enabled (_SpinMode=1)");
 
         Vector4 spsRange = mat.GetVector("_SpriteSpinSpsRangeUc");
@@ -481,5 +481,103 @@ public sealed class AbnormalVisualEffectsFin483EditModeTests
         Quaternion s0 = sleep.transform.rotation;
         visuals.Tick(1f);
         Assert.AreEqual(0f, Quaternion.Angle(s0, sleep.transform.rotation), 0.01f);
+    }
+
+    [Test]
+    public void Late_skeleton_after_flag_set_without_model_reattaches_alias_effect_from_root_fallback()
+    {
+        GameObject pawn = Track(new GameObject("LateSkeletonPawn"));
+        Entity entity = pawn.AddComponent<Entity>();
+
+        // Flag arrives before the model: no skeleton, so Sleep falls back to the entity root.
+        entity.SetAbnormalEffectMask(0x00000080u); // SLEEP
+        EntityAbnormalVisuals visuals = pawn.GetComponent<EntityAbnormalVisuals>();
+        Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject sleepFx));
+        Assert.AreEqual(pawn.transform, sleepFx.transform.parent, "Without a skeleton Sleep must fall back to the entity root");
+
+        visuals.SyncNow();
+        Assert.AreEqual(pawn.transform, sleepFx.transform.parent);
+
+        // Skeleton streams in later.
+        MakeAliasSkeleton(pawn.transform, "LateSkeleton", out Transform bone);
+        visuals.SyncNow();
+        visuals.Tick(0.3f);
+
+        Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject attached));
+        Assert.AreSame(sleepFx, attached, "Late skeleton must reattach the existing Sleep instance, not respawn it");
+        Assert.AreEqual(bone, attached.transform.parent, "Sleep must move from the root fallback to the alias bone once the skeleton exists");
+    }
+
+    [Test]
+    public void Late_new_skeleton_after_old_skeleton_removed_and_sync_on_root_fallback_reattaches_alias_effect()
+    {
+        GameObject pawn = Track(new GameObject("LateSwapPawn"));
+        Entity entity = pawn.AddComponent<Entity>();
+        GameObject oldSkeleton = MakeAliasSkeleton(pawn.transform, "OldSkeleton", out Transform oldBone);
+
+        entity.SetAbnormalEffectMask(0x00000080u); // SLEEP
+        EntityAbnormalVisuals visuals = pawn.GetComponent<EntityAbnormalVisuals>();
+        Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject sleepFx));
+        Assert.AreEqual(oldBone, sleepFx.transform.parent);
+
+        // Old skeleton removed, effect survives on the root; sync while no model exists caches the fallback.
+        sleepFx.transform.SetParent(pawn.transform, false);
+        UnityEngine.Object.DestroyImmediate(oldSkeleton);
+        Assert.IsTrue(sleepFx != null);
+        visuals.SyncNow();
+        Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject fallback));
+        Assert.AreEqual(pawn.transform, fallback.transform.parent, "Without a skeleton Sleep must sit on the root fallback");
+
+        // New skeleton arrives later.
+        MakeAliasSkeleton(pawn.transform, "NewSkeleton", out Transform newBone);
+        visuals.SyncNow();
+        visuals.Tick(0.3f);
+
+        Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject moved));
+        Assert.AreEqual(newBone, moved.transform.parent, "Sleep must reattach to the new skeleton alias bone after the root fallback");
+    }
+
+    [Test]
+    public void Face_mesh_loaded_after_body_reresolves_face_preferred_alias()
+    {
+        GameObject pawn = Track(new GameObject("LateFacePawn"));
+        Entity entity = pawn.AddComponent<Entity>();
+
+        // Body mesh first (not a face mesh, no alias entry of its own) with the head bone.
+        var body = new GameObject("Body");
+        body.transform.SetParent(pawn.transform, false);
+        var bodyMesh = new Mesh { name = "MFighter_m000_b" };
+        _cleanup.Add(bodyMesh);
+        body.AddComponent<SkinnedMeshRenderer>().sharedMesh = bodyMesh;
+        var head = new GameObject("Bip01 head");
+        head.transform.SetParent(pawn.transform, false);
+        var neck = new GameObject("Bip01 neck");
+        neck.transform.SetParent(pawn.transform, false);
+
+        // Body alias maps to the neck bone, face alias maps to the head bone: the difference is observable.
+        EffectBoneAliasTable.SetTestOverride(new Dictionary<string, EffectBoneAliasEntry>
+        {
+            { "MFighter_m000_b", new EffectBoneAliasEntry("MFighter_m000_b", "Bip01_neck", Vector3.zero) },
+            { "MFighter_m000_f", new EffectBoneAliasEntry("MFighter_m000_f", "Bip01_head", Vector3.zero) },
+        });
+
+        entity.SetAbnormalEffectMask(0x00000080u); // SLEEP
+        EntityAbnormalVisuals visuals = pawn.GetComponent<EntityAbnormalVisuals>();
+        Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject sleepFx));
+        Assert.AreEqual(neck.transform, sleepFx.transform.parent, "Body-only model resolves the body alias");
+
+        // Face mesh _f arrives later.
+        var face = new GameObject("Face");
+        face.transform.SetParent(pawn.transform, false);
+        var faceMesh = new Mesh { name = "MFighter_m000_f" };
+        _cleanup.Add(faceMesh);
+        face.AddComponent<SkinnedMeshRenderer>().sharedMesh = faceMesh;
+
+        visuals.SyncNow();
+        visuals.Tick(0.3f);
+
+        Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject moved));
+        Assert.AreSame(sleepFx, moved);
+        Assert.AreEqual(head.transform, moved.transform.parent, "Sleep must re-resolve to the face-preferred alias bone once the _f mesh is loaded");
     }
 }

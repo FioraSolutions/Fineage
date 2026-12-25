@@ -44,6 +44,10 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
     int _cachedPrimaryInstanceId;
     bool _modelCacheValid;
     bool _hasTrackedEffectBone;
+    bool _aliasAttachedToAliasBone;
+    bool _aliasFacePreferredPending;
+    float _unresolvedAliasRescanTimer;
+    internal const float UnresolvedAliasRescanIntervalSeconds = 0.25f;
 
     bool _animFrozen;
     Animator _frozenAnimator;

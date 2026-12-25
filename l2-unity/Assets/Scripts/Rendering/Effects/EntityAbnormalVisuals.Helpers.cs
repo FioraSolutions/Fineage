@@ -84,6 +84,92 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         return false;
     }
 
+    /// <summary>
+    /// True while an EffectBoneAlias effect is not yet attached to its resolved alias bone: the model has no
+    /// active SkinnedMeshRenderer yet, the effect sits on a fallback (head bone or entity root), or a
+    /// face-preferred alias (player <c>*_f</c> face mesh) has not resolved because the face mesh is not loaded.
+    /// Such a model is treated as unresolved and rescanned at a low rate until the effect is properly attached.
+    /// </summary>
+    bool IsAliasAttachmentUnresolved()
+    {
+        bool anyAlias = false;
+        bool onFallback = false;
+        foreach (KeyValuePair<AbnormalAveFlags, ActiveFxEntry> kvp in _activeFx)
+        {
+            ActiveFxEntry entry = kvp.Value;
+            if (entry == null || entry.GameObject == null ||
+                entry.Descriptor.AttachPoint != AbnormalVisualAttachPoint.EffectBoneAlias)
+                continue;
+            anyAlias = true;
+            Transform parent = entry.GameObject.transform.parent;
+            if (parent == null || parent == transform || !_aliasAttachedToAliasBone)
+                onFallback = true;
+        }
+        if (!anyAlias)
+            return false;
+        if (onFallback)
+            return true;
+        if (_trackedPrimarySkinnedRenderer == null)
+            return true;
+        return _aliasFacePreferredPending;
+    }
+
+    /// <summary>
+    /// Low-rate rescan while an alias effect is unresolved (fallback attachment, no model renderer yet,
+    /// or face mesh not loaded yet). Returns true when the model changed and active effects must be reattached.
+    /// In EditMode every call rescans (tests drive SyncNow/Tick explicitly); at runtime the scan runs
+    /// at most once per <see cref="UnresolvedAliasRescanIntervalSeconds"/>.
+    /// </summary>
+    bool TryRescanUnresolvedAlias(float dt, bool force)
+    {
+        if (!IsAliasAttachmentUnresolved())
+        {
+            _unresolvedAliasRescanTimer = 0f;
+            return false;
+        }
+
+        _unresolvedAliasRescanTimer += Mathf.Max(0f, dt);
+        if (!force && Application.isPlaying && _unresolvedAliasRescanTimer < UnresolvedAliasRescanIntervalSeconds)
+            return false;
+        _unresolvedAliasRescanTimer = 0f;
+
+        SkinnedMeshRenderer primary = FindPrimarySkinnedRenderer();
+        int sig = ComputeModelSignature(primary);
+        bool changed = primary != _trackedPrimarySkinnedRenderer || sig != _trackedModelSignature;
+
+        // Probe the alias resolution without disturbing the tracked bone until we know it improved.
+        Transform previousBone = _trackedEffectBone;
+        bool previousHadBone = _hasTrackedEffectBone;
+        bool previousAlias = _aliasAttachedToAliasBone;
+        bool previousFacePending = _aliasFacePreferredPending;
+        ResolveEffectBoneAlias(out Transform resolved, out Vector3 resolvedOffset);
+        bool improved = (_aliasAttachedToAliasBone && !previousAlias) ||
+                        (!_aliasFacePreferredPending && previousFacePending) ||
+                        (resolved != null && resolved != previousBone) ||
+                        (primary != null && _trackedPrimarySkinnedRenderer == null);
+        if (!improved)
+        {
+            _trackedEffectBone = previousBone;
+            _hasTrackedEffectBone = previousHadBone;
+            _aliasAttachedToAliasBone = previousAlias;
+            _aliasFacePreferredPending = previousFacePending;
+            if (changed)
+            {
+                _trackedPrimarySkinnedRenderer = primary;
+                _trackedPrimarySharedMesh = primary != null ? primary.sharedMesh : null;
+                _trackedModelSignature = sig;
+                _modelCacheValid = true;
+            }
+            return changed;
+        }
+
+        _trackedPrimarySkinnedRenderer = primary;
+        _trackedPrimarySharedMesh = primary != null ? primary.sharedMesh : null;
+        _trackedModelSignature = sig;
+        _modelCacheValid = true;
+        return true;
+    }
+
     bool HasDestroyedActiveFx()
     {
         foreach (KeyValuePair<AbnormalAveFlags, ActiveFxEntry> kvp in _activeFx)
@@ -416,7 +502,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             pooled.BaseLocalOffset = localOffset;
             pooled.BaseScale = scale;
             pooled.PeriodicTimer = 0f;
-            pooled.EmitterRotationDegreesPerSecond = AbnormalVisualCatalog.EmitterRotationDegreesPerSecond(desc.ResourcePath);
+            pooled.EmitterRotationDegreesPerSecond = desc.EmitterRotationDegreesPerSecond;
             pooled.GameObject.transform.SetParent(parent != null ? parent : transform, false);
             ApplyFxTransform(pooled);
             pooled.GameObject.SetActive(true);
@@ -465,7 +551,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         ApplyFxTransform(entry);
         _activeFx[desc.Flag] = entry;
 
-        entry.EmitterRotationDegreesPerSecond = AbnormalVisualCatalog.EmitterRotationDegreesPerSecond(desc.ResourcePath);
+        entry.EmitterRotationDegreesPerSecond = desc.EmitterRotationDegreesPerSecond;
         entry.EmitterRotation = Quaternion.identity;
 
         if (AbnormalVisualCatalog.IsTimedReplay(desc.Playback))
@@ -476,6 +562,16 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         else if (baseEffect != null)
         {
             baseEffect.Play();
+        }
+    }
+
+    void ReattachAllActiveFx()
+    {
+        foreach (KeyValuePair<AbnormalAveFlags, ActiveFxEntry> kvp in _activeFx)
+        {
+            if (kvp.Value != null && kvp.Value.GameObject == null)
+                continue;
+            ReattachFx(kvp.Value);
         }
     }
 
@@ -600,6 +696,8 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
     /// </summary>
     void ResolveEffectBoneAlias(out Transform bone, out Vector3 localOffset)
     {
+        _aliasAttachedToAliasBone = false;
+        bool sawFaceMesh = false;
         // Try primary skinned mesh names first (player face mesh *_f, then monster/NPC mesh, then entity name).
         SkinnedMeshRenderer[] smrs = GetComponentsInChildren<SkinnedMeshRenderer>(false);
         for (int pass = 0; pass < 2; pass++)
@@ -611,6 +709,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
                     continue;
                 string candidate = smr.sharedMesh != null ? smr.sharedMesh.name : smr.name;
                 bool isFace = !string.IsNullOrEmpty(candidate) && candidate.EndsWith("_f", StringComparison.OrdinalIgnoreCase);
+                sawFaceMesh |= isFace;
                 if (pass == 0 && !isFace)
                     continue;
                 if (pass == 1 && isFace)
@@ -623,6 +722,8 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
                     {
                         bone = found;
                         localOffset = aliasEntry.LocalOffsetUnityMeters;
+                        _aliasAttachedToAliasBone = true;
+                        _aliasFacePreferredPending = !sawFaceMesh;
                         return;
                     }
                     Debug.LogWarning(
@@ -639,10 +740,13 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             {
                 bone = found;
                 localOffset = byRootName.LocalOffsetUnityMeters;
+                _aliasAttachedToAliasBone = true;
+                _aliasFacePreferredPending = !sawFaceMesh;
                 return;
             }
         }
 
+        _aliasFacePreferredPending = !sawFaceMesh;
         Transform head = ResolveHeadBone();
         if (head != null)
         {

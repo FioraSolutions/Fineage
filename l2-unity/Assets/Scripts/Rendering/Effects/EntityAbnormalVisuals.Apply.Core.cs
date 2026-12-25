@@ -22,6 +22,17 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
     /// </summary>
     public void Tick(float dt)
     {
+        if (dt > 0f && IsAliasAttachmentUnresolved())
+        {
+            _unresolvedAliasRescanTimer += dt;
+            if (!Application.isPlaying || _unresolvedAliasRescanTimer >= UnresolvedAliasRescanIntervalSeconds)
+            {
+                _unresolvedAliasRescanTimer = 0f;
+                if (TryRescanUnresolvedAlias(0f, force: true))
+                    ReattachAllActiveFx();
+            }
+        }
+
         if (_activeFx.Count == 0)
             return;
 
@@ -130,6 +141,9 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
 
         AbnormalPoseKind pose = AbnormalVisualCatalog.ResolvePose(flags);
         bool modelSwapped = DetectModelSwap(flags);
+
+        if (!modelSwapped && TryRescanUnresolvedAlias(0f, force: false))
+            modelSwapped = true;
 
         if (pose != _pose)
             ApplyPose(pose);

@@ -130,6 +130,8 @@ public readonly struct AbnormalVisualDescriptor
     public readonly bool HasTint;
     public readonly Color TintColor;
     public readonly string SourceReference;
+    /// <summary>UE2 actor-level bRotEmitter RotPerSecond converted to Unity euler degrees/second (zero when the emitter does not spin).</summary>
+    public readonly Vector3 EmitterRotationDegreesPerSecond;
 
     public AbnormalVisualDescriptor(
         AbnormalAveFlags flag,
@@ -144,7 +146,8 @@ public readonly struct AbnormalVisualDescriptor
         float periodicIntervalSeconds,
         bool hasTint,
         Color tintColor,
-        string sourceReference)
+        string sourceReference,
+        Vector3 emitterRotationDegreesPerSecond = default)
     {
         Flag = flag;
         InterludeName = interludeName;
@@ -159,6 +162,7 @@ public readonly struct AbnormalVisualDescriptor
         HasTint = hasTint;
         TintColor = tintColor;
         SourceReference = sourceReference;
+        EmitterRotationDegreesPerSecond = emitterRotationDegreesPerSecond;
     }
 }
 
@@ -186,28 +190,6 @@ public static class AbnormalVisualCatalog
     public static readonly Color BlindTintColor = new Color(0.42f, 0.42f, 0.48f, 1f);
     public static readonly Color ChangeTextureTintColor = new Color(0.85f, 0.78f, 0.62f, 1f);
 
-    /// <summary>
-    /// UE2 actor-level <c>bRotEmitter=True</c> + <c>RotPerSecond</c> of the LineageEffect abnormal emitters,
-    /// converted to Unity euler degrees/second (VectorUtils.ConvertRotToUnity). The emitter actor spins
-    /// continuously while the abnormal state is active (Stun stars ring, Silence, Bleeding spray).
-    /// </summary>
-    public static Vector3 EmitterRotationDegreesPerSecond(string resourcePath)
-    {
-        if (string.IsNullOrEmpty(resourcePath))
-            return Vector3.zero;
-        // a_u002_a: RotPerSecond=(Pitch=0,Yaw=-8000,Roll=0)
-        if (resourcePath == StunPrefabPath)
-            return VectorUtils.ConvertRotToUnity(new Vector3(0f, -8000f, 0f));
-        // a_u001_a: RotPerSecond=(Pitch=0,Yaw=10000,Roll=0)
-        if (resourcePath == BleedingPrefabPath)
-            return VectorUtils.ConvertRotToUnity(new Vector3(0f, 10000f, 0f));
-        // a_u005_a: RotPerSecond=(Pitch=0,Yaw=1500,Roll=0)
-        if (resourcePath == SilencePrefabPath)
-            return VectorUtils.ConvertRotToUnity(new Vector3(0f, 1500f, 0f));
-        // a_u000_a, a_u004_a, a_u006_a, mb_frintessa_trance_a_tc: no bRotEmitter in lineageeffect.u.
-        return Vector3.zero;
-    }
-
     /// <summary>Playback modes that re-trigger the same instance on a timer while the flag stays set.</summary>
     public static bool IsTimedReplay(AbnormalVisualPlayback playback) =>
         playback == AbnormalVisualPlayback.PeriodicBurst || playback == AbnormalVisualPlayback.AutoResetLoop;
@@ -219,7 +201,8 @@ public static class AbnormalVisualCatalog
             AbnormalVisualKind.Prefab, BleedingPrefabPath, AbnormalVisualAttachPoint.PawnRoot,
             AbnormalVisualPlayback.PeriodicBurst, AbnormalVisualScaleRule.CollisionRadiusHeightSqrt207,
             DefaultPeriodicBurstIntervalSeconds, false, Color.white,
-            "Engine.dll FNAbnormalStat_BLEEDING (0x104af2a0) / LineageEffect.a_u001_a"),
+            "Engine.dll FNAbnormalStat_BLEEDING (0x104af2a0) / LineageEffect.a_u001_a",
+            VectorUtils.ConvertRotToUnity(new Vector3(0f, 10000f, 0f))),
 
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.DotPoison, "DOT_POISON", 0x00000002u, 0u,
@@ -233,21 +216,24 @@ public static class AbnormalVisualCatalog
             AbnormalVisualKind.Prefab, BleedingPrefabPath, AbnormalVisualAttachPoint.PawnRoot,
             AbnormalVisualPlayback.PeriodicBurst, AbnormalVisualScaleRule.CollisionRadiusHeightSqrt207,
             DefaultPeriodicBurstIntervalSeconds, false, Color.white,
-            "Engine.dll FNAbnormalStat_FIRE (0x104af7b0) / LineageEffect.a_u001_a"),
+            "Engine.dll FNAbnormalStat_FIRE (0x104af7b0) / LineageEffect.a_u001_a",
+            VectorUtils.ConvertRotToUnity(new Vector3(0f, 10000f, 0f))),
 
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.DotWater, "DOT_WATER", 0x00000008u, 0u,
             AbnormalVisualKind.Prefab, BleedingPrefabPath, AbnormalVisualAttachPoint.PawnRoot,
             AbnormalVisualPlayback.PeriodicBurst, AbnormalVisualScaleRule.CollisionRadiusHeightSqrt207,
             DefaultPeriodicBurstIntervalSeconds, false, Color.white,
-            "Engine.dll FNAbnormalStat_WATER (0x104afcc0) / LineageEffect.a_u001_a"),
+            "Engine.dll FNAbnormalStat_WATER (0x104afcc0) / LineageEffect.a_u001_a",
+            VectorUtils.ConvertRotToUnity(new Vector3(0f, 10000f, 0f))),
 
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.DotWind, "DOT_WIND", 0x00000010u, 0u,
             AbnormalVisualKind.Prefab, BleedingPrefabPath, AbnormalVisualAttachPoint.PawnRoot,
             AbnormalVisualPlayback.PeriodicBurst, AbnormalVisualScaleRule.CollisionRadiusHeightSqrt207,
             DefaultPeriodicBurstIntervalSeconds, false, Color.white,
-            "Engine.dll FNAbnormalStat_WIND (0x104b01d0) / LineageEffect.a_u001_a"),
+            "Engine.dll FNAbnormalStat_WIND (0x104b01d0) / LineageEffect.a_u001_a",
+            VectorUtils.ConvertRotToUnity(new Vector3(0f, 10000f, 0f))),
 
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.DotSoil, "DOT_SOIL", 0x00000020u, 0u,
@@ -261,7 +247,8 @@ public static class AbnormalVisualCatalog
             AbnormalVisualKind.Prefab, StunPrefabPath, AbnormalVisualAttachPoint.EffectBoneAlias,
             AbnormalVisualPlayback.Loop, AbnormalVisualScaleRule.None,
             0f, false, Color.white,
-            "Engine.dll FNAbnormalStat_STUN (0x104b2c20) / LineageEffect.a_u002_a"),
+            "Engine.dll FNAbnormalStat_STUN (0x104b2c20) / LineageEffect.a_u002_a",
+            VectorUtils.ConvertRotToUnity(new Vector3(0f, -8000f, 0f))),
 
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.Sleep, "SLEEP", 0x00000080u, 0u,
@@ -275,7 +262,8 @@ public static class AbnormalVisualCatalog
             AbnormalVisualKind.Prefab, SilencePrefabPath, AbnormalVisualAttachPoint.EffectBoneAlias,
             AbnormalVisualPlayback.Loop, AbnormalVisualScaleRule.None,
             0f, false, Color.white,
-            "Engine.dll FNAbnormalStat_SILENCE (0x104b3380) / LineageEffect.a_u005_a"),
+            "Engine.dll FNAbnormalStat_SILENCE (0x104b3380) / LineageEffect.a_u005_a",
+            VectorUtils.ConvertRotToUnity(new Vector3(0f, 1500f, 0f))),
 
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.Root, "ROOT", 0x00000200u, 0u,
@@ -345,7 +333,8 @@ public static class AbnormalVisualCatalog
             AbnormalVisualKind.Prefab, StunPrefabPath, AbnormalVisualAttachPoint.EffectBoneAlias,
             AbnormalVisualPlayback.Loop, AbnormalVisualScaleRule.None,
             0f, false, Color.white,
-            "Engine.dll FNAbnormalStat_DANCE_ROOT (0x104b50d0) / LineageEffect.a_u002_a"),
+            "Engine.dll FNAbnormalStat_DANCE_ROOT (0x104b50d0) / LineageEffect.a_u002_a",
+            VectorUtils.ConvertRotToUnity(new Vector3(0f, -8000f, 0f))),
 
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.GhostStun, "GHOST_STUN", 0x00080000u, 0u,
