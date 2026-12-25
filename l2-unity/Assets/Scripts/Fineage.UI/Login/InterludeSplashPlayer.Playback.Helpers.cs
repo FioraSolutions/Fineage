@@ -25,20 +25,44 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
     {
         if (_dismissed)
             return;
+        if (_pendingDismiss)
+        {
+            TryCompleteDismiss();
+            return;
+        }
+
         if (Time.unscaledTime - _shownAt < SkipLockSeconds)
             return;
         if (PollInput.AnyKeyOrMouseDown)
-            _dismissed = true;
-        // Proof shot of the credentials window only. Normal play still waits out the splash.
+            RequestDismiss();
         if (InterludeLoginProof.IsArmed)
-            _dismissed = true;
+            RequestDismiss();
+    }
+
+    void RequestDismiss()
+    {
+        if (_dismissed)
+            return;
+        _pendingDismiss = true;
+        TryCompleteDismiss();
+    }
+
+    void TryCompleteDismiss()
+    {
+        if (_dismissed || !_pendingDismiss)
+            return;
+
+        if (!LoginPresentationGate.HasStartupFailed && !AppFlow.IsFrontEndEnvironmentReady)
+            return;
+
+        Dismiss();
     }
 
     void OnPointer(PointerDownEvent evt)
     {
         if (Time.unscaledTime - _shownAt < SkipLockSeconds)
             return;
-        _dismissed = true;
+        RequestDismiss();
         evt.StopPropagation();
     }
 
@@ -46,12 +70,22 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
     {
         if (Time.unscaledTime - _shownAt < SkipLockSeconds)
             return;
-        _dismissed = true;
+        RequestDismiss();
         evt.StopPropagation();
+    }
+
+    void NotifyOpeningCompleteOnce()
+    {
+        if (_openingNotified)
+            return;
+        _openingNotified = true;
+        LoginOpeningPresentation.NotifySplashFinished();
     }
 
     void Dismiss()
     {
+        _dismissed = true;
+        NotifyOpeningCompleteOnce();
         if (_overlay != null && _overlay.parent != null)
             _overlay.RemoveFromHierarchy();
         _overlay = null;
@@ -62,6 +96,7 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
 
     void OnDestroy()
     {
+        NotifyOpeningCompleteOnce();
         if (_overlay != null && _overlay.parent != null)
             _overlay.RemoveFromHierarchy();
     }

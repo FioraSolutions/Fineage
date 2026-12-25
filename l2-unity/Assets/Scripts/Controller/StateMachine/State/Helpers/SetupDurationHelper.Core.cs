@@ -38,10 +38,21 @@ public partial class SetupDurationHelper
     /// </summary>
     public static bool IsCastStyleCombo(MagicSkillUseDto useSkill)
     {
-        if (!TryGetPlayableCombo(useSkill, out AnimationCombo combo) || combo == null)
+        if (useSkill == null)
             return false;
+        return IsCastStyleCombo(useSkill.SkillId, useSkill.SkillLvl);
+    }
 
-        string[] cycle = combo.GetAnimCycle();
+    public static bool IsCastStyleCombo(int skillId, int skillLevel)
+    {
+        if (TablePacketServices.SkillGrps == null)
+            return false;
+        AnimationCombo combo = TablePacketServices.SkillGrps.GetAnimComboBySkillId(skillId, skillLevel);
+        return IsCastStyleComboCycle(combo?.GetAnimCycle());
+    }
+
+    public static bool IsCastStyleComboCycle(string[] cycle)
+    {
         if (cycle == null)
             return false;
 
@@ -51,12 +62,12 @@ public partial class SetupDurationHelper
             if (string.IsNullOrWhiteSpace(name))
                 continue;
             string trimmed = name.Trim();
-            if (string.Equals(trimmed, "none", System.StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(trimmed, "none", StringComparison.OrdinalIgnoreCase))
                 continue;
-            if (trimmed.StartsWith("Cast", System.StringComparison.Ordinal) ||
-                trimmed.StartsWith("MagicThrow", System.StringComparison.Ordinal) ||
-                trimmed.StartsWith("MagicShot", System.StringComparison.Ordinal) ||
-                trimmed.StartsWith("MagicNoTarget", System.StringComparison.Ordinal))
+            if (trimmed.StartsWith("Cast", StringComparison.Ordinal) ||
+                trimmed.StartsWith("MagicThrow", StringComparison.Ordinal) ||
+                trimmed.StartsWith("MagicShot", StringComparison.Ordinal) ||
+                trimmed.StartsWith("MagicNoTarget", StringComparison.Ordinal))
                 return true;
         }
 

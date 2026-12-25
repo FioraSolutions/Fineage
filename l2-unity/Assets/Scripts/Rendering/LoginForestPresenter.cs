@@ -47,8 +47,6 @@ public sealed class LoginForestPresenter : MonoBehaviour
     Color _ambientWas;
     AmbientMode _ambientModeWas;
     Material _skyWas;
-    bool _savedEnv;
-    GameObject _sun;
     int _savedCullingMask;
     bool _savedCulling;
     CameraClearFlags _savedClearFlags;
@@ -60,16 +58,34 @@ public sealed class LoginForestPresenter : MonoBehaviour
     Material _terrainMat;
     int _drawLayer;
     bool _live;
+    Coroutine _presentMusicRoutine;
     readonly List<Renderer> _hiddenLobby = new List<Renderer>(64);
 
-    public static void Present(Camera loginCamera)
+    public static void RememberVistaCamera(Camera loginCamera)
     {
         if (loginCamera == null)
             return;
         LoginForestPresenter p = loginCamera.GetComponent<LoginForestPresenter>();
         if (p == null)
             p = loginCamera.gameObject.AddComponent<LoginForestPresenter>();
-        p.Apply(loginCamera);
+        p.Remember(loginCamera);
+    }
+
+    public static void PresentAfterLighting(Camera loginCamera)
+    {
+        if (loginCamera == null)
+            return;
+        LoginForestPresenter p = loginCamera.GetComponent<LoginForestPresenter>();
+        if (p == null)
+            p = loginCamera.gameObject.AddComponent<LoginForestPresenter>();
+        p.ApplyAfterLighting(loginCamera);
+    }
+
+    public static void Present(Camera loginCamera)
+    {
+        RememberVistaCamera(loginCamera);
+        ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Login, loginCamera);
+        PresentAfterLighting(loginCamera);
     }
 
     public static void DismissVistaOnly()
@@ -91,18 +107,16 @@ public sealed class LoginForestPresenter : MonoBehaviour
     {
         DismissVistaOnly();
         LoginForestMusic.Stop();
-        LobbyAccountRenderSettings.Release();
-        LoginForestPresenter[] hosts = FindObjectsByType<LoginForestPresenter>(
-            FindObjectsInactive.Include, FindObjectsSortMode.None);
-        for (int i = 0; i < hosts.Length; i++)
-        {
-            if (hosts[i] != null)
-                hosts[i].DeactivateLoginSun();
-        }
     }
 
     void OnDisable()
     {
+        if (_presentMusicRoutine != null)
+        {
+            StopCoroutine(_presentMusicRoutine);
+            _presentMusicRoutine = null;
+        }
+
         Restore();
     }
 
@@ -116,18 +130,16 @@ public sealed class LoginForestPresenter : MonoBehaviour
         LoginForestMusic.TickVolume();
     }
 
-    void Apply(Camera cam)
+    void ApplyAfterLighting(Camera cam)
     {
         _camera = cam;
-        Remember(cam);
-        L2LoginVista.Apply(cam);
         // Lobby static-mesh foliage (BigLeaf / INDeco) is imported opaque; UE2
         // AlphaTest must be applied after the tile renderers exist.
         EnsureUe2MaterialRuntime();
-        L2Ue2MaterialRuntime.RebuildAll();
-        StartCoroutine(RebuildUe2MaterialsNextFrame());
+        if (_presentMusicRoutine != null)
+            StopCoroutine(_presentMusicRoutine);
+        _presentMusicRoutine = StartCoroutine(PresentVistaAndPlayMusic());
         _live = true;
-        LoginForestMusic.Play();
         Debug.Log("[LoginForest] vista fov=" + cam.fieldOfView + " actor=" + cam.transform.position);
 
         if (File.Exists(ShotPathFile))
@@ -146,10 +158,25 @@ public sealed class LoginForestPresenter : MonoBehaviour
         Debug.Log("[LoginForest] added L2Ue2MaterialRuntime on " + host.name);
     }
 
-    IEnumerator RebuildUe2MaterialsNextFrame()
+    IEnumerator PresentVistaAndPlayMusic()
     {
         yield return null;
         L2Ue2MaterialRuntime.RebuildAll();
+        if (!Application.isBatchMode)
+            yield return new WaitForEndOfFrame();
+        AppFlow.MarkFrontEndVistaFrameReady();
+
+        yield return LoginStartupRunner.WaitUntilPresentationAudioAllowed();
+        yield return LoginOpeningPresentation.WaitUntilSplashFinishedForForestMusic();
+        yield return null;
+        if (!isActiveAndEnabled)
+        {
+            _presentMusicRoutine = null;
+            yield break;
+        }
+
+        LoginOpeningPresentation.NotifyForestIntroStarted();
+        _presentMusicRoutine = null;
     }
 
     // StaticMeshActor73 has no MaterialOverride or texture modifier in the
@@ -165,28 +192,11 @@ public sealed class LoginForestPresenter : MonoBehaviour
         _hiddenLobby.Clear();
     }
 
-    void PushEnv()
-    {
-        LobbyAccountRenderSettings.Apply();
-        _savedEnv = true;
-        if (_sun != null)
-            _sun.SetActive(true);
-    }
-
-    void PopEnv()
-    {
-        if (!_savedEnv)
-            return;
-        LobbyAccountRenderSettings.Release();
-        if (_sun != null)
-            _sun.SetActive(false);
-        _savedEnv = false;
-    }
-
     void Remember(Camera cam)
     {
         if (_savedCulling)
             return;
+        LobbyPresentation.EnsureCameraSeesSkillEffect(cam);
         _savedCullingMask = cam.cullingMask;
         _savedClearFlags = cam.clearFlags;
         _savedBg = cam.backgroundColor;
@@ -220,6 +230,7 @@ public sealed class LoginForestPresenter : MonoBehaviour
         if (_camera == null || !_savedCulling)
             return;
         _camera.cullingMask = _savedCullingMask;
+        LobbyPresentation.EnsureCameraSeesSkillEffect(_camera);
         _camera.clearFlags = _savedClearFlags;
         _camera.backgroundColor = _savedBg;
         _camera.fieldOfView = _savedFov;
@@ -228,18 +239,10 @@ public sealed class LoginForestPresenter : MonoBehaviour
         _savedCulling = false;
     }
 
-    void DeactivateLoginSun()
-    {
-        if (_sun != null)
-            _sun.SetActive(false);
-        _savedEnv = false;
-    }
-
     void Restore()
     {
         RestoreVista();
         LoginForestMusic.Stop();
-        PopEnv();
     }
 
     IEnumerator CaptureProof()

@@ -9,53 +9,36 @@ using UnityEngine.TestTools;
 /// <summary>
 /// Regression tests for #2633: Character Select (Lobby) must propagate WeaponEnchant from
 /// CharacterRosterMsg -> LobbyCharacter -> CharSelectInfoPackage -> PlayerAppearance and
-/// attach/configure ItemEnchantGlowView on lobby pawns (which have no Entity component).
+/// attach/configure WeaponGlowView on lobby pawns (which have no Entity component).
 /// </summary>
 public sealed class LobbyEnchantGlowEditModeTests
 {
     const int TestWeaponItemId = 6364;
-    const string MissingOfficialEnchantMeshError =
-        @"\[ItemEnchantGlowView\] Official enchant mesh not found at Resources/Data/Animations/LineageWeapons/rangesample\. Bake LineageWeapons\.rangesample or import the Interlude mesh; using procedural stand-in\.";
-
     ItemTable _savedItems;
     GameObject _pawn;
-
-    static bool OfficialEnchantMeshMissingLogPending()
-    {
-        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static;
-        var viewType = typeof(ItemEnchantGlowView);
-        var official = (Mesh)viewType.GetField("_officialMesh", flags).GetValue(null);
-        bool logged = (bool)viewType.GetField("_proceduralStandInLogged", flags).GetValue(null);
-        return official == null && !logged;
-    }
-
-    static void ExpectMissingOfficialEnchantMeshLogIfPending()
-    {
-        if (Resources.Load<GameObject>("Data/Animations/LineageWeapons/rangesample") != null)
-            return;
-        if (OfficialEnchantMeshMissingLogPending())
-            LogAssert.Expect(LogType.Error, new Regex(MissingOfficialEnchantMeshError));
-    }
 
     [SetUp]
     public void SetUp()
     {
         _savedItems = TablePacketServices.Items;
-        EnchantGlow.Reset();
-        EnchantGlow.LoadText(EnchantGlow.DefaultLevels);
+        EnchantEffectTable.LoadText(EnchantEffectTable.DefaultEnvText);
 
         var items = new ItemTable();
         var grp = new Weapongrp
         {
             ObjectId = TestWeaponItemId,
-            EnchantedRight = EnchantGlowPlacement.From(
-                EnchantGlow.DefaultMesh,
-                2.0f,
-                1.5f,
-                1.5f,
-                10f,
-                0f,
-                0f)
+            GlowSpec = new WeaponGlowSpec(
+                TestWeaponItemId,
+                false,
+                new WeaponGlowHandSpec(
+                    "LineageWeapons.rangesample",
+                    new Vector3(2.0f, 1.5f, 1.5f),
+                    new Vector3(11.5f, 0f, 0f),
+                    "LineageEffect.c_u004",
+                    Vector3.zero,
+                    1f,
+                    1.3f),
+                default)
         };
         items.Weapons[TestWeaponItemId] = new Weapon(TestWeaponItemId, new ItemName(), grp);
         TablePacketServices.Bind(items: items);
@@ -189,18 +172,17 @@ public sealed class LobbyEnchantGlowEditModeTests
         };
         CharSelectInfoPackage pkg = CharacterSelector.ToSelectPackage(lobbyChar);
 
-        ExpectMissingOfficialEnchantMeshLogIfPending();
         gear.SyncEnchantGlows(pkg.Appreance);
 
-        ItemEnchantGlowView view = weaponGo.GetComponent<ItemEnchantGlowView>();
-        Assert.IsNotNull(view, "Enchanted (+7) lobby weapon must attach ItemEnchantGlowView even without Entity.");
+        WeaponGlowView view = weaponGo.GetComponent<WeaponGlowView>();
+        Assert.IsNotNull(view, "Enchanted (+7) lobby weapon must attach WeaponGlowView even without Entity.");
 
-        Transform glow = weaponGo.transform.Find(ItemEnchantGlowView.ChildName);
+        Transform glow = weaponGo.transform.Find(WeaponGlowView.ShellChildName);
         Assert.IsNotNull(glow, "Enchanted (+7) lobby weapon must create enchant_glow child.");
         Assert.IsTrue(glow.gameObject.activeSelf, "enchant_glow must be active for +7 weapon.");
         Assert.AreEqual(lobbyLayer, glow.gameObject.layer, "enchant_glow must inherit lobby pawn weapon layer.");
 
-        Transform particles = weaponGo.transform.Find(ItemEnchantGlowView.ParticlesChildName);
+        Transform particles = weaponGo.transform.Find(WeaponGlowView.EffectAnchorName);
         Assert.IsNotNull(particles, "Enchanted (+7) lobby weapon must create enchant_particles child.");
         Assert.IsTrue(particles.gameObject.activeSelf, "enchant_particles must be active for +7 weapon.");
         Assert.AreEqual(lobbyLayer, particles.gameObject.layer, "enchant_particles must inherit lobby pawn weapon layer.");
@@ -235,9 +217,9 @@ public sealed class LobbyEnchantGlowEditModeTests
         gear.SyncEnchantGlows(pkg.Appreance);
 
         Assert.IsNull(
-            weaponGo.GetComponent<ItemEnchantGlowView>(),
-            $"Weapon enchanted +{enchantLevel} (<4) should not attach ItemEnchantGlowView.");
-        Assert.IsNull(weaponGo.transform.Find(ItemEnchantGlowView.ChildName));
+            weaponGo.GetComponent<WeaponGlowView>(),
+            $"Weapon enchanted +{enchantLevel} (<4) should not attach WeaponGlowView.");
+        Assert.IsNull(weaponGo.transform.Find(WeaponGlowView.ShellChildName));
     }
 
     GameObject CreateLobbyPawnWithWeapon(int layer, out UserGear gear)

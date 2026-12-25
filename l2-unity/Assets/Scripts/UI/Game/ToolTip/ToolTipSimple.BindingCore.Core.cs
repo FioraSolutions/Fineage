@@ -50,7 +50,9 @@ public partial class ToolTipSimple
                 SetSkillToolTip(skillInstance, template);
                 break;
             case (int)SlotType.SkillBar:
-                Shortcut skillbarInstance = SkillbarPacketServices.Skillbar.GetShortcutByPosition(position);
+                Shortcut skillbarInstance = ShortcutPacketServices.Shortcuts != null
+                    ? ShortcutPacketServices.Shortcuts.GetShortcutBySlot(position)
+                    : SkillbarPacketServices.Skillbar?.GetShortcutByPosition(position);
                 SetSimpleItemSingleToolTip(skillbarInstance, template);
                 break;
             case (int)SlotType.BuffPanel:

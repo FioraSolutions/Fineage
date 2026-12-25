@@ -129,7 +129,7 @@ public sealed class LobbyPawnScopeEditModeTests
             "lobby scope registered World — game scope leaked into the lobby container.");
 
         _slot = new GameObject("lobby-slots");
-        _creator.PlacePawn(_pawn, new Logongrp(), "FFighter", _slot);
+        _creator.PlacePawn(_pawn, new Logongrp(), CharacterRaceAnimation.FFighter, "FFighter", _slot);
 
         SelectableCharacterEntity entity = _pawn.GetComponent<SelectableCharacterEntity>();
         Assert.IsNotNull(entity);

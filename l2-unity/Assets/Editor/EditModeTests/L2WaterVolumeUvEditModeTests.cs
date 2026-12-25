@@ -82,6 +82,35 @@ public sealed class L2WaterVolumeUvEditModeTests
         }
     }
 
+    [Test]
+    public void Tile_with_clean_dump_and_zero_water_volumes_succeeds_as_none()
+    {
+        var verts = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var tris = new List<int>();
+        var notes = new List<string>();
+        bool ok = L2InterludeWaterVolumes.TryBuildTile("l2_lobby", verts, uvs, tris, notes, out Material mat, out int faces);
+        Assert.IsTrue(ok, "Expected succeeded (none) for l2_lobby: " + string.Join("; ", notes));
+        Assert.AreEqual(0, faces);
+        Assert.IsNull(mat);
+        Assert.AreEqual(0, verts.Count);
+        Assert.IsTrue(notes.Exists(n => n.Contains("succeeded (none)")), string.Join("; ", notes));
+    }
+
+    [Test]
+    public void Tile_with_missing_dump_stays_an_error()
+    {
+        UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("official #1670 dump not found"));
+        var verts = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var tris = new List<int>();
+        var notes = new List<string>();
+        bool ok = L2InterludeWaterVolumes.TryBuildTile("99_99_missing_dump", verts, uvs, tris, notes, out Material _, out int faces);
+        Assert.IsFalse(ok);
+        Assert.AreEqual(0, faces);
+        Assert.IsTrue(notes.Exists(n => n.Contains("no dump")), string.Join("; ", notes));
+    }
+
     static void AssertTileMatchesBuilder(string tile)
     {
         string path = MapsRoot + "/" + tile + "/" + tile + "_Water.asset";
@@ -107,5 +136,93 @@ public sealed class L2WaterVolumeUvEditModeTests
             Assert.Less((uvs[i] - committedUvs[i]).magnitude, 1e-3f,
                 path + " uv " + i + " = " + committedUvs[i] + ", builder " + uvs[i] + "; rebake water (Shnok/0.4)");
         }
+    }
+
+    [Test]
+    public void TryBuildTile_InvalidDumpJson_ReturnsFalseAndNeverSucceededNone()
+    {
+        const string tempTile = "99_98_corrupt_dump";
+        string dumpDir = Path.Combine(Path.GetFullPath(Path.Combine(Application.dataPath, "..")), "docs", "interlude-ref", "world", "maps");
+        string dumpPath = Path.Combine(dumpDir, tempTile + ".unr.json");
+        try
+        {
+            Directory.CreateDirectory(dumpDir);
+            File.WriteAllText(dumpPath, "{ \"not_exports\": [] }");
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("has no valid exports array"));
+
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            var notes = new List<string>();
+            bool ok = L2InterludeWaterVolumes.TryBuildTile(tempTile, verts, uvs, tris, notes, out Material _, out int faces);
+            Assert.IsFalse(ok, "invalid dump must return false");
+            Assert.AreEqual(0, faces);
+            Assert.IsTrue(notes.Exists(n => n.Contains("invalid dump")), string.Join("; ", notes));
+            Assert.IsFalse(notes.Exists(n => n.Contains("succeeded (none)")), string.Join("; ", notes));
+        }
+        finally
+        {
+            if (File.Exists(dumpPath))
+                File.Delete(dumpPath);
+        }
+    }
+
+    [Test]
+    public void WaterVolumes_step_fails_on_invalid_dump_without_exports()
+    {
+        const string tempTile = "99_97_corrupt_dump_step";
+        string dumpDir = Path.Combine(Path.GetFullPath(Path.Combine(Application.dataPath, "..")), "docs", "interlude-ref", "world", "maps");
+        string dumpPath = Path.Combine(dumpDir, tempTile + ".unr.json");
+        try
+        {
+            Directory.CreateDirectory(dumpDir);
+            File.WriteAllText(dumpPath, "{ \"not_exports\": [] }");
+            Assert.IsNotNull(L2InterludeTileBakePipeline.RunWaterVolumesImpl, "RunWaterVolumesImpl hook must be registered");
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("has no valid exports array"));
+
+            (bool success, string log) = L2InterludeTileBakePipeline.RunWaterVolumesImpl(tempTile);
+            Assert.IsFalse(success, "WaterVolumes step must fail on an invalid dump: " + log);
+            StringAssert.Contains("invalid dump", log);
+            StringAssert.DoesNotContain("succeeded (none)", log);
+        }
+        finally
+        {
+            if (File.Exists(dumpPath))
+                File.Delete(dumpPath);
+        }
+    }
+
+    [Test]
+    public void WaterVolumes_step_fails_on_corrupt_dump_json()
+    {
+        const string tempTile = "99_96_broken_json_step";
+        string dumpDir = Path.Combine(Path.GetFullPath(Path.Combine(Application.dataPath, "..")), "docs", "interlude-ref", "world", "maps");
+        string dumpPath = Path.Combine(dumpDir, tempTile + ".unr.json");
+        try
+        {
+            Directory.CreateDirectory(dumpDir);
+            File.WriteAllText(dumpPath, "{ this is not json");
+            Assert.IsNotNull(L2InterludeTileBakePipeline.RunWaterVolumesImpl, "RunWaterVolumesImpl hook must be registered");
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("failed to read official dump"));
+
+            (bool success, string log) = L2InterludeTileBakePipeline.RunWaterVolumesImpl(tempTile);
+            Assert.IsFalse(success, "WaterVolumes step must fail on a corrupt dump: " + log);
+            StringAssert.Contains("dump parse error", log);
+            StringAssert.DoesNotContain("succeeded (none)", log);
+        }
+        finally
+        {
+            if (File.Exists(dumpPath))
+                File.Delete(dumpPath);
+        }
+    }
+
+    [Test]
+    public void WaterVolumes_step_succeeds_for_l2_lobby_clean_dump_with_zero_volumes()
+    {
+        Assert.IsNotNull(L2InterludeTileBakePipeline.RunWaterVolumesImpl, "RunWaterVolumesImpl hook must be registered");
+        (bool success, string log) = L2InterludeTileBakePipeline.RunWaterVolumesImpl("l2_lobby");
+        Assert.IsTrue(success, log);
+        StringAssert.Contains("succeeded (none)", log);
     }
 }

@@ -35,8 +35,15 @@ public partial class SkillgrpTable
     {
         if (!File.Exists(dataPath))
             throw new FileNotFoundException("[SkillgrpTable] skillgrp table not found: " + dataPath, dataPath);
+        ReadActionsFromText(File.ReadAllText(dataPath), source);
+    }
 
-        using (StreamReader reader = new StreamReader(dataPath))
+    private void ReadActionsFromText(string text, SkillgrpRowSource source)
+    {
+        if (string.IsNullOrEmpty(text))
+            return;
+
+        using (StringReader reader = new StringReader(text))
         {
             string line;
             while ((line = reader.ReadLine()) != null)

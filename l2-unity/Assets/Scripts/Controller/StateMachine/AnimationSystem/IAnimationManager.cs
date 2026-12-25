@@ -11,6 +11,12 @@ public interface IAnimationManager : IAnimationRoster
     IAnimationController GetRegisteredController(int objectId);
 
     void PlayAnimation(int objectId , string animationName , bool disableTriggerAfterStart);
+
+    /// <summary>
+    /// <see cref="PlayAnimation"/> without a blend: the resolved locomotion state is entered immediately
+    /// (spawn idle, so the first frame is not the default wait_hand pose).
+    /// </summary>
+    void SnapAnimation(int objectId, string animationName);
     public void PlayAnimationTrigger(int objectId , string triggerName);
 
     /// <summary>
@@ -83,6 +89,9 @@ public interface IAnimationManager : IAnimationRoster
     /// </summary>
     RunPhaseSpeedStatus TryGetLivePhase(int objectId, out SkillPlanPhase phase);
 
+    /// <summary>Phase count of the pawn's live skill run plan (for final-phase blend-out on any plan length).</summary>
+    RunPhaseSpeedStatus TryGetLivePlanPhaseCount(int objectId, out int phaseCount);
+
     /// <summary>The plan phase at the live run's phase cursor, held between phases (#2178).</summary>
     RunPhaseSpeedStatus TryGetRunCursorPhase(int objectId, out SkillPlanPhase phase);
 
@@ -103,6 +112,9 @@ public interface IAnimationManager : IAnimationRoster
     /// run's exit asks this (and only this) before it resets the pawn's speed.
     /// </summary>
     bool IsTrackOwnedByRun(RunLease run);
+
+    /// <summary>True while the pawn's current skill run has not yet exited (still between or within phases).</summary>
+    bool HasLiveSkillRun(int objectId);
 
     public float[] GetOverrideClipsDurations(int objectId, string[] cycle);
     public float GetOverrideEventTimeByName(int objectId, string[] cycle , string eventName);
@@ -133,6 +145,9 @@ public interface IAnimationManager : IAnimationRoster
 
     /// <summary>Skill-end stance crossfade and cast overlay blend-out (#2291).</summary>
     void CompleteSkillRunPresentation(int objectId, SkillExecutionPlan plan, SkillRunEnd end);
+
+    /// <summary>Ends a live skill run as <see cref="PhaseAwaitResult.Moved"/> and blends out the cast overlay (#2809).</summary>
+    void ReleaseBodyToLocomotion(int objectId, float fadeDuration);
     float ApplyLinearMeleePAtkSpeed(int objectId, string animName, float clipLengthSec);
     void SetPAtkSpeed(int objectId, float patkspd);
 

@@ -9,19 +9,35 @@ using System.Collections.Generic;
 public static class AnimNotifySequenceResolver
 {
     public static bool TryResolve(string clipName, string animationHint, out string sequence, out string error) =>
-        TryResolve(clipName, animationHint, out _, out sequence, out error);
+        TryResolve(clipName, animationHint, out _, out sequence, out _, out error);
 
     public static bool TryResolve(
         string clipName,
         string animationHint,
         out string animation,
         out string sequence,
+        out string error) =>
+        TryResolve(clipName, animationHint, out animation, out sequence, out _, out error);
+
+    public static bool TryResolve(
+        string clipName,
+        string animationHint,
+        out string animation,
+        out string sequence,
+        out bool hasNotifyRows,
         out string error)
     {
         animation = null;
         sequence = null;
+        hasNotifyRows = false;
         error = null;
         AnimNotifyTable.Load();
+        if (!string.IsNullOrEmpty(AnimNotifyTable.LoadError))
+        {
+            error = AnimNotifyTable.LoadError;
+            return false;
+        }
+
         if (string.IsNullOrEmpty(clipName))
         {
             error = "AnimNotifyPlayback: empty clip name, cannot bind a sequence.";
@@ -34,7 +50,16 @@ public static class AnimNotifySequenceResolver
         // the baked take is young_fox_m00.ao_Walk — resolve an existing MeshAnimation first.
         string owner = ResolveExistingOwner(animationHint, stripped);
         if (TryTakeExact(sequenceFromTake, owner, clipName, out animation, out sequence, out error))
-            return sequence != null;
+        {
+            if (sequence != null)
+            {
+                hasNotifyRows = true;
+                return true;
+            }
+
+            return false;
+        }
+
         if (error != null)
             return false;
 
@@ -76,6 +101,7 @@ public static class AnimNotifySequenceResolver
                 && single.Count == 1)
                 animation = single[0];
             sequence = best;
+            hasNotifyRows = true;
             return true;
         }
 
@@ -85,6 +111,14 @@ public static class AnimNotifySequenceResolver
                 + "\"" + (string.IsNullOrEmpty(animationHint) ? "" : " animation=\"" + animationHint + "\"")
                 + " matches=" + ties + " score=" + bestScore + ".";
             return false;
+        }
+
+        if (AnimNotifyTable.IsLoaded
+            && string.IsNullOrEmpty(AnimNotifyTable.LoadError)
+            && TryResolveNotifylessOfficialSequence(owner, animationHint, sequenceFromTake, out animation, out sequence))
+        {
+            hasNotifyRows = false;
+            return true;
         }
 
         error = "AnimNotifyPlayback: no official sequence for clip=\"" + clipName + "\""
@@ -101,20 +135,28 @@ public static class AnimNotifySequenceResolver
     public static string ResolveExistingOwner(string animationHint, string clipName)
     {
         AnimNotifyTable.Load();
-        if (TryCanonicalAnimationOrAlias(animationHint, out string canonical))
+
+        // 1. Authoritative SkeletalMesh -> MeshAnimation table first (e.g. ti_mi_tran_m00 -> ti_mi_riran_anim,
+        // goblin_m00 -> Goblin_animation, hunter_gargoyle_m00 -> hunter_gargolye_anim, young_fox_m00 -> Fox_anim).
+        string stem = ClipMeshStem(clipName);
+        if (!string.IsNullOrEmpty(stem)
+            && InterludeSkeletalMeshAnimationTable.TryGetMeshAnimation(stem, out string mapped))
+        {
+            if (AnimNotifyTable.TryCanonicalAnimationAny(mapped, out string mappedCanonical))
+                return mappedCanonical;
+            return mapped;
+        }
+
+        // 2. Explicit animationHint (e.g. player race MFighter_anim or OwnerMeshAnimation result).
+        if (AnimNotifyTable.TryCanonicalAnimationAny(animationHint, out string canonical))
             return canonical;
 
-        string stem = ClipMeshStem(clipName);
-        while (!string.IsNullOrEmpty(stem))
+        // 3. Exact DeriveMeshAnimKey(stem) without token-stripping fallback.
+        if (!string.IsNullOrEmpty(stem))
         {
             string key = InterludeAnimationClipResolver.DeriveMeshAnimKey(stem);
-            if (TryCanonicalAnimationOrAlias(key, out canonical))
+            if (AnimNotifyTable.TryCanonicalAnimationAny(key, out canonical))
                 return canonical;
-
-            int us = stem.IndexOf('_');
-            if (us <= 0 || us >= stem.Length - 1)
-                break;
-            stem = stem.Substring(us + 1);
         }
 
         return string.IsNullOrEmpty(animationHint) ? null : animationHint;
@@ -142,6 +184,43 @@ public static class AnimNotifySequenceResolver
         return clipName.Substring(0, ao);
     }
 
+    static bool TryResolveNotifylessOfficialSequence(
+        string owner,
+        string animationHint,
+        string sequenceFromTake,
+        out string animation,
+        out string sequence)
+    {
+        animation = null;
+        sequence = null;
+        if (string.IsNullOrEmpty(sequenceFromTake))
+            return false;
+
+        string meshAnim = owner;
+        if (string.IsNullOrEmpty(meshAnim)
+            && AnimNotifyTable.TryCanonicalAnimationAny(animationHint, out string hinted))
+            meshAnim = hinted;
+
+        if (string.IsNullOrEmpty(meshAnim))
+            return false;
+
+        if (AnimNotifyTable.TryCanonicalSequenceInClockTable(
+            meshAnim, sequenceFromTake, out string clockAnim, out string clockSeq))
+        {
+            animation = clockAnim;
+            sequence = clockSeq;
+            return true;
+        }
+
+        if (!InterludeAnimResourceTakeTable.TryResolveOfficialAnimTweenSequence(
+            meshAnim, sequenceFromTake, out string officialSequence))
+            return false;
+
+        animation = meshAnim;
+        sequence = officialSequence;
+        return true;
+    }
+
     static bool TryTakeExact(
         string stripped,
         string owner,
@@ -161,14 +240,14 @@ public static class AnimNotifySequenceResolver
             if (!AnimNotifyTable.AnimationHasSequence(owner, stripped))
                 return false;
             animation = owner;
-            sequence = stripped;
+            sequence = CanonicalSequenceName(owner, stripped);
             return true;
         }
 
         if (owners.Count == 1)
         {
             animation = owners[0];
-            sequence = stripped;
+            sequence = CanonicalSequenceName(animation, stripped);
             return true;
         }
 
@@ -185,6 +264,15 @@ public static class AnimNotifySequenceResolver
             + owners.Count + " MeshAnimations (for example " + sample
             + ") and the owner MeshAnimation is missing. clip=\"" + clipName
             + "\". Other packages are not played.";
+    }
+
+    static string CanonicalSequenceName(string animation, string sequenceFromClip)
+    {
+        if (AnimNotifyTable.TryCanonicalSequenceForAnimation(animation, sequenceFromClip, out string canonical))
+            return canonical;
+        if (AnimNotifyTable.TryCanonicalSequence(sequenceFromClip, out canonical))
+            return canonical;
+        return sequenceFromClip;
     }
 
     static string StripCloneSuffix(string name)

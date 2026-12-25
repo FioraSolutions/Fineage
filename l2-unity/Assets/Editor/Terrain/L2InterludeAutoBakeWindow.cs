@@ -164,26 +164,42 @@ public class L2InterludeAutoBakeWindow : EditorWindow
         bool ok = true;
         if (runUnity)
         {
-            if (Directory.Exists(exportDir)) L2InterludeClientSettings.UModelExportRoot = exportDir;
             L2InterludeClientSettings.ClientRoot = clientRoot;
-            var steps = L2InterludeTileBakePipeline.DefaultSteps;
+            if (Directory.Exists(exportDir))
+                L2InterludeClientSettings.UModelExportRoot = exportDir;
+
+            L2InterludeBakeStep steps = L2InterludeTileBakePipeline.FullPerTileCliSteps;
+            if (!runScene)
+                steps &= ~L2InterludeBakeStep.BuildTileScene;
             if (withMaterials)
             {
-                steps |= L2InterludeBakeStep.GenerateMaterials;
                 Log(tile + ": GenerateMaterials (global) — Editor may Import many .mat; watch Console");
+                steps |= L2InterludeBakeStep.GenerateMaterials;
             }
-            var r = L2InterludeTileBakePipeline.RunSingleTile(tile, steps);
-            foreach (string l in r.log) Log("  " + l);
-            ok = r.success;
+
+            var tracked = L2InterludeTileBakePipeline.RunSingleTileTracked(
+                tile,
+                steps,
+                runPreflight: false,
+                L2InterludeTileBakeTrackedOptions.UnifiedCli);
+            foreach (string l in tracked.log)
+                Log("  " + l);
+            foreach (L2InterludeTileBakeStepOutcome outcome in tracked.steps)
+            {
+                if (outcome.state == L2InterludeTileBakeStepRunState.SkippedNotRun)
+                    continue;
+                Log("  " + outcome.step + ": " + L2InterludeTileBakePipeline.FormatStepRunStateLabel(outcome)
+                    + (string.IsNullOrEmpty(outcome.detail) ? "" : " — " + outcome.detail));
+            }
+
+            ok = tracked.success;
             Log(tile + ": pipeline " + (ok ? "OK" : "FAIL"));
-            var mlog = new List<string>();
-            L2InterludeMaterialBinder.Bind(Directory.Exists(exportDir) ? new[] { exportDir } : null, mlog, tile);
-            foreach (string l in mlog) Log("  materials: " + l);
         }
-        if (runScene && ok)
+        else if (runScene)
         {
             bool s = L2InterludeTileSceneCli.BuildScene(tile);
             Log(tile + ": prefab " + (s ? "OK" : "FAIL"));
+            ok = s;
         }
         Log(Diagnose(tile));
         return withMaterials && runUnity;

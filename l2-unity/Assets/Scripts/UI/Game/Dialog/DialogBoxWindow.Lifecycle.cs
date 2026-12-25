@@ -65,7 +65,8 @@ public partial class DialogBoxWindow : L2PopupWindow
         ApplyMessage(message);
 
         base.ShowWindow();
-        _windowEle.BringToFront();
+        _container?.BringToFront();
+        RegisterOpenedWindow();
 
         if (style == DialogBoxStyle.Progress)
             StartCountdown(_paramInt);
@@ -84,15 +85,7 @@ public partial class DialogBoxWindow : L2PopupWindow
         HideControl(_readingText);
         HideControl(_numberPad);
 
-        // Width comes from the extracted DialogBody rect, not from resolvedStyle (which is NaN until the
-        // first layout pass) and not from a hard-coded 306.
-        if (!InterludeWindowLayout.TryControlRect(
-                LayoutName, "DialogBody", out _, out _, out float width, out _))
-        {
-            throw new InterludeDataMissingException(
-                "control", "DialogBody", "Resources/Data/UI/Interlude/WindowLayouts.json: " + LayoutName,
-                "Style " + (int)style + " cannot size the dialog without the extracted DialogBody rect.");
-        }
+        HideControl(_edit);
 
         switch (style)
         {
@@ -117,6 +110,8 @@ public partial class DialogBoxWindow : L2PopupWindow
                 // DialogBox.uc SetWindowStyle case 6 shows DialogBox.NumberPad; HideAll() above hid it, so
                 // every other style must leave it hidden or the pad hangs off the right of the dialog.
                 ShowControl(_numberPad);
+                // DialogBoxEdit is the style 6 count field only; every other style leaves it hidden.
+                ShowControl(_edit);
                 break;
         }
 
@@ -124,55 +119,41 @@ public partial class DialogBoxWindow : L2PopupWindow
             ShowControl(_progress);
 
         // DialogBox.uc SetWindowSize("DialogBox", bodyRect.nWidth(, + numpadRect.nWidth for style 6), height).
-        // Root textures are cropped from the top-left, so narrowing the root keeps the body art intact.
-        float rootWidth = style == DialogBoxStyle.NumberPad ? width + NumberPadWidth : width;
+        // The panel clips Calculate12_back, so the narrow panel shows only the 306 px body art.
+        bool wide = style == DialogBoxStyle.NumberPad;
         if (_windowEle != null)
-            _windowEle.style.width = rootWidth;
+        {
+            if (wide)
+                _windowEle.AddToClassList(WideClass);
+            else
+                _windowEle.RemoveFromClassList(WideClass);
+        }
 
         ApplyAnchor(style);
     }
 
+    private const string WideClass = "il-native-dialog-wide";
+    private const string BottomAnchorClass = "il-native-dialog-root-bottom";
+
     /// <summary>
     /// <c>DialogBox.uc SetWindowStyle</c> ends with <c>SetAnchor</c>: style 7 (the timed question) sits on the
-    /// <c>BottomCenter</c> of the screen, every other style is centred. Anchoring style 7 in the middle put
-    /// the trade / party question over the character instead of along the bottom edge.
+    /// <c>BottomCenter</c> of the screen, every other style is centred. The fullscreen flex host does the
+    /// placement: centred by default, <c>justify-content: flex-end</c> for style 7.
     /// </summary>
     private void ApplyAnchor(DialogBoxStyle style)
     {
-        if (_windowEle == null)
-            return;
-
-        VisualElement root = _root;
-        if (root == null)
+        if (_container == null)
         {
             throw new InterludeDataMissingException(
-                "hud root", "DialogBox", "DialogBoxWindow",
-                "Style " + (int)style + " cannot be anchored without the HUD root.");
+                "window", ContainerName, "DialogBoxWindow",
+                "Style " + (int)style + " cannot be anchored without the fullscreen DialogBox host.");
         }
-
-        _windowEle.style.left = StyleKeyword.Auto;
-        _windowEle.style.top = StyleKeyword.Auto;
-        _windowEle.style.right = StyleKeyword.Auto;
-        _windowEle.style.bottom = StyleKeyword.Auto;
-        _windowEle.style.translate = new Translate(0f, 0f);
 
         if (style == DialogBoxStyle.Progress)
-        {
-            _windowEle.style.left = Length.Percent(50f);
-            _windowEle.style.bottom = 0f;
-            _windowEle.style.translate = new Translate(
-                new Length(-_windowEle.resolvedStyle.width * 0.5f, LengthUnit.Pixel), 0f);
-            return;
-        }
-
-        _windowEle.style.left = Length.Percent(50f);
-        _windowEle.style.top = Length.Percent(50f);
-        _windowEle.style.translate = new Translate(
-            new Length(-_windowEle.resolvedStyle.width * 0.5f, LengthUnit.Pixel),
-            new Length(-_windowEle.resolvedStyle.height * 0.5f, LengthUnit.Pixel));
+            _container.AddToClassList(BottomAnchorClass);
+        else
+            _container.RemoveFromClassList(BottomAnchorClass);
     }
-
-    private const float NumberPadWidth = 128f;
 
     private void ApplyMessage(string message)
     {
@@ -253,7 +234,30 @@ public partial class DialogBoxWindow : L2PopupWindow
         _onOk = null;
         _onCancel = null;
         _onCount = null;
+        UnregisterOpenedWindow();
         base.HideWindow();
+    }
+
+    private bool _registeredOpened;
+
+    /// <summary>Puts the open modal on the Escape stack so Escape answers it with Cancel.</summary>
+    private void RegisterOpenedWindow()
+    {
+        if (_registeredOpened)
+            return;
+        L2GameUI ui = SystemUIPacketServices.Ui;
+        if (ui == null)
+            return;
+        ui.WindowOpened(this);
+        _registeredOpened = true;
+    }
+
+    private void UnregisterOpenedWindow()
+    {
+        if (!_registeredOpened)
+            return;
+        _registeredOpened = false;
+        SystemUIPacketServices.Ui?.WindowClosed(this);
     }
 
     private string CurrentEditText()
@@ -318,10 +322,22 @@ public partial class DialogBoxWindow : L2PopupWindow
     }
 
     /// <summary><c>UIAPI_PROGRESSCTRL.Stop</c> from <c>DialogBox.uc OnHide</c>.</summary>
+    /// <summary>
+    /// An external close (Escape closes the topmost entry of <c>L2GameUI._openedWindows</c>) while a question
+    /// is open is the Cancel answer: the caller gets its cancel callback (trade / party decline) instead of a
+    /// dialog that silently vanished with the request still pending.
+    /// </summary>
     public override void HideWindow()
     {
+        if (InUse)
+        {
+            HandleCancel();
+            return;
+        }
+
         StopCountdown();
         _gate.End();
+        UnregisterOpenedWindow();
         base.HideWindow();
     }
 }

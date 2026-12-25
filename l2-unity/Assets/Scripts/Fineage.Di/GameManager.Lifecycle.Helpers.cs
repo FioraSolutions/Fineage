@@ -24,18 +24,72 @@ public partial class GameManager : MonoBehaviour, IGameManager
         return true;
     }
 
-    private void Start() {
+    private void Start()
+    {
+        StartCoroutine(BootFromLoginScreen());
+    }
+
+    IEnumerator BootFromLoginScreen()
+    {
+        LoginPresentationGate.Reset();
+        AppFlow.Reset();
+        AppFlow.EnterFrontEndLoading();
+
         if (_tableInitializer == null)
         {
             Debug.LogError("[GameManager] TableInitializer missing — AppLifetimeScope failed to build.");
-            return;
+            LoginPresentationGate.MarkStartupFailed("TableInitializer missing");
+            yield break;
         }
-        _tableInitializer.LoadTables();
+
+        _tableInitializer.LoadLoginEntryPhase();
+        if (LoginPresentationGate.HasStartupFailed)
+            yield break;
+
         if (!LoadMenuScene())
-            return;
+        {
+            float budget = LoginStartupFrameBudget.DefaultMillisecondsPerFrame;
+            yield return _tableInitializer.LoadAllPhasesFramed(budget);
+            if (!LoginPresentationGate.HasStartupFailed)
+            {
+                LoginPresentationGate.MarkAccountLobbyReady();
+                LoginPresentationGate.AllowPresentationAudio();
+                LoginPresentationGate.MarkWorldReady();
+            }
+
+            yield break;
+        }
+
+        float frameBudget = LoginStartupFrameBudget.DefaultMillisecondsPerFrame;
+        yield return _tableInitializer.LoadAccountLobbyPhaseFramed(frameBudget);
+        if (!LoginPresentationGate.HasStartupFailed)
+        {
+            LoginPresentationGate.MarkAccountLobbyReady();
+        }
+
+        yield return null;
+
+        if (!LoginPresentationGate.HasStartupFailed)
+            LoginPresentationGate.AllowPresentationAudio();
+
+        yield return LoginOpeningPresentation.WaitUntilOpeningPresentationComplete();
+
+        if (_worldTablesCoroutine != null)
+            StopCoroutine(_worldTablesCoroutine);
+        _worldTablesCoroutine = StartCoroutine(LoadWorldTablesInBackground());
+
         string account;
         string password;
         if (FineageLaunchArgs.TryGetAutoLogin(out account, out password))
             StartCoroutine(AutoLoginFromArgs(account, password));
+    }
+
+    IEnumerator LoadWorldTablesInBackground()
+    {
+        float budget = LoginStartupFrameBudget.DefaultMillisecondsPerFrame;
+        yield return _tableInitializer.LoadWorldPhaseFramed(budget);
+        if (!LoginPresentationGate.HasStartupFailed)
+            LoginPresentationGate.MarkWorldReady();
+        _worldTablesCoroutine = null;
     }
 }

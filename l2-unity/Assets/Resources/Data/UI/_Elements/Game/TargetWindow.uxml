@@ -1,11 +1,45 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <ui:VisualElement name="TargetStatusWnd" class="target-window hidden drag-area">
-        <ui:Label name="UserName" class="target-name" picking-mode="Ignore" />
-        <ui:VisualElement name="barHP" class="l2-bar-percent-fill" picking-mode="Ignore" />
-        <ui:VisualElement name="NpcInfo" class="target-properties-row" picking-mode="Ignore" style="display: none;" />
-        <ui:Button name="btnClose" class="target-close-btn" />
-        <ui:Button name="ExpandBtn" class="target-expand-btn" style="display: none; position: absolute; left: 0; top: 15px; width: 16px; height: 16px;" />
+    <!-- Interlude TargetStatusWnd: 176x46 TOP_CENTER, 12px left rail via PaintRootGutter.
+         Element names match interface.xdat (docs/ui-original/TargetStatusWnd.json). -->
+    <ui:VisualElement name="TargetStatusWnd" class="target-window il-native-target-window hidden drag-area">
+        <ui:VisualElement name="BackTex" picking-mode="Ignore" class="il-native-target-plate il-native-target-plate-compact">
+            <ui:VisualElement name="BackTex1" picking-mode="Ignore" class="il-native-target-plate-left" />
+            <ui:VisualElement name="BackTex2" picking-mode="Ignore" class="il-native-target-plate-center" />
+            <ui:VisualElement name="BackTex3" picking-mode="Ignore" class="il-native-target-plate-right" />
+        </ui:VisualElement>
+        <ui:VisualElement name="BackExpTex" picking-mode="Ignore" class="il-native-target-plate il-native-target-plate-expanded">
+            <ui:VisualElement name="BackExpTex1" picking-mode="Ignore" class="il-native-target-plate-left-expanded" />
+            <ui:VisualElement name="BackExpTex2" picking-mode="Ignore" class="il-native-target-plate-center-expanded" />
+            <ui:VisualElement name="BackExpTex3" picking-mode="Ignore" class="il-native-target-plate-right-expanded" />
+        </ui:VisualElement>
+        <ui:VisualElement name="TargetContent" picking-mode="Ignore" class="il-native-target-content">
+            <ui:VisualElement name="TargetHeader" picking-mode="Ignore" class="il-native-target-header">
+                <ui:Label name="UserName" picking-mode="Ignore" class="target-name" text="" />
+                <ui:Button name="btnClose" class="target-close-btn" text="" />
+            </ui:VisualElement>
+            <ui:VisualElement name="barHP_slot" picking-mode="Ignore" class="il-native-target-hp-slot">
+                <ui:VisualElement name="barHP" picking-mode="Ignore" class="il-native-target-hp">
+                    <ui:VisualElement name="barHP__fill" picking-mode="Ignore" class="il-native-target-hp-fill l2-bar-percent-fill" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="ExpandedBody" picking-mode="Ignore" class="il-native-target-expanded-body">
+                <ui:VisualElement name="NpcInfo" picking-mode="Ignore" class="target-properties-row" />
+                <ui:VisualElement name="ClanRows" picking-mode="Ignore" class="il-native-target-clan-rows">
+                    <ui:VisualElement name="ClanRow1" picking-mode="Ignore" class="il-native-target-clan-row il-native-target-clan-row-pledge">
+                        <ui:Label name="txtPledge" picking-mode="Ignore" class="il-native-target-clan-label" text="Clan" />
+                        <ui:VisualElement name="texPledgeCrest" picking-mode="Ignore" class="il-native-target-clan-crest il-native-target-clan-crest-pledge" />
+                        <ui:Label name="txtPledgeName" picking-mode="Ignore" class="il-native-target-clan-name" text="" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="ClanRow2" picking-mode="Ignore" class="il-native-target-clan-row il-native-target-clan-row-ally">
+                        <ui:Label name="txtAlliance" picking-mode="Ignore" class="il-native-target-clan-label" text="Ally" />
+                        <ui:VisualElement name="texPledgeAllianceCrest" picking-mode="Ignore" class="il-native-target-clan-crest il-native-target-clan-crest-ally" />
+                        <ui:Label name="txtPledgeAllianceName" picking-mode="Ignore" class="il-native-target-clan-name" text="" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Button name="ExpandBtn" class="target-expand-btn" text="" />
         <ui:VisualElement name="EffectsRow" class="target-effects-row" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

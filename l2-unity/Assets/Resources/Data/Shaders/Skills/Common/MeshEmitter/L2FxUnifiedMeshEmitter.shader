@@ -57,6 +57,9 @@ Shader "L2/Effects/MeshEmitter"
         _SizeKey2 ("Size Key 2 Time Size", Vector) = (1, 1, 0, 0)
         _SizeKey3 ("Size Key 3 Time Size", Vector) = (1, 1, 0, 0)
         _SizeKey4 ("Size Key 4 Time Size", Vector) = (1, 1, 0, 0)
+        _SizeKey5 ("Size Key 5 Time Size", Vector) = (1, 1, 0, 0)
+        _SizeKey6 ("Size Key 6 Time Size", Vector) = (1, 1, 0, 0)
+        _SizeKey7 ("Size Key 7 Time Size", Vector) = (1, 1, 0, 0)
 
         _StartLocationOffsetUc ("StartLocationOffset UC XYZ", Vector) = (0, 0, 0, 0)
         _StartLocationOffsetUe ("StartLocationOffset UE XYZ", Vector) = (0, 0, 0, 0)

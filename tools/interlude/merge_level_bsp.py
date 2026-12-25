@@ -84,15 +84,16 @@ def csg_oper(block: str) -> str:
     return m.group(1)
 
 
-def should_render_world_polygon(flags: int) -> bool:
-    """UE2 PolyFlags only (Fineage.TerrainBsp.L2BspPolyFlags.ShouldRenderPolygon, no texture heuristics)."""
+def should_render_world_polygon(flags: int, texture: str) -> bool:
+    """Match Fineage.TerrainBsp.L2BspPolyFlags.ShouldRenderPolygon (PF_NotSolid renders without collision)."""
     if flags & _PF_INVISIBLE:
-        return False
-    if flags & _PF_NOT_SOLID:
         return False
     if flags & _PF_PORTAL:
         return False
     if flags & _PF_FAKE_BACKDROP:
+        return False
+    tl = texture.lower()
+    if "antiportal" in tl or tl.startswith("l2_etc_textures."):
         return False
     return True
 
@@ -118,7 +119,7 @@ def filter_compiled_world_block(block: str) -> str | None:
             if i < len(lines):
                 poly.append(lines[i])
                 i += 1
-            if should_render_world_polygon(flags_s):
+            if should_render_world_polygon(flags_s, texture):
                 out.extend(poly)
             continue
         out.append(line)
@@ -164,11 +165,66 @@ def world_shell_actors(authored: list[tuple[str, str]], path: Path) -> set[str]:
     return shells
 
 
+
+BRUSH_MODEL_RE = re.compile(r"^(\s*)Begin Brush Name=(\S+)\s*$", re.M)
+BRUSH_MODEL_REF_RE = re.compile(r"Brush=Model'([^']+)'")
+
+
+def brush_model_name(block: str) -> str | None:
+    m = BRUSH_MODEL_RE.search(block)
+    return m.group(2) if m else None
+
+
+def restore_authored_model_name(block: str, authored_block: str | None) -> str:
+    """Compiled dumps name the brush model '<LevelModel>_<Actor>'; the export identity is the authored ModelN."""
+    actor_m = ACTOR_RE.search(block)
+    actor_label = actor_m.group(1) if actor_m else "<unknown>"
+    if authored_block is None:
+        raise ValueError(
+            f"cannot restore authored model name for compiled brush '{actor_label}': "
+            "no matching authored brush block"
+        )
+    authored_model = brush_model_name(authored_block)
+    if authored_model is None:
+        raise ValueError(
+            f"cannot restore authored model name for brush '{actor_label}': "
+            "authored block has no 'Begin Brush Name=...' line"
+        )
+    compiled_model = brush_model_name(block)
+    if compiled_model is None:
+        raise ValueError(
+            f"cannot restore authored model name for brush '{actor_label}': "
+            "compiled block has no 'Begin Brush Name=...' line"
+        )
+    updated, count = BRUSH_MODEL_RE.subn(
+        lambda m: f"{m.group(1)}Begin Brush Name={authored_model}",
+        block,
+        count=1,
+    )
+    if count != 1:
+        raise ValueError(
+            f"failed to replace 'Begin Brush Name=' in compiled brush '{actor_label}'"
+        )
+    updated = BRUSH_MODEL_REF_RE.sub(lambda _m: f"Brush=Model'{authored_model}'", updated)
+    return updated
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--authored", type=Path, required=True, help="authored brush dump (BrushDump.java)")
     ap.add_argument("--compiled", type=Path, required=True, help="compiled level BSP dump (LevelBspDump.java)")
     ap.add_argument("--out", type=Path, required=True, help="brush dump written for the tile t3d")
+    ap.add_argument(
+        "--keep-authored-exports",
+        action="store_true",
+        help=(
+            "keep every authored brush export in the output: compiled world brushes keep their authored "
+            "'Begin Brush Name=ModelN' (the Model export that owns the brush), and authored brushes that "
+            "produced no renderable compiled surface (world-shell subtract, sky-room subtracts, invisible "
+            "portal brushes) are appended verbatim. The world-export classifier maps Model exports by that "
+            "name and requires every reconstructed brush export to be present in the tile t3d."
+        ),
+    )
     args = ap.parse_args()
 
     authored = split_actors(args.authored.read_text(encoding="utf-8"), args.authored)
@@ -285,6 +341,23 @@ def main() -> None:
     # world actor in the compiled model's own order.
     out: list[str] = [b if b.endswith("\n") else b + "\n" for _, b in authored_sky]
     out.extend(b if b.endswith("\n") else b + "\n" for _, b in compiled_world)
+    if args.keep_authored_exports:
+        authored_by_name = dict(authored)
+        renamed = dict(
+            (n, restore_authored_model_name(b, authored_by_name.get(n))) for n, b in compiled_world
+        )
+        sky_names = {n for n, _ in authored_sky}
+        rebuilt: list[str] = [b if b.endswith("\n") else b + "\n" for _, b in authored_sky]
+        rebuilt.extend(renamed[n] if renamed[n].endswith("\n") else renamed[n] + "\n" for n, _ in compiled_world)
+        emitted = sky_names | {n for n, _ in compiled_world}
+        retained = [(n, b) for n, b in authored if n not in emitted]
+        rebuilt.extend(b if b.endswith("\n") else b + "\n" for _, b in retained)
+        out = rebuilt
+        if retained:
+            print(
+                f"{args.out.name}: retained {len(retained)} authored brush export(s) without renderable compiled "
+                f"surface {[n for n, _ in retained]} (world-export identity; not rendered)"
+            )
     args.out.write_text("".join(out), encoding="utf-8")
 
     print(

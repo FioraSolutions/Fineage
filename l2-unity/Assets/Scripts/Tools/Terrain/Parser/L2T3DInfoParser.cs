@@ -66,8 +66,15 @@ public partial class L2T3DInfoParser {
             while ((line = reader.ReadLine()) != null) {
                 line = line.Trim();
                 L2StaticMesh mesh = new L2StaticMesh();
+                if (line.StartsWith("Begin Actor Class=MovableStaticMeshActor Name=")) {
+                    while ((line = reader.ReadLine()) != null && !line.Contains("End Actor")) {
+                    }
+                    continue;
+                }
+
                 if (line.StartsWith("Begin Actor Class=StaticMeshActor Name=")) {
                     mesh.actorName = line.Substring("Begin Actor Class=StaticMeshActor Name=".Length).Trim();
+                    mesh.collision = L2StaticMeshActorCollisionDefaults.EmptyForParsing();
                     bool hasSway = false;
                     bool sawStaticMesh = false;
                     while ((line = reader.ReadLine()) != null && !line.Contains("End Actor")) {
@@ -118,16 +125,29 @@ public partial class L2T3DInfoParser {
                             mesh.hasDrawScale3D = true;
                         }
 
-                        if (line.StartsWith("bCollideActors="))
+                        if (line.StartsWith("bCollideActors=")) {
                             mesh.collision.bCollideActors = L2MetaDataUtils.ParseT3dBoolLine(line);
-                        if (line.StartsWith("bBlockActors="))
+                            mesh.collision.parsedFlagsMask |= L2StaticMeshActorCollisionFlagMask.CollideActors;
+                        }
+                        if (line.StartsWith("bBlockActors=")) {
                             mesh.collision.bBlockActors = L2MetaDataUtils.ParseT3dBoolLine(line);
-                        if (line.StartsWith("bBlockPlayers="))
+                            mesh.collision.parsedFlagsMask |= L2StaticMeshActorCollisionFlagMask.BlockActors;
+                        }
+                        if (line.StartsWith("bBlockPlayers=")) {
                             mesh.collision.bBlockPlayers = L2MetaDataUtils.ParseT3dBoolLine(line);
-                        if (line.StartsWith("bBlockKarma="))
+                            mesh.collision.parsedFlagsMask |= L2StaticMeshActorCollisionFlagMask.BlockPlayers;
+                        }
+                        if (line.StartsWith("bBlockKarma=")) {
                             mesh.collision.bBlockKarma = L2MetaDataUtils.ParseT3dBoolLine(line);
-                        if (line.StartsWith("bBlockZeroExtentTraces="))
+                        }
+                        if (line.StartsWith("bBlockZeroExtentTraces=")) {
                             mesh.collision.bBlockZeroExtentTraces = L2MetaDataUtils.ParseT3dBoolLine(line);
+                            mesh.collision.parsedFlagsMask |= L2StaticMeshActorCollisionFlagMask.BlockZeroExtentTraces;
+                        }
+                        if (line.StartsWith("bBlockNonZeroExtentTraces=")) {
+                            mesh.collision.bBlockNonZeroExtentTraces = L2MetaDataUtils.ParseT3dBoolLine(line);
+                            mesh.collision.parsedFlagsMask |= L2StaticMeshActorCollisionFlagMask.BlockNonZeroExtentTraces;
+                        }
                     }
                     if (!sawStaticMesh) {
                         mesh.staticMesh = null;

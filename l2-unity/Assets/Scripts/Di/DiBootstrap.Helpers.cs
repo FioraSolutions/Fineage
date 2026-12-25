@@ -14,7 +14,7 @@ public static partial class DiBootstrap
         if (existing != null)
         {
             RequireGameScopeReady(existing);
-            App.GameContainer = existing.Container;
+            GameLifetimeScope.PublishGameContainer(existing, existing.Container);
             return;
         }
 
@@ -30,12 +30,13 @@ public static partial class DiBootstrap
         }
 
         GameObject go = new GameObject("GameLifetimeScope");
+        go.transform.SetParent(world.transform, worldPositionStays: false);
         using (LifetimeScope.EnqueueParent(app))
             go.AddComponent<GameLifetimeScope>();
 
         GameLifetimeScope built = go.GetComponent<GameLifetimeScope>();
         RequireGameScopeReady(built);
-        App.GameContainer = built.Container;
+        GameLifetimeScope.PublishGameContainer(built, built.Container);
     }
 
     public static void EnsureLoginScope()

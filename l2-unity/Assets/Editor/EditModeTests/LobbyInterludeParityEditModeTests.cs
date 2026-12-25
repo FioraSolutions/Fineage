@@ -36,7 +36,7 @@ public sealed class LobbyInterludeParityEditModeTests
     public void Char_select_stylesheet_scopes_bar_labels_and_row_height()
     {
         string uss = File.ReadAllText(StyleSheet);
-        StringAssert.Contains(".il-char-select .char-select-row", uss);
+        StringAssert.Contains(".il-char-select .cs-row", uss);
         StringAssert.Contains("height: auto", uss);
         StringAssert.Contains(".il-char-select .bar-label-numbers", uss);
         StringAssert.Contains("letter-spacing: 0", uss);
@@ -49,7 +49,7 @@ public sealed class LobbyInterludeParityEditModeTests
             uss.Contains(".bar-label-numbers:not("),
             "Unity UI Toolkit does not support :not(); char select uses .il-char-select .bar-label-numbers (#2639)");
         StringAssert.Contains(
-            ".status-window .il-hud-gauge-bar-label",
+            ".target-window .il-hud-gauge-bar-label",
             uss,
             "HUD gauges use il-hud-gauge-bar-label; char select scopes via .il-char-select");
     }

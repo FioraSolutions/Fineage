@@ -47,19 +47,18 @@ MonoBehaviour:
   _owner: {fileID: 0}
   _parts: []
   _serverHitLifetimeTailSeconds: 0
-  _matchLifetimeToSkillAnimation: 0
   _skipDestroyCompositeByLifetime: 0
   _useLight: 0
   _lightSettings: {fileID: 0}
   _v2Parts:
-  - rid: 6421483752386461757
-  - rid: 6421483752386461758
+  - rid: 5262731620350164992
+  - rid: 5262731620350164993
   references:
     version: 2
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 6421483752386461757
+    - rid: 5262731620350164992
       type: {class: StationaryPart, ns: , asm: Assembly-CSharp}
       data:
         name: el_hydro_blast_ca
@@ -69,11 +68,20 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 0
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        boneOnTarget: 0
         follow: 1
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
         placement:
           rid: -2
-    - rid: 6421483752386461758
+    - rid: 5262731620350164993
       type: {class: IndependentEffectPart, ns: , asm: Assembly-CSharp}
       data:
         name: el_hydro_blast_ta
@@ -83,7 +91,16 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 8
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        boneOnTarget: 0
         follow: 1
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
         placement:
           rid: -2

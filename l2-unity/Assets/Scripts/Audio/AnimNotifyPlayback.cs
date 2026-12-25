@@ -17,6 +17,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     string _sequence;
     string _ownerAnimation;
     string _sequenceError;
+    IReadOnlyList<AnimNotifyBinding> _bindings;
     float _lastNormalized;
     bool _hasLast;
     int _cycleSerial;
@@ -168,21 +169,21 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
             _cycleSerial++;
         }
 
-        if (string.IsNullOrEmpty(_sequence) || string.IsNullOrEmpty(_ownerAnimation))
+        if (_bindings == null)
             return;
 
-        if (!AnimNotifyTable.TryGetByMeshSequence(_ownerAnimation, _sequence, out var bindings))
+        if (_bindings.Count == 0)
         {
-            if (_logged.Add("empty:" + _ownerAnimation + "\0" + _sequence))
-                Log("AnimNotifyPlayback: no notify row animation=\"" + _ownerAnimation
-                    + "\" sequence=\"" + _sequence + "\" clip=\"" + _clipName
-                    + "\". Name-only lookup is not used.");
+            CheckAttackClipHasShot(_bindings, clipName);
+            _freshClip = false;
+            _lastNormalized = cycle;
+            _hasLast = true;
             return;
         }
 
-        float rate = bindings.Count > 0 ? bindings[0].Rate : 0f;
-        int frames = bindings.Count > 0 ? bindings[0].FrameCount : 0;
-        CheckAttackClipHasShot(bindings, clipName);
+        float rate = _bindings[0].Rate;
+        int frames = _bindings[0].FrameCount;
+        CheckAttackClipHasShot(_bindings, clipName);
         // A clip that just started (clip change or a blend restarting the same clip) plays from its first frame,
         // looping or not: imported attack clips keep Loop Time on (Fox atk01, MOrc Atk01_Hand), so gating this on
         // !state.loop left a late first observation as a mid-cycle join and lost the notifies before it (#2453).
@@ -202,14 +203,14 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         float chosenKey = float.NegativeInfinity;
         if (step.Wrapped)
         {
-            FireRange(bindings, step.FromExclusive, 1f, latestOnly, 0f, ref chosen, ref chosenKey);
+            FireRange(_bindings, step.FromExclusive, 1f, latestOnly, 0f, ref chosen, ref chosenKey);
             _firedThisLoop.Clear();
             _cycleSerial++;
-            FireRange(bindings, 0f, step.ToInclusive, latestOnly, 1f, ref chosen, ref chosenKey);
+            FireRange(_bindings, 0f, step.ToInclusive, latestOnly, 1f, ref chosen, ref chosenKey);
         }
         else
         {
-            FireRange(bindings, step.FromExclusive, step.ToInclusive, latestOnly, 0f, ref chosen, ref chosenKey);
+            FireRange(_bindings, step.FromExclusive, step.ToInclusive, latestOnly, 0f, ref chosen, ref chosenKey);
         }
 
         if (latestOnly && chosen != null)
@@ -271,23 +272,101 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         _sequence = null;
         _ownerAnimation = null;
         _sequenceError = null;
+        _bindings = null;
         string owner = ResolveOwnerAnimation(clipName);
-        if (AnimNotifySequenceResolver.TryResolve(
-            clipName, owner, out string animation, out string sequence, out string error))
+        AnimNotifyClipBindingResolution resolution = ResolveBindingsForClip(clipName, owner);
+        if (!string.IsNullOrEmpty(resolution.Error))
         {
-            _sequence = sequence;
-            _ownerAnimation = animation;
-            if (!string.IsNullOrEmpty(_ownerAnimation))
-                return;
-            error = "AnimNotifyPlayback: sequence=\"" + sequence
-                + "\" resolved without a MeshAnimation. clip=\"" + clipName + "\".";
+            _sequenceError = resolution.Error;
+            if (!IsTableLoadError(resolution.Error)
+                && _logged.Add("seq:" + clipName + "|" + (owner ?? "")))
+                Log(resolution.Error);
+            return;
         }
 
-        _sequence = null;
-        _ownerAnimation = null;
-        _sequenceError = error;
-        if (!string.IsNullOrEmpty(error) && _logged.Add("seq:" + clipName + "|" + (owner ?? "")))
-            Log(error);
+        _sequence = resolution.Sequence;
+        _ownerAnimation = resolution.Animation;
+        _bindings = resolution.Bindings;
+        if (_bindings != null
+            && _bindings.Count == 0
+            && OfficialSequenceNeedsNotifylessUkVerification(_sequence))
+            LogNotifylessUkVerificationOnce(clipName);
+    }
+
+    static bool IsTableLoadError(string error) =>
+        !string.IsNullOrEmpty(error)
+        && !string.IsNullOrEmpty(AnimNotifyTable.LoadError)
+        && string.Equals(error, AnimNotifyTable.LoadError, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Locomotion/combat official sequences without notify rows are allowed at runtime but must be checked against .ukx.
+    /// </summary>
+    public static bool OfficialSequenceNeedsNotifylessUkVerification(string sequence)
+    {
+        if (string.IsNullOrEmpty(sequence))
+            return false;
+        if (AnimNotifyTable.IsWalkOrRunSequence(sequence))
+            return true;
+        return CombatSequenceClassifier.Classify(sequence) == CombatSequenceKind.Attack;
+    }
+
+    void LogNotifylessUkVerificationOnce(string clipName)
+    {
+        string key = "ukverify:" + _ownerAnimation + "\0" + _sequence;
+        if (!AudioErrorThrottle.TryEmit(key, Time.unscaledTime, once: true, out _))
+            return;
+        Debug.LogWarning(
+            "AnimNotifyPlayback: official sequence has no notifies; not yet verified against .ukx animation=\""
+            + _ownerAnimation + "\" sequence=\"" + _sequence + "\" clip=\"" + clipName + "\".");
+    }
+
+    /// <summary>
+    /// Pure binding decision for a clip name and owner MeshAnimation hint. Used by playback and EditMode tests.
+    /// </summary>
+    public static AnimNotifyClipBindingResolution ResolveBindingsForClip(string clipName, string ownerHint)
+    {
+        AnimNotifyTable.Load();
+        if (!AnimNotifySequenceResolver.TryResolve(
+            clipName,
+            ownerHint,
+            out string animation,
+            out string sequence,
+            out bool hasNotifyRows,
+            out string resolveError))
+        {
+            return new AnimNotifyClipBindingResolution(null, null, null, resolveError);
+        }
+
+        if (string.IsNullOrEmpty(animation))
+        {
+            return new AnimNotifyClipBindingResolution(
+                null,
+                sequence,
+                null,
+                "AnimNotifyPlayback: sequence=\"" + sequence
+                    + "\" resolved without a MeshAnimation. clip=\"" + clipName + "\".");
+        }
+
+        if (!hasNotifyRows)
+        {
+            return new AnimNotifyClipBindingResolution(
+                animation, sequence, Array.Empty<AnimNotifyBinding>(), null);
+        }
+
+        if (!AnimNotifyTable.TryGetByMeshSequence(animation, sequence, out IReadOnlyList<AnimNotifyBinding> bindings)
+            || bindings == null
+            || bindings.Count == 0)
+        {
+            return new AnimNotifyClipBindingResolution(
+                animation,
+                sequence,
+                null,
+                "AnimNotifyPlayback: no notify row animation=\"" + animation
+                    + "\" sequence=\"" + sequence + "\" clip=\"" + clipName
+                    + "\". Name-only lookup is not used.");
+        }
+
+        return new AnimNotifyClipBindingResolution(animation, sequence, bindings, null);
     }
 
     string ResolveOwnerAnimation(string clipName)

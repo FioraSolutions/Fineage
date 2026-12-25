@@ -74,13 +74,15 @@ public sealed partial class NetLobbyFlow
     static void ApplyRosterUi(CharacterRosterMsg roster)
     {
         LobbyCharacter[] characters = LobbyCharacterMap.FromNetRoster(roster);
-        if (LoginPacketServices.CharSelect != null)
-            LoginPacketServices.CharSelect.SetLobbyCharacters(characters);
         CharacterSelector selector = LoginPacketServices.Characters;
         if (selector != null)
             selector.SetLobbyCharacters(characters, 0);
         if (LoginPacketServices.CharSelect != null)
+        {
+            LoginPacketServices.CharSelect.SetLobbyCharacters(characters);
             LoginPacketServices.CharSelect.SelectLobbySlot(LobbyCharacterMap.PreferredIndex(characters, 0));
+        }
+
         LoginWindow loginWindow = LoginPacketServices.LoginWindow;
         if (loginWindow != null)
             loginWindow.ShowErrorText("");

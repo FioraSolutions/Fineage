@@ -40,7 +40,10 @@ public static partial class CombatDiag
         if (string.IsNullOrEmpty(_path))
             _path = L2DiagPaths.DiagFile(FileName);
         if (!_enabled.HasValue)
-            _enabled = ResolveDefault(Environment.GetEnvironmentVariable(Variable));
+        {
+            bool wantDiag = ResolveDefault(Environment.GetEnvironmentVariable(Variable));
+            _enabled = wantDiag && !string.IsNullOrEmpty(_path);
+        }
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -188,6 +191,9 @@ public static partial class CombatDiag
 
         if (_logToConsole)
             Debug.Log(line.TrimEnd('\n'));
+
+        if (string.IsNullOrEmpty(_path))
+            return;
 
         try
         {

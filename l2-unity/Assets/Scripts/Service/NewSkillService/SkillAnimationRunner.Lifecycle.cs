@@ -26,6 +26,9 @@ public enum SkillRunEnd
 
     /// <summary>The run outlived its plan deadline with no phase finish (run watchdog): the track is released, not an error.</summary>
     Expired = 5,
+
+    /// <summary>Locomotion took the body before the chain finished (#2809); delivery may continue via session preempt.</summary>
+    Moved = 6,
 }
 
 public partial class SkillAnimationRunner
@@ -184,7 +187,9 @@ public partial class SkillAnimationRunner
             if (run != null)
                 animationManager.EndRun(run);
             RestorePawnSpeed(animationManager, objectId, end, ownsTrack);
-            if (ownsTrack && end != SkillRunEnd.Preempted && animationManager != null && plan != null)
+            if (ownsTrack && end == SkillRunEnd.Moved)
+                EntityActionSkill.ReleaseRemoteCastPresentationOnMoved(objectId);
+            if (ownsTrack && end != SkillRunEnd.Preempted && end != SkillRunEnd.Moved && animationManager != null && plan != null)
                 animationManager.CompleteSkillRunPresentation(objectId, plan, end);
             FinishRun(end, handle, objectId, phaseIndex, detail, ownsTrack, onComplete);
         }
@@ -219,6 +224,7 @@ public partial class SkillAnimationRunner
             case PhaseAwaitResult.Preempted: return SkillRunEnd.Preempted;
             case PhaseAwaitResult.Dead: return SkillRunEnd.Dead;
             case PhaseAwaitResult.Expired: return SkillRunEnd.Expired;
+            case PhaseAwaitResult.Moved: return SkillRunEnd.Moved;
             default:
                 throw new InvalidOperationException("[SkillRun] no outside end to map: " + (outsideEnd?.ToString() ?? "null"));
         }

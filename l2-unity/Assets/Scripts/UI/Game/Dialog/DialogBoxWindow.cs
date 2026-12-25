@@ -10,9 +10,10 @@ using UnityEngine.UIElements;
 /// style 7, so they share this window instead of carrying their own plates.
 /// </para>
 /// <para>
-/// The plate, body, message box, progress track and the three buttons are placed by
-/// <see cref="InterludeWindowLayout"/> from the xdat extract; this class only switches styles, fills the
-/// message and runs the countdown the original runs with <c>UIAPI_PROGRESSCTRL</c>.
+/// The plate, body, message box, progress track, the three buttons and the number pad are authored as a
+/// native flex layout in <c>DialogBox.uxml</c> + <c>.il-native-dialog*</c> in <c>L2StyleSheet.uss</c>; this
+/// class only switches styles, fills the message and runs the countdown the original runs with
+/// <c>UIAPI_PROGRESSCTRL</c>.
 /// </para>
 /// </summary>
 public partial class DialogBoxWindow : L2PopupWindow

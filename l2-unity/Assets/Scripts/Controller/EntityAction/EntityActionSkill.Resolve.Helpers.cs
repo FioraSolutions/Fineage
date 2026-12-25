@@ -11,6 +11,18 @@ public partial class EntityActionSkill : IEntityActionProcess
             DomainPacketServices.LocalPlayer.Identity.Id == objectId;
     }
 
+    /// <summary>Remote presentation cleanup when locomotion takes the body mid-cast (#2809 Moved).</summary>
+    public static void ReleaseRemoteCastPresentationOnMoved(int objectId)
+    {
+        if (IsLocalPlayer(objectId))
+            return;
+
+        CombatPacketServices.Facing?.EndFollow(objectId, "moved");
+        UserEntity user = ResolveEntity(objectId) as UserEntity;
+        if (user != null)
+            user.ClearAttackVisual();
+    }
+
     public static void FinishRemoteCast(int objectId)
     {
         if (IsLocalPlayer(objectId))

@@ -161,6 +161,19 @@ public sealed class TrackOwnerRegistryEditModeTests
         Assert.Throws<ArgumentOutOfRangeException>(() => _tracks.Cancel(_remote, PhaseAwaitResult.Preempted));
     }
 
+    [Test]
+    public void Locomotion_moved_ends_run_between_phases_like_cancel()
+    {
+        RunLease run = _tracks.BeginRun(_local, 1);
+        TrackPhase phase0 = _tracks.BeginPhase(run, 0, "CastMid_magic");
+        _tracks.Complete(phase0);
+        _tracks.Release(phase0);
+
+        Assert.IsTrue(_tracks.Cancel(_local, PhaseAwaitResult.Moved));
+        Assert.AreEqual(PhaseAwaitResult.Moved, run.EndedBy);
+        Assert.Throws<InvalidOperationException>(() => _tracks.BeginPhase(run, 1, "CastEnd_magic"));
+    }
+
     // ---- #2156 review P1.1: run-level lease ------------------------------------------------------
 
     [Test]

@@ -15,6 +15,7 @@ public sealed class StatusApplyService
     EtcStatusUpdateDto _etcStatus;
     bool _etcWaitingForBuffer;
     readonly Dictionary<int, AbnormalStatusUpdateDto> _pendingPeers = new();
+    List<EffectHolder> _pendingSelfVisualEffects;
 
     [Inject]
     public StatusApplyService(ILateBound<BufferPanel> buffer)
@@ -37,6 +38,7 @@ public sealed class StatusApplyService
             }
 
             FlushEtcStatus();
+            FlushPendingSelfTargetEffects();
         });
 
     public void ApplyPeerAbnormalStatusUpdate(AbnormalStatusUpdateDto packet) =>
@@ -126,10 +128,44 @@ public sealed class StatusApplyService
     /// </summary>
     void ApplySelfTargetEffects(AbnormalStatusUpdateDto packet)
     {
+        IList<EffectHolder> effects = packet?.ListEffect;
+        PlayerEntity local = DomainPacketServices.LocalPlayer;
+        if (local == null)
+        {
+            QueuePendingSelfVisualEffects(effects);
+            return;
+        }
+
+        local.ReplaceTargetEffects(effects);
+        _pendingSelfVisualEffects = null;
+    }
+
+    void QueuePendingSelfVisualEffects(IList<EffectHolder> effects)
+    {
+        if (effects == null || effects.Count == 0)
+        {
+            _pendingSelfVisualEffects = null;
+            return;
+        }
+
+        var copy = new List<EffectHolder>(effects.Count);
+        for (int i = 0; i < effects.Count; i++)
+            copy.Add(effects[i]);
+        _pendingSelfVisualEffects = copy;
+    }
+
+    /// <summary>Replay self abnormal rows that arrived while <see cref="DomainPacketServices.LocalPlayer"/> was not spawned yet.</summary>
+    public void FlushPendingSelfTargetEffects()
+    {
+        if (_pendingSelfVisualEffects == null || _pendingSelfVisualEffects.Count == 0)
+            return;
+
         PlayerEntity local = DomainPacketServices.LocalPlayer;
         if (local == null)
             return;
-        local.ReplaceTargetEffects(packet?.ListEffect);
+
+        local.ReplaceTargetEffects(_pendingSelfVisualEffects);
+        _pendingSelfVisualEffects = null;
     }
 
     void ApplyPeer(AbnormalStatusUpdateDto packet)

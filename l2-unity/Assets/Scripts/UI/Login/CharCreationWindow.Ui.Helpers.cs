@@ -206,6 +206,7 @@ public partial class CharCreationWindow : L2Window
                 null,
                 null);
             SetlabelError("");
+            LoginForestMusic.PlayCharCreateRace(value);
         });
         raceInput.AddManipulator(raceManipulator);
 

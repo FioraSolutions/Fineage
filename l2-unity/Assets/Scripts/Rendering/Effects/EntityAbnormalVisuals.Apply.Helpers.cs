@@ -25,34 +25,91 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         }
     }
 
+    static bool PoseFreezesAnimator(AbnormalPoseKind pose) =>
+        pose == AbnormalPoseKind.Petrify
+        || pose == AbnormalPoseKind.Freeze
+        || pose == AbnormalPoseKind.Paralyze;
+
     void ApplyAnimFreeze()
     {
-        if (_animFrozen)
-            return;
-
         if (_entity != null)
             EntityActionVisual.CancelMove(_entity);
 
-        Animator animator = GetComponentInChildren<Animator>();
-        if (animator != null)
+        BaseAnimationController motion = ResolveMotionController();
+        if (motion != null)
         {
-            _frozenAnimator = animator;
-            _speedBeforeFreeze = animator.speed > 0.0001f ? animator.speed : 1f;
-            // Interlude FLESH_STONE / FREEZING / PARALYZE: freeze skeleton on the current frame.
-            AnimPlayback.SetAnimatorSpeed(animator, 0f);
+            _motionController = motion;
+            motion.ApplyAbnormalMotionFreeze();
+        }
+        else
+        {
+            Animator animator = ResolveFreezeAnimator();
+            if (animator != null)
+            {
+                _frozenAnimator = animator;
+                AbnormalAnimFreezeGate.SetFrozen(animator, true);
+                AnimPlayback.SetAnimatorSpeed(animator, 0f);
+            }
         }
 
         _animFrozen = true;
     }
 
+    void EnforceAnimFreeze()
+    {
+        if (!PoseFreezesAnimator(_pose))
+            return;
+
+        BaseAnimationController motion = _motionController ?? ResolveMotionController();
+        if (motion != null)
+        {
+            _motionController = motion;
+            motion.ApplyAbnormalMotionFreeze();
+        }
+        else
+        {
+            Animator animator = ResolveFreezeAnimator();
+            if (animator == null)
+                return;
+            _frozenAnimator = animator;
+            AbnormalAnimFreezeGate.SetFrozen(animator, true);
+            if (animator.speed > 0.0001f)
+                AnimPlayback.SetAnimatorSpeed(animator, 0f);
+        }
+
+        _animFrozen = true;
+    }
+
+    BaseAnimationController ResolveMotionController()
+    {
+        if (_entity == null)
+            _entity = GetComponent<Entity>() ?? GetComponentInParent<Entity>();
+        if (_entity != null)
+        {
+            BaseAnimationController onEntity = _entity.GetComponent<BaseAnimationController>();
+            if (onEntity != null)
+                return onEntity;
+        }
+
+        return GetComponent<BaseAnimationController>() ?? GetComponentInChildren<BaseAnimationController>(true);
+    }
+
+    Animator ResolveFreezeAnimator() => GetComponentInChildren<Animator>(true);
+
     void ClearAnimFreeze()
     {
-        if (!_animFrozen)
-            return;
-        if (_frozenAnimator != null)
-            AnimPlayback.SetAnimatorSpeed(_frozenAnimator, _speedBeforeFreeze > 0.0001f ? _speedBeforeFreeze : 1f);
+        if (_motionController != null)
+        {
+            _motionController.ClearAbnormalMotionFreeze();
+            _motionController = null;
+        }
+        else if (_frozenAnimator != null)
+        {
+            AbnormalAnimFreezeGate.ClearAnimator(_frozenAnimator);
+            AnimPlayback.RestoreAnimatorSpeed(_frozenAnimator);
+        }
+
         _frozenAnimator = null;
-        _speedBeforeFreeze = 1f;
         _animFrozen = false;
     }
 }

@@ -591,7 +591,8 @@ Varyings vert(Attributes IN)
             IN.positionOS.xy,
             sizeXM,
             sizeYM,
-            _SurfaceNormals.xyz);
+            _SurfaceNormals.xyz,
+            spinRadians);
         OUT.positionHCS = TransformWorldToHClip(positionWS);
     }
     else if (_OrientationMode > 0.5)

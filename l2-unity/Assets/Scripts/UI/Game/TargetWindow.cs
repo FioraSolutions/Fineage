@@ -24,9 +24,6 @@ public partial class TargetWindow : L2Window
     private VisualElement _propertiesRow;
     private Button _expandButton;
 
-    [SerializeField] private float _targetWindowMinWidth = 176.0f;
-    [SerializeField] private float _targetWindowMaxWidth = 420.0f;
-
     private bool _expanded;
     private int _boundNpcId = -1;
     private int _boundObjectId = -1;

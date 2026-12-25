@@ -46,13 +46,5 @@ public partial class L2LoginUI : L2UI
         InterludeSplashPlayer.Present(RootElement);
         InterludeLoginProof.Arm(RootElement);
         StartCoroutine(ShowLoginWhenReady());
-        try
-        {
-            SkillAnimationDatabase.Initialize();
-        }
-        catch (System.Exception ex)
-        {
-            Debug.LogWarning("[L2LoginUI] SkillAnimationDatabase.Initialize failed: " + ex.Message);
-        }
     }
 }

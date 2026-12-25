@@ -5,7 +5,7 @@
 /// </summary>
 public static class SkillbarHotkeyRepeatEngine
 {
-    public const int BarCount = 5;
+    public const int BarCount = 3;
     public const int SlotCount = 12;
 
     /// <summary>Delay after the initial KeyDown trigger before the first repeat.</summary>

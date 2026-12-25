@@ -35,7 +35,14 @@ public sealed partial class CastClipPlayable
         if (!_graph.IsValid())
             return;
 
-        _graph.Evaluate(seconds);
+        if (IsAbnormalMotionFrozen())
+        {
+            ApplyFrozenPlayableSpeeds();
+            seconds = 0f;
+        }
+
+        if (seconds > 0f)
+            _graph.Evaluate(seconds);
         Tick(seconds);
         while (seconds > 0f && _blendDuration > 0f)
         {

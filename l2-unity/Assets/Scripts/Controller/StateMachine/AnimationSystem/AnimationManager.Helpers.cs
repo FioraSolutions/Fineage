@@ -130,6 +130,22 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
         return true;
     }
 
+    /// <summary>
+    /// When the run advances to a phase that does not play on the cast graph, blend the overlay out
+    /// (e.g. CastMid then an unplayable combat stem). Chained cast-graph phases use TryPlay preempt.
+    /// </summary>
+    void ReleaseCastOverlayWhenLeavingCastGraph(int objectId)
+    {
+        BaseAnimationController body = GetRegisteredController(objectId) as BaseAnimationController;
+        if (body == null)
+            return;
+
+        if (!body.IsCastClipActive && body.CastOverlayMixerWeight <= 0.01f)
+            return;
+
+        body.BlendOutCastClip(LocomotionCrossFadeDefaults.RemoteStopDuration);
+    }
+
     bool TryPlaySpAtkOverrideClip(
         int objectId,
         IAnimationController controller,

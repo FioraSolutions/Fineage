@@ -30,7 +30,8 @@ public static class CombatTrace
     {
         _mainThreadId = Thread.CurrentThread.ManagedThreadId;
         _path = L2DiagPaths.DiagFile(FileName);
-        _enabled = ResolveDefault(Environment.GetEnvironmentVariable(Variable), Application.isEditor || Debug.isDebugBuild);
+        bool wantTrace = ResolveDefault(Environment.GetEnvironmentVariable(Variable), Application.isEditor || Debug.isDebugBuild);
+        _enabled = wantTrace && !string.IsNullOrEmpty(_path);
     }
 
     static bool OnMainThread => Thread.CurrentThread.ManagedThreadId == _mainThreadId;
@@ -106,6 +107,9 @@ public static class CombatTrace
         if (!string.IsNullOrEmpty(fields))
             sb.Append(' ').Append(fields);
         sb.Append('\n');
+        if (string.IsNullOrEmpty(_path))
+            return;
+
         try
         {
             lock (Gate)
@@ -117,4 +121,5 @@ public static class CombatTrace
             Debug.LogError("[CombatTrace] cannot write " + _path + ": " + ex.Message + " — trace turned off.");
         }
     }
+
 }

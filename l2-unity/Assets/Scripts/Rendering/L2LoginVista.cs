@@ -24,6 +24,7 @@ public static class L2LoginVista
     static Material _savedSkybox;
     static bool _skyboxSaved;
     static Light _sun;
+    static Light _lobbyOutdoorDirectional;
     static Quaternion _savedSunRotation;
     static Color _savedSunColor;
     static float _savedSunIntensity;
@@ -31,7 +32,33 @@ public static class L2LoginVista
     static bool _heightFogSaved;
     static float _savedHeightFogIntensity;
 
-    public static void Apply(Camera cam)
+    public static bool TryLoadVista(out L2LoginVistaFile file)
+    {
+        file = null;
+        TextAsset json = Resources.Load<TextAsset>(L2LoginVistaPose.ResourcePath);
+        if (json == null)
+        {
+            Debug.LogError("[LoginVista] missing Resources/" + L2LoginVistaPose.ResourcePath
+                + ".json (tools/interlude-extract/build_login_vista.py)");
+            return false;
+        }
+
+        file = L2LoginVistaPose.Parse(json.text);
+        return file != null;
+    }
+
+    public static void ApplyLoginRenderSettings(L2LoginVistaFile file)
+    {
+        if (file == null)
+            return;
+
+        Remember();
+        ApplyFog(file);
+        ApplyAmbient(file);
+        ApplySun(file);
+    }
+
+    public static void ApplyCameraPresentation(Camera cam)
     {
         if (cam == null)
         {
@@ -39,16 +66,7 @@ public static class L2LoginVista
             return;
         }
 
-        TextAsset json = Resources.Load<TextAsset>(L2LoginVistaPose.ResourcePath);
-        if (json == null)
-        {
-            Debug.LogError("[LoginVista] missing Resources/" + L2LoginVistaPose.ResourcePath
-                + ".json (tools/interlude-extract/build_login_vista.py)");
-            return;
-        }
-
-        L2LoginVistaFile file = L2LoginVistaPose.Parse(json.text);
-        if (file == null)
+        if (!TryLoadVista(out L2LoginVistaFile file))
             return;
 
         if (!file.actionsObjectArray)
@@ -71,10 +89,6 @@ public static class L2LoginVista
         if (cam.farClipPlane < fogEnd)
             cam.farClipPlane = fogEnd;
 
-        Remember();
-        ApplyFog(file);
-        ApplyAmbient(file);
-        ApplySun(file);
         WarnIfUnderSheet(cam);
         WarnIfArchMissing();
 
@@ -110,7 +124,23 @@ public static class L2LoginVista
         // heights vary by X) across the FOV. Official DrawScale stays until
         // JungleFill/FakeBackdrop framing is correct.
         SuppressWorldHazeOverlays();
-        PushLoginFogGlobals(file);
+    }
+
+    public static void Apply(Camera cam)
+    {
+        if (!TryLoadVista(out L2LoginVistaFile file))
+            return;
+
+        ApplyLoginRenderSettings(file);
+        ApplyCameraPresentation(cam);
+        PushLoginDistanceFog(file);
+    }
+
+    public static void SetLobbyDirectionalSunEnabled(bool enabled)
+    {
+        Light target = _lobbyOutdoorDirectional != null ? _lobbyOutdoorDirectional : _sun;
+        if (target != null)
+            target.enabled = enabled;
     }
 
     /// <summary>
@@ -169,17 +199,8 @@ public static class L2LoginVista
     /// </summary>
     static void CoverLobbyBackToFrame(Camera cam)
     {
-        Renderer lobby = null;
         Renderer[] rends = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-        for (int i = 0; i < rends.Length; i++)
-        {
-            if (rends[i] != null
-                && rends[i].name.IndexOf("lobby_back", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                lobby = rends[i];
-                break;
-            }
-        }
+        Renderer lobby = FindLobbyBackRenderer(rends);
 
         if (lobby == null)
         {
@@ -223,7 +244,7 @@ public static class L2LoginVista
     /// LoginVista.json ZoneInfo distances must drive those globals or the path
     /// washes toward the wrong haze LUT.
     /// </summary>
-    static void PushLoginFogGlobals(L2LoginVistaFile file)
+    public static void PushLoginDistanceFog(L2LoginVistaFile file)
     {
         Color fog = L2LoginVistaPose.FogColor(file);
         float startM = L2LoginVistaPose.FogStartMeters(file);
@@ -243,6 +264,9 @@ public static class L2LoginVista
 
     public static void Restore()
     {
+        if (ClientPresentationLighting.SuppressFrontEndLightingCleanup)
+            return;
+
         if (_skyboxSaved)
         {
             RenderSettings.skybox = _savedSkybox;
@@ -266,7 +290,14 @@ public static class L2LoginVista
             _skyboxSaved = false;
         }
         if (_createdSun && _sun != null)
-            Object.Destroy(_sun.gameObject);
+        {
+            if (_lobbyOutdoorDirectional == _sun)
+                _lobbyOutdoorDirectional = null;
+            if (Application.isPlaying)
+                Object.Destroy(_sun.gameObject);
+            else
+                Object.DestroyImmediate(_sun.gameObject);
+        }
         else if (_sun != null)
         {
             _sun.transform.rotation = _savedSunRotation;
@@ -285,6 +316,8 @@ public static class L2LoginVista
         L2HazeRing haze = L2HazeRing.Instance;
         if (haze != null)
             haze.enabled = true;
+
+        L2EnvWorldLut.ClearDistanceFogOverride();
 
         _sun = null;
         _createdSun = false;
@@ -374,6 +407,7 @@ public static class L2LoginVista
         }
 
         _sun = sun;
+        _lobbyOutdoorDirectional = sun;
         _savedSunRotation = sun.transform.rotation;
         _savedSunColor = sun.color;
         _savedSunIntensity = sun.intensity;
@@ -418,13 +452,41 @@ public static class L2LoginVista
     static void WarnIfArchMissing()
     {
         Renderer[] rends = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        for (int i = 0; i < rends.Length; i++)
-        {
-            if (rends[i] != null && rends[i].name.IndexOf("lobby_back", System.StringComparison.OrdinalIgnoreCase) >= 0)
-                return;
-        }
+        if (FindLobbyBackRenderer(rends) != null)
+            return;
 
         Debug.LogError("[LoginVista] baked scene has no lobby_back (StaticMeshActor73). "
             + "Bake l2_lobby through L2InterludeTileBakePipeline; the login does not build a side scene.");
+    }
+
+    /// <summary>
+    /// Two-pass lookup for the <c>lobby_back</c> backdrop renderer: prefers an object-name match
+    /// first, then falls back to <c>MeshFilter.sharedMesh.name</c>. In baked
+    /// <c>l2_lobby/StaticMeshes.prefab</c>, <c>StaticMeshActor73</c> has
+    /// <c>m_StaticEditorFlags: 0</c> (not Batching Static), so <c>sharedMesh.name</c> stays
+    /// <c>lobby_back</c>.
+    /// </summary>
+    static Renderer FindLobbyBackRenderer(Renderer[] rends)
+    {
+        for (int i = 0; i < rends.Length; i++)
+        {
+            if (rends[i] != null
+                && rends[i].name.IndexOf("lobby_back", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                return rends[i];
+        }
+
+        for (int i = 0; i < rends.Length; i++)
+        {
+            Renderer r = rends[i];
+            if (r == null)
+                continue;
+            MeshFilter mf = r.GetComponent<MeshFilter>();
+            if (mf != null
+                && mf.sharedMesh != null
+                && mf.sharedMesh.name.IndexOf("lobby_back", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                return r;
+        }
+
+        return null;
     }
 }

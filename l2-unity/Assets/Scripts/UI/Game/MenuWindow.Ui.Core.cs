@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -26,7 +25,7 @@ public partial class MenuWindow : L2Window
         btn.RegisterCallback<ClickEvent>(_ => onClick());
     }
 
-    void ApplyInterludeMenuTextures()
+    void AttachLeftFrameRail()
     {
         if (_windowEle == null)
             return;
@@ -38,34 +37,24 @@ public partial class MenuWindow : L2Window
             Debug.LogError(
                 "[MenuWnd] Failed to attach shared left frame rail (InterludeSmallWndLeftRail).");
         }
+    }
 
-        // The 12 px column is the native frame rail, not the plate Back1 cap.
-        VisualElement gutterPlate = _windowEle.Q("MenuWndBackTexLeft");
-        if (gutterPlate != null)
-            gutterPlate.style.backgroundImage = StyleKeyword.None;
+    public static void WireButtonTooltips(VisualElement menuRoot)
+    {
+        if (menuRoot == null)
+            return;
 
-        PaintNamed("MenuWndBackTexMiddle", "Data/UI/Menu/Interlude/Menu_Interlude_Smallwindow_Back2");
-        PaintNamed("MenuWndBackTexRight", "Data/UI/Menu/Interlude/Menu_Interlude_Smallwindow_Back3");
+        for (int i = 0; i < ButtonTooltips.Length; i++)
+        {
+            Button btn = menuRoot.Q<Button>(ButtonTooltips[i].ButtonName);
+            if (btn == null)
+            {
+                Debug.LogError("[MenuWnd] Missing button '" + ButtonTooltips[i].ButtonName + "' in MenuWindow.uxml.");
+                continue;
+            }
 
-        PaintButtonStates(
-            "CharacterButton",
-            "Data/UI/Menu/Interlude/Menu_Interlude_MenuButton1",
-            "Data/UI/Menu/Interlude/Menu_Interlude_MenuButton1_Over",
-            "Data/UI/Menu/Interlude/Menu_Interlude_MenuButton1_Down");
-        PaintButtonStates(
-            "InventoryButton",
-            "Data/UI/Menu/Interlude/Menu_Interlude_MenuButton2",
-            "Data/UI/Menu/Interlude/Menu_Interlude_MenuButton2_Over",
-            "Data/UI/Menu/Interlude/Menu_Interlude_MenuButton2_Down");
-        PaintButtonStates(
-            "MapButton",
-            "Data/UI/Menu/Interlude/Menu_Interlude_MenuButton3",
-            "Data/UI/Menu/Interlude/Menu_Interlude_MenuButton3_Over",
-            "Data/UI/Menu/Interlude/Menu_Interlude_MenuButton3_Down");
-        PaintButtonStates(
-            "SystemMenuButton",
-            "Data/UI/Menu/Interlude/Menu_Interlude_MenuButton4",
-            "Data/UI/Menu/Interlude/Menu_Interlude_MenuButton4_Over",
-            "Data/UI/Menu/Interlude/Menu_Interlude_MenuButton4_Down");
+            btn.tooltip = ButtonTooltips[i].Tooltip;
+            btn.AddManipulator(new TooltipManipulator(btn, ButtonTooltips[i].Tooltip));
+        }
     }
 }

@@ -7,6 +7,32 @@ using UnityEngine;
 
 public partial class L2TerrainGenerator
 {
+    /// <summary>
+    /// Validates every paintable UV layer, its texture reference stem, and its persistent diffuse asset
+    /// BEFORE any TerrainLayer or TerrainData asset is created or overwritten on disk.
+    /// </summary>
+    public static void ValidateUVLayersBeforeWrite(string mapID, L2TerrainInfo terrainInfo)
+    {
+        if (terrainInfo == null || terrainInfo.uvLayers == null)
+        {
+            string msg = "[Interlude terrain] " + mapID + ": TerrainInfo uvLayers missing.";
+            Debug.LogError(msg);
+            throw new InvalidOperationException(msg);
+        }
+        List<L2TerrainLayer> painted = SelectPaintableLayers(mapID, terrainInfo.uvLayers, out List<int> sourceIndices);
+        for (int k = 0; k < painted.Count; k++)
+        {
+            L2TerrainLayer uvl = painted[k];
+            int slot = sourceIndices[k];
+            LayerTextureStem(mapID, uvl, slot);
+            if (!TextureUtils.IsTerrainLayerDiffuseUnspecified(uvl.diffuseTextureRef))
+            {
+                TextureUtils.ResolveTerrainLayerDiffuseAsset(
+                    uvl.diffuseTextureRef, uvl.texture, "Tile " + mapID + " UV layer " + slot + " diffuse");
+            }
+        }
+    }
+
     public void GenerateUVLayers(string mapID, TerrainData terrainData, L2TerrainInfo terrainInfo, TerrainGridSpec grid) {
         List<L2TerrainLayer> painted = SelectPaintableLayers(mapID, terrainInfo.uvLayers, out List<int> sourceIndices);
 
@@ -193,7 +219,17 @@ public partial class L2TerrainGenerator
         if (isNew)
             terrainLayer = new TerrainLayer();
 
-        terrainLayer.diffuseTexture = uvLayer.texture;
+        string diffuseContext = "Tile " + mapID + " UV layer " + sourceIndex + " diffuse";
+        if (TextureUtils.IsTerrainLayerDiffuseUnspecified(uvLayer.diffuseTextureRef))
+        {
+            terrainLayer.diffuseTexture = null;
+        }
+        else
+        {
+            Texture2D diffuseAsset = TextureUtils.ResolveTerrainLayerDiffuseAsset(
+                uvLayer.diffuseTextureRef, uvLayer.texture, diffuseContext);
+            terrainLayer.diffuseTexture = diffuseAsset;
+        }
         terrainLayer.metallic = 0;
         terrainLayer.specular = Color.black;
         terrainLayer.smoothness = 0;

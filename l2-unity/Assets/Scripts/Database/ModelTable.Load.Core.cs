@@ -7,10 +7,31 @@ public partial class ModelTable : AbstractCache
     public void Initialize()
     {
         InitializeCharacterSpawnTables();
-        CacheWeapons();
-        CacheEtcItems();
+        InitializeWorldAssetCaches();
+    }
+
+    /// <summary>Legacy sync warmup for tests; production lobby uses roster preload instead.</summary>
+    public void InitializeLobbyEquipmentCaches()
+    {
         CacheArmors();
-        CacheNpcs();
+        CacheWeapons();
+    }
+
+    public void CacheDeferredEtcItems() => EnsureEtcItemModelCache();
+
+    public void CacheDeferredNpcs() => BuildNpcMaterialCatalog();
+
+    /// <summary>NPC/etc prefabs load on demand; lobby armor/weapon preload is roster-driven.</summary>
+    public void InitializeWorldAssetCaches()
+    {
+        EnsureEtcItemModelCache();
+        BuildNpcMaterialCatalog();
+    }
+
+    void EnsureEtcItemModelCache()
+    {
+        if (_etcItems == null)
+            _etcItems = new Dictionary<string, GameObject>();
     }
 
     /// <summary>Race containers, face and hair prefabs — enough for <see cref="CharacterBuilder"/> spawn in EditMode / lobby.</summary>

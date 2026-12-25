@@ -61,6 +61,8 @@ public static partial class EntitySpawnShared
         if (npc == null)
             return;
 
+        npc.ClearAbnormalState();
+
         npc.Running = npc.Identity != null && npc.Identity.IsRunning;
         npc.InCombat = false;
         npc.IsSoulshotCharged = false;

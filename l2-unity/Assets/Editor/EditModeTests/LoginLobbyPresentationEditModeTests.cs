@@ -40,12 +40,12 @@ public sealed class LoginLobbyPresentationEditModeTests
         Assert.IsNotNull(profile);
         LobbyAccountRenderSettings.Apply();
         Assert.IsTrue(LobbyAccountRenderSettings.IsApplied);
-        Assert.AreEqual(profile.ambientMode, LobbyAccountRenderSettings.LastAppliedAmbientModeForTests);
+        Assert.AreEqual(AmbientMode.Flat, LobbyAccountRenderSettings.LastAppliedAmbientModeForTests);
         Assert.AreEqual(
             profile.ambientIntensity,
             LobbyAccountRenderSettings.LastAppliedAmbientIntensityForTests,
             0.001f);
-        Assert.IsNotNull(RenderSettings.skybox);
+        Assert.IsNull(RenderSettings.skybox);
         LobbyAccountRenderSettings.Release();
     }
 

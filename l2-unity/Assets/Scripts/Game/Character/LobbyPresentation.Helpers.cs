@@ -5,10 +5,22 @@ public static partial class LobbyPresentation
 {
     public static void EnsureCameraSeesLobby(Camera cam)
     {
-        int layer = Layer;
-        if (cam == null || layer < 0)
+        if (cam == null)
             return;
-        cam.cullingMask |= 1 << layer;
+
+        int layer = Layer;
+        if (layer >= 0)
+            cam.cullingMask |= 1 << layer;
+
+        EnsureCameraSeesSkillEffect(cam);
+    }
+
+    public static void EnsureCameraSeesSkillEffect(Camera cam)
+    {
+        if (cam == null)
+            return;
+
+        cam.cullingMask = L2FxCompositorLayers.EnsureCullingMaskIncludesSkillEffect(cam.cullingMask);
     }
 
     static void EnsureInMenuScene(GameObject go)

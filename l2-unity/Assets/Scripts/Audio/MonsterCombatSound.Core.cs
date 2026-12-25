@@ -12,11 +12,16 @@ public static partial class MonsterCombatSound
             soundEvent.ToString());
     }
 
-    public static bool Play(MonsterSoundEvent soundEvent, Entity entity)
+    public static bool Play(MonsterSoundEvent soundEvent, Entity entity) =>
+        Play(soundEvent, entity, null);
+
+    public static bool Play(MonsterSoundEvent soundEvent, Entity entity, string voiceNpcNameOverride)
     {
         if (entity == null)
             return false;
-        string name = ResolveNpcName(entity);
+        string name = !string.IsNullOrEmpty(voiceNpcNameOverride)
+            ? voiceNpcNameOverride
+            : ResolveNpcName(entity);
         int entityId = entity.Identity != null ? entity.Identity.Id : 0;
         Vector3 position = entity.transform.position;
         bool played = CharacterCombatAudioDispatch.PlayMonster(soundEvent, name, position, entityId);

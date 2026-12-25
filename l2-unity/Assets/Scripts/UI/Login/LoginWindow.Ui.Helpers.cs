@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
@@ -82,7 +82,7 @@ public partial class LoginWindow
 
         LoadRemembered();
 
-        ApplyExtractedLoginLayout(root);
+        PrepareLoginChrome();
         WireLoginMenu(root);
         WireStatusLine();
 
@@ -97,32 +97,47 @@ public partial class LoginWindow
         _userInput.Focus();
     }
 
-    void ApplyExtractedLoginLayout(VisualElement root)
+    // Native flex layout lives in UXML/USS (.il-native-* primitives). InterludeWindowLayout.Apply is not used:
+    // it instantiates the extracted NCAuthWnd / NCLoginFunctionWnd controls on top of the UXML ones and
+    // re-applies their rects on every geometry change.
+    void PrepareLoginChrome()
     {
-        VisualElement logo = root.Q<VisualElement>("L2Logo");
-        VisualElement frame = root.Q<VisualElement>("LoginFrame");
-        VisualElement menu = root.Q<VisualElement>("LoginMenu");
-        if (logo != null)
-            InterludeWindowLayout.Apply(logo, "LoginLogoWnd");
-        if (frame != null)
-            InterludeWindowLayout.Apply(frame, "NCAuthWnd");
-        if (menu != null)
-            InterludeWindowLayout.Apply(menu, "NCLoginFunctionWnd");
         if (_rememberToggle != null)
-        {
-            // Password edit is (84, 42, 128, 17), so the next free row is y=59.
-            // The buttons start at y=72. Option-tab checkboxes are 12px tall.
-            _rememberToggle.style.position = Position.Absolute;
-            _rememberToggle.style.left = 84f;
-            _rememberToggle.style.top = 59f;
-            _rememberToggle.style.marginLeft = 0f;
-            _rememberToggle.style.marginTop = 0f;
-            _rememberToggle.style.marginBottom = 0f;
-        }
+            ApplyRememberCheckboxArt(_rememberToggle);
     }
 
-    // The status line lives inside the frame, below Login/Exit. The frame grows downward
-    // (nine-sliced border, top edge and all controls stay put) only while a message is shown.
+    static void ApplyRememberCheckboxArt(Toggle toggle)
+    {
+        // Own element: Unity's toggle checkmark stays hidden while unchecked in the runtime theme.
+        VisualElement mark = toggle.Q("RememberBox");
+        if (mark == null)
+        {
+            mark = new VisualElement { name = "RememberBox", pickingMode = PickingMode.Ignore };
+            mark.AddToClassList("il-login-remember-box");
+            mark.AddToClassList("il-native-checkbox-box");
+            toggle.Insert(0, mark);
+        }
+
+        mark.style.width = 16f;
+        mark.style.height = 16f;
+        mark.style.minWidth = 16f;
+        mark.style.minHeight = 16f;
+        mark.style.display = DisplayStyle.Flex;
+        mark.style.visibility = Visibility.Visible;
+        mark.style.opacity = 1f;
+        mark.style.marginRight = 6f;
+        if (mark.parent == toggle && toggle.IndexOf(mark) != 0)
+            toggle.Insert(0, mark);
+
+        VisualElement input = toggle.Q(className: "unity-toggle__input");
+        if (input != null)
+            input.style.display = DisplayStyle.None;
+
+    }
+
+    // The status line lives inside the frame, below Login/Exit. The frame is pinned by its top edge
+    // (.il-login .il-login-frame: position absolute, top 50%, translate -128px -54px) and has height: auto,
+    // so it grows downward only while a message is shown; the top edge and all controls stay put.
     void WireStatusLine()
     {
         if (_loginFrame == null)
@@ -130,11 +145,6 @@ public partial class LoginWindow
         if (_labelError == null)
             throw new InvalidOperationException("LoginWindow.uxml has no LabelError element.");
 
-        _loginFrame.style.unitySliceLeft = InterludeLoginFrameMetrics.SliceBorder;
-        _loginFrame.style.unitySliceRight = InterludeLoginFrameMetrics.SliceBorder;
-        _loginFrame.style.unitySliceTop = InterludeLoginFrameMetrics.SliceBorder;
-        _loginFrame.style.unitySliceBottom = InterludeLoginFrameMetrics.SliceBorder;
-        _labelError.RegisterCallback<GeometryChangedEvent>(_ => UpdateStatusLayout());
         UpdateStatusLayout();
     }
 
@@ -145,8 +155,6 @@ public partial class LoginWindow
 
         bool hasText = !string.IsNullOrEmpty(_labelError.text);
         _labelError.style.display = hasText ? DisplayStyle.Flex : DisplayStyle.None;
-        float textHeight = hasText ? _labelError.resolvedStyle.height : 0f;
-        _loginFrame.style.height = InterludeLoginFrameMetrics.FrameHeight(textHeight);
     }
 
     private void OnKeyPressed(KeyDownEvent evt, TextField input) {
@@ -200,9 +208,11 @@ public partial class LoginWindow
             label.style.display = DisplayStyle.None;
         });
 
-        field.style.width = 128;
-        field.style.minWidth = 128;
-        field.style.maxWidth = 128;
+        // The field fills its .il-native-input box (128x17 including the 1px border).
+        field.style.width = StyleKeyword.Auto;
+        field.style.minWidth = 0;
+        field.style.maxWidth = StyleKeyword.None;
+        field.style.flexGrow = 1;
         field.style.height = 17;
         field.style.minHeight = 0;
         field.style.maxHeight = 17;

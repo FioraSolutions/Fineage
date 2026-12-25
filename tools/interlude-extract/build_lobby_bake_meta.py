@@ -53,6 +53,8 @@ from rebuild_terrain_layers import (  # noqa: E402
     fmt_vec,
     parse_layers,
 )
+from movable_static_mesh_bytes import build_archive, parse_records  # noqa: E402
+from patch_lobby_movable_t3d import patch as patch_lobby_movable_t3d  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 WORLD = REPO / "l2-unity/docs/interlude-ref/world"
@@ -202,6 +204,16 @@ def sma_block(export: dict, imps: dict) -> tuple[str, str | None]:
         sx, sy, sz = (float(ds3.get(k) or 1.0) for k in ("x", "y", "z"))
         if (sx, sy, sz) != (1.0, 1.0, 1.0) and not (sx == sy == sz == draw):
             lines.append("    " + vec_line("DrawScale3D", ds3))
+    for flag in (
+        "bCollideActors",
+        "bBlockActors",
+        "bBlockPlayers",
+        "bBlockZeroExtentTraces",
+        "bBlockNonZeroExtentTraces",
+    ):
+        p = prop(export, flag)
+        val = True if (p is None or p.get("value") is None) else bool(p["value"])
+        lines.append(f"    {flag}={'True' if val else 'False'}")
     lines.append("End Actor")
     return "\n".join(lines), mesh
 
@@ -392,9 +404,17 @@ def main() -> int:
 
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "TerrainInfo0.txt").write_text(info0_text, encoding="utf-8")
-    (args.out / f"{TILE}.t3d").write_text(t3d_text, encoding="utf-8")
+    t3d_out = args.out / f"{TILE}.t3d"
+    t3d_out.write_text(t3d_text, encoding="utf-8")
+    if patch_lobby_movable_t3d(t3d_out, args.dump) != 0:
+        return 1
     uniq = sorted(set(individuals))
     (args.out / "StaticMeshActorIndividuals.txt").write_text("\n".join(uniq) + "\n", encoding="utf-8")
+
+    movable_records = parse_records(doc, imps)
+    movable_bytes_path = MAPS / TILE / f"{TILE}_MovableStaticMesh.bytes"
+    movable_bytes_path.write_bytes(build_archive(movable_records))
+    print(f"Wrote {movable_bytes_path} ({len(movable_records)} MovableStaticMeshActor)")
 
     # --- verify referenced assets exist ---
     missing: list[str] = []

@@ -23,6 +23,17 @@ ROLE_TO_SHADER = {
     "deco_grass": DECO_GRASS,
 }
 
+# Documented SpeedTree remainders; same set as check-world-material-modulate2x.py.
+KNOWN_SPEEDTREE_COMMITTED_MATS = frozenset(
+    {
+        "l2-unity/Assets/Resources/Data/Textures/l2_ship_l01_t/Materials/oc_liner_L1_t006.mat",
+        "l2-unity/Assets/Resources/Data/Textures/l2_ship_l01_t/Materials/oc_liner_L1_t008.mat",
+        "l2-unity/Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_wood02.mat",
+        "l2-unity/Assets/Resources/Data/Textures/rune_village_01_t/Materials/rune_sapling.mat",
+        "l2-unity/Assets/Resources/Data/Textures/schtgart_dwarf_startpoint_t/Materials/DW_fcrank_rail.mat",
+    }
+)
+
 BASEMAP_RE = re.compile(
     r"(- _BaseMap:\s*\n\s*m_Texture: \{fileID: \d+, guid: )([0-9a-f]{32})(, type: 3\})"
 )
@@ -147,6 +158,10 @@ def main() -> int:
         key = (pkg.lower(), name.lower())
         role = roles.get(key)
         if role != "static_mesh":
+            continue
+        rel = mat_path.relative_to(ROOT).as_posix()
+        if rel in KNOWN_SPEEDTREE_COMMITTED_MATS:
+            skipped += 1
             continue
         if not mat_path.is_file():
             print("missing", mat_path, file=sys.stderr)

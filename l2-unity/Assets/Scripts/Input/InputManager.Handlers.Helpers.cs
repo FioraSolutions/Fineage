@@ -74,7 +74,8 @@ public partial class InputManager : MonoBehaviour
             Sit = _sitAction.WasPerformedThisFrame();
 
             OpenCharacerStatus = _characterStatusAction.WasPerformedThisFrame();
-            OpenInventory = _inventoryAction.WasPerformedThisFrame();
+            OpenInventory = _inventoryAction.WasPerformedThisFrame()
+                && !InventoryPlainKeyTakenByAltI();
             OpenSystemMenu = _systemMenuAction.WasPerformedThisFrame();
             OpenCommunityBoard = _communityBoardAction != null && _communityBoardAction.WasPerformedThisFrame();
             OpenMacro = _macroAction != null && _macroAction.WasPerformedThisFrame();
@@ -101,9 +102,11 @@ public partial class InputManager : MonoBehaviour
         if (SkillbarActions == null || SkillbarPressedThisFrame == null)
             return;
 
-        for (int skillbar = 0; skillbar < 5; skillbar++)
+        int barCount = SkillbarActions.GetLength(0);
+        int slotCount = SkillbarActions.GetLength(1);
+        for (int skillbar = 0; skillbar < barCount; skillbar++)
         {
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < slotCount; i++)
             {
                 InputAction action = SkillbarActions[skillbar, i];
                 bool pressed = action.WasPerformedThisFrame();
@@ -116,6 +119,21 @@ public partial class InputManager : MonoBehaviour
                 SkillbarInputs[skillbar, i] = false;
             }
         }
+    }
+
+    /// <summary>
+    /// Plain Inventory is bound to I. Alt+I is Character Status (sysstring 434),
+    /// so a plain I press while Alt is held must not also open Inventory.
+    /// Alt+V is unaffected because it does not press I.
+    /// </summary>
+    static bool InventoryPlainKeyTakenByAltI()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
+            return false;
+
+        bool alt = keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed;
+        return alt && keyboard.iKey.wasPressedThisFrame;
     }
 
     /// <summary>Shift/Ctrl/Alt state used to cancel hold-repeat when modifiers change mid-hold.</summary>

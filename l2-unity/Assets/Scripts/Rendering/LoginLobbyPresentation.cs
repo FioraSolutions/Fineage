@@ -36,21 +36,23 @@ public static class LoginLobbyPresentation
 
     public static void EnterForestLogin(Camera loginCamera)
     {
-        LobbyAccountRenderSettings.Release();
-        LoginForestPresenter.Present(loginCamera);
+        LoginForestPresenter.RememberVistaCamera(loginCamera);
+        ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Login, loginCamera);
+        LoginForestPresenter.PresentAfterLighting(loginCamera);
     }
 
     public static void EnterAccountLobby(Camera _)
     {
+        L2LoginVista.SetLobbyDirectionalSunEnabled(false);
         LoginForestPresenter.DismissVistaOnly();
-        LobbyAccountRenderSettings.Apply();
-        LoginForestMusic.Play();
+        ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Castle);
+        LoginForestMusic.PlayAccountLobby();
     }
 
     public static void LeaveLoginFlow()
     {
         LoginForestPresenter.Dismiss();
-        LobbyAccountRenderSettings.Release();
+        ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.None);
     }
 
     public static void OnSwitchCamera(Camera cam)

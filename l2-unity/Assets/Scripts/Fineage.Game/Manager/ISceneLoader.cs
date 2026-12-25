@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
@@ -8,7 +9,24 @@ using UnityEngine;
 public interface ISceneLoader
 {
     string GameScene { get; }
+
+    WorldClientLoadState WorldClientLoadState { get; }
+
     void LoadMenu();
+
+    void ForceReloadFrontEndSingle();
+
+    bool TryStartWorldEntryFromCharSelect(WorldEntryCharacter character);
+
+    void ReportPreSpawnWorldEntryFailure(string message, CharSelectNetworkPhaseResult outcome);
+
+    void BeginWorldEntryAfterSpawn();
+
+    void CancelActiveWorldLoad();
+
     void LoadSWMap();
+
     void SwitchScene(string sceneName, Action<AsyncOperation> onComplete);
+
+    IEnumerator WaitUntilActiveWorldLoadComplete();
 }

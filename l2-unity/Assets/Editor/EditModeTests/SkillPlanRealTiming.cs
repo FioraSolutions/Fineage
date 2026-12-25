@@ -22,8 +22,8 @@ public sealed class SkillPlanRealTiming : IDisposable
     public string Race { get; }
     public string WeaponToken { get; }
 
-    public SkillPlanRealTiming(int objectId, string race)
-        : this(objectId, race, DualWeaponToken)
+    public SkillPlanRealTiming(int objectId, string race, IAnimationClock clock = null)
+        : this(objectId, race, DualWeaponToken, clock)
     {
     }
 
@@ -34,7 +34,7 @@ public sealed class SkillPlanRealTiming : IDisposable
     /// The same body with the pawn's weapon anim token <paramref name="weaponToken"/> (hand, 1HS, 2HS, pole, dual, bow),
     /// which AnimationManager reads for the SpAtk clip and the combat body profile (#2289 matrix over weapons).
     /// </summary>
-    public SkillPlanRealTiming(int objectId, string race, string weaponToken)
+    public SkillPlanRealTiming(int objectId, string race, string weaponToken, IAnimationClock clock = null)
     {
         if (string.IsNullOrEmpty(weaponToken))
             throw new ArgumentException("SkillPlanRealTiming: no weapon token for body " + race, nameof(weaponToken));
@@ -61,7 +61,7 @@ public sealed class SkillPlanRealTiming : IDisposable
         _pawn.SetActive(true);
         controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
 
-        Manager = new AnimationManager();
+        Manager = clock != null ? new AnimationManager(clock) : new AnimationManager();
         Manager.RegisterController(objectId, controller, new RealTimingActor(objectId, weaponToken));
 
         _casterGo = new GameObject("RealTimingCaster");

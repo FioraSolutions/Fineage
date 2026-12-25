@@ -11,8 +11,26 @@ using UnityEngine;
 public static class AnimNotifyTable
 {
     public const string RelativePath = "Data/Meta/AnimNotifies/anim-sequence-notifies.tsv";
+    public const string SequencesRelativePath = "Data/Meta/AnimNotifies/anim-sequences.tsv";
+
+    public readonly struct SequenceClock
+    {
+        public readonly string Animation;
+        public readonly string Sequence;
+        public readonly int FrameCount;
+        public readonly float Rate;
+
+        public SequenceClock(string animation, string sequence, int frameCount, float rate)
+        {
+            Animation = animation;
+            Sequence = sequence;
+            FrameCount = frameCount;
+            Rate = rate;
+        }
+    }
 
     public static Func<string> TextOverride;
+    public static Func<string> SequencesTextOverride;
     public static Action<string> ErrorLogged;
 
     static readonly Dictionary<string, List<AnimNotifyBinding>> BySequence =
@@ -25,6 +43,11 @@ public static class AnimNotifyTable
         new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
     static readonly HashSet<string> SequenceNames =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    static readonly Dictionary<string, SequenceClock> SequenceClocks =
+        new Dictionary<string, SequenceClock>(StringComparer.OrdinalIgnoreCase);
+    static readonly Dictionary<string, string> SequenceClockAnimations =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    static bool _sequencesLoaded;
     // Footstep variant cursor and "missing surface logged" set belong to the loaded table: every
     // LoadFrom (the one production load path) starts them empty, so nothing process-wide leaks
     // across table loads.
@@ -59,6 +82,9 @@ public static class AnimNotifyTable
         AnimationsBySequence.Clear();
         SequencesByAnimation.Clear();
         SequenceNames.Clear();
+        SequenceClocks.Clear();
+        SequenceClockAnimations.Clear();
+        _sequencesLoaded = false;
         BindingCount = 0;
         SoundLoggedMissingSurface.Clear();
         SoundVariantCursor.Clear();
@@ -279,6 +305,156 @@ public static class AnimNotifyTable
                 canonical = pair.Key;
                 return true;
             }
+        }
+
+        return false;
+    }
+
+    /// <summary>Notify-table sequence spelling for a MeshAnimation (e.g. clip <c>walk_1HS</c> → <c>Walk_1HS</c>).</summary>
+    public static bool TryCanonicalSequenceForAnimation(string animation, string sequence, out string canonical)
+    {
+        EnsureLoaded();
+        canonical = null;
+        if (string.IsNullOrEmpty(animation) || string.IsNullOrEmpty(sequence))
+            return false;
+        if (!SequencesByAnimation.TryGetValue(animation, out HashSet<string> seqs))
+            return false;
+        foreach (string stored in seqs)
+        {
+            if (stored.Equals(sequence, StringComparison.OrdinalIgnoreCase))
+            {
+                canonical = stored;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Notify-table sequence spelling when only the sequence name is known.</summary>
+    public static bool TryCanonicalSequence(string sequence, out string canonical)
+    {
+        EnsureLoaded();
+        canonical = null;
+        if (string.IsNullOrEmpty(sequence))
+            return false;
+        foreach (string stored in SequenceNames)
+        {
+            if (stored.Equals(sequence, StringComparison.OrdinalIgnoreCase))
+            {
+                canonical = stored;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    static void EnsureSequencesLoaded()
+    {
+        if (_sequencesLoaded)
+            return;
+        _sequencesLoaded = true;
+        SequenceClocks.Clear();
+        SequenceClockAnimations.Clear();
+
+        string text = SequencesTextOverride != null
+            ? SequencesTextOverride()
+            : (File.Exists(DefaultSequencesPath()) ? File.ReadAllText(DefaultSequencesPath()) : null);
+        if (string.IsNullOrEmpty(text))
+            return;
+
+        using var reader = new StringReader(text);
+        string header = reader.ReadLine();
+        if (header == null)
+            return;
+
+        string line;
+        while ((line = reader.ReadLine()) != null)
+        {
+            if (string.IsNullOrWhiteSpace(line) || line.StartsWith("#", StringComparison.Ordinal))
+                continue;
+            string[] cols = line.Split('	');
+            if (cols.Length < 6)
+                continue;
+            string anim = cols[1].Trim();
+            string seq = cols[2].Trim();
+            if (anim.Length == 0 || seq.Length == 0)
+                continue;
+            if (!int.TryParse(cols[4].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int frames))
+                continue;
+            if (!float.TryParse(cols[5].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float rate))
+                continue;
+            if (frames <= 0 || rate <= 0f)
+                continue;
+            SequenceClocks[anim + " " + seq] = new SequenceClock(anim, seq, frames, rate);
+            if (!SequenceClockAnimations.ContainsKey(anim))
+                SequenceClockAnimations[anim] = anim;
+        }
+    }
+
+    static string DefaultSequencesPath() =>
+        Path.Combine(Application.streamingAssetsPath, SequencesRelativePath);
+
+    /// <summary>
+    /// Official sequence frames &amp; rate: reads notify rows first, then falls back to anim-sequences.tsv
+    /// so official walk/run sequences without AnimNotify rows still provide their exact UE2 cycle clock.
+    /// </summary>
+    public static bool TryGetSequenceClock(string animation, string sequence, out int frameCount, out float rate)
+    {
+        frameCount = 0;
+        rate = 0f;
+        if (string.IsNullOrEmpty(animation) || string.IsNullOrEmpty(sequence))
+            return false;
+
+        if (TryGetByMeshSequence(animation, sequence, out IReadOnlyList<AnimNotifyBinding> bindings)
+            && bindings.Count > 0
+            && bindings[0].FrameCount > 0
+            && bindings[0].Rate > 0f)
+        {
+            frameCount = bindings[0].FrameCount;
+            rate = bindings[0].Rate;
+            return true;
+        }
+
+        EnsureSequencesLoaded();
+        if (SequenceClocks.TryGetValue(animation + " " + sequence, out SequenceClock clock))
+        {
+            frameCount = clock.FrameCount;
+            rate = clock.Rate;
+            return true;
+        }
+
+        return false;
+    }
+
+    public static bool TryCanonicalAnimationAny(string animation, out string canonical)
+    {
+        if (TryCanonicalAnimation(animation, out canonical))
+            return true;
+        EnsureSequencesLoaded();
+        if (!string.IsNullOrEmpty(animation) && SequenceClockAnimations.TryGetValue(animation, out canonical))
+            return true;
+        canonical = null;
+        return false;
+    }
+
+    public static bool TryCanonicalSequenceInClockTable(
+        string animation,
+        string sequence,
+        out string canonicalAnimation,
+        out string canonicalSequence)
+    {
+        canonicalAnimation = null;
+        canonicalSequence = null;
+        if (string.IsNullOrEmpty(animation) || string.IsNullOrEmpty(sequence))
+            return false;
+        EnsureSequencesLoaded();
+        if (SequenceClocks.TryGetValue(animation + " " + sequence, out SequenceClock clock))
+        {
+            canonicalAnimation = clock.Animation;
+            canonicalSequence = clock.Sequence;
+            return true;
         }
 
         return false;

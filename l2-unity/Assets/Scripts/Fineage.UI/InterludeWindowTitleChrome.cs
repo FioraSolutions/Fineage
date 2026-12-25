@@ -28,7 +28,11 @@ public static class InterludeWindowTitleChrome
     const string FrameMidPath = "Data/UI/Frame/Interlude/FrameBackMid";
     const string FrameRightPath = "Data/UI/Frame/Interlude/FrameBackRight";
     const string ClosePath = "Data/UI/Frame/Interlude/FrameCloseBtn";
+    const string CloseOverPath = "Data/UI/Frame/Interlude/frameclosebtn_over";
+    const string CloseDownPath = "Data/UI/Frame/Interlude/FrameCloseOnBtn";
     const string MiniPath = "Data/UI/Frame/Interlude/FrameMiniBtn";
+    const string MiniOverPath = "Data/UI/Frame/Interlude/frameminibtn_over";
+    const string MiniDownPath = "Data/UI/Frame/Interlude/FrameMiniOnBtn";
     const string FontPath = "Data/UI/Font/tahoma";
 
     /// <summary>Gold outer edge used by Inventory Interlude template (FrameBack accent).</summary>
@@ -138,6 +142,41 @@ public static class InterludeWindowTitleChrome
         host.style.borderRightColor = OuterBorder;
     }
 
+    /// <summary>
+    /// Draws the 1px outer border as an absolute overlay so the host content box
+    /// stays the full window size. A border on the host itself shrinks the inner
+    /// box and shifts SystemMenuWnd icons off the xdat (13, 29) origin.
+    /// </summary>
+    public static void ApplyOuterBorderOverlay(VisualElement host)
+    {
+        if (host == null)
+            return;
+
+        const string overlayName = "InterludeOuterBorderOverlay";
+        VisualElement overlay = host.Q(overlayName);
+        if (overlay == null)
+        {
+            overlay = new VisualElement { name = overlayName };
+            overlay.pickingMode = PickingMode.Ignore;
+            host.Add(overlay);
+        }
+
+        overlay.style.position = Position.Absolute;
+        overlay.style.left = 0;
+        overlay.style.top = 0;
+        overlay.style.right = 0;
+        overlay.style.bottom = 0;
+        overlay.style.borderTopWidth = 1f;
+        overlay.style.borderBottomWidth = 1f;
+        overlay.style.borderLeftWidth = 1f;
+        overlay.style.borderRightWidth = 1f;
+        overlay.style.borderTopColor = OuterBorder;
+        overlay.style.borderBottomColor = OuterBorder;
+        overlay.style.borderLeftColor = OuterBorder;
+        overlay.style.borderRightColor = OuterBorder;
+        overlay.BringToFront();
+    }
+
     static bool IsMapBackWindow(InterludeLayoutControl root)
     {
         string tex = root.texture ?? "";
@@ -214,32 +253,61 @@ public static class InterludeWindowTitleChrome
         fill.pickingMode = PickingMode.Ignore;
     }
 
-    static void EnsureTitleBar(VisualElement windowHost, string title)
+    /// <summary>
+    /// Ensures a standard Interlude 20px titlebar (FrameBackLeft with gold triangle, FrameBackMid,
+    /// FrameBackRight, Minimize-Window-Button and Close-Window-Button with hover/active states)
+    /// exists on <paramref name="windowHost"/>. Set <paramref name="absolutePositioned"/> to false
+    /// for native flex-column windows so the bar flows naturally at index 0.
+    /// </summary>
+    public static VisualElement EnsureTitleBar(
+        VisualElement windowHost,
+        string title,
+        bool absolutePositioned = true)
     {
+        if (windowHost == null)
+            return null;
+
         VisualElement bar = windowHost.Q(TitleBarName);
         if (bar == null)
         {
             bar = BuildTitleBar();
-            windowHost.Add(bar);
+            if (absolutePositioned)
+                windowHost.Add(bar);
+            else
+                windowHost.Insert(0, bar);
         }
 
-        bar.style.position = Position.Absolute;
-        bar.style.left = 0f;
-        bar.style.top = 0f;
-        bar.style.right = 0f;
+        if (absolutePositioned)
+        {
+            bar.style.position = Position.Absolute;
+            bar.style.left = 0f;
+            bar.style.top = 0f;
+            bar.style.right = 0f;
+        }
+        else
+        {
+            bar.style.position = Position.Relative;
+            bar.style.left = StyleKeyword.Null;
+            bar.style.top = StyleKeyword.Null;
+            bar.style.right = StyleKeyword.Null;
+            bar.style.flexShrink = 0f;
+            bar.style.flexGrow = 0f;
+        }
+
         bar.style.height = TitleBarHeight;
         bar.style.width = Length.Percent(100f);
         bar.style.overflow = Overflow.Hidden;
 
         Label label = bar.Q<Label>(TitleLabelName);
         if (label != null)
-            label.text = title;
+            label.text = title ?? "";
 
         PaintFramePiece(bar.Q("Left-Frame-Element"), FrameLeftPath, stretchWidth: false);
         PaintFramePiece(bar.Q("Center-Frame-Element"), FrameMidPath, stretchWidth: true);
         PaintFramePiece(bar.Q("Right-Frame-Element"), FrameRightPath, stretchWidth: false);
-        PaintButton(bar.Q(MinimizeButtonName), MiniPath);
-        PaintButton(bar.Q(CloseButtonName), ClosePath);
+        PaintButtonWithStates(bar.Q(MinimizeButtonName), MiniPath, MiniOverPath, MiniDownPath);
+        PaintButtonWithStates(bar.Q(CloseButtonName), ClosePath, CloseOverPath, CloseDownPath);
+        return bar;
     }
 
     static VisualElement BuildTitleBar()
@@ -380,21 +448,67 @@ public static class InterludeWindowTitleChrome
         ele.style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
     }
 
-    static void PaintButton(VisualElement ele, string resourcesPath)
+    static void PaintButtonWithStates(
+        VisualElement ele,
+        string normalPath,
+        string overPath,
+        string downPath)
     {
         if (ele == null)
             return;
-        Texture2D texture = Resources.Load<Texture2D>(resourcesPath);
-        if (texture == null)
+        Texture2D normal = Resources.Load<Texture2D>(normalPath);
+        if (normal == null)
         {
             Debug.LogError(
                 "[InterludeTitleChrome] missing FrameBack texture Resources key '" +
-                resourcesPath + "'.");
+                normalPath + "'.");
             return;
         }
 
-        ele.style.backgroundImage = new StyleBackground(texture);
+        Texture2D over = Resources.Load<Texture2D>(overPath);
+        if (over == null)
+        {
+            Debug.LogError(
+                "[InterludeTitleChrome] missing over texture Resources key '" +
+                overPath + "'.");
+            over = normal;
+        }
+
+        Texture2D down = Resources.Load<Texture2D>(downPath);
+        if (down == null)
+        {
+            Debug.LogError(
+                "[InterludeTitleChrome] missing down texture Resources key '" +
+                downPath + "'.");
+            down = over;
+        }
+
+        ele.style.backgroundImage = new StyleBackground(normal);
         ele.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
         ele.style.backgroundColor = Color.clear;
+
+        if (ele.userData is string tag && tag == "InterludeTitleChromeStatesWired")
+            return;
+        ele.userData = "InterludeTitleChromeStatesWired";
+
+        bool hovered = false;
+        ele.RegisterCallback<MouseEnterEvent>(_ =>
+        {
+            hovered = true;
+            ele.style.backgroundImage = new StyleBackground(over);
+        });
+        ele.RegisterCallback<MouseLeaveEvent>(_ =>
+        {
+            hovered = false;
+            ele.style.backgroundImage = new StyleBackground(normal);
+        });
+        ele.RegisterCallback<MouseDownEvent>(_ =>
+        {
+            ele.style.backgroundImage = new StyleBackground(down);
+        }, TrickleDown.TrickleDown);
+        ele.RegisterCallback<MouseUpEvent>(_ =>
+        {
+            ele.style.backgroundImage = new StyleBackground(hovered ? over : normal);
+        }, TrickleDown.TrickleDown);
     }
 }

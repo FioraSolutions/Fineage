@@ -18,12 +18,15 @@ public partial class SceneLoader
     private IEnumerator LoadSceneAdditiveIfNeeded(string sceneName)
     {
         _lastTilePresent = false;
+        _lastLoadedTileWasUnityScene = false;
 
         // Map tiles have one source: Resources/Data/Maps/{id}. There is no XX_YY scene.
         if (MapTileLoadPolicy.IsMapTileName(sceneName))
         {
             if (!_prefabTiles.ContainsKey(sceneName))
                 yield return InstantiateMapTilePrefabsAsync(sceneName);
+            else
+                _tileLoads.GetState(sceneName).MarkReadyWithoutInstantiatePass();
             _lastTilePresent = _prefabTiles.ContainsKey(sceneName);
             yield break;
         }
@@ -33,6 +36,8 @@ public partial class SceneLoader
         {
             SetSceneRootsActive(sceneName, true);
             _lastTilePresent = true;
+            if (MapTileLoadPolicy.IsMapTileName(sceneName))
+                _lastLoadedTileWasUnityScene = true;
             yield break;
         }
 
@@ -50,9 +55,16 @@ public partial class SceneLoader
                 MapTileLoadPolicy.Catalog);
         }
 
+        int entryAttempt = AppFlow.CurrentWorldEntryAttemptId;
         while (!asyncLoad.isDone)
+        {
+            if (entryAttempt != 0 && !AppFlow.IsWorldEntryAttemptCurrent(entryAttempt))
+                yield break;
             yield return null;
+        }
         SetSceneRootsActive(sceneName, true);
         _lastTilePresent = true;
+        if (MapTileLoadPolicy.IsMapTileName(sceneName))
+            _lastLoadedTileWasUnityScene = true;
     }
 }

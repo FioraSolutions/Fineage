@@ -1,28 +1,145 @@
+using System;
 using System.IO;
+using System.Security;
 using UnityEngine;
 
 /// <summary>
 /// Portable paths for diagnostic dumps. Replaces hardcoded
 /// <c>C:\unity\l2 client\decompile\...</c> paths from the upstream Windows machine.
-/// Files land under <c>{project}/logs/diag/</c> (gitignored via logs/).
+/// Player builds write under <see cref="Application.persistentDataPath"/>; the Editor prefers
+/// <c>{project}/logs/diag/</c> (gitignored via logs/) with the same fallbacks when creation fails.
 /// </summary>
 public static class L2DiagPaths
 {
+    const int Unresolved = 0;
+    const int ResolvedOk = 1;
+    const int ResolvedDisabled = -1;
+
+    static int _diagState = Unresolved;
+    static string _cachedDiagDir;
+    static bool _loggedDiagDisabled;
+
+#if UNITY_INCLUDE_TESTS
+    static bool _testSimulateStandalonePlayer;
+    static Func<string, bool> _testTryCreateDirectory;
+#endif
+
+    /// <summary>Resolved directory, or null when diagnostics are disabled (non-writable / denied).</summary>
     public static string DiagDir
     {
         get
         {
-            string projectRoot = Directory.GetParent(Application.dataPath)!.FullName;
-            string dir = Path.Combine(projectRoot, "logs", "diag");
-            Directory.CreateDirectory(dir);
-            return dir;
+            EnsureDiagDirResolved();
+            return _cachedDiagDir;
         }
     }
 
+    /// <summary>True when <see cref="DiagDir"/> is available for writes.</summary>
+    public static bool DiagWritesAvailable => !string.IsNullOrEmpty(DiagDir);
+
     /// <summary>Path under <see cref="DiagDir"/>. Named DiagFile so it does not shadow <see cref="System.IO.File"/>.</summary>
+    /// <returns>Full path, or null when diagnostics are disabled.</returns>
     public static string DiagFile(string fileName)
     {
-        return Path.Combine(DiagDir, fileName);
+        string dir = DiagDir;
+        if (string.IsNullOrEmpty(dir))
+            return null;
+        return Path.Combine(dir, fileName);
+    }
+
+    static void EnsureDiagDirResolved()
+    {
+        if (_diagState != Unresolved)
+            return;
+
+        string resolved = TryResolveDiagDir();
+        if (!string.IsNullOrEmpty(resolved))
+        {
+            _cachedDiagDir = resolved;
+            _diagState = ResolvedOk;
+            return;
+        }
+
+        _cachedDiagDir = null;
+        _diagState = ResolvedDisabled;
+        if (!_loggedDiagDisabled)
+        {
+            _loggedDiagDisabled = true;
+            Debug.LogWarning(
+                "[L2DiagPaths] Diagnostic file logging is disabled: could not create logs/diag under any candidate path.");
+        }
+    }
+
+    static string TryResolveDiagDir()
+    {
+        foreach (string candidate in BuildDiagDirCandidates())
+        {
+            if (string.IsNullOrEmpty(candidate))
+                continue;
+            if (TryCreateDirectory(candidate))
+                return candidate;
+        }
+
+        return null;
+    }
+
+    static string[] BuildDiagDirCandidates()
+    {
+        bool playerBuild = SimulateStandalonePlayerBuild();
+        if (playerBuild)
+        {
+            return new[]
+            {
+                Path.Combine(Application.persistentDataPath, "logs", "diag"),
+                Path.Combine(Path.GetTempPath(), "Fineage", "logs", "diag"),
+            };
+        }
+
+        string projectRoot = Directory.GetParent(Application.dataPath)?.FullName;
+        string projectDiag = !string.IsNullOrEmpty(projectRoot)
+            ? Path.Combine(projectRoot, "logs", "diag")
+            : null;
+
+        return new[]
+        {
+            projectDiag,
+            Path.Combine(Application.persistentDataPath, "logs", "diag"),
+            Path.Combine(Path.GetTempPath(), "Fineage", "logs", "diag"),
+        };
+    }
+
+    static bool SimulateStandalonePlayerBuild()
+    {
+#if UNITY_INCLUDE_TESTS
+        if (_testSimulateStandalonePlayer)
+            return true;
+#endif
+        return !Application.isEditor;
+    }
+
+    static bool TryCreateDirectory(string dir)
+    {
+#if UNITY_INCLUDE_TESTS
+        if (_testTryCreateDirectory != null)
+            return _testTryCreateDirectory(dir);
+#endif
+        try
+        {
+            Directory.CreateDirectory(dir);
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+        catch (SecurityException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -33,7 +150,7 @@ public static class L2DiagPaths
     {
         get
         {
-            string env = System.Environment.GetEnvironmentVariable("L2_DECOMPILE_ROOT");
+            string env = Environment.GetEnvironmentVariable("L2_DECOMPILE_ROOT");
             if (!string.IsNullOrEmpty(env) && Directory.Exists(env))
                 return env;
 
@@ -59,7 +176,7 @@ public static class L2DiagPaths
     {
         get
         {
-            string env = System.Environment.GetEnvironmentVariable("L2_UMODEL_ROOT");
+            string env = Environment.GetEnvironmentVariable("L2_UMODEL_ROOT");
             if (!string.IsNullOrEmpty(env))
                 return env;
             string projectRoot = Directory.GetParent(Application.dataPath)!.FullName;
@@ -80,7 +197,7 @@ public static class L2DiagPaths
     {
         get
         {
-            string env = System.Environment.GetEnvironmentVariable("L2_BLENDER");
+            string env = Environment.GetEnvironmentVariable("L2_BLENDER");
             if (!string.IsNullOrEmpty(env))
                 return env;
 #if UNITY_EDITOR_OSX

@@ -31,16 +31,14 @@ public partial class CharSelectWindow : L2Window
         reloginButton.RegisterCallback<ClickEvent>(evt => ReLoginPressed());
 
         VisualElement userNameInputContainer = GetElementById("UserSelectContainer");
-        VisualElement userNameInput = _arrowInputTemplate.Instantiate()[0];
-        _charNameManipulator = new ArrowInputManipulator(userNameInput, "Name", new string[] { }, -1, (index, value) => {
+        _charNameManipulator = new LobbyCharacterCombo(userNameInputContainer, (index, value) => {
             if (_lobbyCharacters != null)
                 Characters.SelectLobbyCharacter(index);
             else
                 Characters.SelectInterludeCharacter(index);
         });
 
-        _levelLabel = (Label)GetElementById("LevelLabel");
-        _classLabel = (Label)GetElementById("ClassLabel");
+        _levelClassLabel = (Label)GetElementById("LevelClassLabel");
         _hpLabel = (Label)GetElementById("HPText");
         _mpLabel = (Label)GetElementById("MPText");
         _expLabel = (Label)GetElementById("ExpText");
@@ -54,22 +52,11 @@ public partial class CharSelectWindow : L2Window
         _ExpBar = GetElementById("ExpBar");
         _ExpBarBG = GetElementById("ExpBarBG");
 
-        userNameInput.AddManipulator(_charNameManipulator);
-        userNameInputContainer.Add(userNameInput);
 
-        VisualElement detail = GetElementById("CharSelectDetailWindow");
-        _lobbyStatus = new Label(string.Empty);
-        _lobbyStatus.name = "LobbyStatusLabel";
-        _lobbyStatus.style.whiteSpace = WhiteSpace.Normal;
-        _lobbyStatus.style.marginLeft = 16;
-        _lobbyStatus.style.marginRight = 12;
-        _lobbyStatus.style.marginTop = 6;
-        _lobbyStatus.style.fontSize = 12;
-        _lobbyStatus.style.color = new Color(0.9f, 0.75f, 0.45f);
-        if (detail != null)
-            detail.Add(_lobbyStatus);
-
-        ApplyLobbyScreenAnchors();
+        // Status line lives in the bottom strip authored in CharSelectWindow.uxml.
+        _lobbyStatus = (Label)GetElementById("LobbyStatusLabel");
+        if (_lobbyStatus == null)
+            Debug.LogError("[CharSelect] CharSelectWindow.uxml is missing LobbyStatusLabel in CharSelectStatusStrip.");
 
         // Three full-height flex columns; only named chrome must pick so world pawn clicks work.
         ConfigureWorldClickThrough();
@@ -82,41 +69,6 @@ public partial class CharSelectWindow : L2Window
             if (selected >= 0)
                 SelectLobbySlot(selected);
         }
-    }
-
-    void ApplyLobbyScreenAnchors()
-    {
-        ApplyPlacedWindow("CharSelectDetailWindow", "NCLobbyWnd_CharInfo", true);
-        ApplyPlacedWindow("StartButtonWindow", "NCLobbyStartWnd", false);
-        ApplyPlacedWindow("MenuWindow", "NCLobbyFunctionWnd", false);
-    }
-
-    void ApplyPlacedWindow(string elementName, string windowName, bool keepExistingChildren)
-    {
-        VisualElement host = GetElementById(elementName);
-        if (host == null)
-            return;
-
-        List<string> present = new List<string>();
-        host.Query<VisualElement>().ForEach(element =>
-        {
-            if (!string.IsNullOrEmpty(element.name))
-                present.Add(element.name);
-        });
-        InterludeWindowLayout.Apply(host, windowName);
-        if (!keepExistingChildren)
-            return;
-
-        List<VisualElement> created = new List<VisualElement>();
-        host.Query<VisualElement>().ForEach(element =>
-        {
-            if (element.parent != host || string.IsNullOrEmpty(element.name))
-                return;
-            if (!present.Contains(element.name))
-                created.Add(element);
-        });
-        for (int i = 0; i < created.Count; i++)
-            created[i].RemoveFromHierarchy();
     }
 
     void ConfigureWorldClickThrough()

@@ -7,6 +7,7 @@ public static partial class EntitySpawnShared
 {
     static bool TryResolveFallbackNpcPrefab(
         ModelTable models,
+        NpcModelStore modelStore,
         string wantedMesh,
         out GameObject prefab,
         out string usedMesh)
@@ -30,7 +31,7 @@ public static partial class EntitySpawnShared
                 candidate = candidate.Replace(MissingRaceNames[r], FallbackRaceNames[i]);
             if (candidate == asset)
                 continue;
-            if (TryLoadNpcBody(models, package, candidate, out prefab, out usedMesh))
+            if (TryLoadNpcBody(models, modelStore, package, candidate, out prefab, out usedMesh))
                 return true;
         }
 
@@ -40,7 +41,7 @@ public static partial class EntitySpawnShared
         {
             if (!string.Equals(asset, VillageBodyFallbacks[i].From, System.StringComparison.Ordinal))
                 continue;
-            if (TryLoadNpcBody(models, package, VillageBodyFallbacks[i].To, out prefab, out usedMesh))
+            if (TryLoadNpcBody(models, modelStore, package, VillageBodyFallbacks[i].To, out prefab, out usedMesh))
                 return true;
         }
 
@@ -55,7 +56,7 @@ public static partial class EntitySpawnShared
             string candidate = ReplaceIgnoreCase(asset, from, to);
             if (candidate == asset)
                 continue;
-            if (TryLoadNpcBody(models, package, candidate, out prefab, out usedMesh))
+            if (TryLoadNpcBody(models, modelStore, package, candidate, out prefab, out usedMesh))
                 return true;
             // Race swap on the substituted outfit as well (C + Elf → B + Human).
             for (int r = 0; r < FallbackRaceNames.Length; r++)
@@ -65,7 +66,7 @@ public static partial class EntitySpawnShared
                     raced = raced.Replace(MissingRaceNames[m], FallbackRaceNames[r]);
                 if (raced == candidate)
                     continue;
-                if (TryLoadNpcBody(models, package, raced, out prefab, out usedMesh))
+                if (TryLoadNpcBody(models, modelStore, package, raced, out prefab, out usedMesh))
                     return true;
             }
         }
@@ -90,11 +91,25 @@ public static partial class EntitySpawnShared
         ("a_guard_FDarkElf_m00", "a_guard_MHuman_m00"),
     };
 
-    static bool TryLoadNpcBody(ModelTable models, string package, string asset, out GameObject prefab, out string usedMesh)
+    static bool TryLoadNpcBody(
+        ModelTable models,
+        NpcModelStore modelStore,
+        string package,
+        string asset,
+        out GameObject prefab,
+        out string usedMesh)
     {
-        prefab = models.GetOrLoadNpc(package + "." + asset);
-        usedMesh = prefab != null ? package + "." + asset : null;
-        return prefab != null;
+        usedMesh = package + "." + asset;
+        if (modelStore != null && modelStore.IsKnownMiss(usedMesh))
+        {
+            prefab = null;
+            return false;
+        }
+
+        prefab = models.GetNpc(usedMesh);
+        if (prefab != null)
+            return true;
+        return NpcPrefabIndex.TryGetResourcesPath(usedMesh, out _);
     }
 
     static readonly (string From, string To)[] OutfitLetterFallbacks =

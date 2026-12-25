@@ -63,4 +63,11 @@ public partial class LoginCameraManager : MonoBehaviour
             _activeCamera.enabled = false;
         DisableCameras();
     }
+
+    public bool IsCharSelectCameraActive()
+    {
+        if (_activeCamera == null || !cameras.TryGetValue("CharSelect", out Camera charSelect))
+            return false;
+        return ReferenceEquals(_activeCamera, charSelect) && charSelect.enabled;
+    }
 }

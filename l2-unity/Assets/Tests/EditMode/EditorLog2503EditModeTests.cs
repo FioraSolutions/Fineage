@@ -38,11 +38,13 @@ public sealed class EditorLog2503EditModeTests
     }
 
     [Test]
-    public void StatusWnd_apply_does_not_log_UserName_height_debt()
+    public void Native_StatusWnd_uxml_authors_UserName_label()
     {
-        VisualElement host = new VisualElement();
-        Assert.IsTrue(InterludeWindowLayout.Apply(host, "StatusWnd"));
-        Assert.IsNotNull(host.Q("UserName"));
+        VisualTreeAsset uxml = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/StatusWindow");
+        Assert.IsNotNull(uxml, "StatusWindow.uxml must load from Resources");
+        VisualElement root = uxml.Instantiate().Q("StatusWnd");
+        Assert.IsNotNull(root, "StatusWnd root element");
+        Assert.IsNotNull(root.Q<Label>("UserName"), "native StatusWindow.uxml must author the UserName label");
     }
 
     [Test]
@@ -57,16 +59,13 @@ public sealed class EditorLog2503EditModeTests
     }
 
     [Test]
-    public void Sky_cloud_package_mesh_can_duplicate_without_read_write_enabled()
+    public void Sky_cloud_allowlisted_import_mesh_is_readable()
     {
         Mesh source = Resources.Load<Mesh>("Data/StaticMeshes/L2Sky_S/L2sky_sp01");
         Assert.IsNotNull(source, "missing L2sky_sp01 package mesh");
-        Assert.IsFalse(source.isReadable, "sky mesh should stay non-readable in import settings");
-
-        Mesh copy = Object.Instantiate(source);
-        Assert.IsNotNull(copy);
-        Assert.Greater(copy.vertexCount, 0);
-        Object.DestroyImmediate(copy);
+        Assert.IsTrue(
+            source.isReadable,
+            "L2sky_sp01 is allowlisted readable: L2CloudSimple.BuildMultiPassMesh reads colors/triangles at runtime");
     }
 
     static InterludeLayoutControl FindControl(string windowName, string controlName)

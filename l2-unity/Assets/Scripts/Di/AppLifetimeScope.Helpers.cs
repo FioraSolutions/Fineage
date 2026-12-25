@@ -27,6 +27,7 @@ public sealed partial class AppLifetimeScope : LifetimeScope
         builder.Register<AnimTweenTable>(Lifetime.Singleton);
         builder.Register<EnterEventTable>(Lifetime.Singleton);
         builder.Register<ModelTable>(Lifetime.Singleton);
+        builder.Register<NpcModelStore>(Lifetime.Singleton);
         builder.Register<LogongrpTable>(Lifetime.Singleton);
         builder.Register<SystemMessageTable>(Lifetime.Singleton);
     }

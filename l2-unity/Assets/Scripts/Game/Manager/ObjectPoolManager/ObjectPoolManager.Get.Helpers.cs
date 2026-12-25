@@ -15,6 +15,17 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
         PooledInstance pooled = objectToReturn.GetComponent<PooledInstance>();
         if (PooledNpcAnimatorLifecycle.AppliesTo(tag))
         {
+            Entity pooledEntity = objectToReturn.GetComponent<Entity>();
+            if (pooledEntity == null)
+            {
+                Entity entityInChildren = objectToReturn.GetComponentInChildren<Entity>(true);
+                if (entityInChildren != null)
+                    pooledEntity = entityInChildren;
+            }
+
+            if (pooledEntity != null)
+                pooledEntity.ClearAbnormalState();
+
             if (pooled != null)
             {
                 // DeadManager fades via material instances — restore shared mats for next spawn.

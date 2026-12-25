@@ -8,20 +8,26 @@ public abstract partial class AbstractGetCache
 {
     public GameObject GetEtcItem(string model)
     {
-        if (!_etcItems.ContainsKey(model))
+        if (string.IsNullOrEmpty(model))
+            return null;
+        if (_etcItems == null)
+            _etcItems = new Dictionary<string, GameObject>();
+        if (_etcItemModelMisses != null && _etcItemModelMisses.Contains(model))
+            return null;
+        if (_etcItems.TryGetValue(model, out GameObject cached) && cached != null)
+            return cached;
+
+        GameObject loaded = LoadUkxPrefab(model);
+        if (loaded == null)
         {
-            // Debug.LogWarning($"Can't find weapon model {model} in ModelTable");
+            if (_etcItemModelMisses == null)
+                _etcItemModelMisses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            _etcItemModelMisses.Add(model);
             return null;
         }
 
-        GameObject go = _etcItems[model];
-        if (go == null)
-        {
-            // Debug.LogWarning($"Can't find weapon model {model} in ModelTable");
-            return null;
-        }
-
-        return go;
+        _etcItems[model] = loaded;
+        return loaded;
     }
 
     public GameObject TryGetCachedItemModel(string model)
@@ -34,6 +40,8 @@ public abstract partial class AbstractGetCache
             return etc;
         if (_loadedModels != null && _loadedModels.TryGetValue(model, out GameObject extra) && extra != null)
             return extra;
+        if (_etcItemModelMisses != null && _etcItemModelMisses.Contains(model))
+            return null;
         return null;
     }
 
@@ -89,5 +97,10 @@ public abstract partial class AbstractGetCache
             return armor.Armorgrp;
         EtcItem etc = items.GetEtcItem(itemId);
         return etc != null ? etc.EtcItemgrp : null;
+    }
+
+    protected GameObject LoadWeaponModel(string model)
+    {
+        return LoadUkxPrefab(model);
     }
 }

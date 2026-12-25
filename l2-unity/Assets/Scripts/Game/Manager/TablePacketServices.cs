@@ -6,6 +6,7 @@ using VContainer;
 public static partial class TablePacketServices
 {
     private static ItemTable _items;
+    private static bool _itemsEditModeOverride;
     private static ItemNameTable _itemNames;
     private static ArmorgrpTable _armorGrps;
     private static EtcItemgrpTable _etcItemGrps;

@@ -25,9 +25,16 @@ public partial class CharacterCreator
         return pawnObject;
     }
 
-    public GameObject CreatePawnInterlude(CharacterRaceAnimation raceId, PlayerAppearance appearance)
+    public GameObject CreatePawnInterlude(CharacterRaceAnimation raceId, PlayerAppearance appearance) =>
+        CreatePawnInterlude(raceId, appearance, null);
+
+    public GameObject CreatePawnInterlude(
+        CharacterRaceAnimation raceId,
+        PlayerAppearance appearance,
+        LobbyRosterSlotTiming rosterTiming)
     {
         GameObject pawnObject = Builder.BuildCharacterBaseInterlude(raceId, appearance, EntityType.Pawn);
+        rosterTiming?.MarkAfterContainer();
         if (pawnObject == null) {
             // m0nster: временная заглушка, пока не реализованы все персонажи
             return null;
@@ -57,6 +64,8 @@ public partial class CharacterCreator
             Debug.LogException(ex);
         }
 
+        rosterTiming?.MarkAfterGear();
+
         try
         {
             // Face/hair after Initialize — EquipFace parents to gear container + SyncMesh (#933).
@@ -67,19 +76,47 @@ public partial class CharacterCreator
             Debug.LogException(ex);
         }
 
+        rosterTiming?.MarkAfterFace();
+
         return pawnObject;
     }
 
-    public void PlacePawn(GameObject pawnObject, Logongrp pawnData, string name, GameObject container)
+    public void PlacePawn(GameObject pawnObject, Logongrp pawnData, CharacterRaceAnimation characterRace, string name, GameObject container) =>
+        PlacePawn(pawnObject, pawnData, characterRace, name, container, null);
+
+    public void PlacePawn(
+        GameObject pawnObject,
+        Logongrp pawnData,
+        CharacterRaceAnimation characterRace,
+        string name,
+        GameObject container,
+        LobbyRosterSlotTiming rosterTiming,
+        LobbyRosterHiddenPawnMarker hiddenMarker = null)
     {
         UpdatePawnPosAndRot(pawnObject, pawnData);
         pawnObject.transform.name = name;
         pawnObject.transform.SetParent(container.transform, true);
         InjectLobbyPawn(pawnObject);
+        UserGear gear = pawnObject.GetComponent<UserGear>();
+        if (gear != null && LobbyPawnAnimationPolicy.IsLobbyPresentationPawn(pawnObject))
+        {
+            string weaponToken = LobbyPawnPresentation.ResolveWeaponToken(gear, characterRace);
+            LobbyPawnAnimatorSetup.PrepareInactivePawn(pawnObject, characterRace, weaponToken);
+            LobbyPawnPresentation.ApplyWeaponTokenToSelectable(pawnObject, characterRace);
+        }
+
+        rosterTiming?.MarkBeforeSetActive();
         pawnObject.SetActive(true);
+        rosterTiming?.MarkAfterSetActive();
         LobbyPresentation.ApplyLayer(pawnObject);
         EntitySpawnShared.EnsureEntityClickArea(pawnObject);
-        BindLobbyPawnPresentation(pawnObject);
+        hiddenMarker?.RefreshHiddenVisuals();
+        hiddenMarker?.EnterHiddenAnimationMode();
+        rosterTiming?.MarkBeforeLobbyAnim();
+        BindLobbyPawnPresentation(pawnObject, characterRace, rosterTiming);
+        hiddenMarker?.WarmHiddenAnimatorPose();
+        hiddenMarker?.SetPickInteractionEnabled(false);
+        rosterTiming?.MarkAfterPlace();
     }
 
     void InjectLobbyPawn(GameObject pawnObject)

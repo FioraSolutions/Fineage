@@ -22,16 +22,6 @@
     position: absolute;
 }
 
-.status-window .status-center-plate {
-    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd_Back2');
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 4;
-    -unity-slice-right: 4;
-    -unity-slice-top: 4;
-    -unity-slice-bottom: 4;
-    background-color: rgba(0, 0, 0, 0);
-}
-
 .chat-window {
     -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
     background-color: rgba(0, 0, 0, 0);
@@ -64,7 +54,7 @@
 
 .hor-resize-handle {
     /* Shared invisible resize hit-target. Keep the cursor and drag; never paint grip art.
-       StatusWindow stamps its Interlude chrome with inline styles, which win over this. */
+       The native StatusWindow resize grip is the invisible .il-native-hud-resize-grip element. */
     background-image: none;
     background-color: rgba(0, 0, 0, 0);
 }
@@ -126,18 +116,6 @@
     padding-bottom: 0;
 }
 
-.status-window .level-container {
-    margin: 0;
-    padding: 0;
-    width: 22px;
-    height: 19px;
-    -unity-slice-top: 1;
-    -unity-slice-left: 1;
-    -unity-slice-bottom: 12;
-    -unity-slice-right: 10;
-    -unity-slice-scale: 0;
-}
-
 .bar-label {
     margin: 0;
     padding: 0;
@@ -162,8 +140,7 @@
     -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
 }
 
-/* HUD windows that draw gauges through InterludeWindowLayout (status / target / party / pet). */
-.status-window .il-hud-gauge-bar-label,
+/* HUD windows that draw gauges through InterludeWindowLayout (target / party / pet). StatusWnd is native UXML (.il-native-gauge-text). */
 .target-window .il-hud-gauge-bar-label,
 .party-window .il-hud-gauge-bar-label,
 .pet-status-window .il-hud-gauge-bar-label {
@@ -178,51 +155,6 @@
     width: 100%;
 }
 
-.status-window .bar-label {
-    font-size: 9px;
-}
-
-.status-window .bar-label-name {
-    -unity-font-definition: resource('Data/UI/Assets/Font/asiahm-medium');
-    margin: 0;
-    position: absolute;
-    left: 3px;
-    top: 0;
-    height: 12px;
-    letter-spacing: 0;
-    -unity-font-style: bold;
-    font-size: 9px;
-}
-
-.status-window .bar-label-numbers {
-    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
-    letter-spacing: 0;
-    padding-left: 0;
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 12px;
-    font-size: 9px;
-    -unity-text-align: middle-center;
-}
-
-.status-window #PlayerNameText,
-.status-window #UserName {
-    font-size: 10px;
-    letter-spacing: 0;
-    color: rgb(255, 255, 255);
-}
-
-.status-window #LevelText,
-.status-window #StatusWnd_LevelTextBox {
-    font-size: 10px;
-}
-
-.status-window #EXPText {
-    font-size: 9px;
-    letter-spacing: 0;
-}
 
 /* Legacy UXML gauges (char select, inventory weight). HUD layout gauges use il-hud-gauge-bar-label only. */
 .bar-label-numbers {
@@ -241,33 +173,8 @@
     -unity-text-outline-width: 0.1px;
 }
 
-.status-window .level-container .unity-label {
-    margin: 0;
-    padding: 0;
-    -unity-text-align: middle-center;
-    flex-grow: 1;
-    font-size: 10px;
-}
-
-.status-windows .bar-container {
-    height: 14px;
-}
-
 .char-select-window .bar-container {
     height: 14px;
-}
-
-.status-window .bar-inner {
-    min-height: 12px;
-    max-height: 12px;
-    flex-direction: row;
-    flex: 0;
-    margin: 0;
-    padding: 0;
-    position: absolute;
-    left: 0;
-    right: 0;
-    overflow: hidden;
 }
 
 .char-select-window .bar-inner {
@@ -283,20 +190,9 @@
     overflow: hidden;
 }
 
-.status-window .bar-inner .bar-height {
-    min-height: 12px;
-    max-height: 12px;
-}
-
 .char-select-window .bar-inner .bar-height {
     min-height: 16px;
     max-height: 16px;
-}
-
-.status-window .bar-inner .left {
-    min-width: 0;
-    max-width: 0;
-    width: 0;
 }
 
 .char-select-window .bar-inner .left {
@@ -304,19 +200,9 @@
     max-width: 4px;
 }
 
-.status-window .bar-inner .right {
-    min-width: 0;
-    max-width: 0;
-    width: 0;
-}
-
 .char-select-window .bar-inner .right {
     min-width: 4px;
     max-width: 4px;
-}
-
-.status-window .bar-inner .center {
-    flex-grow: 1;
 }
 
 .char-select-window .bar-inner .center {
@@ -359,25 +245,6 @@
     width: 14px;
     height: 14px;
     border-width: 0;
-}
-
-.system-menu-row {
-    padding: 0;
-    margin: 1px 0;
-    height: 20px;
-    justify-content: center;
-}
-
-.system-menu-row:active #Bg {
-    opacity: 0.7;
-}
-
-.system-menu-row:active:hover #Bg {
-    background-image: resource('Data/UI/Assets/Menu/icon_over_items_menu');
-}
-
-.system-menu-row:hover #Bg {
-    background-image: resource('Data/UI/Assets/Menu/icon_over_items_menu');
 }
 
 .chat-window .chatting-option {
@@ -886,67 +753,9 @@
     max-height: 76px;
 }
 
-.target-window .target-chrome-row {
-    height: 46px;
-    min-height: 46px;
-    max-height: 46px;
-    flex-grow: 0;
-    flex-shrink: 0;
-}
-
-/*
-  SmallWindow_Back1 (16x46) | SmallWindow_Back2 (16x46, stretched) | SmallWindow_Back3_ex (20x46).
-  The taller SmallWindow2 trio (76px) is used when NpcInfo properties are open.
-*/
-.target-window .target-back1 {
-    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd_Back1');
-    -unity-background-scale-mode: stretch-to-fill;
-    width: 16px;
-    min-width: 16px;
-    max-width: 16px;
-    margin: 0;
-    padding: 0;
-}
-
-.target-window .target-back2 {
-    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd_Back2');
-    -unity-background-scale-mode: stretch-to-fill;
-    flex-grow: 1;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-}
-
-.target-window .target-back3 {
-    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd_Back3_Ex');
-    -unity-background-scale-mode: stretch-to-fill;
-    width: 19px;
-    min-width: 19px;
-    max-width: 19px;
-    margin: 0;
-    padding: 0;
-}
-
-.target-window.expanded .target-chrome-row {
-    height: 76px;
-    min-height: 76px;
-    max-height: 76px;
-}
-
-.target-window.expanded .target-back1 {
-    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd2_Back1');
-}
-
-.target-window.expanded .target-back2 {
-    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd2_Back2');
-}
-
-.target-window.expanded .target-back3 {
-    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd2_Back3_Ex');
-}
-
 /* UserName NameCtrl: Tahoma 11, white with the retail black shadow. */
 .target-window .target-name {
+    width: 100%;
     margin: 0;
     padding: 0;
     font-size: 11px;
@@ -955,6 +764,8 @@
     -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
     color: rgb(255, 255, 255);
     text-shadow: 0.5px 0.5px 0 rgb(0, 0, 0);
+    white-space: nowrap;
+    overflow: hidden;
 }
 
 .target-window .target-close-btn {
@@ -979,33 +790,6 @@
 .target-window .target-close-btn:active,
 .target-window .target-close-btn:active:hover {
     background-image: resource('Data/UI/Frame/Interlude/FrameCloseOnBtn');
-}
-
-/*
-  barHP: the retail gauge is an 8x6 HpBar/HpBar_back strip stretched across the plate.
-  Fill is percentage-based so the gauge stays exact at any window width.
-*/
-.target-window .target-bar-container {
-    height: 6px;
-    min-height: 6px;
-    max-height: 6px;
-    overflow: hidden;
-}
-
-.target-window .target-bar-back {
-    height: 6px;
-    min-height: 6px;
-    max-height: 6px;
-    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd_HpBar_Back');
-    -unity-background-scale-mode: stretch-to-fill;
-}
-
-.target-window .target-bar-fill {
-    height: 6px;
-    min-height: 6px;
-    max-height: 6px;
-    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd_HpBar');
-    -unity-background-scale-mode: stretch-to-fill;
 }
 
 /*
@@ -1034,11 +818,8 @@
     top: 76px;
 }
 
-/* TargetStatusWnd.NpcInfo TreeCtrl: interface.xdat x=18 y=40, 158x33 (docs/ui-original/TargetStatusWnd.json). */
+/* TargetStatusWnd.NpcInfo TreeCtrl: x=18 y=40 within the window (6px into the plate column). */
 .target-window .target-properties-row {
-    position: absolute;
-    left: 18px;
-    top: 40px;
     width: 158px;
     height: 33px;
     flex-direction: row;
@@ -1048,47 +829,7 @@
     margin: 0;
     padding: 0;
     max-width: none;
-}
-
-.target-window .target-size-control {
-    position: absolute;
-    right: 0;
-    top: 0;
-    width: 5px;
-    max-width: 5px;
-    height: 46px;
-    margin: 0;
-    padding: 0;
-    /* Retail TargetStatusWnd has no size grip. Keep this hit-target transparent. */
-    background-image: none;
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-scale: 1px;
-    -unity-slice-top: 3;
-    -unity-slice-bottom: 3;
-    -unity-slice-left: 0;
-    -unity-slice-right: 0;
-}
-
-.target-window.expanded .target-size-control,
-.target-window.expanded .target-size-control .hor-resize-handle {
-    height: 76px;
-}
-
-.target-window .target-size-control .hor-resize-handle {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 5px;
-    height: 46px;
-    margin: 0;
-    padding: 0;
-    background-image: none;
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-scale: 0;
-    -unity-slice-top: 0;
-    -unity-slice-bottom: 0;
-    -unity-slice-left: 0;
-    -unity-slice-right: 8;
+    flex-shrink: 0;
 }
 
 /* Shared abnormal-status icon: same 24px cell as Status/Buffer SlotBuffer (and party trays). */
@@ -1195,9 +936,6 @@
 }
 
 .target-window .target-expand-btn {
-    /* The chevron is a native frame widget in retail (TargetStatusWnd.uc::OnFrameExpandClick), so it
-       sits in the 12 px left frame rail (InterludeSmallWndLeftRail), not on the authored plate. The
-       16 px face keeps its native size; the window clips the 4 px overhang like retail's frame does. */
     width: 16px;
     height: 16px;
     min-width: 16px;
@@ -1261,17 +999,17 @@
 .unity-group-box {
 }
 
-/* ---- Interlude MenuWnd: 4 icons flush to bottom-right screen corner ---- */
+/* Interlude MenuWnd (docs/ui-original/MenuWnd.json): 173x46 bottom-right HUD plate.
+   12 px left rail (InterludeSmallWndLeftRail) + Back1 (16) + Back2 (129) + Back3 (16) = 173 px. */
 .menu-window {
     position: absolute;
     right: 0;
     bottom: 0;
-    /* left chrome 12 + 4x34 @ pitch 37 ending at 12+3*37+34 = 157, + right cap 8 ? 165 */
-    width: 165px;
+    width: 173px;
     height: 46px;
-    min-width: 165px;
+    min-width: 173px;
     min-height: 46px;
-    max-width: 165px;
+    max-width: 173px;
     max-height: 46px;
     margin: 0;
     padding: 0;
@@ -1282,28 +1020,34 @@
     flex-shrink: 0;
 }
 
-.menu-window-back {
+.il-native-menu-plate {
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.il-native-menu-plate-back {
     position: absolute;
-    left: 0;
+    left: 12px;
     top: 0;
-    width: 165px;
+    width: 161px;
     height: 46px;
     flex-direction: row;
     background-color: rgba(0, 0, 0, 0);
 }
 
-.menu-window-back-left {
-    /* Reserved for the shared frame rail (InterludeSmallWndLeftRail); plate Back1 is not painted here. */
-    width: 12px;
+.il-native-menu-plate-back-left {
+    width: 16px;
     height: 46px;
-    min-width: 12px;
-    max-width: 12px;
+    min-width: 16px;
+    max-width: 16px;
     flex-grow: 0;
     flex-shrink: 0;
-    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Menu/Interlude/Menu_Interlude_Smallwindow_Back1');
+    -unity-background-scale-mode: stretch-to-fill;
 }
 
-.menu-window-back-mid {
+.il-native-menu-plate-back-mid {
+    width: 129px;
     height: 46px;
     flex-grow: 1;
     flex-shrink: 1;
@@ -1311,15 +1055,27 @@
     -unity-background-scale-mode: stretch-to-fill;
 }
 
-.menu-window-back-right {
-    width: 8px;
+.il-native-menu-plate-back-right {
+    width: 16px;
     height: 46px;
-    min-width: 8px;
-    max-width: 8px;
+    min-width: 16px;
+    max-width: 16px;
     flex-grow: 0;
     flex-shrink: 0;
     background-image: resource('Data/UI/Menu/Interlude/Menu_Interlude_Smallwindow_Back3');
     -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-menu-plate-buttons {
+    position: absolute;
+    left: 20px;
+    top: 6px;
+    height: 34px;
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
 }
 
 .menu-btn {
@@ -1344,11 +1100,36 @@
     display: none;
 }
 
-/* Icons flush after left cap; pitch 37 ? hammer lands on the right edge. */
-.menu-btn-0 { left: 12px; top: 6px; }
-.menu-btn-1 { left: 49px; top: 6px; }
-.menu-btn-2 { left: 86px; top: 6px; }
-.menu-btn-3 { left: 123px; top: 6px; }
+.il-native-menu-plate-btn {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    max-width: 34px;
+    max-height: 34px;
+    margin-top: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    margin-right: 3px;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-size: 36px 36px;
+    background-position: left top;
+    background-repeat: no-repeat;
+    overflow: hidden;
+}
+
+.il-native-menu-plate-btn-last {
+    margin-right: 0;
+}
+
+.il-native-menu-plate-btn > .unity-button__text,
+.il-native-menu-plate-btn > Label {
+    display: none;
+}
 
 #CharacterButton {
     background-image: resource('Data/UI/Menu/Interlude/Menu_Interlude_MenuButton1');
@@ -1646,95 +1427,6 @@
     margin-left: 0;
 }
 
-.login-input-bg {
-    flex-grow: 1;
-    position: absolute;
-    width: 100%;
-    height: 30px;
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBox');
-    flex-direction: column;
-}
-
-.bg-highlight-0 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus');
-}
-
-.bg-highlight-1 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus01');
-}
-
-.bg-highlight-2 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus02');
-}
-
-.bg-highlight-3 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus03');
-}
-
-.bg-highlight-4 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus04');
-}
-
-.bg-highlight-5 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus05');
-}
-
-.bg-highlight-6 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus06');
-}
-
-.bg-highlight-7 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus07');
-}
-
-.bg-highlight-8 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus08');
-}
-
-.bg-highlight-9 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus09');
-}
-
-.bg-highlight-10 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus10');
-}
-
-.bg-highlight-11 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus11');
-}
-
-.bg-highlight-12 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus12');
-}
-
-.bg-highlight-13 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus13');
-}
-
-.bg-highlight-14 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus14');
-}
-
-.bg-highlight-15 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus15');
-}
-
-.bg-highlight-16 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus16');
-}
-
-.bg-highlight-17 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus17');
-}
-
-.bg-highlight-18 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus18');
-}
-
-.bg-highlight-19 {
-    background-image: resource('Data/UI/Assets/Login/CharacterPassword_DF_EditBoxFocus19');
-}
-
 .char-creation-window .unity-base-text-field__input {
     margin: 0;
     padding: 0;
@@ -1796,7 +1488,6 @@
     border-right-width: 0;
     border-bottom-width: 0;
     border-left-width: 0;
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarLeftBtn');
     background-color: rgba(188, 188, 188, 0);
 }
 
@@ -1823,15 +1514,7 @@
     color: rgb(220, 220, 220);
 }
 
-.char-select-row .arrow-label {
-    width: 38px;
-    color: rgb(165, 143, 113);
-}
 
-.char-select-row .arrow-label label {
-    width: 38px;
-    color: rgb(165, 143, 113);
-}
 
 .arrows-container {
     flex-grow: 0;
@@ -1922,114 +1605,6 @@
     overflow: visible;
 }
 
-.arrow-bg {
-    flex-grow: 1;
-    position: absolute;
-    width: 40px;
-    height: 40px;
-}
-
-.arrow-right .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Next');
-}
-
-.arrow-right:active .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Next_Down');
-}
-
-.arrow-right:active:hover .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Next_Down');
-}
-
-.arrow-right:hover .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Next_Over');
-}
-
-.arrow-left .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Pre');
-}
-
-.arrow-left:active .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Pre_Down');
-}
-
-.arrow-left:active:hover .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Pre_Down');
-}
-
-.arrow-left:hover .arrow-bg {
-    background-image: resource('Data/UI/Assets/Button/24Hz_DF_ChannelControlBtn_Pre_Over');
-}
-
-.arrow-bg {
-    height: 20px;
-    width: 20px;
-}
-
-.char-creation-window #TurnLeftButton .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_LEFT');
-}
-
-.char-creation-window #TurnLeftButton:active .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_LEFT_Down');
-}
-
-.char-creation-window #TurnLeftButton:active:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_LEFT_Down');
-}
-
-.char-creation-window #TurnLeftButton:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_LEFT_Over');
-}
-
-.char-creation-window #TurnRightButton .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_RIGHT');
-}
-
-.char-creation-window #TurnRightButton:active .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_RIGHT_DOWN');
-}
-
-.char-creation-window #TurnRightButton:active:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_RIGHT_DOWN');
-}
-
-.char-creation-window #TurnRightButton:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_RIGHT_OVER');
-}
-
-.char-creation-window #ZoomButton .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMIN');
-}
-
-.char-creation-window #ZoomButton:active .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMIN_Down');
-}
-
-.char-creation-window #ZoomButton:active:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMIN_Down');
-}
-
-.char-creation-window #ZoomButton:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMIN_Over');
-}
-
-.char-creation-window #ZoomButton.toggle .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMOUT');
-}
-
-.char-creation-window #ZoomButton.toggle:active .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMOUT_Down');
-}
-
-.char-creation-window #ZoomButton.toggle:active:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMOUT_Down');
-}
-
-.char-creation-window #ZoomButton.toggle:hover .l2-button-bg {
-    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMOUT_Over');
-}
-
 .rotate_img90 {
     rotate: -90deg;
 }
@@ -2096,43 +1671,10 @@
     color: rgb(255, 0, 0);
 }
 
-.char-select-col {
-    flex-grow: 1;
-    flex-direction: row;
-    height: 15px;
-    width: 50%;
-    align-items: center;
-}
 
-.char-select-row {
-    flex-grow: 0;
-    flex-direction: row;
-    height: 14px;
-}
 
-.char-select-label {
-    color: rgb(255, 255, 255);
-    width: 40px;
-}
 
-.char-select-col {
-}
 
-.char-select-label {
-    font-size: 12px;
-    color: rgb(165, 143, 113);
-    -unity-text-outline-width: 0.4px;
-    width: 30px;
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    -unity-font: resource('Data/UI/Assets/Font/tahoma');
-}
 
 .char-select-window {
     position: absolute;
@@ -2149,7 +1691,6 @@
     width: 300px;
     height: auto;
     flex-shrink: 0;
-    background-image: resource('Data/UI/Windows/Windows_DF_Drawer_Bg_Darker');
     -unity-slice-bottom: 10;
     -unity-slice-left: 27;
     -unity-slice-top: 10;
@@ -2167,7 +1708,6 @@
     translate: -50% 0;
     height: auto;
     flex-shrink: 0;
-    background-image: resource('Data/UI/Windows/Windows_DF_Drawer_Bg_Darker');
     -unity-slice-bottom: 10;
     -unity-slice-left: 27;
     -unity-slice-top: 10;
@@ -2185,7 +1725,6 @@
     width: 109px;
     height: auto;
     flex-shrink: 0;
-    background-image: resource('Data/UI/Windows/Windows_DF_Drawer_Bg_Darker');
     -unity-slice-bottom: 10;
     -unity-slice-left: 27;
     -unity-slice-top: 10;
@@ -2196,93 +1735,66 @@
     padding-left: 5px;
 }
 
-/* Interlude L2UI_CH3 char-select (StatusWnd Ps bars + bigbutton; not Gracia DF chrome). */
-.il-char-select .char-select-detail {
-    background-image: resource('Data/UI/Login/Interlude/select1_back');
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-bottom: 0;
-    -unity-slice-left: 0;
-    -unity-slice-top: 0;
-    -unity-slice-right: 0;
-    background-color: rgba(0, 0, 0, 0);
-}
-
 .il-char-select .char-select-start {
     width: 140px;
     height: 49px;
-    background-image: resource('Data/UI/Login/Interlude/lobby_startbtnback');
-    -unity-background-scale-mode: stretch-to-fill;
-    background-color: rgba(0, 0, 0, 0);
+    bottom: 36px;
+    left: 50%;
+    translate: -50% 0;
+    background-image: none;
+    background-color: rgba(20, 20, 22, 0.72);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(150, 150, 150, 0.45);
+    border-right-color: rgba(150, 150, 150, 0.45);
+    border-top-color: rgba(150, 150, 150, 0.45);
+    border-bottom-color: rgba(150, 150, 150, 0.45);
     padding-top: 0;
     padding-right: 0;
     padding-bottom: 0;
     padding-left: 0;
+    align-items: center;
+    justify-content: center;
 }
 
 .il-char-select .char-select-menu {
     width: 120px;
     height: 138px;
-    background-image: resource('Data/UI/Login/Interlude/lobby_menuback');
-    -unity-background-scale-mode: stretch-to-fill;
-    background-color: rgba(0, 0, 0, 0);
+    right: 34px;
+    bottom: 36px;
+    background-image: none;
+    background-color: rgba(20, 20, 22, 0.72);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(150, 150, 150, 0.45);
+    border-right-color: rgba(150, 150, 150, 0.45);
+    border-top-color: rgba(150, 150, 150, 0.45);
+    border-bottom-color: rgba(150, 150, 150, 0.45);
     padding-top: 0;
     padding-right: 0;
     padding-bottom: 0;
     padding-left: 0;
-}
-
-.il-char-select .login-input-bg {
-    height: 21px;
-    background-image: resource('Data/UI/Login/Interlude/inputbox2');
-    -unity-background-scale-mode: stretch-to-fill;
-}
-
-/* NCLobbyStartWnd / NCLobbyFunctionWnd buttons: rect, face (BigButton*, BigButton2*) and pushed swap
-   come only from InterludeWindowLayout (WindowLayouts.json <- docs/ui-original/CharacterSelect.json).
-   No ButtonBg overlay here: it was a second face (min-height 32, 9-slice 15) over the xdat one. */
-.il-char-select .il-char-select-start-btn {
-    width: 116px;
-    height: 31px;
-    min-height: 31px;
-    max-height: 31px;
-    margin: 0;
-    padding: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: none;
-    -unity-font: resource('Data/UI/Font/tahoma');
-}
-
-.il-char-select .il-char-select-menu-btn {
-    width: 96px;
-    height: 23px;
-    min-height: 23px;
-    max-height: 23px;
-    margin: 0;
-    padding: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: none;
-    -unity-font: resource('Data/UI/Font/tahoma');
-}
-
-.il-char-select .il-char-select-btn-label {
-    font-size: 11px;
-    letter-spacing: 0;
-    color: rgba(255, 244, 214, 0.96);
-    -unity-font: resource('Data/UI/Font/tahoma');
-}
-
-/* Char-select StatusWnd Ps layout: two-column stat rows, not in-game status bar stack. */
-.il-char-select .char-select-row {
-    height: auto;
-    min-height: 18px;
-    flex-shrink: 0;
-}
-
-.il-char-select .char-select-col {
-    height: auto;
-    min-height: 16px;
     align-items: center;
 }
+
+/* Original rects: btnCreate (13,20), btnDelete (13,45), btnReLogin (13,95) in the 120x138 menu. */
+.il-char-select .char-select-menu #btnCreate {
+    margin-top: 19px;
+}
+
+.il-char-select .char-select-menu #btnDelete {
+    margin-top: 2px;
+}
+
+.il-char-select .char-select-menu #btnReLogin {
+    margin-top: 27px;
+}
+
+
 
 .il-char-select .bar-label-numbers {
     letter-spacing: 0;
@@ -3426,9 +2938,27 @@
     border-color: rgba(0, 0, 0, 0);
 }
 
-.skillbar-slot .slot-bg-container {
+.skillbar-slot {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    max-width: 36px;
+    max-height: 36px;
+    margin: 0;
+    padding: 0;
     border-width: 0;
-    padding: 1px;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.skillbar-slot .slot-bg-container {
+    width: 36px;
+    height: 36px;
+    border-width: 0;
+    padding: 2px;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
 }
 
 .action-slot .slot-bg-container {
@@ -3437,8 +2967,33 @@
 }
 
 .skillbar-slot .slot-bg {
-    border-width: 1px;
+    width: 32px;
+    height: 32px;
+    border-width: 0;
     border-color: rgba(0, 0, 0, 0);
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.skillbar-slot .il-shortcut-reuse-bg {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 32px;
+    height: 32px;
+    display: none;
+    background-color: rgba(0, 0, 0, 0.1);
+    background-image: resource('Data/SysTextures/Icon/Icon_dualcap');
+}
+
+.skillbar-slot .il-shortcut-recharge-mask {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 32px;
+    height: 32px;
+    display: none;
+    background-color: rgba(0, 0, 0, 0.05);
+    background-image: resource('Data/UI/ShortCut/Click/item_click');
 }
 
 /* Interlude ExAutoSoulShot armed shortcut ? glowing select frame over the icon. */
@@ -3519,12 +3074,8 @@
     background-image: resource('Data/UI/Assets/Inventory/ItemWindow_DF_Frame_Down');
 }
 
-.skillbar-slot .slot-bg-container {
-    background-image: resource('Data/UI/Assets/Inventory/ItemWindow_DF_Frame');
-}
-
 .skillbar-slot.active .slot-bg-container {
-    background-image: resource('Data/UI/Assets/Inventory/ItemWindow_DF_Frame_Down');
+    background-image: none;
 }
 
 .inventory-slot .slot-bg {
@@ -3542,10 +3093,7 @@
     display: flex;
 }
 
-.skillbar {
-    height: 361px;
-    flex-direction: row;
-}
+
 
 .interlude-hud-vertical-column {
     height: auto;
@@ -3594,350 +3142,9 @@
     background-image: resource('Data/UI/Frame/Interlude/FrameCloseOnBtn');
 }
 
-.skillbar-slot-anchor {
-    flex-grow: 0;
-    width: 34px;
-    height: 34px;
-    margin-right: 2px;
-    background-color: rgba(0, 0, 0, 0);
-}
-
-.skillbar .button-tooltip {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/ShortCut_TooltipMax');
-}
-
-.skillbar .button-tooltip:active {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/ShortCut_TooltipMax_Down');
-}
-
-.skillbar .button-tooltip:active:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/ShortCut_TooltipMax_Down');
-}
-
-.skillbar .button-tooltip:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/ShortCut_TooltipMax_Over');
-}
-
-.skillbar .button-tooltip.min {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/ShortCut_TooltipMin');
-}
-
-.skillbar .button-tooltip:active.min {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/ShortCut_TooltipMin_Down');
-}
-
-.skillbar .button-tooltip:active:hover.min {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/ShortCut_TooltipMin_Down');
-}
-
-.skillbar .button-tooltip:hover.min {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/ShortCut_TooltipMin_Over');
-}
-
-.skillbar .button-rotate {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_rotate');
-}
-
-.skillbar .button-rotate:active {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_rotate_down');
-}
-
-.skillbar .button-rotate:active:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_rotate_down');
-}
-
-.skillbar .button-rotate:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_rotate_over');
-}
-
-.skillbar .button-lock {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/joypad_unlock');
-}
-
-.skillbar .button-lock:active {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/joypad_unlock_down');
-}
-
-.skillbar .button-lock:active:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/joypad_unlock_down');
-}
-
-.skillbar .button-lock:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/joypad_unlock_over');
-}
-
-.skillbar .button-lock.locked {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/joypad_lock');
-}
-
-.skillbar .button-lock:active.locked {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/joypad_lock_down');
-}
-
-.skillbar .button-lock:active:hover.locked {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/joypad_lock_down');
-}
-
-.skillbar .button-lock:hover.locked {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/joypad_lock_over');
-}
-
-.skillbar .button-expand {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_expand');
-}
-
-.skillbar .button-expand:active {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_expand_down');
-}
-
-.skillbar .button-expand:active:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_expand_down');
-}
-
-.skillbar .button-expand:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_expand_over');
-}
-
-.skillbar .button-minimize {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_minimize');
-}
-
-.skillbar .button-minimize:active {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_minimize_down');
-}
-
-.skillbar .button-minimize:active:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_minimize_down');
-}
-
-.skillbar .button-minimize:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_minimize_over');
-}
-
-.skillbar-footer-btn {
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    border-top-width: 0;
-    border-right-width: 0;
-    border-bottom-width: 0;
-    border-left-width: 0;
-    width: 14px;
-    height: 14px;
-    background-color: rgba(188, 188, 188, 0);
-    -unity-slice-right: 1;
-    -unity-slice-bottom: 1;
-    -unity-slice-scale: -1px;
-}
-
-.skill-arrow-input {
-    flex-grow: 1;
-    width: 14px;
-    align-items: center;
-    justify-content: flex-start;
-    align-self: center;
-}
-
-.skillbar-arrow-input-up {
-    margin-left: 2px;
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_nextv');
-}
-
-.skillbar-arrow-input-up:active {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_nextv_down');
-}
-
-.skillbar-arrow-input-up:active:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_nextv_down');
-}
-
-.skillbar-arrow-input-up:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_nextv_over');
-}
-
-.skillbar-arrow-input-down {
-    margin-left: 2px;
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_prevv');
-}
-
-.skillbar-arrow-input-down:active {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_prevv_down');
-}
-
-.skillbar-arrow-input-down:active:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_prevv_down');
-}
-
-.skillbar-arrow-input-down:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_prevv_over');
-}
-
-.skillbar-window {
-    flex-grow: 0;
-    height: 46px;
-    width: 504px;
-    position: absolute;
-}
-
-/* ShortcutWndHorizontal root (SkillBar1): retail total width from interface.xdat */
-.skillbar-horizontal {
-    flex-grow: 0;
-    flex-shrink: 0;
-    width: 504px;
-    min-width: 504px;
-}
-
-.skillbar-container {
-    flex-grow: 1;
-}
-
-.skillbar {
-    height: auto;
-    flex-grow: 1;
-}
-
-.skillbar-drag {
-    flex-grow: 0;
-    flex-shrink: 0;
-    width: 12px;
-    min-width: 12px;
-    max-width: 12px;
-    display: flex;
-    overflow: hidden;
-}
-
-.button-expand {
-    position: absolute;
-    left: 1px;
-    top: 8px;
-}
-
-.button-minimize {
-    position: absolute;
-    left: 1px;
-    top: 8px;
-    display: none;
-}
-
-.skillbar-inner-container {
-    flex-grow: 1;
-    flex-direction: row;
-    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd_Back2');
-    -unity-slice-left: 4;
-    -unity-slice-top: 4;
-    -unity-slice-right: 4;
-    -unity-slice-bottom: 4;
-    padding-top: 3px;
-    padding-bottom: 3px;
-    background-color: rgba(0, 0, 0, 0.15);
-}
-
-.skillbar-arrow-control {
-    flex-grow: 0;
-    flex-shrink: 0;
-    width: 18px;
-    min-width: 18px;
-    max-width: 18px;
-    background-color: rgba(0, 0, 0, 0.22);
-    display: flex;
-    background-image: resource('Data/UI/Assets/SkillBar/ShortcutWnd_DF_NumberGroupBox');
-    -unity-slice-left: 8;
-    -unity-slice-top: 8;
-    -unity-slice-right: 8;
-    -unity-slice-bottom: 8;
-    -unity-slice-scale: 0.6px;
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-text-align: upper-center;
-    align-items: flex-end;
-}
-
-.skill-arrow-input {
-    align-items: center;
-    align-self: flex-end;
-}
-
-.skillbar-slot-container {
-    flex-grow: 1;
-    flex-direction: row;
-    display: flex;
-    margin-top: 3px;
-    padding-left: 2px;
-    padding-right: 2px;
-}
-
-.skillbar-darkener {
-    flex-grow: 1;
-    position: absolute;
-    height: 40px;
-    width: 151px;
-    background-color: rgba(0, 0, 0, 0.28);
-    margin-left: 148px;
-    margin-top: -3px;
-}
-
-.skillbar-slot-spacer {
-    flex-grow: 1;
-}
-
-.skillbar-footer {
-    flex-grow: 0;
-    width: 15px;
-    display: flex;
-}
-
-.skill-arrow-input-label {
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 1px;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    flex-grow: 1;
-    font-size: 11px;
-    color: rgb(221, 218, 218);
-    -unity-text-outline-width: 0.1px;
-    -unity-text-align: middle-center;
-}
-
-.skill-arrow-input-label #unity-text-input {
-    margin: 0;
-    padding: 0;
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-    -unity-text-align: middle-center;
-}
-
-.skill-arrow-input-label #unity-text-input .unity-text-element {
-    margin: 0;
-    padding: 0;
-}
-
-.skillbar-container {
-    flex-direction: column-reverse;
-}
-
-.skillbar-inner-container {
-    background-color: rgba(0, 0, 0, 0.15);
-}
-
-.skillbar-darkener {
-    background-color: rgba(0, 0, 0, 0.39);
-}
-
-.skillbar-wrapper {
-    flex-grow: 1;
-    white-space: normal;
-    flex-direction: row;
-    height: 46px;
-    align-self: flex-end;
-}
+/* =========================================================================
+   Interlude ShortcutWnd / SkillbarWindow native UI (interface.xdat 504x46 / 46x504)
+   ========================================================================= */
 
 .calculator-header-label {
     white-space: normal;
@@ -3945,194 +3152,498 @@
     font-weight: 500;
 }
 
-.skillbar {
+.skillbar-window {
+    position: absolute;
     flex-grow: 0;
-    overflow: hidden;
-}
-
-.skillbar-vertical {
-}
-
-.skillbar-vertical {
-    flex-direction: column;
-}
-
-.skillbar-wrapper-vertical {
-    flex-grow: 1;
-    height: 500px;
-    width: 46px;
-    flex-direction: column;
-}
-
-.skillbar-drag-vertical {
-    height: 17px;
-    width: 48px;
-}
-
-.interlude-hud-vertical-column-vertical {
-    margin-top: 0;
-    height: 49px;
-    rotate: 90deg;
-    transform-origin: left top;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    scale: 1 -1;
-    max-height: 49px;
-    min-height: 49px;
-    right: 1px;
-}
-
-.button-expand-vertical {
-    -unity-slice-scale: -1px;
-    -unity-slice-right: 1;
-    -unity-slice-bottom: 1;
-    left: 6px;
-    top: 4px;
-    rotate: -90deg;
-}
-
-.button-minimize-vertical {
-    left: 3px;
-    -unity-slice-right: 1;
-    -unity-slice-bottom: 1;
-    -unity-slice-scale: -1px;
-    display: none;
-}
-
-.skillbar-inner-container-vertical {
-    flex-direction: column;
-    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd_Back2');
-    -unity-slice-left: 4;
-    -unity-slice-top: 4;
-    -unity-slice-right: 4;
-    -unity-slice-bottom: 4;
-    padding-right: 3px;
-    padding-left: 3px;
-    padding-bottom: 0;
-    padding-top: 0;
-}
-
-.skillbar-arrow-control-vertical {
-    height: 17px;
-    width: 46px;
-    flex-grow: 0;
-}
-
-.skill-arrow-input-vertical {
-    margin-top: -1px;
-    margin-right: 0;
+    flex-shrink: 0;
+    width: 504px;
+    height: 46px;
     overflow: visible;
-    height: 14px;
-    width: 46px;
-    flex-direction: row-reverse;
-    margin-left: 0;
+    background-color: rgba(0, 0, 0, 0);
 }
 
-.skillbar-slot-anchor-vertical {
-    margin-top: 3px;
-    margin-right: 0;
+.skillbar-container {
+    position: absolute;
+    flex-grow: 0;
+    flex-shrink: 0;
+    overflow: visible;
 }
 
-.skillbar-arrow-input-right {
-    -unity-slice-left: 0;
-    -unity-slice-top: 0;
-    -unity-slice-right: 1;
-    -unity-slice-bottom: 1;
-    -unity-slice-scale: -1px;
-    margin-left: 0;
-    margin-right: 4px;
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_next');
-}
-
-.skillbar-arrow-input-right:active {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_next_down');
-}
-
-.skillbar-arrow-input-right:active:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_next_down');
-}
-
-.skillbar-arrow-input-right:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_next_over');
-}
-
-.skillbar-arrow-input-left {
-    margin-top: 0;
-    -unity-slice-right: 1;
-    -unity-slice-bottom: 1;
-    -unity-slice-scale: -1px;
-    margin-left: -1px;
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_prev');
-}
-
-.skillbar-arrow-input-left:active {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_prev_down');
-}
-
-.skillbar-arrow-input-left:active:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_prev_down');
-}
-
-.skillbar-arrow-input-left:hover {
-    background-image: resource('Data/UI/Assets/SkillBar/Buttons/shortcut_prev_over');
-}
-
-.skillbar-footer-vertical {
-    margin-top: 0;
-    width: auto;
-    height: 15px;
-    flex-direction: row;
-    align-items: flex-end;
+.skillbar-container-horizontal {
+    left: 0;
+    bottom: 0;
+    width: 504px;
+    flex-direction: column-reverse;
+    align-items: flex-start;
 }
 
 .skillbar-container-vertical {
-    position: absolute;
-    min-width: 46px;
-    min-height: 500px;
-    flex-grow: 0;
-    align-self: flex-end;
-    justify-content: flex-start;
-    align-items: auto;
-    display: flex;
+    right: 0;
+    top: 0;
+    height: 504px;
     flex-direction: row-reverse;
+    align-items: flex-start;
 }
 
-.button-minimize-vertical {
-    display: flex;
-    left: 6px;
-    top: 4px;
-    rotate: -90deg;
+.skillbar {
+    position: relative;
+    flex-grow: 0;
+    flex-shrink: 0;
+    overflow: hidden;
+    background-color: rgba(0, 0, 0, 0);
 }
 
-.button-minimize-vertical {
+.skillbar-horizontal {
+    flex-direction: row;
+    width: 504px;
+    min-width: 504px;
+    height: 46px;
+}
+
+.skillbar-vertical {
+    flex-direction: column;
+    width: 46px;
+    height: 504px;
+    min-height: 504px;
+}
+
+.il-shortcut-back-h {
+    position: absolute;
+    left: 12px;
+    top: 0;
+    width: 492px;
+    height: 46px;
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Back');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-shortcut-back-v {
+    position: absolute;
+    left: 0;
+    top: 12px;
+    width: 46px;
+    height: 492px;
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_BackV');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.skillbar-drag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 12px;
+    min-width: 12px;
+    max-width: 12px;
+    height: 46px;
+    overflow: hidden;
+}
+
+.skillbar-drag-vertical {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 46px;
+    height: 12px;
+    min-height: 12px;
+    max-height: 12px;
+    overflow: hidden;
+}
+
+.il-shortcut-left-controls-h {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 32px;
+    height: 46px;
+}
+
+.il-shortcut-top-controls-v {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 46px;
+    height: 32px;
+}
+
+.il-shortcut-left-spacer-h {
+    width: 32px;
+    min-width: 32px;
+    max-width: 32px;
+    height: 46px;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-shortcut-top-spacer-v {
+    width: 46px;
+    height: 32px;
+    min-height: 32px;
+    max-height: 32px;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-shortcut-slots-h {
+    width: 453px;
+    min-width: 453px;
+    max-width: 453px;
+    height: 36px;
+    margin-top: 5px;
+    flex-direction: row;
+    flex-grow: 0;
+    flex-shrink: 0;
+    overflow: visible;
+}
+
+.il-shortcut-slots-v {
+    width: 36px;
+    height: 453px;
+    min-height: 453px;
+    max-height: 453px;
+    margin-left: 5px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    overflow: visible;
+}
+
+.il-shortcut-slot-group-h {
+    width: 147px;
+    height: 36px;
+    flex-direction: row;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin-right: 6px;
+    overflow: visible;
+}
+
+.il-shortcut-slot-group-h-last {
+    margin-right: 0;
+}
+
+.il-shortcut-slot-group-v {
+    width: 36px;
+    height: 147px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin-bottom: 6px;
+    overflow: visible;
+}
+
+.il-shortcut-slot-group-v-last {
+    margin-bottom: 0;
+}
+
+.il-shortcut-slot-cell-h {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin-right: 1px;
+    overflow: visible;
+}
+
+.il-shortcut-slot-cell-h-last {
+    margin-right: 0;
+}
+
+.il-shortcut-slot-cell-v {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin-bottom: 1px;
+    overflow: visible;
+}
+
+.il-shortcut-slot-cell-v-last {
+    margin-bottom: 0;
+}
+
+.il-shortcut-slot-anchor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 36px;
+    height: 36px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-shortcut-f-tex {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    background-size: 16px 16px;
+    background-position: left top;
+    background-repeat: no-repeat;
+}
+
+.il-shortcut-f-tex-h {
+    left: 0;
+    top: -1px;
+}
+
+.il-shortcut-f-tex-v {
+    left: -1px;
+    top: 0;
+}
+
+.il-shortcut-f01 { background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_F01'); }
+.il-shortcut-f02 { background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_F02'); }
+.il-shortcut-f03 { background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_F03'); }
+.il-shortcut-f04 { background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_F04'); }
+.il-shortcut-f05 { background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_F05'); }
+.il-shortcut-f06 { background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_F06'); }
+.il-shortcut-f07 { background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_F07'); }
+.il-shortcut-f08 { background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_F08'); }
+.il-shortcut-f09 { background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_F09'); }
+.il-shortcut-f10 { background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_F10'); }
+.il-shortcut-f11 { background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_F11'); }
+.il-shortcut-f12 { background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_F12'); }
+
+.il-shortcut-right-controls-h {
+    position: relative;
+    width: 19px;
+    min-width: 19px;
+    max-width: 19px;
+    height: 46px;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-shortcut-bottom-controls-v {
+    position: relative;
+    width: 46px;
+    height: 19px;
+    min-height: 19px;
+    max-height: 19px;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-shortcut-page-num {
+    position: absolute;
+    width: 20px;
+    height: 10px;
+    margin: 0;
+    padding: 0;
+    font-size: 10px;
+    color: rgb(221, 218, 218);
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 0.2px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.85);
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-shortcut-page-num-h {
+    left: 10px;
+    top: 18px;
+}
+
+.il-shortcut-page-num-v {
+    left: 13px;
+    top: 16px;
+}
+
+.il-shortcut-btn {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    min-width: 14px;
+    min-height: 14px;
+    max-width: 14px;
+    max-height: 14px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-size: 16px 16px;
+    background-position: left top;
+    background-repeat: no-repeat;
+    overflow: hidden;
+}
+
+.il-shortcut-btn > .unity-button__text,
+.il-shortcut-btn > Label {
     display: none;
 }
 
-.skill-arrow-input-label {
+.il-shortcut-btn-15 {
     width: 15px;
-    height: 14px;
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    font-size: 10px;
-    background-color: rgba(0, 0, 0, 0);
-    -unity-text-align: middle-center;
+    height: 15px;
+    min-width: 15px;
+    min-height: 15px;
+    max-width: 15px;
+    max-height: 15px;
 }
 
-.footer-container-vertical {
-    flex-grow: 1;
-    height: 16px;
+/* Horizontal left controls */
+.il-shortcut-expand-h {
+    left: 1px;
+    top: 8px;
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Expand');
+}
+.il-shortcut-expand-h:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Expand_Over');
+}
+.il-shortcut-expand-h:active,
+.il-shortcut-expand-h:active:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Expand_Down');
 }
 
-.footer-container-horizontal {
-    flex-grow: 1;
-    width: 14px;
+.il-shortcut-reduce-h {
+    left: 1px;
+    top: 8px;
+    display: none;
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Minimize');
+}
+.il-shortcut-reduce-h:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Minimize_Over');
+}
+.il-shortcut-reduce-h:active,
+.il-shortcut-reduce-h:active:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Minimize_Down');
 }
 
-.footer-container-horizontal {
-    flex-grow: 0;
+.il-shortcut-next-h {
+    left: 13px;
+    top: 1px;
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_NextV');
+}
+.il-shortcut-next-h:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_NextV_Over');
+}
+.il-shortcut-next-h:active,
+.il-shortcut-next-h:active:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_NextV_Down');
+}
+
+.il-shortcut-prev-h {
+    left: 13px;
+    top: 31px;
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_PrevV');
+}
+.il-shortcut-prev-h:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_PrevV_Over');
+}
+.il-shortcut-prev-h:active,
+.il-shortcut-prev-h:active:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_PrevV_Down');
+}
+
+/* Vertical top controls */
+.il-shortcut-expand-v {
+    left: 8px;
+    top: 1px;
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_ExpandV');
+}
+.il-shortcut-expand-v:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_ExpandV_Over');
+}
+.il-shortcut-expand-v:active,
+.il-shortcut-expand-v:active:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_ExpandV_Down');
+}
+
+.il-shortcut-reduce-v {
+    left: 8px;
+    top: 1px;
+    display: none;
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_MinimizeV');
+}
+.il-shortcut-reduce-v:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_MinimizeV_Over');
+}
+.il-shortcut-reduce-v:active,
+.il-shortcut-reduce-v:active:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_MinimizeV_Down');
+}
+
+.il-shortcut-prev-v {
+    left: 1px;
+    top: 13px;
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Prev');
+}
+.il-shortcut-prev-v:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Prev_Over');
+}
+.il-shortcut-prev-v:active,
+.il-shortcut-prev-v:active:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Prev_Down');
+}
+
+.il-shortcut-next-v {
+    left: 31px;
+    top: 13px;
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Next');
+}
+.il-shortcut-next-v:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Next_Over');
+}
+.il-shortcut-next-v:active,
+.il-shortcut-next-v:active:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Next_Down');
+}
+
+/* Rotate / Lock / Unlock (shared textures, axis-specific positions) */
+.il-shortcut-rotate {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Rotate');
+}
+.il-shortcut-rotate:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Rotate_Over');
+}
+.il-shortcut-rotate:active,
+.il-shortcut-rotate:active:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Rotate_Down');
+}
+
+.il-shortcut-lock {
+    display: none;
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Lock');
+}
+.il-shortcut-lock:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Lock_Over');
+}
+.il-shortcut-lock:active,
+.il-shortcut-lock:active:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Lock_Down');
+}
+
+.il-shortcut-unlock {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Unlock');
+}
+.il-shortcut-unlock:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Unlock_Over');
+}
+.il-shortcut-unlock:active,
+.il-shortcut-unlock:active:hover {
+    background-image: resource('Data/UI/ShortCut/Interlude/ShortCut_Interlude_Unlock_Down');
+}
+
+.il-shortcut-rotate-h {
+    right: 0;
+    top: 16px;
+}
+
+.il-shortcut-lock-h,
+.il-shortcut-unlock-h {
+    right: 0;
+    top: 31px;
+}
+
+.il-shortcut-rotate-v {
+    left: 16px;
+    bottom: 0;
+}
+
+.il-shortcut-lock-v,
+.il-shortcut-unlock-v {
+    left: 31px;
+    bottom: 0;
 }
 
 .skillbar-darkener {
@@ -4861,144 +4372,6 @@
     min-height: 28px;
 }
 
-.system-menu-window {
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    background-image: resource('Data/UI/Assets/Menu/bg_menu_original');
-    flex-grow: 0;
-    width: 165px;
-    position: absolute;
-}
-
-.system-menu-header {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    height: 22px;
-    margin-left: 4px;
-    margin-right: 4px;
-    margin-top: 2px;
-    margin-bottom: 2px;
-    padding-left: 2px;
-    padding-right: 2px;
-}
-
-.system-menu-header-title {
-    color: rgb(223, 222, 222);
-    font-size: 12px;
-    margin: 0;
-    padding: 0;
-    -unity-font-style: bold;
-}
-
-.system-menu-close {
-    width: 16px;
-    height: 16px;
-    min-width: 16px;
-    min-height: 16px;
-    margin: 0;
-    padding: 0;
-}
-
-.system-menu-window-container {
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 1px;
-    padding-bottom: 3px;
-    padding-left: 0;
-    width: 100%;
-    opacity: 0.95;
-    -unity-slice-left: 15;
-    -unity-slice-top: 15;
-    -unity-slice-right: 15;
-    -unity-slice-bottom: 15;
-    -unity-slice-scale: 1px;
-}
-
-.system-menu {
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    padding-left: 1px;
-    position: relative;
-    left: 0;
-    top: 1%;
-    display: flex;
-    visibility: visible;
-    overflow: visible;
-}
-
-.system-menu-button-bg {
-    flex-grow: 1;
-    position: absolute;
-    width: 100%;
-    height: 100%;
-}
-
-.system-menu-row {
-    background-color: rgba(188, 188, 188, 0);
-    border-top-width: 0;
-    border-right-width: 0;
-    border-bottom-width: 0;
-    border-left-width: 0;
-    align-items: auto;
-    align-self: flex-start;
-    width: 100%;
-}
-
-.system-menu-button-bg {
-}
-
-.system-menu-button-content {
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 10px;
-    padding-top: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    flex-direction: row;
-    align-self: center;
-    flex-grow: 0;
-    width: 100%;
-}
-
-.system-menu-row-icon {
-    flex-grow: 1;
-    width: 14px;
-    height: 15px;
-    background-image: resource('Data/UI/Assets/Menu/Icon_df_SystemMenuWnd_ReStart_clear');
-    max-width: 16px;
-    max-height: 16px;
-    opacity: 1;
-}
-
-.system-menu-row-text {
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 7px;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    color: rgb(223, 222, 222);
-    font-size: 13px;
-    align-self: flex-start;
-    align-items: flex-start;
-    -unity-text-outline-width: 0.1px;
-}
-
 .inventory-extra-buttons {
     left: auto;
     right: 30px;
@@ -5173,14 +4546,24 @@
 }
 
 /* Interlude credentials window (L2UI_CH3.LoginWnd) + NCLoginFunctionWnd menu. */
+.il-login-minilogo {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 256px;
+    height: 256px;
+    background-image: resource("Data/UI/Login/mini_logo-e");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
 .il-login-logo {
     position: absolute;
     left: 50%;
-    top: 50px;
-    width: 256px;
-    height: 256px;
+    top: 12px;
+    width: 190px;
+    height: 190px;
     margin-left: 0;
-    translate: -128px 0;
+    translate: -95px 0;
     background-image: resource("Data/UI/Login/fineage-logo-white");
     -unity-background-scale-mode: scale-to-fit;
 }
@@ -5200,72 +4583,7 @@
     background-color: rgba(0, 0, 0, 0);
 }
 
-.il-login-center {
-    flex-grow: 0;
-    flex-shrink: 0;
-    width: 256px;
-    align-items: stretch;
-}
 
-.il-login-menu {
-    position: absolute;
-    right: 34px;
-    bottom: 62px;
-    width: 120px;
-    height: 138px;
-    flex-direction: column;
-    align-items: stretch;
-    flex-grow: 0;
-    flex-shrink: 0;
-    background-image: resource('Data/UI/Login/Interlude/lobby_menuback');
-    -unity-background-scale-mode: stretch-to-fill;
-}
-
-.il-login-copyright {
-    display: none;
-}
-
-/* logon_back.png is 256×108. Remember me sits in the gap under the password edit.
-   The 5px border is 9-sliced so the frame can grow downward for the status line
-   (LoginWindow.UpdateStatusLayout); at 108px high it is pixel-identical to the plain texture. */
-.il-login-frame {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 256px;
-    height: 108px;
-    translate: -128px -54px;
-    flex-grow: 0;
-    flex-shrink: 0;
-    background-image: resource('Data/UI/Login/Interlude/logon_back');
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 5;
-    -unity-slice-right: 5;
-    -unity-slice-top: 5;
-    -unity-slice-bottom: 5;
-    background-color: rgba(0, 0, 0, 0);
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-}
-
-.il-login-row {
-    flex-direction: row;
-    align-items: center;
-    height: 17px;
-    flex-shrink: 0;
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 6px;
-    margin-left: 0;
-    width: 100%;
-}
-
-/* PWD row sits tighter above Remember. */
-.il-login-frame > #Password.il-login-row {
-    margin-bottom: 2px;
-}
 
 .il-login-label {
     width: 48px;
@@ -5301,221 +4619,11 @@
     overflow: visible;
 }
 
-.il-login-frame .il-login-label {
-    position: absolute;
-    right: 100%;
-    top: 0;
-    height: 17px;
-    margin-right: 4px;
-}
+/* ID/PWD hang left of the 128px edit. Layout marks the edit overflow:hidden, which clipped them. */
 
-.il-edit {
-    flex-direction: row;
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 17px;
-}
 
-.il-edit-l {
-    width: 8px;
-    height: 17px;
-    flex-shrink: 0;
-    background-image: resource('Data/UI/Login/Interlude/inputbox1');
-    -unity-background-scale-mode: stretch-to-fill;
-}
 
-.il-edit-m {
-    flex-grow: 1;
-    height: 17px;
-    background-image: resource('Data/UI/Login/Interlude/inputbox2');
-    -unity-background-scale-mode: stretch-to-fill;
-}
 
-.il-edit-r {
-    width: 8px;
-    height: 17px;
-    flex-shrink: 0;
-    background-image: resource('Data/UI/Login/Interlude/inputbox3');
-    -unity-background-scale-mode: stretch-to-fill;
-}
-
-/* Do not use legacy .login-input here — it forces margin-left: 6px. */
-.il-login .il-login-input,
-.il-login TextField.il-login-input {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    width: 128px;
-    height: 17px;
-    min-height: 0;
-    max-height: 17px;
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    border-top-width: 0;
-    border-right-width: 0;
-    border-bottom-width: 0;
-    border-left-width: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: none;
-    -unity-font: resource('Data/UI/Font/tahoma');
-    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
-    font-size: 11px;
-    color: rgb(236, 232, 216);
-    -unity-text-align: middle-left;
-    letter-spacing: 0;
-    overflow: hidden;
-}
-
-.il-login-buttons {
-    flex-direction: row;
-    justify-content: center;
-    align-items: center;
-    height: 23px;
-    flex-shrink: 0;
-    margin-top: 2px;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    width: 100%;
-}
-
-.il-login .il-login-btn {
-    width: 96px;
-    min-width: 96px;
-    max-width: 96px;
-    height: 23px;
-    min-height: 23px;
-    max-height: 23px;
-    margin-top: 0;
-    margin-left: 6px;
-    margin-right: 6px;
-    margin-bottom: 0;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    flex-grow: 0;
-    flex-shrink: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: none;
-    letter-spacing: 0;
-    font-size: 11px;
-    -unity-font: resource('Data/UI/Font/tahoma');
-    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
-}
-
-.il-login .il-login-btn .l2-button-bg {
-    background-image: resource('Data/UI/Login/Interlude/bigbutton');
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: 23px;
-    min-height: 0;
-    -unity-slice-left: 0;
-    -unity-slice-top: 0;
-    -unity-slice-right: 0;
-    -unity-slice-bottom: 0;
-}
-
-.il-login .il-login-btn:hover .l2-button-bg {
-    background-image: resource('Data/UI/Login/Interlude/bigbutton_over');
-}
-
-.il-login .il-login-btn:active .l2-button-bg,
-.il-login .il-login-btn:active:hover .l2-button-bg {
-    background-image: resource('Data/UI/Login/Interlude/bigbutton_down');
-}
-
-.il-login .il-login-btn-label {
-    font-size: 11px;
-    letter-spacing: 0;
-    color: rgba(255, 244, 214, 0.96);
-    -unity-font: resource('Data/UI/Font/tahoma');
-    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
-}
-
-/* NCLoginFunctionWnd: equal vertical stack, Interlude bigbutton art. */
-.il-login .il-login-menu-btn {
-    width: 96px;
-    height: 23px;
-    min-height: 23px;
-    max-height: 23px;
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 4px;
-    margin-left: 0;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: none;
-    letter-spacing: 0;
-    font-size: 11px;
-    -unity-font: resource('Data/UI/Font/tahoma');
-    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
-}
-
-.il-login .il-login-menu-btn .l2-button-bg {
-    background-image: resource('Data/UI/Login/Interlude/bigbutton');
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: 23px;
-    min-height: 0;
-    -unity-slice-left: 8;
-    -unity-slice-top: 0;
-    -unity-slice-right: 8;
-    -unity-slice-bottom: 0;
-}
-
-.il-login .il-login-menu-btn:hover .l2-button-bg {
-    background-image: resource('Data/UI/Login/Interlude/bigbutton_over');
-}
-
-.il-login .il-login-menu-btn:active .l2-button-bg,
-.il-login .il-login-menu-btn:active:hover .l2-button-bg {
-    background-image: resource('Data/UI/Login/Interlude/bigbutton_down');
-}
-
-/* Status / error line: inside the frame, under Login/Exit (buttons end at y=95), wraps at 228px. */
-.il-login .il-login-error {
-    position: absolute;
-    left: 14px;
-    top: 99px;
-    width: 228px;
-    min-width: 228px;
-    max-width: 228px;
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    color: rgb(255, 214, 190);
-    font-size: 11px;
-    -unity-text-align: upper-center;
-    -unity-font: resource('Data/UI/Font/tahoma');
-    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
-    white-space: normal;
-    text-overflow: clip;
-    display: none;
-}
 
 
 
@@ -5576,31 +4684,26 @@
     border-left-width: 0;
 }
 
-/* Remember: Fineage-only under PWD — L2 checkbox left, English label. */
-.il-login .il-login-remember {
-    position: absolute;
-    left: 84px;
-    top: 59px;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    align-self: flex-start;
-    height: 12px;
+.il-login .il-login-remember-box {
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin-right: 6px;
+    margin-left: 0;
     margin-top: 0;
     margin-bottom: 0;
-    margin-left: 0;
-    margin-right: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    padding-right: 0;
-    background-color: rgba(0, 0, 0, 0);
-    border-top-width: 0;
-    border-right-width: 0;
-    border-bottom-width: 0;
-    border-left-width: 0;
+    opacity: 1;
+    visibility: visible;
+    display: flex;
+    -unity-background-scale-mode: stretch-to-fill;
+    background-image: resource("Data/UI/Common/Interlude/Interlude_CheckBox");
 }
+
 .il-login .il-login-remember > .unity-toggle__input {
+    display: none;
     flex-direction: row;
     align-items: center;
     flex-grow: 0;
@@ -5621,51 +4724,11 @@
     /* Checkmark left of label (Unity theme sometimes reverses). */
     order: -1;
 }
-.il-login .il-login-remember .unity-toggle__checkmark,
-.il-login .il-login-remember #unity-checkmark {
-    width: 12px;
-    height: 12px;
-    min-width: 12px;
-    min-height: 12px;
-    max-width: 12px;
-    max-height: 12px;
-    margin-top: 0;
-    margin-right: 5px;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    border-top-width: 0;
-    border-right-width: 0;
-    border-bottom-width: 0;
-    border-left-width: 0;
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-    border-bottom-left-radius: 0;
-    background-color: rgba(0, 0, 0, 0);
-    -unity-background-image-tint-color: rgb(255, 255, 255);
-    -unity-background-scale-mode: stretch-to-fill;
-    background-image: resource('Data/UI/Login/Interlude/CheckBox');
-}
-/* Kill Unity default check glyph (black V) on top of our sprite. */
-.il-login .il-login-remember .unity-toggle__checkmark > VisualElement,
-.il-login .il-login-remember .unity-toggle__checkmark > * {
-    display: none;
-    background-image: none;
-    background-color: rgba(0, 0, 0, 0);
-}
-.il-login .il-login-remember:checked .unity-toggle__checkmark,
-.il-login .il-login-remember:checked #unity-checkmark {
-    background-image: resource('Data/UI/Login/Interlude/CheckBox_checked');
-}
 .il-login .il-login-remember > .unity-label,
 .il-login .il-login-remember .unity-toggle__label {
     min-width: 0;
     width: auto;
-    height: 14px;
+    height: 16px;
     margin-top: 0;
     margin-right: 0;
     margin-bottom: 0;
@@ -5760,4 +4823,2956 @@
    invisible. */
 .il-itemwindow-faded {
     opacity: 0.45;
+}
+
+/* =====================================================================
+   HUD windows (native flex): StatusWnd and TargetStatusWnd now; PartyWnd later.
+   Geometry follows interface.xdat (docs/ui-original/StatusWnd.json); art is the
+   original Interlude L2UI_CH3 texture. The left 12px frame rail is the shared
+   InterludeSmallWndLeftRail painted by InterludeHudLeftFrameRail.PaintRootGutter.
+   ===================================================================== */
+.il-native-hud-window {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 176px;
+    height: 84px;
+    margin: 0;
+    padding: 0;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: visible;
+}
+
+/* Plate trio. Smallwindow2_Back1/Back2 are 16x128 with the 16x76 art at the top (xdat vSize 76):
+   draw at native width and 128/76 of the height, clip the transparent padding below row 76. */
+.il-native-hud-plate-left {
+    position: absolute;
+    left: 12px;
+    top: 0;
+    bottom: 0;
+    width: 16px;
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Smallwindow2_Back1');
+    -unity-background-scale-mode: stretch-to-fill;
+    background-size: 100% 168.421%;
+    background-position-x: 0;
+    background-position-y: 0;
+    overflow: hidden;
+}
+
+/* Ends where StatusWndRightCap begins: the cap is 21px wide at right -3px, so its left edge is
+   18px from the window edge. Back3_Ex is painted from its column 0, so butting here avoids both
+   the double alpha of an overlap and a gap. Both offsets are fixed px, so the joint holds on resize. */
+.il-native-hud-plate-center {
+    position: absolute;
+    left: 28px;
+    right: 18px;
+    top: 0;
+    bottom: 0;
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Smallwindow2_Back2');
+    -unity-background-scale-mode: stretch-to-fill;
+    background-size: 100% 168.421%;
+    background-position-x: 0;
+    background-position-y: 0;
+    overflow: hidden;
+}
+
+/* Right end cap: SmallWnd2_Back3_Ex (19x76) carries the right border in its columns 13..15 and the
+   gold chevron, which sticks out to columns 16..17. Drawn at the plate scale 84/76, so 21px wide,
+   shifted 3px past the right edge to put the border on the window edge and let the chevron overhang. */
+.il-native-hud-plate-right {
+    position: absolute;
+    right: -3px;
+    top: 0;
+    bottom: 0;
+    width: 21px;
+    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd2_Back3_Ex');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* Right size grip: invisible hit target laid over the right edge and the gold chevron
+   (original ps_sizecontrol1 is empty), so it takes no layout space from the gauges.
+   right -4px / width 12px covers the chevron overhang past the window edge (about 3px)
+   and the chevron body inside the right border. */
+.il-native-hud-resize-grip {
+    position: absolute;
+    right: -4px;
+    top: 0;
+    bottom: 0;
+    width: 12px;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    cursor: resource('Data/UI/Assets/Cursor/Resize_Hor') 15 5;
+}
+
+/* Content column right of the 12px rail: header row, then the gauge stack. */
+.il-native-hud-content {
+    position: absolute;
+    left: 12px;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0;
+    padding: 6px 0 0 0;
+}
+
+/* Level badge at x=15 (3px into the plate), name at x=40; the name ends 10px from the right edge. */
+.il-native-hud-header {
+    flex-direction: row;
+    align-items: center;
+    height: 20px;
+    flex-shrink: 0;
+    margin: 0 10px 1px 3px;
+    padding: 0;
+}
+
+/* ps_levelback is 32x32 with the 22x20 badge at the top-left: draw 1:1 and clip the padding. */
+.il-native-level-badge {
+    width: 22px;
+    height: 20px;
+    flex-shrink: 0;
+    margin: 0 3px 0 0;
+    padding: 0;
+    justify-content: center;
+    align-items: center;
+    background-image: resource('Data/UI/Status/ps_levelback');
+    -unity-background-scale-mode: stretch-to-fill;
+    background-size: 32px 32px;
+    background-position-x: 0;
+    background-position-y: 0;
+    overflow: hidden;
+}
+
+/* StatusWnd_LevelTextBox: xdat textColor #FFB09B79, centered. */
+.il-native-level-badge-text {
+    margin: 0;
+    padding: 0;
+    font-size: 10px;
+    letter-spacing: 0;
+    color: rgb(176, 155, 121);
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 0;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
+}
+
+.il-native-hud-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    font-size: 10px;
+    letter-spacing: 0;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-left;
+    -unity-text-outline-width: 0;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+/* Gauge: x=16, 12px tall, 14px pitch; xdat width = parent - 26, so with the content column at x=12 and
+   margin-left 4px the right margin is 10px and the bar ends 10px from the right edge (150px at width 176). */
+.il-native-gauge {
+    position: relative;
+    height: 12px;
+    flex-shrink: 0;
+    margin: 0 10px 2px 4px;
+    padding: 0;
+    overflow: hidden;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-gauge-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-gauge-cp {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_CpBar_Back');
+}
+
+.il-native-gauge-cp > .il-native-gauge-fill {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_CpBar');
+}
+
+.il-native-gauge-hp {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar_Back');
+}
+
+.il-native-gauge-hp > .il-native-gauge-fill {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar');
+}
+
+.il-native-gauge-mp {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar_Back');
+}
+
+.il-native-gauge-mp > .il-native-gauge-fill {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar');
+}
+
+/* Exp track: original ps_expbar_back (violet-silver). */
+.il-native-gauge-exp {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar_Back');
+}
+
+.il-native-gauge-exp > .il-native-gauge-fill {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar');
+}
+
+/* Gauge caption: same readable face as the CharSelect bar labels (.il-char-select .bar-label-numbers): #F2F2F2 + soft shadow, no outline. */
+.il-native-gauge-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 9px;
+    letter-spacing: 0;
+    color: rgb(242, 242, 242);
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 0;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
+}
+
+/* =====================================================================
+   Native TargetStatusWnd (TargetWindow.uxml): TOP_CENTER 176x46/76, cropped SmallWnd art.
+   Left 12px frame rail via InterludeHudLeftFrameRail.PaintRootGutter.
+   ===================================================================== */
+.il-native-target-window {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    translate: -50% 0;
+    width: 176px;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: visible;
+}
+
+.il-native-target-plate {
+    position: absolute;
+    left: 12px;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    flex-direction: row;
+    align-items: stretch;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-target-window .il-native-target-plate-compact {
+    display: flex;
+}
+
+.il-native-target-window .il-native-target-plate-expanded {
+    display: none;
+}
+
+.il-native-target-window.expanded .il-native-target-plate-compact {
+    display: none;
+}
+
+.il-native-target-window.expanded .il-native-target-plate-expanded {
+    display: flex;
+}
+
+.il-native-target-plate-left {
+    width: 16px;
+    min-width: 16px;
+    max-width: 16px;
+    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd_Back1');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-target-plate-center {
+    flex-grow: 1;
+    min-width: 0;
+    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd_Back2');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-target-plate-right {
+    width: 19px;
+    min-width: 19px;
+    max-width: 19px;
+    margin-right: 1px;
+    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd_Back3_Ex');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-target-plate-left-expanded {
+    width: 16px;
+    min-width: 16px;
+    max-width: 16px;
+    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd2_Back1');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-target-plate-center-expanded {
+    flex-grow: 1;
+    min-width: 0;
+    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd2_Back2');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-target-plate-right-expanded {
+    width: 19px;
+    min-width: 19px;
+    max-width: 19px;
+    margin-right: 1px;
+    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd2_Back3_Ex');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-target-content {
+    position: absolute;
+    left: 12px;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.il-native-target-header {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: 14px;
+    flex-shrink: 0;
+    /* UserName y=9; right margin 21px + content inset 12px = 33px to the window edge (xdat width parent-33). */
+    margin: 9px 21px 0 0;
+    padding: 0;
+}
+
+.il-native-target-header .target-close-btn {
+    position: absolute;
+    /* btnClose xdat TOP_RIGHT x=-10 y=6 on the 176px window. */
+    right: -11px;
+    top: -3px;
+}
+
+/* barHP xdat y=26 h=6: reserve slot even when the gauge is hidden so pledge rows stay at y=43/59. */
+.il-native-target-hp-slot {
+    height: 6px;
+    min-height: 6px;
+    max-height: 6px;
+    flex-shrink: 0;
+    margin: 3px 10px 0 4px;
+    padding: 0;
+    overflow: hidden;
+}
+
+.il-native-target-hp {
+    position: relative;
+    height: 6px;
+    min-height: 6px;
+    max-height: 6px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd_HpBar_Back');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-target-hp-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd_HpBar');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-target-expanded-body {
+    display: none;
+    position: absolute;
+    left: 6px;
+    right: 10px;
+    top: 40px;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-target-window.expanded .il-native-target-expanded-body {
+    display: flex;
+    flex-direction: column;
+}
+
+/* txtPledge/txtAlliance xdat x=20: 12px plate inset + 6px expanded-body + 2px clan-rows. */
+.il-native-target-clan-rows {
+    position: absolute;
+    left: 2px;
+    right: 0;
+    top: 3px;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-target-clan-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    flex-direction: row;
+    align-items: center;
+    height: 14px;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-target-clan-row-pledge {
+    top: 0;
+}
+
+.il-native-target-clan-row-ally {
+    top: 16px;
+}
+
+.il-native-target-clan-label {
+    width: 25px;
+    min-width: 25px;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 9px;
+    letter-spacing: 0;
+    color: rgb(163, 163, 163);
+    -unity-text-align: middle-left;
+    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
+    white-space: nowrap;
+}
+
+.il-native-target-clan-crest {
+    display: none;
+    width: 16px;
+    height: 12px;
+    flex-shrink: 0;
+    margin: 0 2px 0 0;
+}
+
+.il-native-target-clan-crest-ally {
+    width: 8px;
+    /* With crest: 20 + 25 + 8 = 53; ally name at x=63 (xdat txtPledgeAllianceName with crest). */
+    margin-left: 8px;
+}
+
+.il-native-target-clan-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    font-size: 9px;
+    letter-spacing: 0;
+    -unity-text-align: middle-left;
+    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.il-native-target-window .target-expand-btn {
+    position: absolute;
+    left: 1px;
+    top: 5px;
+}
+
+/* Char-select top-left status panel: native UI Toolkit flex layout, no select1_back raster.
+   Structure follows the original NCLobbyWnd_CharInfo: Name + combo, Lv. line, HP|SP, MP|Karma, Exp. */
+.il-char-select .char-select-detail.cs-panel {
+    position: absolute;
+    left: 24px;
+    top: 27px;
+    width: 256px;
+    height: auto;
+    padding: 6px 8px;
+    margin: 0;
+    flex-direction: column;
+    align-items: stretch;
+    background-image: none;
+    background-color: rgba(20, 20, 22, 0.72);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(150, 150, 150, 0.45);
+    border-right-color: rgba(150, 150, 150, 0.45);
+    border-top-color: rgba(150, 150, 150, 0.45);
+    border-bottom-color: rgba(150, 150, 150, 0.45);
+    overflow: visible;
+}
+
+.il-char-select .cs-row {
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+}
+
+.il-char-select .cs-label {
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    letter-spacing: 0;
+    white-space: nowrap;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+    -unity-text-align: middle-left;
+    -unity-text-outline-width: 0;
+    color: rgb(220, 220, 220);
+}
+
+/* Row 1: Name + combo */
+.il-char-select .cs-name-row {
+    height: 17px;
+}
+
+.il-char-select .cs-name-label {
+    width: 36px;
+    flex-shrink: 0;
+}
+
+.il-char-select .cs-combo {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 138px;
+    height: 17px;
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(10, 10, 12, 0.85);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(110, 110, 115, 0.65);
+    border-right-color: rgba(110, 110, 115, 0.65);
+    border-top-color: rgba(110, 110, 115, 0.65);
+    border-bottom-color: rgba(110, 110, 115, 0.65);
+    overflow: hidden;
+}
+
+.il-char-select .cs-combo-text {
+    flex-grow: 1;
+    height: 15px;
+    margin: 0;
+    padding: 0;
+    padding-left: 4px;
+    font-size: 11px;
+    letter-spacing: 0;
+    color: rgb(234, 234, 234);
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.il-char-select .cs-combo-button {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin: 0;
+    background-image: resource('Data/UI/Login/Interlude/ComboBox3_Lobby');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* Row 2: Lv. N Class */
+.il-char-select .cs-level-row {
+    height: 14px;
+    margin-top: 3px;
+    margin-bottom: 2px;
+}
+
+.il-char-select .cs-level-caption {
+    margin-right: 4px;
+    color: rgb(200, 181, 138);
+}
+
+.il-char-select .cs-level-class {
+    color: rgb(200, 181, 138);
+}
+
+/* Rows 3-4: HP|SP, MP|Karma */
+.il-char-select .cs-stat-row {
+    height: 14px;
+    margin-bottom: 2px;
+}
+
+.il-char-select .cs-left {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.il-char-select .cs-right {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    margin-left: 8px;
+}
+
+.il-char-select .cs-stat-label {
+    width: 26px;
+    flex-shrink: 0;
+}
+
+.il-char-select .cs-side-label {
+    width: 40px;
+    flex-shrink: 0;
+}
+
+.il-char-select .cs-bar {
+    width: 85px;
+    height: 13px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(90, 90, 95, 0.45);
+    border-right-color: rgba(90, 90, 95, 0.45);
+    border-top-color: rgba(90, 90, 95, 0.45);
+    border-bottom-color: rgba(90, 90, 95, 0.45);
+}
+
+.il-char-select .cs-bar-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(10, 10, 12, 0.82);
+}
+
+.il-char-select .cs-bar .bar-inner.cs-bar-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 11px;
+    min-height: 11px;
+    max-height: 11px;
+    margin: 0;
+    padding: 0;
+    flex-direction: row;
+    overflow: hidden;
+}
+
+.il-char-select .cs-bar .cs-bar-fill .bar-height {
+    height: 11px;
+    min-height: 11px;
+    max-height: 11px;
+}
+
+.il-char-select .cs-bar-value {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 10px;
+    letter-spacing: 0;
+    color: rgb(242, 242, 242);
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 0;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
+}
+
+.il-char-select .cs-value-box {
+    flex-grow: 1;
+    height: 13px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    background-color: rgba(10, 10, 12, 0.82);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(90, 90, 95, 0.45);
+    border-right-color: rgba(90, 90, 95, 0.45);
+    border-top-color: rgba(90, 90, 95, 0.45);
+    border-bottom-color: rgba(90, 90, 95, 0.45);
+}
+
+.il-char-select .cs-box-value {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    padding-right: 4px;
+    font-size: 11px;
+    letter-spacing: 0;
+    color: rgb(220, 220, 220);
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+    -unity-text-align: middle-right;
+    white-space: nowrap;
+}
+
+/* Row 5: Exp */
+.il-char-select .cs-exp-row {
+    height: 14px;
+}
+
+.il-char-select .cs-bar.cs-exp-bar {
+    flex-grow: 1;
+    width: auto;
+    flex-shrink: 1;
+}
+
+/* Empty Exp track: original L2UI_CH3.PlayerStatusWnd.ps_expbar_back (violet-silver), not a black fill. */
+.il-char-select .cs-exp-bar .cs-bar-track {
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar_Back');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* Roster popup: last child of the panel, placed under the combo by LobbyCharacterCombo. */
+.il-char-select .cs-combo-list {
+    position: absolute;
+    background-color: rgba(12, 12, 15, 0.96);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-top-width: 1px;
+    border-left-color: rgba(130, 130, 135, 0.7);
+    border-right-color: rgba(130, 130, 135, 0.7);
+    border-bottom-color: rgba(130, 130, 135, 0.7);
+    border-top-color: rgba(130, 130, 135, 0.7);
+    padding: 0;
+    margin: 0;
+}
+
+.il-char-select .cs-combo-item {
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    padding-left: 5px;
+    font-size: 12px;
+    letter-spacing: 0;
+    color: rgb(220, 220, 220);
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+}
+
+.il-char-select .cs-combo-item:hover {
+    background-color: rgb(60, 52, 40);
+    color: rgb(255, 244, 214);
+}
+
+/* =====================================================================
+   Interlude native UI primitives (.il-native-*).
+   Shared by Login, CharSelect, CharCreate and future lobby/game windows.
+   Surfaces are drawn natively (flat translucent panels, 1px borders), button
+   faces are the original Interlude bigbutton textures on the Button itself,
+   captions come only from the child .il-native-btn-label.
+   ===================================================================== */
+.il-native-panel {
+    background-image: none;
+    background-color: rgba(20, 20, 22, 0.72);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(150, 150, 150, 0.45);
+    border-right-color: rgba(150, 150, 150, 0.45);
+    border-top-color: rgba(150, 150, 150, 0.45);
+    border-bottom-color: rgba(150, 150, 150, 0.45);
+    padding: 0;
+    margin: 0;
+}
+
+/* BigButton 96x23 (NCLobbyFunctionWnd, NCAuthWnd, NCLoginFunctionWnd, NCPawnCreateFunctionWnd). */
+.il-native-btn {
+    width: 96px;
+    min-width: 96px;
+    max-width: 96px;
+    height: 23px;
+    min-height: 23px;
+    max-height: 23px;
+    margin: 0;
+    padding: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    flex-grow: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Login/Interlude/bigbutton');
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 0;
+    -unity-slice-top: 0;
+    -unity-slice-right: 0;
+    -unity-slice-bottom: 0;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0;
+    /* The Button's own text is hidden; the child .il-native-btn-label is the single caption. */
+    color: rgba(0, 0, 0, 0);
+    -unity-font: resource('Data/UI/Font/tahoma');
+}
+
+.il-native-btn:hover {
+    background-image: resource('Data/UI/Login/Interlude/bigbutton_over');
+}
+
+.il-native-btn:active,
+.il-native-btn:active:hover {
+    background-image: resource('Data/UI/Login/Interlude/bigbutton_down');
+}
+
+/* BigButton2 116x31 (NCLobbyStartWnd). The texture canvas is 128x32 with the 116x31 face at the
+   top-left and transparent padding on the right/bottom; drawing it at native size (clipped to the
+   button) keeps the face filling the button instead of shrinking it toward the top-left. */
+.il-native-btn-lg {
+    width: 116px;
+    min-width: 116px;
+    max-width: 116px;
+    height: 31px;
+    min-height: 31px;
+    max-height: 31px;
+    margin: 0;
+    padding: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    flex-grow: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Login/Interlude/bigbutton2');
+    -unity-background-scale-mode: stretch-to-fill;
+    background-size: 128px 32px;
+    background-position-x: 0px;
+    background-position-y: 0px;
+    -unity-slice-left: 0;
+    -unity-slice-top: 0;
+    -unity-slice-right: 0;
+    -unity-slice-bottom: 0;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0;
+    color: rgba(0, 0, 0, 0);
+    -unity-font: resource('Data/UI/Font/tahoma');
+}
+
+.il-native-btn-lg:active,
+.il-native-btn-lg:active:hover {
+    background-image: resource('Data/UI/Login/Interlude/bigbutton2_down');
+}
+
+.il-native-btn-label {
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    letter-spacing: 0;
+    color: rgb(242, 242, 242);
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 0;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+}
+
+
+/* =====================================================================
+   Interlude DialogBox (interface.xdat): native flex layout.
+   Fullscreen host DialogBoxRoot centres the 306x128 panel (434x128 with the
+   number pad); style 7 anchors it to BottomCenter. Calculate12_back is a
+   512x128 canvas with the art in its left 306 px and is drawn 1:1, clipped.
+   ===================================================================== */
+.il-native-dialog-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* DialogBox.uc SetWindowStyle: style 7 SetAnchor("", "BottomCenter", "BottomCenter", 0, 0). */
+.il-native-dialog-root-bottom {
+    justify-content: flex-end;
+}
+
+.il-native-dialog {
+    width: 306px;
+    min-width: 306px;
+    height: 128px;
+    min-height: 128px;
+    flex-direction: row;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    position: relative;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-dialog-wide {
+    width: 434px;
+    min-width: 434px;
+}
+
+/* Calculate12_back: 512x128 canvas, drawn at native size from the top-left; the panel clips it. */
+.il-native-dialog-back {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 512px;
+    height: 128px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate12_back');
+    -unity-background-scale-mode: stretch-to-fill;
+    background-size: 512px 128px;
+    background-position-x: 0;
+    background-position-y: 0;
+}
+
+.il-native-dialog-body {
+    width: 306px;
+    min-width: 306px;
+    height: 128px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    position: relative;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-dialog-text {
+    position: absolute;
+    left: 41px;
+    top: 9px;
+    width: 258px;
+    height: 50px;
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    color: rgb(220, 220, 220);
+    white-space: normal;
+    -unity-text-align: upper-left;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-dialog-reading {
+    position: absolute;
+    left: 0;
+    top: 57px;
+    width: 306px;
+    height: 12px;
+    margin: 0;
+    padding: 0;
+    font-size: 9px;
+    color: rgb(228, 202, 127);
+    -unity-text-align: middle-center;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* DialogBoxEdit: TOP_CENTER of the 306 px body, 156x17 at y=73 -> left 75. Style 6 only. */
+.il-native-dialog-edit {
+    position: absolute;
+    left: 75px;
+    top: 73px;
+    width: 156px;
+    height: 17px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-dialog-edit-text {
+    position: absolute;
+    right: 3px;
+    top: 0;
+    height: 17px;
+    margin: 0;
+    padding: 0;
+    font-size: 9px;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-right;
+    -unity-font: resource('Data/UI/Font/tahoma');
+}
+
+/* DialogProgress: CENTER/CENTER of the body, 222x6 -> 42,61. */
+.il-native-dialog-progress {
+    position: absolute;
+    left: 42px;
+    top: 61px;
+    width: 222px;
+    height: 6px;
+    overflow: hidden;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_minibar_back');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-dialog-progress-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 6px;
+    width: 100%;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_minibar_time1');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* btn1_normal 76x23 face on a 128x32 canvas: drawn at native canvas size and clipped to the button. */
+.il-native-btn-sm {
+    position: absolute;
+    top: 100px;
+    width: 76px;
+    min-width: 76px;
+    max-width: 76px;
+    height: 23px;
+    min-height: 23px;
+    max-height: 23px;
+    margin: 0;
+    padding: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    overflow: hidden;
+    flex-grow: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Login/Interlude/btn1_normal');
+    -unity-background-scale-mode: stretch-to-fill;
+    background-size: 128px 32px;
+    background-position-x: 0;
+    background-position-y: 0;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0;
+    color: rgba(0, 0, 0, 0);
+    -unity-font: resource('Data/UI/Font/tahoma');
+}
+
+/* Interlude btn1 has no hover face: only the pushed face btn1_normalon. */
+.il-native-btn-sm:active {
+    background-image: resource('Data/UI/Login/Interlude/btn1_normalon');
+}
+
+.il-native-dialog #OKButton {
+    left: 75px;
+}
+
+.il-native-dialog #CancelButton {
+    left: 155px;
+}
+
+.il-native-dialog #CenterOKButton {
+    left: 115px;
+}
+
+/* NumberPad 128x128 at x=306 on Calculate1_back. Key faces sit on larger canvases (32x32, 64x32, 32x64)
+   with the art at the top-left, so each face is drawn at native canvas size and clipped to its rect. */
+.il-native-dialog-numpad {
+    width: 128px;
+    min-width: 128px;
+    height: 128px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    position: relative;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_back');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-dialog-num {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    overflow: hidden;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+    background-position-x: 0;
+    background-position-y: 0;
+    color: rgba(0, 0, 0, 0);
+}
+
+.il-native-dialog-num1 {
+    left: 7px;
+    top: 7px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_1');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num1:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_1_over');
+}
+
+.il-native-dialog-num1:active,
+.il-native-dialog-num1:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_1_down');
+}
+
+.il-native-dialog-num2 {
+    left: 36px;
+    top: 7px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_2');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num2:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_2_over');
+}
+
+.il-native-dialog-num2:active,
+.il-native-dialog-num2:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_2_down');
+}
+
+.il-native-dialog-num3 {
+    left: 65px;
+    top: 7px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_3');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num3:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_3_over');
+}
+
+.il-native-dialog-num3:active,
+.il-native-dialog-num3:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_3_down');
+}
+
+.il-native-dialog-num4 {
+    left: 7px;
+    top: 36px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_4');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num4:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_4_over');
+}
+
+.il-native-dialog-num4:active,
+.il-native-dialog-num4:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_4_down');
+}
+
+.il-native-dialog-num5 {
+    left: 36px;
+    top: 36px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_5');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num5:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_5_over');
+}
+
+.il-native-dialog-num5:active,
+.il-native-dialog-num5:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_5_down');
+}
+
+.il-native-dialog-num6 {
+    left: 65px;
+    top: 36px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_6');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num6:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_6_over');
+}
+
+.il-native-dialog-num6:active,
+.il-native-dialog-num6:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_6_down');
+}
+
+.il-native-dialog-num7 {
+    left: 7px;
+    top: 65px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_7');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num7:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_7_over');
+}
+
+.il-native-dialog-num7:active,
+.il-native-dialog-num7:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_7_down');
+}
+
+.il-native-dialog-num8 {
+    left: 36px;
+    top: 65px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_8');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num8:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_8_over');
+}
+
+.il-native-dialog-num8:active,
+.il-native-dialog-num8:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_8_down');
+}
+
+.il-native-dialog-num9 {
+    left: 65px;
+    top: 65px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_9');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num9:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_9_over');
+}
+
+.il-native-dialog-num9:active,
+.il-native-dialog-num9:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_9_down');
+}
+
+.il-native-dialog-num0 {
+    left: 7px;
+    top: 94px;
+    width: 28px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_0');
+    background-size: 32px 32px;
+}
+
+.il-native-dialog-num0:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_0_over');
+}
+
+.il-native-dialog-num0:active,
+.il-native-dialog-num0:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_0_down');
+}
+
+.il-native-dialog-numAll {
+    left: 36px;
+    top: 94px;
+    width: 57px;
+    height: 28px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_all');
+    background-size: 64px 32px;
+}
+
+.il-native-dialog-numAll:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_all_over');
+}
+
+.il-native-dialog-numAll:active,
+.il-native-dialog-numAll:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_all_down');
+}
+
+.il-native-dialog-numBS {
+    left: 94px;
+    top: 7px;
+    width: 28px;
+    height: 57px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_bs');
+    background-size: 32px 64px;
+}
+
+.il-native-dialog-numBS:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_bs_over');
+}
+
+.il-native-dialog-numBS:active,
+.il-native-dialog-numBS:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_bs_down');
+}
+
+.il-native-dialog-numC {
+    left: 94px;
+    top: 65px;
+    width: 28px;
+    height: 57px;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_c');
+    background-size: 32px 64px;
+}
+
+.il-native-dialog-numC:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_c_over');
+}
+
+.il-native-dialog-numC:active,
+.il-native-dialog-numC:active:hover {
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_c_down');
+}
+
+
+/* Label + control row (ID/PWD on login, Name and arrow rows on creation). */
+.il-native-field-row {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-field-label {
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    letter-spacing: 0;
+    color: rgb(220, 220, 220);
+    -unity-text-align: middle-left;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
+}
+
+/* Editable dark box. */
+.il-native-input {
+    height: 17px;
+    flex-direction: row;
+    align-items: center;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0.55);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(120, 120, 120, 0.55);
+    border-right-color: rgba(120, 120, 120, 0.55);
+    border-top-color: rgba(120, 120, 120, 0.55);
+    border-bottom-color: rgba(120, 120, 120, 0.55);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+/* Read-only value box (selectors). */
+.il-native-value-box {
+    height: 17px;
+    flex-direction: row;
+    align-items: center;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0.45);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(120, 120, 120, 0.45);
+    border-right-color: rgba(120, 120, 120, 0.45);
+    border-top-color: rgba(120, 120, 120, 0.45);
+    border-bottom-color: rgba(120, 120, 120, 0.45);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+/* Small square arrow / rotate button with a glyph caption. */
+.il-native-arrow-btn {
+    width: 17px;
+    min-width: 17px;
+    height: 17px;
+    min-height: 17px;
+    margin: 0;
+    padding: 0;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(150, 150, 150, 0.45);
+    border-right-color: rgba(150, 150, 150, 0.45);
+    border-top-color: rgba(150, 150, 150, 0.45);
+    border-bottom-color: rgba(150, 150, 150, 0.45);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    background-image: none;
+    background-color: rgba(30, 30, 34, 0.85);
+    color: rgb(220, 220, 220);
+    font-size: 8px;
+    -unity-text-align: middle-center;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.il-native-arrow-btn:hover {
+    background-color: rgba(60, 60, 66, 0.9);
+    color: rgb(255, 255, 255);
+}
+
+.il-native-arrow-btn:active {
+    background-color: rgba(12, 12, 14, 0.95);
+}
+
+/* Checkbox: Interlude_CheckBox / Interlude_CheckBox_Checked on the child box. */
+.il-native-checkbox-box {
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0 6px 0 0;
+    background-image: resource("Data/UI/Common/Interlude/Interlude_CheckBox");
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-checkbox:checked .il-native-checkbox-box {
+    background-image: resource("Data/UI/Common/Interlude/Interlude_CheckBox_Checked");
+}
+
+/* Full-width bottom status strip (errors, status, deletion countdown). */
+.il-native-status-strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 26px;
+    background-color: rgba(0, 0, 0, 0.55);
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-status-text {
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    letter-spacing: 0;
+    color: rgb(230, 230, 230);
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 0;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+    white-space: nowrap;
+}
+
+/* ---------- Login (native flex) ---------- */
+/* Login frame: native .il-native-panel laid out by flex. Pinned by its top edge
+   (left/top 50% + translate -128px -54px), so a status line grows the frame downward
+   and the frame, logo and edits never jump up. */
+.il-login .il-login-frame {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -128px -54px;
+    width: 256px;
+    height: auto;
+    min-height: 125px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    /* NCAuthWnd: edits at x=84; the 48px label + 4px gap hang to the left of the edit. */
+    padding: 19px 0 8px 0;
+}
+
+.il-login .il-login-frame > .il-field {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    height: 17px;
+    margin-bottom: 5px;
+    margin-left: 32px;
+    overflow: visible;
+}
+
+.il-login .il-login-frame .il-login-label {
+    position: relative;
+    right: auto;
+    top: auto;
+    width: 48px;
+    min-width: 48px;
+    max-width: 48px;
+    height: 17px;
+    margin-right: 4px;
+    -unity-text-align: middle-right;
+}
+
+.il-login .il-edit {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    width: 128px;
+    height: 17px;
+}
+
+/* Do not use legacy .login-input here — it forces margin-left: 6px. */
+.il-login .il-login-input,
+.il-login TextField.il-login-input {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    flex-grow: 1;
+    width: auto;
+    height: 15px;
+    max-height: 15px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
+    font-size: 11px;
+    color: rgb(236, 232, 216);
+    -unity-text-align: middle-left;
+    letter-spacing: 0;
+    overflow: hidden;
+}
+
+/* Remember: Fineage-only under PWD — L2 checkbox left, English label. */
+.il-login .il-login-remember {
+    position: relative;
+    left: auto;
+    top: auto;
+    margin-left: 84px;
+    margin-top: 2px;
+    margin-bottom: 5px;
+    height: 16px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    align-self: flex-start;
+    margin-right: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
+.il-login .il-login-buttons {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    align-self: stretch;
+    height: 23px;
+    margin: 0;
+    padding: 0;
+}
+
+.il-login .il-login-buttons > .il-native-btn {
+    margin-left: 2px;
+    margin-right: 2px;
+}
+
+/* Status / error line: inside the frame, under Login/Exit, wraps at the frame width. */
+.il-login .il-login-error {
+    position: relative;
+    left: auto;
+    top: auto;
+    align-self: stretch;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin: 4px 14px 0 14px;
+    padding-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    color: rgb(255, 214, 190);
+    font-size: 11px;
+    -unity-text-align: upper-center;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: resource('Data/UI/Font/tahoma Light');
+    white-space: normal;
+    text-overflow: clip;
+    display: none;
+}
+
+.il-login .il-login-menu {
+    position: absolute;
+    right: 34px;
+    bottom: 62px;
+    width: 120px;
+    height: auto;
+    flex-direction: column;
+    align-items: center;
+    padding: 7px 0;
+    flex-grow: 0;
+    flex-shrink: 0;
+    background-image: none;
+}
+
+.il-login .il-login-menu > .il-native-btn {
+    margin-top: 1px;
+    margin-bottom: 1px;
+}
+
+/* ---------- Character creation (native flex) ---------- */
+.il-char-create {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: auto;
+    height: auto;
+}
+
+.il-char-create .il-char-create-panel {
+    position: absolute;
+    left: 24px;
+    top: 27px;
+    width: 256px;
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px 8px 10px 8px;
+    overflow: visible;
+}
+
+.il-char-create .il-char-create-name-row {
+    height: 17px;
+    margin-bottom: 7px;
+}
+
+.il-char-create .il-char-create-name-label,
+.il-char-create .arrow-label {
+    width: 72px;
+    min-width: 72px;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0 6px 0 0;
+}
+
+.il-char-create .il-char-create-name-label > Label,
+.il-char-create .arrow-label > Label {
+    margin: 0;
+    padding: 0;
+}
+
+.il-char-create .il-char-create-name-input {
+    flex-grow: 1;
+    height: 17px;
+}
+
+.il-char-create .arrow-input {
+    height: 17px;
+    margin-top: 7px;
+    flex-grow: 0;
+}
+
+.il-char-create .arrow-input-field {
+    flex-grow: 1;
+    height: 17px;
+}
+
+.il-char-create .arrows-container {
+    flex-direction: row;
+    height: 17px;
+    margin-left: 4px;
+}
+
+.il-char-create .arrows-container > .il-native-arrow-btn {
+    margin-left: 2px;
+}
+
+.il-char-create .il-char-create-input,
+.il-char-create .il-char-create-input .unity-base-text-field__input,
+.il-char-create .il-char-create-input .unity-base-field__input {
+    flex-grow: 1;
+    height: 15px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    font-size: 11px;
+    color: rgb(236, 232, 216);
+    letter-spacing: 0;
+    -unity-text-align: middle-left;
+    -unity-font: resource('Data/UI/Font/tahoma');
+}
+
+.il-char-create .il-char-create-input #unity-text-input {
+    margin: 0;
+    padding: 0 4px 0 5px;
+    border-width: 0;
+}
+
+.il-char-create .il-char-create-input .unity-base-field__label {
+    display: none;
+}
+
+.il-char-create .il-char-create-menu {
+    position: absolute;
+    right: 34px;
+    bottom: 36px;
+    width: 120px;
+    height: auto;
+    flex-direction: column;
+    align-items: center;
+    /* NCPawnCreateFunctionWnd: buttons at y=20 and y=45 in the lobby_menuback frame. */
+    padding: 19px 0;
+}
+
+.il-char-create .il-char-create-menu > .il-native-btn {
+    margin-top: 1px;
+    margin-bottom: 1px;
+}
+
+.il-char-create .il-char-create-rotate {
+    position: absolute;
+    left: 50%;
+    bottom: 40px;
+    translate: -50% 0;
+    flex-direction: row;
+    align-items: center;
+    height: 28px;
+}
+
+.il-char-create .il-char-create-rotate-btn {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+    margin: 0 6px;
+    font-size: 12px;
+}
+
+/* Zoom: the DF character-turn zoom icons the rotate window used before; .toggle = face view, icon becomes zoom-out. */
+.il-char-create .il-char-create-zoom-btn {
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMIN');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-char-create .il-char-create-zoom-btn:hover {
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMIN_Over');
+}
+
+.il-char-create .il-char-create-zoom-btn:active,
+.il-char-create .il-char-create-zoom-btn:active:hover {
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMIN_Down');
+}
+
+.il-char-create .il-char-create-zoom-btn.toggle {
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMOUT');
+}
+
+.il-char-create .il-char-create-zoom-btn.toggle:hover {
+    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMOUT_Over');
+}
+
+.il-char-create .il-char-create-zoom-btn.toggle:active,
+.il-char-create .il-char-create-zoom-btn.toggle:active:hover {
+    background-image: resource('Data/UI/Assets/Login/ICON_DF_CHARACTERTURN_ZOOMOUT_Down');
+}
+
+/* Left/right arrow buttons: ComboBox3_Lobby (cropped to its 15x15 face) rotated 90 degrees,
+   clockwise for left, counter-clockwise for right, so border, face and white triangle match the lobby combo button. */
+.il-native-arrow-left,
+.il-native-arrow-right {
+    width: 15px;
+    min-width: 15px;
+    height: 15px;
+    min-height: 15px;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+    color: rgba(0, 0, 0, 0);
+}
+
+.il-native-arrow-left {
+    background-image: resource('Data/UI/Login/Interlude/ArrowLeft_Lobby');
+}
+
+.il-native-arrow-right {
+    background-image: resource('Data/UI/Login/Interlude/ArrowRight_Lobby');
+}
+
+.il-native-arrow-left:hover,
+.il-native-arrow-right:hover {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+    opacity: 0.8;
+}
+
+.il-native-arrow-left:active,
+.il-native-arrow-right:active,
+.il-native-arrow-left:active:hover,
+.il-native-arrow-right:active:hover {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: rgb(160, 160, 160);
+    opacity: 1;
+}
+
+/* Rotate controls reuse the same arrow art at 28px. */
+.il-char-create .il-char-create-rotate-btn.il-native-arrow-left,
+.il-char-create .il-char-create-rotate-btn.il-native-arrow-right {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+}
+
+/* Interlude SystemMenuWnd (docs/ui-original/SystemMenuWnd.json): 172x295 anchored BOTTOM_RIGHT (0, -46).
+   20 px shared InterludeWindowTitleChrome + 172x275 systemmenu_back drawn 1:1 (no 9-slice). */
+.il-native-sysmenu-window {
+    position: absolute;
+    right: 0;
+    bottom: 46px;
+    width: 172px;
+    height: 295px;
+    min-width: 172px;
+    max-width: 172px;
+    min-height: 295px;
+    max-height: 295px;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-sysmenu-body {
+    width: 172px;
+    height: 275px;
+    min-width: 172px;
+    max-width: 172px;
+    min-height: 275px;
+    max-height: 275px;
+    flex-direction: column;
+    margin: 0;
+    padding-top: 9px;
+    padding-left: 13px;
+    padding-right: 0;
+    padding-bottom: 0;
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Back');
+    background-size: 172px 275px;
+    background-position: left top;
+    background-repeat: no-repeat;
+    -unity-slice-left: 0;
+    -unity-slice-top: 0;
+    -unity-slice-right: 0;
+    -unity-slice-bottom: 0;
+    overflow: hidden;
+}
+
+.il-native-sysmenu-row {
+    flex-direction: row;
+    align-items: center;
+    width: 159px;
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    margin-top: 0;
+    margin-bottom: 1px;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+}
+
+.il-native-sysmenu-row-last {
+    margin-bottom: 0;
+}
+
+.il-native-sysmenu-row > .unity-button__text {
+    display: none;
+}
+
+.il-native-sysmenu-icon {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    max-width: 36px;
+    max-height: 36px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-size: 36px 36px;
+    background-position: left top;
+    background-repeat: no-repeat;
+}
+
+.il-native-sysmenu-label {
+    flex-grow: 1;
+    height: 25px;
+    margin-top: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    margin-right: 0;
+    padding: 0;
+    color: rgb(220, 220, 220);
+    font-size: 12px;
+    -unity-text-align: middle-left;
+    overflow: hidden;
+}
+
+.il-native-sysmenu-row.community-btn #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon1');
+}
+.il-native-sysmenu-row.community-btn:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon1_Over');
+}
+.il-native-sysmenu-row.community-btn:active #icon,
+.il-native-sysmenu-row.community-btn:active:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon1_Down');
+}
+
+.il-native-sysmenu-row.macro-btn #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon2');
+}
+.il-native-sysmenu-row.macro-btn:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon2_Over');
+}
+.il-native-sysmenu-row.macro-btn:active #icon,
+.il-native-sysmenu-row.macro-btn:active:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon2_Down');
+}
+
+.il-native-sysmenu-row.help-btn #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon3');
+}
+.il-native-sysmenu-row.help-btn:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon3_Over');
+}
+.il-native-sysmenu-row.help-btn:active #icon,
+.il-native-sysmenu-row.help-btn:active:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon3_Down');
+}
+
+.il-native-sysmenu-row.petition-btn #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon4');
+}
+.il-native-sysmenu-row.petition-btn:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon4_Over');
+}
+.il-native-sysmenu-row.petition-btn:active #icon,
+.il-native-sysmenu-row.petition-btn:active:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon4_Down');
+}
+
+.il-native-sysmenu-row.options-btn #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon5');
+}
+.il-native-sysmenu-row.options-btn:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon5_Over');
+}
+.il-native-sysmenu-row.options-btn:active #icon,
+.il-native-sysmenu-row.options-btn:active:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon5_Down');
+}
+
+.il-native-sysmenu-row.restart-btn #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon6');
+}
+.il-native-sysmenu-row.restart-btn:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon6_Over');
+}
+.il-native-sysmenu-row.restart-btn:active #icon,
+.il-native-sysmenu-row.restart-btn:active:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon6_Down');
+}
+
+.il-native-sysmenu-row.exit-btn #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon7');
+}
+.il-native-sysmenu-row.exit-btn:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon7_Over');
+}
+.il-native-sysmenu-row.exit-btn:active #icon,
+.il-native-sysmenu-row.exit-btn:active:hover #icon {
+    background-image: resource('Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon7_Down');
+}
+
+.il-native-minimized-icon {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    max-width: 32px;
+    max-height: 32px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+/* Interlude InventoryWnd — native flex (docs/ui-original/InventoryWnd.json, FIN-480). */
+.il-native-inventory-window {
+    position: absolute;
+    width: 256px;
+    min-width: 256px;
+    max-width: 256px;
+    right: 46px;
+    top: 50%;
+    translate: 0 -250px;
+    height: 401px;
+    min-height: 401px;
+    max-height: 401px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+}
+
+.il-native-inventory-back {
+    width: 256px;
+    height: 380px;
+    min-width: 256px;
+    max-width: 256px;
+    min-height: 380px;
+    max-height: 380px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Back');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-paperdoll {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    padding-top: 16px;
+    padding-left: 14px;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-armor {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    width: 112px;
+    min-width: 112px;
+    max-width: 112px;
+}
+
+.il-native-inventory-jewels {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    width: 73px;
+    min-width: 73px;
+    max-width: 73px;
+    margin-left: 11px;
+}
+
+/* Explicit paperdoll rows (FIN-484 / #2872): column count is structural, not flex-wrap exact fit.
+   The 4px vertical gap lives on the row, so slot margins cannot change row pitch. */
+.il-native-inventory-gear-row {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    height: 34px;
+    margin-bottom: 4px;
+}
+
+.il-native-inventory-gear-row--last {
+    margin-bottom: 0;
+}
+
+.il-native-inventory-gear-slot {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    max-height: 34px;
+    max-width: 34px;
+    min-height: 34px;
+    margin: 0 5px 0 0;
+    overflow: hidden;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-gear-slot-row-end {
+    margin-right: 0;
+}
+
+.il-native-inventory-gear-slot > .slot-frame {
+    display: none;
+    left: 0;
+    top: 0;
+}
+
+.il-native-inventory-gear-slot > .slot-bg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 34px;
+    height: 34px;
+    max-width: 34px;
+    max-height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    flex-grow: 0;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-gear-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.7);
+}
+
+.il-native-inventory-henna {
+    flex-direction: column;
+    width: 26px;
+    min-width: 26px;
+    max-width: 26px;
+    height: 84px;
+    margin-left: 13px;
+    margin-top: 3px;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-henna-cell {
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    max-width: 26px;
+    min-height: 26px;
+    max-height: 26px;
+    margin-bottom: 3px;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Mark');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-henna-cell-last {
+    margin-bottom: 0;
+}
+
+.il-native-inventory-tab-row {
+    flex-direction: row;
+    align-items: center;
+    height: 23px;
+    min-height: 23px;
+    max-height: 23px;
+    margin-top: 13px;
+    padding-left: 12px;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-tab-headers {
+    flex-direction: row;
+    width: 189px;
+    min-width: 189px;
+    max-width: 189px;
+    height: 23px;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-window .tab-header {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab2');
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+    height: 23px;
+    min-height: 23px;
+    max-height: 23px;
+    width: 94px;
+    min-width: 94px;
+    max-width: 94px;
+    margin-right: 1px;
+    margin-bottom: 0;
+    padding: 0;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+.il-native-inventory-window .tab-header.active,
+.il-native-inventory-window .tab-header.currentlySelectedTab {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab1');
+}
+
+.il-native-inventory-window .tab-header:hover {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab2_over');
+}
+
+.il-native-inventory-window .tab-header.active:hover,
+.il-native-inventory-window .tab-header.currentlySelectedTab:hover {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab1');
+}
+
+.il-native-inventory-window .tab-header-label {
+    color: rgb(200, 195, 180);
+    font-size: 11px;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+.il-native-inventory-window .tab-header.active .tab-header-label,
+.il-native-inventory-window .tab-header.currentlySelectedTab .tab-header-label {
+    color: rgb(242, 237, 219);
+}
+
+.il-native-inventory-item-count {
+    margin-left: auto;
+    margin-right: 5px;
+    padding: 0;
+    height: 23px;
+    color: rgb(176, 155, 121);
+    font-size: 11px;
+    -unity-text-align: middle-right;
+    align-self: center;
+}
+
+.il-native-inventory-bag {
+    margin-top: 6px;
+    margin-left: 9px;
+    width: 236px;
+    height: 139px;
+    min-width: 236px;
+    max-width: 236px;
+    min-height: 139px;
+    max-height: 139px;
+    flex-shrink: 0;
+    flex-grow: 0;
+}
+
+.il-native-inventory-tab-pages {
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.il-native-inventory-window .unselected-tab {
+    display: none;
+}
+
+.il-native-inventory-window .l2-scroll-view {
+    width: 100%;
+    flex-grow: 1;
+}
+
+.il-native-inventory-window .l2-scroll-view .unity-scroll-view__content-and-vertical-scroll-container {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: stretch;
+    width: 100%;
+}
+
+.il-native-inventory-window .l2-scroll-view #Content {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 222px;
+    max-width: 222px;
+    min-width: 222px;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.il-native-inventory-window .l2-scroll-view .unity-scroll-view__content-viewport {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 222px;
+    min-width: 222px;
+    max-width: 222px;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-inventory-window .l2-scroll-view .unity-scroller {
+    width: 14px;
+    margin: 0;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-bag-slot {
+    width: 37px;
+    height: 35px;
+    min-width: 37px;
+    max-width: 37px;
+    min-height: 35px;
+    max-height: 35px;
+    margin: 0;
+    padding: 0;
+    position: relative;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-bag-slot .il-native-inventory-bag-slot-bg {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    max-width: 32px;
+    min-height: 32px;
+    max-height: 32px;
+    align-self: flex-start;
+    margin: 1px 0 0 1px;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-bag-slot .slot-disabled {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    max-width: 32px;
+    min-height: 32px;
+    max-height: 32px;
+    margin: 1px 0 0 1px;
+    display: none;
+    background-image: resource('Data/UI/Assets/Inventory/ItemWindow_IconDisable');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-bag-slot.disabled .slot-disabled,
+.il-native-inventory-bag-slot.inventory-slot.disabled .slot-disabled {
+    display: flex;
+}
+
+.il-native-inventory-footer {
+    flex-direction: row;
+    align-items: flex-start;
+    height: 49px;
+    min-height: 49px;
+    margin-top: 24px;
+    padding-left: 0;
+    flex-shrink: 0;
+    width: 256px;
+}
+
+.il-native-inventory-footer-stats {
+    flex-direction: column;
+    margin-left: 98px;
+    margin-top: 4px;
+    width: 102px;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-adena-row {
+    flex-direction: row;
+    align-items: center;
+    height: 12px;
+    margin-bottom: 5px;
+}
+
+.il-native-inventory-adena-icon {
+    width: 16px;
+    height: 12px;
+    min-width: 16px;
+    max-width: 16px;
+    min-height: 12px;
+    max-height: 12px;
+    margin-right: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_WindowIconAdena');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-adena-text {
+    width: 90px;
+    min-width: 90px;
+    max-width: 90px;
+    margin-left: -4px;
+    padding: 0;
+    color: rgb(220, 220, 220);
+    font-size: 11px;
+    -unity-text-align: middle-right;
+}
+
+.il-native-inventory-weight {
+    width: 85px;
+    height: 12px;
+    min-width: 85px;
+    max-width: 85px;
+    min-height: 12px;
+    max-height: 12px;
+    position: relative;
+    margin-left: 19px;
+}
+
+.il-native-inventory-weight-track {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 12px;
+    background-color: rgb(22, 22, 22);
+    border-width: 1px;
+    border-color: rgb(59, 59, 59);
+}
+
+.il-native-inventory-weight-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 12px;
+    width: 0;
+    overflow: hidden;
+    flex-direction: row;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-weight-cap-left {
+    width: 4px;
+    min-width: 4px;
+    max-width: 4px;
+    height: 12px;
+    flex-shrink: 0;
+    flex-grow: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Weight1');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-weight-cap-center {
+    flex-grow: 1;
+    flex-shrink: 1;
+    height: 12px;
+    min-width: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Weight2');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-weight-cap-right {
+    width: 4px;
+    min-width: 4px;
+    max-width: 4px;
+    height: 12px;
+    flex-shrink: 0;
+    flex-grow: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Weight3');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-weight-text {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 12px;
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    -unity-text-align: middle-center;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    color: rgb(220, 220, 220);
+}
+
+.il-native-inventory-trash-btn {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    max-width: 34px;
+    max-height: 34px;
+    margin-left: auto;
+    margin-right: 14px;
+    margin-top: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+}
+
+.il-native-inventory-trash-bg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 34px;
+    height: 34px;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Trash');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-trash-btn:hover .il-native-inventory-trash-bg {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Trash_over');
+}
+
+.il-native-inventory-trash-btn:active .il-native-inventory-trash-bg {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Trash');
+}
+
+/* ===== FIN-479: native Interlude ChatWnd + SystemMsgWnd (flex layout, xdat names) ===== */
+
+/* Bottom-left stack: SystemMsgWnd above ChatWnd, both in flow. */
+.il-native-chat-stack {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 348px;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.il-native-chat {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    width: 348px;
+    height: 187px;
+    min-width: 348px;
+    flex-direction: column;
+    flex-shrink: 0;
+    flex-grow: 0;
+}
+
+.il-native-chat-frame {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: column;
+}
+
+.il-native-chat-head {
+    height: 18px;
+    flex-shrink: 0;
+    background-image: resource('Data/UI/Chat/chatting_back2');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* Resize grip is visual only in this migration. */
+.il-native-chat-resize-grip {
+    position: absolute;
+    left: 2px;
+    top: 1px;
+    width: 16px;
+    height: 16px;
+    background-image: resource('Data/UI/Assets/Chat/sizecontrol_icon');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-chat-body {
+    flex-grow: 1;
+    background-image: resource('Data/UI/Chat/chatting_back3');
+    background-repeat: repeat;
+    background-size: 348px 15px;
+    background-position: left top;
+}
+
+.il-native-chat-bottom-tex {
+    height: 18px;
+    flex-shrink: 0;
+    background-image: resource('Data/UI/Chat/chatting_back4');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-chat-bottom-tex1 {
+    height: 46px;
+    flex-shrink: 0;
+    background-image: resource('Data/UI/Chat/chatting_back1');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* xdat chat lists: width 100% - 5, height 100% - 46. */
+.il-native-chat-pages {
+    flex-grow: 1;
+    margin-right: 5px;
+    position: relative;
+}
+
+.il-native-chat-page {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.il-native-chat-page-hidden {
+    display: none;
+}
+
+.il-native-chat-scroll {
+    flex-grow: 1;
+    height: 100%;
+}
+
+/* Single ChatFilterBtn under the scrollbar down arrow: xdat (5, bottom 51) = pages bottom - 5. */
+.il-native-chat-filter-btn {
+    position: absolute;
+    left: 5px;
+    bottom: 5px;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Chat/chatting_option1');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-chat-filter-btn:hover {
+    background-image: resource('Data/UI/Chat/chatting_option1_over');
+}
+
+.il-native-chat-filter-btn:active,
+.il-native-chat-filter-btn:active:hover {
+    background-image: resource('Data/UI/Chat/chatting_option2');
+}
+
+.il-native-chat-bottom {
+    height: 46px;
+    flex-shrink: 0;
+    flex-direction: column;
+}
+
+.il-native-chat-tabrow {
+    height: 23px;
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.il-native-chat-tabrow-left {
+    width: 23px;
+    flex-shrink: 0;
+}
+
+/* xdat MessengerBtn (5, bottom 24): tab row starts at y 141, button y 148-163. */
+.il-native-chat-messenger-btn {
+    position: absolute;
+    left: 5px;
+    top: 7px;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Chat/chatting_msn4');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-chat-messenger-btn:active {
+    background-image: resource('Data/UI/Chat/chatting_msn4_down');
+}
+
+.il-native-chat-tabctrl {
+    width: 320px;
+    height: 23px;
+    flex-direction: row;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.il-native-chat-tab-back {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-image: resource('Data/UI/Map/mapwnd_back_max');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-chat-tabctrl > .tab-header {
+    background-image: resource('Data/UI/Chat/chatting_tab2');
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+    width: 64px;
+    min-width: 64px;
+    max-width: 64px;
+    height: 23px;
+    color: rgb(214, 204, 160);
+    font-size: 10px;
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    flex-grow: 0;
+    flex-shrink: 0;
+    overflow: hidden;
+    justify-content: center;
+}
+
+.il-native-chat-tabctrl > .tab-header.active {
+    background-image: resource('Data/UI/Chat/chatting_tab1');
+}
+
+.il-native-chat-tabctrl > .tab-header.active:hover {
+    background-image: resource('Data/UI/Chat/chatting_tab2_over');
+}
+
+.il-native-chat-tabctrl > .tab-header:hover {
+    background-image: resource('Data/UI/Chat/chatting_tab2_over');
+}
+
+.il-native-chat-inputrow {
+    height: 23px;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: flex-start;
+}
+
+/* xdat PartyMatchingBtn (5, bottom 5): input row starts at y 164, button y 167-182. */
+.il-native-chat-party-btn {
+    width: 15px;
+    height: 15px;
+    margin-left: 5px;
+    margin-top: 3px;
+    margin-right: 0;
+    margin-bottom: 0;
+    padding: 0;
+    border-width: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Chat/partymatchbutton');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-chat-party-btn:active {
+    background-image: resource('Data/UI/Chat/partymatchbutton_down');
+}
+
+/* xdat LanguageTexture (24, bottom 5), runtime texture chatting_imeen ("A"). */
+.il-native-chat-language {
+    width: 15px;
+    height: 15px;
+    margin-left: 4px;
+    margin-top: 3px;
+    flex-shrink: 0;
+    background-image: resource('Data/UI/Chat/chatting_imeen');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* xdat ChatEditBox (39, bottom 6) 303x16: ends at 342, 6 px right margin. */
+.il-native-chat-editbox {
+    width: 303px;
+    height: 16px;
+    margin-top: 1px;
+    flex-shrink: 0;
+    flex-direction: row;
+}
+
+.il-native-chat-input {
+    flex-grow: 1;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    color: rgb(226, 226, 226);
+    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
+}
+
+/* Chat list: text viewport spans the whole page (y 0-141); only the scrollbar is inset
+   by SetScrollBarPosition(5, 10, -25). */
+.il-native-chat .unity-scroll-view {
+    padding: 0;
+    margin: 0;
+}
+
+.il-native-chat .l2-scroll-view .unity-scroll-view__content-viewport {
+    margin-top: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0;
+}
+
+.il-native-chat .l2-scroll-view--left-column .unity-scroller {
+    margin-left: 5px;
+    margin-top: 10px;
+    margin-bottom: 25px;
+}
+
+.il-native-chat .il-native-chat-content {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.il-native-chat .chat-content {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+}
+
+/* Always-visible scrollbar with a short log is disabled (:disabled) but stays drawn like the idle original. */
+.il-native-chat .l2-scroll-view .unity-scroller:disabled,
+.il-native-sysmsg .l2-scroll-view .unity-scroller:disabled {
+    display: flex;
+    visibility: visible;
+    opacity: 1;
+}
+
+.il-native-chat .l2-scroll-view .unity-scroller:disabled .unity-scroller__low-button,
+.il-native-chat .l2-scroll-view .unity-scroller:disabled .unity-scroller__high-button,
+.il-native-sysmsg .l2-scroll-view .unity-scroller:disabled .unity-scroller__low-button,
+.il-native-sysmsg .l2-scroll-view .unity-scroller:disabled .unity-scroller__high-button {
+    opacity: 1;
+    visibility: visible;
+}
+
+.il-native-chat .l2-scroll-view .unity-scroller:disabled .unity-scroller__slider .unity-base-slider__dragger,
+.il-native-sysmsg .l2-scroll-view .unity-scroller:disabled .unity-scroller__slider .unity-base-slider__dragger {
+    opacity: 1;
+    visibility: visible;
+    display: flex;
+    background-image: resource('Data/UI/Assets/Scrollbar/SliderBar');
+}
+
+.il-native-sysmsg .unity-disabled,
+.il-native-chat .unity-disabled {
+    opacity: 1;
+}
+
+/* SystemMsgWnd in the stack: xdat 348x125, 5 px above ChatWnd. Hidden (display none) it leaves no gap. */
+.il-native-sysmsg {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    width: 348px;
+    height: 125px;
+    margin-bottom: 5px;
+    flex-shrink: 0;
+    flex-grow: 0;
+}
+
+/* SystemMsgList left inset 5 (xdat SetScrollBarPosition x). No bottom inset: no filter button here. */
+.il-native-sysmsg .l2-scroll-view--left-column .unity-scroller {
+    margin-left: 5px;
+}
+
+/* =====================================================================
+   AbnormalStatusWnd (buff tray), native flex. interface.xdat: StatusIcon at x = 12,
+   26x26 per cell; AbnormalStatusWnd.uc NSTATUSICON_MAXCOL = 12 icons per row, and
+   UpdateWindowSize sets the window to the StatusIcon rect plus the 12px left frame rail.
+   No plate: the xdat window has an empty backTex, each icon carries its own AbnormalBack.
+   The window sizes itself to the visible icons, so it grows with every new row.
+   ===================================================================== */
+.il-native-buff-window {
+    position: absolute;
+    flex-direction: row;
+    align-items: flex-start;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0 0 0 12px;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: visible;
+}
+
+/* Row stack: buff row (slots 1..12), then passive / penalty row (slots 13..24). */
+.il-native-buff-icons {
+    flex-direction: column;
+    align-items: flex-start;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+}
+
+/* One row of up to 12 cells of 26px. A row whose cells are all hidden collapses to 0 height. */
+.il-native-buff-row {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+}
+
+/* One 26px cell (24px icon + 1px frame). Hidden cells are display:none and take no space. */
+.il-native-buff-cell {
+    position: relative;
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
 }

@@ -36,6 +36,7 @@ public static class AnimPlayback
     {
         if (animator == null)
             throw new System.ArgumentNullException(nameof(animator), "[AnimPlayback] set of the animator speed needs the Animator");
+        speed = AbnormalAnimFreezeGate.ClampSpeed(animator, speed);
         animator.speed = speed;
     }
 

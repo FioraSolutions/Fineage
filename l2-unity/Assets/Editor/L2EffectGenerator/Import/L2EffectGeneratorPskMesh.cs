@@ -96,7 +96,6 @@ public static class L2EffectGeneratorPskMesh
         }
 
         FlattenGroundPlaneOntoXz(meshVerts);
-        RecenterGroundRingOnYAxis(meshVerts);
 
         Mesh mesh = dest != null ? dest : new Mesh();
         if (dest != null)
@@ -186,47 +185,6 @@ public static class L2EffectGeneratorPskMesh
             verts[i] = thinZ
                 ? new Vector3(v.x, v.z, -v.y)
                 : new Vector3(v.z, v.y, -v.x);
-        }
-    }
-
-    /// <summary>
-    /// Ground rings must spin around local Y. FBX dumps often leave XZ
-    /// off-pivot; subtract the XZ AABB center so yaw does not orbit.
-    /// </summary>
-    static void RecenterGroundRingOnYAxis(List<Vector3> verts)
-    {
-        if (verts == null || verts.Count < 3)
-        {
-            return;
-        }
-
-        Vector3 min = verts[0];
-        Vector3 max = verts[0];
-        for (int i = 1; i < verts.Count; i++)
-        {
-            min = Vector3.Min(min, verts[i]);
-            max = Vector3.Max(max, verts[i]);
-        }
-
-        Vector3 size = max - min;
-        float largest = Mathf.Max(Mathf.Abs(size.x), Mathf.Max(Mathf.Abs(size.y), Mathf.Abs(size.z)));
-        if (largest < 1e-6f || Mathf.Abs(size.y) > largest * 0.2f)
-        {
-            return;
-        }
-
-        Vector3 shift = new Vector3(
-            (min.x + max.x) * 0.5f,
-            0f,
-            (min.z + max.z) * 0.5f);
-        if (shift.sqrMagnitude < 1e-10f)
-        {
-            return;
-        }
-
-        for (int i = 0; i < verts.Count; i++)
-        {
-            verts[i] -= shift;
         }
     }
 

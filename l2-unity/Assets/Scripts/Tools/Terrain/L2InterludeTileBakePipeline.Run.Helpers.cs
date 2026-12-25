@@ -13,16 +13,12 @@ public static partial class L2InterludeTileBakePipeline
 
         try
         {
-            // A baked tile always has its dump: the t3d is the only placement input, and every
-            // committed tile carries one. A missing file is a broken bake input, not an empty
-            // level, so this throws naming the tile and the path it expected instead of logging a
-            // skip and carrying on (#2087 review point 5).
             string t3dAbs = L2InterludeMapPaths.RequireT3dAbsolutePath(tileId);
-            string t3dAsset = L2InterludeMapPaths.T3dAssetPath(tileId);
 
             if ((steps & L2InterludeBakeStep.ImportBrushTextures) != 0)
             {
-                string brushesJson = Path.GetFullPath(Path.Combine(Application.dataPath, "..", L2InterludeMapPaths.BrushesJsonAssetPath(tileId)));
+                string brushesJson = Path.GetFullPath(Path.Combine(
+                    Application.dataPath, "..", L2InterludeMapPaths.BrushesJsonAssetPath(tileId)));
                 if (File.Exists(brushesJson))
                 {
                     L2JSONBrushImporter.ImportBrushTexturesFromJson(brushesJson, false);
@@ -36,9 +32,6 @@ public static partial class L2InterludeTileBakePipeline
 
             if ((steps & L2InterludeBakeStep.ImportStaticMeshes) != 0)
             {
-                // One bake input: the t3d the resolver located. The old actor-list fallback
-                // (StaticMeshActorIndividuals.txt, and its misspelled copy) is gone with the
-                // second dump path, and a tile without a t3d threw above.
                 L2T3DStaticMeshImporter.ImportFromT3d(t3dAbs, false);
                 result.log.Add("Import static mesh FBX/textures from t3d list");
             }

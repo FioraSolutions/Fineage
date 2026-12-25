@@ -18,6 +18,7 @@ MERGE = REPO / "tools/interlude/merge_level_bsp.py"
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "merge_level_bsp"
 
 _PF_INVISIBLE = 1
+_PF_NOT_SOLID = 8
 _PF_PORTAL = 67108864
 _PF_FAKE_BACKDROP = 128
 
@@ -41,14 +42,19 @@ def _brush(
     flags: int = 0,
     loc: tuple[float, float, float] = (1000.0, 2000.0, 3000.0),
     extra_polys: str = "",
+    model_name: str | None = None,
+    brush_ref: str = "",
 ) -> str:
     lx, ly, lz = loc
     poly = _POLY.format(tex=tex, flags=flags)
+    mname = model_name or f"Model_{name}"
+    ref_line = f"    Brush=Model'{brush_ref}'\n" if brush_ref else ""
     return (
         f"Begin Actor Class=Brush Name={name}\n"
         f"    CsgOper={csg}\n"
         f"    Location=(X={lx},Y={ly},Z={lz})\n"
-        f"    Begin Brush Name=Model_{name}\n"
+        f"{ref_line}"
+        f"    Begin Brush Name={mname}\n"
         f"       Begin PolyList\n"
         f"{poly}{extra_polys}"
         f"       End PolyList\n"
@@ -58,7 +64,12 @@ def _brush(
     )
 
 
-def _run_merge(authored: Path, compiled: Path, out: Path) -> subprocess.CompletedProcess[str]:
+def _run_merge(
+    authored: Path,
+    compiled: Path,
+    out: Path,
+    *extra_args: str,
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [
             sys.executable,
@@ -69,6 +80,7 @@ def _run_merge(authored: Path, compiled: Path, out: Path) -> subprocess.Complete
             str(compiled),
             "--out",
             str(out),
+            *extra_args,
         ],
         cwd=REPO,
         capture_output=True,
@@ -205,6 +217,113 @@ class MergeLevelBspSyntheticTests(unittest.TestCase):
             self.assertIsNotNone(world)
             self.assertEqual(1, len(re.findall(r"Begin Polygon", world.group(0))))
 
+
+    def test_not_solid_world_poly_renders_through_merge(self) -> None:
+        sky = _brush("BrushSkyA", tex="L2_Skies.Field.Sky01")
+        compiled = _brush("BrushCarpet", tex="Castle_Kent_t.Kent_capet_m", flags=_PF_NOT_SOLID)
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            authored = td_path / "a.t3d"
+            compiled_path = td_path / "c.t3d"
+            out = td_path / "out.t3d"
+            authored.write_text(sky + compiled, encoding="utf-8")
+            compiled_path.write_text(compiled, encoding="utf-8")
+            proc = _run_merge(authored, compiled_path, out)
+            self.assertEqual(0, proc.returncode, proc.stderr + proc.stdout)
+            text = out.read_text(encoding="utf-8")
+            self.assertIn("Begin Actor Class=Brush Name=BrushCarpet", text)
+            self.assertIn("Texture=Castle_Kent_t.Kent_capet_m Flags=8", text)
+
+    def test_not_solid_antiportal_and_l2_etc_textures_filtered_by_merge(self) -> None:
+        sky = _brush("BrushSkyA", tex="L2_Skies.Field.Sky01")
+        compiled = _brush(
+            "BrushMixed",
+            tex="World.AntiPortal.Cap",
+            flags=_PF_NOT_SOLID,
+            extra_polys=(
+                _POLY.format(tex="L2_ETC_Textures.PortalSheet", flags=_PF_NOT_SOLID)
+                + _POLY.format(tex="Castle_Kent_t.Kent_capet_m", flags=_PF_NOT_SOLID)
+            ),
+        )
+        compiled_only_etc = _brush(
+            "BrushOnlyEtc",
+            tex="l2_etc_textures.HiddenCap",
+            flags=_PF_NOT_SOLID,
+        )
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            authored = td_path / "a.t3d"
+            compiled_path = td_path / "c.t3d"
+            out = td_path / "out.t3d"
+            authored.write_text(sky + compiled + compiled_only_etc, encoding="utf-8")
+            compiled_path.write_text(compiled + compiled_only_etc, encoding="utf-8")
+            proc = _run_merge(authored, compiled_path, out)
+            self.assertEqual(0, proc.returncode, proc.stderr + proc.stdout)
+            text = out.read_text(encoding="utf-8")
+            self.assertNotIn("AntiPortal", text)
+            self.assertNotIn("L2_ETC_Textures", text)
+            self.assertNotIn("l2_etc_textures", text)
+            self.assertNotIn("Begin Actor Class=Brush Name=BrushOnlyEtc", text)
+            world = re.search(
+                r"Begin Actor Class=Brush Name=BrushMixed\b[\s\S]*?^End Actor",
+                text,
+                re.M,
+            )
+            self.assertIsNotNone(world)
+            self.assertEqual(1, len(re.findall(r"Begin Polygon", world.group(0))))
+            self.assertIn("Castle_Kent_t.Kent_capet_m", world.group(0))
+
+    def test_keep_authored_exports_restores_model_name_and_retains_unrendered_brushes(self) -> None:
+        sky = _brush("BrushSkyA", tex="L2_Skies.Field.Sky01", model_name="Model10")
+        sky_sub = _brush("BrushSkySub", csg="CSG_Subtract", tex="L2_Skies.Field.Sky01", model_name="Model11")
+        shell = _world_shell_subtract("BrushShell")
+        portal_authored = _brush("BrushPortal", tex="World.Tile.floor", flags=_PF_PORTAL, model_name="Model12")
+        world_authored = _brush("BrushWorld", tex="World.Tile.floor", model_name="Model42")
+        world_compiled = _brush(
+            "BrushWorld",
+            tex="World.Tile.floor",
+            model_name="Model500_BrushWorld",
+            brush_ref="Model500_BrushWorld",
+        )
+        portal_compiled = _brush("BrushPortal", tex="World.Tile.floor", flags=_PF_PORTAL, model_name="Model500_BrushPortal")
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            authored = td_path / "a.t3d"
+            compiled_path = td_path / "c.t3d"
+            out = td_path / "out.t3d"
+            authored.write_text(sky + sky_sub + shell + portal_authored + world_authored, encoding="utf-8")
+            compiled_path.write_text(world_compiled + portal_compiled, encoding="utf-8")
+            proc = _run_merge(authored, compiled_path, out, "--keep-authored-exports")
+            self.assertEqual(0, proc.returncode, proc.stderr + proc.stdout)
+            text = out.read_text(encoding="utf-8")
+            names = re.findall(r"^Begin Actor Class=Brush Name=(\S+)$", text, re.M)
+            self.assertEqual(["BrushSkyA", "BrushWorld", "BrushSkySub", "BrushShell", "BrushPortal"], names)
+            world = re.search(
+                r"Begin Actor Class=Brush Name=BrushWorld\b[\s\S]*?^End Actor",
+                text,
+                re.M,
+            )
+            self.assertIsNotNone(world)
+            self.assertIn("Begin Brush Name=Model42", world.group(0))
+            self.assertIn("Brush=Model'Model42'", world.group(0))
+            self.assertNotIn("Model500_BrushWorld", world.group(0))
+
+    def test_restore_authored_model_name_raises_on_missing_or_malformed(self) -> None:
+        sys.path.insert(0, str(MERGE.parent))
+        import merge_level_bsp as mlb
+
+        authored = _brush("BrushA", model_name="Model7")
+        compiled = _brush("BrushA", model_name="Model500_BrushA", brush_ref="Model500_BrushA")
+        restored = mlb.restore_authored_model_name(compiled, authored)
+        self.assertIn("Begin Brush Name=Model7", restored)
+        self.assertIn("Brush=Model'Model7'", restored)
+
+        with self.assertRaises(ValueError):
+            mlb.restore_authored_model_name(compiled, None)
+        with self.assertRaises(ValueError):
+            mlb.restore_authored_model_name(compiled, authored.replace("Begin Brush Name=Model7", "Begin Brush"))
+        with self.assertRaises(ValueError):
+            mlb.restore_authored_model_name(compiled.replace("Begin Brush Name=Model500_BrushA", "Begin Brush"), authored)
 
 if __name__ == "__main__":
     unittest.main()

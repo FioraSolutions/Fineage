@@ -11,8 +11,10 @@ public static class InterludeHudLeftFrameRail
 {
     /// <summary>
     /// All Interlude XDAT SmallWnd HUD windows (<c>unk114 == 1</c> in <c>interface.xdat</c>)
-    /// that receive the shared 12 px left frame rail on the window root via
-    /// <see cref="InterludeWindowLayout"/> (both root-gutter and inset-body windows).
+    /// that receive the shared 12 px left frame rail on the window root
+    /// (both root-gutter and inset-body windows). Layout-built windows get it via
+    /// <see cref="InterludeWindowLayout"/>; StatusWnd is native UXML and paints the same rail
+    /// itself through <see cref="PaintRootGutter"/>.
     /// </summary>
     public static readonly string[] XdatWindowsWithRootGutter =
     {
@@ -29,9 +31,24 @@ public static class InterludeHudLeftFrameRail
     /// UXML HUD hosts that are not full xdat layouts but still use the same 12 px frame gutter.
     /// </summary>
     public const string MenuWndContext = "MenuWnd";
+    /// <summary>Interlude MenuWnd width from docs/ui-original/MenuWnd.json (12 rail + 16 + 129 + 16 = 173 px).</summary>
+    public const float MenuWndWidthPx = 173f;
+    /// <summary>Interlude MenuWnd height from docs/ui-original/MenuWnd.json.</summary>
+    public const float MenuWndHeightPx = 46f;
+    /// <summary>Pre-migration MenuWnd width used for one-time Skillbar dock PlayerPrefs migration.</summary>
+    public const float LegacyMenuDockWidthPx = 165f;
 
     /// <summary>Retail Interlude <c>ShortcutWndHorizontal</c> total width in <c>interface.xdat</c>.</summary>
     public const float ShortcutWndHorizontalWidthPx = 504f;
+
+    /// <summary>Retail Interlude <c>ShortcutWndHorizontal</c> total height in <c>interface.xdat</c>.</summary>
+    public const float ShortcutWndHorizontalHeightPx = 46f;
+
+    /// <summary>Retail Interlude <c>ShortcutWndVertical</c> total width in <c>interface.xdat</c>.</summary>
+    public const float ShortcutWndVerticalWidthPx = 46f;
+
+    /// <summary>Retail Interlude <c>ShortcutWndVertical</c> total height in <c>interface.xdat</c>.</summary>
+    public const float ShortcutWndVerticalHeightPx = 504f;
 
     /// <summary>Retail Interlude <c>ShortcutWndHorizontal</c> arrow/page column width abutting the 12 px rail.</summary>
     public const float ShortcutWndArrowColumnWidthPx = 18f;
@@ -69,6 +86,34 @@ public static class InterludeHudLeftFrameRail
         barRoot.style.flexShrink = 0;
         barRoot.style.width = ShortcutWndHorizontalWidthPx;
         barRoot.style.minWidth = ShortcutWndHorizontalWidthPx;
+        barRoot.style.height = ShortcutWndHorizontalHeightPx;
+    }
+
+    /// <summary>
+    /// Applies retail <c>ShortcutWndVertical</c> root metrics (46×504) to <c>SkillBar1</c>.
+    /// </summary>
+    public static void ApplyShortcutWndVerticalRootLayout(VisualElement barRoot)
+    {
+        if (barRoot == null)
+        {
+            Debug.LogError(
+                "[InterludeHudLeftFrameRail] Cannot apply ShortcutWndVertical root layout: barRoot is null.");
+            return;
+        }
+
+        if (!barRoot.ClassListContains("skillbar-vertical"))
+        {
+            Debug.LogError(
+                "[InterludeHudLeftFrameRail] Cannot apply ShortcutWndVertical root layout on '" +
+                barRoot.name + "': missing skillbar-vertical class.");
+            return;
+        }
+
+        barRoot.style.flexGrow = 0;
+        barRoot.style.flexShrink = 0;
+        barRoot.style.width = ShortcutWndVerticalWidthPx;
+        barRoot.style.height = ShortcutWndVerticalHeightPx;
+        barRoot.style.minHeight = ShortcutWndVerticalHeightPx;
     }
 
     /// <summary>
@@ -96,6 +141,24 @@ public static class InterludeHudLeftFrameRail
     /// </summary>
     public static bool PaintEdgeHost(VisualElement host, string context) =>
         L2InterludeHudVerticalFrame.PaintHostRail(host, context);
+
+    /// <summary>
+    /// Paints the horizontal 12 px top rail on a vertical shortcut bar drag header (46×12).
+    /// </summary>
+    public static bool PaintTopEdgeHost(VisualElement host, string context)
+    {
+        if (host == null)
+        {
+            Debug.LogError("[InterludeHudLeftFrameRail] Null host when painting top rail for '" + context + "'.");
+            return false;
+        }
+
+        return InterludeSmallWndLeftRail.AttachTopRail(
+            host,
+            ShortcutWndVerticalWidthPx,
+            InterludeSmallWndLeftRail.StandardGutterWidthPx,
+            context) != null;
+    }
 
     /// <summary>
     /// Attaches a <see cref="DragManipulator"/> so dragging the left frame handle moves

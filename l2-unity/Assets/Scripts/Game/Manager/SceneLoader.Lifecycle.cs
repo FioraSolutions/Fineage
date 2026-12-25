@@ -7,13 +7,32 @@ using VContainer;
 
 public partial class SceneLoader : MonoBehaviour
 {
+    void OnDestroy()
+    {
+        if (!ReferenceEquals(_instance, this))
+            return;
+
+        WorldEntryFailureDispatcher.PreSpawnFailure = null;
+        CancelAllTileInstantiatePasses();
+        foreach (KeyValuePair<string, GameObject> pair in _tileInFlightRoots)
+        {
+            if (pair.Value != null)
+                UnityEngine.Object.Destroy(pair.Value);
+        }
+
+        _tileInFlightRoots.Clear();
+    }
+
     private void Awake()
     {
         if (_instance == null)
         {
             _instance = this;
+            WorldEntryFailureDispatcher.PreSpawnFailure = ReportPreSpawnWorldEntryFailure;
             // Stay on Game.prefab — that root already has DontDestroyOnLoad.
             // Do not unparent into a second DDOL object (that leaked LoadingCamera).
+            if (GetComponent<TeleportTransitionController>() == null)
+                gameObject.AddComponent<TeleportTransitionController>();
         }
         else if (_instance != this)
         {
@@ -23,6 +42,11 @@ public partial class SceneLoader : MonoBehaviour
 
     public void LoadMenu()
     {
+        CancelActiveWorldLoad();
+        AppFlow.EnterFrontEndLoading();
+        WorldClock.ResetServerClockForNewSession();
+        WorldClock.ResetGameTimeSyncDiagnostics();
+        StorageNpc.getInstance().ClearKnownlist();
         _worldStreaming = false;
         _streamingBusy = false;
         _loadedTiles.Clear();
@@ -43,6 +67,7 @@ public partial class SceneLoader : MonoBehaviour
 
     private IEnumerator LoadLobbyAndCacheGame()
     {
+        WorldTransitionOverlay.Show();
         Manager.StartLoading();
         yield return LoadSceneAdditiveIfNeeded(_lobbyScene);
         BindTileScene(L2InterludeWorldTileCatalog.LobbyTileId, SceneManager.GetSceneByName(_lobbyScene));
@@ -54,23 +79,10 @@ public partial class SceneLoader : MonoBehaviour
         // shown over the unconfigured cyan camera while the additive scene loads.
         yield return null;
         LobbyBrokenMaterialHider.HideBrokenRenderers("after_l2_lobby");
-        yield return new WaitForEndOfFrame();
+        if (!Application.isBatchMode)
+            yield return new WaitForEndOfFrame();
+        AppFlow.MarkFrontEndSceneReady();
+        yield return AppFlow.WaitUntilFrontEndRevealed();
         Manager.OnGameLaunched();
-        yield return PreloadGameScene();
-    }
-
-    private IEnumerator PreloadGameScene()
-    {
-        yield return LoadSceneAdditiveIfNeeded(_gameScene);
-        // Hide world (incl. Main Camera) immediately so login SwitchCamera cannot
-        // treat the gameplay camera as Camera.main during WaitGameUiBuilt.
-        SetSceneRootsActive(_gameScene, false, true);
-        yield return WaitGameUiBuilt();
-        SetGameHudVisible(false);
-        // Keep Menu active while lobby Instantiates run — parentless clones land in
-        // the active scene; if Game were active they would survive Menu unload.
-        Scene menu = SceneManager.GetSceneByName(_menuScene);
-        if (menu.IsValid() && menu.isLoaded)
-            SceneManager.SetActiveScene(menu);
     }
 }

@@ -11,12 +11,17 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         return _animator != null;
     }
 
+    protected virtual bool PreloadRaceSkillAnimationsOnInitialize =>
+        LobbyPawnAnimationPolicy.ShouldPreloadRaceSkillAnimations(gameObject);
+
     public virtual void Initialize()
     {
+        ReleaseRetiredController();
         _lastAnimationVariableName = "wait_hand";
         if (!TryGetAnimator() || _animator.runtimeAnimatorController == null)
             return;
-        SkillAnimationDatabase.LoadRaceAnimations(_animator.runtimeAnimatorController.name);
+        if (PreloadRaceSkillAnimationsOnInitialize)
+            SkillAnimationDatabase.LoadRaceAnimations(_animator.runtimeAnimatorController.name);
 
         // Re-entrant: pooled NPC/monster call Initialize again on each spawn.
         _base_motion.Clear();
@@ -33,6 +38,7 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         if (needsIndependentRuntimeCopy)
         {
             _overrideController = AnimatorOverrideControllerRuntime.CreateRuntimeWrap(previousController);
+            _runtimeWrap = _overrideController;
             AnimatorOverrideControllerRuntime.AssignIfChanged(_animator, _overrideController, forceRebind: true);
             AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(previousController);
         }
@@ -82,6 +88,16 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
             return;
         _castPlayable ??= new CastClipPlayable();
         _castPlayable.Bind(this, _animator);
+        // A remote player skips the graph in Initialize and binds it later, after the spawn snap has already put
+        // the Animator in wait_<weapon>. Bind copies that state onto the new controller playable but does not
+        // evaluate it (commit stays false: the hero binds while still in the default wait_hand). Until the graph
+        // is evaluated its current state is still the default, so commit the copied state here.
+        if (_castIdleSkip && !_animator.IsInTransition(0))
+        {
+            AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
+            if (state.fullPathHash != 0)
+                _castPlayable.SnapToState(state.fullPathHash, state.normalizedTime);
+        }
     }
 
     void Update()
@@ -137,7 +153,13 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     protected void OnDestroy()
     {
-        AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(_overrideController);
+        ReleaseRetiredController();
+        if (_overrideController != null
+            && !LobbyPawnAnimatorSetup.IsSharedAnimatorController(_overrideController))
+        {
+            AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(_overrideController);
+        }
+
         _castPlayable?.Dispose();
         _castPlayable = null;
     }

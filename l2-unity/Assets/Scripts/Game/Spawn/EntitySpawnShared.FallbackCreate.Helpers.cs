@@ -19,6 +19,7 @@ public static partial class EntitySpawnShared
 
     static bool TryResolveFallbackMonsterPrefab(
         ModelTable models,
+        NpcModelStore modelStore,
         string wantedMesh,
         out GameObject prefab,
         out string usedMesh)
@@ -36,12 +37,14 @@ public static partial class EntitySpawnShared
         string asset = wantedMesh.Substring(dot + 1);
 
         // Exact rig first, so a mesh added to the art pack later wins over the stand-in.
-        prefab = models.GetNpc(package + "." + asset);
+        usedMesh = package + "." + asset;
+        if (modelStore != null && modelStore.IsKnownMiss(usedMesh))
+            return false;
+        prefab = models.GetNpc(usedMesh);
         if (prefab != null)
-        {
-            usedMesh = package + "." + asset;
             return true;
-        }
+        if (NpcPrefabIndex.TryGetResourcesPath(usedMesh, out _))
+            return true;
 
         // Missing monster art stays missing. A goblin/orc stand-in was showing on every
         // unimported mob (Langk lizardmen, keltirs, the rest of the field).

@@ -168,15 +168,11 @@ public static class PlayerLocomotionPlayback
         if (!AnimNotifySequenceResolver.TryResolve(clipName, owner, out string animation, out string sequence, out error))
             return false;
         if (string.IsNullOrEmpty(animation)
-            || !AnimNotifyTable.TryGetByMeshSequence(animation, sequence, out var bindings)
-            || bindings.Count == 0)
+            || !AnimNotifyTable.TryGetSequenceClock(animation, sequence, out int frames, out float rate))
         {
-            error = "no notify row for animation=\"" + (animation ?? "") + "\" sequence=\"" + sequence + "\"";
+            error = "no sequence clock for animation=\"" + (animation ?? "") + "\" sequence=\"" + sequence + "\"";
             return false;
         }
-
-        float rate = bindings[0].Rate;
-        int frames = bindings[0].FrameCount;
         if (rate <= 0f || frames <= 0)
         {
             error = "sequence=\"" + sequence + "\" missing rate=" + rate.ToString("G9") + " frames=" + frames;

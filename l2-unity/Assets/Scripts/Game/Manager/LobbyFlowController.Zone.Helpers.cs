@@ -27,9 +27,14 @@ public sealed partial class LobbyFlowController
 
     public void OnRelogin()
     {
+        CancelPendingStartupTransitions();
         _game.IsSwitchingServer = false;
         _game.WorldSpawnReady = false;
         _game.GameState = GameState.LOGIN_SCREEN;
+        AppFlow.SyncFrontEndFromRelogin();
+        WorldClock.ResetServerClockForNewSession();
+        WorldClock.ResetGameTimeSyncDiagnostics();
+        StorageNpc.getInstance().ClearKnownlist();
 
         LoginCamera.SwitchCamera("Login");
 
@@ -38,21 +43,49 @@ public sealed partial class LobbyFlowController
 
     public void OnDisconnect()
     {
-        if (_game.IsSwitchingServer)
-            return;
+        bool wasWorldEntryInProgress = AppFlow.IsWorldEntryInProgress;
+        CancelPendingStartupTransitions();
+
+        TeleportTransitionController transition = TeleportTransitionController.Instance;
+        if (transition != null)
+            transition.Abort();
 
         // Invalidate in-world client state before UI/scene transition so deferred
         // entity waits and spawn gates cannot apply after the socket is gone.
         _game.WorldSpawnReady = false;
         World world = GameWorld;
         if (world != null)
+        {
+            world.CancelPendingNpcSpawns();
             world.CancelPendingEntityWaits();
+        }
 
-        if (_game.GameState > GameState.CHAR_CREATION)
+        if (wasWorldEntryInProgress)
+        {
+            _worldEntryRequested = false;
+            if (TryScenes(out ISceneLoader scenes))
+            {
+                scenes.CancelActiveWorldLoad();
+                scenes.ForceReloadFrontEndSingle();
+            }
+        }
+        else if (_game.GameState > GameState.CHAR_CREATION)
         {
             MusicPacketServices.Music?.Clear();
             if (TryScenes(out ISceneLoader scenes))
+            {
+                scenes.CancelActiveWorldLoad();
                 scenes.LoadMenu();
+            }
+        }
+        else if (_game.GameState == GameState.IN_GAME)
+        {
+            _worldEntryRequested = false;
+            if (TryScenes(out ISceneLoader scenes))
+            {
+                scenes.CancelActiveWorldLoad();
+                scenes.ForceReloadFrontEndSingle();
+            }
         }
         else if (_game.GameState > GameState.LOGIN_SCREEN && (NetSession.TryGetBound() == null || !NetSession.TryGetBound().IsLobbyConnected))
         {
@@ -73,6 +106,7 @@ public sealed partial class LobbyFlowController
 
     public void OnGameLaunched()
     {
+        WorldTransitionOverlay.Hide();
         if (_game.GameState != GameState.IN_GAME)
         {
             // Menu presentation also ends the loading operation: loading a

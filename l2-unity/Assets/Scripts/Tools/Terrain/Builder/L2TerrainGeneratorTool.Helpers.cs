@@ -20,7 +20,35 @@ public partial class L2TerrainGeneratorTool : MonoBehaviour
         return GenerateMap(mapsToGenerate);
     }
 
+    public static void ValidateTileStaticMeshT3dBeforeWrite(string mapName, IL2Ue2StaticMeshCollisionIndex index = null) {
+        string t3dPath = StaticMeshUtils.GetT3DPath(mapName);
+        if (!File.Exists(t3dPath))
+        {
+            throw new FileNotFoundException(
+                "[StaticMeshCollider] pre-write validation failed for " + mapName + ": missing t3d at '" + t3dPath + "'",
+                t3dPath);
+        }
+        L2TerrainInfo parsed = L2T3DInfoParser.LoadStaticMeshInfo(t3dPath);
+        if (parsed == null || parsed.staticMeshes == null)
+        {
+            throw new InvalidDataException(
+                "[StaticMeshCollider] pre-write validation failed for " + mapName + ": could not parse StaticMeshActors from '" + t3dPath + "'");
+        }
+        IL2Ue2StaticMeshCollisionIndex resolvedIndex = index ?? L2Ue2StaticMeshCollisionIndex.Default;
+        foreach (L2StaticMesh actor in parsed.staticMeshes) {
+            if (actor == null || string.IsNullOrEmpty(actor.staticMesh))
+                continue;
+            L2StaticMeshColliderBake.ValidateTileActorFlagsBeforeWrite(
+                mapName,
+                actor.actorName,
+                actor.staticMesh,
+                actor.collision,
+                resolvedIndex);
+        }
+    }
+
     public static void GenerateStaticMeshesForMap(string mapName, float meshLocalYawFixDegrees) {
+        ValidateTileStaticMeshT3dBeforeWrite(mapName);
         List<MapGenerationData> mapsToGenerate = new List<MapGenerationData>();
         MapGenerationData data = new MapGenerationData();
         data.mapName = mapName;

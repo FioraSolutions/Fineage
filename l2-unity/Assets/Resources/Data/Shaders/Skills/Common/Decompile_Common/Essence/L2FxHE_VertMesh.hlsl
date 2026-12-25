@@ -124,7 +124,7 @@ float3 L2FxHE_VertMesh_GetFramePos(
 // not MeshEmitter 1.8. localOS = GetFrame_UU * StartSize * sizeScale * K / 52.5.
 float3 L2FxHE_VertMesh_MeshScale(float3 sizeRangeSampleUu, float sizeScale, float worldCalibK)
 {
-    float k = worldCalibK > 0.0 ? worldCalibK : 1.1;
+    float k = worldCalibK > 0.0 ? worldCalibK : 1.0;
     return L2FxHE_VertMesh_StartSizeUu(sizeRangeSampleUu, 0.0) * sizeScale * k;
 }
 

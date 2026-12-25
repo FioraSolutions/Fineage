@@ -37,8 +37,7 @@ public partial class CharSelectWindow
         LobbyCharacter character = _lobbyCharacters[index];
         if (_deleteArmed && _deleteArmedSlot != character.Slot)
             _deleteArmed = false;
-        _levelLabel.text = character.Level.ToString();
-        _classLabel.text = LobbyCharacterText.ClassLabel(character.ClassId);
+        SetLevelClass(character.Level, LobbyCharacterText.ClassLabel(character.ClassId));
         int maxHp = character.MaxHp > 0 ? character.MaxHp : 0;
         int maxMp = character.MaxMp > 0 ? character.MaxMp : 0;
         int curHp = maxHp > 0 ? Mathf.Clamp(character.CurHp, 0, maxHp) : character.CurHp;

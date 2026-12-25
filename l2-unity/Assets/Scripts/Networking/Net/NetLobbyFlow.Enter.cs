@@ -7,6 +7,7 @@ public sealed partial class NetLobbyFlow
 {
     public async Task EnterZoneWithHandoff(HandoffMsg handoff)
     {
+        int attempt = AppFlow.CurrentWorldEntryAttemptId;
         _handoff = handoff;
         _setCharacterId(handoff != null ? handoff.CharacterId : 0);
         _resetSessionObjectId();
@@ -22,7 +23,11 @@ public sealed partial class NetLobbyFlow
             string line = string.IsNullOrWhiteSpace(ex.Message)
                 ? "Could not enter the world. Try again."
                 : ex.Message;
-            _post(() => CharSelectEnterWorld.Failed(line));
+            _post(() =>
+            {
+                if (AppFlow.IsWorldEntryAttemptCurrent(attempt))
+                    CharSelectEnterWorld.Failed(line);
+            });
         }
     }
 

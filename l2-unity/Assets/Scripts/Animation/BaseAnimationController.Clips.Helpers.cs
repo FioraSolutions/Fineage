@@ -8,8 +8,9 @@ public partial class BaseAnimationController
     {
         if (!TryGetAnimator())
             return;
-        AnimPlayback.SetAnimatorSpeed(_animator, value);
-        _castPlayable?.SetControllerSpeed(value);
+        float clamped = AbnormalAnimFreezeGate.ClampSpeed(_animator, value);
+        AnimPlayback.SetAnimatorSpeed(_animator, clamped);
+        _castPlayable?.SetControllerSpeed(clamped);
     }
 
     public void SetEnabled(bool value)

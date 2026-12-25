@@ -1,9 +1,6 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
-using System;
-using VContainer;
 
 public partial class SkillbarWindow
 {
@@ -33,24 +30,28 @@ public partial class SkillbarWindow
         var template = horizontalBar ? _skillbarHorizontalTemplate : _skillbarVerticalTemplate;
         var container = horizontalBar ? _skillbarContainerHorizontal : _skillbarContainerVertical;
         yield return skillbar.BuildWindow(template, container);
-        // ShortCutInit may have already filled PlayerShortcuts while bars were still building —
-        // paint now that slots exist (Mobius sends ShortCutInit during EnterWorld).
         if (IsReady)
             UpdateAllShortcuts();
     }
 
     public void AddSkillbar()
     {
-        for (int x = 0; x < 2; x++)
+        int maxExpanded = PlayerShortcuts.MAXIMUM_SKILLBAR_COUNT - 1;
+        if (_expandedSkillbarCount >= maxExpanded)
         {
-            if (_expandedSkillbarCount >= PlayerShortcuts.MAXIMUM_SKILLBAR_COUNT - 2)
-            {
-                ((SkillbarMain)_skillbars[x * PlayerShortcuts.MAXIMUM_SKILLBAR_COUNT]).UpdateExpandInput(1);
-            }
+            ResetSkillbar();
+            return;
         }
 
         _expandedSkillbarCount++;
+        bool atMax = _expandedSkillbarCount >= maxExpanded;
 
+        for (int x = 0; x < 2; x++)
+        {
+            ((SkillbarMain)_skillbars[x * PlayerShortcuts.MAXIMUM_SKILLBAR_COUNT]).UpdateExpandInput(atMax ? 1 : 0);
+        }
+
+        PersistExpandedCount();
         ExpandSkillbar();
     }
 
@@ -63,6 +64,13 @@ public partial class SkillbarWindow
             ((SkillbarMain)_skillbars[x * PlayerShortcuts.MAXIMUM_SKILLBAR_COUNT]).UpdateExpandInput(0);
         }
 
+        PersistExpandedCount();
         MinimizeSkillbar();
+    }
+
+    private void PersistExpandedCount()
+    {
+        PlayerPrefs.SetInt(PrefExpandedCount, _expandedSkillbarCount);
+        PlayerPrefs.Save();
     }
 }

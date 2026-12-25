@@ -11,6 +11,14 @@ public sealed partial class CastClipPlayable
         _controllerPlayable.CrossFadeInFixedTime(stateHash, fixedDuration, layer, fixedTimeOffset);
     }
 
+    public void SnapToState(int stateHash, float normalizedTime)
+    {
+        if (!IsGraphAlive)
+            return;
+        _controllerPlayable.Play(stateHash, 0, normalizedTime);
+        _graph.Evaluate(0f);
+    }
+
     public void CrossFade(int stateHash, float duration, int layer)
     {
         if (!IsGraphAlive)
@@ -57,6 +65,6 @@ public sealed partial class CastClipPlayable
     {
         if (!IsGraphAlive)
             return;
-        _controllerPlayable.SetSpeed(value);
+        _controllerPlayable.SetSpeed(ClampPlayableSpeed(value));
     }
 }

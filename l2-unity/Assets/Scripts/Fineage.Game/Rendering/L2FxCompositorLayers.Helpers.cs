@@ -2,6 +2,18 @@ using UnityEngine;
 
 public static partial class L2FxCompositorLayers
 {
+    public static int ResolveSkillEffectLayer()
+    {
+        int layer = LayerMask.NameToLayer(SkillEffectName);
+        return layer >= 0 ? layer : SkillEffect;
+    }
+
+    public static int SkillEffectLayerBit => 1 << ResolveSkillEffectLayer();
+
+    /// <summary>ORs only the SkillEffect layer into a camera culling mask (lobby CharSelect cams bake without it).</summary>
+    public static int EnsureCullingMaskIncludesSkillEffect(int cullingMask) =>
+        cullingMask | SkillEffectLayerBit;
+
     public static int ResolveL2CloudsLayer()
     {
         int layer = LayerMask.NameToLayer(L2CloudsName);
@@ -21,11 +33,7 @@ public static partial class L2FxCompositorLayers
         if (go == null)
             return;
 
-        int layer = LayerMask.NameToLayer(SkillEffectName);
-        if (layer < 0)
-            layer = SkillEffect;
-
-        SetLayerRecursive(go, layer);
+        SetLayerRecursive(go, ResolveSkillEffectLayer());
     }
 
     public static void SetLayerRecursive(GameObject go, int layer)

@@ -91,8 +91,15 @@ public partial class SkillgrpTable
 
         if (!File.Exists(dataPath))
             throw new FileNotFoundException("[SkillgrpTable] animation combo table not found: " + dataPath, dataPath);
+        ReadAnimationComboFromText(File.ReadAllText(dataPath));
+    }
 
-        using (StreamReader reader = new StreamReader(dataPath))
+    void ReadAnimationComboFromText(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return;
+
+        using (StringReader reader = new StringReader(text))
         {
             string line;
             int index = 0;

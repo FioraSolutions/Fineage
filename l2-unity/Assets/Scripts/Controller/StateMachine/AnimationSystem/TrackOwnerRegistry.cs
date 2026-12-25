@@ -331,6 +331,17 @@ public sealed class TrackOwnerRegistry
         return RunPhaseSpeedStatus.Found;
     }
 
+    /// <summary>How many phases the pawn's live run plan has.</summary>
+    public RunPhaseSpeedStatus TryGetLivePlanPhaseCount(int objectId, out int phaseCount)
+    {
+        phaseCount = 0;
+        RunPhaseSpeedStatus status = LiveRunWithPlan(objectId, out RunLease run);
+        if (status != RunPhaseSpeedStatus.Found)
+            return status;
+        phaseCount = run.Plan.Phases.Count;
+        return RunPhaseSpeedStatus.Found;
+    }
+
     /// <summary>
     /// The plan phase at the pawn's live run phase cursor (#2178): always a phase while the run is live and has its plan
     /// and the plan has phases. NoLivePhase only for a live run whose plan has no phases at all.
@@ -560,9 +571,9 @@ public sealed class TrackOwnerRegistry
     /// </summary>
     public bool Cancel(EntityHandle entity, PhaseAwaitResult cause)
     {
-        if (cause != PhaseAwaitResult.Cancelled && cause != PhaseAwaitResult.Dead)
+        if (cause != PhaseAwaitResult.Cancelled && cause != PhaseAwaitResult.Dead && cause != PhaseAwaitResult.Moved)
             throw new ArgumentOutOfRangeException(nameof(cause), cause,
-                "[TrackOwner] an outside end of " + entity + " is Cancelled or Dead (Preempted is BeginRun's, Completed the phase's)");
+                "[TrackOwner] an outside end of " + entity + " is Cancelled, Dead, or Moved (Preempted is BeginRun's, Completed the phase's)");
         if (!IsCurrent(entity))
             return false;
         bool runEnded = _runs.TryGetValue(entity.ObjectId, out RunLease run) &&

@@ -23,6 +23,9 @@ public static class AbnormalStatusUpdateApplyIncomingPacketServices
         ApplyServices.Status?.FlushPendingSelfAbnormals();
     }
 
+    public static void FlushPendingSelfTargetEffects() =>
+        ApplyServices.Status?.FlushPendingSelfTargetEffects();
+
     public static void ApplyPeerAbnormalStatusUpdate(AbnormalStatusUpdateDto packet)
     {
         StatusApplyService status = ApplyServices.Status;

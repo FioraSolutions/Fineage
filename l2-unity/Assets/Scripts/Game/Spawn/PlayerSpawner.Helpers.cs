@@ -114,6 +114,7 @@ public sealed partial class PlayerSpawner
         EntitySpawnShared.InitializePlayerAnimation(animation, player);
         EntitySpawnShared.FinalizePlayerSpawnGear(player);
         world.RegisterPlayer(player);
+        AbnormalStatusUpdateApplyIncomingPacketServices.FlushPendingSelfTargetEffects();
         return player;
     }
 

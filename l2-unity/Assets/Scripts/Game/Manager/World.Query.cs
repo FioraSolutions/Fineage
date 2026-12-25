@@ -89,15 +89,24 @@ public partial class World
     public Task TeleportTo(int id, Vector3 position)
     {
         return ExecuteWithEntityAsync(id, entity => {
-            if (entity.GetType() == typeof(PlayerEntity))
+            if (entity is PlayerEntity player)
             {
-                PlayerTeleport teleport = entity.GetComponent<PlayerTeleport>();
-                teleport.TeleportTo(position);
-                Vector3 grounded = teleport.LastTeleportPosition;
-                // Match original client after TeleportToLocationDto / L2_Teleport:
-                // ValidatePosition then Appearing → server onTeleported() + UserInfoDto / knownlist.
-                SendValidatePosition(grounded, PlayerPositionSender.ToL2Heading(entity.transform.eulerAngles.y));
-                SendAppearing();
+                TeleportTransitionController transition = TeleportTransitionController.Instance;
+                if (transition == null)
+                {
+                    PlayerTeleport teleport = player.GetComponent<PlayerTeleport>();
+                    teleport.TeleportTo(position);
+                    Vector3 grounded = teleport.LastTeleportPosition;
+                    SendValidatePosition(grounded, PlayerPositionSender.ToL2Heading(player.transform.eulerAngles.y));
+                    SendAppearing();
+                    return;
+                }
+
+                transition.RunLocalPlayerTeleport(player, position, grounded =>
+                {
+                    SendValidatePosition(grounded, PlayerPositionSender.ToL2Heading(player.transform.eulerAngles.y));
+                    SendAppearing();
+                });
             }
         });
     }

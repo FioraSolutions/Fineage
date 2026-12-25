@@ -25,6 +25,7 @@ public partial class GameManager : MonoBehaviour, IGameManager
     ILobbySession _lobbyFlow;
     IUiLoading _gameUi;
     IUiLoading _loginUi;
+    Coroutine _worldTablesCoroutine;
 
     #endregion
 

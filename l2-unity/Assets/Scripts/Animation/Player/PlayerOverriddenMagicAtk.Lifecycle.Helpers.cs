@@ -9,9 +9,10 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
         // before the previous state's OnStateExit, so Exit would overwrite SpeedShot and
         // OnAnimationShoot runs at animSpeed=1 (FIRE_SYNC vs CastTimingSetup mismatch).
         if (stateIndex == 2)
-        {
             AnimPlayback.RestoreAnimatorSpeed(animator);
-        }
+
+        if (_graphOwnedVisit)
+            return;
 
         float finalLocalTime = Time.time - _stateEnterTime;
         float globalSinceCastStart = (_castData != null) ? (Time.time - _castData.StartTime) : -1f;

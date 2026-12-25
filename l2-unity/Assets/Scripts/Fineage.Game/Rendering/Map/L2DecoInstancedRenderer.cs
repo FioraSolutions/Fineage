@@ -202,6 +202,24 @@ public sealed class L2DecoInstancedRenderer : MonoBehaviour
         return draw;
     }
 
+    /// <summary>
+    /// Instanced draw uses absolute world matrices in <see cref="Graphics.RenderMeshInstanced"/> —
+    /// not multiplied by this GameObject's transform.
+    /// </summary>
+    public static Matrix4x4 ComposeWorldDrawMatrix(
+        Vector3 groundPoint,
+        float yawDegrees,
+        Vector3 unityScale,
+        Matrix4x4 slotLocal,
+        bool alignToTerrain,
+        Vector3 groundNormal)
+    {
+        Quaternion yaw = Quaternion.Euler(0f, yawDegrees, 0f);
+        if (alignToTerrain)
+            yaw = Quaternion.FromToRotation(Vector3.up, groundNormal) * yaw;
+        return Matrix4x4.TRS(groundPoint, yaw, unityScale) * slotLocal;
+    }
+
     static Matrix4x4 LocalMatrix(Transform target, Transform root)
     {
         Matrix4x4 local = Matrix4x4.identity;
@@ -308,11 +326,8 @@ public sealed class L2DecoInstancedRenderer : MonoBehaviour
                 if (!TryGround(inst.UnityX, inst.UnityZ, out Vector3 point, out Vector3 normal))
                     continue;
                 point.y += lift;
-                Quaternion yaw = Quaternion.Euler(0f, inst.YawDegrees, 0f);
-                if (align)
-                    yaw = Quaternion.FromToRotation(Vector3.up, normal) * yaw;
                 var scale = new Vector3(inst.UnityScaleX, inst.UnityScaleY, inst.UnityScaleZ);
-                Matrix4x4 world = Matrix4x4.TRS(point, yaw, scale) * slots[s].Local;
+                Matrix4x4 world = ComposeWorldDrawMatrix(point, inst.YawDegrees, scale, slots[s].Local, align, normal);
                 positions[kept] = point;
                 matrices[kept] = world;
                 kept++;

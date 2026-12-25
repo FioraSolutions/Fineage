@@ -4,16 +4,16 @@ using UnityEngine;
 
 public partial class ModelTable : AbstractCache
 {
+    readonly HashSet<(int armorId, CharacterRaceAnimation race)> _readyArmor = new();
+
     private void CacheEtcItems()
     {
-        _etcItems = LoadItemModels(
-            TablePacketServices.Items.EtcItems,
-            etc => etc.EtcItemgrp != null ? etc.EtcItemgrp.Model : null,
-            "EtcItemgrp");
+        EnsureEtcItemModelCache();
     }
 
     private void CacheArmors()
     {
+        _readyArmor.Clear();
         _armors = new Dictionary<string, L2Armor>();
         int materialCount = 0;
 

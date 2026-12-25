@@ -34,7 +34,13 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
             "All 7 Interlude unk114==1 SmallWnd HUD layouts in WindowLayouts.json must be covered.");
     }
 
-    [TestCaseSource(typeof(InterludeHudLeftFrameRail), nameof(InterludeHudLeftFrameRail.XdatWindowsWithRootGutter))]
+    // StatusWnd and TargetStatusWnd are native UXML (PaintRootGutter); covered by dedicated native tests.
+    static readonly string[] LayoutBuiltWindowsWithRootGutter =
+        System.Array.FindAll(
+            InterludeHudLeftFrameRail.XdatWindowsWithRootGutter,
+            name => name != "StatusWnd" && name != "TargetStatusWnd");
+
+    [TestCaseSource(nameof(LayoutBuiltWindowsWithRootGutter))]
     public void Xdat_layout_windows_carry_the_shared_rail_on_the_window_root(string windowName)
     {
         var host = new VisualElement();
@@ -69,6 +75,46 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
     }
 
     [Test]
+    public void Native_TargetStatusWnd_paints_the_shared_root_rail()
+    {
+        VisualTreeAsset uxml = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/TargetWindow");
+        Assert.IsNotNull(uxml, "TargetWindow.uxml must load from Resources");
+
+        VisualElement target = uxml.Instantiate().Q("TargetStatusWnd");
+        Assert.IsNotNull(target, "TargetStatusWnd root element");
+        target.style.width = 176f;
+        target.style.height = 46f;
+
+        VisualElement rail = InterludeHudLeftFrameRail.PaintRootGutter(target, "TargetStatusWnd");
+        Assert.IsNotNull(rail, "TargetStatusWnd rail must attach");
+        AssertSharedRail(target, "TargetStatusWnd");
+        Assert.AreEqual(0f, rail.style.left.value.value, 0.01f);
+        Assert.AreEqual(12f, rail.style.width.value.value, 0.01f);
+    }
+
+    [Test]
+    public void Native_StatusWnd_paints_the_shared_root_rail()
+    {
+        VisualTreeAsset uxml = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/StatusWindow");
+        Assert.IsNotNull(uxml, "StatusWindow.uxml must load from Resources");
+
+        VisualElement status = uxml.Instantiate().Q("StatusWnd");
+        Assert.IsNotNull(status, "StatusWnd root element");
+        status.style.width = 176f;
+        status.style.height = 84f;
+
+        VisualElement rail = InterludeHudLeftFrameRail.PaintRootGutter(status, "StatusWnd");
+        Assert.IsNotNull(rail, "StatusWnd rail must attach");
+        AssertSharedRail(status, "StatusWnd");
+        Assert.AreEqual(0f, rail.style.left.value.value, 0.01f, "StatusWnd rail starts at the window edge");
+        Assert.AreEqual(
+            InterludeSmallWndLeftRail.StandardGutterWidthPx,
+            rail.style.width.value.value,
+            0.01f,
+            "StatusWnd rail width");
+    }
+
+    [Test]
     public void MenuWnd_paints_the_shared_root_rail_and_wires_drag_handle()
     {
         VisualTreeAsset uxml = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/MenuWindow");
@@ -77,8 +123,8 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
         VisualElement tree = uxml.Instantiate();
         VisualElement menu = tree.Q("MenuWindow");
         Assert.IsNotNull(menu, "MenuWindow root element");
-        menu.style.width = 165f;
-        menu.style.height = 46f;
+        menu.style.width = InterludeHudLeftFrameRail.MenuWndWidthPx;
+        menu.style.height = InterludeHudLeftFrameRail.MenuWndHeightPx;
 
         VisualElement rail = InterludeHudLeftFrameRail.PaintRootGutter(menu, InterludeHudLeftFrameRail.MenuWndContext);
         Assert.IsNotNull(rail, "MenuWnd rail must attach");
@@ -87,6 +133,11 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
         DragManipulator drag = InterludeHudLeftFrameRail.WireDragHandle(menu, menu, InterludeHudLeftFrameRail.MenuWndContext);
         Assert.IsNotNull(drag, "MenuWnd must wire DragManipulator");
         Assert.AreSame(menu, drag.target, "MenuWnd drag handle targets the window root");
+
+        string ussPath = Path.Combine(Application.dataPath, "Resources/Data/UI/_Elements/L2StyleSheet.uss");
+        string uss = File.ReadAllText(ussPath);
+        AssertCssPx(uss, ".menu-window", "width", InterludeHudLeftFrameRail.MenuWndWidthPx);
+        AssertCssPx(uss, ".menu-window", "height", InterludeHudLeftFrameRail.MenuWndHeightPx);
     }
 
     [Test]
@@ -140,20 +191,21 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
         string uss = File.ReadAllText(ussPath);
 
         AssertCssPx(uss, ".skillbar-window", "width", InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx);
+        AssertCssPx(uss, ".skillbar-window", "height", InterludeHudLeftFrameRail.ShortcutWndHorizontalHeightPx);
         AssertCssPx(uss, ".skillbar-horizontal", "width", InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx);
+        AssertCssPx(uss, ".skillbar-horizontal", "height", InterludeHudLeftFrameRail.ShortcutWndHorizontalHeightPx);
         AssertCssPx(uss, ".skillbar-drag", "width", InterludeSmallWndLeftRail.StandardGutterWidthPx);
-        AssertCssPx(uss, ".skillbar-arrow-control", "width", InterludeHudLeftFrameRail.ShortcutWndArrowColumnWidthPx);
-        AssertCssPx(uss, ".skillbar-slot-container", "padding-left", InterludeHudLeftFrameRail.ShortcutWndSlotLeftPaddingPx);
+        AssertCssPx(uss, ".il-shortcut-back-h", "left", InterludeSmallWndLeftRail.StandardGutterWidthPx);
+        AssertCssPx(uss, ".il-shortcut-back-h", "width", 492f);
+        AssertCssPx(uss, ".il-shortcut-left-spacer-h", "width", InterludeHudLeftFrameRail.ShortcutWndFirstSlotXPx);
+        AssertCssPx(uss, ".il-shortcut-slots-h", "width", 453f);
+        AssertCssPx(uss, ".il-shortcut-right-controls-h", "width", 19f);
 
-        float firstSlotX =
-            InterludeSmallWndLeftRail.StandardGutterWidthPx +
-            InterludeHudLeftFrameRail.ShortcutWndArrowColumnWidthPx +
-            InterludeHudLeftFrameRail.ShortcutWndSlotLeftPaddingPx;
         Assert.AreEqual(
-            InterludeHudLeftFrameRail.ShortcutWndFirstSlotXPx,
-            firstSlotX,
+            InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx,
+            InterludeHudLeftFrameRail.ShortcutWndFirstSlotXPx + 453f + 19f,
             0.01f,
-            "12 px rail + 18 px arrow control + 2 px padding must land Shortcut1 flush at x = 32 px");
+            "32 px left area + 453 px 3 slot groups + 19 px right area must total 504 px");
     }
 
     [Test]

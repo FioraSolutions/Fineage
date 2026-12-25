@@ -29,7 +29,7 @@ public partial class SceneLoader
         yield return LoadSceneAdditiveIfNeeded(tile);
         NoteTileLoad(tile);
         if (_lastTilePresent)
-            yield return ResnapActorsAfterTile();
+            yield return ResnapActorsAfterTile(tile);
         _streamingBusy = false;
     }
 
@@ -37,8 +37,35 @@ public partial class SceneLoader
     /// Mesh colliders join the physics scene a frame after the tile. NPCs that
     /// spawned on the geodata node (Gludin hangs ~0.5 m over the stone) drop then.
     /// </summary>
-    IEnumerator ResnapActorsAfterTile()
+    IEnumerator ResnapActorsAfterTile(string tile)
     {
+        MapTilePrefabTileLoadState loadState = _tileLoads.GetState(tile);
+        var resnapContext = new MapTileActorResnapContext(
+            callerTilePresent: true,
+            prefabTileRootRegistered: _prefabTiles.ContainsKey(tile),
+            loadedAsUnitySceneTile: _lastLoadedTileWasUnityScene);
+        _lastTileResnapOutcome = MapTileActorResnapGate.Evaluate(loadState, resnapContext);
+        if (_lastTileResnapOutcome != MapTileActorResnapOutcome.Completed)
+        {
+            if (_lastTileResnapOutcome == MapTileActorResnapOutcome.Failed)
+            {
+                FineageLog.Error(
+                    FineageLogCategory.World,
+                    "[TileLoad] ResnapActorsAfterTile blocked for tile '" + tile + "': instantiate failed.");
+            }
+            else if (_lastTileResnapOutcome == MapTileActorResnapOutcome.BlockedNotReady)
+            {
+                FineageLog.Warn(
+                    FineageLogCategory.World,
+                    "[TileLoad] ResnapActorsAfterTile skipped for tile '" + tile
+                    + "' phase=" + loadState.CurrentPhase
+                    + " prefabRoot=" + resnapContext.PrefabTileRootRegistered
+                    + " sceneTile=" + resnapContext.LoadedAsUnitySceneTile);
+            }
+
+            yield break;
+        }
+
         yield return null;
         yield return new WaitForFixedUpdate();
         World world = GameWorld;

@@ -8,4 +8,6 @@ public sealed class NpcSpawnRequest
     public Npcgrp Npcgrp;
     public NpcName NpcName;
     public GameObject Prefab;
+    public string ResolvedMesh;
+    public Appearance Appearance;
 }

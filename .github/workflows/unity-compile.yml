@@ -325,3 +325,31 @@ jobs:
             **/*test-results*.xml
           if-no-files-found: ignore
           retention-days: 14
+
+  prune-unity-library-cache:
+    name: prune Library caches
+    needs: unity
+    if: github.event_name != 'pull_request' && needs.unity.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          sparse-checkout: |
+            l2-unity/Packages/manifest.json
+            l2-unity/ProjectSettings/ProjectVersion.txt
+          sparse-checkout-cone-mode: false
+
+      - name: Prune old Library caches
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: unity-library-${{ hashFiles('l2-unity/Packages/manifest.json', 'l2-unity/ProjectSettings/ProjectVersion.txt') }}-
+        run: |
+          set -euo pipefail
+          gh cache list --key "$PREFIX" --ref "$GITHUB_REF" --sort created_at --order desc --json id \
+            --jq '.[1:][].id' \
+            | xargs -r -n1 gh cache delete

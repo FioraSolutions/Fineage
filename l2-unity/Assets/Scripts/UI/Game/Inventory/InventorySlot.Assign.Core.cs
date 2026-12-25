@@ -18,7 +18,20 @@ public partial class InventorySlot
         RefreshEnchantMark();
         if (_slotElement != null)
         {
-            L2SlotIconView.PaintEmptyInventorySlot(_slotBg, _slotElement);
+            if (_slotElement.ClassListContains("il-native-inventory-bag-slot"))
+            {
+                L2SlotIconView.Clear(_slotElement);
+                if (_slotBg != null)
+                {
+                    L2SlotIconView.Clear(_slotBg);
+                    _slotBg.style.backgroundImage = StyleKeyword.None;
+                }
+            }
+            else
+            {
+                L2SlotIconView.PaintEmptyInventorySlot(_slotBg, _slotElement);
+            }
+
             if (_slotDragManipulator != null)
                 _slotDragManipulator.enabled = false;
         }

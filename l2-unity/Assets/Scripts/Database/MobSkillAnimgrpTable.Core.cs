@@ -1,6 +1,7 @@
 using System;
-using System.IO;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using UnityEngine;
 
 public sealed partial class MobSkillAnimgrpTable
@@ -39,10 +40,18 @@ public sealed partial class MobSkillAnimgrpTable
                     switch (key)
                     {
                         case "npc_id":
-                            int.TryParse(value, out npcId);
+                            int.TryParse(
+                                value,
+                                NumberStyles.Integer,
+                                CultureInfo.InvariantCulture,
+                                out npcId);
                             break;
                         case "skill_id":
-                            int.TryParse(value, out skillId);
+                            int.TryParse(
+                                value,
+                                NumberStyles.Integer,
+                                CultureInfo.InvariantCulture,
+                                out skillId);
                             break;
                         case "seq_name":
                             sequence = DatUtils.CleanupString(value);

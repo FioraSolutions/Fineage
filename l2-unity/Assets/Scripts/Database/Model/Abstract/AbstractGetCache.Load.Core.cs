@@ -62,6 +62,23 @@ public abstract partial class AbstractGetCache
         return Resources.Load<GameObject>($"Data/StaticMeshes/{pkg}/{asset}/{asset}");
     }
 
+    internal static IEnumerable<string> EnumerateUkxPrefabResourcePaths(string model)
+    {
+        if (string.IsNullOrEmpty(model))
+            yield break;
+
+        string[] parts = model.Split('.');
+        if (parts.Length < 2)
+            yield break;
+
+        string pkg = parts[0];
+        string asset = parts[1];
+        yield return $"Data/Animations/{pkg}/{asset}";
+        yield return $"Data/Animations/{pkg}/{asset}/{asset}";
+        yield return $"Data/StaticMeshes/{pkg}/{asset}";
+        yield return $"Data/StaticMeshes/{pkg}/{asset}/{asset}";
+    }
+
     public GameObject GetWeaponById(int itemId)
     {
         Weapon weapon = TablePacketServices.Items.GetWeapon(itemId);
@@ -84,29 +101,25 @@ public abstract partial class AbstractGetCache
     public GameObject GetEtcById(int itemId)
     {
         EtcItem etcItem = TablePacketServices.Items.GetEtcItem(itemId);
-        if (etcItem == null)
-        {
-            // Debug.LogWarning($"Can't find etcItem  {itemId} in ItemTable");
-        }
+        if (etcItem?.EtcItemgrp == null || string.IsNullOrEmpty(etcItem.EtcItemgrp.Model))
+            return null;
 
         return GetEtcItem(etcItem.EtcItemgrp.Model);
     }
 
     public GameObject GetWeapon(string model)
     {
-        if (!_weapons.ContainsKey(model))
-        {
-            // Debug.LogWarning($"Can't find weapon model {model} in ModelTable");
+        if (string.IsNullOrEmpty(model))
             return null;
-        }
+        if (_weapons == null)
+            _weapons = new Dictionary<string, GameObject>(StringComparer.OrdinalIgnoreCase);
+        if (_weapons.TryGetValue(model, out GameObject cached) && cached != null)
+            return cached;
 
-        GameObject go = _weapons[model];
-        if (go == null)
-        {
-            // Debug.LogWarning($"Can't find weapon model {model} in ModelTable");
+        GameObject loaded = LoadUkxPrefab(model);
+        if (loaded == null)
             return null;
-        }
-
-        return go;
+        _weapons[model] = loaded;
+        return loaded;
     }
 }

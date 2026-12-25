@@ -23,6 +23,42 @@
   ],
   "textureRules": [
     {
+      "id": "enchant-aura-cubemap-faces",
+      "pathGlobs": [
+        "Assets/Resources/Data/SysTextures/LineageEffectsTextures/etc/aura001_*.png"
+      ],
+      "readable": true,
+      "mipmaps": false,
+      "streamingMipmaps": false,
+      "filterMode": "Bilinear",
+      "npotScale": "None",
+      "wrapMode": "Clamp",
+      "platforms": [
+        {
+          "name": "Standalone",
+          "overridden": true,
+          "format": "RGBA32",
+          "compression": "Uncompressed",
+          "maxTextureSize": 256
+        },
+        {
+          "name": "Android",
+          "overridden": true,
+          "format": "RGBA32",
+          "compression": "Uncompressed",
+          "maxTextureSize": 256
+        },
+        {
+          "name": "iPhone",
+          "overridden": true,
+          "format": "RGBA32",
+          "compression": "Uncompressed",
+          "maxTextureSize": 256
+        }
+      ],
+      "compression": "Uncompressed"
+    },
+    {
       "id": "terrain-splat",
       "pathGlobs": [
         "Assets/Resources/Data/Textures/**"
@@ -441,6 +477,13 @@
           "Assets/Resources/Data/StaticMeshes/LineageDecos/e_mark_m00.fbx"
         ],
         "reason": "NameplateQuestMarkDrawer.BuildGlyph reads mesh vertices at runtime"
+      },
+      {
+        "pathGlobs": [
+          "Assets/Resources/Data/StaticMeshes/L2Sky_S/L2sky_sp01.fbx",
+          "Assets/Resources/Data/StaticMeshes/L2Sky_S/L2sky_sp02.fbx"
+        ],
+        "reason": "L2CloudSimple.BuildMultiPassMesh reads vertex colors and triangle indices for sky dome cloud submeshes at runtime (DayNightCycle)"
       },
       {
         "pathGlobs": [

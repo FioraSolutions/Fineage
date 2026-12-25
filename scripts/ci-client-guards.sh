@@ -21,6 +21,8 @@ python3 scripts/check-frozen-net-domain-maps.py
 python3 scripts/check-no-os-vault-login.py
 python3 scripts/check-net-zone-inbound-opcodes.py
 python3 scripts/gen_imported_mesh_folders.py --check
+# --check also fails when indexed meshes still have prefab/model stem collisions.
+python3 scripts/gen_npc_prefab_index.py --check
 python3 scripts/reconcile_npcgrp_interlude.py --check > /dev/null
 python3 scripts/strip_noninterlude_npcgrp_packages.py --check > /dev/null
 python3 scripts/strip_unimported_npcgrp_packages.py --check > /dev/null
@@ -151,4 +153,6 @@ python3 scripts/test_ci_unity_test_selection.py
 python3 scripts/test_ci_pr_changed_paths.py
 # #2288: the Library cache key must be content-addressed, or every run reimports the asset tree.
 python3 scripts/test_ci_unity_library_cache.py
+python3 scripts/test_fineage_ci_osx_build_settings.py
+python3 scripts/test_release_client_platform_library_cache.py
 python3 scripts/test_release_clients_platform_retry.py

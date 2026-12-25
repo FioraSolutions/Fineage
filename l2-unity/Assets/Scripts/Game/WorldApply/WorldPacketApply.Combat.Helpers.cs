@@ -62,6 +62,13 @@ public sealed partial class WorldPacketApply
     {
         if (dto == null)
             return;
+        if (SkillCastEndLedger.ConsumeStaleServerCancel(dto.ObjectId))
+        {
+            // Stale ack of a cast the local player already aborted with Escape, arriving after a newer cast started.
+            Debug.Log("[CastSync] CAST.cancel SKIP stale MagicSkillCanceled caster=" + dto.ObjectId +
+                      " t=" + Time.realtimeSinceStartup.ToString("F3"));
+            return;
+        }
         // The cast is over for everybody: whoever was facing a target for it stops (one end point for local and remote).
         CombatPacketServices.Facing?.EndFollow(dto.ObjectId, "skill-canceled");
         SkillCastPipelinePacketServices.Pipeline.CancelCast(dto.ObjectId, "magic-skill-canceled-packet");
@@ -73,7 +80,7 @@ public sealed partial class WorldPacketApply
         {
             // Same abort the input path (Escape → RequestTargetCanceld) runs, so the cast bar, the pending swing rows,
             // the cast clip and the state machine can never disagree about whether a cast is in flight.
-            MagicSkillPresentation.AbortLocalCast();
+            MagicSkillPresentation.AbortLocalCast(serverAck: true);
             return;
         }
 
@@ -147,7 +154,7 @@ public sealed partial class WorldPacketApply
                                " skillId=" + dto.SkillId);
                 return;
             }
-            SkillCastPipelinePacketServices.Pipeline.OnSkillHitRows(entity, dto.SkillId, dto.Hits);
+            SkillCastPipelinePacketServices.Pipeline.OnSkillHitRows(entity, dto.SkillId, dto.SkillLvl, dto.Hits);
         }
     }
 }

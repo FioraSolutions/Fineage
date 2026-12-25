@@ -32,6 +32,9 @@ public partial class BaseAnimationController
             return;
         }
 
+#if UNITY_INCLUDE_TESTS
+        EditModeCrossFadeInFixedTimeCount++;
+#endif
         int hash = Animator.StringToHash(stateName);
         DriveCrossFadeInFixedTime(stateName, hash, fixedDuration, layer, 0f);
         _lastAnimationVariableName = stateName;
@@ -50,6 +53,21 @@ public partial class BaseAnimationController
         // Debug.Log(
             // $"[ANIM_RESTART] id={objectId} go={name} state={stateName} fixedDuration={fixedDuration:F3}s " +
             // $"normBefore={normBefore:F3} inTransition={inTransition} layer={layer}");
+    }
+
+    /// <summary>
+    /// Immediately puts the Animator and the motion graph base layer into <paramref name="stateHash"/> without a
+    /// blend and samples it. Unlike CrossFade, no transition from the previous (e.g. default wait_hand) state is
+    /// left running, so the first rendered frame already shows the target pose.
+    /// </summary>
+    public void SnapToState(int stateHash, float normalizedTime = 0f)
+    {
+        if (!TryGetAnimator() || !_animator.isActiveAndEnabled)
+            return;
+        _animator.Play(stateHash, 0, normalizedTime);
+        _animator.Update(0f);
+        _castPlayable?.SnapToState(stateHash, normalizedTime);
+        _stateRequestFrame = -1;
     }
 
     public Animator GetAnimator() => _animator;

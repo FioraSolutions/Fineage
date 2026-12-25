@@ -15,30 +15,22 @@ public sealed partial class LobbyFlowController
 
     public void OnAuthAllowed()
     {
+        if (!LoginPresentationGate.IsAccountLobbyReady)
+        {
+            Debug.LogError(
+                "[LobbyFlow] OnAuthAllowed before lobby tables finished — char gear may be incomplete");
+        }
+
         _game.GameState = GameState.CHAR_SELECT;
-        LoginCamera.SwitchCamera("CharSelect");
-
+        AppFlow.EnsureFrontEndRevealedForAuth();
+        AppFlow.SyncCharSelectPhase();
         LoginUi.ShowCharSelectWindow();
-    }
 
-    public void OnCharacterSelect()
-    {
-        _game.GameState = GameState.IN_GAME;
-        _game.WorldSpawnReady = false;
-
-        LoginUi.StartLoading();
-        if (TryScenes(out ISceneLoader scenes))
-            scenes.LoadSWMap();
-    }
-
-    public void OnCreateUser(List<PlayerTemplates> playerTemplates)
-    {
-        _game.GameState = GameState.CHAR_CREATION;
-
-        LoginCamera.SwitchCamera("Login");
-
-        LoginUi.SetCharTemplations(playerTemplates);
-        LoginUi.ShowCharCreationWindow();
+        CharacterSelector selector = LoginPacketServices.Characters;
+        if (selector == null || !selector.IsLobbyRosterPresentationPending())
+            LobbyCharSelectHallPresentation.TrySwitchToCharSelectHall();
+        else
+            LobbyCharSelectHallPresentation.ScheduleCharSelectHallWatchdogIfNeeded();
     }
 
     public void OnCreateUserFail(string text)

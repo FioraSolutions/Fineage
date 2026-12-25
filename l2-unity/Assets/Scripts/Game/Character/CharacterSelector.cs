@@ -1,4 +1,4 @@
-using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using VContainer;
@@ -20,6 +20,18 @@ public partial class CharacterSelector : MonoBehaviour
     private GameObject _container;
     private List<Logongrp> _pawnData;
     private List<GameObject> _characterGameObjects;
+    private readonly List<ulong> _lobbySlotFingerprints = new List<ulong>();
+    private readonly VersionedWorkSession _lobbyRosterBuild = new VersionedWorkSession();
+    private bool _lobbyRosterBuildActive;
+    private LobbyRosterWorkHost.Handle _lobbyRosterBuildHandle;
+    private LobbyRosterBatchRevealCoordinator _lobbyRosterBatchReveal;
+    private bool _pendingLobbyRosterBuild;
+    private int _pendingLobbyRosterBuildGeneration;
+    private int _pendingLobbyRosterPreselectId;
+    private int _activeLobbyRosterBuildGeneration;
+    private int _activeLobbyRosterPreselectId;
+    private readonly bool[] _lobbyRebuildScratch = new bool[LobbyRosterVisualRebuildPlanner.MaxLobbyPawnSlots];
+    private readonly List<int> _lobbyBuildOrderScratch = new List<int>();
 
     [Inject] private LogongrpTable _logonGrps;
 
@@ -32,6 +44,12 @@ public partial class CharacterSelector : MonoBehaviour
 
     /// <summary>Spawned lobby pawns (Interlude / legacy select row).</summary>
     public IReadOnlyList<GameObject> CharacterPawns => _characterGameObjects;
+
+    /// <summary>True while a roster pass is building hidden pawns (hall camera should stay off).</summary>
+    public bool IsLobbyRosterPresentationPending() =>
+        LobbyRosterPresentationPolicy.ShouldDeferCharSelectHallCamera(
+            _lobbyRosterBuildActive,
+            _lobbyRosterBatchReveal != null);
 
 
     private static CharacterSelector _instance;
@@ -52,6 +70,45 @@ public partial class CharacterSelector : MonoBehaviour
     private void Start()
     {
         WireCharacterPacketServices();
+    }
+
+    void OnEnable()
+    {
+        if (!_pendingLobbyRosterBuild || !_lobbyRosterBuild.IsCurrent(_pendingLobbyRosterBuildGeneration))
+            return;
+        _pendingLobbyRosterBuild = false;
+        StartLobbyRosterBuildCoroutine(_pendingLobbyRosterBuildGeneration, _pendingLobbyRosterPreselectId);
+    }
+
+    void OnDisable()
+    {
+        bool resumeBuild = _lobbyRosterBuildActive
+            && _lobbyRosterBuild.IsCurrent(_activeLobbyRosterBuildGeneration);
+        if (resumeBuild)
+        {
+            _pendingLobbyRosterBuild = true;
+            _pendingLobbyRosterBuildGeneration = _activeLobbyRosterBuildGeneration;
+            _pendingLobbyRosterPreselectId = _activeLobbyRosterPreselectId;
+        }
+
+        if (_lobbyRosterBuildHandle.IsValid)
+            LobbyRosterWorkHost.Stop(_lobbyRosterBuildHandle);
+
+        if (_lobbyRosterBuild.IsCurrent(_activeLobbyRosterBuildGeneration))
+        {
+            _lobbyRosterBuildActive = false;
+            _lobbyRosterBuildHandle = default;
+        }
+
+        if (_lobbyRosterBatchReveal != null)
+            ReleaseLobbyRosterBatchReveal(_lobbyRosterBatchReveal);
+
+        LobbyCharSelectHallPresentation.ScheduleCharSelectHallWatchdogIfNeeded();
+    }
+
+    void OnDestroy()
+    {
+        CancelLobbyRosterBuild();
     }
 
     private void WireCharacterPacketServices()

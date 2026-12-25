@@ -95,11 +95,31 @@ public abstract partial class AbstractGetCache
                 return redirectedMaterial;
         }
 
+        foreach (string path in EnumerateArmorMaterialResourcePaths(texture))
+        {
+            Material material = Resources.Load<Material>(path);
+            if (material != null)
+                return material;
+        }
+
+        return null;
+    }
+
+    internal static IEnumerable<string> EnumerateArmorMaterialResourcePaths(string texture)
+    {
+        if (string.IsNullOrEmpty(texture) ||
+            string.Equals(texture, "None", StringComparison.OrdinalIgnoreCase))
+            yield break;
+
+        if (SysTextureMaterialRedirects.TryRedirect(texture, out string redirected))
+        {
+            foreach (string path in EnumerateArmorMaterialResourcePaths(redirected))
+                yield return path;
+        }
+
         if (!SysTextureKey.TrySplit(texture, out string folder, out string file))
-            return null;
-        // Dat packs use lowercase packages (mmagic.mmagic_m007_t90_u); Resources
-        // folders are PascalCase (MMagic/Materials/MMagic_m007_t90_u). Unity
-        // Resources.Load is case-sensitive even on macOS APFS.
+            yield break;
+
         string canonFolder = CanonicalSysTexturePackage(folder);
         string canonFile = file;
         if (!string.IsNullOrEmpty(folder) &&
@@ -124,6 +144,7 @@ public abstract partial class AbstractGetCache
 
         string[] folders = folderList.ToArray();
         string[] files = { file, canonFile };
+        var seen = new HashSet<string>(StringComparer.Ordinal);
 
         for (int f = 0; f < folders.Length; f++)
         {
@@ -140,20 +161,16 @@ public abstract partial class AbstractGetCache
                     $"Data/SysTextures/{fold}/Materials/{asset}",
                     $"Data/SysTextures/{fold}/Materials/{fold}.{asset}",
                     $"Data/SysTextures/{fold}/Materials/{texture}",
-                    // Fresh NPC imports often drop .mat next to the TGA, not under Materials/.
                     $"Data/SysTextures/{fold}/{asset}",
                     $"Data/SysTextures/{fold}/{texture}"
                 };
 
                 for (int i = 0; i < candidates.Length; i++)
                 {
-                    Material material = Resources.Load<Material>(candidates[i]);
-                    if (material != null)
-                        return material;
+                    if (seen.Add(candidates[i]))
+                        yield return candidates[i];
                 }
             }
         }
-
-        return null;
     }
 }

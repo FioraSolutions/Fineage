@@ -11,6 +11,10 @@ public partial class ParticleGroupV2
         _hostOwnedAtPrefab = _hostOwnedEmission;
     }
 
+    public int ActiveParticleCount => _runtime != null ? _runtime.CountActive() : 0;
+
+    public void TickAt(float now) => _runtime?.Tick(now);
+
     void Update()
     {
         if (!_streamVisible)

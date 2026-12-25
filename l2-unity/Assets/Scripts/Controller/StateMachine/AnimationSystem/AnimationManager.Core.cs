@@ -22,7 +22,19 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
 
     public static void Unbind() => _instance = null;
 
-    public void PlayAnimation(int objectId , string animationName, bool disableTriggerAfterStart)
+    public void PlayAnimation(int objectId , string animationName, bool disableTriggerAfterStart) =>
+        PlayOrSnapAnimation(objectId, animationName, snap: false);
+
+    /// <summary>
+    /// Same resolution and guards as <see cref="PlayAnimation"/>, but the locomotion state (wait_/atkwait_/walk_/run_)
+    /// is entered immediately with <see cref="IAnimationController.SnapToState"/> instead of a CrossFade from the
+    /// current state. Used by the spawn idle bootstrap: after Rebind the pawn is in the default wait_hand, and a
+    /// CrossFade from it showed the unarmed pose (weapon raised) on the first rendered frame.
+    /// </summary>
+    public void SnapAnimation(int objectId, string animationName) =>
+        PlayOrSnapAnimation(objectId, animationName, snap: true);
+
+    void PlayOrSnapAnimation(int objectId , string animationName, bool snap)
     {
         if (GetModel(objectId) == null)
             return;
@@ -69,11 +81,36 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
             if (EntityActionVisual.IsSitPoseHeld(objectId))
                 return;
 
+            if (snap)
+            {
+                DesableLastPlayerAnimationElseTrue(objectId, controller);
+                SetRecentName(objectId, locoStateName);
+                if (PostureClipTiming.IsAnimatorInPostureState(controller.GetAnimator()))
+                    AnimPlayback.RestoreAnimatorSpeed(controller);
+                if (family == PlayerLocomotionFamily.Walk || family == PlayerLocomotionFamily.Run)
+                {
+                    LocomotionRates.Refresh(GetModel(objectId).GetActor());
+                    ResetMagicCastTriggers(controller);
+                }
+                else if (family == PlayerLocomotionFamily.AtkWait)
+                {
+                    AnimPlayback.PrepareGesture(controller);
+                }
+                controller.SnapToState(Animator.StringToHash(locoStateName));
+                return;
+            }
+
             // Dedicated AtkWait path — breakpoint here to see callers / skip vs play.
             if (family == PlayerLocomotionFamily.AtkWait)
             {
                 HandleAtkWaitCrossFade(objectId, controller, locoStateName);
                 return;
+            }
+
+            if (family == PlayerLocomotionFamily.Walk || family == PlayerLocomotionFamily.Run)
+            {
+                float releaseFade = LocomotionCrossFadeSettings.ResolveDuration(locoStateName, controller);
+                ReleaseBodyToLocomotion(objectId, releaseFade);
             }
 
             if (PlayerLocomotionCrossFade.ShouldSkip(controller, locoStateName, GetCurrentAnimationName(objectId)))

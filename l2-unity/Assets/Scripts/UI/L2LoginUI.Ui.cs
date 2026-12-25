@@ -21,12 +21,32 @@ public partial class L2LoginUI : L2UI
         }
 
         // AddWindow builds via coroutine — wait until LoginWindow visual exists.
+        yield return LoginStartupRunner.WaitUntilPresentationAudioAllowed();
+
         for (int i = 0; i < 120; i++)
         {
             var login = LoginWin;
             if (login != null && login.gameObject != null)
             {
+                AppFlow.MarkFrontEndLoginUiReady();
+                while (!AppFlow.TryRevealFrontEnd(force: LoginPresentationGate.HasStartupFailed))
+                    yield return null;
+
+                if (AppFlow.CurrentPhase == AppFlow.Phase.CharSelect
+                    || AppFlow.CurrentPhase == AppFlow.Phase.CharCreation
+                    || AppFlow.CurrentPhase == AppFlow.Phase.WorldLoading
+                    || AppFlow.CurrentPhase == AppFlow.Phase.World)
+                {
+                    yield break;
+                }
+
                 login.ShowWindow();
+                if (LoginPresentationGate.HasStartupFailed)
+                {
+                    login.ShowErrorText(LoginPresentationGate.StartupFailureReason);
+                    yield break;
+                }
+                LoginForestMusic.Play();
                 yield break;
             }
             yield return null;
@@ -55,6 +75,7 @@ public partial class L2LoginUI : L2UI
         CharCreateWin.ReleaseCreatePawns();
         CharSelectWin.ShowWindow();
         ServerWin.HideWindow();
+        LoginForestMusic.PlayCharSelect();
     }
 
     public void ShowLoginWindow() {
@@ -64,13 +85,14 @@ public partial class L2LoginUI : L2UI
         CharSelectWin.HideWindow();
         LicenseWin.HideWindow();
         ServerWin.HideWindow();
+        LoginForestMusic.PlayLogin();
     }
 
     public void ShowCharCreationWindow() {
         CharSelectWin.HideWindow();
         CharCreateWin.Init();
         CharCreateWin.ShowWindow();
-
+        LoginForestMusic.PlayCharCreate();
     }
 
     public void SetCharTemplations(List<PlayerTemplates> playerTemplates)

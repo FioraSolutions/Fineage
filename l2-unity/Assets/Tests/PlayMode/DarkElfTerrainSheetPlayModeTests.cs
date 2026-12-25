@@ -137,6 +137,7 @@ public sealed class DarkElfTerrainSheetPlayModeTests
         // this same prefab root. The GameManager.Start table load may not
         // have ticked before LoadSWMap in the test player loop, so the
         // Tables are loaded once, by GameManager.Start.
+        LoginPresentationGate.Reset();
         GameObject gamePrefab = Resources.Load<GameObject>("Prefab/Game");
         Assert.IsNotNull(gamePrefab, "production Game prefab missing at Resources/Prefab/Game");
         _gameRoot = UnityEngine.Object.Instantiate(gamePrefab);
@@ -154,10 +155,15 @@ public sealed class DarkElfTerrainSheetPlayModeTests
         Assert.IsNotNull(_transport,
             "AppLifetimeScope did not publish IZoneTransport — production boot incomplete");
 
-        // GameManager.Start is the one production LoadTables caller. It runs on the
-        // frame after the prefab Awake, so wait until that frame has passed instead
-        // of loading the tables a second time from the test.
-        yield return null;
+        // GameManager.Start frames table load across frames (#2762). Wait for the
+        // deferred world phase before LoadSWMap, which needs full caches.
+        float tableDeadline = Time.realtimeSinceStartup + 300f;
+        while (!LoginPresentationGate.IsWorldPhaseSettled && Time.realtimeSinceStartup < tableDeadline)
+            yield return null;
+        Assert.IsFalse(LoginPresentationGate.HasStartupFailed,
+            "production boot must not record a startup failure");
+        Assert.IsTrue(LoginPresentationGate.IsWorldReady,
+            "production boot did not finish deferred world table load");
         ConfigurePlayerInfo(spawnUe);
 
         ISceneLoader loader = AppContainers.Resolve<ISceneLoader>();
