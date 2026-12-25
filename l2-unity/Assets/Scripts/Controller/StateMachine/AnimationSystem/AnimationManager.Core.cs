@@ -76,6 +76,12 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
                 return;
             }
 
+            if (family == PlayerLocomotionFamily.Walk || family == PlayerLocomotionFamily.Run)
+            {
+                float releaseFade = LocomotionCrossFadeSettings.ResolveDuration(locoStateName, controller);
+                ReleaseBodyToLocomotion(objectId, releaseFade);
+            }
+
             if (PlayerLocomotionCrossFade.ShouldSkip(controller, locoStateName, GetCurrentAnimationName(objectId)))
             {
                 SetRecentName(objectId, locoStateName);

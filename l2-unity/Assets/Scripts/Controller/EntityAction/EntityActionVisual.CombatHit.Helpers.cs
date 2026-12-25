@@ -32,6 +32,12 @@ public partial class EntityActionVisual
         nac.SetPAtkSpeed(1f);
         user.RefreshLocomotionAnimRates();
         float duration = fadeDuration ?? LocomotionCrossFadeSettings.ResolveDuration(state, nac);
+        if (user.Identity != null && (move == "walk" || move == "run") &&
+            ControllerPacketServices.Animations is AnimationManager animationManager)
+        {
+            animationManager.ReleaseBodyToLocomotion(user.Identity.Id, duration);
+        }
+
         bool already = PlayerLocomotionCrossFade.IsAlreadyPlaying(nac, state);
         bool played;
         if (force)

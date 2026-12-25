@@ -17,7 +17,7 @@ public partial class AnimationManager
     /// </summary>
     public void CompleteSkillRunPresentation(int objectId, SkillExecutionPlan plan, SkillRunEnd end)
     {
-        if (end == SkillRunEnd.Preempted || plan == null)
+        if (end == SkillRunEnd.Preempted || end == SkillRunEnd.Moved || plan == null)
         {
             return;
         }

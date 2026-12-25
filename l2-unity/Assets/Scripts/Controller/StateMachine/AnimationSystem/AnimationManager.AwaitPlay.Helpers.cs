@@ -88,6 +88,7 @@ public partial class AnimationManager
         _tracks.SetRunPlan(run, plan);
         // The watchdog is armed with the plan, on the phase awaits' own clock: max(server CastTime, plan phase walls).
         run.DeadlineAt = _clock.Now + plan.RunDeadlineSeconds;
+        OnSkillRunPlanStarted(run, plan);
     }
 
     /// <summary>See <see cref="IAnimationManager.TryGetLivePhase"/>.</summary>
@@ -108,7 +109,12 @@ public partial class AnimationManager
         _tracks.TryGetRunStateWall(objectId, stateIndex, out wallSeconds);
 
     /// <summary>See <see cref="IAnimationManager.EndRun"/>.</summary>
-    public void EndRun(RunLease run) => _tracks.EndRun(run);
+    public void EndRun(RunLease run)
+    {
+        if (run != null)
+            ClearBodyReleaseState(run.Entity.ObjectId, run.RunId);
+        _tracks.EndRun(run);
+    }
 
     /// <summary>See <see cref="IAnimationManager.IsTrackOwnedByRun"/>.</summary>
     public bool IsTrackOwnedByRun(RunLease run) => _tracks.IsTrackOwnedBy(run);

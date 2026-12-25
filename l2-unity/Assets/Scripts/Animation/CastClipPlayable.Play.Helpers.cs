@@ -17,6 +17,9 @@ public sealed partial class CastClipPlayable
             return;
         }
 
+        if (blendOutSeconds > 0.0001f && _pendingDeactivate && _blendDuration > 0f && _blendTo1 <= 0.01f)
+            return;
+
         if (blendOutSeconds > 0.0001f && _mixer.IsValid())
         {
             _pendingDeactivate = true;

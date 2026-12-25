@@ -571,9 +571,9 @@ public sealed class TrackOwnerRegistry
     /// </summary>
     public bool Cancel(EntityHandle entity, PhaseAwaitResult cause)
     {
-        if (cause != PhaseAwaitResult.Cancelled && cause != PhaseAwaitResult.Dead)
+        if (cause != PhaseAwaitResult.Cancelled && cause != PhaseAwaitResult.Dead && cause != PhaseAwaitResult.Moved)
             throw new ArgumentOutOfRangeException(nameof(cause), cause,
-                "[TrackOwner] an outside end of " + entity + " is Cancelled or Dead (Preempted is BeginRun's, Completed the phase's)");
+                "[TrackOwner] an outside end of " + entity + " is Cancelled, Dead, or Moved (Preempted is BeginRun's, Completed the phase's)");
         if (!IsCurrent(entity))
             return false;
         bool runEnded = _runs.TryGetValue(entity.ObjectId, out RunLease run) &&

@@ -26,4 +26,10 @@ public enum PhaseAwaitResult
     /// finish came. Only the track is released (<see cref="TrackOwnerRegistry.Expire"/>); the cast lease stays the server's.
     /// </summary>
     Expired = 4,
+
+    /// <summary>
+    /// Locomotion took the body while the run was still playing (#2809): the chain stops so a later phase
+    /// (e.g. CastEnd) cannot start mid-run; projectile delivery may continue via <see cref="SkillCastSession.Preempt"/>.
+    /// </summary>
+    Moved = 5,
 }

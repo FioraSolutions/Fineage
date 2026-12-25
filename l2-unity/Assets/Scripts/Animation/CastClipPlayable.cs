@@ -13,6 +13,7 @@ public enum CastClipExitReason
     Preempted = 2,
     Cancelled = 3,
     Broken = 4,
+    Moved = 5,
 }
 
 public sealed partial class CastClipPlayable

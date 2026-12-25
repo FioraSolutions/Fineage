@@ -93,6 +93,11 @@ public sealed class SkillCastPipeline
 
         switch (end)
         {
+            case SkillRunEnd.Moved:
+                if (session.Timeline.Delivery.UsesAnimationContact)
+                    session.NotifyReleased(Environment.TickCount);
+                session.Preempt();
+                break;
             case SkillRunEnd.Preempted:
                 session.Preempt();
                 break;
