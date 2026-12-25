@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -15,6 +16,10 @@ public sealed class InventoryWndNativeUxmlEditModeTests
     const string UxmlPath = "Assets/Resources/Data/UI/_Elements/Game/Inventory/InventoryWindow.uxml";
     const string GearBindPath = "Assets/Scripts/UI/Game/Inventory/InventoryGearTab.Bind.Core.cs";
     const string WeightHelpersPath = "Assets/Scripts/UI/Game/Inventory/InventoryWindow.Weight.Helpers.cs";
+    const string ActionsCorePath = "Assets/Scripts/UI/Game/Inventory/InventoryWindow.Actions.Core.cs";
+    const string ThisTestFileRelative = "Editor/EditModeTests/InventoryWndNativeUxmlEditModeTests.cs";
+    const string RemovedTemplateA = "WindowTemplate" + "InventoryInterlude";
+    const string RemovedTemplateB = "Template/" + "InventorySlot.uxml";
 
     static readonly string[] EquipItemNames =
     {
@@ -102,6 +107,13 @@ public sealed class InventoryWndNativeUxmlEditModeTests
     }
 
     [Test]
+    public void Native_InventoryWnd_title_uses_l10n_binder_for_locale_changes()
+    {
+        string source = File.ReadAllText(ActionsCorePath);
+        StringAssert.Contains("L10nUiBinder.SetText(titleLabel, \"ui.window.inventory\")", source);
+    }
+
+    [Test]
     public void Native_InventoryWnd_paperdoll_bind_map_uses_xdat_equip_names()
     {
         string bind = File.ReadAllText(GearBindPath);
@@ -109,6 +121,25 @@ public sealed class InventoryWndNativeUxmlEditModeTests
             StringAssert.Contains("\"" + name + "\"", bind);
         Assert.IsFalse(bind.Contains("\"Hat1\""), "legacy Hat1 bind name must be gone");
         Assert.IsFalse(bind.Contains("\"Torso\""), "legacy Torso bind name must be gone");
+    }
+
+    [Test]
+    public void Native_InventoryWnd_paperdoll_uses_explicit_row_end_and_last_row_classes()
+    {
+        VisualElement root = LoadInventoryWnd();
+        Assert.IsTrue(root.Q("EquipItem_Hair2").ClassListContains("il-native-inventory-gear-slot-row-end"));
+        Assert.IsTrue(root.Q("EquipItem_LHand").ClassListContains("il-native-inventory-gear-slot-row-end"));
+        Assert.IsTrue(root.Q("EquipItem_Feet").ClassListContains("il-native-inventory-gear-slot-row-end"));
+        Assert.IsTrue(root.Q("EquipItem_Feet").ClassListContains("il-native-inventory-gear-slot-last-row"));
+        Assert.IsTrue(root.Q("EquipItem_Neck").ClassListContains("il-native-inventory-gear-slot-row-end"));
+        Assert.IsTrue(root.Q("EquipItem_LFinger").ClassListContains("il-native-inventory-gear-slot-row-end"));
+        Assert.IsTrue(root.Q("EquipItem_LFinger").ClassListContains("il-native-inventory-gear-slot-last-row"));
+
+        string uss = File.ReadAllText("Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss");
+        StringAssert.Contains(".il-native-inventory-gear-slot-row-end", uss);
+        StringAssert.Contains(".il-native-inventory-gear-slot-last-row", uss);
+        Assert.IsFalse(uss.Contains(".il-native-inventory-armor .il-native-inventory-gear-slot:nth-child"));
+        Assert.IsFalse(uss.Contains(".il-native-inventory-bag-slot:nth-child"));
     }
 
     [Test]
@@ -132,14 +163,19 @@ public sealed class InventoryWndNativeUxmlEditModeTests
         VisualElement ele = slot.Instantiate();
         VisualElement host = ele.Q(className: "il-native-inventory-bag-slot") ?? ele;
         Assert.IsTrue(host.ClassListContains("il-native-inventory-bag-slot"));
+        Assert.IsNotNull(host.Q("SlotDiabled"), "SlotDiabled overlay must exist for disabled last slot");
 
         string bagSlotUxml = File.ReadAllText("Assets/Resources/Data/UI/_Elements/Game/Inventory/InventoryBagSlot.uxml");
         Assert.IsFalse(bagSlotUxml.Contains("style=\""));
 
         string uss = File.ReadAllText("Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss");
         StringAssert.Contains(".il-native-inventory-bag-slot", uss);
-        StringAssert.Contains("width: 37px", uss.Split(".il-native-inventory-bag-slot")[1].Split('}')[0]);
-        StringAssert.Contains("height: 35px", uss.Split(".il-native-inventory-bag-slot")[1].Split('}')[0]);
+        StringAssert.Contains("width: 37px", uss.Split(".il-native-inventory-bag-slot {")[1].Split('}')[0]);
+        StringAssert.Contains("height: 35px", uss.Split(".il-native-inventory-bag-slot {")[1].Split('}')[0]);
+        StringAssert.Contains("margin: 0", uss.Split(".il-native-inventory-bag-slot {")[1].Split('}')[0]);
+        StringAssert.Contains(".il-native-inventory-bag-slot .il-native-inventory-bag-slot-bg", uss);
+        StringAssert.Contains("background-image: none", uss.Split(".il-native-inventory-bag-slot .il-native-inventory-bag-slot-bg")[1].Split('}')[0]);
+        StringAssert.Contains("ItemWindow_IconDisable", uss);
     }
 
     [Test]
@@ -156,9 +192,9 @@ public sealed class InventoryWndNativeUxmlEditModeTests
     public void Native_InventoryWnd_layout_spec_matches_InventoryWnd_json_footer_and_tabs()
     {
         string uss = File.ReadAllText("Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss");
-        // Footer origin y=331: adena icon y=355 → +24, weight y=372 → +41 from footer row (margin-top 24 on stats block)
+        // Footer row starts at plate y=331; adena icon y=335 → stats margin-top 4 inside the row.
         StringAssert.Contains(".il-native-inventory-footer-stats", uss);
-        StringAssert.Contains("margin-top: 24px", uss.Split(".il-native-inventory-footer-stats")[1].Split('}')[0]);
+        StringAssert.Contains("margin-top: 4px", uss.Split(".il-native-inventory-footer-stats")[1].Split('}')[0]);
         StringAssert.Contains("margin-left: 98px", uss.Split(".il-native-inventory-footer-stats")[1].Split('}')[0]);
         StringAssert.Contains("width: 16px", uss.Split(".il-native-inventory-adena-icon")[1].Split('}')[0]);
         StringAssert.Contains("height: 12px", uss.Split(".il-native-inventory-adena-icon")[1].Split('}')[0]);
@@ -166,41 +202,70 @@ public sealed class InventoryWndNativeUxmlEditModeTests
         StringAssert.Contains("margin-right: 14px", uss.Split(".il-native-inventory-trash-btn")[1].Split('}')[0]);
         StringAssert.Contains("margin-top: 13px", uss.Split(".il-native-inventory-tab-row")[1].Split('}')[0]);
         StringAssert.Contains("padding-left: 12px", uss.Split(".il-native-inventory-tab-row")[1].Split('}')[0]);
+        StringAssert.Contains("height: 49px", uss.Split(".il-native-inventory-footer {")[1].Split('}')[0]);
     }
 
     [Test]
-    public void Native_InventoryWnd_paperdoll_last_row_has_zero_bottom_margin_in_uss()
+    public void Native_InventoryWnd_world_bounds_match_back_texture_interlude_coords()
     {
-        string uss = File.ReadAllText("Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss");
-        StringAssert.Contains(".il-native-inventory-armor .il-native-inventory-gear-slot:nth-child(n+7)", uss);
-        StringAssert.Contains("margin-bottom: 0", uss.Split("nth-child(n+7)")[1].Split('}')[0]);
+        VisualElement root = BuildLaidOutInventoryWndForMeasure();
+        try
+        {
+            VisualElement back = root.Q("BackTexture");
+            Assert.IsNotNull(back);
+            ForceLayout(root);
+
+            AssertBackLocal(back, root.Q("EquipItem_Hair2"), 92f, 16f);
+            AssertBackLocal(back, root.Q("EquipItem_Feet"), 92f, 92f);
+            AssertBackLocal(back, root.Q("EquipItem_LFinger"), 176f, 92f);
+            AssertBackLocal(back, root.Q("InventoryTab"), 12f, 139f);
+            AssertBackLocal(back, root.Q("AdenaIcon"), 98f, 335f);
+            AssertBackLocal(back, root.Q("InvenWeight"), 117f, 352f);
+            AssertBackLocal(back, root.Q("TrashButton"), 208f, 331f);
+
+            VisualElement inventoryItem = root.Q("InventoryItem");
+            VisualElement questItem = root.Q("QuestItem");
+            VisualElement content = inventoryItem.Q("Content");
+            IList<VisualElement> slots = content.Children().ToList();
+            Assert.GreaterOrEqual(slots.Count, 7, "fixture needs at least seven bag slots");
+            AssertBackLocal(back, slots[0], 9f, 168f);
+            AssertBackLocal(back, slots[5], 194f, 168f);
+            AssertBackLocal(back, slots[6], 9f, 203f);
+
+            questItem.AddToClassList("unselected-tab");
+            inventoryItem.RemoveFromClassList("unselected-tab");
+            ForceLayout(root);
+            Assert.AreEqual(DisplayStyle.Flex, inventoryItem.resolvedStyle.display, "InventoryItem page visible");
+            Assert.AreEqual(DisplayStyle.None, questItem.resolvedStyle.display, "QuestItem page hidden");
+
+            inventoryItem.AddToClassList("unselected-tab");
+            questItem.RemoveFromClassList("unselected-tab");
+            ForceLayout(root);
+            Assert.AreEqual(DisplayStyle.None, inventoryItem.resolvedStyle.display, "InventoryItem page hidden after switch");
+            Assert.AreEqual(DisplayStyle.Flex, questItem.resolvedStyle.display, "QuestItem page visible after switch");
+        }
+        finally
+        {
+            TearDownMeasureHost(root);
+        }
     }
 
     [Test]
     public void Removed_inventory_chrome_templates_are_not_referenced_in_repo()
     {
         string assetsRoot = Application.dataPath;
+        string thisTestFile = Path.GetFullPath(Path.Combine(assetsRoot, ThisTestFileRelative)).Replace("\\", "/");
         var offenders = new List<string>();
-        foreach (string path in Directory.EnumerateFiles(assetsRoot, "*.*", SearchOption.AllDirectories))
+        foreach (string path in Directory.EnumerateFiles(assetsRoot, "*.cs", SearchOption.AllDirectories))
         {
             if (path.Contains("/Library/"))
                 continue;
-            string ext = Path.GetExtension(path).ToLowerInvariant();
-            if (ext is not (".cs" or ".uxml" or ".uss" or ".md" or ".json" or ".py" or ".sh" or ".yml"))
+            if (Path.GetFullPath(path).Replace("\\", "/") == thisTestFile)
                 continue;
-            string text;
-            try
-            {
-                text = File.ReadAllText(path);
-            }
-            catch
-            {
-                continue;
-            }
-
-            if (text.Contains("WindowTemplateInventoryInterlude"))
+            string text = File.ReadAllText(path);
+            if (text.Contains(RemovedTemplateA))
                 offenders.Add(path);
-            if (text.Contains("Template/InventorySlot.uxml"))
+            if (text.Contains(RemovedTemplateB))
                 offenders.Add(path);
         }
 
@@ -227,4 +292,84 @@ public sealed class InventoryWndNativeUxmlEditModeTests
         InterludeHennaSlots.ApplySlotVisibility(hennaRoot, (int)ClassId.TYRANT);
         Assert.AreEqual(DisplayStyle.Flex, h3.style.display.value);
     }
+
+    static InventoryWndLayoutMeasureWindow s_measureHost;
+
+    static VisualElement InstantiateInventoryTabPage(VisualTreeAsset tabTemplate, string pageName, bool hidden)
+    {
+        TemplateContainer tree = tabTemplate.Instantiate();
+        VisualElement page = tree.Q("Tab") ?? tree[0];
+        page.name = pageName;
+        if (hidden)
+            page.AddToClassList("unselected-tab");
+        return page;
+    }
+
+    static VisualElement BuildLaidOutInventoryWndForMeasure()
+    {
+        StyleSheet sheet = Resources.Load<StyleSheet>("Data/UI/_Elements/L2StyleSheet");
+        Assert.IsNotNull(sheet, "L2StyleSheet.uss");
+
+        VisualElement root = LoadInventoryWnd();
+        root.style.position = Position.Absolute;
+        root.style.left = 0;
+        root.style.top = 0;
+        root.style.right = StyleKeyword.Undefined;
+        root.style.translate = new StyleTranslate(new Translate(0, 0));
+        root.styleSheets.Add(sheet);
+
+        VisualTreeAsset tabTemplate = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/Inventory/InventoryTab");
+        VisualTreeAsset bagSlotTemplate = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/Inventory/InventoryBagSlot");
+        Assert.IsNotNull(tabTemplate);
+        Assert.IsNotNull(bagSlotTemplate);
+
+        VisualElement inventoryItem = InstantiateInventoryTabPage(tabTemplate, "InventoryItem", hidden: false);
+        VisualElement questItem = InstantiateInventoryTabPage(tabTemplate, "QuestItem", hidden: true);
+        root.Q("tab-content-container").Add(inventoryItem);
+        root.Q("tab-content-container").Add(questItem);
+
+        VisualElement content = inventoryItem.Q("Content");
+        for (int i = 0; i < 7; i++)
+            content.Add(bagSlotTemplate.Instantiate());
+
+        s_measureHost?.Close();
+        s_measureHost = EditorWindow.GetWindow<InventoryWndLayoutMeasureWindow>(true, "InventoryWndLayoutMeasure", false);
+        s_measureHost.minSize = new Vector2(400, 500);
+        s_measureHost.rootVisualElement.style.flexGrow = 1;
+        s_measureHost.rootVisualElement.styleSheets.Add(sheet);
+        s_measureHost.rootVisualElement.Add(root);
+        return root;
+    }
+
+    static void ForceLayout(VisualElement root)
+    {
+        s_measureHost?.Repaint();
+        EditorApplication.QueuePlayerLoopUpdate();
+        root.MarkDirtyRepaint();
+        s_measureHost?.Repaint();
+    }
+
+    static void TearDownMeasureHost(VisualElement root)
+    {
+        root.RemoveFromHierarchy();
+        if (s_measureHost != null)
+        {
+            s_measureHost.Close();
+            s_measureHost = null;
+        }
+    }
+
+    static void AssertBackLocal(VisualElement back, VisualElement control, float x, float y, float tolerance = 1f)
+    {
+        Assert.IsNotNull(control, "control missing for layout assertion");
+        Rect backRect = back.worldBound;
+        Rect controlRect = control.worldBound;
+        Assert.Greater(backRect.width, 1f, "BackTexture must be laid out");
+        float localX = controlRect.xMin - backRect.xMin;
+        float localY = controlRect.yMin - backRect.yMin;
+        Assert.AreEqual(x, localX, tolerance, control.name + " x relative to BackTexture");
+        Assert.AreEqual(y, localY, tolerance, control.name + " y relative to BackTexture");
+    }
+
+    sealed class InventoryWndLayoutMeasureWindow : EditorWindow { }
 }

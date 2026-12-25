@@ -33,15 +33,19 @@ public partial class InventoryWindow : L2PopupWindow
 
     void InitializeNativeChrome()
     {
-        string title = L10n.Get("ui.window.inventory");
         VisualElement titleBar = InterludeWindowTitleChrome.EnsureTitleBar(
             _windowEle,
-            title,
+            string.Empty,
             absolutePositioned: false);
         InterludeWindowTitleChrome.ApplyOuterBorderOverlay(_windowEle);
 
         if (titleBar != null)
+        {
+            Label titleLabel = titleBar.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
+            if (titleLabel != null)
+                L10nUiBinder.SetText(titleLabel, "ui.window.inventory");
             titleBar.AddManipulator(new DragManipulator(titleBar, _windowEle));
+        }
 
         RegisterCloseWindowEventByName(InterludeWindowTitleChrome.CloseButtonName);
         RegisterClickWindowEvent(_windowEle, titleBar);

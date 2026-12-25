@@ -6373,17 +6373,18 @@
     flex-shrink: 0;
 }
 
-.il-native-inventory-armor .il-native-inventory-gear-slot:nth-child(3n) {
+.il-native-inventory-gear-slot-row-end {
     margin-right: 0;
 }
 
-.il-native-inventory-jewels .il-native-inventory-gear-slot:nth-child(2n) {
-    margin-right: 0;
-}
-
-.il-native-inventory-armor .il-native-inventory-gear-slot:nth-child(n+7),
-.il-native-inventory-jewels .il-native-inventory-gear-slot:nth-child(n+5) {
+.il-native-inventory-gear-slot-last-row {
     margin-bottom: 0;
+}
+
+.il-native-inventory-gear-slot > .slot-frame {
+    display: none;
+    left: 0;
+    top: 0;
 }
 
 .il-native-inventory-gear-slot > .slot-bg {
@@ -6585,37 +6586,53 @@
     max-width: 37px;
     min-height: 35px;
     max-height: 35px;
-    margin-right: 5px;
-    margin-bottom: 3px;
+    margin: 0;
     padding: 0;
     position: relative;
     flex-grow: 0;
     flex-shrink: 0;
 }
 
-.il-native-inventory-bag-slot:nth-child(6n) {
-    margin-right: 0;
-}
-
-.il-native-inventory-bag-slot-bg {
+.il-native-inventory-bag-slot .il-native-inventory-bag-slot-bg {
     width: 32px;
     height: 32px;
     min-width: 32px;
     max-width: 32px;
     min-height: 32px;
     max-height: 32px;
-    align-self: center;
-    margin-left: 2px;
-    margin-top: 1px;
-    background-image: resource('Data/SysTextures/Icon/ItemWindow_DF_SlotBox_Default');
+    align-self: flex-start;
+    margin: 1px 0 0 1px;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
     -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-bag-slot .slot-disabled {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    max-width: 32px;
+    min-height: 32px;
+    max-height: 32px;
+    margin: 1px 0 0 1px;
+    display: none;
+    background-image: resource('Data/UI/Assets/Inventory/ItemWindow_IconDisable');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-bag-slot.disabled .slot-disabled,
+.il-native-inventory-bag-slot.inventory-slot.disabled .slot-disabled {
+    display: flex;
 }
 
 .il-native-inventory-footer {
     flex-direction: row;
     align-items: flex-start;
-    height: 53px;
-    min-height: 53px;
+    height: 49px;
+    min-height: 49px;
     margin-top: 24px;
     padding-left: 0;
     flex-shrink: 0;
@@ -6625,7 +6642,7 @@
 .il-native-inventory-footer-stats {
     flex-direction: column;
     margin-left: 98px;
-    margin-top: 24px;
+    margin-top: 4px;
     width: 102px;
     flex-grow: 0;
     flex-shrink: 0;
@@ -6748,7 +6765,7 @@
     max-height: 34px;
     margin-left: auto;
     margin-right: 14px;
-    margin-top: 20px;
+    margin-top: 0;
     padding: 0;
     border-width: 0;
     background-color: rgba(0, 0, 0, 0);
@@ -6763,7 +6780,6 @@
     height: 34px;
     background-image: resource('Data/UI/Inventory/Inventory_Interlude_Trash');
     -unity-background-scale-mode: stretch-to-fill;
-    picking-mode: ignore;
 }
 
 .il-native-inventory-trash-btn:hover .il-native-inventory-trash-bg {
