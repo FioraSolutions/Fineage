@@ -6294,3 +6294,54 @@
     border-width: 0;
     background-color: rgba(0, 0, 0, 0);
 }
+
+/* =====================================================================
+   AbnormalStatusWnd (buff tray), native flex. interface.xdat: StatusIcon at x = 12,
+   26x26 per cell; AbnormalStatusWnd.uc NSTATUSICON_MAXCOL = 12 icons per row, and
+   UpdateWindowSize sets the window to the StatusIcon rect plus the 12px left frame rail.
+   No plate: the xdat window has an empty backTex, each icon carries its own AbnormalBack.
+   The window sizes itself to the visible icons, so it grows with every new row.
+   ===================================================================== */
+.il-native-buff-window {
+    position: absolute;
+    flex-direction: row;
+    align-items: flex-start;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0 0 0 12px;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: visible;
+}
+
+/* Row stack: buff row (slots 1..12), then passive / penalty row (slots 13..24). */
+.il-native-buff-icons {
+    flex-direction: column;
+    align-items: flex-start;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+}
+
+/* One row of up to 12 cells of 26px. A row whose cells are all hidden collapses to 0 height. */
+.il-native-buff-row {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+}
+
+/* One 26px cell (24px icon + 1px frame). Hidden cells are display:none and take no space. */
+.il-native-buff-cell {
+    position: relative;
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+}
