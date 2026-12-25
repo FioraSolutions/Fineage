@@ -5173,14 +5173,24 @@
 }
 
 /* Interlude credentials window (L2UI_CH3.LoginWnd) + NCLoginFunctionWnd menu. */
+.il-login-minilogo {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 256px;
+    height: 256px;
+    background-image: resource("Data/UI/Login/mini_logo-e");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
 .il-login-logo {
     position: absolute;
     left: 50%;
-    top: 50px;
-    width: 256px;
-    height: 256px;
+    top: 12px;
+    width: 190px;
+    height: 190px;
     margin-left: 0;
-    translate: -128px 0;
+    translate: -95px 0;
     background-image: resource("Data/UI/Login/fineage-logo-white");
     -unity-background-scale-mode: scale-to-fit;
 }
@@ -5212,7 +5222,7 @@
     right: 34px;
     bottom: 62px;
     width: 120px;
-    height: 138px;
+    height: 114px;
     flex-direction: column;
     align-items: stretch;
     flex-grow: 0;
@@ -5233,7 +5243,7 @@
     left: 50%;
     top: 50%;
     width: 256px;
-    height: 108px;
+    height: 125px;
     translate: -128px -54px;
     flex-grow: 0;
     flex-shrink: 0;
@@ -5298,6 +5308,11 @@
     flex-shrink: 0;
     height: 17px;
     position: absolute;
+    overflow: visible;
+}
+
+/* ID/PWD hang left of the 128px edit. Layout marks the edit overflow:hidden, which clipped them. */
+.il-login-frame > .il-field {
     overflow: visible;
 }
 
@@ -5495,7 +5510,7 @@
 .il-login .il-login-error {
     position: absolute;
     left: 14px;
-    top: 99px;
+    top: 116px;
     width: 228px;
     min-width: 228px;
     max-width: 228px;
@@ -5580,12 +5595,12 @@
 .il-login .il-login-remember {
     position: absolute;
     left: 84px;
-    top: 59px;
+    top: 66px;
     display: flex;
     flex-direction: row;
     align-items: center;
     align-self: flex-start;
-    height: 12px;
+    height: 16px;
     margin-top: 0;
     margin-bottom: 0;
     margin-left: 0;
@@ -5600,7 +5615,26 @@
     border-bottom-width: 0;
     border-left-width: 0;
 }
+.il-login .il-login-remember-box {
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin-right: 6px;
+    margin-left: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    opacity: 1;
+    visibility: visible;
+    display: flex;
+    -unity-background-scale-mode: stretch-to-fill;
+    background-image: resource("Data/UI/Common/Interlude/Interlude_CheckBox");
+}
+
 .il-login .il-login-remember > .unity-toggle__input {
+    display: none;
     flex-direction: row;
     align-items: center;
     flex-grow: 0;
@@ -5623,14 +5657,14 @@
 }
 .il-login .il-login-remember .unity-toggle__checkmark,
 .il-login .il-login-remember #unity-checkmark {
-    width: 12px;
-    height: 12px;
-    min-width: 12px;
-    min-height: 12px;
-    max-width: 12px;
-    max-height: 12px;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    max-width: 16px;
+    max-height: 16px;
     margin-top: 0;
-    margin-right: 5px;
+    margin-right: 6px;
     margin-bottom: 0;
     margin-left: 0;
     padding-top: 0;
@@ -5648,7 +5682,7 @@
     background-color: rgba(0, 0, 0, 0);
     -unity-background-image-tint-color: rgb(255, 255, 255);
     -unity-background-scale-mode: stretch-to-fill;
-    background-image: resource('Data/UI/Login/Interlude/CheckBox');
+    background-image: resource('Data/UI/Common/Interlude/Interlude_CheckBox');
 }
 /* Kill Unity default check glyph (black V) on top of our sprite. */
 .il-login .il-login-remember .unity-toggle__checkmark > VisualElement,
@@ -5659,13 +5693,13 @@
 }
 .il-login .il-login-remember:checked .unity-toggle__checkmark,
 .il-login .il-login-remember:checked #unity-checkmark {
-    background-image: resource('Data/UI/Login/Interlude/CheckBox_checked');
+    background-image: resource('Data/UI/Common/Interlude/Interlude_CheckBox_Checked');
 }
 .il-login .il-login-remember > .unity-label,
 .il-login .il-login-remember .unity-toggle__label {
     min-width: 0;
     width: auto;
-    height: 14px;
+    height: 16px;
     margin-top: 0;
     margin-right: 0;
     margin-bottom: 0;
