@@ -33,7 +33,7 @@ public static class L2EffectUcEmitterParser
         new Regex(@"^\s*Texture=Texture'(?<path>[^']+)'\s*$", RegexOptions.Compiled);
 
     private static readonly Regex CustomMaterialTextureRegex =
-        new Regex(@"^\s*CustomMaterials\(\d+\)=Texture'(?<path>[^']+)'\s*$", RegexOptions.Compiled);
+        new Regex(@"^\s*CustomMaterials[\(\[]\d+[\)\]]=Texture'(?<path>[^']+)'\s*$", RegexOptions.Compiled);
 
     private static readonly Regex InitialParticlesPerSecondRegex =
         new Regex(@"^\s*InitialParticlesPerSecond=(?<value>-?\d+(?:\.\d+)?)\s*$", RegexOptions.Compiled);
@@ -54,19 +54,19 @@ public static class L2EffectUcEmitterParser
         new Regex(@"(?<axis>[XYZ])=(?<value>-?\d+(?:\.\d+)?)", RegexOptions.Compiled);
 
     private static readonly Regex ColorScaleRegex =
-        new Regex(@"^\s*ColorScale\((?<index>\d+)\)=\((?<content>.*)\)\s*$", RegexOptions.Compiled);
+        new Regex(@"^\s*ColorScale[\(\[](?<index>\d+)[\)\]]=\((?<content>.*)\)\s*$", RegexOptions.Compiled);
 
     private static readonly Regex SizeScaleRegex =
-        new Regex(@"^\s*SizeScale\((?<index>\d+)\)=\((?<content>.*)\)\s*$", RegexOptions.Compiled);
+        new Regex(@"^\s*SizeScale[\(\[](?<index>\d+)[\)\]]=\((?<content>.*)\)\s*$", RegexOptions.Compiled);
 
     private static readonly Regex VelocityScaleRegex =
-        new Regex(@"^\s*VelocityScale\((?<index>\d+)\)=\((?<content>.*)\)\s*$", RegexOptions.Compiled);
+        new Regex(@"^\s*VelocityScale[\(\[](?<index>\d+)[\)\]]=\((?<content>.*)\)\s*$", RegexOptions.Compiled);
 
     private static readonly Regex RevolutionScaleRegex =
-        new Regex(@"^\s*RevolutionScale\((?<index>\d+)\)=\((?<content>.*)\)\s*$", RegexOptions.Compiled);
+        new Regex(@"^\s*RevolutionScale[\(\[](?<index>\d+)[\)\]]=\((?<content>.*)\)\s*$", RegexOptions.Compiled);
 
     private static readonly Regex BeamEndPointsRegex =
-        new Regex(@"^\s*BeamEndPoints\(\d+\)=\((?<content>.*)\)\s*$", RegexOptions.Compiled);
+        new Regex(@"^\s*BeamEndPoints[\(\[]\d+[\)\]]=\((?<content>.*)\)\s*$", RegexOptions.Compiled);
 
     public static bool TryParseFile(string ucAssetPath, out List<UcEmitterDefinition> emitters, out string errorMessage)
     {
@@ -148,10 +148,12 @@ public static class L2EffectUcEmitterParser
                     info.Emitters.Add(current);
                 }
 
+                string emitterClassName = beginMatch.Groups["class"].Value;
                 current = new UcEmitterDefinition
                 {
-                    ClassName = beginMatch.Groups["class"].Value,
-                    EmitterName = beginMatch.Groups["name"].Value
+                    ClassName = emitterClassName,
+                    EmitterName = beginMatch.Groups["name"].Value,
+                    RenderTwoSided = string.Equals(emitterClassName, "VertMeshEmitter", StringComparison.OrdinalIgnoreCase)
                 };
                 continue;
             }
@@ -423,7 +425,9 @@ public static class L2EffectUcEmitterParser
             case "DetermineEndPointBy": emitter.DetermineEndPointBy = value; return true;
             case "HighFrequencyPoints": return TryAssignInt(value, out emitter.HighFrequencyPoints);
             case "LowFrequencyPoints": return TryAssignInt(value, out emitter.LowFrequencyPoints);
-            case "RenderTwoSided": return TryAssignBool(value, out emitter.RenderTwoSided);
+            case "RenderTwoSided":
+                emitter.HasRenderTwoSided = true;
+                return TryAssignBool(value, out emitter.RenderTwoSided);
             case "UseMeshBlendMode":
                 emitter.HasUseMeshBlendMode = true;
                 return TryAssignBool(value, out emitter.UseMeshBlendMode);
