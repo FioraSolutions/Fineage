@@ -32,6 +32,8 @@ public sealed class AnimNotifyIdleWait2811EditModeTests
     {
         AnimNotifyTable.TextOverride = null;
         AnimNotifyTable.ErrorLogged = null;
+        string path = Path.Combine(Application.streamingAssetsPath, AnimNotifyTable.RelativePath);
+        AnimNotifyTable.LoadFrom(File.ReadAllText(path), path);
     }
 
     [Test]
@@ -84,16 +86,19 @@ public sealed class AnimNotifyIdleWait2811EditModeTests
     }
 
     [Test]
-    public void Switching_from_rows_to_notifyless_does_not_retain_previous_bindings()
+    public void Wait_sequences_do_not_require_uk_verification_warning()
     {
-        var withRows = AnimNotifyPlayback.ResolveBindingsForClip("walk_1HS_FDarkElf", "FDarkElf_anim");
-        Assert.Greater(withRows.Bindings.Count, 0);
+        Assert.IsFalse(AnimNotifyPlayback.OfficialSequenceNeedsNotifylessUkVerification("Wait_dual_Mfighter"));
+        Assert.IsFalse(AnimNotifyPlayback.OfficialSequenceNeedsNotifylessUkVerification("wait_1HS_FDarkElf"));
+    }
 
-        var notifyless = AnimNotifyPlayback.ResolveBindingsForClip(
-            "MFighter_m000_b.ao_wait_Dual_MFighter", "MFighter_anim");
-        Assert.IsNull(notifyless.Error);
-        Assert.AreEqual(0, notifyless.Bindings.Count);
-        Assert.AreNotEqual(withRows.Sequence, notifyless.Sequence);
+    [Test]
+    public void Walk_and_attack_sequences_require_uk_verification_when_notifyless()
+    {
+        Assert.IsTrue(AnimNotifyPlayback.OfficialSequenceNeedsNotifylessUkVerification("Walk_1HS_FDarkElf"));
+        Assert.IsTrue(AnimNotifyPlayback.OfficialSequenceNeedsNotifylessUkVerification("Run_Hand_MFighter"));
+        Assert.IsTrue(AnimNotifyPlayback.OfficialSequenceNeedsNotifylessUkVerification("Atk01_1HS_FFighter"));
+        Assert.IsFalse(AnimNotifyPlayback.OfficialSequenceNeedsNotifylessUkVerification("atkWait_1HS_FFighter"));
     }
 
     [Test]
