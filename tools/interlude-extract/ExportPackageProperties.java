@@ -275,6 +275,326 @@ public final class ExportPackageProperties {
                 writeProps(j, a, new ArrayList<>(map.values()));
             }
             j.endArr();
+        } else if (("Array".equals(type) || "FixedArray".equals(type))
+                && p.getArraySize() > 0
+                && (p.getIntArray() == null || p.getIntArray().length == 0)
+                && (p.getObjectArray() == null || p.getObjectArray().length == 0)
+                && p.getDataValue() != null && p.getDataValue().length > 0) {
+            List<List<RawProp>> decoded = tryDecodeTaggedStructArray(a, p.getDataValue(), p.getArraySize());
+            if (decoded != null) {
+                j.key("subproperties");
+                j.startArr();
+                for (List<RawProp> elem : decoded) {
+                    j.comma();
+                    j.nl();
+                    writeRawProps(j, a, elem);
+                }
+                j.endArr();
+            }
+        }
+        j.endObj();
+    }
+
+    static final class RawProp {
+        final String name;
+        final String type;
+        final String structName;
+        final int arrayIndex;
+        final boolean isArray;
+        final boolean boolVal;
+        final float floatVal;
+        final int intVal;
+        final String strVal;
+        final float[] vecVal;
+        final int[] rotVal;
+        final int[] colorVal;
+        final List<RawProp> subProps;
+
+        RawProp(String name, String type, String structName, int arrayIndex, boolean isArray,
+                boolean boolVal, float floatVal, int intVal, String strVal,
+                float[] vecVal, int[] rotVal, int[] colorVal, List<RawProp> subProps) {
+            this.name = name;
+            this.type = type;
+            this.structName = structName;
+            this.arrayIndex = arrayIndex;
+            this.isArray = isArray;
+            this.boolVal = boolVal;
+            this.floatVal = floatVal;
+            this.intVal = intVal;
+            this.strVal = strVal;
+            this.vecVal = vecVal;
+            this.rotVal = rotVal;
+            this.colorVal = colorVal;
+            this.subProps = subProps;
+        }
+    }
+
+    static final class ByteCursor {
+        final short[] data;
+        final int end;
+        int pos;
+
+        ByteCursor(short[] data, int pos, int end) {
+            this.data = data;
+            this.pos = pos;
+            this.end = end;
+        }
+
+        int remaining() { return end - pos; }
+
+        int readU8() {
+            if (pos >= end) return -1;
+            return data[pos++] & 0xFF;
+        }
+
+        int readU16LE() {
+            int b0 = readU8(), b1 = readU8();
+            if (b1 < 0) return -1;
+            return b0 | (b1 << 8);
+        }
+
+        int readI32LE() {
+            int b0 = readU8(), b1 = readU8(), b2 = readU8(), b3 = readU8();
+            if (b3 < 0) return Integer.MIN_VALUE;
+            return b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
+        }
+
+        Integer readCompactIndex() {
+            int b0 = readU8();
+            if (b0 < 0) return null;
+            boolean neg = (b0 & 0x80) != 0;
+            int val = b0 & 0x3F;
+            if ((b0 & 0x40) != 0) {
+                int b1 = readU8();
+                if (b1 < 0) return null;
+                val |= (b1 & 0x7F) << 6;
+                if ((b1 & 0x80) != 0) {
+                    int b2 = readU8();
+                    if (b2 < 0) return null;
+                    val |= (b2 & 0x7F) << 13;
+                    if ((b2 & 0x80) != 0) {
+                        int b3 = readU8();
+                        if (b3 < 0) return null;
+                        val |= (b3 & 0x7F) << 20;
+                        if ((b3 & 0x80) != 0) {
+                            int b4 = readU8();
+                            if (b4 < 0) return null;
+                            val |= (b4 & 0x1F) << 27;
+                        }
+                    }
+                }
+            }
+            return neg ? -val : val;
+        }
+    }
+
+    /**
+     * Cruma's UPropertyExtractor does not decode struct-typed dynamic arrays outside its
+     * built-in whitelist (e.g. ParticleEmitter.VelocityScale = array<ParticleVelocityScale>),
+     * leaving the raw UE2 tagged-struct payload in UProperty.getDataValue().
+     * Decode count consecutive UE2 tagged structs (each terminated by Name "None") only
+     * when every element parses cleanly and consumes the entire payload with 0 leftover bytes.
+     */
+    static List<List<RawProp>> tryDecodeTaggedStructArray(UArchive a, short[] data, int count) {
+        if (data == null || data.length == 0 || count <= 0) return null;
+        ByteCursor cur = new ByteCursor(data, 0, data.length);
+        List<List<RawProp>> result = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            List<RawProp> elem = readTaggedStruct(a, cur);
+            if (elem == null) return null;
+            result.add(elem);
+        }
+        return cur.pos == cur.end ? result : null;
+    }
+
+    static List<RawProp> readTaggedStruct(UArchive a, ByteCursor cur) {
+        List<RawProp> out = new ArrayList<>();
+        while (true) {
+            Integer nameIdx = cur.readCompactIndex();
+            if (nameIdx == null || nameIdx < 0) return null;
+            String name = a.resolveName(nameIdx);
+            if (name == null || name.isEmpty()) return null;
+            if ("None".equalsIgnoreCase(name)) return out;
+
+            int info = cur.readU8();
+            if (info < 0) return null;
+            int propType = info & 0x0F;
+            int sizeType = (info >> 4) & 0x07;
+            boolean arrayFlag = (info & 0x80) != 0;
+
+            String structName = null;
+            if (propType == 10) {
+                Integer sIdx = cur.readCompactIndex();
+                if (sIdx == null || sIdx < 0) return null;
+                structName = a.resolveName(sIdx);
+                if (structName == null || structName.isEmpty()) return null;
+            }
+
+            int size;
+            switch (sizeType) {
+                case 0 -> size = 1;
+                case 1 -> size = 2;
+                case 2 -> size = 4;
+                case 3 -> size = 12;
+                case 4 -> size = 16;
+                case 5 -> size = cur.readU8();
+                case 6 -> size = cur.readU16LE();
+                case 7 -> size = cur.readI32LE();
+                default -> { return null; }
+            }
+            if (size < 0) return null;
+
+            if (propType == 3) { // Bool: value is stored in arrayFlag, 0 payload bytes
+                out.add(new RawProp(name, "Bool", null, 0, false, arrayFlag, 0f, 0, null, null, null, null, null));
+                continue;
+            }
+
+            int arrayIndex = 0;
+            if (arrayFlag) {
+                int b0 = cur.readU8();
+                if (b0 < 0) return null;
+                if ((b0 & 0x80) == 0) {
+                    arrayIndex = b0;
+                } else if ((b0 & 0xC0) == 0x80) {
+                    int b1 = cur.readU8();
+                    if (b1 < 0) return null;
+                    arrayIndex = ((b0 & 0x7F) << 8) | b1;
+                } else {
+                    int b1 = cur.readU8(), b2 = cur.readU8(), b3 = cur.readU8();
+                    if (b3 < 0) return null;
+                    arrayIndex = ((b0 & 0x3F) << 24) | (b1 << 16) | (b2 << 8) | b3;
+                }
+            }
+
+            if (cur.remaining() < size) return null;
+            int payloadStart = cur.pos;
+            int payloadEnd = payloadStart + size;
+
+            switch (propType) {
+                case 1 -> { // Byte
+                    if (size != 1) return null;
+                    int v = cur.readU8();
+                    out.add(new RawProp(name, "Byte", null, arrayIndex, arrayFlag, false, 0f, v, null, null, null, null, null));
+                }
+                case 2 -> { // Int
+                    if (size != 4) return null;
+                    int v = cur.readI32LE();
+                    out.add(new RawProp(name, "Int", null, arrayIndex, arrayFlag, false, 0f, v, null, null, null, null, null));
+                }
+                case 4 -> { // Float
+                    if (size != 4) return null;
+                    float v = Float.intBitsToFloat(cur.readI32LE());
+                    out.add(new RawProp(name, "Float", null, arrayIndex, arrayFlag, false, v, 0, null, null, null, null, null));
+                }
+                case 5 -> { // Object
+                    Integer idx = cur.readCompactIndex();
+                    if (idx == null) return null;
+                    out.add(new RawProp(name, "Object", null, arrayIndex, arrayFlag, false, 0f, idx, null, null, null, null, null));
+                }
+                case 6 -> { // Name
+                    Integer idx = cur.readCompactIndex();
+                    if (idx == null) return null;
+                    out.add(new RawProp(name, "Name", null, arrayIndex, arrayFlag, false, 0f, idx, a.resolveName(idx), null, null, null, null));
+                }
+                case 10 -> { // Struct
+                    if ("Vector".equals(structName) && size == 12) {
+                        float x = Float.intBitsToFloat(cur.readI32LE());
+                        float y = Float.intBitsToFloat(cur.readI32LE());
+                        float z = Float.intBitsToFloat(cur.readI32LE());
+                        out.add(new RawProp(name, "Struct", structName, arrayIndex, arrayFlag, false, 0f, 0, null, new float[]{x, y, z}, null, null, null));
+                    } else if ("Rotator".equals(structName) && size == 12) {
+                        int pitch = cur.readI32LE();
+                        int yaw = cur.readI32LE();
+                        int roll = cur.readI32LE();
+                        out.add(new RawProp(name, "Struct", structName, arrayIndex, arrayFlag, false, 0f, 0, null, null, new int[]{pitch, yaw, roll}, null, null));
+                    } else if ("Color".equals(structName) && size == 4) {
+                        int b = (byte) cur.readU8();
+                        int g = (byte) cur.readU8();
+                        int r = (byte) cur.readU8();
+                        int alpha = (byte) cur.readU8();
+                        out.add(new RawProp(name, "Struct", structName, arrayIndex, arrayFlag, false, 0f, 0, null, null, null, new int[]{r, g, b, alpha}, null));
+                    } else {
+                        ByteCursor subCur = new ByteCursor(cur.data, payloadStart, payloadEnd);
+                        List<RawProp> sub = readTaggedStruct(a, subCur);
+                        if (sub == null || subCur.pos != payloadEnd) return null;
+                        cur.pos = payloadEnd;
+                        out.add(new RawProp(name, "Struct", structName, arrayIndex, arrayFlag, false, 0f, 0, null, null, null, null, sub));
+                    }
+                }
+                default -> { return null; }
+            }
+            if (cur.pos != payloadEnd) return null;
+        }
+    }
+
+    static void writeRawProps(Json j, UArchive a, List<RawProp> props) {
+        j.startArr();
+        for (RawProp p : props) writeRawProp(j, a, p);
+        j.endArr();
+    }
+
+    static void writeRawProp(Json j, UArchive a, RawProp p) {
+        j.comma();
+        j.nl();
+        j.startObj();
+        j.keyVal("name", p.name);
+        j.keyVal("type", p.type);
+        if (p.isArray) j.keyVal("array_index", p.arrayIndex);
+        if (p.structName != null && !p.structName.isEmpty()) j.keyVal("struct", p.structName);
+        switch (p.type) {
+            case "Bool" -> j.keyVal("value", p.boolVal);
+            case "Float" -> j.keyVal("value", p.floatVal);
+            case "Int" -> {
+                j.keyVal("value", p.intVal);
+                String n = a.resolveName(p.intVal);
+                if (n != null && !n.isEmpty() && !"None".equalsIgnoreCase(n)) j.keyVal("name_value", n);
+            }
+            case "Byte" -> j.keyVal("value", p.intVal);
+            case "Name" -> {
+                if (p.strVal != null) j.keyVal("value", p.strVal);
+                else j.keyNull("value");
+                j.keyVal("name_index", p.intVal);
+            }
+            case "Object" -> {
+                j.keyVal("index", p.intVal);
+                j.keyVal("ref", resolve(a, p.intVal));
+                if (p.intVal < 0) j.keyVal("qualified_ref", resolveQualifiedImport(a, p.intVal));
+            }
+            case "Struct" -> {
+                if (p.vecVal != null) {
+                    j.key("vector");
+                    j.startObj();
+                    j.keyVal("x", p.vecVal[0]);
+                    j.keyVal("y", p.vecVal[1]);
+                    j.keyVal("z", p.vecVal[2]);
+                    j.endObj();
+                }
+                if (p.rotVal != null) {
+                    j.key("rotator");
+                    j.startObj();
+                    j.keyVal("pitch", p.rotVal[0]);
+                    j.keyVal("yaw", p.rotVal[1]);
+                    j.keyVal("roll", p.rotVal[2]);
+                    j.endObj();
+                }
+                if (p.colorVal != null) {
+                    j.key("color");
+                    j.startObj();
+                    j.keyVal("r", p.colorVal[0]);
+                    j.keyVal("g", p.colorVal[1]);
+                    j.keyVal("b", p.colorVal[2]);
+                    j.keyVal("a", p.colorVal[3]);
+                    j.endObj();
+                }
+                if (p.subProps != null && !p.subProps.isEmpty()) {
+                    j.key("subproperties");
+                    j.startArr();
+                    j.comma();
+                    j.nl();
+                    writeRawProps(j, a, p.subProps);
+                    j.endArr();
+                }
+            }
         }
         j.endObj();
     }
