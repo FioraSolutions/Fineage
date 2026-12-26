@@ -28,11 +28,15 @@ public sealed partial class NetSession : MonoBehaviour
         if (!ZoneLobbyActive)
             return;
 
+        NetLobbyFlow lobbyFlow = LobbyFlowOrLogError(nameof(NotifyZoneLobbyFrontEndReady));
+        if (lobbyFlow == null)
+            return;
+
         if (_bufferedZoneLobbyRoster != null)
         {
             CharacterRosterMsg roster = _bufferedZoneLobbyRoster;
             _bufferedZoneLobbyRoster = null;
-            _lobbyFlow.ApplyCharacterRoster(roster);
+            lobbyFlow.ApplyCharacterRoster(roster);
             return;
         }
 
@@ -78,7 +82,7 @@ public sealed partial class NetSession : MonoBehaviour
         _handoffConnectInFlight = false;
     }
 
-    internal NetTransport LobbyTransportForTests => _lobbyFlow.LobbyTransport;
+    internal NetTransport LobbyTransportForTests => _lobbyFlow != null ? _lobbyFlow.LobbyTransport : null;
 
     internal bool ConsumeSuppressDisconnectBanner()
     {
@@ -101,7 +105,11 @@ public sealed partial class NetSession : MonoBehaviour
             return;
         }
 
-        _lobbyFlow.ApplyCharacterRoster(roster);
+        NetLobbyFlow lobbyFlow = LobbyFlowOrLogError(nameof(OnZoneLobbyCharacterRoster));
+        if (lobbyFlow == null)
+            return;
+
+        lobbyFlow.ApplyCharacterRoster(roster);
     }
 
     internal NetTransport ResolveLobbyCommandTransport()
@@ -113,7 +121,7 @@ public sealed partial class NetSession : MonoBehaviour
             return null;
         }
 
-        return _lobbyFlow.LobbyTransport;
+        return _lobbyFlow != null ? _lobbyFlow.LobbyTransport : null;
     }
 
     internal void ApplyZoneLobbyOpcode(ZoneApplyPacket packet)
@@ -128,6 +136,25 @@ public sealed partial class NetSession : MonoBehaviour
             return;
         }
 
-        _lobbyFlow.DispatchLobbyEnvelope(packet.Envelope);
+        NetLobbyFlow lobbyFlow = LobbyFlowOrLogError(nameof(ApplyZoneLobbyOpcode));
+        if (lobbyFlow == null)
+            return;
+
+        lobbyFlow.DispatchLobbyEnvelope(packet.Envelope);
     }
+
+    NetLobbyFlow LobbyFlowOrLogError(string caller)
+    {
+        if (_lobbyFlow != null)
+            return _lobbyFlow;
+
+        LogMissingLobbyFlow(caller);
+        return null;
+    }
+
+    static void LogMissingLobbyFlow(string caller) =>
+        Debug.LogError(
+            "[NetSession] " + caller
+            + ": NetLobbyFlow is missing — the session host must be created via AppLifetimeScope "
+            + "(CreateForCompositionRoot) or Unity Awake on a NetSession component.");
 }

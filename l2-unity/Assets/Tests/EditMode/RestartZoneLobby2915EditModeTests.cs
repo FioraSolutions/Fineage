@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -24,9 +25,12 @@ public sealed class RestartZoneLobby2915EditModeTests
     static Type QuestTargetType => FindType("QuestTargetService");
     static Type SkillCooldownType => FindType("SkillCooldownState");
 
+    readonly List<GameObject> _sessionHosts = new List<GameObject>();
+
     [SetUp]
     public void SetUp()
     {
+        DestroySessionHosts();
         ConnectionHealthResetForTests();
         QuestTargetReset();
         SkillCooldownClear();
@@ -39,6 +43,7 @@ public sealed class RestartZoneLobby2915EditModeTests
     [TearDown]
     public void TearDown()
     {
+        DestroySessionHosts();
         ConnectionHealthResetForTests();
         QuestTargetReset();
         SkillCooldownClear();
@@ -87,11 +92,26 @@ public sealed class RestartZoneLobby2915EditModeTests
         object dispatch = CreateDispatch(session);
         Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
 
-        Invoke(dispatch, "Handle", Decode(NetOpcode.MoveState, Array.Empty<byte>()));
+        Invoke(
+            dispatch,
+            "Handle",
+            new ZoneApplyPacket { Opcode = NetOpcode.MoveState, Body = new MoveStateMsg { EntityValue = 42 } });
         Assert.AreEqual(0, SessionObjectId(session));
 
         CharacterRosterMsg roster = new CharacterRosterMsg { Characters = Array.Empty<CharacterSummaryNet>() };
-        Invoke(dispatch, "Handle", Decode(NetOpcode.CharacterRoster, NetCodec.EncodeCharacterRoster(roster)));
+        Invoke(
+            dispatch,
+            "Handle",
+            new ZoneApplyPacket
+            {
+                Opcode = NetOpcode.CharacterRoster,
+                Body = roster,
+                Envelope = new PacketEnvelope
+                {
+                    Opcode = NetOpcode.CharacterRoster,
+                    Payload = NetCodec.EncodeCharacterRoster(roster)
+                }
+            });
         Assert.IsTrue(ZoneLobbyActive(session));
     }
 
@@ -232,11 +252,35 @@ public sealed class RestartZoneLobby2915EditModeTests
     static void SkillCooldownClear() =>
         SkillCooldownType.GetMethod("Clear", StaticAny).Invoke(null, null);
 
-    static Component CreateBareSession()
+    void DestroySessionHosts()
+    {
+        FieldInfo instanceField = SessionType.GetField("_instance", StaticAny);
+        object previous = instanceField.GetValue(null);
+        if (previous is Component previousSession && previousSession != null)
+            UnityEngine.Object.DestroyImmediate(previousSession.gameObject);
+
+        instanceField.SetValue(null, null);
+
+        for (int i = 0; i < _sessionHosts.Count; i++)
+        {
+            if (_sessionHosts[i] != null)
+                UnityEngine.Object.DestroyImmediate(_sessionHosts[i]);
+        }
+
+        _sessionHosts.Clear();
+    }
+
+    Component CreateBareSession()
     {
         Assert.IsNotNull(SessionType, "NetSession missing from Assembly-CSharp");
+        DestroySessionHosts();
         var go = new GameObject("Restart2915-NetSession");
-        return go.AddComponent(SessionType);
+        _sessionHosts.Add(go);
+        Component session = go.AddComponent(SessionType);
+        Assert.IsNotNull(
+            GetPrivate(session, "_lobbyFlow"),
+            "NetSession._lobbyFlow must be initialized (Awake); clear stale NetSession.Instance between tests.");
+        return session;
     }
 
     static object CreateDispatch(Component session) =>
@@ -310,8 +354,13 @@ public sealed class RestartZoneLobby2915EditModeTests
     static object GetPrivate(object target, string name) =>
         target.GetType().GetField(name, InstanceAny).GetValue(target);
 
-    static void SetPrivate(object target, string name, object value) =>
-        target.GetType().GetField(name, InstanceAny).SetValue(target, value);
+    static void SetPrivate(object target, string name, object value)
+    {
+        Assert.IsNotNull(target, "SetPrivate target null for field " + name);
+        FieldInfo field = target.GetType().GetField(name, InstanceAny);
+        Assert.IsNotNull(field, "field " + name + " missing on " + target.GetType().Name);
+        field.SetValue(target, value);
+    }
 
     static void Invoke(object target, string name, object arg)
     {
