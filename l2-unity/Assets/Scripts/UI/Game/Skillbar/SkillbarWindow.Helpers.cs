@@ -40,7 +40,30 @@ public partial class SkillbarWindow : L2PopupWindow
 
     protected override IEnumerator BuildWindow(VisualElement root)
     {
+        // Repeated AddWindow on the root this window is already attached to: keep the bars,
+        // just re-apply the layout. If the window is attached to another (old) root, rebuild.
+        if (IsAttachedToRoot(_windowEle, root))
+        {
+            RegisterLayoutGeometryHooks();
+            ApplyLayout();
+            if (IsReady)
+                UpdateAllShortcuts();
+            yield break;
+        }
+
+        if (_windowEle != null && _windowEle.parent != null)
+        {
+            _windowEle.RemoveFromHierarchy();
+            _windowEle = null;
+            _layoutGeometryHooked = false;
+        }
+
         InitWindow(root);
+        if (_windowEle == null)
+            yield break;
+
+        // Not laid out yet: never show the default (0,0) placement.
+        _windowEle.style.visibility = Visibility.Hidden;
 
         yield return new WaitForEndOfFrame();
 
@@ -50,6 +73,8 @@ public partial class SkillbarWindow : L2PopupWindow
 
         LoadPersistedState();
         SetOrientation(_vertical, preserveBottomRightAnchor: false);
+        RegisterLayoutGeometryHooks();
+        ApplyLayout();
 
         _skillbars = new List<AbstractSkillbar>();
         InitializeSkillbars();
@@ -59,16 +84,7 @@ public partial class SkillbarWindow : L2PopupWindow
         ApplyRestoredStateToBars();
 
         yield return new WaitForEndOfFrame();
-        ApplyPosition();
-        _windowEle.RegisterCallback<GeometryChangedEvent>(OnSkillbarGeometryChanged);
-    }
-
-    void OnSkillbarGeometryChanged(GeometryChangedEvent evt)
-    {
-        if (_windowEle == null)
-            return;
-        _windowEle.UnregisterCallback<GeometryChangedEvent>(OnSkillbarGeometryChanged);
-        ApplyPosition();
+        ApplyLayout();
     }
 
     public void LoadPersistedState()
@@ -109,6 +125,17 @@ public partial class SkillbarWindow : L2PopupWindow
     /// <summary>Synchronous test harness initializer (no coroutines / WaitForEndOfFrame).</summary>
     public void BuildForEditModeTests(VisualElement hostRoot)
     {
+        if (IsAttachedToRoot(_windowEle, hostRoot))
+        {
+            RegisterLayoutGeometryHooks();
+            ApplyLayout();
+            return;
+        }
+
+        if (_windowEle != null && _windowEle.parent != null)
+            _windowEle.RemoveFromHierarchy();
+        _layoutGeometryHooked = false;
+
         if (_cooldownAnimationService == null)
             _cooldownAnimationService = new CooldownAnimationService();
         if (_expandCoroutines == null)
@@ -125,6 +152,8 @@ public partial class SkillbarWindow : L2PopupWindow
 
         LoadPersistedState();
         SetOrientation(_vertical, preserveBottomRightAnchor: false);
+        _windowEle.style.visibility = Visibility.Hidden;
+        RegisterLayoutGeometryHooks();
 
         _skillbars = new List<AbstractSkillbar>();
         for (int x = 0; x < 2; x++)
@@ -141,6 +170,6 @@ public partial class SkillbarWindow : L2PopupWindow
         }
 
         ApplyRestoredStateToBars();
-        ApplyPosition();
+        ApplyLayout();
     }
 }

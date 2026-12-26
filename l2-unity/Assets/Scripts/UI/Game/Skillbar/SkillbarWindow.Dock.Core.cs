@@ -3,40 +3,10 @@ using UnityEngine.UIElements;
 
 public partial class SkillbarWindow
 {
+    /// <summary>Legacy entry point kept for callers; layout now comes from the BottomRight anchor.</summary>
     public void ApplyPosition()
     {
-        if (_windowEle == null)
-            return;
-
-        _windowEle.style.translate = StyleKeyword.Null;
-        _windowEle.style.right = StyleKeyword.Null;
-
-        float parentWidth = ResolveParentWidth();
-        float parentHeight = ResolveParentHeight();
-        float barWidth = ResolveCurrentBarWidth();
-        float barHeight = ResolveCurrentBarHeight();
-
-        if (PlayerPrefs.HasKey(PrefLeft) && PlayerPrefs.HasKey(PrefTop))
-        {
-            float left = PlayerPrefs.GetFloat(PrefLeft);
-            float top = PlayerPrefs.GetFloat(PrefTop);
-            if (!_vertical)
-                left = MigrateLegacyMenuDockLeftIfNeeded(left, top, barWidth, barHeight, parentWidth, parentHeight);
-            // Stale prefs (e.g. top past panel bottom after resize) hide the bar entirely.
-            if (IsOnScreen(left, top, barWidth, barHeight, parentWidth, parentHeight))
-            {
-                _windowEle.style.bottom = StyleKeyword.Null;
-                _windowEle.style.left = left;
-                _windowEle.style.top = top;
-                return;
-            }
-
-            PlayerPrefs.DeleteKey(PrefLeft);
-            PlayerPrefs.DeleteKey(PrefTop);
-            PlayerPrefs.Save();
-        }
-
-        DockDefault(parentWidth, barWidth);
+        ApplyLayout();
     }
 
     static float MigrateLegacyMenuDockLeftIfNeeded(
