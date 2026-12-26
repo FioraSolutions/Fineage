@@ -53,6 +53,11 @@ defaultproperties
          InitialDelayRange=(Min=0.300000,Max=0.300000)
          StartVelocityRange=(X=(Min=0.000000,Max=0.000000),Y=(Min=0.000000,Max=0.000000),Z=(Min=1.000000,Max=1.000000))
          UseVelocityScale=True
+         VelocityScale(0)=(RelativeTime=0.000000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=0.000000))
+         VelocityScale(1)=(RelativeTime=0.250000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=1.000000))
+         VelocityScale(2)=(RelativeTime=0.500000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=0.000000))
+         VelocityScale(3)=(RelativeTime=0.750000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=-1.000000))
+         VelocityScale(4)=(RelativeTime=1.000000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=0.000000))
      End Object
      Emitters(1)=MeshEmitter'MeshEmitter12'
      Begin Object Class=MeshEmitter Name=MeshEmitter14
@@ -96,6 +101,11 @@ defaultproperties
          InitialDelayRange=(Min=0.300000,Max=0.300000)
          StartVelocityRange=(X=(Min=0.000000,Max=0.000000),Y=(Min=0.000000,Max=0.000000),Z=(Min=1.000000,Max=1.000000))
          UseVelocityScale=True
+         VelocityScale(0)=(RelativeTime=0.000000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=0.000000))
+         VelocityScale(1)=(RelativeTime=0.250000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=1.000000))
+         VelocityScale(2)=(RelativeTime=0.500000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=0.000000))
+         VelocityScale(3)=(RelativeTime=0.750000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=-1.000000))
+         VelocityScale(4)=(RelativeTime=1.000000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=0.000000))
          VelocityScaleRepeats=1.000000
      End Object
      Emitters(3)=MeshEmitter'MeshEmitter15'
@@ -164,6 +174,11 @@ defaultproperties
          InitialDelayRange=(Min=0.300000,Max=0.300000)
          StartVelocityRange=(X=(Min=0.000000,Max=0.000000),Y=(Min=0.000000,Max=0.000000),Z=(Min=1.000000,Max=1.000000))
          UseVelocityScale=True
+         VelocityScale(0)=(RelativeTime=0.000000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=0.000000))
+         VelocityScale(1)=(RelativeTime=0.250000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=1.000000))
+         VelocityScale(2)=(RelativeTime=0.500000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=0.000000))
+         VelocityScale(3)=(RelativeTime=0.750000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=-1.000000))
+         VelocityScale(4)=(RelativeTime=1.000000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=0.000000))
          VelocityScaleRepeats=1.000000
      End Object
      Emitters(5)=SpriteEmitter'SpriteEmitter11'
@@ -228,6 +243,11 @@ defaultproperties
          LifetimeRange=(Min=0.300000,Max=0.300000)
          StartVelocityRange=(X=(Min=0.000000,Max=0.000000),Y=(Min=0.000000,Max=0.000000),Z=(Min=1.000000,Max=1.000000))
          UseVelocityScale=True
+         VelocityScale(0)=(RelativeTime=0.000000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=0.000000))
+         VelocityScale(1)=(RelativeTime=0.250000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=1.000000))
+         VelocityScale(2)=(RelativeTime=0.500000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=0.000000))
+         VelocityScale(3)=(RelativeTime=0.750000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=-1.000000))
+         VelocityScale(4)=(RelativeTime=1.000000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=0.000000))
      End Object
      Emitters(7)=MeshEmitter'MeshEmitter16'
      Begin Object Class=MeshEmitter Name=MeshEmitter17
@@ -280,6 +300,11 @@ defaultproperties
          LifetimeRange=(Min=0.300000,Max=0.300000)
          StartVelocityRange=(X=(Min=0.000000,Max=0.000000),Y=(Min=0.000000,Max=0.000000),Z=(Min=1.000000,Max=1.000000))
          UseVelocityScale=True
+         VelocityScale(0)=(RelativeTime=0.000000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=0.000000))
+         VelocityScale(1)=(RelativeTime=0.250000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=1.000000))
+         VelocityScale(2)=(RelativeTime=0.500000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=0.000000))
+         VelocityScale(3)=(RelativeTime=0.750000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=-1.000000))
+         VelocityScale(4)=(RelativeTime=1.000000,RelativeVelocity=(X=0.000000,Y=0.000000,Z=0.000000))
          VelocityScaleRepeats=1.000000
      End Object
      Emitters(9)=MeshEmitter'MeshEmitter18'
@@ -377,4 +402,3 @@ defaultproperties
      bNoDelete=False
      bDirectional=True
 }
-[write_lineageeffect_uc] done ok=1 fail=0
