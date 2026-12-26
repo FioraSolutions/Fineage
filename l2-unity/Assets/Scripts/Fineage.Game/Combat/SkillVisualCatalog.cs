@@ -221,6 +221,128 @@ public sealed class SkillVisualCatalog
     }
 
     /// <summary>
+    /// #2867: an unresolved table row whose H5 LineageSkillEffect.u effects are not all imported (Shadow Spark 1266 and
+    /// Shadow Flare 1267 name l2_1159_skill with the H5-only s_u226_* classes) may reuse the Interlude skill.usk visual of
+    /// the skill the H5 row references. The H5 row only says WHOSE visual the skill reuses; the effects and their
+    /// placement come from that skill's Interlude skill.usk rows. The fallback applies only when the H5 result has a
+    /// missing effect asset, the reference id is unambiguous (desc=&lt;id&gt; and l2_&lt;id&gt;_skill agree) and the referenced
+    /// skill has exactly one Interlude skill.usk visual. Otherwise the H5 result is kept unchanged.
+    /// </summary>
+    SkillVisualResolution TryInterludeReferenceFallback(
+        SkillVisualResolution h5Result,
+        string source,
+        List<UskAction> h5Rows,
+        Func<string, bool> hasAsset)
+    {
+        bool h5MissingAsset = false;
+        for (int i = 0; i < h5Rows.Count; i++)
+        {
+            string key = h5Rows[i].AssetKey;
+            if (string.IsNullOrEmpty(key))
+                continue;
+            if (hasAsset == null || !hasAsset(key))
+            {
+                h5MissingAsset = true;
+                break;
+            }
+        }
+
+        if (!h5MissingAsset)
+            return h5Result;
+
+        int refId;
+        bool conflict;
+        if (!TryReferencedVisualSkillId(source, out refId, out conflict))
+        {
+            if (conflict)
+            {
+                Debug.LogError(
+                    "[SkillVisual] skill=" + h5Result.SkillId.ToString(CultureInfo.InvariantCulture) +
+                    " level=" + h5Result.Level.ToString(CultureInfo.InvariantCulture) +
+                    ": unresolved table row source '" + source +
+                    "' names different reference ids in desc=<id> and l2_<id>_skill; Interlude skill.usk fallback not used");
+            }
+
+            return h5Result;
+        }
+
+        List<UskAction> refRows;
+        HashSet<string> refNames;
+        if (refId == h5Result.SkillId || !TrySingleUskSkill(refId, out refRows, out refNames))
+            return h5Result;
+
+        var fallback = new SkillVisualResolution
+        {
+            SkillId = h5Result.SkillId,
+            Level = h5Result.Level,
+            Status = SkillVisualStatus.None
+        };
+        FillFromActions(fallback, SourceUsk, refRows[0].ClassName, refRows, hasAsset);
+        fallback.ReferencedSkillId = refId;
+        return fallback;
+    }
+
+    /// <summary>
+    /// Reference id of an unresolved table row source, e.g. "Skillgrp.dat:desc=1159->LineageSkillEffect.u:l2_1159_skill".
+    /// Both desc=&lt;id&gt; and the l2_&lt;id&gt;_skill class name are read; when both are present and disagree, conflict is true
+    /// and no id is returned. When only one is present, that one is the reference.
+    /// </summary>
+    static bool TryReferencedVisualSkillId(string source, out int refId, out bool conflict)
+    {
+        refId = 0;
+        conflict = false;
+        if (string.IsNullOrEmpty(source))
+            return false;
+
+        int descId = 0;
+        bool hasDesc = false;
+        int d = source.IndexOf("desc=", StringComparison.OrdinalIgnoreCase);
+        if (d >= 0)
+        {
+            int start = d + "desc=".Length;
+            int end = start;
+            while (end < source.Length && char.IsDigit(source[end]))
+                end++;
+            hasDesc = end > start &&
+                int.TryParse(source.Substring(start, end - start), NumberStyles.Integer, CultureInfo.InvariantCulture, out descId) &&
+                descId > 0;
+        }
+
+        int classId = 0;
+        bool hasClass = false;
+        string cls = H5ClassOf(source);
+        const string prefix = "l2_";
+        const string suffix = "_skill";
+        if (cls.Length > prefix.Length + suffix.Length &&
+            cls.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
+            cls.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+        {
+            string mid = cls.Substring(prefix.Length, cls.Length - prefix.Length - suffix.Length);
+            hasClass = int.TryParse(mid, NumberStyles.Integer, CultureInfo.InvariantCulture, out classId) && classId > 0;
+        }
+
+        if (hasDesc && hasClass && descId != classId)
+        {
+            conflict = true;
+            return false;
+        }
+
+        if (hasDesc)
+        {
+            refId = descId;
+            return true;
+        }
+
+        if (hasClass)
+        {
+            refId = classId;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Step 3: empty skillgrp desc and no own skill.usk visual. The skill_id -> visual table (#2253, generated from
     /// docs/interlude-ref/skill-effects-h5-map.csv: H5 moved the IL native table into skillgrp desc) decides:
     /// none = H5 binds no visual either, the explicit None (ani_char and sound only); visual = the IL skill.usk visual
@@ -269,7 +391,7 @@ public sealed class SkillVisualCatalog
                     (h5Class.Length == 0 ? "<no class>" : h5Class) + " in " + H5PlacementPath +
                     " (from " + H5PlacementSourcePath + ")");
             FillFromActions(result, SourceH5Placement, h5Class, rows, hasAsset);
-            return result;
+            return TryInterludeReferenceFallback(result, row.Source, rows, hasAsset);
         }
 
         throw new InvalidOperationException(
@@ -1486,8 +1608,24 @@ public sealed class SkillVisualResolution
     public string Source;
     public string VisualKey;
     public float FlyingTime;
+    /// <summary>
+    /// #2867: skill id whose Interlude skill.usk visual this result reuses through the H5 reference of an unresolved
+    /// table row (provenance "skill.usk (ref N)"); 0 when the visual is the skill's own.
+    /// </summary>
+    public int ReferencedSkillId;
     public readonly List<SkillVisualAction> Actions = new List<SkillVisualAction>();
     public readonly List<string> MissingAssets = new List<string>();
+
+    /// <summary>Source with reference provenance, e.g. "skill.usk (ref 1159)".</summary>
+    public string SourceWithProvenance
+    {
+        get
+        {
+            return ReferencedSkillId > 0
+                ? (Source ?? string.Empty) + " (ref " + ReferencedSkillId.ToString(CultureInfo.InvariantCulture) + ")"
+                : Source;
+        }
+    }
 }
 
 public sealed class SkillVisualAction
