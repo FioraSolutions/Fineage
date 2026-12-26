@@ -6,12 +6,23 @@ using UnityEngine.UIElements;
 public class OptionWndLiveWiringEditModeTests
 {
     OptionsSnapshot _before;
-    readonly List<string> _extraKeys = new List<string>();
+    bool _hadW;
+    bool _hadH;
+    bool _hadFull;
+    int _resW;
+    int _resH;
+    bool _full;
 
     [SetUp]
     public void SetUp()
     {
         _before = OptionsSnapshot.CaptureCurrent();
+        _hadW = PlayerPrefs.HasKey("opt.res.w");
+        _hadH = PlayerPrefs.HasKey("opt.res.h");
+        _hadFull = PlayerPrefs.HasKey("opt.res.full");
+        _resW = PlayerPrefs.GetInt("opt.res.w", Screen.width);
+        _resH = PlayerPrefs.GetInt("opt.res.h", Screen.height);
+        _full = PlayerPrefs.GetInt("opt.res.full", 0) == 1;
     }
 
     [TearDown]
@@ -19,9 +30,18 @@ public class OptionWndLiveWiringEditModeTests
     {
         if (_before != null)
             _before.ApplyAllToSettings(applyScreenResolution: false);
-        for (int i = 0; i < _extraKeys.Count; i++)
-            PlayerPrefs.DeleteKey(_extraKeys[i]);
+        RestoreInt("opt.res.w", _hadW, _resW);
+        RestoreInt("opt.res.h", _hadH, _resH);
+        RestoreInt("opt.res.full", _hadFull, _full ? 1 : 0);
         PlayerPrefs.Save();
+    }
+
+    static void RestoreInt(string key, bool had, int value)
+    {
+        if (had)
+            PlayerPrefs.SetInt(key, value);
+        else
+            PlayerPrefs.DeleteKey(key);
     }
 
     [Test]
@@ -121,8 +141,6 @@ public class OptionWndLiveWiringEditModeTests
     [Test]
     public void Party_loot_and_decline_duels_persist_locally_without_a_server_packet()
     {
-        _extraKeys.Add("opt.optionwnd.partyloot");
-        _extraKeys.Add("opt.optionwnd.declineduels");
         var prefs = new MemoryOptionPreferences();
         var store = new LiveOptionWndStore(prefs);
         OptionWndState state = store.Load();

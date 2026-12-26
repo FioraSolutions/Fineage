@@ -136,7 +136,11 @@ public sealed partial class OptionWndController : VisualElement
         WireHeaderDrag();
         ApplyLocalizedLabels();
         L10n.LocaleChanged += ApplyLocalizedLabels;
-        RegisterCallback<DetachFromPanelEvent>(_ => L10n.LocaleChanged -= ApplyLocalizedLabels);
+        RegisterCallback<DetachFromPanelEvent>(_ =>
+        {
+            L10n.LocaleChanged -= ApplyLocalizedLabels;
+            RevertAudioPreview();
+        });
 
         IsInitialized = true;
         focusable = true;
@@ -383,11 +387,10 @@ public sealed partial class OptionWndController : VisualElement
     /// <summary>
     /// Game tab Initialize restores default window positions in Interlude.
     /// It also clears legacy custom settings that the native OptionWnd no longer exposes:
-    /// graphics quality, FPS limit, VSync, and render scale.
+    /// graphics quality, VSync, and render scale. FPS limit is controlled by RefreshRateBox.
     /// </summary>
     public static void ResetLegacyCustomSettings()
     {
-        GameSettings.FpsLimit = -1;
         GameSettings.RenderScale = 1f;
         GameSettings.VSync = false;
         int max = UnityEngine.QualitySettings.names.Length - 1;

@@ -52,7 +52,7 @@ public sealed class LiveOptionWndStore : IOptionWndStore
 
         state.LanguageIndex = LanguageIndex(PlayerLanguage.Tag);
 
-        state.RefreshRateIndex = GetInt("refreshrate", state.RefreshRateIndex);
+        state.RefreshRateIndex = FpsLimitToIndex(GameSettings.FpsLimit);
         state.GammaIndex = GetInt("gamma", state.GammaIndex);
         state.MotionDetailIndex = GetInt("motion", state.MotionDetailIndex);
         state.ReflectionsIndex = GetInt("reflections", state.ReflectionsIndex);
@@ -111,6 +111,7 @@ public sealed class LiveOptionWndStore : IOptionWndStore
         GameSettings.AntiAliasing = IndexToAntiAliasing(state.AntiAliasingIndex);
         GameSettings.ShadowsEnabled = state.Shadows;
         GameSettings.TextureFilterEnabled = state.TextureFilter;
+        GameSettings.FpsLimit = IndexToFpsLimit(state.RefreshRateIndex);
         GameSettings.ApplyVideoOptions();
 
         GameSettings.Sfx = GameSettings.AudioStepToVolume(state.SfxVolumeTick);
@@ -125,7 +126,6 @@ public sealed class LiveOptionWndStore : IOptionWndStore
         if (state.LanguageIndex >= 0 && state.LanguageIndex < tags.Length)
             PlayerLanguage.SetTag(tags[state.LanguageIndex]);
 
-        SetInt("refreshrate", state.RefreshRateIndex);
         SetInt("gamma", state.GammaIndex);
         SetInt("motion", state.MotionDetailIndex);
         SetInt("reflections", state.ReflectionsIndex);
@@ -208,6 +208,26 @@ public sealed class LiveOptionWndStore : IOptionWndStore
         if (index == 2) return 4;
         if (index == 1) return 2;
         return 0;
+    }
+
+    static int FpsLimitToIndex(int fps)
+    {
+        int[] values = GameSettings.FpsLimitValues;
+        for (int i = 0; i < values.Length; i++)
+        {
+            if (values[i] == fps)
+                return i;
+        }
+        return 0;
+    }
+
+    static int IndexToFpsLimit(int index)
+    {
+        int[] values = GameSettings.FpsLimitValues;
+        if (values.Length == 0)
+            return -1;
+        int clamped = UnityEngine.Mathf.Clamp(index, 0, values.Length - 1);
+        return values[clamped];
     }
 
     int GetInt(string key, int fallback) =>  _prefs.GetInt(Prefix + key, fallback);

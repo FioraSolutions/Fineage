@@ -186,7 +186,7 @@ public class OptionWndReviewFixEditModeTests
         GameSettings.RenderScale = 0.75f;
         GameSettings.VSync = true;
         OptionWndController.ResetLegacyCustomSettings();
-        Assert.AreEqual(-1, GameSettings.FpsLimit);
+        Assert.AreEqual(30, GameSettings.FpsLimit, "Initialize must not reset the FPS limit");
         Assert.AreEqual(1f, GameSettings.RenderScale, 0.001f);
         Assert.IsFalse(GameSettings.VSync);
     }
@@ -213,5 +213,50 @@ public class OptionWndReviewFixEditModeTests
             Assert.LessOrEqual(choices[i].x, maxW);
             Assert.LessOrEqual(choices[i].y, maxH);
         }
+    }
+
+    [Test]
+    public void Initialize_click_leaves_fps_limit_alone()
+    {
+        var hostGo = new GameObject("OptionWndInitHost");
+        var settings = ScriptableObject.CreateInstance<PanelSettings>();
+        UIDocument doc = hostGo.AddComponent<UIDocument>();
+        doc.panelSettings = settings;
+        var wnd = new OptionWndController(new LiveOptionWndStore(new MemoryOptionPreferences()));
+        doc.rootVisualElement.Add(wnd);
+        wnd.SelectTab(OptionWndTab.Game);
+
+        GameSettings.FpsLimit = 30;
+        Button init = wnd.Q<Button>("WindowInitBtn");
+        Assert.IsNotNull(init);
+        using (ClickEvent evt = ClickEvent.GetPooled())
+        {
+            evt.target = init;
+            init.SendEvent(evt);
+        }
+        Assert.AreEqual(30, GameSettings.FpsLimit);
+
+        UnityEngine.Object.DestroyImmediate(hostGo);
+        UnityEngine.Object.DestroyImmediate(settings);
+    }
+
+    [Test]
+    public void Fps_limit_survives_apply_and_reopening_option_wnd()
+    {
+        var prefs = new MemoryOptionPreferences();
+        var store = new LiveOptionWndStore(prefs);
+        var wnd = new OptionWndController(store);
+        OptionWndComboBox refresh = wnd.GetComboBox("RefreshRateBox");
+        Assert.IsNotNull(refresh);
+        Assert.AreEqual(GameSettings.FpsLimitLabels.Length, refresh.Choices.Count);
+        Assert.AreEqual("30 FPS", refresh.Choices[1]);
+
+        refresh.SelectIndex(1);
+        wnd.Apply();
+        Assert.AreEqual(30, GameSettings.FpsLimit);
+
+        var reopened = new OptionWndController(new LiveOptionWndStore(prefs));
+        Assert.AreEqual(1, reopened.DraftState.RefreshRateIndex);
+        Assert.AreEqual(30, GameSettings.FpsLimit);
     }
 }

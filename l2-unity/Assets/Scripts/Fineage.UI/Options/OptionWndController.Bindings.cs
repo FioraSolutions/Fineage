@@ -2,7 +2,6 @@ using UnityEngine.UIElements;
 
 public sealed partial class OptionWndController
 {
-        static readonly string[] DefaultRefreshRates = { "60 Hz", "75 Hz", "120 Hz", "144 Hz" };
     static readonly string[] DefaultGammaLevels = { "Very High", "High", "Average", "Low", "Very Low" };
     static readonly string[] DefaultDetailLevels = { "High", "Average", "Low" };
     static readonly string[] DefaultRangeLevels = { "Very Near", "Near", "Normal", "Far", "Very Far" };
@@ -108,7 +107,7 @@ public sealed partial class OptionWndController
     void PopulateDefaultChoices()
     {
         _resBox.SetChoices(OptionWndResolutionCatalog.Labels(OptionWndResolutionCatalog.BuildChoices()), _draft.ResolutionIndex);
-        _refreshRateBox.SetChoices(DefaultRefreshRates, _draft.RefreshRateIndex);
+        _refreshRateBox.SetChoices(GameSettings.FpsLimitLabels, _draft.RefreshRateIndex);
         _gammaBox.SetChoices(DefaultGammaLevels, _draft.GammaIndex);
         _textureBox.SetChoices(DefaultDetailLevels, _draft.TextureDetailIndex);
         _modelBox.SetChoices(DefaultDetailLevels, _draft.ModelDetailIndex);
