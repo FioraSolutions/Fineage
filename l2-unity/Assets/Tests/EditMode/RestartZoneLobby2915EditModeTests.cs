@@ -301,7 +301,7 @@ public sealed class RestartZoneLobby2915EditModeTests
             Type identityType = FindType("EntityIdentity");
             object identity = Activator.CreateInstance(identityType);
             identityType.GetProperty("Id", InstanceAny).SetValue(identity, 3);
-            SetPrivate(targetEntity, "Identity", identity);
+            targetEntity.GetType().GetProperty("Identity", InstanceAny).SetValue(targetEntity, identity);
             player.GetType().GetProperty("TargetId", InstanceAny).SetValue(player, 2);
             object objectData = Activator.CreateInstance(FindType("ObjectData"), targetEntityGo);
             targets.GetType().GetMethod("SetTarget", InstanceAny)
@@ -543,7 +543,8 @@ public sealed class RestartZoneLobby2915EditModeTests
         MethodInfo method = SessionType.GetMethod("SelectCharacter", InstanceAny);
         Assert.IsNotNull(method, "SelectCharacter");
         var task = (Task)method.Invoke(session, new object[] { characterId, name, slot });
-        task.GetAwaiter().GetResult();
+        // Only safe when SelectCharacter returns before awaiting (e.g. handoff connect in flight).
+        Assert.IsTrue(task.IsCompleted, "SelectCharacter must not be blocked synchronously on the Unity main thread");
     }
 
     static object Decode(ushort opcode, byte[] payload)
