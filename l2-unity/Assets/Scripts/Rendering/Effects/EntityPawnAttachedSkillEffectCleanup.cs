@@ -1,8 +1,10 @@
 using UnityEngine;
 
 /// <summary>
-/// Detaches and destroys skill visuals parented on a pawn skeleton (outliving composite shot parts).
-/// Abnormal AVE visuals are torn down via <see cref="Entity.ClearAbnormalState"/> separately.
+/// Detaches and destroys runtime-attached effect roots on a pawn skeleton (hit flashes, outliving
+/// composite shot parts, etc.). Abnormal AVE visuals are torn down via
+/// <see cref="Entity.ClearAbnormalState"/> separately. Not used on <see cref="Entity.SetDead"/> —
+/// killing blows must leave impact VFX visible until despawn / pool reuse.
 /// </summary>
 public static class EntityPawnAttachedSkillEffectCleanup
 {
@@ -17,7 +19,7 @@ public static class EntityPawnAttachedSkillEffectCleanup
         for (int i = 0; i < effects.Length; i++)
         {
             BaseEffect effect = effects[i];
-            if (effect == null || !CarriesSkillCastVisualTag(effect.gameObject))
+            if (effect == null || effect.transform == pawnRoot)
             {
                 continue;
             }
@@ -41,20 +43,5 @@ public static class EntityPawnAttachedSkillEffectCleanup
                 Object.DestroyImmediate(go);
             }
         }
-    }
-
-    static bool CarriesSkillCastVisualTag(GameObject go)
-    {
-        if (go == null)
-        {
-            return false;
-        }
-
-        if (go.GetComponent<SkillCastVisualTag>() != null)
-        {
-            return true;
-        }
-
-        return SkillCastVisualTag.GenerationOf(go, 0) != 0;
     }
 }

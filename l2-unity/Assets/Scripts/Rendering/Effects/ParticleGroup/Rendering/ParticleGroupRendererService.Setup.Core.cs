@@ -27,7 +27,8 @@ public sealed partial class ParticleGroupRendererService
         if (!cloneToMaxCount || !Application.isPlaying || clonesCreated || _particles == null || _particles.Length == 0)
             return;
 
-        int desiredCount = Mathf.Clamp(maxCount, _particles.Length, Mathf.Max(_particles.Length, cloneLimit));
+        int upper = Mathf.Max(Mathf.Max(_particles.Length, cloneLimit), maxCount);
+        int desiredCount = Mathf.Clamp(maxCount, _particles.Length, upper);
         if (desiredCount <= _particles.Length)
             return;
 

@@ -24,6 +24,7 @@ public class IndependentEffectPart : CompositePart
         if (particle != null && ParticleEmitterV2.InChildren(particle).Length > 0)
         {
             particle.BindLifetimeToAuthoredStreams();
+            ParticleEmitterV2.BindAuthoredTiming(particle);
             return;
         }
 

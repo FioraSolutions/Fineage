@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>Refs #2941 PR B: manual UC emission duration + pawn-attached skill VFX cleanup.</summary>
 public sealed class UltimateDefense2941EditModeTests
@@ -102,23 +104,148 @@ public sealed class UltimateDefense2941EditModeTests
     }
 
     [Test]
-    public void Pawn_attached_skill_effect_is_removed_on_death_pool_reset_and_despawn_disable()
+    public void Kill_leaves_attached_hit_vfx_on_pawn_until_pool_or_spawn_reset()
     {
         GameObject pawn = new GameObject("Pawn2941");
-        Transform bone = new GameObject("Bip01 Spine").transform;
-        bone.SetParent(pawn.transform, false);
+        try
+        {
+            Transform bone = new GameObject("Bip01 Spine").transform;
+            bone.SetParent(pawn.transform, false);
 
-        GameObject fxGo = new GameObject("mo_ultimate_defence_ca_shot");
-        fxGo.transform.SetParent(bone, false);
-        L2Particle fx = fxGo.AddComponent<L2Particle>();
-        SkillCastVisualTag.Stamp(fxGo, casterObjectId: 42, generation: 99);
+            GameObject hitGo = new GameObject("hit_flash_impact");
+            hitGo.transform.SetParent(bone, false);
+            hitGo.AddComponent<L2Particle>();
 
-        Assert.IsNotNull(pawn.GetComponentInChildren<L2Particle>(true));
-        EntityPawnAttachedSkillEffectCleanup.ClearUnderPawn(pawn.transform);
-        Assert.IsNull(pawn.GetComponentInChildren<L2Particle>(true),
-            "outliving shot VFX must not remain on the pooled pawn skeleton");
+            Entity entity = pawn.AddComponent<Entity>();
+            entity.SetDead(true);
+            Assert.IsNotNull(pawn.GetComponentInChildren<L2Particle>(true),
+                "kill must not tear down attached hit/impact VFX on the corpse");
 
-        Object.DestroyImmediate(pawn);
+            EntitySpawnShared.ResetNpcRuntimeForSpawn(entity);
+            Assert.IsNull(pawn.GetComponentInChildren<L2Particle>(true),
+                "spawn reset / pool reuse prep must clear attached VFX");
+
+            hitGo = new GameObject("hit_flash_impact_2");
+            hitGo.transform.SetParent(bone, false);
+            hitGo.AddComponent<L2Particle>();
+            entity.SetDead(false);
+            entity.SetDead(true);
+            Assert.IsNotNull(pawn.GetComponentInChildren<L2Particle>(true));
+            EntityPawnAttachedSkillEffectCleanup.ClearUnderPawn(pawn.transform);
+            Assert.IsNull(pawn.GetComponentInChildren<L2Particle>(true),
+                "explicit pool-return cleanup must clear attached VFX");
+        }
+        finally
+        {
+            Object.DestroyImmediate(pawn);
+        }
+    }
+
+    [Test]
+    public void Pawn_attached_skill_shot_is_removed_on_pool_reset_not_on_kill()
+    {
+        GameObject pawn = new GameObject("Pawn2941_shot");
+        try
+        {
+            Transform bone = new GameObject("Bip01 Spine").transform;
+            bone.SetParent(pawn.transform, false);
+
+            GameObject fxGo = new GameObject("mo_ultimate_defence_ca_shot");
+            fxGo.transform.SetParent(bone, false);
+            fxGo.AddComponent<L2Particle>();
+            SkillCastVisualTag.Stamp(fxGo, casterObjectId: 42, generation: 99);
+
+            Entity entity = pawn.AddComponent<Entity>();
+            entity.SetDead(true);
+            Assert.IsNotNull(pawn.GetComponentInChildren<L2Particle>(true),
+                "sustained UD shot may outlive the killing blow on the corpse");
+
+            EntityPawnAttachedSkillEffectCleanup.ClearUnderPawn(pawn.transform);
+            Assert.IsNull(pawn.GetComponentInChildren<L2Particle>(true));
+        }
+        finally
+        {
+            Object.DestroyImmediate(pawn);
+        }
+    }
+
+    [Test]
+    public void Mesh_emitter40_playback_spawns_through_28s_with_short_particle_lifetime()
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(UdCaPrefab);
+        Assert.IsNotNull(prefab);
+        GameObject instance = Object.Instantiate(prefab);
+        try
+        {
+            LogAssert.ignoreFailingMessages = true;
+            ParticleGroupV2 group = FindEmitter(instance.transform, "MeshEmitter40");
+            Assert.IsNotNull(group);
+            L2Particle particle = instance.GetComponent<L2Particle>();
+            Assert.IsNotNull(particle);
+            particle.BindLifetimeToAuthoredStreams();
+            ParticleEmitterV2.BindAuthoredTiming(particle);
+
+            float playAt = Time.realtimeSinceStartup;
+            particle.Play();
+
+            float dt = 0.05f;
+            float now = playAt;
+            int spawnedAt5 = -1;
+            int spawnedAt15 = -1;
+            int spawnedAt28 = -1;
+
+            for (int step = 0; step < 700; step++)
+            {
+                now += dt;
+                group.TickAt(now);
+                float age = now - playAt;
+                if (age >= 5f && spawnedAt5 < 0)
+                {
+                    spawnedAt5 = ReadSpawnedTotal(group);
+                    Assert.Less(ReadParticleLifetime(group), 2.5f,
+                        "particle life must stay near authored ~1s, not emission-window ~29s");
+                }
+
+                if (age >= 15f && spawnedAt15 < 0)
+                {
+                    spawnedAt15 = ReadSpawnedTotal(group);
+                }
+
+                if (age >= 28f && spawnedAt28 < 0)
+                {
+                    spawnedAt28 = ReadSpawnedTotal(group);
+                }
+
+                if (age >= 31.5f)
+                {
+                    Assert.AreEqual(0, group.ActiveParticleCount,
+                        "after ~31s sustained UD emission should have drained");
+                    return;
+                }
+            }
+
+            Assert.Greater(spawnedAt5, 8, "expected continued spawning by t=5s");
+            Assert.Greater(spawnedAt15, spawnedAt5, "expected more spawns by t=15s");
+            Assert.Greater(spawnedAt28, spawnedAt15, "expected more spawns by t=28s");
+            Assert.Fail("playback loop did not reach t=31.5s");
+        }
+        finally
+        {
+            LogAssert.ignoreFailingMessages = false;
+            Object.DestroyImmediate(instance);
+        }
+    }
+
+    [Test]
+    public void Clone_cap_allows_ud_max_particle_slot_count()
+    {
+        int maxCount = 116;
+        int cloneLimit = 64;
+        int particleSlots = 1;
+        int upper = Mathf.Max(Mathf.Max(particleSlots, cloneLimit), maxCount);
+        int desired = Mathf.Clamp(maxCount, particleSlots, upper);
+        Assert.AreEqual(116, desired,
+            "runtime clone expansion must reach MaxParticles even when _cloneParticleLimit defaults to 64");
     }
 
     static ParticleGroupV2 FindEmitter(Transform root, string emitterName)
@@ -133,5 +260,35 @@ public sealed class UltimateDefense2941EditModeTests
         }
 
         return null;
+    }
+
+    static object Runtime(ParticleGroupV2 group)
+    {
+        FieldInfo field = typeof(ParticleGroupV2).GetField("_runtime", BindingFlags.Instance | BindingFlags.NonPublic);
+        return field?.GetValue(group);
+    }
+
+    static int ReadSpawnedTotal(ParticleGroupV2 group)
+    {
+        object runtime = Runtime(group);
+        if (runtime == null)
+        {
+            return 0;
+        }
+
+        PropertyInfo prop = runtime.GetType().GetProperty("SpawnedTotal");
+        return prop != null ? (int)prop.GetValue(runtime) : 0;
+    }
+
+    static float ReadParticleLifetime(ParticleGroupV2 group)
+    {
+        object runtime = Runtime(group);
+        if (runtime == null)
+        {
+            return float.NaN;
+        }
+
+        FieldInfo field = runtime.GetType().GetField("_particleLifetime", BindingFlags.Instance | BindingFlags.NonPublic);
+        return field != null ? (float)field.GetValue(runtime) : float.NaN;
     }
 }

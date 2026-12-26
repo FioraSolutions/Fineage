@@ -126,12 +126,6 @@ public partial class ParticleGroupV2
     {
         _settings = settings;
         _castData = castData;
-        L2Particle hostParticle = GetComponentInParent<L2Particle>();
-        if (hostParticle != null && hostParticle.IsLifetimeOwnedByAuthoredStreams)
-        {
-            _forceAuthoredTiming = true;
-        }
-
         ResolveEmissionWindow(settings, castData);
         EnsureRuntime().Bind(CaptureAuthoring());
     }

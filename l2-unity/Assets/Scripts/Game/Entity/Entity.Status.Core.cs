@@ -35,7 +35,6 @@ public partial class Entity
         if(_dead)
         {
             Status.SetHp(0);
-            EntityPawnAttachedSkillEffectCleanup.ClearUnderPawn(transform);
         }
         // A living entity (spawn, wake-up, reused object id) is alive for the combat pipeline too.
         else CombatPipelineRuntime.SyncAlive(this);
