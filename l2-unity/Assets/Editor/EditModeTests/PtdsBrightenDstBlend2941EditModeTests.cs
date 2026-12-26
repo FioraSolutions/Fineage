@@ -6,6 +6,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// Refs #2941 PR A: PTDS_Brighten / DrawStyle=6 must use One/OneMinusSrcColor (screen brighten),
@@ -18,11 +19,16 @@ public sealed class PtdsBrightenDstBlend2941EditModeTests
 
     static readonly Regex SubMatSuffixRx = new Regex(@"_sub(?<slot>\d+)$", RegexOptions.Compiled);
 
+    const int Pr2941PatchedMaterialCount = 68;
+
     [Test]
     public void Pr2941_patched_materials_blend_matches_material_configurator()
     {
+        List<string> manifest = LoadPr2941MatAssetPathsFromDevDiff();
+        Assert.AreEqual(Pr2941PatchedMaterialCount, manifest.Count, "pr2941_dst_blend_mat_paths.txt entry count");
+
         var mismatches = new List<string>();
-        foreach (string assetPath in LoadPr2941MatAssetPathsFromDevDiff())
+        foreach (string assetPath in manifest)
         {
             if (!TryGetBrightenEmitterForMat(assetPath, out UcFileInfo info, out UcEmitterDefinition emitter, out int meshSlot))
             {
@@ -68,17 +74,23 @@ public sealed class PtdsBrightenDstBlend2941EditModeTests
     [Test]
     public void Pr2941_dst_ten_to_six_candidates_match_configurator_one_minus_src_color_dst()
     {
+        List<string> manifest = LoadPr2941MatAssetPathsFromDevDiff();
+        Assert.AreEqual(Pr2941PatchedMaterialCount, manifest.Count);
+
         var wrongKeeps = new List<string>();
-        foreach (string assetPath in LoadPr2941MatAssetPathsFromDevDiff())
+        var skipped = new List<string>();
+        foreach (string assetPath in manifest)
         {
             if (!TryGetBrightenEmitterForMat(assetPath, out UcFileInfo info, out UcEmitterDefinition emitter, out int meshSlot))
             {
+                skipped.Add(assetPath + " (no UC emitter)");
                 continue;
             }
 
             Material expected = BakeConfiguratorMaterial(info, emitter, meshSlot);
             if (expected == null)
             {
+                skipped.Add(assetPath + " (Configure skipped)");
                 continue;
             }
 
@@ -98,6 +110,7 @@ public sealed class PtdsBrightenDstBlend2941EditModeTests
             }
         }
 
+        Assert.IsEmpty(skipped, "Every manifest material must Configure for Dst audit:\n" + string.Join("\n", skipped));
         Assert.IsEmpty(
             wrongKeeps,
             "Materials changed 10→6 must all be ones where Configure sets BlendMode.OneMinusSrcColor:\n" +
@@ -169,6 +182,8 @@ public sealed class PtdsBrightenDstBlend2941EditModeTests
         Assert.IsNotNull(meshShader);
 
         var mat = new Material(meshShader);
+        bool prevIgnoreLogs = LogAssert.ignoreFailingMessages;
+        LogAssert.ignoreFailingMessages = true;
         try
         {
             var emitter = new UcEmitterDefinition
@@ -180,7 +195,7 @@ public sealed class PtdsBrightenDstBlend2941EditModeTests
                 HasUseMeshBlendMode = true,
                 RenderTwoSided = true,
             };
-            L2EffectGeneratorMaterialConfigurator.Configure(mat, emitter, null);
+            L2EffectGeneratorMaterialConfigurator.Configure(mat, emitter, null, Texture2D.whiteTexture);
             Assert.AreEqual((float)BlendMode.One, mat.GetFloat("_SrcBlend"));
             Assert.AreEqual(
                 (float)BlendMode.OneMinusSrcColor,
@@ -189,6 +204,7 @@ public sealed class PtdsBrightenDstBlend2941EditModeTests
         }
         finally
         {
+            LogAssert.ignoreFailingMessages = prevIgnoreLogs;
             UnityEngine.Object.DestroyImmediate(mat);
         }
     }
@@ -334,13 +350,26 @@ public sealed class PtdsBrightenDstBlend2941EditModeTests
         }
 
         var mat = new Material(shader);
-        L2EffectGeneratorMaterialConfigurator.Configure(
-            mat,
-            emitter,
-            null,
-            effectClassName: info.ClassName,
-            extendsClass: info.ExtendsClass,
-            meshSlotIndex: meshSlotIndex);
+        bool prevIgnoreLogs = LogAssert.ignoreFailingMessages;
+        LogAssert.ignoreFailingMessages = true;
+        try
+        {
+            // White texture + ignore LogError from missing External/cached atlases and VertMesh banks;
+            // blend state under test comes from DrawStyle / UseMeshBlendMode, not resolved textures.
+            L2EffectGeneratorMaterialConfigurator.Configure(
+                mat,
+                emitter,
+                null,
+                Texture2D.whiteTexture,
+                effectClassName: info.ClassName,
+                extendsClass: info.ExtendsClass,
+                meshSlotIndex: meshSlotIndex);
+        }
+        finally
+        {
+            LogAssert.ignoreFailingMessages = prevIgnoreLogs;
+        }
+
         return mat;
     }
 
