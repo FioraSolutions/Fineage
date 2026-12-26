@@ -129,6 +129,16 @@ public sealed class L2PawnYawDrive : MonoBehaviour, IPawnYawDriveStep
         return true;
     }
 
+    void OnDisable()
+    {
+        Deactivate();
+    }
+
+    void OnDestroy()
+    {
+        PawnYawDriveRegistry.Unregister(this);
+    }
+
     void Deactivate()
     {
         _active = false;
