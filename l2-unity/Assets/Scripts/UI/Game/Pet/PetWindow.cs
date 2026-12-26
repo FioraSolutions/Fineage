@@ -50,6 +50,10 @@ public partial class PetWindow : L2PopupWindow
     private SummonInfoNetMsg _pendingInfo;
     private bool _pendingShow;
     private Action _availabilityChanged;
+    private InterludeActionAvailabilityService _availabilityService;
+    /// <summary>Summon kind and action ids currently stamped into the Action tab grid (skip rebuild when unchanged).</summary>
+    private SummonKindNet _renderedKind = SummonKindNet.None;
+    private int[] _renderedActionIds;
     private readonly Dictionary<VisualElement, string> _activeTab = new Dictionary<VisualElement, string>();
 
     protected override void LoadAssets()
@@ -78,7 +82,8 @@ public partial class PetWindow : L2PopupWindow
         PetWindowPacketServices.Bind(this);
 
         _availabilityChanged = OnAvailabilityChanged;
-        ActionAvailabilityPacketServices.Availability.Changed += _availabilityChanged;
+        _availabilityService = ActionAvailabilityPacketServices.Availability;
+        _availabilityService.Changed += _availabilityChanged;
 
         if (_pendingInfo != null)
         {
@@ -169,11 +174,10 @@ public partial class PetWindow : L2PopupWindow
 
     private void OnDestroy()
     {
-        if (_availabilityChanged != null)
-        {
-            ActionAvailabilityPacketServices.Availability.Changed -= _availabilityChanged;
-            _availabilityChanged = null;
-        }
+        if (_availabilityChanged != null && _availabilityService != null)
+            _availabilityService.Changed -= _availabilityChanged;
+        _availabilityChanged = null;
+        _availabilityService = null;
     }
 
     private void OnAvailabilityChanged()
@@ -399,9 +403,11 @@ public partial class PetWindow : L2PopupWindow
     /// <summary>Action tab: Interlude pet (category 4) / servitor (category 5) commands plus the summon-template skills.</summary>
     private void PaintActions()
     {
-        ClearAllActions();
         if (_info == null || _info.Dead)
+        {
+            ClearAllActions();
             return;
+        }
 
         VisualElement plate = ActivePlate;
         VisualElement grid = plate != null ? plate.Q<VisualElement>(IsPet ? "PetActionWnd" : "SummonedActionWnd") : null;
@@ -409,6 +415,13 @@ public partial class PetWindow : L2PopupWindow
             return;
 
         List<InterludeActionCatalog.Entry> actions = ResolveActions(_info, ActionAvailabilityPacketServices.Availability);
+        // SummonInfo arrives on every HP/MP change in combat. Rebuilding identical buttons between pointer down and
+        // pointer up would drop the pressed button and lose the click, so keep the existing buttons when nothing changed.
+        if (_renderedActionIds != null && _renderedKind == _info.Kind && SameRenderedActions(actions) &&
+            RenderedButtonsPresent(grid, actions.Count))
+            return;
+
+        ClearAllActions();
         bool hasItemGridCells = grid.Q<VisualElement>(InterludeItemGrid.CellName(0)) != null;
         for (int i = 0; i < actions.Count; i++)
         {
@@ -426,10 +439,40 @@ public partial class PetWindow : L2PopupWindow
                 grid.Add(btn);
             }
         }
+
+        _renderedKind = _info.Kind;
+        _renderedActionIds = new int[actions.Count];
+        for (int i = 0; i < actions.Count; i++)
+            _renderedActionIds[i] = actions[i].Id;
+    }
+
+    private bool SameRenderedActions(List<InterludeActionCatalog.Entry> actions)
+    {
+        if (_renderedActionIds.Length != actions.Count)
+            return false;
+        for (int i = 0; i < actions.Count; i++)
+        {
+            if (_renderedActionIds[i] != actions[i].Id)
+                return false;
+        }
+        return true;
+    }
+
+    private static bool RenderedButtonsPresent(VisualElement grid, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            VisualElement slot = grid.Q<VisualElement>(InterludeItemGrid.CellName(i)) ?? grid;
+            if (slot.Q<Button>() == null)
+                return false;
+        }
+        return true;
     }
 
     private void ClearAllActions()
     {
+        _renderedKind = SummonKindNet.None;
+        _renderedActionIds = null;
         ClearActionGrid(_petPlate, "PetActionWnd");
         ClearActionGrid(_servitorPlate, "SummonedActionWnd");
     }
@@ -466,15 +509,16 @@ public partial class PetWindow : L2PopupWindow
     private static Button MakeActionButton(InterludeActionCatalog.Entry entry)
     {
         int actionId = entry.Id;
+        string tip = string.IsNullOrEmpty(entry.Description)
+            ? entry.CmdName
+            : entry.CmdName + "\n" + entry.Description;
         var btn = new Button
         {
             name = "pet-action-" + actionId,
             text = string.Empty,
             userData = actionId,
             pickingMode = PickingMode.Position,
-            tooltip = string.IsNullOrEmpty(entry.Description)
-                ? entry.CmdName
-                : entry.CmdName + "\n" + entry.Description,
+            tooltip = tip,
         };
         btn.style.position = Position.Absolute;
         btn.style.left = 0f;
@@ -499,6 +543,8 @@ public partial class PetWindow : L2PopupWindow
             L2SlotIconView.TrySetResourcesBackground(btn, resPath);
 
         btn.AddManipulator(new ButtonClickSoundManipulator(btn));
+        // Runtime in-game tooltip (L2ToolTip via HudCorePacketServices), same manipulator the ActionWnd slots use.
+        btn.AddManipulator(new TooltipManipulator(btn, tip));
         btn.clicked += () => InterludeRequestActionUse.TrySend(actionId, GameCtrl.IsHeld, false);
         return btn;
     }

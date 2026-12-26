@@ -23,7 +23,10 @@ public static class InterludeRequestActionUse
             PlayerStatePacketServices.PlayerState.State == PlayerState.DEAD)
             return false;
 
+        // Only pet / servitor commands are gated here: with no matching summon out they are a silent no-op.
+        // Other rows with availability rules (e.g. Mount/Dismount 38) keep their own client handlers' rules.
         if (InterludeActionCatalog.TryGet(actionId, out InterludeActionCatalog.Entry entry) &&
+            (entry.Section == InterludeActionSection.Pet || entry.Section == InterludeActionSection.Summon) &&
             entry.Availability != InterludeActionAvailabilityKind.None &&
             !ActionAvailabilityPacketServices.Availability.IsAvailable(in entry))
         {

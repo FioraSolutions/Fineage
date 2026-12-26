@@ -31,6 +31,9 @@ public sealed class SummonPetActionTab2908EditModeTests
     private InterludeActionAvailabilityService _availability;
     private readonly List<(int actionId, bool ctrl, bool shift)> _sentActions = new();
     private Action<string> _prevUiAudio;
+    private SysStringTable _prevSysStrings;
+    private bool _sysStringsBound;
+    private L2ToolTip _prevToolTip;
 
     [SetUp]
     public void SetUp()
@@ -76,6 +79,33 @@ public sealed class SummonPetActionTab2908EditModeTests
         ActionAvailabilityPacketServices.Unbind();
         PetWindowPacketServices.Bind(null);
         UiAudio.PlayUISound = _prevUiAudio;
+        if (_sysStringsBound)
+        {
+            SetSysStringsBinding(_prevSysStrings);
+            _sysStringsBound = false;
+        }
+        if (_prevToolTipBound)
+        {
+            SetToolTipBinding(_prevToolTip);
+            _prevToolTipBound = false;
+        }
+    }
+
+    private bool _prevToolTipBound;
+
+    /// <summary>TablePacketServices.Bind ignores null, so restore the previous SysStringTable binding directly.</summary>
+    private static void SetSysStringsBinding(SysStringTable value)
+    {
+        FieldInfo f = typeof(TablePacketServices).GetField("_sysStrings", BindingFlags.Static | BindingFlags.NonPublic);
+        Assert.IsNotNull(f, "TablePacketServices._sysStrings not found");
+        f.SetValue(null, value);
+    }
+
+    private static void SetToolTipBinding(L2ToolTip value)
+    {
+        FieldInfo f = typeof(HudCorePacketServices).GetField("_toolTip", BindingFlags.Static | BindingFlags.NonPublic);
+        Assert.IsNotNull(f, "HudCorePacketServices._toolTip not found");
+        f.SetValue(null, value);
     }
 
     [Test]
@@ -329,6 +359,160 @@ public sealed class SummonPetActionTab2908EditModeTests
         }
     }
 
+
+    [Test]
+    public void SummonInfo_hp_update_between_pointer_down_and_up_keeps_the_attack_click()
+    {
+        BuildLivePetWindow();
+        SummonInfoNetMsg shadow = MakeSummon(5001, SummonKindNet.Servitor, ShadowNpcId, "Shadow", 50);
+        _availability.NoteSummon((byte)shadow.Kind, shadow.NpcId, shadow.Dead);
+        _window.ApplyInfo(shadow);
+        _window.ShowForTalk();
+        ForceLayout();
+
+        VisualElement servitorPlate = _panel.visualTree.Q<VisualElement>("SummonedWnd");
+        ClickThroughPanelPick(servitorPlate.Q<Button>("TabCtrl_SummonedWnd_Action"), "SummonedWnd Action tab button");
+        ForceLayout();
+
+        VisualElement grid = servitorPlate.Q<VisualElement>("SummonedActionWnd");
+        Button attack = grid.Q<Button>("pet-action-22");
+        Assert.IsNotNull(attack, "Servitor Attack (22) button missing");
+        Vector2 center = attack.worldBound.center;
+        VisualElement picked = _panel.Pick(center);
+        Assert.IsTrue(IsSelfOrDescendant(picked, attack), "panel.Pick did not hit Attack (22)");
+
+        using (var down = PointerDownEvent.GetPooled(new UnityEngine.Event { type = EventType.MouseDown, button = 0, mousePosition = center }))
+        {
+            down.target = picked;
+            SendImmediate(picked, down);
+        }
+
+        // Combat HP update for the same summon while the button is held.
+        SummonInfoNetMsg hurt = MakeSummon(5001, SummonKindNet.Servitor, ShadowNpcId, "Shadow", 50);
+        hurt.Hp = 400;
+        _window.ApplyInfo(hurt);
+        ForceLayout();
+        Assert.AreSame(attack, grid.Q<Button>("pet-action-22"),
+            "HP-only SummonInfo must not recreate the Action tab buttons (the pressed button would be lost)");
+
+        using (var up = PointerUpEvent.GetPooled(new UnityEngine.Event { type = EventType.MouseUp, button = 0, mousePosition = center }))
+        {
+            up.target = picked;
+            SendImmediate(picked, up);
+        }
+
+        CollectionAssert.AreEqual(new[] { 22 }, _sentActions.Select(a => a.actionId).ToArray(),
+            "Attack (22) must be sent exactly once after an HP update between pointer down and pointer up");
+
+        // A real change of the action list (servitor dies) still clears the buttons.
+        SummonInfoNetMsg dead = MakeSummon(5001, SummonKindNet.Servitor, ShadowNpcId, "Shadow", 50, dead: true);
+        _window.ApplyInfo(dead);
+        Assert.AreEqual(0, CountPopulatedActionButtons(grid), "dead summon must still clear the action buttons");
+    }
+
+    [Test]
+    public void Hover_over_action_button_shows_runtime_tooltip_with_actionname_name_and_description()
+    {
+        BuildLivePetWindow();
+
+        var tipGo = new GameObject("TestToolTip");
+        L2ToolTip tip = tipGo.AddComponent<L2ToolTip>();
+        _prevToolTip = HudCorePacketServices.ToolTip;
+        _prevToolTipBound = true;
+        try
+        {
+            MethodInfo loadAssets = typeof(L2ToolTip).GetMethod("LoadAssets", BindingFlags.Instance | BindingFlags.NonPublic);
+            MethodInfo buildWindow = typeof(L2ToolTip).GetMethod("BuildWindow", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(loadAssets, "L2ToolTip.LoadAssets not found");
+            Assert.IsNotNull(buildWindow, "L2ToolTip.BuildWindow not found");
+            loadAssets.Invoke(tip, null);
+            var routine = (IEnumerator)buildWindow.Invoke(tip, new object[] { _panel.visualTree });
+            while (routine != null && routine.MoveNext()) { }
+            HudCorePacketServices.Bind(toolTip: tip);
+
+            SummonInfoNetMsg silhouette = MakeSummon(5002, SummonKindNet.Servitor, SilhouetteNpcId, "Silhouette", 50);
+            _availability.NoteSummon((byte)silhouette.Kind, silhouette.NpcId, silhouette.Dead);
+            _window.ApplyInfo(silhouette);
+            _window.ShowForTalk();
+            ForceLayout();
+            VisualElement plate = _panel.visualTree.Q<VisualElement>("SummonedWnd");
+            ClickThroughPanelPick(plate.Q<Button>("TabCtrl_SummonedWnd_Action"), "SummonedWnd Action tab button");
+            ForceLayout();
+
+            AssertHoverTooltip(plate.Q<Button>("pet-action-22"), 22);
+            AssertHoverTooltip(plate.Q<Button>("pet-action-47"), 47);
+        }
+        finally
+        {
+            if (_prevToolTipBound)
+            {
+                SetToolTipBinding(_prevToolTip);
+                _prevToolTipBound = false;
+            }
+            UnityEngine.Object.DestroyImmediate(tipGo);
+        }
+    }
+
+    private void AssertHoverTooltip(Button btn, int actionId)
+    {
+        Assert.IsNotNull(btn, "action button " + actionId + " missing");
+        Assert.IsTrue(InterludeActionCatalog.TryGet(actionId, out InterludeActionCatalog.Entry entry), "catalog row " + actionId);
+        string expected = entry.CmdName + "\n" + entry.Description;
+
+        L2ToolTip tip = HudCorePacketServices.ToolTip;
+        VisualElement tipEle = typeof(L2Window).GetField("_windowEle", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(tip) as VisualElement;
+        Assert.IsNotNull(tipEle, "L2ToolTip window element not built");
+        Label title = tipEle.Q<Label>("Title");
+        Assert.IsNotNull(title, "L2ToolTip Title label missing");
+        tip.ForceHide();
+
+        using (var enter = PointerEnterEvent.GetPooled())
+        {
+            enter.target = btn;
+            SendImmediate(btn, enter);
+        }
+
+        Assert.IsTrue(tip.IsWindowVisible, "hovering action " + actionId + " must show the runtime L2ToolTip");
+        Assert.AreEqual(expected, title.text, "runtime tooltip for action " + actionId + " must be actionname-e cmd + description");
+
+        using (var leave = PointerOutEvent.GetPooled())
+        {
+            leave.target = btn;
+            SendImmediate(btn, leave);
+        }
+        Assert.IsFalse(tip.IsWindowVisible, "leaving action " + actionId + " must hide the runtime L2ToolTip");
+    }
+
+    [Test]
+    public void Non_pet_actions_with_availability_rules_are_not_blocked_by_the_summon_guard()
+    {
+        Assert.IsTrue(InterludeActionCatalog.TryGet(38, out InterludeActionCatalog.Entry mount), "action 38 missing");
+        Assert.AreEqual(InterludeActionAvailabilityKind.MountablePetSummonedOrMounted, mount.Availability);
+        Assert.AreNotEqual(InterludeActionSection.Pet, mount.Section);
+        Assert.AreNotEqual(InterludeActionSection.Summon, mount.Section);
+
+        // Mounted, no pet out: dismount must still reach the server.
+        _availability.NoteMount(1, 12526);
+        Assert.IsTrue(InterludeRequestActionUse.TrySend(38), "Mount/Dismount (38) must be sent while mounted");
+
+        // Nothing out at all: the summon guard must not swallow it either (its own handler decides).
+        _availability.Reset();
+        Assert.IsTrue(InterludeRequestActionUse.TrySend(38), "Mount/Dismount (38) must not be blocked by the pet/servitor guard");
+
+        // Category 0 template rows (Wild Temper 49, Hostile Feeling 1002) are not Pet/Summon section rows.
+        foreach (int id in new[] { 49, 1002 })
+        {
+            Assert.IsTrue(InterludeActionCatalog.TryGet(id, out InterludeActionCatalog.Entry e), "action " + id + " missing");
+            if (e.Section != InterludeActionSection.Pet && e.Section != InterludeActionSection.Summon &&
+                e.Availability != InterludeActionAvailabilityKind.None)
+                Assert.IsTrue(InterludeRequestActionUse.TrySend(id), "non-pet/non-summon action " + id + " must reach the server");
+        }
+
+        // Pet/servitor commands without a summon stay a no-op.
+        Assert.IsFalse(InterludeRequestActionUse.TrySend(22));
+        Assert.IsFalse(InterludeRequestActionUse.TrySend(16));
+    }
+
     private void BuildLivePetWindow()
     {
         Type panelType = typeof(IPanel).Assembly.GetType("UnityEngine.UIElements.Panel");
@@ -354,6 +538,8 @@ public sealed class SummonPetActionTab2908EditModeTests
         _window = _hostGo.AddComponent<PetWindow>();
 
         // Suppress expected missing-sysstring logs when SysStringTable is not mounted in isolated EditMode
+        _prevSysStrings = TablePacketServices.SysStrings;
+        _sysStringsBound = true;
         var sysStrings = new SysStringTable();
         sysStrings.Initialize();
         TablePacketServices.Bind(sysStrings: sysStrings);
@@ -406,11 +592,6 @@ public sealed class SummonPetActionTab2908EditModeTests
         {
             up.target = picked;
             SendImmediate(picked, up);
-        }
-        using (var click = ClickEvent.GetPooled())
-        {
-            click.target = picked;
-            SendImmediate(picked, click);
         }
     }
 
