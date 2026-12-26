@@ -28,7 +28,7 @@ public sealed partial class NetSession
         });
 
         // 15 s without a Pong: close the zone once through the same session-lost flow as a remote close.
-        if (zone != null && !_healthTimeoutCloseDone && ConnectionHealth.MonitorForTests.TimedOut)
+        if (zone != null && !_healthTimeoutCloseDone && ConnectionHealth.TimedOut)
         {
             _healthTimeoutCloseDone = true;
             Debug.LogWarning("[ConnHealth] no Pong for " + ConnectionHealthMonitor.DisconnectedAfterSeconds + " s — closing the zone connection");

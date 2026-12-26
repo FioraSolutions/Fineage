@@ -27,6 +27,9 @@ public static class ConnectionHealth
 
     public static event Action BannerChanged;
 
+    /// <summary>The 15 s no-Pong timeout fired for the current session.</summary>
+    public static bool TimedOut => Monitor.TimedOut;
+
     public static ConnectionHealthMonitor MonitorForTests => Monitor;
     public static bool DisconnectBannerLatchedForTests => _disconnectBannerLatched;
 
@@ -76,6 +79,8 @@ public static class ConnectionHealth
     /// <summary>The player started a new login attempt: the previous disconnect banner goes away.</summary>
     public static void OnLoginAttempt()
     {
+        // HandleZoneClosed leaves the monitor Disconnected; a new login starts from a clean link state.
+        Monitor.ResetSession();
         _disconnectBannerLatched = false;
         RefreshBanner();
     }

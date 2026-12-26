@@ -1,3 +1,4 @@
+using UnityEngine.TestTools;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -353,11 +354,12 @@ public class ConnectionHealthEditModeTests
             fake.Sent.Clear();
             foreach (string c in new[] { "MoveToCommand", "ClickActionCommand", "RequestMagicSkillUseCommand", "ZonePickupRequestCommand" })
                 Assert.IsFalse(ZoneSend(Cmd(c)), c + " must be dropped while stalled");
-            foreach (string meth in new[] { "SendMove", "SendAttackRequest", "SendUseSkill", "SendPickupRequest" })
+            foreach (string meth in new[] { "SendMove", "SendAttackRequest", "SendUseSkill", "SendPickupRequest", "SendActionUse" })
             {
                 var mi = sessionType.GetMethod(meth);
                 var args = meth == "SendMove" ? new object[] { 1, 2, 3 }
                     : meth == "SendUseSkill" ? new object[] { 1, 2, false }
+                    : meth == "SendActionUse" ? new object[] { 2, false, false }
                     : new object[] { 2 };
                 mi.Invoke(session, args);
             }
@@ -400,6 +402,8 @@ public class ConnectionHealthEditModeTests
         var cps = FindType("ControllerPacketServices");
         var mtType = FindType("MovementTarget");
         var go = new GameObject("PlayerController-2897-test");
+        var playerField = cps.GetField("_player", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        object previousPlayer = playerField.GetValue(null);
         try
         {
             Component pc = go.AddComponent(pcType);
@@ -431,6 +435,8 @@ public class ConnectionHealthEditModeTests
         finally
         {
             UnityEngine.Object.DestroyImmediate(go);
+            // Bind ignores null, so restore the previous player binding directly.
+            playerField.SetValue(null, previousPlayer);
             Call("ResetForTests");
         }
     }
@@ -569,5 +575,70 @@ public class ConnectionHealthEditModeTests
         typeof(ConnectionHealthMonitor).GetField("_unansweredPingSentAt", F).SetValue(m, now - back);
         typeof(ConnectionHealthMonitor).GetField("_lastInbound", F).SetValue(m, now - back);
         typeof(ConnectionHealthMonitor).GetField("_resetFloor", F).SetValue(m, now - back);
+    }
+
+    [Test]
+    public void Login_Attempt_After_HandleZoneClosed_Clears_Banner_And_Unblocks_Actions()
+    {
+        Call("ResetForTests");
+        var m = MonitorForTests;
+        m.OnHelloAck(PingBit, PingBit);
+        m.SetInWorld(true);
+        var sessionType = FindType("NetSession");
+        const System.Reflection.BindingFlags I = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        var go = new GameObject("NetSession-2898-login");
+        try
+        {
+            Component session = go.AddComponent(sessionType);
+            System.Type tt = FindType("NetTransport");
+            object zone = System.Activator.CreateInstance(tt, new object[] { new System.Action<Fineage.Net.Contract.PacketEnvelope>(_ => { }), null });
+            sessionType.GetField("_zone", I).SetValue(session, zone);
+            sessionType.GetMethod("HandleZoneClosed", I).Invoke(session, new object[] { zone, "eof" });
+            Assert.AreEqual((string)Prop("DisconnectedText"), (string)Prop("BannerText"));
+
+            // New login attempt without DisconnectSession.
+            Call("OnLoginAttempt");
+            Assert.AreEqual("", (string)Prop("BannerText"));
+            Assert.IsFalse((bool)HealthType.GetProperty("BlocksActions").GetValue(null));
+            Assert.AreEqual(ConnectionHealthState.Connected, m.State);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(go);
+            Call("ResetForTests");
+        }
+    }
+
+    [Test]
+    public void Pong_Through_OnZonePacket_Answers_Ping_Without_Warnings()
+    {
+        Call("ResetForTests");
+        var m = MonitorForTests;
+        m.OnHelloAck(PingBit, PingBit);
+        m.SetInWorld(true);
+        Assert.IsTrue(m.TryBeginPing(out uint nonce, out long ts));
+        Assert.IsTrue(m.HasUnansweredPing);
+
+        var sessionType = FindType("NetSession");
+        var go = new GameObject("NetSession-2898-pong");
+        try
+        {
+            Component session = go.AddComponent(sessionType);
+            var envelope = new Fineage.Net.Contract.PacketEnvelope
+            {
+                Opcode = Fineage.Net.Contract.NetOpcode.Pong,
+                Payload = Fineage.Net.Contract.NetCodec.EncodePong(new Fineage.Net.Contract.PongMsg { Nonce = nonce, ClientTimestamp = ts })
+            };
+            var onZonePacket = sessionType.GetMethod("OnZonePacket", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Assert.IsNotNull(onZonePacket, "OnZonePacket");
+            Assert.DoesNotThrow(() => onZonePacket.Invoke(session, new object[] { envelope }));
+            Assert.IsFalse(m.HasUnansweredPing, "Pong answers the outstanding Ping");
+            LogAssert.NoUnexpectedReceived();
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(go);
+            Call("ResetForTests");
+        }
     }
 }

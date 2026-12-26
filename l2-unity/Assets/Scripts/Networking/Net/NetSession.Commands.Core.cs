@@ -43,7 +43,7 @@ public sealed partial class NetSession
         _commandSender.SendShortCutDelAsync(worldSlot);
 
     public Task SendActionUse(int actionId, bool ctrlPressed = false, bool shiftPressed = false) =>
-        ConnectionHealth.BlocksActions ? DropStalled("RequestActionUse") : _commandSender.SendActionUseAsync(actionId, ctrlPressed, shiftPressed);
+        ConnectionHealth.BlocksActions ? DropStalled("RequestActionUse") : ObserveSend("RequestActionUse", () => _commandSender.SendActionUseAsync(actionId, ctrlPressed, shiftPressed));
 
     public Task SendValidatePosition(int x, int y, int z, int heading) =>
         _commandSender.SendValidatePositionAsync(x, y, z, heading);
