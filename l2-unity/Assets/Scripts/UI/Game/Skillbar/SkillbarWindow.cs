@@ -35,13 +35,14 @@ public partial class SkillbarWindow : L2PopupWindow
     private static SkillbarWindow _instance;
     private CooldownAnimationService _cooldownAnimationService;
 
-    private readonly Dictionary<(int type, int id), float> _cooldownEndTimes =
-        new Dictionary<(int type, int id), float>();
-    private readonly Dictionary<SkillbarSlot, Coroutine> _slotCooldownCoroutines =
-        new Dictionary<SkillbarSlot, Coroutine>();
+    private bool _cooldownOverlayWasActive;
 
-    /// <summary>Injectable clock for deterministic cooldown EditMode tests (defaults to realtimeSinceStartup).</summary>
-    public Func<float> CooldownClock { get; set; } = () => Time.realtimeSinceStartup;
+    /// <summary>Injectable clock for deterministic cooldown EditMode tests (defaults to realtimeSinceStartup). Shared with SkillListWindow.</summary>
+    public Func<float> CooldownClock
+    {
+        get { return SkillCooldownState.Clock; }
+        set { SkillCooldownState.Clock = value; }
+    }
 
     public bool Locked { get { return _locked; } set { _locked = value; } }
     public bool Vertical { get { return _vertical; } set { _vertical = value; } }

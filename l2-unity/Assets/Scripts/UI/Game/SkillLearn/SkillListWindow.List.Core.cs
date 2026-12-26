@@ -160,6 +160,7 @@ public partial class SkillListWindow : L2PopupWindow
         _supportPassiveSkills.CreateSlots(passiveSkills, 0);
         RefreshInterludeSkillRowLayout(phase);
         ValidateSkillSlotsAfterApply(phase, list, activeSkills, passiveSkills);
+        RefreshCooldownOverlays();
     }
 
     void RefreshInterludeSkillRowLayout(string phase)

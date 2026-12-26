@@ -65,6 +65,8 @@ public sealed partial class NetSession
         ZoneCommands.Transport?.NotifyDisconnected();
         // A restart confirmed from the System Menu will never get its RestartResponse on a closed socket.
         SystemMenuExitConfirm.Flow.OnSessionLost();
+        // Zone session ended: drop static cooldown sweep timelines so they do not leak into the next character.
+        SkillCooldownState.Clear();
         if (CharSelectEnterWorld.IsEntering)
             CharSelectEnterWorld.Failed("Zone connection lost.");
     }

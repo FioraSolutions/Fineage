@@ -47,6 +47,8 @@ public sealed partial class NetSession : MonoBehaviour
         // Local teardown (restart / logout / quit to login) ends the zone session too: the static
         // System Menu Restart / Exit flow must not carry a pending restart into the next login.
         SystemMenuExitConfirm.Flow.OnSessionLost();
+        // Cooldown sweep timelines are static: they must not carry over to the next login / character.
+        SkillCooldownState.Clear();
     }
 
     void OnDestroy()
