@@ -7,47 +7,97 @@
 /// (nwindow.dll) compose the window:
 /// <list type="number">
 /// <item><c>radar_back</c> — the metal compass disc with spikes, a 100x100 quad centred at (1,1);</item>
-/// <item><c>radar_n</c> — the north mark on the rim (<see cref="QuestRadarOrientation"/>);</item>
-/// <item><c>radar_myself</c> — the self blip at the centre (the <c>radar_center</c> quad in the .psk
-/// export is drawn with this texture; there is no separate <c>radar_center</c> image);</item>
-/// <item><c>radar_target</c> — the tracked quest blip, 8x8.</item>
+/// <item><c>radar_arrow</c> — the centre quest direction ring + blue arrow, a 100x100 quad centred at (1,1);</item>
+/// <item><c>radar_n</c> — the north mark outside the north needle tip (<see cref="QuestRadarOrientation"/>);</item>
+/// <item><c>radar_myself</c> — the self silhouette at the shared compass centre (visible artwork centred);</item>
+/// <item><c>radar_target</c> — the tracked quest blip, 5x5 (matching original <c>LineageDecos.ukx</c> dots).</item>
 /// </list>
-/// Consequence: a part list without <c>radar_back</c>, or one that adds the disc after any other part,
-/// draws the arrow and blips on the world instead of on the compass. Every part is a flat quad in the
-/// XY plane, so its rect is fully described by a size and a centred offset in the container.
+/// Every part shares <see cref="CenterPx"/> so the disc, quest arrow, player silhouette, north mark,
+/// and target blips stay locked to one single origin.
 /// </summary>
 public static class QuestRadarLayout
 {
     /// <summary>Original <c>RadarContainerWnd</c> is 102x102; both disc parts are 100x100 quads centred in it.</summary>
     public const float ContainerPx = 102f;
 
-    /// <summary><c>radar_back</c> disc quad (100x100, centred at (1,1)).</summary>
+    /// <summary><c>radar_back</c> and <c>radar_arrow</c> disc quad (100x100, centred at (1,1)).</summary>
     public const float DiscQuadPx = 100f;
 
-    /// <summary><c>L2UI_CH3.Radar.radar_n</c> source texture (white glyph on transparency).</summary>
+    /// <summary>Distance from the shared centre to the 4 cardinal needle tips in <c>radar_back.png</c>.</summary>
+    public const float DiscHalfPx = DiscQuadPx * 0.5f;
+
+    /// <summary><c>L2UI_CH3.Radar.radar_n</c> source texture (white glyph on transparency, opaque bbox 3..13).</summary>
     public const float NorthTexturePx = 16f;
 
-    /// <summary>
-    /// On-screen north-mark quad in the compass HUD (retail Interlude is red and smaller than the 16px texture;
-    /// see <c>docs/ui-original/RadarMapWnd-retail-compass.png</c>). Tinted with <see cref="NorthTintColor"/>.
-    /// </summary>
+    /// <summary>On-screen north-mark quad in the compass HUD (tinted with <see cref="NorthTintColor"/>).</summary>
     public const float NorthPx = 12f;
+
+    /// <summary>Half-size of the visible opaque <c>N</c> glyph (11x11 inside 16x16) at <see cref="NorthPx"/>.</summary>
+    public const float NorthVisibleHalfPx = 11f / NorthTexturePx * NorthPx * 0.5f;
+
+    /// <summary>
+    /// Outward clearance from the north needle tip to the visible <c>N</c> glyph centre so <c>N</c>
+    /// sits cleanly at the outer tip edge without overlapping the spike at any rotation or tilt.
+    /// </summary>
+    public const float NorthTipClearancePx = 4.5f;
+
+    /// <summary>Opaque glyph centre offset inside <c>radar_n.png</c> (bbox centre (8,8) vs box centre (7.5,7.5)).</summary>
+    public const float NorthArtworkOffsetXPx = 0.5f / NorthTexturePx * NorthPx;
+
+    /// <summary>Opaque glyph centre offset inside <c>radar_n.png</c> (bbox centre (8,8) vs box centre (7.5,7.5)).</summary>
+    public const float NorthArtworkOffsetYPx = 0.5f / NorthTexturePx * NorthPx;
 
     /// <summary>Retail compass north letter colour (white <c>radar_n</c> texture × red tint).</summary>
     public static readonly UnityEngine.Color NorthTintColor = new(1f, 0f, 0f, 1f);
 
+    /// <summary><c>radar_myself</c> source texture size (16x16).</summary>
+    public const float SelfTexturePx = 16f;
+
     /// <summary><c>radar_myself</c> quad; the texture is 16x16.</summary>
     public const float SelfPx = 16f;
 
-    /// <summary><c>radar_target</c> quad; the texture is 8x8.</summary>
-    public const float TargetPx = 8f;
+    /// <summary>
+    /// Visible silhouette centre offset inside <c>radar_myself.png</c>: opaque bbox is (4,0)-(12,14),
+    /// centre (8.0, 7.0) vs box centre (7.5, 7.5) => (+0.5, -0.5) px in 16x16 texture space.
+    /// Compensating this centres the visible player silhouette directly on the radar crosshair.
+    /// </summary>
+    public const float SelfArtworkOffsetXPx = 0.5f / SelfTexturePx * SelfPx;
+
+    /// <summary>See <see cref="SelfArtworkOffsetXPx"/>.</summary>
+    public const float SelfArtworkOffsetYPx = -0.5f / SelfTexturePx * SelfPx;
+
+    /// <summary><c>radar_target</c> source texture size (8x8, opaque full-bleed).</summary>
+    public const float TargetTexturePx = 8f;
 
     /// <summary>
-    /// Blip rim: the disc quad's half size, inset by half the north mark and the original 2 px border
-    /// (<c>_sizePx * 0.5 - NorthSize * 0.5 - 2</c> before the disc quad was sourced from the table).
-    /// Sourcing it from <see cref="DiscQuadPx"/> instead of the window (102) moves the rim 1 px inward.
+    /// On-screen radar target blip quad (5x5), matching original Interlude <c>LineageDecos.ukx</c>
+    /// radar dot proportions (<c>radar_dot_*</c> = 5 px). Constant across radar zoom levels.
     /// </summary>
-    public const float RimRadiusPx = DiscQuadPx * 0.5f - NorthPx * 0.5f - 2f;
+    public const float TargetPx = 5f;
+
+    /// <summary>
+    /// Circular blip rim radius on the 100x100 disc quad. In <c>radar_back.png</c> (128x128), the
+    /// circular metal ring sits at r = 46..49 px (35.94..38.28 px in the 100x100 quad); clamping blips
+    /// at 36 px keeps every 5 px blip sitting cleanly on the circular ring at all angles (including 45°),
+    /// never floating outside the disc.
+    /// </summary>
+    public const float RimRadiusPx = 36f;
+
+        /// <summary>
+    /// Resolves the radar container pixel size without misinterpreting percentage style lengths
+    /// (such as <c>width: 100%</c> on the <c>Radar</c> child before first layout pass) as 100 px.
+    /// </summary>
+    public static float ResolveContainerSizePx(float resolvedWidth, float styleWidthValue, bool styleWidthIsPixels)
+    {
+        if (!float.IsNaN(resolvedWidth) && resolvedWidth > 1f)
+            return resolvedWidth;
+        if (styleWidthIsPixels && !float.IsNaN(styleWidthValue) && styleWidthValue > 1f)
+            return styleWidthValue;
+        return ContainerPx;
+    }
+
+    /// <summary>Single shared centre coordinate for every radar part inside <paramref name="containerPx"/>.</summary>
+    public static float CenterPx(float containerPx) => containerPx * 0.5f;
 
     /// <summary>Draw order back-to-front, exactly as <c>UCanvas::DrawRadarBack..DrawRadarEtc</c>.</summary>
     public enum Part
@@ -59,13 +109,11 @@ public static class QuestRadarLayout
         Target,
     }
 
-    /// <summary>
-    /// One entry per part, in draw order. Adding a part means adding it here before it is drawn.
-    /// </summary>
-    /// <summary>Parts <see cref="QuestRadarHud"/> draws, back-to-front (no centre <c>radar_arrow</c> on retail compass).</summary>
+    /// <summary>Parts <see cref="QuestRadarHud"/> draws, back-to-front.</summary>
     public static readonly Part[] DrawOrder =
     {
         Part.Back,
+        Part.Arrow,
         Part.North,
         Part.Self,
         Part.Target,
@@ -78,8 +126,6 @@ public static class QuestRadarLayout
     /// </summary>
     public static readonly UndrawnPart[] UndrawnParts =
     {
-        new UndrawnPart("radar_arrow", DiscQuadPx,
-            "centre blue ring+arrow texture; quest-guide effect elsewhere, not the retail compass HUD (#2570)"),
         new UndrawnPart("radar_time", 0f, "clock/ring part, 32 vertices in the .psk export; size not measured"),
         new UndrawnPart("radar_dot_enemy", 5f, "enemy target dot"),
         new UndrawnPart("radar_dot_party", 5f, "party member dot"),
@@ -127,8 +173,21 @@ public static class QuestRadarLayout
     public static void PartRect(Part part, float containerPx, out float left, out float top, out float sizePx)
     {
         sizePx = SizeOf(part);
-        left = (containerPx - sizePx) * 0.5f;
-        top = left;
+        float center = CenterPx(containerPx);
+        left = center - sizePx * 0.5f;
+        top = center - sizePx * 0.5f;
+    }
+
+    /// <summary>
+    /// Rect for <c>radar_myself</c> inside <paramref name="containerPx"/> compensated for its internal
+    /// transparent padding so the visible player silhouette centre sits directly on <see cref="CenterPx"/>.
+    /// </summary>
+    public static void SelfRect(float containerPx, out float left, out float top, out float sizePx)
+    {
+        sizePx = SelfPx;
+        float center = CenterPx(containerPx);
+        left = center - sizePx * 0.5f - SelfArtworkOffsetXPx;
+        top = center - sizePx * 0.5f - SelfArtworkOffsetYPx;
     }
 
     /// <summary>A part of the original radar that Fineage does not draw yet.</summary>

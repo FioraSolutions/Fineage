@@ -1,4 +1,5 @@
 using System.IO;
+using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -17,13 +18,13 @@ public sealed class RadarMapPinSelfTargetEditModeTests
     }
 
     [Test]
-    public void CentreRadarArrowIsNotDrawnOnCompassHud()
+    public void CentreRadarArrowIsDrawnAndWiredOnCompassHud()
     {
         string hud = ReadAsset("Scripts/UI/Game/Quest/QuestRadarHud.cs");
-        StringAssert.DoesNotContain("_arrow", hud, "retail compass HUD must not reference radar_arrow");
-        StringAssert.DoesNotContain("Part.Arrow", hud);
-        StringAssert.DoesNotContain("radar_arrow", hud);
-        StringAssert.DoesNotContain("TargetArrowRotationDegrees", hud);
+        StringAssert.Contains("_arrow", hud, "centre quest direction arrow must be wired in QuestRadarHud (#2896)");
+        StringAssert.Contains("Part.Arrow", hud);
+        StringAssert.Contains("TryComputeArrowRotationDegrees", hud);
+        StringAssert.Contains("QuestTargetService.TryArrowTarget", hud);
     }
 
     [Test]
@@ -118,5 +119,54 @@ public sealed class RadarMapPinSelfTargetEditModeTests
         TargetWindow.ResolvePledgeText(987654, NetClanBook.Shared, out clan, out ally);
         Assert.AreEqual(TargetWindow.NoClanText, clan, "unknown clan id has no cached name");
         Assert.AreEqual(TargetWindow.NoAllianceText, ally);
+    }
+
+    [Test]
+    public void RadarControlSetsUpdatesAfterTeleportAndClearsQuestArrowTarget()
+    {
+        QuestTargetService.Reset();
+        try
+        {
+            float faceNorth = QuestRadarOrientation.CameraForwardAngleRad(Vector3.left);
+
+            QuestTargetService.ApplyRadarControl(new QuestDirectionNetMsg
+            {
+                QuestId = 1,
+                Show = true,
+                X = 5000,
+                Y = 2000,
+                Z = 0,
+            });
+            Assert.IsTrue(QuestTargetService.TryArrowTarget(out QuestTarget target));
+
+            Assert.IsTrue(QuestRadarOrientation.TryComputeArrowRotationDegrees(
+                1000f, 2000f, target.X, target.Y, faceNorth, out float beforeTeleport));
+            Assert.AreEqual(90f, beforeTeleport, 0.001f);
+
+            // After teleport east of target, arrow flips immediately to West (-90 deg).
+            Assert.IsTrue(QuestRadarOrientation.TryComputeArrowRotationDegrees(
+                9000f, 2000f, target.X, target.Y, faceNorth, out float afterTeleport));
+            Assert.AreEqual(-90f, afterTeleport, 0.001f);
+
+            // Teleporting directly onto target hides arrow without NaN.
+            Assert.IsFalse(QuestRadarOrientation.TryComputeArrowRotationDegrees(
+                target.X, target.Y, target.X, target.Y, faceNorth, out float atTarget));
+            Assert.IsFalse(float.IsNaN(atTarget));
+
+            // RadarControl hide at (0,0,0) clears all server targets.
+            QuestTargetService.ApplyRadarControl(new QuestDirectionNetMsg
+            {
+                QuestId = 0,
+                Show = false,
+                X = 0,
+                Y = 0,
+                Z = 0,
+            });
+            Assert.IsFalse(QuestTargetService.TryArrowTarget(out _));
+        }
+        finally
+        {
+            QuestTargetService.Reset();
+        }
     }
 }

@@ -2,8 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// Compass dial math for <c>RadarContainerWnd</c>: perspective squash, camera-pitch tilt,
-/// camera-heading rotation, and rim placement on the elliptical disc (Interlude
-/// <c>LineageDecos.ukx</c> radar parts).
+/// camera-heading rotation, quest-arrow bearing, north-tip placement, and rim blip clamping
+/// on the elliptical disc (Interlude <c>LineageDecos.ukx</c> radar parts).
 /// </summary>
 public static class QuestRadarOrientation
 {
@@ -25,6 +25,9 @@ public static class QuestRadarOrientation
 
     /// <summary>Maximum elliptical Y-scale when the camera looks steeply downward.</summary>
     public const float MaxDiscVerticalScale = 0.94f;
+
+    /// <summary>Minimum planar distance in L2 UU required to display a stable quest arrow direction.</summary>
+    public const float MinArrowDistanceUu = 1f;
 
     /// <summary>
     /// Camera downward pitch angle in degrees from a 3D forward vector (positive = looking down).
@@ -79,41 +82,138 @@ public static class QuestRadarOrientation
         -cameraForwardAngleRad * Mathf.Rad2Deg;
 
     /// <summary>
-    /// <c>radar_arrow</c> is the player's heading arrow: the texture points up and the radar is drawn
-    /// heading-up, so the arrow keeps Z rotation 0 regardless of camera yaw or quest direction.
+    /// Effective radar range in L2 UU for a given zoom factor (higher zoom = tighter range, while
+    /// blip quad size stays fixed at <see cref="QuestRadarLayout.TargetPx"/>).
     /// </summary>
-    public const float HeadingArrowRotationDegrees = 0f;
+    public static float EffectiveRadarRadiusUu(float baseRadarRadiusUu, float zoomFactor)
+    {
+        if (baseRadarRadiusUu <= 0f || !float.IsFinite(baseRadarRadiusUu))
+            return 0f;
+        float clampedZoom = float.IsFinite(zoomFactor) ? Mathf.Clamp(zoomFactor, 0.25f, 4f) : 1f;
+        return baseRadarRadiusUu / clampedZoom;
+    }
 
     /// <summary>Distance fraction (0..1 of the rim radius) for the quest blip; targets past radar range clamp to the rim.</summary>
     public static float QuestBlipRadiusFraction(float planarUu, float radarRadiusUu)
     {
-        if (radarRadiusUu <= 0f)
+        if (radarRadiusUu <= 0f || !float.IsFinite(radarRadiusUu))
             return 1f;
+        if (!float.IsFinite(planarUu) || planarUu <= 0f)
+            return 0f;
         return Mathf.Clamp01(planarUu / radarRadiusUu);
     }
 
     /// <summary>
     /// Quest-arrow Z rotation on the tilted disc layer. Applied only to <c>radar_arrow</c> — never added
     /// on top of <see cref="DialRotationDegrees"/> (that rotation belongs on <c>radar_back</c> alone).
+    /// In UI Toolkit screen space (+X right, +Y down), positive Z rotates clockwise from 12 o'clock,
+    /// so a target to the right of camera forward (<c>relative = +π/2</c>) rotates <c>+90°</c>.
     /// </summary>
     public static float TargetArrowRotationDegrees(float targetBearingRad, float cameraForwardAngleRad)
     {
         float relative = targetBearingRad - cameraForwardAngleRad;
-        return -relative * Mathf.Rad2Deg;
+        return relative * Mathf.Rad2Deg;
     }
 
     /// <summary>
-    /// Bearing for the north rim blip drawn on the static compass (no parent rotation): world north
+    /// Computes the quest-arrow Z rotation for a target in L2 coordinates. Returns <c>false</c> when
+    /// the target is at the player's own position (distance ≤ <see cref="MinArrowDistanceUu"/>) or
+    /// coordinates are non-finite, so the HUD can hide the arrow cleanly without NaN or jitter.
+    /// </summary>
+    public static bool TryComputeArrowRotationDegrees(
+        float fromL2X,
+        float fromL2Y,
+        float toL2X,
+        float toL2Y,
+        float cameraForwardAngleRad,
+        out float degrees)
+    {
+        degrees = 0f;
+        if (!float.IsFinite(fromL2X) || !float.IsFinite(fromL2Y) ||
+            !float.IsFinite(toL2X) || !float.IsFinite(toL2Y) ||
+            !float.IsFinite(cameraForwardAngleRad))
+        {
+            return false;
+        }
+
+        float dx = toL2X - fromL2X;
+        float dy = toL2Y - fromL2Y;
+        float distSq = dx * dx + dy * dy;
+        if (!float.IsFinite(distSq) || distSq <= MinArrowDistanceUu * MinArrowDistanceUu)
+            return false;
+
+        float bearing = TargetBearingRad(fromL2X, fromL2Y, toL2X, toL2Y);
+        float rot = TargetArrowRotationDegrees(bearing, cameraForwardAngleRad);
+        if (!float.IsFinite(rot))
+            return false;
+
+        degrees = rot;
+        return true;
+    }
+
+    /// <summary>
+    /// Bearing for the north rim mark drawn on the static compass (no parent rotation): world north
     /// slides around the ellipse as <c>-cameraForward</c>.
     /// </summary>
     public static float NorthRimBearingRad(float cameraForwardAngleRad) => -cameraForwardAngleRad;
 
+    /// <summary>
+    /// Offset from the shared compass centre to the tip of the north needle on the Y-squashed
+    /// <c>radar_back</c> disc for <paramref name="bearingRad"/> and <paramref name="verticalScale"/>.
+    /// </summary>
+    public static void NorthNeedleTipOffset(
+        float bearingRad,
+        float verticalScale,
+        out float tipX,
+        out float tipY)
+    {
+        EllipticalRimOffset(bearingRad, QuestRadarLayout.DiscHalfPx, verticalScale, out tipX, out tipY);
+    }
+
+    /// <summary>
+    /// Offset from the shared compass centre to the visible <c>N</c> glyph centre: placed outward
+    /// along the screen-space needle direction by <see cref="QuestRadarLayout.NorthTipClearancePx"/>
+    /// so <c>N</c> sits cleanly outside the needle tip at every rotation (0°, 45°, 90°, 180°, 270°).
+    /// </summary>
+    public static void NorthMarkVisibleCenterOffset(
+        float bearingRad,
+        float verticalScale,
+        out float offsetX,
+        out float offsetY)
+    {
+        NorthNeedleTipOffset(bearingRad, verticalScale, out float tipX, out float tipY);
+        float len = Mathf.Sqrt(tipX * tipX + tipY * tipY);
+        float dirX = len > 1e-5f ? tipX / len : 0f;
+        float dirY = len > 1e-5f ? tipY / len : -1f;
+        offsetX = tipX + dirX * QuestRadarLayout.NorthTipClearancePx;
+        offsetY = tipY + dirY * QuestRadarLayout.NorthTipClearancePx;
+    }
+
     /// <summary>North at world bearing 0 (camera facing north) at the default disc tilt.</summary>
     public static void NorthMarkRect(float containerPx, out float left, out float top, out float sizePx)
     {
-        RimBlipRect(containerPx, NorthRimBearingRad(0f), 1f, QuestRadarLayout.NorthPx, DiscVerticalScale,
-            out left, out top);
+        NorthMarkRect(containerPx, NorthRimBearingRad(0f), DiscVerticalScale, out left, out top, out sizePx);
+    }
+
+    /// <summary>
+    /// Rect for <c>radar_n</c> outside the north needle tip for any <paramref name="bearingRad"/> and
+    /// <paramref name="verticalScale"/>, compensated for <c>radar_n.png</c> internal padding so the
+    /// visible <c>N</c> glyph centre lands on <see cref="NorthMarkVisibleCenterOffset"/>.
+    /// </summary>
+    public static void NorthMarkRect(
+        float containerPx,
+        float bearingRad,
+        float verticalScale,
+        out float left,
+        out float top,
+        out float sizePx)
+    {
         sizePx = QuestRadarLayout.NorthPx;
+        NorthMarkVisibleCenterOffset(bearingRad, verticalScale, out float offsetX, out float offsetY);
+        float center = QuestRadarLayout.CenterPx(containerPx);
+        float half = sizePx * 0.5f;
+        left = center + offsetX - half - QuestRadarLayout.NorthArtworkOffsetXPx;
+        top = center + offsetY - half - QuestRadarLayout.NorthArtworkOffsetYPx;
     }
 
     /// <summary>
@@ -146,7 +246,7 @@ public static class QuestRadarOrientation
     {
         EllipticalRimOffset(bearingRad, QuestRadarLayout.RimRadiusPx * Mathf.Clamp01(radiusFraction),
             verticalScale, out float offsetX, out float offsetY);
-        float center = containerPx * 0.5f;
+        float center = QuestRadarLayout.CenterPx(containerPx);
         float half = partSizePx * 0.5f;
         left = center + offsetX - half;
         top = center + offsetY - half;
