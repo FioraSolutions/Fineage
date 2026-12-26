@@ -172,7 +172,7 @@ public sealed class RestartZoneLobby2915EditModeTests
         Assert.IsTrue(HandoffConnectInFlight(session));
 
         InvokeSelectCharacter(session, 7, "Hero", 0);
-        Assert.AreEqual(0, ReadSendCount(zone), "duplicate Start while connect in flight");
+        Assert.AreEqual(0, ReadOutboundPumpQueueCount(zone), "duplicate Start while connect in flight");
     }
 
     [Test]
@@ -326,17 +326,20 @@ public sealed class RestartZoneLobby2915EditModeTests
         return transport;
     }
 
-    static int ReadSendCount(NetTransport transport)
+    static int ReadOutboundPumpQueueCount(NetTransport transport)
     {
+        Assert.IsNotNull(transport, "transport");
         object outbound = GetPrivate(transport, "_outbound");
-        FieldInfo queued = outbound.GetType().GetField("_queued", InstanceAny)
-            ?? outbound.GetType().GetField("Queued", InstanceAny);
-        if (queued == null)
-            return -1;
-        object value = queued.GetValue(outbound);
-        if (value is System.Collections.ICollection collection)
-            return collection.Count;
-        return -1;
+        Assert.IsNotNull(outbound, "NetTransport._outbound (NetOutboundSendPump)");
+
+        FieldInfo queueField = outbound.GetType().GetField("_queue", InstanceAny);
+        Assert.IsNotNull(queueField, "NetOutboundSendPump._queue");
+        object queue = queueField.GetValue(outbound);
+        Assert.IsNotNull(queue, "NetOutboundSendPump._queue value");
+
+        PropertyInfo countProperty = queue.GetType().GetProperty("Count", InstanceAny);
+        Assert.IsNotNull(countProperty, queue.GetType().Name + ".Count");
+        return (int)countProperty.GetValue(queue);
     }
 
     static Type FindType(string name)
