@@ -87,6 +87,7 @@ public sealed partial class NetLobbyFlow
                     CharSelectEnterWorld.Failed(LobbyCharacterText.ErrorMessage(reject.Code, reject.Message));
                     break;
                 }
+
                 if (_awaitingLoginUi)
                 {
                     _awaitingLoginUi = false;
@@ -95,7 +96,15 @@ public sealed partial class NetLobbyFlow
                         line = string.IsNullOrWhiteSpace(reject.Message) ? "Login failed." : reject.Message;
                     ShowLoginFailure(line);
                     DisposeLobby();
+                    break;
                 }
+
+                if (LoginPacketServices.CharSelect != null)
+                {
+                    LoginPacketServices.CharSelect.ShowLobbyStatus(
+                        LobbyCharacterText.ErrorMessage(reject.Code, reject.Message));
+                }
+
                 break;
             }
         }

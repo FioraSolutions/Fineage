@@ -66,16 +66,17 @@ public sealed partial class NetSession
         _zone = null;
         closed?.Dispose();
         BumpZoneEpoch("zone-tcp-closed");
-        bool suppressBanner = ConsumeSuppressDisconnectBanner();
         bool zoneLobbyWasActive = ZoneLobbyActive;
         ZoneLobbyActive = false;
         ConnectionHealth.SetZoneLobbyActive(false);
         _bufferedZoneLobbyRoster = null;
         _zoneLobbyRosterRequestSent = false;
+        _zoneLobbyFrontEndReady = false;
         _handoffConnectInFlight = false;
+        _returnToLoginOnHandoffFailure = false;
         // Latch the disconnect banner before the session-lost flow runs: NotifyDisconnected can lead to
         // DisconnectSession, which resets the monitor (#2898).
-        ConnectionHealth.OnZoneSocketClosed(suppressBanner, zoneLobbyWasActive);
+        ConnectionHealth.OnZoneSocketClosed(suppressBanner: false, zoneLobbyWasActive);
         ZoneCommands.Transport?.NotifyDisconnected();
         // A restart confirmed from the System Menu will never get its RestartResponse on a closed socket.
         SystemMenuExitConfirm.Flow.OnSessionLost();

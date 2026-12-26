@@ -8,10 +8,23 @@ public sealed partial class NetSession : MonoBehaviour
 
     CharacterRosterMsg _bufferedZoneLobbyRoster;
     bool _zoneLobbyRosterRequestSent;
-    bool _suppressDisconnectBannerOnClose;
+    bool _zoneLobbyFrontEndReady;
     bool _handoffConnectInFlight;
+    bool _returnToLoginOnHandoffFailure;
 
     public bool HandoffConnectInFlight => _handoffConnectInFlight;
+
+    internal int ZoneLobbyDroppedWorldPackets { get; private set; }
+    internal int MoveStateApplyCountForTests { get; private set; }
+
+    internal void NotifyZoneLobbyWorldPacketDropped() => ZoneLobbyDroppedWorldPackets++;
+
+    internal bool ConsumeReturnToLoginOnHandoffFailure()
+    {
+        bool value = _returnToLoginOnHandoffFailure;
+        _returnToLoginOnHandoffFailure = false;
+        return value;
+    }
 
     /// <summary>RestartResponse ok: keep zone socket, enter zone-lobby char select.</summary>
     public void BeginZoneLobbyRestartToCharacterSelect()
@@ -20,6 +33,11 @@ public sealed partial class NetSession : MonoBehaviour
         ZoneLobbyActive = true;
         _bufferedZoneLobbyRoster = null;
         _zoneLobbyRosterRequestSent = false;
+        _zoneLobbyFrontEndReady = false;
+        _handoffConnectInFlight = false;
+        _returnToLoginOnHandoffFailure = false;
+        ZoneLobbyDroppedWorldPackets = 0;
+        MoveStateApplyCountForTests = 0;
         ConnectionHealth.SetZoneLobbyActive(true);
     }
 
@@ -27,6 +45,8 @@ public sealed partial class NetSession : MonoBehaviour
     {
         if (!ZoneLobbyActive)
             return;
+
+        _zoneLobbyFrontEndReady = true;
 
         NetLobbyFlow lobbyFlow = LobbyFlowOrLogError(nameof(NotifyZoneLobbyFrontEndReady));
         if (lobbyFlow == null)
@@ -57,23 +77,27 @@ public sealed partial class NetSession : MonoBehaviour
         ConnectionHealth.SetZoneLobbyActive(false);
         _bufferedZoneLobbyRoster = null;
         _zoneLobbyRosterRequestSent = false;
+        _zoneLobbyFrontEndReady = false;
         _handoffConnectInFlight = false;
+        _returnToLoginOnHandoffFailure = false;
 
         NetTransport zone = _zone;
         _zone = null;
-        _suppressDisconnectBannerOnClose = true;
         _helloZone = false;
         SessionObjectId = 0;
+        ConnectionHealth.OnZoneSocketClosed(suppressBanner: true);
         zone?.Dispose();
         BumpZoneEpoch("zone-lobby-relogin");
     }
 
     internal void ClearZoneLobbyAtHandoffConnectStart()
     {
+        _returnToLoginOnHandoffFailure = ZoneLobbyActive;
         ZoneLobbyActive = false;
         ConnectionHealth.SetZoneLobbyActive(false);
         _bufferedZoneLobbyRoster = null;
         _zoneLobbyRosterRequestSent = false;
+        _zoneLobbyFrontEndReady = false;
         _handoffConnectInFlight = true;
     }
 
@@ -84,13 +108,6 @@ public sealed partial class NetSession : MonoBehaviour
 
     internal NetTransport LobbyTransportForTests => _lobbyFlow != null ? _lobbyFlow.LobbyTransport : null;
 
-    internal bool ConsumeSuppressDisconnectBanner()
-    {
-        bool suppress = _suppressDisconnectBannerOnClose;
-        _suppressDisconnectBannerOnClose = false;
-        return suppress;
-    }
-
     internal void OnZoneLobbyCharacterRoster(CharacterRosterMsg roster)
     {
         if (!ZoneLobbyActive)
@@ -99,7 +116,7 @@ public sealed partial class NetSession : MonoBehaviour
             return;
         }
 
-        if (!AppFlow.IsFrontEndRevealed)
+        if (!_zoneLobbyFrontEndReady)
         {
             _bufferedZoneLobbyRoster = roster;
             return;

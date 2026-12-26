@@ -7,6 +7,7 @@ public sealed partial class NetLobbyFlow
 {
     readonly Func<NetTransport> _lobbyCommandTransport;
     readonly Func<bool> _handoffConnectInFlight;
+    readonly Func<bool> _consumeReturnToLoginOnHandoffFailure;
 
     public NetLobbyFlow(
         Func<uint> nextSeq,
@@ -17,6 +18,7 @@ public sealed partial class NetLobbyFlow
         Func<HandoffMsg, Task> connectZoneForHandoff,
         Func<NetTransport> lobbyCommandTransport,
         Func<bool> handoffConnectInFlight,
+        Func<bool> consumeReturnToLoginOnHandoffFailure,
         Action<AuthResultMsg> authResult,
         Action<CharacterRosterMsg> rosterReceived,
         Action<DeleteResultMsg> deleteResultReceived,
@@ -30,6 +32,7 @@ public sealed partial class NetLobbyFlow
         _connectZoneForHandoff = connectZoneForHandoff ?? throw new ArgumentNullException(nameof(connectZoneForHandoff));
         _lobbyCommandTransport = lobbyCommandTransport ?? throw new ArgumentNullException(nameof(lobbyCommandTransport));
         _handoffConnectInFlight = handoffConnectInFlight ?? throw new ArgumentNullException(nameof(handoffConnectInFlight));
+        _consumeReturnToLoginOnHandoffFailure = consumeReturnToLoginOnHandoffFailure;
         _authResult = authResult;
         _rosterReceived = rosterReceived;
         _deleteResultReceived = deleteResultReceived;

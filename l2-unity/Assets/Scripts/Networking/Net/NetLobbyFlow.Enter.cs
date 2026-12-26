@@ -25,6 +25,13 @@ public sealed partial class NetLobbyFlow
                 : ex.Message;
             _post(() =>
             {
+                if (_consumeReturnToLoginOnHandoffFailure != null && _consumeReturnToLoginOnHandoffFailure())
+                {
+                    IGameManager manager = NetGameHost.TryGet() ?? GamePacketServices.Manager;
+                    manager?.OnRelogin();
+                    return;
+                }
+
                 if (AppFlow.IsWorldEntryAttemptCurrent(attempt))
                     CharSelectEnterWorld.Failed(line);
             });

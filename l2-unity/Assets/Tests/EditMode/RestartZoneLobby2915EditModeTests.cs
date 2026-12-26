@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 /// <summary>
 /// #2915: Restart returns to Character Select on the zone socket (zone-lobby mode).
@@ -22,6 +23,8 @@ public sealed class RestartZoneLobby2915EditModeTests
     static Type FilterType => FindType("ZoneLobbyOpcodeFilter");
     static Type DispatchType => FindType("NetZoneDispatch");
     static Type HealthType => FindType("ConnectionHealth");
+    static Type GameManagerType => FindType("GameManager");
+    static Type NetGameHostType => FindType("NetGameHost");
     static Type QuestTargetType => FindType("QuestTargetService");
     static Type SkillCooldownType => FindType("SkillCooldownState");
 
@@ -96,7 +99,8 @@ public sealed class RestartZoneLobby2915EditModeTests
             dispatch,
             "Handle",
             new ZoneApplyPacket { Opcode = NetOpcode.MoveState, Body = new MoveStateMsg { EntityValue = 42 } });
-        Assert.AreEqual(0, SessionObjectId(session));
+        Assert.AreEqual(1, GetZoneLobbyDroppedWorldPackets(session));
+        Assert.AreEqual(0, GetMoveStateApplyCount(session));
 
         CharacterRosterMsg roster = new CharacterRosterMsg { Characters = Array.Empty<CharacterSummaryNet>() };
         Invoke(
@@ -113,22 +117,23 @@ public sealed class RestartZoneLobby2915EditModeTests
                 }
             });
         Assert.IsTrue(ZoneLobbyActive(session));
+        Assert.AreEqual(1, GetZoneLobbyDroppedWorldPackets(session));
     }
 
     [Test]
     public void Character_roster_buffers_before_front_end_ready_then_flushes_once()
     {
-        AppFlow.EnterFrontEndLoading();
         Component session = CreateBareSession();
         Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
+        AppFlow.EnsureFrontEndRevealedForAuth();
 
         CharacterRosterMsg roster = new CharacterRosterMsg { Characters = Array.Empty<CharacterSummaryNet>() };
         Invoke(session, "OnZoneLobbyCharacterRoster", roster);
         Assert.AreSame(roster, GetPrivate(session, "_bufferedZoneLobbyRoster"));
 
-        AppFlow.EnsureFrontEndRevealedForAuth();
         Invoke(session, "NotifyZoneLobbyFrontEndReady");
         Assert.IsNull(GetPrivate(session, "_bufferedZoneLobbyRoster"));
+        Assert.IsTrue((bool)GetPrivate(session, "_zoneLobbyFrontEndReady"));
 
         NetTransport zone = CreateFakeConnectedTransport();
         SetPrivate(session, "_zone", zone);
@@ -138,6 +143,22 @@ public sealed class RestartZoneLobby2915EditModeTests
         Assert.IsTrue((bool)GetPrivate(session, "_zoneLobbyRosterRequestSent"));
         Invoke(session, "NotifyZoneLobbyFrontEndReady");
         Assert.IsTrue((bool)GetPrivate(session, "_zoneLobbyRosterRequestSent"));
+    }
+
+    [Test]
+    public void Character_roster_after_front_end_ready_applies_immediately_not_buffered_forever()
+    {
+        AppFlow.EnsureFrontEndRevealedForAuth();
+        Component session = CreateBareSession();
+        Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
+        Invoke(session, "NotifyZoneLobbyFrontEndReady");
+
+        CharacterRosterMsg roster = new CharacterRosterMsg
+        {
+            Characters = new[] { new CharacterSummaryNet { CharacterId = 9, Name = "Hero", Slot = 0 } }
+        };
+        Invoke(session, "OnZoneLobbyCharacterRoster", roster);
+        Assert.IsNull(GetPrivate(session, "_bufferedZoneLobbyRoster"));
     }
 
     [Test]
@@ -176,6 +197,15 @@ public sealed class RestartZoneLobby2915EditModeTests
     }
 
     [Test]
+    public void Begin_zone_lobby_restart_clears_stale_handoff_connect_in_flight()
+    {
+        Component session = CreateBareSession();
+        SetPrivate(session, "_handoffConnectInFlight", true);
+        Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
+        Assert.IsFalse(HandoffConnectInFlight(session));
+    }
+
+    [Test]
     public void Unexpected_zone_close_in_zone_lobby_latches_banner_explicit_relogin_does_not()
     {
         ConnectionHealthResetForTests();
@@ -211,11 +241,154 @@ public sealed class RestartZoneLobby2915EditModeTests
         NetTransport zone = CreateFakeConnectedTransport();
         SetPrivate(session, "_zone", zone);
         SetPrivate(session, "_helloZone", true);
-        Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
         Assert.AreEqual(0, SessionObjectId(session));
+        Assert.IsFalse(ZoneLobbyActive(session));
 
         Invoke(session, "TickConnectionHealth");
-        Assert.IsTrue(monitor.HasUnansweredPing || monitor.State == ConnectionHealthState.Connected);
+        Assert.IsFalse(monitor.HasUnansweredPing, "hello-only zone without lobby or session id must not Ping");
+        Assert.AreEqual(0, ReadOutboundPumpQueueCount(zone));
+
+        Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
+        Invoke(session, "TickConnectionHealth");
+        Assert.IsTrue(monitor.HasUnansweredPing, "zone lobby must drive Ping without SessionObjectId");
+        Assert.Greater(ReadOutboundPumpQueueCount(zone), 0, "Ping must be queued on the zone transport");
+    }
+
+    [Test]
+    public void OnGameLaunched_with_zone_lobby_invokes_OnAuthAllowed_and_notify_front_end()
+    {
+        var lobby = new RecordingLobbySession();
+        var transport = new RecordingZoneTransport { IsZoneLobbyActive = true };
+        var go = new GameObject("Restart2915-GameManager");
+        try
+        {
+            Component manager = go.AddComponent(GameManagerType);
+            SetPrivate(manager, "_lobbyFlow", lobby);
+            SetPrivate(manager, "_zoneTransport", transport);
+            GameManagerType.GetMethod("OnGameLaunched", InstanceAny).Invoke(manager, null);
+            Assert.AreEqual(1, lobby.OnAuthAllowedCalls);
+            Assert.AreEqual(1, transport.NotifyFrontEndReadyCalls);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
+    public void Reset_active_world_state_clear_target_does_not_send_target_cancel_packet()
+    {
+        object previousTransport = ZoneCommandsTransport();
+        FieldInfo targetsField = FindType("ControllerPacketServices").GetField("_targets", StaticAny);
+        object previousTargets = targetsField.GetValue(null);
+        FieldInfo localPlayerField = FindType("DomainPacketServices").GetField("_localPlayer", StaticAny);
+        object previousLocalPlayer = localPlayerField.GetValue(null);
+        var fake = new FakeZoneTransportFor2915();
+        var targetGo = new GameObject("TargetManager-2915");
+        var playerGo = new GameObject("PlayerEntity-2915");
+        var targetEntityGo = new GameObject("TargetEntity-2915");
+        try
+        {
+            BindZone(fake);
+            Component targets = targetGo.AddComponent(FindType("TargetManager"));
+            ControllerPacketServicesBind(targets);
+            Component player = playerGo.AddComponent(FindType("PlayerEntity"));
+            localPlayerField.SetValue(null, player);
+            Component targetEntity = targetEntityGo.AddComponent(FindType("Entity"));
+            object identityType = FindType("EntityIdentity");
+            object identity = Activator.CreateInstance(identityType);
+            identityType.GetProperty("Id", InstanceAny).SetValue(identity, 3);
+            SetPrivate(targetEntity, "Identity", identity);
+            player.GetType().GetProperty("TargetId", InstanceAny).SetValue(player, 2);
+            object objectData = Activator.CreateInstance(FindType("ObjectData"), targetEntityGo);
+            targets.GetType().GetMethod("SetTarget", InstanceAny)
+                .Invoke(targets, new object[] { objectData, "#FFFFFF" });
+
+            Component session = CreateBareSession();
+            Invoke(session, "ResetActiveWorldClientState");
+            Assert.IsFalse(fake.Sent.Exists(name => name.Contains("RequestTargetCancel")));
+        }
+        finally
+        {
+            BindZone(previousTransport);
+            targetsField.SetValue(null, previousTargets);
+            localPlayerField.SetValue(null, previousLocalPlayer);
+            UnityEngine.Object.DestroyImmediate(targetGo);
+            UnityEngine.Object.DestroyImmediate(playerGo);
+            UnityEngine.Object.DestroyImmediate(targetEntityGo);
+        }
+    }
+
+    [Test]
+    public void Zone_lobby_reject_shows_char_select_lobby_status()
+    {
+        Type charSelectType = FindType("CharSelectWindow");
+        var charSelectGo = new GameObject("CharSelectSpy");
+        Component charSelect = charSelectGo.AddComponent(charSelectType);
+        var statusLabel = new Label();
+        SetPrivate(charSelect, "_lobbyStatus", statusLabel);
+        SetCharSelectInstance(charSelect);
+
+        try
+        {
+            Component session = CreateBareSession();
+            object dispatch = CreateDispatch(session);
+            Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
+
+            RejectMsg reject = new RejectMsg { Code = "select_denied", Message = "Cannot enter now." };
+            Invoke(
+                dispatch,
+                "Handle",
+                new ZoneApplyPacket
+                {
+                    Opcode = NetOpcode.Reject,
+                    Body = reject,
+                    Envelope = new PacketEnvelope
+                    {
+                        Opcode = NetOpcode.Reject,
+                        Payload = NetCodec.EncodeReject(reject)
+                    }
+                });
+            StringAssert.Contains("Cannot enter now.", statusLabel.text);
+        }
+        finally
+        {
+            SetCharSelectInstance(null);
+            UnityEngine.Object.DestroyImmediate(charSelectGo);
+        }
+    }
+
+    [Test]
+    public void Zone_lobby_handoff_connect_failure_returns_to_login()
+    {
+        var gameManager = new RecordingGameManager();
+        object previousHost = NetGameHostTryGet();
+        NetGameHostBind(gameManager);
+
+        try
+        {
+            Component session = CreateBareSession();
+            Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
+            object lobbyFlow = GetPrivate(session, "_lobbyFlow");
+            var handoff = new HandoffMsg
+            {
+                CharacterId = 1,
+                Account = "acct",
+                Token = "tok",
+                ZoneHost = "127.0.0.1",
+                ZonePort = 1
+            };
+            MethodInfo enter = lobbyFlow.GetType().GetMethod("EnterZoneWithHandoff", InstanceAny);
+            Assert.IsNotNull(enter);
+            var task = (Task)enter.Invoke(lobbyFlow, new object[] { handoff });
+            task.GetAwaiter().GetResult();
+            DrainSessionMainThread(session);
+            Assert.AreEqual(1, gameManager.OnReloginCalls);
+        }
+        finally
+        {
+            NetGameHostUnbind(gameManager);
+        }
     }
 
     static void ConnectionHealthResetForTests() =>
@@ -295,6 +468,61 @@ public sealed class RestartZoneLobby2915EditModeTests
     static bool HandoffConnectInFlight(Component session) => (bool)GetProp(session, "HandoffConnectInFlight");
 
     static int SessionObjectId(Component session) => (int)GetProp(session, "SessionObjectId");
+
+    static int GetZoneLobbyDroppedWorldPackets(Component session) =>
+        (int)GetProp(session, "ZoneLobbyDroppedWorldPackets");
+
+    static int GetMoveStateApplyCount(Component session) =>
+        (int)GetProp(session, "MoveStateApplyCountForTests");
+
+    static void DrainSessionMainThread(Component session)
+    {
+        object mainThread = GetPrivate(session, "_mainThread");
+        MethodInfo drain = mainThread.GetType().GetMethod("DrainFrame", InstanceAny);
+        Assert.IsNotNull(drain);
+        for (int i = 0; i < 8; i++)
+            drain.Invoke(mainThread, null);
+    }
+
+    static object ZoneCommandsTransport()
+    {
+        Type zoneCommands = FindType("ZoneCommands");
+        return zoneCommands.GetProperty("Transport", InstanceAny).GetValue(null);
+    }
+
+    static void BindZone(object transport)
+    {
+        FindType("ZoneCommands").GetMethod("Bind", StaticAny).Invoke(null, new[] { transport });
+    }
+
+    static void ControllerPacketServicesBind(Component targets)
+    {
+        MethodInfo bind = FindType("ControllerPacketServices").GetMethod("Bind", StaticAny);
+        ParameterInfo[] parameters = bind.GetParameters();
+        object[] args = new object[parameters.Length];
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            if (parameters[i].Name == "targets")
+                args[i] = targets;
+        }
+
+        bind.Invoke(null, args);
+    }
+
+    static void SetCharSelectInstance(Component instance)
+    {
+        FieldInfo field = FindType("CharSelectWindow").GetField("_instance", StaticAny);
+        field.SetValue(null, instance);
+    }
+
+    static void NetGameHostBind(IGameManager manager) =>
+        NetGameHostType.GetMethod("Bind", StaticAny).Invoke(null, new object[] { manager });
+
+    static object NetGameHostTryGet() =>
+        NetGameHostType.GetMethod("TryGet", StaticAny).Invoke(null, null);
+
+    static void NetGameHostUnbind(IGameManager manager) =>
+        NetGameHostType.GetMethod("Unbind", StaticAny).Invoke(null, new object[] { manager });
 
     static void InvokeSelectCharacter(Component session, int characterId, string name, int slot)
     {
@@ -388,5 +616,101 @@ public sealed class RestartZoneLobby2915EditModeTests
         MethodInfo method = target.GetType().GetMethod(name, InstanceAny, null, new[] { arg0.GetType(), arg1.GetType() }, null);
         Assert.IsNotNull(method, "method " + name);
         method.Invoke(target, new[] { arg0, arg1 });
+    }
+
+    sealed class RecordingLobbySession : ILobbySession
+    {
+        public int OnAuthAllowedCalls;
+
+        public void Attach(IGameManager game) { }
+        public void LogIn() { }
+        public void LogOut() { }
+        public void OnLoginServerConnected() { }
+        public void OnLoginServerAuthAllowed() { }
+        public void OnLoginServerPlayOk() { }
+        public void OnConnectingToGameServer() { }
+        public void OnReceivedServerList(byte lastServer, List<ServerData> serverData, Dictionary<int, int> charsOnServers) { }
+        public void OnAuthAllowed() => OnAuthAllowedCalls++;
+        public void OnCharacterSelect() { }
+        public void OnCreateUser(List<PlayerTemplates> playerTemplates) { }
+        public void OnCreateUserFail(string text) { }
+        public void OnWorldSceneLoaded() { }
+        public void OnWorldLoading() { }
+        public void OnRelogin() { }
+        public void OnDisconnect() { }
+        public void OnGameserverSelected() { }
+        public void OnStartingGame() { }
+        public void OnGameLaunched() { }
+        public void CancelPendingStartupTransitions() { }
+    }
+
+    sealed class RecordingZoneTransport : IZoneTransport
+    {
+        public int NotifyFrontEndReadyCalls;
+        public bool IsZoneLobbyActive { get; set; }
+        public PlayerInfoInterlude PlayerInfo { get; set; }
+        public bool TrySendGameCommand(INetworkCommand command) => true;
+        public bool Connected => true;
+        public bool HasSession => true;
+        public ZoneConnectionState ConnectionState => ZoneConnectionState.Connected;
+        public int SessionObjectId => 0;
+        public void BeginZoneLobbyRestartToCharacterSelect() { }
+        public void NotifyZoneLobbyFrontEndReady() => NotifyFrontEndReadyCalls++;
+        public void CloseZoneLobbyForRelogin() { }
+        public void BeginSession(string account, string password) { }
+        public void SendMove(Vector3 fromUnity, Vector3 toUnity) { }
+        public void Disconnect() { }
+        public void ReleaseSessionHost() { }
+        public void NotifyDisconnected() { }
+        public event Action OnDisconnected { add { } remove { } }
+    }
+
+    sealed class FakeZoneTransportFor2915 : IZoneTransport
+    {
+        public readonly List<string> Sent = new List<string>();
+        public PlayerInfoInterlude PlayerInfo { get; set; }
+        public bool TrySendGameCommand(INetworkCommand command)
+        {
+            Sent.Add(command.GetType().Name);
+            return true;
+        }
+
+        public bool Connected => true;
+        public bool HasSession => true;
+        public ZoneConnectionState ConnectionState => ZoneConnectionState.InWorld;
+        public int SessionObjectId => 1;
+        public bool IsZoneLobbyActive => false;
+        public void BeginZoneLobbyRestartToCharacterSelect() { }
+        public void NotifyZoneLobbyFrontEndReady() { }
+        public void CloseZoneLobbyForRelogin() { }
+        public void BeginSession(string account, string password) { }
+        public void SendMove(Vector3 fromUnity, Vector3 toUnity) { }
+        public void Disconnect() { }
+        public void ReleaseSessionHost() { }
+        public void NotifyDisconnected() { }
+        public event Action OnDisconnected { add { } remove { } }
+    }
+
+    sealed class RecordingGameManager : IGameManager
+    {
+        public int OnReloginCalls;
+        public int ProtocolVersion => 0;
+        public bool IsSwitchingServer { get; set; }
+        public bool WorldSpawnReady { get; set; }
+        public GameState GameState { get; set; }
+        public void OnLoginServerConnected() { }
+        public void OnLoginServerAuthAllowed() { }
+        public void OnLoginServerPlayOk() { }
+        public void OnConnectingToGameServer() { }
+        public void OnReceivedServerList(byte lastServer, List<ServerData> serverData, Dictionary<int, int> charsOnServers) { }
+        public void OnAuthAllowed() { }
+        public void OnCharacterSelect() { }
+        public void OnCreateUser(List<PlayerTemplates> playerTemplates) { }
+        public void OnCreateUserFail(string text) { }
+        public void OnWorldSceneLoaded() { }
+        public void OnWorldLoading() { }
+        public void OnRelogin() => OnReloginCalls++;
+        public void OnDisconnect() { }
+        public void QuitGame() { }
     }
 }

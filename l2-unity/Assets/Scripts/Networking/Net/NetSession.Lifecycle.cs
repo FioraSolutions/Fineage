@@ -52,6 +52,7 @@ public sealed partial class NetSession : MonoBehaviour
             ConnectZoneForHandoffAsync,
             ResolveLobbyCommandTransport,
             () => _handoffConnectInFlight,
+            ConsumeReturnToLoginOnHandoffFailure,
             result => AuthResultReceived?.Invoke(result),
             roster => RosterReceived?.Invoke(roster),
             deleted => DeleteResultReceived?.Invoke(deleted),

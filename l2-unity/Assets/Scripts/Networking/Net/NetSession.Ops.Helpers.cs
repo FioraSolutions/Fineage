@@ -35,7 +35,9 @@ public sealed partial class NetSession : MonoBehaviour
         ZoneLobbyActive = false;
         _bufferedZoneLobbyRoster = null;
         _zoneLobbyRosterRequestSent = false;
+        _zoneLobbyFrontEndReady = false;
         _handoffConnectInFlight = false;
+        _returnToLoginOnHandoffFailure = false;
         ResetActiveWorldClientState();
         BumpZoneEpoch(reason);
         _lobbyFlow?.ResetForDisconnect();

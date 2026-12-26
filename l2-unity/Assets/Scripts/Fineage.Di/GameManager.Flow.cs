@@ -35,6 +35,8 @@ public partial class GameManager : MonoBehaviour, IGameManager
     public void OnGameLaunched()
     {
         _lobbyFlow.OnGameLaunched();
+        if (_zoneTransport != null && _zoneTransport.IsZoneLobbyActive)
+            OnAuthAllowed();
         _zoneTransport?.NotifyZoneLobbyFrontEndReady();
     }
 

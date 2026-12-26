@@ -22,7 +22,7 @@ public sealed partial class NetSession : MonoBehaviour
         if (targets != null)
         {
             targets.ClearAttackTarget();
-            targets.ClearTarget();
+            targets.ClearTargetSilently();
         }
 
         ResetLobbySessionState();

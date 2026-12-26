@@ -12,7 +12,10 @@ public sealed partial class NetZoneDispatch
 
         ushort opcode = packet.Opcode;
         if (_session.ZoneLobbyActive && !ZoneLobbyOpcodeFilter.IsAllowed(opcode))
+        {
+            _session.NotifyZoneLobbyWorldPacketDropped();
             return;
+        }
 
         if (opcode == NetOpcode.CursedWeaponList || opcode == NetOpcode.CursedWeaponLocation)
             return;
@@ -464,6 +467,12 @@ public sealed partial class NetZoneDispatch
                 break;
             case NetOpcode.Reject:
             {
+                if (_session.ZoneLobbyActive)
+                {
+                    _session.ApplyZoneLobbyOpcode(packet);
+                    break;
+                }
+
                 var reject = (RejectMsg)packet.Body;
                 Debug.LogWarning($"[Net] zone reject {reject.Code}: {reject.Message}");
                 NetSession.NoteReject(reject.Code, reject.Message);

@@ -116,6 +116,7 @@ public sealed class NetLobbyAuthFailureEditModeTests
             _ => Task.CompletedTask,
             () => null,
             () => false,
+            () => false,
             null,
             null,
             null,
