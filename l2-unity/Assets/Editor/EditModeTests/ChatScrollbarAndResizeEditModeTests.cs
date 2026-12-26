@@ -235,29 +235,33 @@ public sealed class ChatScrollbarAndResizeEditModeTests
     static void DragResizeGrip(VisualElement chat, Vector2 startPanelPosition, Vector2 endPanelPosition)
     {
         VisualElement grip = chat.Q("ChatResizeGrip");
-        const int pointerId = 7;
 
-        using (PointerDownEvent down = PointerDownEvent.GetPooled())
+        var downImgui = new UnityEngine.Event
         {
-            down.button = 0;
-            down.pointerId = pointerId;
-            down.position = startPanelPosition;
+            type = EventType.MouseDown,
+            button = 0,
+            mousePosition = startPanelPosition,
+        };
+        using (PointerDownEvent down = PointerDownEvent.GetPooled(downImgui))
             grip.SendEvent(down);
-        }
 
-        using (PointerMoveEvent move = PointerMoveEvent.GetPooled())
+        var moveImgui = new UnityEngine.Event
         {
-            move.pointerId = pointerId;
-            move.position = endPanelPosition;
+            type = EventType.MouseDrag,
+            button = 0,
+            mousePosition = endPanelPosition,
+        };
+        using (PointerMoveEvent move = PointerMoveEvent.GetPooled(moveImgui))
             grip.SendEvent(move);
-        }
 
-        using (PointerUpEvent up = PointerUpEvent.GetPooled())
+        var upImgui = new UnityEngine.Event
         {
-            up.pointerId = pointerId;
-            up.position = endPanelPosition;
+            type = EventType.MouseUp,
+            button = 0,
+            mousePosition = endPanelPosition,
+        };
+        using (PointerUpEvent up = PointerUpEvent.GetPooled(upImgui))
             grip.SendEvent(up);
-        }
     }
 
     static float SnapResizeHeight(float targetHeight)
