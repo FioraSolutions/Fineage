@@ -22,6 +22,8 @@ public static class PetWindowPacketServices
 
     public static void ApplyPetInventory(PetInventoryNetMsg msg) => Window?.ApplyInventory(msg);
 
+    public static void Reset() => Window?.Reset();
+
     /// <summary>The owner talked to its own pet / servitor (second click on the already selected summon).</summary>
     public static void ShowForTalk()
     {
