@@ -532,7 +532,8 @@ public sealed class SkillVisualCatalog
             bool follow;
             bool namedBone;
             string attachError;
-            if (!TryMapAttach(row, kind, projectile, out attachment, out follow, out namedBone, out attachError))
+            bool effectBoneAlias;
+            if (!TryMapAttach(row, kind, projectile, out attachment, out follow, out namedBone, out effectBoneAlias, out attachError))
             {
                 result.MissingAssets.Add(attachError + ":" + row.AssetKey);
                 continue;
@@ -587,6 +588,7 @@ public sealed class SkillVisualCatalog
                 Attachment = attachment,
                 Follow = follow,
                 NamedBone = namedBone,
+                EffectBoneAlias = effectBoneAlias,
                 AssetPresent = present
             };
             if (action.Absolute && action.Delay > 0f)
@@ -708,11 +710,13 @@ public sealed class SkillVisualCatalog
         out EffectAttachmentPoint attachment,
         out bool follow,
         out bool namedBone,
+        out bool effectBoneAlias,
         out string error)
     {
         attachment = EffectAttachmentPoint.CasterRoot;
         follow = false;
         namedBone = false;
+        effectBoneAlias = false;
         error = null;
 
         if (kind == SkillVisualPartKind.Impact && hasProjectile)
@@ -741,8 +745,18 @@ public sealed class SkillVisualCatalog
                 follow = true;
                 return true;
             case 7:
-            case 8:
                 namedBone = true;
+                follow = true;
+                attachment = row.OnTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
+                if (string.IsNullOrEmpty(row.Bone))
+                {
+                    error = "attach_on=" + row.AttachOn.ToString(CultureInfo.InvariantCulture) + " without bone";
+                    return false;
+                }
+
+                return true;
+            case 8:
+                effectBoneAlias = true;
                 follow = true;
                 attachment = row.OnTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
                 if (string.IsNullOrEmpty(row.Bone))
@@ -1663,5 +1677,6 @@ public sealed class SkillVisualAction
     public EffectAttachmentPoint Attachment;
     public bool Follow;
     public bool NamedBone;
+    public bool EffectBoneAlias;
     public bool AssetPresent;
 }

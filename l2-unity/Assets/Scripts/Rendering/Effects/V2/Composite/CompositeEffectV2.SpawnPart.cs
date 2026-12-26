@@ -55,9 +55,12 @@ public partial class CompositeEffectV2
             return;
         }
 
+        Vector3 combinedLocalOffset = part.spawnOffset;
+        if (part.spawnOffsetLocal && part.boneAliasLocalOffset != Vector3.zero)
+            combinedLocalOffset += part.boneAliasLocalOffset;
         Vector3 spawnPosition = part.spawnOffsetLocal
-            ? CompositeEffectUtilities.ResolveSpawnPosition(followTransform, worldPosition, part.spawnOffset)
-            : CompositeEffectUtilities.ResolveSpawnPosition(followTransform, worldPosition, Vector3.zero) + part.spawnOffset;
+            ? CompositeEffectUtilities.ResolveSpawnPosition(followTransform, worldPosition, combinedLocalOffset)
+            : CompositeEffectUtilities.ResolveSpawnPosition(followTransform, worldPosition, Vector3.zero) + part.spawnOffset + part.boneAliasLocalOffset;
         Quaternion rotation = ResolveV2SpawnRotation(part, followTransform);
         BaseEffect instance = Instantiate(part.prefab, spawnPosition, rotation);
         instance.gameObject.SetActive(true);
