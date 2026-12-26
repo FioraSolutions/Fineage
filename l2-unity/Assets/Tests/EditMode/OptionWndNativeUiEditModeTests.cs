@@ -1,3 +1,4 @@
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -32,6 +33,30 @@ public class OptionWndNativeUiEditModeTests
             Object.DestroyImmediate(_hostGo);
         if (_panelSettings != null)
             Object.DestroyImmediate(_panelSettings);
+    }
+
+
+    static void RunLayoutPass(VisualElement element)
+    {
+        Assert.IsNotNull(element.panel, "Element must be attached to a live IPanel before layout");
+        object panel = element.panel;
+        System.Type type = panel.GetType();
+        MethodInfo method = null;
+        while (type != null && method == null)
+        {
+            method = type.GetMethod("ValidateLayout", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (method == null)
+                method = type.GetMethod("UpdateLayout", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            type = type.BaseType;
+        }
+        Assert.IsNotNull(method, "Could not find a panel layout pass method (ValidateLayout/UpdateLayout)");
+        method.Invoke(panel, null);
+    }
+
+    static bool Overlaps(Rect a, Rect b)
+    {
+        const float eps = 0.5f;
+        return a.xMin < b.xMax - eps && a.xMax > b.xMin + eps && a.yMin < b.yMax - eps && a.yMax > b.yMin + eps;
     }
 
     static void SimulateClick(Button button)
@@ -281,5 +306,137 @@ public class OptionWndNativeUiEditModeTests
         _wnd.ResetToDefaults();
         Assert.AreEqual(OptionWndState.CreateDefault().MusicVolumeTick, _wnd.DraftState.MusicVolumeTick);
         Assert.AreEqual(0, _store.SaveCount, "ResetToDefaults only mutates draft until Apply/OK");
+    }
+
+    [Test]
+    public void Dropdown_popup_is_absolutely_positioned_below_combo_and_pick_hits_item_and_backdrop()
+    {
+        _panelRoot.style.width = 1280;
+        _panelRoot.style.height = 720;
+        RunLayoutPass(_wnd);
+
+        OptionWndComboBox combo = _wnd.GetComboBox("ResBox");
+        combo.OpenPopup();
+        RunLayoutPass(combo.ActivePopup);
+
+        VisualElement popup = combo.ActivePopup;
+        Assert.IsNotNull(popup);
+
+        Assert.AreEqual(Position.Absolute, popup.resolvedStyle.position, "Popup stylesheet must apply position:absolute on panel.visualTree");
+
+        Rect comboBound = combo.worldBound;
+        Rect popupBound = popup.worldBound;
+        Rect panelBound = _panelRoot.worldBound;
+        Assert.Greater(comboBound.width, 1f, "Combo must have a real layout size");
+        Assert.Greater(popupBound.width, 1f, "Popup must have a real layout size");
+        Assert.AreEqual(comboBound.x, popupBound.x, 1.5f, "Popup should align with combo left");
+        Assert.AreEqual(comboBound.yMax, popupBound.y, 2.5f, "Popup should sit directly below its combo");
+        Assert.GreaterOrEqual(popupBound.xMin, panelBound.xMin - 0.5f);
+        Assert.GreaterOrEqual(popupBound.yMin, panelBound.yMin - 0.5f);
+        Assert.LessOrEqual(popupBound.xMax, panelBound.xMax + 0.5f);
+        Assert.LessOrEqual(popupBound.yMax, panelBound.yMax + 0.5f);
+
+        Button second = popup.Q<Button>("ResBox_Item_1");
+        Assert.IsNotNull(second);
+        Vector2 itemCenter = second.worldBound.center;
+        VisualElement pickedItem = _wnd.panel.Pick(itemCenter);
+        Assert.IsNotNull(pickedItem);
+        Assert.IsTrue(pickedItem == second || second.Contains(pickedItem), "panel.Pick on the second item should return that item, got " + (pickedItem != null ? pickedItem.name : "null"));
+
+        VisualElement backdrop = _wnd.panel.visualTree.Q("ResBox_Backdrop");
+        Assert.IsNotNull(backdrop);
+        Vector2 outside = new Vector2(panelBound.xMin + 4f, panelBound.yMin + 4f);
+        if (popupBound.Contains(outside))
+            outside = new Vector2(panelBound.xMax - 4f, panelBound.yMax - 4f);
+        VisualElement pickedOutside = _wnd.panel.Pick(outside);
+        Assert.AreSame(backdrop, pickedOutside, "panel.Pick outside the list should return the backdrop");
+
+        using (ClickEvent evt = ClickEvent.GetPooled())
+        {
+            evt.target = backdrop;
+            backdrop.SendEvent(evt);
+        }
+        Assert.IsFalse(combo.IsPopupOpen);
+        Assert.IsNull(_wnd.panel.visualTree.Q("ResBox_Popup"));
+        Assert.IsNull(_wnd.panel.visualTree.Q("ResBox_Backdrop"));
+    }
+
+    [Test]
+    public void Dropdown_near_bottom_edge_flips_above_combo_and_stays_inside_panel()
+    {
+        _panelRoot.style.width = 1280;
+        _panelRoot.style.height = 720;
+        _wnd.SelectTab(OptionWndTab.Game);
+        RunLayoutPass(_wnd);
+
+        OptionWndComboBox loot = _wnd.GetComboBox("LootingBox");
+        loot.OpenPopup();
+        RunLayoutPass(loot.ActivePopup);
+
+        VisualElement popup = loot.ActivePopup;
+        Assert.AreEqual(Position.Absolute, popup.resolvedStyle.position);
+        Rect comboBound = loot.worldBound;
+        Rect popupBound = popup.worldBound;
+        Rect panelBound = _panelRoot.worldBound;
+        bool below = Mathf.Abs(popupBound.y - comboBound.yMax) <= 2.5f;
+        bool above = Mathf.Abs(popupBound.yMax - comboBound.y) <= 2.5f;
+        Assert.IsTrue(below || above, "Popup must sit directly below the combo or flip above it");
+        Assert.GreaterOrEqual(popupBound.yMin, panelBound.yMin - 0.5f);
+        Assert.LessOrEqual(popupBound.yMax, panelBound.yMax + 0.5f);
+        Assert.GreaterOrEqual(popupBound.xMin, panelBound.xMin - 0.5f);
+        Assert.LessOrEqual(popupBound.xMax, panelBound.xMax + 0.5f);
+    }
+
+    [Test]
+    public void Removing_window_while_dropdown_is_open_removes_popup_and_backdrop()
+    {
+        OptionWndComboBox combo = _wnd.GetComboBox("ResBox");
+        combo.OpenPopup();
+        Assert.IsTrue(combo.IsPopupOpen);
+        Assert.IsNotNull(_wnd.panel.visualTree.Q("ResBox_Popup"));
+        Assert.IsNotNull(_wnd.panel.visualTree.Q("ResBox_Backdrop"));
+
+        VisualElement panelTree = _wnd.panel.visualTree;
+        _wnd.RemoveFromHierarchy();
+
+        Assert.IsNull(panelTree.Q("ResBox_Popup"), "Popup must not remain after the window is removed");
+        Assert.IsNull(panelTree.Q("ResBox_Backdrop"), "Backdrop must not remain after the window is removed");
+    }
+
+    [Test]
+    public void Sibling_interactive_controls_do_not_overlap_on_any_tab()
+    {
+        _panelRoot.style.width = 1280;
+        _panelRoot.style.height = 720;
+        RunLayoutPass(_wnd);
+
+        AssertNoOverlap(OptionWndTab.Video, "VideoTabPage");
+        AssertNoOverlap(OptionWndTab.Audio, "AudioTabPage");
+        AssertNoOverlap(OptionWndTab.Game, "GameTabPage");
+    }
+
+    void AssertNoOverlap(OptionWndTab tab, string pageName)
+    {
+        _wnd.SelectTab(tab);
+        RunLayoutPass(_wnd);
+        VisualElement page = _wnd.Q<VisualElement>(pageName);
+        var controls = new System.Collections.Generic.List<VisualElement>();
+        page.Query<VisualElement>().ForEach(el =>
+        {
+            if (el is OptionWndComboBox || el is OptionWndTickSlider || el is Toggle || el is Button)
+                controls.Add(el);
+        });
+        Assert.Greater(controls.Count, 1, pageName + " should contain interactive controls");
+        for (int i = 0; i < controls.Count; i++)
+        {
+            Rect a = controls[i].worldBound;
+            Assert.Greater(a.width, 1f, controls[i].name + " has no layout width");
+            Assert.Greater(a.height, 1f, controls[i].name + " has no layout height");
+            for (int j = i + 1; j < controls.Count; j++)
+            {
+                Rect b = controls[j].worldBound;
+                Assert.IsFalse(Overlaps(a, b), pageName + ": " + controls[i].name + " overlaps " + controls[j].name + " " + a + " vs " + b);
+            }
+        }
     }
 }

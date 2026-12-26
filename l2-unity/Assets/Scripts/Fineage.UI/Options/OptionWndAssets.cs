@@ -30,8 +30,10 @@ public static class OptionWndAssets
         "Data/UI/Options/Interlude/Option_Interlude_SliderCursorDown",
         "Data/UI/Common/Interlude/Interlude_CheckBox",
         "Data/UI/Common/Interlude/Interlude_CheckBox_Checked",
-        "Data/UI/Assets/Windows/ComboBox_DF_Dropmenu_Bg",
-        "Data/UI/Assets/Scrollbar/ScrollBarDownBtn",
-        "Data/UI/Assets/Scrollbar/ScrollBarDownOnBtn",
+        "Data/UI/Options/Interlude/Option_Interlude_ComboBoxLeft",
+        "Data/UI/Options/Interlude/Option_Interlude_ComboBoxMid",
+        "Data/UI/Options/Interlude/Option_Interlude_ComboBoxArrow",
+        "Data/UI/Options/Interlude/Option_Interlude_ComboListItem",
+        "Data/UI/Options/Interlude/Option_Interlude_ComboListItemDown",
     };
 }

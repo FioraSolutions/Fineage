@@ -95,9 +95,11 @@ public sealed partial class OptionWndController : VisualElement
     public bool IsInitialized { get; private set; }
     public IReadOnlyList<OptionWndComboBox> ComboBoxes => _comboBoxes;
 
-    public OptionWndController(IOptionWndStore store = null)
+    public OptionWndController(IOptionWndStore store)
     {
-        _store = store ?? new InMemoryOptionWndStore();
+        if (store == null)
+            throw new ArgumentNullException(nameof(store));
+        _store = store;
         name = "OptionWndHost";
         pickingMode = PickingMode.Ignore;
         AddToClassList("optionwnd-host");
@@ -292,8 +294,11 @@ public sealed partial class OptionWndController : VisualElement
             if (!dragging)
                 return;
             Vector2 delta = (Vector2)evt.position - startPointer;
-            _windowRoot.style.left = startPos.x + delta.x;
-            _windowRoot.style.top = startPos.y + delta.y;
+            float x = startPos.x + delta.x;
+            float y = startPos.y + delta.y;
+            ClampWindowPosition(ref x, ref y);
+            _windowRoot.style.left = x;
+            _windowRoot.style.top = y;
         });
 
         _titleBar.RegisterCallback<PointerUpEvent>(evt =>
@@ -304,5 +309,28 @@ public sealed partial class OptionWndController : VisualElement
             if (_titleBar.HasPointerCapture(evt.pointerId))
                 _titleBar.ReleasePointer(evt.pointerId);
         });
+
+        _titleBar.RegisterCallback<PointerCaptureOutEvent>(_ =>
+        {
+            dragging = false;
+        });
+    }
+
+    void ClampWindowPosition(ref float x, ref float y)
+    {
+        VisualElement bounds = _windowRoot.parent;
+        if (bounds == null || bounds.layout.width < 2f || float.IsNaN(bounds.layout.width))
+            bounds = panel != null ? panel.visualTree : bounds;
+        if (bounds == null)
+            return;
+
+        float bw = bounds.layout.width;
+        float bh = bounds.layout.height;
+        float ww = _windowRoot.layout.width > 1f ? _windowRoot.layout.width : 256f;
+        float wh = _windowRoot.layout.height > 1f ? _windowRoot.layout.height : 480f;
+        if (!float.IsNaN(bw) && bw > 1f)
+            x = Mathf.Clamp(x, 0f, Mathf.Max(0f, bw - ww));
+        if (!float.IsNaN(bh) && bh > 1f)
+            y = Mathf.Clamp(y, 0f, Mathf.Max(0f, bh - wh));
     }
 }

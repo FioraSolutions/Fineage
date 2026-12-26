@@ -170,7 +170,7 @@
     padding: 0 3px 0 0;
     color: rgb(216, 208, 190);
     font-size: 10px;
-    -unity-text-align: middle-right;
+    -unity-text-align: upper-right;
     overflow: visible;
 }
 
@@ -187,19 +187,28 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    background-image: resource('Data/UI/Assets/Windows/ComboBox_DF_Dropmenu_Bg');
-    -unity-slice-left: 4;
-    -unity-slice-top: 4;
-    -unity-slice-right: 4;
-    -unity-slice-bottom: 4;
-    border-width: 1px;
-    border-color: rgb(88, 80, 68);
-    padding: 0 1px 0 4px;
+    background-color: transparent;
+    border-width: 0;
+    padding: 0 0 0 4px;
     overflow: visible;
 }
 
-.optionwnd-combo:hover {
-    border-color: rgb(164, 146, 114);
+.optionwnd-combo-bg-left {
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 8px;
+    height: 15px;
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_ComboBoxLeft');
+}
+
+.optionwnd-combo-bg-mid {
+    position: absolute;
+    left: 8px;
+    right: 15px;
+    top: 1px;
+    height: 15px;
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_ComboBoxMid');
 }
 
 .optionwnd-combo-text {
@@ -215,15 +224,11 @@
 }
 
 .optionwnd-combo-arrow {
-    width: 13px;
-    height: 13px;
-    min-width: 13px;
-    min-height: 13px;
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownBtn');
-}
-
-.optionwnd-combo--open .optionwnd-combo-arrow {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownOnBtn');
+    width: 15px;
+    height: 15px;
+    min-width: 15px;
+    min-height: 15px;
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_ComboBoxArrow');
 }
 
 .optionwnd-combo-backdrop {
@@ -240,14 +245,9 @@
     min-width: 125px;
     max-height: 168px;
     flex-direction: column;
-    background-image: resource('Data/UI/Assets/Windows/ComboBox_DF_Dropmenu_Bg');
-    -unity-slice-left: 4;
-    -unity-slice-top: 4;
-    -unity-slice-right: 4;
-    -unity-slice-bottom: 4;
-    background-color: rgb(22, 20, 18);
+    background-color: rgb(38, 37, 38);
     border-width: 1px;
-    border-color: rgb(146, 130, 102);
+    border-color: rgb(90, 89, 90);
     padding: 2px;
     overflow: visible;
 }
@@ -264,13 +264,14 @@
     padding: 0 5px;
     border-width: 0;
     background-color: transparent;
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_ComboListItem');
     color: rgb(222, 214, 194);
     font-size: 10px;
     -unity-text-align: middle-left;
 }
 
 .optionwnd-combo-item:hover {
-    background-color: rgba(140, 118, 82, 0.45);
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_ComboListItemDown');
     color: rgb(255, 248, 224);
 }
 
