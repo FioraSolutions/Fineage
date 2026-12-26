@@ -5301,12 +5301,15 @@
 
 .il-native-target-window .target-expand-btn {
     position: absolute;
-    /* Right end cap: 19px wide, margin-right 1px -> cap spans x 156..175 of the 176px window. */
+    /* Right end cap: 19px wide, margin-right 1px -> cap spans x 156..175 of the 176px window.
+       The hit area is only the chevron strip x 167..175: btnClose (x 151..166, y 6..21) is painted
+       above ExpandBtn, so a 19px hit area would sit half under btnClose (#2889). The gold chevron
+       is painted at cap columns 12..18 (x 168..174), right of btnClose. */
     right: 1px;
     top: 0;
-    width: 19px;
-    min-width: 19px;
-    max-width: 19px;
+    width: 8px;
+    min-width: 8px;
+    max-width: 8px;
     /* Rows 0..16 only: the chevron sits at cap rows ~4..13; the strip below stays draggable. */
     height: 17px;
     min-height: 17px;

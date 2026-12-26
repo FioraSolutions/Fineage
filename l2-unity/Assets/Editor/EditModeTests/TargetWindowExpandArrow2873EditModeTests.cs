@@ -6,14 +6,14 @@ using UnityEngine.UIElements;
 
 /// <summary>
 /// #2873 Target window: the right-side arrow is the gold chevron baked into the right end cap
-/// (BackTex3 / BackExpTex3). ExpandBtn is an invisible hit area over that chevron: 19 px cap width,
+/// (BackTex3 / BackExpTex3). ExpandBtn is an invisible hit area over that chevron: 8 px chevron strip (#2889),
 /// rows 0..16, aligned to the cap (right: 1px), shown for every target, and never covering btnClose.
 /// </summary>
 public sealed class TargetWindowExpandArrow2873EditModeTests
 {
     const int LocalObjectId = 42_001;
     const float WindowWidth = 176f;
-    const float CapWidth = 19f;
+    const float ChevronStripWidth = 8f;
     const float CapRightMargin = 1f;
     const float HitHeight = 17f;
 
@@ -46,10 +46,14 @@ public sealed class TargetWindowExpandArrow2873EditModeTests
 
         Rect e = Rel(expand, root);
         Rect c = Rel(cap, root);
-        Assert.AreEqual(CapWidth, e.width, 0.5f, "hit area width = right cap width");
+        // #2889: the hit area is the chevron strip only (8px at right: 1px, x 167..175), so it never
+        // runs under btnClose (x 151..166). The gold chevron is at cap columns 12..18 (x 168..174).
+        Assert.AreEqual(ChevronStripWidth, e.width, 0.5f, "hit area width = chevron strip width");
         Assert.AreEqual(WindowWidth - CapRightMargin, e.xMax, 0.5f, "hit area right edge aligns to the cap (right: 1px)");
-        Assert.AreEqual(c.xMin, e.xMin, 0.5f, "hit area left edge = cap left edge");
+        Assert.GreaterOrEqual(e.xMin, c.xMin, "hit area stays inside the right cap");
         Assert.AreEqual(c.xMax, e.xMax, 0.5f, "hit area right edge = cap right edge");
+        Assert.LessOrEqual(e.xMin, 168f, "hit area starts at or before the gold chevron (x 168)");
+        Assert.GreaterOrEqual(e.xMax, 174f, "hit area reaches the gold chevron end (x 174)");
         Assert.AreEqual(0f, e.yMin, 0.5f, "hit area starts at row 0");
         Assert.AreEqual(HitHeight, e.height, 0.5f, "hit area covers rows 0..16 only");
         Assert.LessOrEqual(e.yMin, 4f, "covers chevron top rows");
@@ -110,7 +114,7 @@ public sealed class TargetWindowExpandArrow2873EditModeTests
 
         Rect closeRect = Rel(close, root);
         Rect expandRect = Rel(expand, root);
-        Assert.IsTrue(closeRect.Overlaps(expandRect), "precondition: btnClose overlaps the right cap hit area");
+        Assert.IsFalse(closeRect.Overlaps(expandRect), "#2889: ExpandBtn must not run under btnClose");
 
         Vector2 center = closeRect.center;
         VisualElement picked = root.panel.Pick(root.LocalToWorld(center));

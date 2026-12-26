@@ -14,7 +14,7 @@
             <ui:VisualElement name="BackExpTex3" picking-mode="Ignore" class="il-native-target-plate-right-expanded" />
         </ui:VisualElement>
         <!-- Invisible hit area over the chevron baked into the right end cap (BackTex3 / BackExpTex3).
-             Declared before TargetContent so btnClose, which overlaps the cap, stays on top for picking. -->
+             8px wide at right: 1px (x 167..175), so it does not run under btnClose (ends at x 166). -->
         <ui:Button name="ExpandBtn" class="target-expand-btn" text="" />
         <ui:VisualElement name="TargetContent" picking-mode="Ignore" class="il-native-target-content">
             <ui:VisualElement name="TargetHeader" picking-mode="Ignore" class="il-native-target-header">
