@@ -27,7 +27,7 @@ public sealed class UltimateDefense2941EditModeTests
         Assert.IsTrue(def.HasAutomaticInitialSpawning);
         Assert.IsFalse(def.AutomaticInitialSpawning);
 
-        float duration = L2EffectUcEmissionDuration.ComputeFromUcEmitter(def);
+        float duration = L2EffectUcEmissionDurationEditor.ComputeFromUcEmitter(def);
         Assert.AreEqual(29.373333f, duration, 0.02f,
             "MaxParticles=88 @ 3 pps manual spawn ≈ 29.33s (+ delay) per Interlude retail");
     }
@@ -42,7 +42,7 @@ public sealed class UltimateDefense2941EditModeTests
         Assert.IsNotNull(bangEnd);
         Assert.GreaterOrEqual(bangEnd.InitialParticlesPerSecond, L2EffectUcEmissionDuration.BurstRateThreshold);
 
-        float duration = L2EffectUcEmissionDuration.ComputeFromUcEmitter(bangEnd);
+        float duration = L2EffectUcEmissionDurationEditor.ComputeFromUcEmitter(bangEnd);
         Assert.AreEqual(29.75f, duration, 0.01f);
     }
 

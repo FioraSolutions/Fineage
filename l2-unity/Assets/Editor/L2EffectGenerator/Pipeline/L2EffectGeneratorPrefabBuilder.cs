@@ -593,7 +593,7 @@ public static class L2EffectGeneratorPrefabBuilder
     }
 
     private static float ResolveUcDuration(UcEmitterDefinition emitter) =>
-        L2EffectUcEmissionDuration.ComputeFromUcEmitter(emitter);
+        L2EffectUcEmissionDurationEditor.ComputeFromUcEmitter(emitter);
 
     private static void SetBoolIfPresent(SerializedObject serializedObject, string propertyName, bool value)
     {
