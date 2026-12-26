@@ -192,7 +192,7 @@ public sealed class SocialAfterCastChannelEditModeTests
 
         _pipeline.OnCastRunEnded(ObjectId, 1UL, SkillA, SkillRunEnd.Preempted);
         Rows(SkillA);
-        _pipeline.NotifyProjectileImpact(ObjectId, Environment.TickCount);
+        _pipeline.NotifyProjectileImpact(ObjectId, 1UL, Environment.TickCount);
         _pipeline.OnCastRunEnded(ObjectId, 1UL, SkillA, SkillRunEnd.Completed);
 
         Assert.IsTrue(AnimChannel.IsCurrent(bHold), "B's hold untouched");
@@ -206,8 +206,8 @@ public sealed class SocialAfterCastChannelEditModeTests
     public void Delivery_with_no_run_started_leaves_no_context_or_hold()
     {
         SkillCastSession session = Start(1, SkillA, SkillDeliveryShape.Instant);
-        _pipeline.NoteCastRunUnavailable(ObjectId, 1UL);
         Rows(SkillA);
+        _pipeline.NoteCastRunUnavailable(ObjectId, 1UL);
         Assert.AreEqual(1, _deliveredSkills.Count);
         Assert.IsTrue(session.Ended);
         Assert.AreEqual(0, _pipeline.BoundContextCount, "no live context remains");
@@ -220,8 +220,8 @@ public sealed class SocialAfterCastChannelEditModeTests
     public void Delivery_with_missing_caster_leaves_no_context_or_hold()
     {
         SkillCastSession session = Start(1, SkillA, SkillDeliveryShape.ServerImpact);
-        _pipeline.NoteCastRunUnavailable(ObjectId, 1UL);
         Rows(SkillA);
+        _pipeline.NoteCastRunUnavailable(ObjectId, 1UL);
         // The caster pawn is destroyed before the hit lands.
         UnityEngine.Object.DestroyImmediate(_caster.gameObject);
         _caster = null;
@@ -255,6 +255,350 @@ public sealed class SocialAfterCastChannelEditModeTests
         Assert.IsFalse(_pipeline.HasLiveCast(ObjectId));
         Assert.AreEqual(0, _pipeline.BoundContextCount);
         AssertSocialAllowed();
+    }
+
+
+    // ----- #2870 review round 2: real ExecuteCast regression tests -----
+
+    SkillPlanRealTiming _real;
+    SkillExecutor _executor;
+    IAnimationManager _prevAnimPacket;
+    IAnimationManager _prevCtrlAnim;
+    IMoveAllCharacters _prevMoves;
+    IAnimationManager _prevServiceAnim;
+    readonly List<SkillRunEnd> _ends = new List<SkillRunEnd>();
+
+    void BeginReal()
+    {
+        _ends.Clear();
+        _real = new SkillPlanRealTiming(ObjectId, "MMagic");
+        var body = (BaseAnimationController)_real.Manager.GetRegisteredController(ObjectId);
+        if (body.transform.Find("Bone") == null)
+        {
+            var bone = new GameObject("Bone");
+            bone.transform.SetParent(body.transform, false);
+        }
+        _prevAnimPacket = AnimationPacketServices.Animations;
+        _prevCtrlAnim = ControllerPacketServices.Animations;
+        _prevMoves = ControllerPacketServices.Moves;
+        _prevServiceAnim = ServicePacketServices.Animations;
+        ServicePacketServices.Bind(animations: _real.Manager);
+        AnimationPacketServices.Bind(animations: _real.Manager);
+        ControllerPacketServices.Bind(animations: _real.Manager);
+        SkillCastPipelinePacketServices.Bind(_pipeline);
+        _executor = _real.Caster.gameObject.AddComponent<SkillExecutor>();
+        _executor.OnAllAnimationFinished += (_, end, __) => _ends.Add(end);
+    }
+
+    void EndReal()
+    {
+        if (_real == null)
+            return;
+        AnimationPacketServices.Bind(animations: _prevAnimPacket);
+        ControllerPacketServices.Bind(animations: _prevCtrlAnim, moves: _prevMoves);
+        if (_prevServiceAnim != null)
+            ServicePacketServices.Bind(animations: _prevServiceAnim);
+        _real.Dispose();
+        _real = null;
+    }
+
+    MagicSkillUseDto RealUse(int skillId, int targetId)
+    {
+        MagicSkillUseDto use = _real.Use(skillId, HitMs, CastTimeMs, targetId, 1);
+        use.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
+        return use;
+    }
+
+    static System.Collections.IEnumerator SettleRun(System.Threading.Tasks.Task task)
+    {
+        float deadline = Time.realtimeSinceStartup + 8f;
+        while (!task.IsCompleted && Time.realtimeSinceStartup < deadline)
+            yield return null;
+        Assert.IsTrue(task.IsCompleted, "skill run must exit");
+    }
+
+    [Test]
+    public void ExecuteCast_plan_carries_the_hold_the_session_opened_and_it_has_an_owner()
+    {
+        BeginReal();
+        try
+        {
+            MagicSkillUseDto use = _real.Use(SkillA, HitMs, CastTimeMs, TargetId, 1);
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("EffectManager is missing"));
+            SkillExecutionPlan plan = _executor.ExecuteCast(
+                use, _real.Caster, SkillPlanKind.Magic, SkillExecutionPlanResolver.CastComboOf(use), null,
+                out System.Threading.Tasks.Task run);
+            Assert.IsNotNull(plan);
+            Assert.IsTrue(use.CastHold.HasOwner, "the session opened an owned hold");
+            Assert.IsTrue(plan.CastHold.HasOwner, "plan.CastHold has an owner");
+            Assert.AreEqual(use.CastHold, plan.CastHold, "plan.CastHold is the hold of this cast's MagicSkillUse");
+        }
+        finally
+        {
+            EndReal();
+        }
+    }
+
+    [UnityTest]
+    public System.Collections.IEnumerator ExecuteCast_normal_cast_runs_to_its_end_and_socials_are_allowed_without_manual_end()
+    {
+        BeginReal();
+        try
+        {
+            MagicSkillUseDto use = _real.Use(SkillA, HitMs, CastTimeMs, TargetId, 1);
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("EffectManager is missing"));
+            SkillExecutionPlan plan = _executor.ExecuteCast(
+                use, _real.Caster, SkillPlanKind.Magic, SkillExecutionPlanResolver.CastComboOf(use), null,
+                out System.Threading.Tasks.Task run);
+            Assert.IsNotNull(plan);
+            Assert.Greater(plan.Phases.Count, 0, "precondition: Wind Strike has body phases");
+            Assert.IsFalse(SocialAllowed, "precondition: socials blocked while casting");
+            Assert.AreEqual(1, _pipeline.BoundContextCount);
+
+            var body = (BaseAnimationController)_real.Manager.GetRegisteredController(ObjectId);
+            float budget = 20f;
+            while (!run.IsCompleted && budget > 0f)
+            {
+                body.EvaluateMotionGraph(0.1f);
+                budget -= 0.1f;
+                yield return null;
+            }
+            yield return SettleRun(run);
+            CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, _ends);
+
+            // Rows arrive after the run ended: delivered through the fallback, nothing stays bound.
+            _pipeline.OnSkillHitRows(_real.Caster, SkillA, 1, new[] { new Hit(TargetId, 10, 0) });
+            _pipeline.TickTimeouts(Environment.TickCount);
+            Assert.AreEqual(0, _pipeline.BoundContextCount, "no context left after the run ended");
+            Assert.IsFalse(CastHeld, "hold released by the run/pipeline");
+            Assert.IsFalse(CastLease.IsHeldBy(ObjectId), "lease released");
+            AssertSocialAllowed();
+        }
+        finally
+        {
+            EndReal();
+        }
+    }
+
+    [UnityTest]
+    public System.Collections.IEnumerator ExecuteCast_moved_allows_socials_before_delivery()
+    {
+        BeginReal();
+        var moves = new MoveStub();
+        ControllerPacketServices.Bind(animations: _real.Manager, moves: moves);
+        try
+        {
+            MagicSkillUseDto use = _real.Use(SkillA, HitMs, CastTimeMs, TargetId, 1);
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("EffectManager is missing"));
+            SkillExecutionPlan plan = _executor.ExecuteCast(
+                use, _real.Caster, SkillPlanKind.Magic, SkillExecutionPlanResolver.CastComboOf(use), null,
+                out System.Threading.Tasks.Task run);
+            Assert.IsNotNull(plan);
+            var body = (BaseAnimationController)_real.Manager.GetRegisteredController(ObjectId);
+            body.EvaluateMotionGraph(0.5f);
+            yield return null;
+            Assert.IsFalse(run.IsCompleted, "precondition: still casting");
+
+            moves.Arm(_real.Caster);
+            _real.Manager.PlayAnimation(ObjectId, AnimationNames.RUN.ToString(), true);
+            body.GetAnimator().Update(0.05f);
+            float fade = 8f;
+            while (!run.IsCompleted && fade > 0f)
+            {
+                body.EvaluateMotionGraph(0.05f);
+                fade -= 0.05f;
+                yield return null;
+            }
+            yield return SettleRun(run);
+            CollectionAssert.AreEqual(new[] { SkillRunEnd.Moved }, _ends);
+
+            Assert.AreEqual(0, _deliveredSkills.Count, "precondition: nothing delivered yet");
+            AssertSocialAllowed();
+
+            _pipeline.OnSkillHitRows(_real.Caster, SkillA, 1, new[] { new Hit(TargetId, 10, 0) });
+            _pipeline.NotifyProjectileImpact(ObjectId, Environment.TickCount);
+            _pipeline.TickTimeouts(Environment.TickCount);
+            Assert.AreEqual(0, _pipeline.BoundContextCount);
+            AssertSocialAllowed();
+        }
+        finally
+        {
+            EndReal();
+        }
+    }
+
+    [Test]
+    public void ExecuteCast_missing_clip_leaves_no_context_or_hold()
+    {
+        BeginReal();
+        try
+        {
+            MagicSkillUseDto use = RealUse(SkillA, TargetId);
+            LogAssert.ignoreFailingMessages = true;
+            SkillExecutionPlan plan = _executor.ExecuteCast(
+                use, _real.Caster, SkillPlanKind.Magic,
+                new AnimationCombo("fin493", new[] { "NoSuchClip_fin493" }, string.Empty), null,
+                out System.Threading.Tasks.Task run);
+            LogAssert.ignoreFailingMessages = false;
+            Assert.IsNull(plan, "missing clip: no plan");
+            Assert.AreEqual(0, _pipeline.BoundContextCount, "no context left");
+            Assert.IsFalse(CastHeld, "no hold left");
+            Assert.IsFalse(CastLease.IsHeldBy(ObjectId), "no lease left");
+            AssertSocialAllowed();
+        }
+        finally
+        {
+            LogAssert.ignoreFailingMessages = false;
+            EndReal();
+        }
+    }
+
+    [Test]
+    public void ExecuteCast_buff_without_hit_rows_closes_completed_when_its_run_ends()
+    {
+        BeginReal();
+        try
+        {
+            // Self buff with no body animation: the empty plan completes synchronously inside ExecuteCast.
+            MagicSkillUseDto use = RealUse(SkillA, ObjectId);
+            Skillgrp row = TablePacketServices.SkillGrps.GetSkill(SkillA, 1);
+            SkillExecutionPlan plan = _executor.ExecuteCast(
+                use, _real.Caster, SkillPlanKind.Magic,
+                SkillExecutionPlanResolver.NoBodyAnimationCombo(row.Animation), null,
+                out System.Threading.Tasks.Task run);
+            Assert.IsNotNull(plan);
+            Assert.AreEqual(0, plan.Phases.Count);
+            CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, _ends);
+            Assert.IsFalse(CastHeld);
+            AssertSocialAllowed();
+        }
+        finally
+        {
+            EndReal();
+        }
+    }
+
+    [Test]
+    public void Buff_with_body_phases_and_no_hit_rows_closes_completed_when_its_run_ends()
+    {
+        SkillCastSession session = Start(1, SkillA, SkillDeliveryShape.ServerImpact);
+        Assert.IsTrue(CastHeld);
+        _pipeline.OnCastRunEnded(ObjectId, 1UL, SkillA, SkillRunEnd.Completed);
+        Assert.IsTrue(session.Ended, "completed run with no hit rows closes immediately");
+        Assert.AreEqual(SkillCastState.Completed, session.State);
+        Assert.AreEqual(0, _pipeline.BoundContextCount);
+        Assert.IsFalse(_resources.IsHeld(session.CastId));
+        Assert.IsFalse(CastHeld);
+        AssertSocialAllowed();
+
+        // Late rows find no context and go through the fallback.
+        _pipeline.OnSkillHitRows(_caster, SkillA, 1, new[] { new Hit(TargetId, 10, 0) });
+        Assert.AreEqual(0, _pipeline.BoundContextCount);
+    }
+
+    [Test]
+    public void Completed_run_with_rows_received_but_impact_pending_releases_lease_and_keeps_gate()
+    {
+        SkillCastSession session = Start(1, SkillA, SkillDeliveryShape.ServerImpact);
+        Rows(SkillA);
+        Assert.AreEqual(0, _deliveredSkills.Count, "precondition: impact pending");
+        _pipeline.OnCastRunEnded(ObjectId, 1UL, SkillA, SkillRunEnd.Completed);
+        Assert.IsFalse(session.Ended, "gate stays open for the pending impact");
+        Assert.AreEqual(1, _pipeline.BoundContextCount);
+        Assert.IsFalse(_resources.IsHeld(session.CastId), "lease released at run end");
+        Assert.IsFalse(CastHeld, "hold released at run end");
+        AssertSocialAllowed();
+
+        _pipeline.NotifyProjectileImpact(ObjectId, 1UL, Environment.TickCount);
+        Assert.AreEqual(1, _deliveredSkills.Count);
+        Assert.IsTrue(session.Ended);
+        Assert.AreEqual(SkillCastState.Completed, session.State);
+        Assert.AreEqual(0, _pipeline.BoundContextCount);
+    }
+
+    [Test]
+    public void Casts_A_and_B_in_flight_B_lands_first_delivers_B_and_A_waits_for_its_own_impact()
+    {
+        SkillCastSession a = Start(1, SkillA, SkillDeliveryShape.ServerImpact);
+        SkillCastSession b = Start(2, SkillB, SkillDeliveryShape.ServerImpact);
+        Rows(SkillA);
+        Rows(SkillB);
+        Assert.AreEqual(0, _deliveredSkills.Count);
+
+        _pipeline.NotifyProjectileImpact(ObjectId, 2UL, Environment.TickCount);
+        CollectionAssert.AreEqual(new[] { SkillB }, _deliveredSkills, "B's impact delivers B");
+        Assert.IsFalse(a.Ended, "A stays pending until A's impact");
+
+        _pipeline.NotifyProjectileImpact(ObjectId, 1UL, Environment.TickCount);
+        CollectionAssert.AreEqual(new[] { SkillB, SkillA }, _deliveredSkills, "A's impact delivers A");
+    }
+
+    [Test]
+    public void Supersede_by_real_visual_driver_keeps_the_flying_projectile_of_the_earlier_cast()
+    {
+        var root = new GameObject("fin493-visual-root-A");
+        var orb = new GameObject("fin493-orb-A");
+        _spawned.Add(root);
+        _spawned.Add(orb);
+        orb.transform.SetParent(root.transform, false);
+        SkillCastVisualTag.StampTree(root, ObjectId, 1UL);
+
+        // Launch: the projectile is unparented and keeps its cast tag.
+        ulong stamped = SkillCastVisualTag.GenerationOf(orb, 0);
+        orb.transform.SetParent(null, true);
+        Assert.AreEqual(1UL, stamped);
+        Assert.AreEqual(1UL, SkillCastVisualTag.GenerationOf(orb, ObjectId), "unparented projectile still carries cast A");
+
+        var director = new SkillCastProductionVisualDirector(null, null, null);
+        var live = typeof(SkillCastProductionVisualDirector).GetField(
+            "LiveByGeneration", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        object dict = live.GetValue(null);
+        System.Type handleType = typeof(SkillCastProductionVisualDirector).GetNestedType(
+            "SkillCastVisualHandle", System.Reflection.BindingFlags.NonPublic);
+        object handle = System.Activator.CreateInstance(
+            handleType,
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic,
+            null, new object[] { new SkillCastId(ObjectId, 1UL) }, null);
+        handleType.GetField("VisualRoot").SetValue(handle, root);
+        dict.GetType().GetMethod("set_Item").Invoke(dict, new object[] { 1UL, handle });
+
+        // Cast B starts: A's session is superseded and its real visual driver ends A's cast visuals.
+        MagicSkillUseDto useA = Use(SkillA);
+        SkillCastSession a = _pipeline.TestStartSession(
+            SkillCastSnapshot.Capture(
+                new SkillCastId(ObjectId, 1UL),
+                useA,
+                new SkillActorProfile(new EntityHandle(ObjectId, 1), "MMagic", "dual", false),
+                () => SkillCastTargetCapture.FromMagic(useA, ObjectId)),
+            Timeline(SkillA, SkillDeliveryShape.ServerImpact),
+            new NoopFacing(),
+            director,
+            useA,
+            Environment.TickCount);
+        // Cast B starts: the coordinator supersedes A, and A's real visual driver ends A's cast visuals.
+        SkillCastSession b = Start(2, SkillB, SkillDeliveryShape.ServerImpact);
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Destroy may not be called from edit mode"));
+        Assert.IsTrue(orb != null, "A's flying projectile survives the end of A's cast visuals");
+        Assert.IsTrue(orb.activeSelf);
+        Assert.IsFalse(b.Ended);
+    }
+
+    sealed class MoveStub : IMoveAllCharacters
+    {
+        readonly Dictionary<int, MovementData> _live = new Dictionary<int, MovementData>();
+        public void Arm(Entity entity)
+        {
+            if (entity?.Identity == null)
+                return;
+            var target = new MovementTarget(entity.transform.position + Vector3.forward * 5f, 0.1f, true);
+            _live[entity.Identity.Id] = new MovementData(entity, target, new L2PawnYaw());
+        }
+        public void AddMoveData(int id, MovementData data) => _live[id] = data;
+        public void CancelMove(int objId) => _live.Remove(objId);
+        public MovementData GetMove(int objId) => _live.TryGetValue(objId, out MovementData data) ? data : null;
+        public bool IsMoving(int objId) => _live.ContainsKey(objId);
+        public void Forget(int objId) => _live.Remove(objId);
+        public void ReplayUserGait(int objId) { }
     }
 
     sealed class NoopFacing : ISkillFacingDriver

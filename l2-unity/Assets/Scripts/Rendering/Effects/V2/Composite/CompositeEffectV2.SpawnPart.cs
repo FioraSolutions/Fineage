@@ -61,6 +61,7 @@ public partial class CompositeEffectV2
         Quaternion rotation = ResolveV2SpawnRotation(part, followTransform);
         BaseEffect instance = Instantiate(part.prefab, spawnPosition, rotation);
         instance.gameObject.SetActive(true);
+        SkillCastVisualTag.CopyToSpawned(this, instance.gameObject);
         SkillEffectSpawnSound.TryPlay(
             !string.IsNullOrEmpty(part.name) ? part.name : (part.prefab != null ? part.prefab.name : null),
             instance.transform.position);

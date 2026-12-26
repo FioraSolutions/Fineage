@@ -32,10 +32,12 @@ public static partial class CompositeProjectileLaunchHelper
         }
 
         Transform projectileTransform = spawned.transform;
+        ulong castGeneration = SkillCastVisualTag.GenerationOf(spawned.gameObject, 0);
         projectileTransform.SetParent(null, true);
         Vector3 startPos = projectileTransform.position;
 
         ProjectileData settings = BuildSettings(part, spawned.gameObject, startPos, targetTransform);
+        settings.castGeneration = castGeneration;
         ProjectilePacketServices.Projectiles.LaunchProjectile(
             spawned.gameObject,
             startPos,

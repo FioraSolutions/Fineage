@@ -75,38 +75,49 @@ public partial class SkillExecutor : MonoBehaviour
         entity.ApplyCastTiming(plan.SkillId, plan.Timing);
         // Session Start (in OnCastPlanned) runs ISkillVisualDirector after MagicCastData reflects this plan timing.
         ulong castGeneration = SkillCastPipelinePacketServices.Pipeline.OnCastPlanned(entity, magic, plan);
-        // The session opens and binds the cast hold inside OnCastPlanned: read it AFTER, so the run adopts this cast's
-        // own hold and releases it at its single exit (FinishRun). Read before, it was the default ownerless handle and
-        // the run released nothing, leaving AnimChannel.Cast held and socials blocked (#2870).
-        AnimChannel.Handle castHold = magic.CastHold;
-        if (plan.Phases.Count > 0)
-        {
-            MagicCastData cast = entity.GetMagicCastData();
-            ShotOrbDebug.Log(
-                "[ShotOrb] ExecuteCast visuals session skill=" + plan.SkillId +
-                " kind=" + plan.Kind +
-                " entity=" + entity.name +
-                " cast=" + (cast != null) +
-                " shoot=" + (cast != null ? cast.serverTimeToShoot.ToString("0.###") : "-") +
-                " flight=" + (cast != null ? cast.FlightTime.ToString("0.###") : "-") +
-                " targetId=" + (cast != null ? cast.TargetObjectId.ToString() : "-"));
-        }
-
-        plan = plan.WithCastHold(castHold);
+        // Everything after the session started is covered: an exception or a run that never reports its end must not
+        // leave this cast's context, lease or hold behind (#2870 review).
         bool runStarted = false;
+        bool runEndReported = false;
         try
         {
+            // The session opens and binds the cast hold inside OnCastPlanned: read it AFTER, so the run adopts this cast's
+            // own hold and releases it at its single exit (FinishRun). Read before, it was the default ownerless handle and
+            // the run released nothing, leaving AnimChannel.Cast held and socials blocked (#2870).
+            AnimChannel.Handle castHold = magic.CastHold;
+            if (plan.Phases.Count > 0)
+            {
+                MagicCastData cast = entity.GetMagicCastData();
+                ShotOrbDebug.Log(
+                    "[ShotOrb] ExecuteCast visuals session skill=" + plan.SkillId +
+                    " kind=" + plan.Kind +
+                    " entity=" + entity.name +
+                    " cast=" + (cast != null) +
+                    " shoot=" + (cast != null ? cast.serverTimeToShoot.ToString("0.###") : "-") +
+                    " flight=" + (cast != null ? cast.FlightTime.ToString("0.###") : "-") +
+                    " targetId=" + (cast != null ? cast.TargetObjectId.ToString() : "-"));
+            }
+
+            plan = plan.WithCastHold(castHold);
             run = _animRunner.Run(plan, objectId, Animations, (end, ownsTrack) =>
-                OnAllAnimationFinish(actions, end, ownsTrack, objectId, plan.SkillId, castGeneration));
-            runStarted = true;
+            {
+                runEndReported = true;
+                OnAllAnimationFinish(actions, end, ownsTrack, objectId, plan.SkillId, castGeneration);
+            });
+            runStarted = run != null;
+            // A run that is already over when Run returns (empty plan, refused plan, missing controller: Broken) has
+            // reported its end through the callback. One that finished without reporting it can never report it later.
+            if (runStarted && run.IsCompleted && !runEndReported)
+                runStarted = false;
+            return plan;
         }
         finally
         {
-            // The run never started: no run end will ever arrive, so the pipeline must not wait for one (#2870).
-            if (!runStarted && castGeneration != 0)
+            // The run never started or ended without reporting: no run end will arrive, so the pipeline must not wait
+            // for one (#2870).
+            if (!runStarted && !runEndReported && castGeneration != 0)
                 SkillCastPipelinePacketServices.Pipeline.NoteCastRunUnavailable(objectId, castGeneration);
         }
-        return plan;
     }
 
     /// <summary>

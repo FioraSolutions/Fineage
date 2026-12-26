@@ -154,6 +154,21 @@ public sealed class SkillCastSession
         EndDrivers();
     }
 
+    /// <summary>
+    /// The run of this cast ended while its hit rows were received but the impact is still pending (#2870 review). The
+    /// lease, the animation hold and the presentation drivers are released now, so nothing of the finished cast blocks
+    /// socials or a newer cast; the damage gate stays open and the session stays not-ended until the delivery or its
+    /// timeout, when the pipeline closes it with Complete / Cancel.
+    /// </summary>
+    public void ReleasePresentationKeepingDelivery()
+    {
+        if (Ended)
+            return;
+        Preempt();
+        EndReason = SkillCastEndReason.Completed;
+        EndDrivers();
+    }
+
     public void Complete()
     {
         if (State == SkillCastState.Completed || State == SkillCastState.Faulted || State == SkillCastState.Canceled)

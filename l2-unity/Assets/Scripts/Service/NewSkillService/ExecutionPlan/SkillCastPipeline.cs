@@ -161,9 +161,7 @@ public sealed class SkillCastPipeline
                 EndLive(live, SkillCastEndReason.Cancelled);
                 break;
             default:
-                // Delivery before run end keeps the context bound until here; run end before delivery waits for it.
-                if (live.Delivered)
-                    EndLive(live, SkillCastEndReason.Completed);
+                CloseAfterRunEnded(live);
                 break;
         }
     }
@@ -177,8 +175,27 @@ public sealed class SkillCastPipeline
             live == null || live.Closed)
             return;
         live.RunEnded = true;
-        if (live.Delivered)
+        CloseAfterRunEnded(live);
+    }
+
+    /// <summary>
+    /// The run of this cast is over (completed, or it never started). Delivery already happened: close. No hit rows were
+    /// received at all (a buff, a cast without hits): nothing is owed to this cast, close now as Completed and release the
+    /// lease/hold; rows that arrive later find no context and go through the ApplySkillHitRows fallback. Rows received but
+    /// the impact still pending: release the lease, the hold and the presentation drivers now, and keep ONLY the damage
+    /// gate open (context stays bound by cast id) until that delivery or its timeout (#2870 review).
+    /// </summary>
+    void CloseAfterRunEnded(SkillCastLiveContext live)
+    {
+        if (live == null || live.Closed || !live.RunEnded)
+            return;
+        if (live.Delivered || !live.RowsReceived)
+        {
             EndLive(live, SkillCastEndReason.Completed);
+            return;
+        }
+        if (live.Session != null && !live.Session.Ended)
+            live.Session.ReleasePresentationKeepingDelivery();
     }
 
     public void OnSkillHitRows(Entity attacker, int skillId, int skillLevel, Hit[] rows)
@@ -215,15 +232,24 @@ public sealed class SkillCastPipeline
         return live.Session.Timeline.Delivery.UsesAnimationContact;
     }
 
-    public void NotifyProjectileImpact(int casterObjectId, int atMs)
+    /// <summary>
+    /// A skill projectile landed. <paramref name="castGeneration"/> is the pipeline cast the projectile was launched for
+    /// (stamped on it at launch), so when casts A and B of one caster are both in flight and B's projectile lands first,
+    /// B's impact delivers B and A's stays pending until A's own projectile lands (#2870 review). Generation 0 = the
+    /// projectile carries no cast (launched outside a pipeline cast): only when exactly one impact-gated cast of this
+    /// caster is undelivered is the impact unambiguous and routed to it.
+    /// </summary>
+    public void NotifyProjectileImpact(int casterObjectId, ulong castGeneration, int atMs)
     {
-        // A projectile of a replaced cast can land after the newer cast started: route it to the oldest undelivered
-        // projectile cast of this caster, which is the one that launched first.
-        SkillCastLiveContext live = ResolveProjectileContext(casterObjectId);
+        SkillCastLiveContext live = ResolveProjectileContext(casterObjectId, castGeneration);
         if (live == null || live.Session.Ended)
             return;
         live.Session.NotifyImpact(atMs);
     }
+
+    /// <summary>EditMode entry for a caster with a single projectile cast in flight.</summary>
+    public void NotifyProjectileImpact(int casterObjectId, int atMs) =>
+        NotifyProjectileImpact(casterObjectId, 0UL, atMs);
 
     public void CancelCast(int casterObjectId, string reason) =>
         CancelCast(casterObjectId, SkillCastEndLedger.ReasonFromText(reason), reason);
@@ -255,13 +281,14 @@ public sealed class SkillCastPipeline
         if (_liveByGeneration.Count == 0)
             return;
 
-        _timeoutScratch.Clear();
+        // Collect first: a gate timeout can deliver or close a cast, which unbinds it from _liveByGeneration, so the
+        // dictionary must not be enumerated while gates tick (#2870 review).
+        _contextScratch.Clear();
         foreach (KeyValuePair<SkillCastId, SkillCastLiveContext> pair in _liveByGeneration)
         {
             SkillCastLiveContext live = pair.Value;
             if (live?.Session?.DamageGate == null || live.Closed)
                 continue;
-            live.Session.DamageGate.TickTimeout(nowMs);
             _contextScratch.Add(live);
         }
 
@@ -271,6 +298,9 @@ public sealed class SkillCastPipeline
             if (live.Closed)
                 continue;
             ISkillDamageGate gate = live.Session.DamageGate;
+            gate.TickTimeout(nowMs);
+            if (live.Closed)
+                continue;
 
             // The caster pawn is gone (despawned / destroyed): its run cannot report an end any more.
             if (live.PawnWasRegistered && !IsPawnRegistered(live.Session.CastId.CasterObjectId))
@@ -315,7 +345,6 @@ public sealed class SkillCastPipeline
         _coordinator.Clear();
     }
 
-    readonly List<int> _timeoutScratch = new List<int>();
     readonly List<SkillCastLiveContext> _contextScratch = new List<SkillCastLiveContext>();
 
     void OnGateDeliver(SkillCastId castId, int atMs)
@@ -506,9 +535,17 @@ public sealed class SkillCastPipeline
         return null;
     }
 
-    SkillCastLiveContext ResolveProjectileContext(int casterId)
+    SkillCastLiveContext ResolveProjectileContext(int casterId, ulong castGeneration)
     {
-        SkillCastLiveContext best = null;
+        if (castGeneration != 0)
+        {
+            if (_liveByGeneration.TryGetValue(new SkillCastId(casterId, castGeneration), out SkillCastLiveContext own) &&
+                own != null && !own.Closed && own.Session != null)
+                return own;
+            return null;
+        }
+
+        SkillCastLiveContext only = null;
         foreach (KeyValuePair<SkillCastId, SkillCastLiveContext> pair in _liveByGeneration)
         {
             SkillCastLiveContext live = pair.Value;
@@ -518,11 +555,17 @@ public sealed class SkillCastPipeline
             // the animation notify of the caster's current run instead.
             if (live.Delivered || live.Session.Timeline.Delivery.UsesAnimationContact)
                 continue;
-            if (best == null || pair.Key.Generation < best.Session.CastId.Generation)
-                best = live;
+            if (only != null)
+            {
+                Debug.LogError(
+                    "[SkillCastPipeline] projectile impact without a cast id caster=" + casterId +
+                    " while several casts are in flight; not routed (each projectile must carry its cast generation)");
+                return null;
+            }
+            only = live;
         }
-        if (best != null)
-            return best;
+        if (only != null)
+            return only;
         return _liveByCaster.TryGetValue(casterId, out SkillCastLiveContext current) ? current : null;
     }
 

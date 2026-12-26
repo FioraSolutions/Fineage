@@ -91,6 +91,7 @@ public partial class ProjectileManager
                 if (projectile.attackerEntityId != 0)
                     SkillCastPipelinePacketServices.Pipeline.NotifyProjectileImpact(
                         projectile.attackerEntityId,
+                        projectile.castGeneration,
                         Environment.TickCount);
             }
             else
