@@ -41,6 +41,13 @@ public sealed partial class NetZoneDispatch
                         : result.Message;
                     _session.EndHandoffConnect();
                     CharSelectEnterWorld.Failed(line);
+                    if (_session.ConsumeReturnToLoginOnHandoffFailure())
+                    {
+                        _session.DisconnectSession("handoff-refused");
+                        IGameManager manager = NetGameHost.TryGet() ?? GamePacketServices.Manager;
+                        manager?.OnRelogin();
+                    }
+
                     return;
                 }
 

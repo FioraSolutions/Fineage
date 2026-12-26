@@ -44,6 +44,7 @@ public sealed class RestartZoneLobby2915EditModeTests
         AppFlow.MarkFrontEndVistaFrameReady();
         AppFlow.MarkFrontEndLoginUiReady();
         AppFlow.EnsureFrontEndRevealedForAuth();
+        CharSelectNetworkPhase.Reset();
     }
 
     [TearDown]
@@ -381,7 +382,37 @@ public sealed class RestartZoneLobby2915EditModeTests
     }
 
     [UnityTest]
-    public IEnumerator Zone_lobby_handoff_connect_failure_returns_to_login()
+    public IEnumerator Handoff_connect_failure_calls_enter_world_failed_and_relogin()
+    {
+        var gameManager = new RecordingGameManager();
+        NetGameHostBind(gameManager);
+        NetZoneHostAllowlist previousAllowlist = FineageWireConfig.ZoneHostAllowlist;
+        FineageWireConfig.ZoneHostAllowlist = NetZoneHostAllowlist.CreateLocalAllowlist();
+        CharSelectNetworkPhase.Reset();
+
+        try
+        {
+            AppFlow.BeginWorldEntryAttempt();
+            Component session = CreateBareSession();
+            Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
+            Task task = StartEnterZoneWithHandoffExpectConnectError(session);
+            yield return WaitForTaskOnMainThread(session, task, 10f, "EnterZoneWithHandoff");
+
+            Assert.AreEqual(CharSelectNetworkPhaseResult.Failed, CharSelectNetworkPhase.Result);
+            StringAssert.IsNotEmpty(CharSelectNetworkPhase.FailureMessage);
+            Assert.AreEqual(1, gameManager.OnReloginCalls);
+            Assert.IsFalse(HandoffReturnToLoginFlag(session));
+        }
+        finally
+        {
+            FineageWireConfig.ZoneHostAllowlist = previousAllowlist;
+            NetGameHostUnbind(gameManager);
+            CharSelectNetworkPhase.Reset();
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator Handoff_connect_failure_from_stale_attempt_does_not_relogin()
     {
         var gameManager = new RecordingGameManager();
         NetGameHostBind(gameManager);
@@ -390,37 +421,75 @@ public sealed class RestartZoneLobby2915EditModeTests
 
         try
         {
+            AppFlow.BeginWorldEntryAttempt();
             Component session = CreateBareSession();
             Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
-            object lobbyFlow = GetPrivate(session, "_lobbyFlow");
-            var handoff = new HandoffMsg
-            {
-                CharacterId = 1,
-                Account = "acct",
-                Token = "tok",
-                ZoneHost = "127.0.0.1",
-                ZonePort = 1
-            };
-            MethodInfo enter = lobbyFlow.GetType().GetMethod("EnterZoneWithHandoff", InstanceAny);
-            Assert.IsNotNull(enter);
-            LogAssert.Expect(LogType.Error, new Regex(@"\[Net\] EnterZone failed: .+"));
-            var task = (Task)enter.Invoke(lobbyFlow, new object[] { handoff });
+            Task task = StartEnterZoneWithHandoffExpectConnectError(session);
+            AppFlow.BeginWorldEntryAttempt();
+            yield return WaitForTaskOnMainThread(session, task, 10f, "stale EnterZoneWithHandoff");
 
-            float deadline = Time.realtimeSinceStartup + 10f;
-            while (!task.IsCompleted && Time.realtimeSinceStartup < deadline)
-            {
-                DrainSessionMainThread(session);
-                yield return null;
-            }
-
-            Assert.IsTrue(task.IsCompleted, "EnterZoneWithHandoff must finish within 10s without blocking the main thread");
-            DrainSessionMainThread(session);
-            Assert.AreEqual(1, gameManager.OnReloginCalls);
+            Assert.AreEqual(0, gameManager.OnReloginCalls);
+            Assert.AreEqual(CharSelectNetworkPhaseResult.InProgress, CharSelectNetworkPhase.Result);
+            Assert.IsTrue(HandoffReturnToLoginFlag(session), "stale failure must not consume return-to-login flag");
         }
         finally
         {
             FineageWireConfig.ZoneHostAllowlist = previousAllowlist;
             NetGameHostUnbind(gameManager);
+            CharSelectNetworkPhase.Reset();
+        }
+    }
+
+    [Test]
+    public void Zone_auth_refused_after_restart_disconnects_and_relogins()
+    {
+        var gameManager = new RecordingGameManager();
+        NetGameHostBind(gameManager);
+        try
+        {
+            Component session = CreateBareSession();
+            NetTransport zone = CreateFakeConnectedTransport();
+            SetPrivate(session, "_zone", zone);
+            SetPrivate(session, "_returnToLoginOnHandoffFailure", true);
+            object dispatch = CreateDispatch(session);
+
+            DispatchZoneAuthResult(dispatch, ok: false, message: "token expired");
+
+            Assert.IsNull(GetPrivate(session, "_zone"), "DisconnectSession must tear down zone transport");
+            Assert.AreEqual(1, gameManager.OnReloginCalls);
+            Assert.AreEqual(CharSelectNetworkPhaseResult.Failed, CharSelectNetworkPhase.Result);
+            Assert.IsFalse(HandoffReturnToLoginFlag(session));
+        }
+        finally
+        {
+            NetGameHostUnbind(gameManager);
+            CharSelectNetworkPhase.Reset();
+        }
+    }
+
+    [Test]
+    public void Zone_auth_refused_on_normal_login_does_not_relogin()
+    {
+        var gameManager = new RecordingGameManager();
+        NetGameHostBind(gameManager);
+        try
+        {
+            Component session = CreateBareSession();
+            NetTransport zone = CreateFakeConnectedTransport();
+            SetPrivate(session, "_zone", zone);
+            SetPrivate(session, "_returnToLoginOnHandoffFailure", false);
+            object dispatch = CreateDispatch(session);
+
+            DispatchZoneAuthResult(dispatch, ok: false, message: "bad token");
+
+            Assert.AreSame(zone, GetPrivate(session, "_zone"), "normal refuse must not disconnect session");
+            Assert.AreEqual(0, gameManager.OnReloginCalls);
+            Assert.AreEqual(CharSelectNetworkPhaseResult.Failed, CharSelectNetworkPhase.Result);
+        }
+        finally
+        {
+            NetGameHostUnbind(gameManager);
+            CharSelectNetworkPhase.Reset();
         }
     }
 
@@ -515,6 +584,48 @@ public sealed class RestartZoneLobby2915EditModeTests
         Assert.IsNotNull(drain);
         for (int i = 0; i < 8; i++)
             drain.Invoke(mainThread, null);
+    }
+
+    static IEnumerator WaitForTaskOnMainThread(Component session, Task task, float timeoutSeconds, string label)
+    {
+        float deadline = Time.realtimeSinceStartup + timeoutSeconds;
+        while (!task.IsCompleted && Time.realtimeSinceStartup < deadline)
+        {
+            DrainSessionMainThread(session);
+            yield return null;
+        }
+
+        Assert.IsTrue(task.IsCompleted, label + " must finish within " + timeoutSeconds + "s without blocking the main thread");
+        DrainSessionMainThread(session);
+    }
+
+    static Task StartEnterZoneWithHandoffExpectConnectError(Component session)
+    {
+        object lobbyFlow = GetPrivate(session, "_lobbyFlow");
+        var handoff = new HandoffMsg
+        {
+            CharacterId = 1,
+            Account = "acct",
+            Token = "tok",
+            ZoneHost = "127.0.0.1",
+            ZonePort = 1
+        };
+        MethodInfo enter = lobbyFlow.GetType().GetMethod("EnterZoneWithHandoff", InstanceAny);
+        Assert.IsNotNull(enter);
+        LogAssert.Expect(LogType.Error, new Regex(@"\[Net\] EnterZone failed: .+"));
+        return (Task)enter.Invoke(lobbyFlow, new object[] { handoff });
+    }
+
+    static bool HandoffReturnToLoginFlag(Component session) =>
+        (bool)GetPrivate(session, "_returnToLoginOnHandoffFailure");
+
+    static void DispatchZoneAuthResult(object dispatch, bool ok, string message)
+    {
+        var result = new ZoneAuthResultMsg { Ok = ok, Code = "denied", Message = message };
+        Invoke(
+            dispatch,
+            "Handle",
+            new ZoneApplyPacket { Opcode = NetOpcode.ZoneAuthResult, Body = result });
     }
 
     static object ZoneCommandsTransport()
