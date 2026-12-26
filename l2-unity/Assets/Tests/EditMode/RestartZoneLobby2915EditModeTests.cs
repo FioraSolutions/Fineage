@@ -1,13 +1,16 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
 /// <summary>
@@ -358,8 +361,8 @@ public sealed class RestartZoneLobby2915EditModeTests
         }
     }
 
-    [Test]
-    public void Zone_lobby_handoff_connect_failure_returns_to_login()
+    [UnityTest]
+    public IEnumerator Zone_lobby_handoff_connect_failure_returns_to_login()
     {
         var gameManager = new RecordingGameManager();
         NetGameHostBind(gameManager);
@@ -381,13 +384,23 @@ public sealed class RestartZoneLobby2915EditModeTests
             };
             MethodInfo enter = lobbyFlow.GetType().GetMethod("EnterZoneWithHandoff", InstanceAny);
             Assert.IsNotNull(enter);
+            LogAssert.Expect(LogType.Error, new Regex(@"\[Net\] EnterZone failed: .+"));
             var task = (Task)enter.Invoke(lobbyFlow, new object[] { handoff });
-            task.GetAwaiter().GetResult();
+
+            float deadline = Time.realtimeSinceStartup + 10f;
+            while (!task.IsCompleted && Time.realtimeSinceStartup < deadline)
+            {
+                DrainSessionMainThread(session);
+                yield return null;
+            }
+
+            Assert.IsTrue(task.IsCompleted, "EnterZoneWithHandoff must finish within 10s without blocking the main thread");
             DrainSessionMainThread(session);
             Assert.AreEqual(1, gameManager.OnReloginCalls);
         }
         finally
         {
+            FineageWireConfig.ZoneHostAllowlist = previousAllowlist;
             NetGameHostUnbind(gameManager);
         }
     }
