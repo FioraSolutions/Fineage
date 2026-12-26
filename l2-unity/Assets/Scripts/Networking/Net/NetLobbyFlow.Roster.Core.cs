@@ -7,6 +7,8 @@ public sealed partial class NetLobbyFlow
 {
     public async Task BeginLobby(string account, string password, bool registerIfMissing = false)
     {
+        // A new login attempt replaces the previous "Disconnected from server" banner (#2898).
+        ConnectionHealth.OnLoginAttempt();
         _resetLobbySession();
         // Dispose of a previous lobby may fire OnLobbyClosed — ignore until the new connect sticks.
         _awaitingLoginUi = false;

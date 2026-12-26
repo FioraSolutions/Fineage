@@ -7,16 +7,16 @@ using UnityEngine;
 public sealed partial class NetSession
 {
     public Task SendMove(int destX, int destY, int destZ) =>
-        ConnectionHealth.BlocksActions ? DropStalled("MoveInput") : _commandSender.SendMoveAsync(destX, destY, destZ);
+        ConnectionHealth.BlocksActions ? DropStalled("MoveInput") : ObserveSend("MoveInput", () => _commandSender.SendMoveAsync(destX, destY, destZ));
 
     public Task SendSelectTarget(int targetObjectId) =>
         _commandSender.SendSelectTargetAsync(targetObjectId);
 
     public Task SendAttackRequest(int targetObjectId) =>
-        ConnectionHealth.BlocksActions ? DropStalled("AttackRequest") : _commandSender.SendAttackRequestAsync(targetObjectId);
+        ConnectionHealth.BlocksActions ? DropStalled("AttackRequest") : ObserveSend("AttackRequest", () => _commandSender.SendAttackRequestAsync(targetObjectId));
 
     public Task SendPickupRequest(int groundObjectId) =>
-        ConnectionHealth.BlocksActions ? DropStalled("PickupRequest") : _commandSender.SendPickupRequestAsync(groundObjectId);
+        ConnectionHealth.BlocksActions ? DropStalled("PickupRequest") : ObserveSend("PickupRequest", () => _commandSender.SendPickupRequestAsync(groundObjectId));
 
     public Task SendDropItemRequest(int objectId, int count, int x, int y, int z) =>
         _commandSender.SendDropItemRequestAsync(objectId, count, x, y, z);
@@ -52,7 +52,16 @@ public sealed partial class NetSession
         _commandSender.SendSayAsync(text, chatType, target);
 
     public Task SendUseSkill(int skillId, int targetObjectId, bool ctrlPressed) =>
-        ConnectionHealth.BlocksActions ? DropStalled("UseSkill") : _commandSender.SendUseSkillAsync(skillId, targetObjectId, ctrlPressed);
+        ConnectionHealth.BlocksActions ? DropStalled("UseSkill") : ObserveSend("UseSkill", () => _commandSender.SendUseSkillAsync(skillId, targetObjectId, ctrlPressed));
+
+    /// <summary>EditMode seam: observes gameplay sends that passed the stalled-link gate.</summary>
+    internal static System.Action<string> OutboundObserverForTests;
+
+    static Task ObserveSend(string what, System.Func<Task> send)
+    {
+        OutboundObserverForTests?.Invoke(what);
+        return send();
+    }
 
     static Task DropStalled(string what)
     {

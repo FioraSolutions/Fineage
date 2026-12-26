@@ -6,6 +6,7 @@ public sealed partial class FineageZoneTransport : IZoneTransport
 {
     public void BeginSession(string account, string password)
     {
+        ConnectionHealth.OnLoginAttempt();
         NetSession session = Session;
         if (session == null)
         {

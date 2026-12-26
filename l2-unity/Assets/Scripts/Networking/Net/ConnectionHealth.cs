@@ -73,6 +73,13 @@ public static class ConnectionHealth
         RefreshBanner();
     }
 
+    /// <summary>The player started a new login attempt: the previous disconnect banner goes away.</summary>
+    public static void OnLoginAttempt()
+    {
+        _disconnectBannerLatched = false;
+        RefreshBanner();
+    }
+
     public static void OnLocalTeardown()
     {
         Monitor.OnLocalTeardown();
