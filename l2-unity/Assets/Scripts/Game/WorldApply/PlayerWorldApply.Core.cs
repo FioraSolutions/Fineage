@@ -7,6 +7,10 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
         if (entity != null && entity.IsDead())
             return;
 
+        // A real server leg answers the outstanding click; a later zero-length stop is then not its refusal.
+        if (VectorUtils.Distance2D(current, destination) > LocalMovementReconcile.ZeroLengthStopMeters)
+            LocalMovementReconcile.NoteServerMoveLeg();
+
         // Same posture interrupt as remote moves (EntityActionMove.Enter).
         EntityActionVisual.ClearSitPose(entity);
         if (PlayerStatePacketServices.PlayerState != null)
