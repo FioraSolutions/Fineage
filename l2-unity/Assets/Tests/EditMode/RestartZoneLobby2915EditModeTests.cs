@@ -277,9 +277,13 @@ public sealed class RestartZoneLobby2915EditModeTests
         var go = new GameObject("Restart2915-NetSession");
         _sessionHosts.Add(go);
         Component session = go.AddComponent(SessionType);
+        // EditMode does not run Awake on AddComponent (see LocalCastStopApproachEditModeTests).
+        MethodInfo awake = SessionType.GetMethod("Awake", InstanceAny);
+        Assert.IsNotNull(awake, "NetSession.Awake");
+        awake.Invoke(session, null);
         Assert.IsNotNull(
             GetPrivate(session, "_lobbyFlow"),
-            "NetSession._lobbyFlow must be initialized (Awake); clear stale NetSession.Instance between tests.");
+            "NetSession._lobbyFlow must be initialized after Awake");
         return session;
     }
 
