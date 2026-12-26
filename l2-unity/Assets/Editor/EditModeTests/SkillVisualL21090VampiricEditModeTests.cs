@@ -99,15 +99,29 @@ public sealed class SkillVisualL21090VampiricEditModeTests
         return null;
     }
 
-    static float WorldHeightAtAttachment(Entity entity, CompositePart part)
+    static Vector3 SpawnWorldOnTarget(Entity target, CompositePart part, int skillId)
     {
+        SkillVisualResolution r = Resolve(VampiricClaw);
+        SkillVisualAction row = r.Actions.Find(a => a.EffectClass == part.name);
+        Assert.NotNull(row, "catalog row for " + part.name);
+        Assert.IsTrue(
+            SkillVisualPlayback.TryResolveOffset(row, target, skillId, out Vector3 offset),
+            "offset must resolve on target");
+
         var ctx = new EffectResolveContext
         {
-            TargetEntity = entity,
-            TargetTransform = entity.transform
+            TargetEntity = target,
+            TargetTransform = target.transform
         };
-        Assert.IsTrue(Resolver.Resolve(part.spawnAttachmentPoint, ctx, out _, out Vector3 anchor));
-        return anchor.y;
+        Assert.IsTrue(Resolver.Resolve(part.spawnAttachmentPoint, ctx, out Transform follow, out Vector3 anchor));
+        return anchor + follow.TransformVector(offset);
+    }
+
+    static float DistanceXZ(Vector3 a, Vector3 b)
+    {
+        a.y = 0f;
+        b.y = 0f;
+        return Vector3.Distance(a, b);
     }
 
     [Test]
@@ -138,15 +152,16 @@ public sealed class SkillVisualL21090VampiricEditModeTests
         CompositePart[] parts = BuildParts(caster, TargetNpcId, world);
         var trailer = FindPart(parts, "m_u003_c") as IndependentEffectPart;
         Assert.NotNull(trailer);
-        Assert.AreEqual(EffectAttachmentPoint.TargetOverHead, trailer.spawnAttachmentPoint);
+        Assert.AreEqual(EffectAttachmentPoint.TargetCenter, trailer.spawnAttachmentPoint);
         Assert.IsTrue(trailer.follow);
         Assert.IsTrue(trailer.inheritRotation);
         Assert.IsTrue(trailer.directional);
 
-        float targetAnchorY = WorldHeightAtAttachment(target, trailer);
-        float casterAnchorY = WorldHeightAtAttachment(caster, trailer);
-        Assert.Greater(targetAnchorY, caster.position.y + 0.3f, "hit trailer anchor must sit on the mob");
-        Assert.Greater(Mathf.Abs(targetAnchorY - casterAnchorY), 0.2f, "must not reuse caster anchor");
+        Vector3 spawn = SpawnWorldOnTarget(target, trailer, VampiricClaw);
+        Assert.Less(DistanceXZ(spawn, target.transform.position), 1.5f, "hit trailer must anchor on the target XZ");
+        Assert.Greater(DistanceXZ(spawn, caster.transform.position), 5f, "hit trailer must not stay on the caster XZ");
+        float expectedTop = 23f / Uu;
+        Assert.AreEqual(expectedTop, spawn.y, 0.05f, "trail + z=+1 cylinder offset lands at retail CH, not double nameplate");
     }
 
     [Test]

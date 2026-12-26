@@ -30,7 +30,7 @@ internal static class SkillVisualPlaybackOverrides
             return false;
         if (action.OnTarget)
             return true;
-        return IsL2_1090Action(resolution, action, out string effect) &&
+        return IsL2_1090ShotAction(resolution, action, out string effect) &&
                (string.Equals(effect, "m_u003_c", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(effect, "m_u003_b", StringComparison.OrdinalIgnoreCase));
     }
@@ -39,7 +39,7 @@ internal static class SkillVisualPlaybackOverrides
     {
         if (seenHomeOrbs == null || action == null)
             return false;
-        if (!IsL2_1090Action(resolution, action, out string effect))
+        if (!IsL2_1090ShotAction(resolution, action, out string effect))
             return false;
         if (!string.Equals(effect, "m_u003_b", StringComparison.OrdinalIgnoreCase))
             return false;
@@ -52,7 +52,7 @@ internal static class SkillVisualPlaybackOverrides
         Entity caster,
         Entity target)
     {
-        if (IsL2_1090Action(resolution, action, out string effect))
+        if (IsL2_1090ShotAction(resolution, action, out string effect))
         {
             if (string.Equals(effect, "m_u003_c", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(effect, "m_u003_b", StringComparison.OrdinalIgnoreCase))
@@ -68,7 +68,7 @@ internal static class SkillVisualPlaybackOverrides
     {
         if (part == null || action == null || resolution == null)
             return part;
-        if (!IsL2_1090Action(resolution, action, out string effect))
+        if (!IsL2_1090ShotAction(resolution, action, out string effect))
             return part;
 
         if (string.Equals(effect, "m_u003_c", StringComparison.OrdinalIgnoreCase))
@@ -80,12 +80,19 @@ internal static class SkillVisualPlaybackOverrides
         return part;
     }
 
-    static bool IsL2_1090Action(SkillVisualResolution resolution, SkillVisualAction action, out string effectClass)
+    internal static bool IsL2_1090ShotAction(
+        SkillVisualResolution resolution,
+        SkillVisualAction action,
+        out string effectClass)
     {
         effectClass = EffectKey(action);
-        return resolution != null &&
-               string.Equals(resolution.VisualKey, VisualL2_1090Skill, StringComparison.OrdinalIgnoreCase) &&
-               !string.IsNullOrEmpty(effectClass);
+        if (resolution == null || action == null || string.IsNullOrEmpty(effectClass))
+            return false;
+        if (!string.Equals(resolution.VisualKey, VisualL2_1090Skill, StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (!string.Equals(action.Phase, "shot", StringComparison.Ordinal))
+            return false;
+        return true;
     }
 
     internal static string EffectKey(SkillVisualAction action)
@@ -98,19 +105,20 @@ internal static class SkillVisualPlaybackOverrides
     }
 
     /// <summary>
-    /// m_u003_c: ShotAction attach_on=9 is PHYS_Trail, not TargetOverHead. Catalog bSpawnOnTarget=0 would
-    /// anchor the hit trailer on the caster; live Interlude spawns the eye on the target nameplate facing caster.
+    /// m_u003_c shot: attach_on=9 is PHYS_Trail on the target pawn, not enum TargetOverHead (9).
+    /// Catalog bSpawnOnTarget=0 would anchor on the caster; Interlude attaches on the target with trail follow.
+    /// Use TargetCenter + retained (0,0,+1) cylinder offset — not TargetOverHead + offset, which stacks nameplate
+    /// height on top of +1 cylinder units and floats the eye too high.
     /// </summary>
     static CompositePart ApplyTargetTrailer(CompositePart source, SkillVisualAction action)
     {
         var trailer = new IndependentEffectPart();
         CopyCommonFields(source, trailer);
-        trailer.spawnAttachmentPoint = EffectAttachmentPoint.TargetOverHead;
+        trailer.spawnAttachmentPoint = EffectAttachmentPoint.TargetCenter;
         trailer.follow = true;
         trailer.inheritRotation = true;
         trailer.directional = true;
         trailer.boneOnTarget = action.NamedBone || action.EffectBoneAlias;
-        // Trail + catalog offset (0,0,+1) relative to the target cylinder stay from the row.
         return trailer;
     }
 
