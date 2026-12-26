@@ -23,6 +23,7 @@ public partial class ProjectileData
             isActive = other.isActive;
             impactType = other.impactType;
             attackerEntityId = other.attackerEntityId;
+            castGeneration = other.castGeneration;
         }
 
     }

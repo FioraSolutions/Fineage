@@ -34,6 +34,7 @@ public partial class CompositePrefabEffect
         {
             return;
         }
+        SkillCastVisualTag.CopyToSpawned(this, instance.gameObject);
 
         if (!TryResolvePartSettings(part, out EffectSettings partSettings))
         {

@@ -139,6 +139,36 @@ public sealed class SkillCastSession
         }
     }
 
+    /// <summary>
+    /// A newer cast of the same caster replaced this one (#2870). This cast's lease and animation hold are released and its
+    /// presentation drivers end now, but the damage gate stays open and the session stays not-ended, so hit rows still in
+    /// flight (a projectile that has not landed) are delivered through this session later. The pipeline closes it with
+    /// <see cref="Complete"/> / <see cref="Cancel(SkillCastEndReason)"/> once that delivery (or its timeout) happened.
+    /// </summary>
+    public void SupersedeKeepingDelivery()
+    {
+        if (Ended)
+            return;
+        Preempt();
+        EndReason = SkillCastEndReason.Superseded;
+        EndDrivers();
+    }
+
+    /// <summary>
+    /// The run of this cast ended while its hit rows were received but the impact is still pending (#2870 review). The
+    /// lease, the animation hold and the presentation drivers are released now, so nothing of the finished cast blocks
+    /// socials or a newer cast; the damage gate stays open and the session stays not-ended until the delivery or its
+    /// timeout, when the pipeline closes it with Complete / Cancel.
+    /// </summary>
+    public void ReleasePresentationKeepingDelivery()
+    {
+        if (Ended)
+            return;
+        Preempt();
+        EndReason = SkillCastEndReason.Completed;
+        EndDrivers();
+    }
+
     public void Complete()
     {
         if (State == SkillCastState.Completed || State == SkillCastState.Faulted || State == SkillCastState.Canceled)
@@ -148,8 +178,15 @@ public sealed class SkillCastSession
         EndDrivers();
     }
 
+    bool _driversEnded;
+
     void EndDrivers()
     {
+        // Idempotent: a superseded session already ended its drivers (and released its resources) when the newer cast
+        // started; its later Complete/Cancel must not end the newer cast's facing or release anything again.
+        if (_driversEnded)
+            return;
+        _driversEnded = true;
         if (_resourcesHeld)
         {
             _resources.Release(CastId);

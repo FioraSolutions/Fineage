@@ -71,6 +71,7 @@ public sealed partial class ShotProjectilePart : CompositePart
         }
 
         Transform projectileTransform = instance.transform;
+        ulong castGeneration = SkillCastVisualTag.GenerationOf(instance.gameObject, 0);
         projectileTransform.SetParent(null, true);
         Vector3 startPos = projectileTransform.position;
         ProjectileData settings = new ProjectileData
@@ -80,6 +81,7 @@ public sealed partial class ShotProjectilePart : CompositePart
             startPosition = startPos,
             targetTransform = target,
             impactType = impactType,
+            castGeneration = castGeneration,
             speed = speed > 0.01f ? speed : 10f,
             acceleration = acceleration,
             authoredFlyingTimeSec = authoredFlyingTimeSec,

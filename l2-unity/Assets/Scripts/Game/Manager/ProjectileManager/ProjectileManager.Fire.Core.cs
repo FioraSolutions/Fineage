@@ -64,6 +64,9 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
         ProjectileData projectileData = CreateData(projectileId, distance, readyProjectile, startPos, target,
             adjustedTarget, requiredSpeed, settings, defaultSettings);
         projectileData.attackerEntityId = attackerEntityId;
+        projectileData.castGeneration = settings != null && settings.castGeneration != 0
+            ? settings.castGeneration
+            : SkillCastVisualTag.GenerationOf(readyProjectile, attackerEntityId);
 
 
         AttachCastTimingSnapshot(projectileData);

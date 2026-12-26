@@ -46,7 +46,17 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
 
         MagicCastData cast = entity.GetMagicCastData();
         var handle = new SkillCastVisualHandle(session.CastId);
-        handle.VisualRoot = SkillVisualEffectDispatch.PlayFromSkillReturning(entity, skill, cast);
+        SkillCastVisualTag.BeginStarting(session.CastId.CasterObjectId, session.CastId.Generation);
+        try
+        {
+            handle.VisualRoot = SkillVisualEffectDispatch.PlayFromSkillReturning(entity, skill, cast);
+        }
+        finally
+        {
+            SkillCastVisualTag.EndStarting();
+        }
+        // Projectiles launched from this visual carry this cast's id, so their impact reaches this cast (#2870 review).
+        SkillCastVisualTag.StampTree(handle.VisualRoot, session.CastId.CasterObjectId, session.CastId.Generation);
         LiveByGeneration[session.CastId.Generation] = handle;
     }
 

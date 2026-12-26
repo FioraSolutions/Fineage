@@ -38,6 +38,8 @@ public partial class ProjectileData
     public float castServerHitSnapshot;
     public float projectileLaunchGlobalFromCast;
     public int attackerEntityId;
+    /// <summary>Pipeline cast generation this skill projectile was launched for (0 = none known).</summary>
+    public ulong castGeneration;
     public float acceleration;
     /// <summary>skillgrp/uso FlyingTime (seconds). 0 means derive from Speed or accel at launch.</summary>
     public float authoredFlyingTimeSec;
