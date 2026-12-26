@@ -355,8 +355,15 @@ public sealed partial class NetZoneDispatch
                 _ = (ManorInfoNetMsg)packet.Body;
                 break;
             case NetOpcode.DuelEvent:
-                _ = (DuelEventNetMsg)packet.Body;
+            {
+                var duelEvent = (DuelEventNetMsg)packet.Body;
+                if (duelEvent.Kind == DuelEventKind.Ask)
+                {
+                    // DialogBox is UI: apply on the main thread like the other request dialogs.
+                    QueueApplyIncomingPacketServices.Queue(() => IncomingDuelAsk.HandleIncoming(duelEvent));
+                }
                 break;
+            }
             case NetOpcode.DuelUserInfo:
                 _ = (DuelUserInfoNetMsg)packet.Body;
                 break;

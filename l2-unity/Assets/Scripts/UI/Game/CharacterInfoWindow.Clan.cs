@@ -340,7 +340,7 @@ public partial class CharacterInfoWindow
             return;
         NetSession session = NetSession.TryGetBound();
         if (session != null)
-            _ = session.SendPartyInviteRequest(_clanSelectedId, 0);
+            _ = session.SendPartyInviteRequest(_clanSelectedId, AppliedGameOptions.PartyLooting());
     }
 
     static int SelectedWorldTarget()
