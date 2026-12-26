@@ -62,26 +62,22 @@ public sealed partial class ParticleStreamRuntime
             return false;
         }
 
-        float shaderStartTime = now - _warmupAgeAtSpawn;
-        // RespawnDeadParticles: a dead slot is re-activated on the first tick at/after its death.
-        // Restarting it at now drops the overshoot (now - death), so every respawn shifts the
-        // particle phase by up to one frame and the shift accumulates (quest arrow layers with
-        // 2s and 4s lifetimes drift apart). Keep the authored phase instead:
-        // birth = previousBirth + lifetime * floor((now - previousBirth) / lifetime).
-        bool respawnedInPhase = false;
-        if (_authoring.respawnDeadParticles && _spawnTimes != null && slot < _spawnTimes.Length)
+        // RespawnDeadParticles: keep the authored phase only when this slot died since the
+        // previous tick. A slot that stayed empty longer, or a replayed effect, starts at now.
+        // slotBirth is the simulation birth (stored in _spawnTimes). shaderStartTime subtracts
+        // warmup once, for the shader only.
+        float slotBirth = now;
+        if (_authoring.respawnDeadParticles && _spawnTimes != null && slot < _spawnTimes.Length && _particleLifetime > 0f)
         {
             float previousBirth = _spawnTimes[slot];
-            if (previousBirth > 0f && _particleLifetime > 0f)
+            float death = previousBirth + _particleLifetime;
+            if (previousBirth > 0f && death <= now && death > _lastTick - 1e-4f)
             {
-                float cycles = Mathf.Floor((now - previousBirth) / _particleLifetime);
-                if (cycles >= 1f)
-                {
-                    shaderStartTime = previousBirth + _particleLifetime * cycles - _warmupAgeAtSpawn;
-                    respawnedInPhase = true;
-                }
+                slotBirth = previousBirth + _particleLifetime * Mathf.Floor((now - previousBirth) / _particleLifetime);
             }
         }
+
+        float shaderStartTime = slotBirth - _warmupAgeAtSpawn;
         float seed = UnityEngine.Random.Range(-100f, 100f);
         Vector4 spawnLocationAddUe = ResolveSpawnLocationAddUe(now);
         CaptureSpawnObjectToWorld(slot);
@@ -90,7 +86,7 @@ public sealed partial class ParticleStreamRuntime
         {
             _simulation.ActivateGpuSlot(
                 slot,
-                respawnedInPhase ? shaderStartTime : now,
+                slotBirth,
                 shaderStartTime,
                 seed,
                 _meshRandBase,
@@ -110,7 +106,7 @@ public sealed partial class ParticleStreamRuntime
                 renderer.gameObject.SetActive(true);
             }
 
-            _simulation.MarkSlotActive(slot, shaderStartTime, _active, _spawnTimes);
+            _simulation.MarkSlotActive(slot, slotBirth, _active, _spawnTimes);
             _slots.ActivateGoSlot(slot, shaderStartTime, seed, _meshRandBase, _spriteRandBase);
             ApplyLifeStretchToRenderer(renderer);
         }
