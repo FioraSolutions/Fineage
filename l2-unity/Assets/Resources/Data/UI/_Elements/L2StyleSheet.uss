@@ -7286,22 +7286,25 @@
     flex-direction: row;
     align-items: flex-start;
     height: 12px;
-    margin-left: 3px;
+    margin-left: 0;
     overflow: visible;
 }
 
 .il-native-inventory-weight-icon {
     width: 16px;
-    height: 16px;
+    height: 12px;
     min-width: 16px;
     max-width: 16px;
-    min-height: 16px;
-    max-height: 16px;
+    min-height: 12px;
+    max-height: 12px;
     flex-shrink: 0;
     flex-grow: 0;
     margin-right: 0;
     background-image: resource('Data/UI/Inventory/Inventory_Interlude_WindowIconWeight');
-    -unity-background-scale-mode: stretch-to-fill;
+    background-size: 16px 16px;
+    background-position: left top;
+    background-repeat: no-repeat;
+    overflow: hidden;
 }
 
 .il-native-inventory-weight {
@@ -7312,7 +7315,7 @@
     min-height: 12px;
     max-height: 12px;
     position: relative;
-    margin-left: 0;
+    margin-left: 3px;
     flex-shrink: 0;
 }
 
