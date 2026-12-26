@@ -33,8 +33,11 @@ public static class L2EffectUcEmissionDurationEditor
         };
     }
 
-    public static float ComputeFromUcEmitter(UcEmitterDefinition emitter) =>
-        L2EffectUcEmissionDuration.ComputeEmissionDurationSeconds(in ToEmitterTiming(emitter));
+    public static float ComputeFromUcEmitter(UcEmitterDefinition emitter)
+    {
+        var timing = ToEmitterTiming(emitter);
+        return L2EffectUcEmissionDuration.ComputeEmissionDurationSeconds(in timing);
+    }
 
     public static float ComputeLegacyLifetimePlusDelay(UcEmitterDefinition emitter)
     {
