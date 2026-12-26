@@ -668,7 +668,6 @@
 }
 
 .chat-window .unity-tab__header:checked:hover,
-.chat-window .tab-header.active:hover,
 .chat-window .unity-tab__header:hover {
     background-image: resource('Data/UI/Assets/Chat/chatting_tab2_over');
 }
@@ -7267,6 +7266,28 @@
     -unity-text-align: middle-right;
 }
 
+.il-native-inventory-weight-row {
+    flex-direction: row;
+    align-items: center;
+    height: 12px;
+    margin-left: 19px;
+    overflow: visible;
+}
+
+.il-native-inventory-weight-icon {
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    max-width: 16px;
+    min-height: 16px;
+    max-height: 16px;
+    flex-shrink: 0;
+    flex-grow: 0;
+    margin-right: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_WindowIconWeight');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
 .il-native-inventory-weight {
     width: 85px;
     height: 12px;
@@ -7275,7 +7296,8 @@
     min-height: 12px;
     max-height: 12px;
     position: relative;
-    margin-left: 19px;
+    margin-left: 0;
+    flex-shrink: 0;
 }
 
 .il-native-inventory-weight-track {

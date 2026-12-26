@@ -26,6 +26,7 @@ public sealed partial class NetLobbyFlow
                     ? (string.IsNullOrWhiteSpace(result.Code) ? "Login failed." : result.Code)
                     : result.Message;
                 ShowLoginFailure(authLine);
+                DisposeLobby();
                 break;
             }
             case NetOpcode.CharacterRoster:
