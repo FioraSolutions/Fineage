@@ -13,8 +13,18 @@ BEGIN_OBJECT_RE = re.compile(
     r"^\s*Begin Object Class=(?P<class>\w+) Name=(?P<name>\w+)\s*$", re.IGNORECASE
 )
 USE_DIR_RE = re.compile(r"^\s*UseDirectionAs=(?P<value>\S+)\s*$", re.IGNORECASE)
-ORIENT_RE = re.compile(r"^\s*- _OrientationMode:\s*(?P<val>\d+(?:\.\d+)?)\s*$", re.MULTILINE)
+ORIENT_LINE_RE = re.compile(
+    r"^(?P<indent>\s*)- _OrientationMode:\s*(?P<val>\d+(?:\.\d+)?)\s*$",
+    re.MULTILINE,
+)
+# Unity serializes m_Floats list items as four spaces before the dash.
+MAT_FLOAT_LIST_INDENT = "    "
+EXPECTED_ORIENTATION_LINE = f"{MAT_FLOAT_LIST_INDENT}- _OrientationMode: 1"
 SPRITE_SHADER_GUID = "748e51cf1e6d475fbb467f790cbb8a74"
+MANIFEST_DEFAULT = (
+    REPO
+    / "l2-unity/Assets/Editor/EditModeTests/pr2932_ptdu_up_mat_paths.txt"
+)
 
 
 def normalize_use_direction_as(value: str | None) -> str:
@@ -87,22 +97,58 @@ def is_unified_sprite_mat(mat_path: Path) -> bool:
 
 def read_orientation_mode(mat_path: Path) -> float | None:
     text = mat_path.read_text(encoding="utf-8", errors="replace")
-    m = ORIENT_RE.search(text)
+    m = ORIENT_LINE_RE.search(text)
     if not m:
         return None
     return float(m.group("val"))
 
 
+def orientation_line_needs_patch(text: str, expected: float = 1.0) -> bool:
+    m = ORIENT_LINE_RE.search(text)
+    if not m:
+        return True
+    if abs(float(m.group("val")) - expected) > 1e-4:
+        return True
+    correct = f"{MAT_FLOAT_LIST_INDENT}- _OrientationMode: {expected:g}"
+    return m.group(0) != correct
+
+
 def patch_orientation_mode(mat_path: Path, expected: float = 1.0) -> bool:
     text = mat_path.read_text(encoding="utf-8", errors="replace")
-    new_text, n = ORIENT_RE.subn(
-        f"- _OrientationMode: {expected:g}", text, count=1
-    )
+    replacement = f"{MAT_FLOAT_LIST_INDENT}- _OrientationMode: {expected:g}"
+
+    def repl(_m: re.Match[str]) -> str:
+        return replacement
+
+    new_text, n = ORIENT_LINE_RE.subn(repl, text, count=1)
     if n == 0:
         return False
     if new_text != text:
         mat_path.write_text(new_text, encoding="utf-8")
     return True
+
+
+def load_manifest_paths(manifest: Path) -> list[Path]:
+    paths: list[Path] = []
+    for line in manifest.read_text(encoding="utf-8").splitlines():
+        trimmed = line.strip()
+        if not trimmed or trimmed.startswith("#"):
+            continue
+        rel = trimmed.removeprefix("Assets/")
+        paths.append(REPO / "l2-unity" / "Assets" / rel)
+    return paths
+
+
+def repair_manifest(manifest: Path, expected: float = 1.0) -> tuple[int, int]:
+    patched = 0
+    missing = 0
+    for mat_path in load_manifest_paths(manifest):
+        if not mat_path.is_file():
+            missing += 1
+            continue
+        if patch_orientation_mode(mat_path, expected):
+            patched += 1
+    return patched, missing
 
 
 def collect_mismatches() -> list[tuple[str, float | None]]:
@@ -119,8 +165,9 @@ def collect_mismatches() -> list[tuple[str, float | None]]:
                     continue
                 rel = mat_path.relative_to(REPO / "l2-unity").as_posix()
                 asset_path = rel if rel.startswith("Assets/") else "Assets/" + rel.split("Assets/", 1)[-1]
-                got = read_orientation_mode(mat_path)
-                if got is None or abs(got - 1.0) > 1e-4:
+                text = mat_path.read_text(encoding="utf-8", errors="replace")
+                if orientation_line_needs_patch(text, 1.0):
+                    got = read_orientation_mode(mat_path)
                     mismatches.append((asset_path, got))
     # stable sort, dedupe
     seen: set[str] = set()
@@ -145,7 +192,22 @@ def main() -> int:
         action="store_true",
         help="Set _OrientationMode to 1 on mismatched unified SpriteEmitter mats",
     )
+    parser.add_argument(
+        "--repair-manifest",
+        type=Path,
+        nargs="?",
+        const=MANIFEST_DEFAULT,
+        help="Re-apply orientation line on every path in the manifest (fixes YAML indent)",
+    )
     args = parser.parse_args()
+
+    if args.repair_manifest is not None:
+        patched, missing = repair_manifest(args.repair_manifest)
+        if missing:
+            print(f"Missing {missing} manifest paths", file=sys.stderr)
+        print(f"Repaired orientation line on {patched} materials", file=sys.stderr)
+        if not args.write_manifest and not args.patch:
+            return 1 if missing else 0
 
     mismatches = collect_mismatches()
     print(f"PTDU_Up sprite materials needing _OrientationMode=1: {len(mismatches)}", file=sys.stderr)
