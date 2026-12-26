@@ -43,6 +43,7 @@ public sealed partial class OptionWndController : VisualElement
     OptionWndComboBox _charBox;
     OptionWndComboBox _pawnBox;
     Toggle _frameBox;
+    Toggle _fullscreenBox;
     OptionWndComboBox _reflectBox;
     OptionWndComboBox _aaBox;
     Toggle _shadowBox;
@@ -135,6 +136,8 @@ public sealed partial class OptionWndController : VisualElement
         WireHeaderDrag();
 
         IsInitialized = true;
+        focusable = true;
+        RegisterCallback<KeyDownEvent>(OnOptionWndKeyDown);
     }
 
     public void SelectTab(OptionWndTab tab)
@@ -332,5 +335,13 @@ public sealed partial class OptionWndController : VisualElement
             x = Mathf.Clamp(x, 0f, Mathf.Max(0f, bw - ww));
         if (!float.IsNaN(bh) && bh > 1f)
             y = Mathf.Clamp(y, 0f, Mathf.Max(0f, bh - wh));
+    }
+
+    void OnOptionWndKeyDown(KeyDownEvent evt)
+    {
+        if (evt.keyCode != KeyCode.Escape)
+            return;
+        evt.StopPropagation();
+        Cancel();
     }
 }

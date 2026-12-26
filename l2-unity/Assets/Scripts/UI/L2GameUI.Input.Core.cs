@@ -112,6 +112,9 @@ public partial class L2GameUI
     /// </summary>
     void OnEscape()
     {
+        if (OptionWndToggle.TryCancelOpen())
+            return;
+
         if (MessagePacketServices.Chat != null && MessagePacketServices.Chat.ChatOpened)
         {
             MessagePacketServices.Chat.CloseChat(false);

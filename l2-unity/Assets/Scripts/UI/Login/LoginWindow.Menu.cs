@@ -6,7 +6,7 @@ public partial class LoginWindow
 {
     const string FineageSiteUrl = "https://fineage.evpoint.by";
 
-    OptionsPanel _options;
+    OptionWndController _options;
     readonly OptionsPanelOpenState _optionsState = new OptionsPanelOpenState();
 
     void WireLoginMenu(VisualElement root)
@@ -42,7 +42,7 @@ public partial class LoginWindow
         VisualElement host = _root != null && _root.panel != null
             ? _root.panel.visualTree
             : _root;
-        OptionsPanelToggle.Toggle(host, ref _options, _optionsState);
+        OptionWndToggle.Toggle(host, ref _options, _optionsState);
     }
 
     void OnProductionTeamPressed()
