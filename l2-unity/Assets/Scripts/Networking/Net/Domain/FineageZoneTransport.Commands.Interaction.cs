@@ -33,6 +33,12 @@ public sealed partial class FineageZoneTransport
             return true;
         }
 
+        if (command is RequestRestartCommand)
+        {
+            Session.SendRestartRequest();
+            return true;
+        }
+
         RequestRestartPointCommand netRevive = command as RequestRestartPointCommand;
         if (netRevive != null)
         {

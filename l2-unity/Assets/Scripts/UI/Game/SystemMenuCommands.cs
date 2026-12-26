@@ -22,10 +22,12 @@ public static class SystemMenuCommands
             case SystemMenuItemId.Options:
                 break;
             case SystemMenuItemId.Restart:
-                SystemUIPacketServices.Exit.OpenWindow(false);
+                // SystemMenuWnd.uc btnRestart: DialogBox style 4 with sysmsg 126, OK sends RequestRestart.
+                SystemMenuExitConfirm.Flow.OnRestartClicked();
                 break;
             case SystemMenuItemId.ExitGame:
-                SystemUIPacketServices.Exit.OpenWindow(true);
+                // SystemMenuWnd.uc btnQuit: DialogBox style 4 with sysmsg 125, OK quits.
+                SystemMenuExitConfirm.Flow.OnExitClicked();
                 break;
         }
     }

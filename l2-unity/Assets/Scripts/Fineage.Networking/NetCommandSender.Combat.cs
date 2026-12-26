@@ -114,6 +114,18 @@ public sealed partial class NetCommandSender
             _nextSeq());
     }
 
+    /// <summary>Retail <c>RequestRestart</c>: empty body. The zone answers with <c>RestartResponse</c>.</summary>
+    public Task SendRestartRequestAsync()
+    {
+        if (!TryGetZone(out NetTransport zone))
+        {
+            UnityEngine.Debug.LogError("[Net] RequestRestart not sent: the zone connection is not open.");
+            return Task.CompletedTask;
+        }
+
+        return zone.SendAsync(NetOpcode.RequestRestart, System.Array.Empty<byte>(), _nextSeq());
+    }
+
     public Task SendReviveRequestAsync(int action)
     {
         if (!TryGetZone(out NetTransport zone))
