@@ -27,7 +27,7 @@ public partial class ParticleGroupV2
         _forceAuthoredTiming = true;
         _hasExternalEmissionWindow = false;
         _lifetimePolicy = ParticleLifetimePolicy.Authored;
-        _emissionWindow = Mathf.Max(0.01f, _duration);
+        _emissionWindow = Mathf.Max(0.01f, ResolveAuthoredEmissionDurationSeconds());
     }
 
     public void SetStreamVisible(bool visible)

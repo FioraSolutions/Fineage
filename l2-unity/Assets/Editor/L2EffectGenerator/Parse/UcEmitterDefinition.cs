@@ -66,6 +66,9 @@ public sealed class UcEmitterDefinition
     public int MaxParticles = 10;
     public bool HasInitialParticlesPerSecond;
     public int InitialParticlesPerSecond;
+    public bool HasAutomaticInitialSpawning;
+    /// <summary>UE2 default when omitted from UC.</summary>
+    public bool AutomaticInitialSpawning = true;
     public bool HasLifetimeRange;
     public float LifetimeMin;
     public float LifetimeMax;

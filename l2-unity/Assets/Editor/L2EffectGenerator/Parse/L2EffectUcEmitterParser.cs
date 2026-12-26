@@ -38,6 +38,11 @@ public static class L2EffectUcEmitterParser
     private static readonly Regex InitialParticlesPerSecondRegex =
         new Regex(@"^\s*InitialParticlesPerSecond=(?<value>-?\d+(?:\.\d+)?)\s*$", RegexOptions.Compiled);
 
+    private static readonly Regex AutomaticInitialSpawningRegex =
+        new Regex(
+            @"^\s*AutomaticInitialSpawning=(?<value>true|false|True|False)\s*$",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
     private static readonly Regex LifetimeRangeRegex =
         new Regex(@"^\s*LifetimeRange=\((?<content>[^)]+)\)\s*$", RegexOptions.Compiled);
 
@@ -238,6 +243,15 @@ public static class L2EffectUcEmitterParser
             {
                 current.HasInitialParticlesPerSecond = true;
                 current.InitialParticlesPerSecond = Math.Max(0, (int)Math.Round(initialParticlesPerSecond));
+                continue;
+            }
+
+            Match automaticInitialSpawningMatch = AutomaticInitialSpawningRegex.Match(line);
+            if (automaticInitialSpawningMatch.Success)
+            {
+                current.HasAutomaticInitialSpawning = true;
+                string boolText = automaticInitialSpawningMatch.Groups["value"].Value;
+                current.AutomaticInitialSpawning = boolText.Equals("true", StringComparison.OrdinalIgnoreCase);
                 continue;
             }
 

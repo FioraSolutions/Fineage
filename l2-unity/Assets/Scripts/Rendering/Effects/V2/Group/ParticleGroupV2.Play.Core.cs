@@ -19,9 +19,10 @@ public partial class ParticleGroupV2
 
         ParticleStreamRuntime runtime = EnsureRuntime();
         ParticleGroupAuthoring authoring = CaptureAuthoring();
+        float authoredEmissionDuration = ResolveAuthoredEmissionDurationSeconds();
         float authoredLife = L2FxAdjustParticleLife.ReadAuthoredMaxLife(
             ResolveSlotRenderer(),
-            _duration);
+            authoredEmissionDuration);
         float particleLife = authoredLife;
         if (authoring.stretchParticleLifeToWindow &&
             _emissionWindow > authoredLife + 1e-4f)
@@ -125,6 +126,12 @@ public partial class ParticleGroupV2
     {
         _settings = settings;
         _castData = castData;
+        L2Particle hostParticle = GetComponentInParent<L2Particle>();
+        if (hostParticle != null && hostParticle.IsLifetimeOwnedByAuthoredStreams)
+        {
+            _forceAuthoredTiming = true;
+        }
+
         ResolveEmissionWindow(settings, castData);
         EnsureRuntime().Bind(CaptureAuthoring());
     }
@@ -144,7 +151,7 @@ public partial class ParticleGroupV2
             isBurstSpawning = _isBurstSpawning,
             relativeWarmupTime = _relativeWarmupTime,
             warmupTicksPerSecond = _warmupTicksPerSecond,
-            duration = _duration,
+            duration = ResolveAuthoredEmissionDurationSeconds(),
             hasFixedDuration = _hasFixedDuration || _forceAuthoredTiming,
             instantKillAtCastEnd = _instantKillAtCastEnd,
             // UC RespawnDeadParticles. Cast-window parts recycle only inside their window
