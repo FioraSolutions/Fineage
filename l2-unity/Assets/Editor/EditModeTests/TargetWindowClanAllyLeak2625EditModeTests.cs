@@ -29,7 +29,7 @@ public sealed class TargetWindowClanAllyLeak2625EditModeTests
     }
 
     [Test]
-    public void ExpandedClannedPlayerThenNpc_ClanAllyHiddenClearedAndPlateCollapses()
+    public void ExpandedClannedPlayerThenNpc_ClanAllyHiddenAndCleared()
     {
         using (Harness h = Harness.Create())
         {
@@ -40,11 +40,11 @@ public sealed class TargetWindowClanAllyLeak2625EditModeTests
             Assert.IsTrue(h.Ele.ClassListContains("expanded"), "precondition: expanded plate");
 
             h.Bind(Npc());
-            AssertNoClanAllyLeak(h, "expanded player -> NPC");
+            AssertNoClanAllyLeak(h, "expanded player -> NPC", plateStaysExpanded: true);
 
             // Re-binding the same NPC every FixedUpdate must stay stable.
             h.Bind(Npc());
-            AssertNoClanAllyLeak(h, "NPC rebind");
+            AssertNoClanAllyLeak(h, "NPC rebind", plateStaysExpanded: true);
         }
     }
 
@@ -72,7 +72,7 @@ public sealed class TargetWindowClanAllyLeak2625EditModeTests
         }
     }
 
-    static void AssertNoClanAllyLeak(Harness h, string context)
+    static void AssertNoClanAllyLeak(Harness h, string context, bool plateStaysExpanded = false)
     {
         AssertClanAllyHidden(h, context);
         foreach (string name in new[] { "txtPledgeName", "txtPledgeAllianceName" })
@@ -81,7 +81,16 @@ public sealed class TargetWindowClanAllyLeak2625EditModeTests
             Assert.IsNotNull(label, context + ": missing " + name);
             Assert.IsTrue(string.IsNullOrEmpty(label.text), context + ": " + name + " keeps stale text '" + label.text + "'");
         }
-        Assert.IsFalse(h.Ele.ClassListContains("expanded"), context + ": plate stayed expanded");
+        if (plateStaysExpanded)
+        {
+            // Retail keeps m_bExpand across target changes and the expanded frame is expandExpHeight (76)
+            // for every target (#2889), so the plate stays expanded; only clan/ally content must not leak.
+            Assert.IsTrue(h.Ele.ClassListContains("expanded"), context + ": expanded frame stays expanded (retail m_bExpand)");
+        }
+        else
+        {
+            Assert.IsFalse(h.Ele.ClassListContains("expanded"), context + ": plate stayed expanded");
+        }
         Assert.AreEqual(DisplayStyle.None, h.Ele.Q("NpcInfo").style.display.value, context + ": NpcInfo row visible");
     }
 
