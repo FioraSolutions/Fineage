@@ -34,8 +34,8 @@ public partial class TargetWindow
         {
             BindProperties(targetData);
             paintedMobPropertyIcons = _propertiesRow != null && _propertiesRow.childCount > 0;
-            if (!paintedMobPropertyIcons && _expanded)
-                SetExpanded(false);
+            // Retail keeps m_bExpand across target changes; a mob without property icons simply has
+            // nothing to show, so RefreshPlateHeight keeps its plate compact.
         }
 
         TargetWindowLayout layout = TargetWindowLayoutResolver.Resolve(

@@ -56,10 +56,7 @@ public partial class TargetWindow
             && skillIds.Length > 0 && skillIds.Length == skillLevels.Length;
 
         if (!hasProps || _propertiesRow == null)
-        {
-            SetExpanded(false);
             return;
-        }
 
         int iconsAdded = 0;
         for (int i = 0; i < skillIds.Length; i++)
@@ -69,9 +66,6 @@ public partial class TargetWindow
         }
 
         if (iconsAdded == 0)
-        {
-            SetExpanded(false);
             return;
-        }
     }
 }
