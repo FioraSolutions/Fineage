@@ -86,11 +86,25 @@ public static class SkillVisualPlayback
         }
 
         var built = new List<CompositePart>(resolution.Actions.Count);
+        var seenHomeOrbs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         Entity target = ResolveTarget(targetId);
         for (int i = 0; i < resolution.Actions.Count; i++)
         {
             SkillVisualAction action = resolution.Actions[i];
-            if (action.OnTarget && target == null)
+            if (SkillVisualPlaybackOverrides.ShouldSkipDuplicate(resolution, action, seenHomeOrbs))
+                continue;
+
+            if (!SkillVisualRuntime.TryLoadPrefab(action.AssetKey, out BaseEffect prefab, out string resourcePath))
+            {
+                LogMissingPrefabOnce(
+                    resolution.SkillId,
+                    resolution.Level,
+                    action.AssetKey,
+                    resourcePath != null ? "Resources path=" + resourcePath : "not in effect-prefabs index");
+                continue;
+            }
+
+            if (SkillVisualPlaybackOverrides.RequiresTarget(resolution, action) && target == null)
             {
                 Debug.LogError(
                     "[SkillVisual] skill=" + resolution.SkillId +
@@ -105,17 +119,8 @@ public static class SkillVisualPlayback
                 continue;
             }
 
-            if (!SkillVisualRuntime.TryLoadPrefab(action.AssetKey, out BaseEffect prefab, out string resourcePath))
-            {
-                LogMissingPrefabOnce(
-                    resolution.SkillId,
-                    resolution.Level,
-                    action.AssetKey,
-                    resourcePath != null ? "Resources path=" + resourcePath : "not in effect-prefabs index");
-                continue;
-            }
-
             CompositePart part = BuildPart(action, prefab, resolution, entity, target);
+            part = SkillVisualPlaybackOverrides.Apply(part, resolution, action);
             if (part != null)
                 built.Add(part);
         }
@@ -202,7 +207,7 @@ public static class SkillVisualPlayback
             part = new StationaryPart();
         }
 
-        Entity attachEntity = action.OnTarget ? target : caster;
+        Entity attachEntity = SkillVisualPlaybackOverrides.ResolveAttachEntity(resolution, action, caster, target);
         part.name = action.AssetKey;
         part.prefab = prefab;
         // Transform scale stays 1 for every skill part (phys and magic). The authored class DrawScale stays in
