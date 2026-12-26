@@ -48,7 +48,7 @@ public static class SkillVisualPlayback
         var go = new GameObject("skill-visual-" + resolution.SkillId);
         go.transform.SetParent(entity.transform, false);
         CompositeEffectV2 composite = go.AddComponent<CompositeEffectV2>();
-        composite.AssignResolvedParts(parts.ToArray());
+        composite.AssignResolvedParts(parts);
 
         EffectParticle settings = ScriptableObject.CreateInstance<EffectParticle>();
         settings.defaultLifeTime = ResolveDefaultLifeTime(resolution, cast);
