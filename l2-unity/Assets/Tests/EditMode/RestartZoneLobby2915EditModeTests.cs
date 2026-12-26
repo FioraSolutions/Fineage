@@ -399,7 +399,7 @@ public sealed class RestartZoneLobby2915EditModeTests
             yield return WaitForTaskOnMainThread(session, task, 10f, "EnterZoneWithHandoff");
 
             Assert.AreEqual(CharSelectNetworkPhaseResult.Failed, CharSelectNetworkPhase.Result);
-            StringAssert.IsNotEmpty(CharSelectNetworkPhase.FailureMessage);
+            Assert.That(CharSelectNetworkPhase.FailureMessage, Is.Not.Null.And.Not.Empty);
             Assert.AreEqual(1, gameManager.OnReloginCalls);
             Assert.IsFalse(HandoffReturnToLoginFlag(session));
         }
