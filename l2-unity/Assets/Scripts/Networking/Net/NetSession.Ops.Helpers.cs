@@ -30,6 +30,7 @@ public sealed partial class NetSession : MonoBehaviour
     /// </summary>
     public void DisconnectSession(string reason = "disconnect")
     {
+        ConnectionHealth.OnLocalTeardown();
         BumpZoneEpoch(reason);
         MagicSkillPresentation.EndSession();
         SkillActivationGate.Reset();

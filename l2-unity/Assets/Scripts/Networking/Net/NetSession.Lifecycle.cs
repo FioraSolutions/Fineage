@@ -69,6 +69,7 @@ public sealed partial class NetSession : MonoBehaviour
     void Update()
     {
         _mainThread.DrainFrame();
+        TickConnectionHealth();
 
         // ItemList may arrive before the local player / inventory UI exist (same as the legacy bridge).
         NetGearSession.FlushPending();

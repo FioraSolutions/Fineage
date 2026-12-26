@@ -30,6 +30,9 @@ public partial class ClickManager
         if (MagicSkillPresentation.IsLocalCastLocked)
             return;
 
+        if (ConnectionHealth.BlocksActions)
+            return;
+
         TargetData clickTarget = new TargetData(_targetObjectData);
         if (clickTarget == null || clickTarget.Identity == null)
         {

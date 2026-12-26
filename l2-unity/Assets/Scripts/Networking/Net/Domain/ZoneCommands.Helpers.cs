@@ -28,6 +28,15 @@ public static partial class ZoneCommands
                 + command.GetType().Name);
             return false;
         }
+        // Stalled / disconnected link (#2897): drop player actions instead of queueing them,
+        // so nothing burst-fires when the link recovers.
+        if (ConnectionHealth.BlocksActions && ConnectionHealthActionGate.IsPlayerAction(command))
+        {
+            FineageLog.Warn(
+                FineageLogCategory.GameNet,
+                "TX dropped (connection " + ConnectionHealth.State + "): " + command.GetType().Name);
+            return false;
+        }
         return transport.TrySendGameCommand(command);
     }
 

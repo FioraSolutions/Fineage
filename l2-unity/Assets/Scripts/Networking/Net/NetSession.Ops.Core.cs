@@ -73,6 +73,11 @@ public sealed partial class NetSession : MonoBehaviour
 
     void OnZonePacket(PacketEnvelope envelope)
     {
+        // Read thread: stamp inbound time / HelloAck features / Pong for link health (#2898).
+        ConnectionHealth.OnZoneFrameReceived(envelope);
+        // Pong is fully handled by the link-health monitor; it has no world apply.
+        if (envelope.Opcode == NetOpcode.Pong)
+            return;
         ZoneApplyPacket decoded;
         using (NetReceiveProfiling.Decode.Auto())
             decoded = NetZonePacketDecoder.Decode(envelope);

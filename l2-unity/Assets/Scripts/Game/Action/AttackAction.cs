@@ -22,6 +22,9 @@ public class AttackAction : L2Action
         if (MagicSkillPresentation.IsLocalCastLocked)
             return;
 
+        if (ConnectionHealth.BlocksActions)
+            return;
+
         TargetManager targets = Targets;
         if (targets == null || !targets.HasTarget())
             return;

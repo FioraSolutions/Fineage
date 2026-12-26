@@ -9,6 +9,9 @@ public sealed partial class KeyboardMoveController : MonoBehaviour
         if (input == null || !input.Move || input.TurnCamera)
             return;
 
+        if (ConnectionHealth.BlocksActions)
+            return;
+
         if (MagicSkillPresentation.IsLocalCastLocked)
             return;
 
