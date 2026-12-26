@@ -117,6 +117,7 @@ public sealed class UltimateDefense2941EditModeTests
             hitGo.AddComponent<L2Particle>();
 
             Entity entity = pawn.AddComponent<Entity>();
+            entity.Status = new Status();
             entity.SetDead(true);
             Assert.IsNotNull(pawn.GetComponentInChildren<L2Particle>(true),
                 "kill must not tear down attached hit/impact VFX on the corpse");
@@ -156,6 +157,7 @@ public sealed class UltimateDefense2941EditModeTests
             SkillCastVisualTag.Stamp(fxGo, casterObjectId: 42, generation: 99);
 
             Entity entity = pawn.AddComponent<Entity>();
+            entity.Status = new Status();
             entity.SetDead(true);
             Assert.IsNotNull(pawn.GetComponentInChildren<L2Particle>(true),
                 "sustained UD shot may outlive the killing blow on the corpse");
@@ -233,6 +235,43 @@ public sealed class UltimateDefense2941EditModeTests
         {
             LogAssert.ignoreFailingMessages = false;
             Object.DestroyImmediate(instance);
+        }
+    }
+
+    const string UdACaPrefab =
+        "Assets/Resources/Data/Effects/imported-missing/mo_ultimate_defence_a_ca/mo_ultimate_defence_a_ca/mo_ultimate_defence_a_ca.prefab";
+
+    const string Defense2MeshPath =
+        "Assets/Resources/Data/StaticMeshes/LineageEffectsStaticmeshes/defense2.asset";
+
+    [TestCase(UdCaPrefab)]
+    [TestCase(UdACaPrefab)]
+    public void Mesh_emitter40_particle_slots_use_interlude_defense2_mesh(string prefabPath)
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        Assert.IsNotNull(prefab, prefabPath);
+        Mesh defense2 = AssetDatabase.LoadAssetAtPath<Mesh>(Defense2MeshPath);
+        Assert.IsNotNull(defense2, "defense2.asset must be baked from Interlude LineageEffectsStaticmeshes.Etc.defense2");
+
+        ParticleGroupV2 group = FindEmitter(prefab.transform, "MeshEmitter40");
+        Assert.IsNotNull(group, "MeshEmitter40 missing in " + prefabPath);
+        MeshFilter[] filters = group.GetComponentsInChildren<MeshFilter>(true);
+        Assert.Greater(filters.Length, 0, "MeshEmitter40 has no particle MeshFilter slots");
+
+        foreach (MeshFilter filter in filters)
+        {
+            Mesh mesh = filter.sharedMesh;
+            Assert.IsNotNull(mesh, "MeshEmitter40 slot " + filter.name + " has no mesh");
+            Assert.AreNotEqual("Quad", mesh.name, "MeshEmitter40 slot " + filter.name + " still uses builtin Quad");
+            Assert.AreSame(defense2, mesh, "MeshEmitter40 slot " + filter.name + " must use defense2");
+            Assert.Greater(mesh.vertexCount, 4, "defense2 must be a real shield mesh");
+            int indices = 0;
+            for (int sub = 0; sub < mesh.subMeshCount; sub++)
+            {
+                indices += (int)mesh.GetIndexCount(sub);
+            }
+
+            Assert.Greater(indices / 3, 4, "defense2 must have more than a quad's triangles");
         }
     }
 
