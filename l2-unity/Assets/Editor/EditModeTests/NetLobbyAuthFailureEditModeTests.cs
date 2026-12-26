@@ -99,9 +99,7 @@ public sealed class NetLobbyAuthFailureEditModeTests
         StringAssert.DoesNotContain("_suppress", block);
         StringAssert.DoesNotContain("_ignoreLobbyClosed", block);
 
-        int reject = helpers.IndexOf("case NetOpcode.Reject", System.StringComparison.Ordinal);
-        Assert.Greater(reject, 0);
-        string rejectBlock = helpers.Substring(reject, helpers.IndexOf("break;", reject, System.StringComparison.Ordinal) - reject);
+        string rejectBlock = ExtractSwitchCaseBlock(helpers, "case NetOpcode.Reject:");
         StringAssert.Contains("if (_awaitingLoginUi)", rejectBlock);
         StringAssert.Contains("ShowLoginFailure(line);", rejectBlock);
         StringAssert.Contains("DisposeLobby();", rejectBlock);
@@ -148,6 +146,30 @@ public sealed class NetLobbyAuthFailureEditModeTests
         FieldInfo field = holderType.GetField("_instance", BindingFlags.Static | BindingFlags.NonPublic);
         Assert.IsNotNull(field, holderType.Name + "._instance missing");
         field.SetValue(null, component);
+    }
+
+    static string ExtractSwitchCaseBlock(string source, string caseLabel)
+    {
+        int caseStart = source.IndexOf(caseLabel, System.StringComparison.Ordinal);
+        Assert.Greater(caseStart, 0, "missing switch case " + caseLabel);
+        int braceStart = source.IndexOf('{', caseStart);
+        Assert.Greater(braceStart, caseStart, "missing opening brace for " + caseLabel);
+        int depth = 0;
+        for (int i = braceStart; i < source.Length; i++)
+        {
+            char c = source[i];
+            if (c == '{')
+                depth++;
+            else if (c == '}')
+            {
+                depth--;
+                if (depth == 0)
+                    return source.Substring(caseStart, i - caseStart + 1);
+            }
+        }
+
+        Assert.Fail("unbalanced braces in switch case " + caseLabel);
+        return null;
     }
 
     static string GetErrorText(LoginWindow login)
