@@ -51,12 +51,12 @@ public partial class SkillbarWindow : L2PopupWindow
             yield break;
         }
 
-        if (_windowEle != null && _windowEle.parent != null)
+        if (_windowEle != null)
         {
             _windowEle.RemoveFromHierarchy();
             _windowEle = null;
-            _layoutGeometryHooked = false;
         }
+        _stateLoaded = false;
 
         InitWindow(root);
         if (_windowEle == null)
@@ -96,6 +96,7 @@ public partial class SkillbarWindow : L2PopupWindow
             PlayerPrefs.GetInt(PrefExpandedCount, defaultExpanded),
             0,
             PlayerShortcuts.MAXIMUM_SKILLBAR_COUNT - 1);
+        _stateLoaded = true;
     }
 
     private void ApplyRestoredStateToBars()
@@ -132,9 +133,10 @@ public partial class SkillbarWindow : L2PopupWindow
             return;
         }
 
-        if (_windowEle != null && _windowEle.parent != null)
+        if (_windowEle != null)
             _windowEle.RemoveFromHierarchy();
-        _layoutGeometryHooked = false;
+        _windowEle = null;
+        _stateLoaded = false;
 
         if (_cooldownAnimationService == null)
             _cooldownAnimationService = new CooldownAnimationService();

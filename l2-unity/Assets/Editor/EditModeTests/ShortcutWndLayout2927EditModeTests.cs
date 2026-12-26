@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -416,5 +417,152 @@ public sealed class ShortcutWndLayout2927EditModeTests
         var e = (IEnumerator)m.Invoke(_window, new object[] { root });
         int guard = 0;
         while (e.MoveNext() && guard++ < 20) { }
+    }
+
+    // ---------- Claude review round 2 ----------
+
+    IPanel _panel;
+    PanelSettings _panelSettings;
+
+    IPanel CreatePanel()
+    {
+        System.Type panelType = typeof(IPanel).Assembly.GetType("UnityEngine.UIElements.Panel");
+        Assert.IsNotNull(panelType, "UI Toolkit Panel type not found");
+        MethodInfo create = panelType.GetMethod("CreateEditorPanel", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+        Assert.IsNotNull(create, "Panel.CreateEditorPanel not found");
+        _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+        ThemeStyleSheet theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>("Assets/Resources/Unity/UI Toolkit/UnityDefaultRuntimeTheme.tss");
+        Assert.IsNotNull(theme, "Unity default runtime theme");
+        _panelSettings.themeStyleSheet = theme;
+        IPanel panel = (IPanel)create.Invoke(null, new object[] { _panelSettings });
+        panel.visualTree.style.width = PanelW;
+        panel.visualTree.style.height = PanelH;
+        StyleSheet sheet = AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss");
+        Assert.IsNotNull(sheet, "L2StyleSheet.uss");
+        panel.visualTree.styleSheets.Add(sheet);
+        return panel;
+    }
+
+    void ForceLayout()
+    {
+        MethodInfo applyStyles = _panel.GetType().GetMethod("ApplyStyles", F);
+        MethodInfo validateLayout = _panel.GetType().GetMethod("ValidateLayout", F);
+        Assert.IsNotNull(applyStyles, "ApplyStyles");
+        Assert.IsNotNull(validateLayout, "ValidateLayout");
+        applyStyles.Invoke(_panel, null);
+        validateLayout.Invoke(_panel, null);
+    }
+
+    static void SendImmediate(VisualElement target, EventBase evt)
+    {
+        MethodInfo send = null;
+        foreach (MethodInfo mi in typeof(VisualElement).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic))
+        {
+            ParameterInfo[] ps = mi.GetParameters();
+            if (mi.Name == "SendEvent" && ps.Length == 2 && ps[0].ParameterType == typeof(EventBase))
+                send = mi;
+        }
+        Assert.IsNotNull(send, "SendEvent(EventBase, DispatchMode)");
+        send.Invoke(target, new object[] { evt, System.Enum.Parse(send.GetParameters()[1].ParameterType, "Immediate") });
+    }
+
+    static void Pointer(VisualElement handle, EventType type, Vector2 pos)
+    {
+        var e = new UnityEngine.Event { type = type, button = 0, mousePosition = pos };
+        EventBase evt = type == EventType.MouseDown ? (EventBase)PointerDownEvent.GetPooled(e)
+            : type == EventType.MouseUp ? PointerUpEvent.GetPooled(e)
+            : PointerMoveEvent.GetPooled(e);
+        using (evt)
+        {
+            evt.target = handle;
+            SendImmediate(handle, evt);
+        }
+    }
+
+    [Test]
+    public void Drag_on_real_panel_follows_mouse_across_layout_passes_and_saves_new_anchor()
+    {
+        Legacy(0, 430f, 670f);
+        _panel = CreatePanel();
+        try
+        {
+            var host = Host();
+            _panel.visualTree.Add(host);
+            _window.BuildForEditModeTests(host);
+            ForceLayout();
+            var ele = Ele(_window);
+            Assert.AreEqual(430f, ele.layout.x, 0.5f, "initial laid-out left");
+            Assert.AreEqual(670f, ele.layout.y, 0.5f, "initial laid-out top");
+
+            VisualElement handle = null;
+            ele.Query<VisualElement>("DragArea").ForEach(d => { if (handle == null && d.worldBound.width > 0f && d.worldBound.height > 0f) handle = d; });
+            Assert.IsNotNull(handle, "visible DragArea");
+            Vector2 start = handle.worldBound.center;
+
+            Pointer(handle, EventType.MouseDown, start);
+            Pointer(handle, EventType.MouseDrag, start + new Vector2(-100f, -50f));
+            ForceLayout();
+            Assert.AreEqual(330f, ele.layout.x, 0.5f, "bar follows mouse after first layout pass");
+            Assert.AreEqual(620f, ele.layout.y, 0.5f, "bar follows mouse after first layout pass");
+
+            Pointer(handle, EventType.MouseDrag, start + new Vector2(-200f, -120f));
+            ForceLayout();
+            Assert.AreEqual(230f, ele.layout.x, 0.5f, "bar follows mouse after second layout pass");
+            Assert.AreEqual(550f, ele.layout.y, 0.5f, "bar follows mouse after second layout pass");
+
+            Pointer(handle, EventType.MouseUp, start + new Vector2(-200f, -120f));
+            ForceLayout();
+            Assert.AreEqual(230f, ele.layout.x, 0.5f, "bar stays at dragged location after pointer up");
+            Assert.AreEqual(550f, ele.layout.y, 0.5f, "bar stays at dragged location after pointer up");
+            Assert.AreEqual(230f + HW, SavedRight(), 0.5f, "drag end saves new BottomRight anchor");
+            Assert.AreEqual(550f + HH, SavedBottom(), 0.5f, "drag end saves new BottomRight anchor");
+        }
+        finally
+        {
+            _panel.visualTree.Clear();
+            (_panel as System.IDisposable)?.Dispose();
+            Object.DestroyImmediate(_panelSettings);
+            _panel = null;
+        }
+    }
+
+    [Test]
+    public void Show_before_saved_state_loaded_does_not_migrate_with_default_orientation()
+    {
+        Legacy(1, 100f, 100f);
+        var root = Host();
+        typeof(SkillbarWindow).GetMethod("LoadAssets", F).Invoke(_window, null);
+        var tpl = (VisualTreeAsset)typeof(L2Window).GetField("_windowTemplate", F).GetValue(_window);
+        var ele = tpl.Instantiate()[0];
+        root.Add(ele);
+        typeof(L2Window).GetField("_windowEle", F).SetValue(_window, ele);
+
+        _window.ShowWindow();
+        Assert.AreEqual(0, PlayerPrefs.GetInt(SkillbarWindow.PrefLayoutV2, 0), "no migration before LoadPersistedState");
+        Assert.IsFalse(PlayerPrefs.HasKey(SkillbarWindow.PrefAnchorRight), "no anchor written before LoadPersistedState");
+        Assert.AreEqual(Visibility.Hidden, ele.style.visibility.value, "window stays hidden until state is loaded");
+
+        _window.LoadPersistedState();
+        _window.SetOrientation(_window.Vertical, false);
+        _window.ApplyLayout();
+        Assert.IsTrue(_window.Vertical);
+        Assert.AreEqual(146f, SavedRight(), 0.01f, "vertical rect 100+46");
+        Assert.AreEqual(604f, SavedBottom(), 0.01f, "vertical rect 100+504");
+        Assert.AreEqual(100f, Left(_window), 0.01f);
+        Assert.AreEqual(100f, Top(_window), 0.01f);
+        Assert.AreEqual(Visibility.Visible, ele.style.visibility.value);
+    }
+
+    [Test]
+    public void Drag_end_reclamps_expanded_vertical_column_immediately()
+    {
+        V2(1, 1280f, 720f, expanded: 1);
+        _window.BuildForEditModeTests(Host());
+        var ele = Ele(_window);
+        ele.style.left = 10f;
+        ele.style.top = 100f;
+        _window.PersistPosition();
+        Assert.AreEqual(10f + VW, SavedRight(), 0.01f, "drag end saves the dragged anchor");
+        Assert.GreaterOrEqual(Left(_window) - VW, 0f, "expanded column re-clamped right after drag end");
     }
 }

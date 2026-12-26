@@ -20,8 +20,8 @@ public partial class SkillbarWindow
     bool _hasAnchor;
     float _anchorRight;
     float _anchorBottom;
-    bool _layoutGeometryHooked;
     VisualElement _hookedParent;
+    bool _stateLoaded;
 
     static float BarWidthFor(bool vertical)
     {
@@ -140,6 +140,14 @@ public partial class SkillbarWindow
         if (_windowEle == null)
             return;
 
+        // Saved orientation/expanded state not loaded yet (BuildWindow waits a frame before
+        // LoadPersistedState): never migrate or lay out with default values.
+        if (!_stateLoaded)
+        {
+            _windowEle.style.visibility = Visibility.Hidden;
+            return;
+        }
+
         if (!TryGetKnownParentSize(out float parentWidth, out float parentHeight))
         {
             _windowEle.style.visibility = Visibility.Hidden;
@@ -228,6 +236,9 @@ public partial class SkillbarWindow
         PlayerPrefs.SetFloat(PrefAnchorBottom, _anchorBottom);
         PlayerPrefs.SetInt(PrefLayoutV2, 1);
         PlayerPrefs.Save();
+
+        // Keep an expanded extra column/row from staying off-screen until the next layout pass.
+        ApplyLayout();
     }
 
     bool TryReadDisplayedPosition(out float left, out float top)
@@ -244,16 +255,15 @@ public partial class SkillbarWindow
         return resolved;
     }
 
+    /// <summary>
+    /// Only the parent panel size matters (bar size comes from constants). Do NOT listen on the window
+    /// itself: GeometryChangedEvent also fires when only left/top change, which would snap a drag
+    /// back to the saved anchor.
+    /// </summary>
     void RegisterLayoutGeometryHooks()
     {
         if (_windowEle == null)
             return;
-
-        if (!_layoutGeometryHooked)
-        {
-            _windowEle.RegisterCallback<GeometryChangedEvent>(OnLayoutGeometryChanged);
-            _layoutGeometryHooked = true;
-        }
 
         VisualElement parent = _windowEle.parent;
         if (parent != _hookedParent)
