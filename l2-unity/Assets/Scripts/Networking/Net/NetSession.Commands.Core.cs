@@ -7,16 +7,16 @@ using UnityEngine;
 public sealed partial class NetSession
 {
     public Task SendMove(int destX, int destY, int destZ) =>
-        _commandSender.SendMoveAsync(destX, destY, destZ);
+        ConnectionHealth.BlocksActions ? DropStalled("MoveInput") : _commandSender.SendMoveAsync(destX, destY, destZ);
 
     public Task SendSelectTarget(int targetObjectId) =>
         _commandSender.SendSelectTargetAsync(targetObjectId);
 
     public Task SendAttackRequest(int targetObjectId) =>
-        _commandSender.SendAttackRequestAsync(targetObjectId);
+        ConnectionHealth.BlocksActions ? DropStalled("AttackRequest") : _commandSender.SendAttackRequestAsync(targetObjectId);
 
     public Task SendPickupRequest(int groundObjectId) =>
-        _commandSender.SendPickupRequestAsync(groundObjectId);
+        ConnectionHealth.BlocksActions ? DropStalled("PickupRequest") : _commandSender.SendPickupRequestAsync(groundObjectId);
 
     public Task SendDropItemRequest(int objectId, int count, int x, int y, int z) =>
         _commandSender.SendDropItemRequestAsync(objectId, count, x, y, z);
@@ -43,7 +43,7 @@ public sealed partial class NetSession
         _commandSender.SendShortCutDelAsync(worldSlot);
 
     public Task SendActionUse(int actionId, bool ctrlPressed = false, bool shiftPressed = false) =>
-        _commandSender.SendActionUseAsync(actionId, ctrlPressed, shiftPressed);
+        ConnectionHealth.BlocksActions ? DropStalled("RequestActionUse") : _commandSender.SendActionUseAsync(actionId, ctrlPressed, shiftPressed);
 
     public Task SendValidatePosition(int x, int y, int z, int heading) =>
         _commandSender.SendValidatePositionAsync(x, y, z, heading);
@@ -52,7 +52,13 @@ public sealed partial class NetSession
         _commandSender.SendSayAsync(text, chatType, target);
 
     public Task SendUseSkill(int skillId, int targetObjectId, bool ctrlPressed) =>
-        _commandSender.SendUseSkillAsync(skillId, targetObjectId, ctrlPressed);
+        ConnectionHealth.BlocksActions ? DropStalled("UseSkill") : _commandSender.SendUseSkillAsync(skillId, targetObjectId, ctrlPressed);
+
+    static Task DropStalled(string what)
+    {
+        Debug.Log("[ConnHealth] " + what + " dropped: connection " + ConnectionHealth.State);
+        return Task.CompletedTask;
+    }
 
     public Task SendRestartRequest() =>
         _commandSender.SendRestartRequestAsync();

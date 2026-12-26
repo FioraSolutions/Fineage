@@ -14,6 +14,7 @@ public sealed partial class NetSession
         _zone = null;
         previous?.Dispose();
         BumpZoneEpoch("zone-connect-start");
+        ConnectionHealth.OnZoneSessionStarted();
         _zoneConnecting = true;
         if (ZoneCommands.Transport is FineageZoneTransport latch)
             latch.ResetDisconnectLatch();
@@ -65,6 +66,7 @@ public sealed partial class NetSession
         ZoneCommands.Transport?.NotifyDisconnected();
         // A restart confirmed from the System Menu will never get its RestartResponse on a closed socket.
         SystemMenuExitConfirm.Flow.OnSessionLost();
+        ConnectionHealth.OnZoneSocketClosed();
         if (CharSelectEnterWorld.IsEntering)
             CharSelectEnterWorld.Failed("Zone connection lost.");
     }
@@ -93,6 +95,7 @@ public sealed partial class NetSession
                 FeatureFlags = ProtocolCapabilities.FeatureSession
                     | ProtocolCapabilities.FeatureLobby
                     | ProtocolCapabilities.FeatureWorldPresence
+                    | ProtocolCapabilities.FeaturePing
             }),
             NextSeq());
     }

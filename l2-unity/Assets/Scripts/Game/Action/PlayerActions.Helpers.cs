@@ -45,6 +45,8 @@ public partial class PlayerActions : MonoBehaviour
     {
         if (!ZoneCommands.IsConnected)
             return;
+        if (ConnectionHealth.BlocksActions)
+            return;
         ZoneCommands.Send(new RequestMagicSkillUseCommand(skillId, GameCtrl.AsInt, 0));
     }
 }
