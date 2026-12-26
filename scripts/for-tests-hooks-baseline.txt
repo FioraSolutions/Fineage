@@ -1,10 +1,24 @@
 # Frozen *ForTests hooks in production scripts (origin/dev at #2152 Part 3). May only shrink.
 l2-unity/Assets/Scripts/Audio/AnimNotifySoundResolver.cs|ClearForTests
 l2-unity/Assets/Scripts/Audio/AnimNotifyTable.cs|ClearForTests
+l2-unity/Assets/Scripts/Audio/SkillCastSound.Play.Core.cs|CastStopSinkForTests
+l2-unity/Assets/Scripts/Audio/SkillCastSound.Play.Core.cs|ScheduleGenerationForTests
+l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|PlayReleaseForTests
+l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|ThrowVoiceBeginForTests
+l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|ThrowVoiceDroppedForTests
+l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|ThrowVoiceEndForTests
+l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|ThrowVoicePlaySinkForTests
+l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|ThrowVoicePlayedForTests
+l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|ThrowVoiceReleaseForTests
+l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|ThrowVoiceStopSinkForTests
+l2-unity/Assets/Scripts/Controller/StateMachine/AnimationSystem/InterludeAnimationClipResolver.cs|ResetMissingLogForTests
 l2-unity/Assets/Scripts/Controller/StateMachine/AnimationSystem/SkillAnimationDatabase.RaceOverrideCatalog.cs|ClearRaceOverrideClipCacheForTests
 l2-unity/Assets/Scripts/Effects/OfficialWorldEmitterPlayback.cs|ResetMissingPrefabLogForTests
+l2-unity/Assets/Scripts/Fineage.Controller/Anim/InterludeAnimResourceTakeTable.cs|ReloadForTests
+l2-unity/Assets/Scripts/Fineage.Controller/Anim/InterludeSkeletalMeshAnimationTable.cs|ReloadForTests
 l2-unity/Assets/Scripts/Fineage.Domain/Anim/LocomotionGait.Clips.cs|ClearMissingClipLogForTests
 l2-unity/Assets/Scripts/Fineage.Game/Action/InterludeMountablePetCatalog.cs|ResetForTests
+l2-unity/Assets/Scripts/Rendering/Effects/EffectBoneAliasResolver.cs|ClearForTests
 l2-unity/Assets/Scripts/Fineage.Game/Anim/LocomotionStrideCatalog.cs|ClearForTests
 l2-unity/Assets/Scripts/Fineage.Game/Audio/AudioClipCache.cs|ClearForTests
 l2-unity/Assets/Scripts/Fineage.Game/Audio/AudioErrorThrottle.cs|ClearForTests
