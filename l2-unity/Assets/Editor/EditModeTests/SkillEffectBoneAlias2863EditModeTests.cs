@@ -13,7 +13,7 @@ using UnityEngine.TestTools;
 /// </summary>
 public sealed class SkillEffectBoneAlias2863EditModeTests
 {
-    readonly List<Object> _cleanup = new List<Object>();
+    readonly List<UnityEngine.Object> _cleanup = new List<UnityEngine.Object>();
 
     [TearDown]
     public void TearDown()
@@ -24,7 +24,7 @@ public sealed class SkillEffectBoneAlias2863EditModeTests
         for (int i = _cleanup.Count - 1; i >= 0; i--)
         {
             if (_cleanup[i] != null)
-                Object.DestroyImmediate(_cleanup[i]);
+                UnityEngine.Object.DestroyImmediate(_cleanup[i]);
         }
         _cleanup.Clear();
         LogAssert.ignoreFailingMessages = false;
