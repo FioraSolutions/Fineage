@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 /// <summary>#2899 — failed AuthResult must dispose the lobby so a later eof cannot overwrite the banner.</summary>
 public sealed class NetLobbyAuthFailureEditModeTests
@@ -13,7 +14,8 @@ public sealed class NetLobbyAuthFailureEditModeTests
     public void SetUp()
     {
         _stubRoot = new GameObject("NetLobbyAuthFailureStubs");
-        var login = _stubRoot.AddComponent<CapturingLoginWindow>();
+        var login = _stubRoot.AddComponent<LoginWindow>();
+        SetField(login, "_labelError", new Label());
         PinLegacySingleton(login, typeof(LoginWindow));
     }
 
@@ -41,12 +43,12 @@ public sealed class NetLobbyAuthFailureEditModeTests
 
         InvokeHandleLobby(flow, envelope);
 
-        var login = (CapturingLoginWindow)LoginPacketServices.LoginWindow;
-        Assert.AreEqual(message, login.LastError);
+        var login = LoginPacketServices.LoginWindow;
+        Assert.AreEqual(message, GetErrorText(login));
         Assert.IsFalse(flow.IsLobbyConnected, "DisposeLobby clears _lobby after failed auth");
 
         InvokeOnLobbyClosed(flow, transport, "eof");
-        Assert.AreEqual(message, login.LastError, "OnLobbyClosed must not overwrite with Connection lost.");
+        Assert.AreEqual(message, GetErrorText(login), "OnLobbyClosed must not overwrite with Connection lost.");
     }
 
     [Test]
@@ -105,13 +107,13 @@ public sealed class NetLobbyAuthFailureEditModeTests
         field.SetValue(null, component);
     }
 
-    sealed class CapturingLoginWindow : LoginWindow
+    static string GetErrorText(LoginWindow login)
     {
-        public string LastError;
-
-        public override void ShowErrorText(string text)
-        {
-            LastError = text;
-        }
+        Assert.IsNotNull(login);
+        FieldInfo field = typeof(LoginWindow).GetField("_labelError", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(field, "LoginWindow._labelError missing");
+        var label = (Label)field.GetValue(login);
+        Assert.IsNotNull(label);
+        return label.text;
     }
 }
