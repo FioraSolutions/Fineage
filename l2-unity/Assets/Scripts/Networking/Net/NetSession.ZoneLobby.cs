@@ -101,7 +101,7 @@ public sealed partial class NetSession : MonoBehaviour
             return;
         }
 
-        _lobbyFlow.ApplyCharacterRoster(roster, zoneLobby: true);
+        _lobbyFlow.ApplyCharacterRoster(roster);
     }
 
     internal NetTransport ResolveLobbyCommandTransport()

@@ -3,18 +3,21 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Threading.Tasks;
 using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
 /// #2915: Restart returns to Character Select on the zone socket (zone-lobby mode).
+/// NetSession lives in Assembly-CSharp; this assembly uses reflection like other net EditMode tests.
 /// </summary>
 public sealed class RestartZoneLobby2915EditModeTests
 {
     const BindingFlags InstanceAny = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     const BindingFlags StaticAny = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
+    static Type SessionType => FindType("NetSession");
     static Type FilterType => FindType("ZoneLobbyOpcodeFilter");
     static Type DispatchType => FindType("NetZoneDispatch");
 
@@ -51,7 +54,7 @@ public sealed class RestartZoneLobby2915EditModeTests
     [Test]
     public void Begin_zone_lobby_restart_resets_shared_world_state_and_keeps_zone_transport()
     {
-        NetSession session = CreateBareSession();
+        Component session = CreateBareSession();
         NetTransport zone = CreateFakeConnectedTransport();
         SetPrivate(session, "_zone", zone);
         SetPrivate(session, "_helloZone", true);
@@ -65,11 +68,11 @@ public sealed class RestartZoneLobby2915EditModeTests
             Z = 0
         });
         Assert.IsTrue(QuestTargetService.TryArrowTarget(out _));
-        session.BeginZoneLobbyRestartToCharacterSelect();
+        Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
 
-        Assert.IsTrue(session.ZoneLobbyActive);
+        Assert.IsTrue(ZoneLobbyActive(session));
         Assert.AreSame(zone, GetPrivate(session, "_zone"));
-        Assert.AreEqual(0, session.SessionObjectId);
+        Assert.AreEqual(0, SessionObjectId(session));
         Assert.IsFalse(QuestTargetService.TryArrowTarget(out _));
         Assert.IsTrue(ConnectionHealth.ZoneLobbyActiveForTests);
     }
@@ -77,75 +80,75 @@ public sealed class RestartZoneLobby2915EditModeTests
     [Test]
     public void Zone_dispatch_ignores_late_world_packets_during_zone_lobby()
     {
-        NetSession session = CreateBareSession();
+        Component session = CreateBareSession();
         object dispatch = CreateDispatch(session);
-        session.BeginZoneLobbyRestartToCharacterSelect();
+        Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
 
         Invoke(dispatch, "Handle", Decode(NetOpcode.MoveState, Array.Empty<byte>()));
-        Assert.AreEqual(0, session.SessionObjectId);
+        Assert.AreEqual(0, SessionObjectId(session));
 
         CharacterRosterMsg roster = new CharacterRosterMsg { Characters = Array.Empty<CharacterSummaryNet>() };
         Invoke(dispatch, "Handle", Decode(NetOpcode.CharacterRoster, NetCodec.EncodeCharacterRoster(roster)));
-        Assert.IsFalse(session.ZoneLobbyActive == false);
+        Assert.IsTrue(ZoneLobbyActive(session));
     }
 
     [Test]
     public void Character_roster_buffers_before_front_end_ready_then_flushes_once()
     {
         AppFlow.EnterFrontEndLoading();
-        NetSession session = CreateBareSession();
-        session.BeginZoneLobbyRestartToCharacterSelect();
+        Component session = CreateBareSession();
+        Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
 
         CharacterRosterMsg roster = new CharacterRosterMsg { Characters = Array.Empty<CharacterSummaryNet>() };
         Invoke(session, "OnZoneLobbyCharacterRoster", roster);
         Assert.AreSame(roster, GetPrivate(session, "_bufferedZoneLobbyRoster"));
 
         AppFlow.EnsureFrontEndRevealedForAuth();
-        session.NotifyZoneLobbyFrontEndReady();
+        Invoke(session, "NotifyZoneLobbyFrontEndReady");
         Assert.IsNull(GetPrivate(session, "_bufferedZoneLobbyRoster"));
 
         NetTransport zone = CreateFakeConnectedTransport();
         SetPrivate(session, "_zone", zone);
         SetPrivate(session, "_zoneLobbyRosterRequestSent", false);
 
-        session.NotifyZoneLobbyFrontEndReady();
+        Invoke(session, "NotifyZoneLobbyFrontEndReady");
         Assert.IsTrue((bool)GetPrivate(session, "_zoneLobbyRosterRequestSent"));
-        session.NotifyZoneLobbyFrontEndReady();
+        Invoke(session, "NotifyZoneLobbyFrontEndReady");
         Assert.IsTrue((bool)GetPrivate(session, "_zoneLobbyRosterRequestSent"));
     }
 
     [Test]
     public void Resolve_lobby_command_transport_uses_zone_socket_in_zone_lobby()
     {
-        NetSession session = CreateBareSession();
+        Component session = CreateBareSession();
         NetTransport lobby = CreateFakeConnectedTransport();
         NetTransport zone = CreateFakeConnectedTransport();
         object flow = GetPrivate(session, "_lobbyFlow");
         SetPrivate(flow, "_lobby", lobby);
         SetPrivate(session, "_zone", zone);
 
-        MethodInfo resolve = typeof(NetSession).GetMethod("ResolveLobbyCommandTransport", InstanceAny);
+        MethodInfo resolve = SessionType.GetMethod("ResolveLobbyCommandTransport", InstanceAny);
         Assert.IsNotNull(resolve);
 
         Assert.AreSame(lobby, resolve.Invoke(session, null));
 
-        session.BeginZoneLobbyRestartToCharacterSelect();
+        Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
         Assert.AreSame(zone, resolve.Invoke(session, null));
     }
 
     [Test]
     public void Handoff_connect_start_clears_zone_lobby_and_blocks_duplicate_select_while_in_flight()
     {
-        NetSession session = CreateBareSession();
+        Component session = CreateBareSession();
         NetTransport zone = CreateFakeConnectedTransport();
         SetPrivate(session, "_zone", zone);
-        session.BeginZoneLobbyRestartToCharacterSelect();
+        Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
 
         Invoke(session, "ClearZoneLobbyAtHandoffConnectStart");
-        Assert.IsFalse(session.ZoneLobbyActive);
-        Assert.IsTrue(session.HandoffConnectInFlight);
+        Assert.IsFalse(ZoneLobbyActive(session));
+        Assert.IsTrue(HandoffConnectInFlight(session));
 
-        session.SelectCharacter(7, "Hero", 0).GetAwaiter().GetResult();
+        InvokeSelectCharacter(session, 7, "Hero", 0);
         Assert.AreEqual(0, ReadSendCount(zone), "duplicate Start while connect in flight");
     }
 
@@ -156,10 +159,10 @@ public sealed class RestartZoneLobby2915EditModeTests
         var monitor = ConnectionHealth.MonitorForTests;
         monitor.OnHelloAck(ProtocolCapabilities.FeaturePing, ProtocolCapabilities.FeaturePing);
 
-        NetSession session = CreateBareSession();
+        Component session = CreateBareSession();
         NetTransport zone = CreateFakeConnectedTransport();
         SetPrivate(session, "_zone", zone);
-        session.BeginZoneLobbyRestartToCharacterSelect();
+        Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
 
         Invoke(session, "HandleZoneClosed", zone, "eof");
         Assert.AreEqual(ConnectionHealth.DisconnectedText, ConnectionHealth.BannerText);
@@ -168,10 +171,10 @@ public sealed class RestartZoneLobby2915EditModeTests
         session = CreateBareSession();
         zone = CreateFakeConnectedTransport();
         SetPrivate(session, "_zone", zone);
-        session.BeginZoneLobbyRestartToCharacterSelect();
-        session.CloseZoneLobbyForRelogin();
+        Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
+        Invoke(session, "CloseZoneLobbyForRelogin");
         Assert.AreEqual("", ConnectionHealth.BannerText);
-        Assert.IsFalse(session.ZoneLobbyActive);
+        Assert.IsFalse(ZoneLobbyActive(session));
     }
 
     [Test]
@@ -181,25 +184,40 @@ public sealed class RestartZoneLobby2915EditModeTests
         var monitor = ConnectionHealth.MonitorForTests;
         monitor.OnHelloAck(ProtocolCapabilities.FeaturePing, ProtocolCapabilities.FeaturePing);
 
-        NetSession session = CreateBareSession();
+        Component session = CreateBareSession();
         NetTransport zone = CreateFakeConnectedTransport();
         SetPrivate(session, "_zone", zone);
         SetPrivate(session, "_helloZone", true);
-        session.BeginZoneLobbyRestartToCharacterSelect();
-        Assert.AreEqual(0, session.SessionObjectId);
+        Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
+        Assert.AreEqual(0, SessionObjectId(session));
 
         Invoke(session, "TickConnectionHealth");
         Assert.IsTrue(monitor.HasUnansweredPing || monitor.State == ConnectionHealthState.Connected);
     }
 
-    static NetSession CreateBareSession()
+    static Component CreateBareSession()
     {
+        Assert.IsNotNull(SessionType, "NetSession missing from Assembly-CSharp");
         var go = new GameObject("Restart2915-NetSession");
-        return go.AddComponent<NetSession>();
+        return go.AddComponent(SessionType);
     }
 
-    static object CreateDispatch(NetSession session) =>
-        Activator.CreateInstance(DispatchType, session, new Func<System.Threading.Tasks.Task>(() => System.Threading.Tasks.Task.CompletedTask));
+    static object CreateDispatch(Component session) =>
+        Activator.CreateInstance(DispatchType, session, new Func<Task>(() => Task.CompletedTask));
+
+    static bool ZoneLobbyActive(Component session) => (bool)GetProp(session, "ZoneLobbyActive");
+
+    static bool HandoffConnectInFlight(Component session) => (bool)GetProp(session, "HandoffConnectInFlight");
+
+    static int SessionObjectId(Component session) => (int)GetProp(session, "SessionObjectId");
+
+    static void InvokeSelectCharacter(Component session, int characterId, string name, int slot)
+    {
+        MethodInfo method = SessionType.GetMethod("SelectCharacter", InstanceAny);
+        Assert.IsNotNull(method, "SelectCharacter");
+        var task = (Task)method.Invoke(session, new object[] { characterId, name, slot });
+        task.GetAwaiter().GetResult();
+    }
 
     static object Decode(ushort opcode, byte[] payload)
     {
@@ -249,6 +267,9 @@ public sealed class RestartZoneLobby2915EditModeTests
         return null;
     }
 
+    static object GetProp(object target, string name) =>
+        target.GetType().GetProperty(name, InstanceAny).GetValue(target);
+
     static object GetPrivate(object target, string name) =>
         target.GetType().GetField(name, InstanceAny).GetValue(target);
 
@@ -260,5 +281,19 @@ public sealed class RestartZoneLobby2915EditModeTests
         MethodInfo method = target.GetType().GetMethod(name, InstanceAny, null, new[] { arg.GetType() }, null);
         Assert.IsNotNull(method, "method " + name);
         method.Invoke(target, new[] { arg });
+    }
+
+    static void Invoke(object target, string name)
+    {
+        MethodInfo method = target.GetType().GetMethod(name, InstanceAny, null, Type.EmptyTypes, null);
+        Assert.IsNotNull(method, "method " + name);
+        method.Invoke(target, null);
+    }
+
+    static void Invoke(object target, string name, object arg0, object arg1)
+    {
+        MethodInfo method = target.GetType().GetMethod(name, InstanceAny, null, new[] { arg0.GetType(), arg1.GetType() }, null);
+        Assert.IsNotNull(method, "method " + name);
+        method.Invoke(target, new[] { arg0, arg1 });
     }
 }
