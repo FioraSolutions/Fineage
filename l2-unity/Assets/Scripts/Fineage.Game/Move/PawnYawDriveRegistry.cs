@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 /// <summary>
 /// Central Update-step for active pawn yaw drives (roadmap step 10b).
@@ -42,7 +43,7 @@ public static class PawnYawDriveRegistry
           continue;
 
         IPawnYawDriveStep drive = Active[i];
-        if (drive == null || !drive.Active)
+        if (drive == null || (drive is Object uo && uo == null) || !drive.Active)
         {
           Active.RemoveAt(i);
           continue;
