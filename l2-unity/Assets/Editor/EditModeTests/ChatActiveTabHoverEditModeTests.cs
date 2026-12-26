@@ -1,5 +1,7 @@
+using System;
 using System.Collections;
 using System.IO;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -93,7 +95,7 @@ public sealed class ChatActiveTabHoverEditModeTests
         Button tab = chat.Q<Button>("ChatTabCtrl_NormalChat");
         Assert.IsNotNull(tab);
         tab.AddToClassList("active");
-        tab.pseudoStates |= PseudoStates.Hover;
+        SetPseudoHover(tab);
 
         for (int i = 0; i < 12; i++)
         {
@@ -114,7 +116,26 @@ public sealed class ChatActiveTabHoverEditModeTests
         Assert.IsNotNull(resolved);
         Assert.AreEqual(selected, resolved, "active tab hover must keep chatting_tab1, not inactive hover art");
         Assert.AreNotEqual(inactiveHover, resolved);
-        Assert.AreEqual(new Color(214f / 255f, 204f / 255f, 160f / 255f, 1f), tab.resolvedStyle.color, 0.02f);
+        Color expectedText = new Color(214f / 255f, 204f / 255f, 160f / 255f, 1f);
+        Color actualText = tab.resolvedStyle.color;
+        Assert.AreEqual(expectedText.r, actualText.r, 0.02f);
+        Assert.AreEqual(expectedText.g, actualText.g, 0.02f);
+        Assert.AreEqual(expectedText.b, actualText.b, 0.02f);
+        Assert.AreEqual(expectedText.a, actualText.a, 0.02f);
+    }
+
+    static void SetPseudoHover(VisualElement element)
+    {
+        Type pseudoStatesType = typeof(VisualElement).Assembly.GetType("UnityEngine.UIElements.PseudoStates")
+            ?? throw new InvalidOperationException("PseudoStates type missing from UnityEngine.UIElements");
+        PropertyInfo pseudoStatesProp = typeof(VisualElement).GetProperty(
+            "pseudoStates",
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        Assert.IsNotNull(pseudoStatesProp, "VisualElement.pseudoStates property missing");
+        object current = pseudoStatesProp.GetValue(element);
+        object hover = Enum.Parse(pseudoStatesType, "Hover");
+        int combined = Convert.ToInt32(current) | Convert.ToInt32(hover);
+        pseudoStatesProp.SetValue(element, Enum.ToObject(pseudoStatesType, combined));
     }
 
     static Texture LoadChatTexture(string stem)
