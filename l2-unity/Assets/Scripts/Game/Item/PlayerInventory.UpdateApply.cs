@@ -151,6 +151,8 @@ public partial class PlayerInventory
             return "weapon";
         if (category == ItemCategory.ShieldArmor || category == ItemCategory.Jewel)
             return "armor";
+        if (category == ItemCategory.Quest)
+            return "quest";
         return "etc";
     }
 

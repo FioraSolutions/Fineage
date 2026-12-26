@@ -44,6 +44,7 @@ public partial class ItemInstance
             case ItemCategory.Jewel:
             case ItemCategory.Item:
             case ItemCategory.Adena:
+            case ItemCategory.Quest:
             case ItemCategory.RequiredItem:
                 return TablePacketServices.ItemNames.GetItemName(_itemId)?.DisplayName ?? "";
 
