@@ -45,7 +45,8 @@ public static class TargetWindowLayoutResolver
             // Crest pipeline not wired; keep hidden even when pledge text shows (retail uses crest + offset names).
             ShowPledgeCrest = false,
             ShowAllianceCrest = false,
-            ShowExpandButton = isCharacter || (isMobLike && hasMobPropertyIcons),
+            // The chevron is baked into the right cap for every target, so its hit area follows it.
+            ShowExpandButton = true,
             ShowMobProperties = isMobLike && expanded && hasMobPropertyIcons,
             ShowMobEffectIcons = isMobLike && TargetWindow.CanShowTargetAbnormals(targetData),
         };

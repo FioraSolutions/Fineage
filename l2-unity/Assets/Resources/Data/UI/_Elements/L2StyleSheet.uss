@@ -935,33 +935,27 @@
     margin-top: -7px;
 }
 
-.target-window .target-expand-btn {
-    width: 16px;
-    height: 16px;
-    min-width: 16px;
-    min-height: 16px;
-    max-width: 16px;
-    max-height: 16px;
+/* ExpandBtn is an invisible hit area over the gold chevron painted into the right end cap
+   (Target_Interlude_SmallWnd_Back3_Ex / SmallWnd2_Back3_Ex). The cap art is the only visual, so the
+   button and its Unity theme hover / active / focus / checked faces stay fully transparent. */
+.target-window .target-expand-btn,
+.target-window .target-expand-btn:hover,
+.target-window .target-expand-btn:active,
+.target-window .target-expand-btn:focus,
+.target-window .target-expand-btn:checked,
+.target-window .target-expand-btn.expanded {
     margin: 0;
     padding: 0;
     background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_InfoButton');
-    -unity-background-scale-mode: stretch-to-fill;
-}
-
-.target-window .target-expand-btn:hover {
-    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_InfoButton_Over');
-}
-
-.target-window .target-expand-btn.expanded {
-    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_InfoButton_Down');
-}
-
-.target-window .target-expand-btn #ButtonBg {
-    width: 16px;
-    height: 16px;
-    -unity-background-scale-mode: stretch-to-fill;
+    background-image: none;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    border-left-color: rgba(0, 0, 0, 0);
+    border-right-color: rgba(0, 0, 0, 0);
+    border-top-color: rgba(0, 0, 0, 0);
+    border-bottom-color: rgba(0, 0, 0, 0);
 }
 
 .close-btn {
@@ -5296,8 +5290,16 @@
 
 .il-native-target-window .target-expand-btn {
     position: absolute;
-    left: 1px;
-    top: 5px;
+    /* Right end cap: 19px wide, margin-right 1px -> cap spans x 156..175 of the 176px window. */
+    right: 1px;
+    top: 0;
+    width: 19px;
+    min-width: 19px;
+    max-width: 19px;
+    /* Rows 0..16 only: the chevron sits at cap rows ~4..13; the strip below stays draggable. */
+    height: 17px;
+    min-height: 17px;
+    max-height: 17px;
 }
 
 /* Char-select top-left status panel: native UI Toolkit flex layout, no select1_back raster.
