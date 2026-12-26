@@ -10,7 +10,7 @@ using UnityEngine;
 
 /// <summary>
 /// #2915: Restart returns to Character Select on the zone socket (zone-lobby mode).
-/// NetSession lives in Assembly-CSharp; this assembly uses reflection like other net EditMode tests.
+/// Types in Assembly-CSharp are reached only via reflection (Fineage.EditModeTests has no asmdef ref).
 /// </summary>
 public sealed class RestartZoneLobby2915EditModeTests
 {
@@ -20,13 +20,16 @@ public sealed class RestartZoneLobby2915EditModeTests
     static Type SessionType => FindType("NetSession");
     static Type FilterType => FindType("ZoneLobbyOpcodeFilter");
     static Type DispatchType => FindType("NetZoneDispatch");
+    static Type HealthType => FindType("ConnectionHealth");
+    static Type QuestTargetType => FindType("QuestTargetService");
+    static Type SkillCooldownType => FindType("SkillCooldownState");
 
     [SetUp]
     public void SetUp()
     {
-        ConnectionHealth.ResetForTests();
-        QuestTargetService.Reset();
-        SkillCooldownState.Clear();
+        ConnectionHealthResetForTests();
+        QuestTargetReset();
+        SkillCooldownClear();
         AppFlow.MarkFrontEndSceneReady();
         AppFlow.MarkFrontEndVistaFrameReady();
         AppFlow.MarkFrontEndLoginUiReady();
@@ -36,9 +39,9 @@ public sealed class RestartZoneLobby2915EditModeTests
     [TearDown]
     public void TearDown()
     {
-        ConnectionHealth.ResetForTests();
-        QuestTargetService.Reset();
-        SkillCooldownState.Clear();
+        ConnectionHealthResetForTests();
+        QuestTargetReset();
+        SkillCooldownClear();
     }
 
     [Test]
@@ -59,7 +62,7 @@ public sealed class RestartZoneLobby2915EditModeTests
         SetPrivate(session, "_zone", zone);
         SetPrivate(session, "_helloZone", true);
 
-        QuestTargetService.ApplyRadarControl(new QuestDirectionNetMsg
+        QuestTargetApplyRadarControl(new QuestDirectionNetMsg
         {
             Show = true,
             QuestId = 1,
@@ -67,14 +70,14 @@ public sealed class RestartZoneLobby2915EditModeTests
             Y = 20,
             Z = 0
         });
-        Assert.IsTrue(QuestTargetService.TryArrowTarget(out _));
+        Assert.IsTrue(QuestTargetTryArrowTarget());
         Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
 
         Assert.IsTrue(ZoneLobbyActive(session));
         Assert.AreSame(zone, GetPrivate(session, "_zone"));
         Assert.AreEqual(0, SessionObjectId(session));
-        Assert.IsFalse(QuestTargetService.TryArrowTarget(out _));
-        Assert.IsTrue(ConnectionHealth.ZoneLobbyActiveForTests);
+        Assert.IsFalse(QuestTargetTryArrowTarget());
+        Assert.IsTrue(ConnectionHealthZoneLobbyActiveForTests());
     }
 
     [Test]
@@ -155,8 +158,8 @@ public sealed class RestartZoneLobby2915EditModeTests
     [Test]
     public void Unexpected_zone_close_in_zone_lobby_latches_banner_explicit_relogin_does_not()
     {
-        ConnectionHealth.ResetForTests();
-        var monitor = ConnectionHealth.MonitorForTests;
+        ConnectionHealthResetForTests();
+        ConnectionHealthMonitor monitor = ConnectionHealthMonitorForTests();
         monitor.OnHelloAck(ProtocolCapabilities.FeaturePing, ProtocolCapabilities.FeaturePing);
 
         Component session = CreateBareSession();
@@ -165,23 +168,23 @@ public sealed class RestartZoneLobby2915EditModeTests
         Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
 
         Invoke(session, "HandleZoneClosed", zone, "eof");
-        Assert.AreEqual(ConnectionHealth.DisconnectedText, ConnectionHealth.BannerText);
+        Assert.AreEqual(ConnectionHealthDisconnectedText(), ConnectionHealthBannerText());
 
-        ConnectionHealth.ResetForTests();
+        ConnectionHealthResetForTests();
         session = CreateBareSession();
         zone = CreateFakeConnectedTransport();
         SetPrivate(session, "_zone", zone);
         Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
         Invoke(session, "CloseZoneLobbyForRelogin");
-        Assert.AreEqual("", ConnectionHealth.BannerText);
+        Assert.AreEqual("", ConnectionHealthBannerText());
         Assert.IsFalse(ZoneLobbyActive(session));
     }
 
     [Test]
     public void Connection_health_sends_ping_while_zone_lobby_without_session_object_id()
     {
-        ConnectionHealth.ResetForTests();
-        var monitor = ConnectionHealth.MonitorForTests;
+        ConnectionHealthResetForTests();
+        ConnectionHealthMonitor monitor = ConnectionHealthMonitorForTests();
         monitor.OnHelloAck(ProtocolCapabilities.FeaturePing, ProtocolCapabilities.FeaturePing);
 
         Component session = CreateBareSession();
@@ -194,6 +197,40 @@ public sealed class RestartZoneLobby2915EditModeTests
         Invoke(session, "TickConnectionHealth");
         Assert.IsTrue(monitor.HasUnansweredPing || monitor.State == ConnectionHealthState.Connected);
     }
+
+    static void ConnectionHealthResetForTests() =>
+        HealthType.GetMethod("ResetForTests", StaticAny).Invoke(null, null);
+
+    static bool ConnectionHealthZoneLobbyActiveForTests() =>
+        (bool)HealthType.GetProperty("ZoneLobbyActiveForTests", StaticAny).GetValue(null);
+
+    static string ConnectionHealthDisconnectedText() =>
+        (string)HealthType.GetField("DisconnectedText", StaticAny).GetValue(null);
+
+    static string ConnectionHealthBannerText() =>
+        (string)HealthType.GetProperty("BannerText", StaticAny).GetValue(null);
+
+    static ConnectionHealthMonitor ConnectionHealthMonitorForTests() =>
+        (ConnectionHealthMonitor)HealthType.GetProperty("MonitorForTests", StaticAny).GetValue(null);
+
+    static void QuestTargetReset() =>
+        QuestTargetType.GetMethod("Reset", StaticAny).Invoke(null, null);
+
+    static void QuestTargetApplyRadarControl(QuestDirectionNetMsg msg)
+    {
+        MethodInfo method = QuestTargetType.GetMethod("ApplyRadarControl", StaticAny);
+        method.Invoke(null, new object[] { msg });
+    }
+
+    static bool QuestTargetTryArrowTarget()
+    {
+        MethodInfo method = QuestTargetType.GetMethod("TryArrowTarget", StaticAny);
+        object[] args = { null };
+        return (bool)method.Invoke(null, args);
+    }
+
+    static void SkillCooldownClear() =>
+        SkillCooldownType.GetMethod("Clear", StaticAny).Invoke(null, null);
 
     static Component CreateBareSession()
     {
