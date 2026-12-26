@@ -345,6 +345,17 @@ def build() -> None:
         raise SystemExit(f"counts ready={ready} missing={len(missing_ids)} none={len(none_ids)}")
 
     STREAM.mkdir(parents=True, exist_ok=True)
+    manifest_src = ROOT / "l2-unity" / "Assets" / "Editor" / "L2EffectGenerator" / "Data" / "interlude_vfx_manifest.json"
+    (STREAM / "interlude-vfx-manifest.json").write_text(
+        manifest_src.read_text(encoding="utf-8").replace("\r\n", "\n"),
+        encoding="utf-8",
+    )
+    from effect_prefab_resolver import CANONICAL_PATH  # noqa: E402
+
+    (STREAM / "effect-prefab-canonical.txt").write_text(
+        CANONICAL_PATH.read_text(encoding="utf-8").replace("\r\n", "\n"),
+        encoding="utf-8",
+    )
     (STREAM / "skill-effects-engine.txt").write_text(
         (DOCS / "skill-effects-engine.tsv").read_text(encoding="utf-8").replace("\r\n", "\n"),
         encoding="utf-8",

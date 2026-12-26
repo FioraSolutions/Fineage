@@ -11,6 +11,8 @@ using UnityEngine;
 /// </summary>
 public static class EffectPrefabResolver
 {
+    const string SkillVisualMetaFolder = "Data/Meta/SkillVisual";
+
     static readonly Regex ReferenceRe = new Regex(
         @"Reference:\s*\w+'lineageeffect\.([^']+)'",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -147,8 +149,7 @@ public static class EffectPrefabResolver
             return _canonicalOverrides;
 
         _canonicalOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        string docs = DocsInterludeRefRoot();
-        string path = Path.Combine(docs, "skills", "effect-prefab-canonical.tsv");
+        string path = Path.Combine(SkillVisualStreamingRoot(), "effect-prefab-canonical.txt");
         if (!File.Exists(path))
             return _canonicalOverrides;
 
@@ -185,12 +186,7 @@ public static class EffectPrefabResolver
             return _manifestFolders;
 
         _manifestFolders = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
-        string manifestPath = Path.Combine(
-            Application.dataPath,
-            "Editor",
-            "L2EffectGenerator",
-            "Data",
-            "interlude_vfx_manifest.json");
+        string manifestPath = Path.Combine(SkillVisualStreamingRoot(), "interlude-vfx-manifest.json");
         if (!File.Exists(manifestPath))
             return _manifestFolders;
 
@@ -231,7 +227,7 @@ public static class EffectPrefabResolver
             return _placementFolders;
 
         _placementFolders = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
-        string placementPath = Path.Combine(DocsInterludeRefRoot(), "skills", "skill-effect-placement.tsv");
+        string placementPath = Path.Combine(SkillVisualStreamingRoot(), "skill-effect-placement.txt");
         if (!File.Exists(placementPath))
             return _placementFolders;
 
@@ -286,9 +282,9 @@ public static class EffectPrefabResolver
         set.Add(folderName.ToLowerInvariant());
     }
 
-    static string DocsInterludeRefRoot()
+    static string SkillVisualStreamingRoot()
     {
-        return Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "interlude-ref"));
+        return Path.Combine(Application.streamingAssetsPath, SkillVisualMetaFolder);
     }
 
     static string EffectStem(string effectClass)
