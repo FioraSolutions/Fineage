@@ -5,6 +5,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// #2890: Quest compass (e_u088_a) VelocityScale export, parsing, baked material curves/lifetimes,
@@ -22,6 +23,18 @@ public sealed class QuestArrowVelocityScaleEditModeTests
         "SpriteEmitter11", // Core
         "MeshEmitter16",   // Ar00_I
         "MeshEmitter18",   // ArRing_I
+    };
+
+    // .uc files with no emitter blocks (parser: "No emitter blocks found"), so they contain no emitters to audit.
+    private static readonly HashSet<string> UnparseableUcAllowlist = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "Assets/Resources/Data/Effects/m_u006_d_v24/s_u003_d.uc",
+        "Assets/Resources/Data/Effects/s_u003_d_v101/s_u003_d.uc",
+        "Assets/Resources/Data/Effects/s_u003_d_v19/s_u003_d.uc",
+        "Assets/Resources/Data/Effects/s_u003_d_v314/s_u003_d.uc",
+        "Assets/Resources/Data/Effects/s_u003_d_v343/s_u003_d.uc",
+        "Assets/Resources/Data/Effects/s_u003_d_v369/s_u003_d.uc",
+        "Assets/Resources/Data/Effects/s_u003_d_v56/s_u003_d.uc",
     };
 
     private static readonly float[] ExpectedTimes = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f };
@@ -110,12 +123,18 @@ public sealed class QuestArrowVelocityScaleEditModeTests
         string[] ucFiles = Directory.GetFiles(effectsRoot, "*.uc", SearchOption.AllDirectories);
         var unexpectedMissing = new List<string>();
         var staleAllowlist = new List<string>();
+        var unparseable = new List<string>();
+        var staleUnparseableAllowlist = new List<string>(UnparseableUcAllowlist);
 
         foreach (string fullPath in ucFiles)
         {
             string assetPath = "Assets/" + Path.GetRelativePath(Application.dataPath, fullPath).Replace('\\', '/');
-            if (!L2EffectUcEmitterParser.TryParseFile(assetPath, out List<UcEmitterDefinition> emitters, out _))
+            if (!L2EffectUcEmitterParser.TryParseFile(assetPath, out List<UcEmitterDefinition> emitters, out string parseError))
+            {
+                if (!staleUnparseableAllowlist.Remove(assetPath))
+                    unparseable.Add($"{assetPath}: {parseError}");
                 continue;
+            }
 
             var missingEmitters = emitters
                 .Where(e => e.UseVelocityScale && e.VelocityScaleKeys.Count == 0)
@@ -137,6 +156,10 @@ public sealed class QuestArrowVelocityScaleEditModeTests
             "Found .uc files with UseVelocityScale=True but empty VelocityScale keys:\n" + string.Join("\n", unexpectedMissing));
         Assert.IsEmpty(staleAllowlist,
             "Remove fixed .uc files from LegacyMissingVelocityScaleAllowlist:\n" + string.Join("\n", staleAllowlist));
+        Assert.IsEmpty(staleUnparseableAllowlist,
+            "Remove now-parseable .uc files from UnparseableUcAllowlist:\n" + string.Join("\n", staleUnparseableAllowlist));
+        Assert.IsEmpty(unparseable,
+            "Unparseable .uc files under Assets/Resources/Data/Effects (audit cannot check them):\n" + string.Join("\n", unparseable));
     }
 
     [Test]
@@ -168,69 +191,127 @@ public sealed class QuestArrowVelocityScaleEditModeTests
         Assert.AreEqual(0.0f, zEnd, 1e-4f, "Displacement must return to start height at end of cycle (t=2.0s)");
     }
 
+    /// <summary>
+    /// Drives the real ParticleGroupV2 emitters of e_u088_a.prefab (host-owned, as QuestArrowEffect binds it)
+    /// with uneven frame times for 10 simulated minutes and compares the real shader _StartTime
+    /// (particle birth) of Ar00, ArRing and Core. Respawn happens on the first frame after death, so
+    /// layers may differ by at most one frame; a respawn that loses phase would accumulate drift.
+    /// </summary>
     [Test]
-    public void VelocityScale_Ar00_and_ArRing_do_not_drift_apart_over_30_seconds()
+    public void Real_emitters_Ar00_ArRing_Core_cycle_positions_stay_within_one_frame_over_10_minutes()
     {
-        const float startVz = 1.0f;
-        const float initialDelay = 0.3f;
-        const float durationSeconds = 36.0f;
-        const float step = 0.05f;
-
-        float maxAnalyticalDiff = 0f;
-        float maxMidpoint16DiffFirstPeriod = 0f;
-        float maxMidpoint16DiffLastPeriod = 0f;
-
-        int totalSteps = Mathf.RoundToInt(durationSeconds / step);
-        for (int i = 0; i <= totalSteps; i++)
+        GameObject prefab = Resources.Load<GameObject>("Data/Effects/e_u088_a/e_u088_a");
+        Assert.IsNotNull(prefab, "Resources/Data/Effects/e_u088_a/e_u088_a");
+        GameObject instance = UnityEngine.Object.Instantiate(prefab);
+        try
         {
-            float elapsed = i * step;
-            float worldT = initialDelay + elapsed;
-            float ageAr00 = elapsed % 2.0f;
-            float ageArRing = elapsed % 4.0f;
+            L2Particle particle = instance.GetComponent<L2Particle>();
+            Assert.IsNotNull(particle);
+            particle.BindLifetimeToHost();
+            // Edit mode instantiates renderer materials on slot activation (known editor warning).
+            LogAssert.ignoreFailingMessages = true;
+            float playAt = Time.realtimeSinceStartup;
+            particle.Play();
 
-            // Exact piecewise-linear integral (matches native UE2 per-tick integration): zero drift.
-            float zExactAr00 = IntegrateZExact(startVz, ageAr00, lifetime: 2.0f, repeats: 0.0f);
-            float zExactArRing = IntegrateZExact(startVz, ageArRing, lifetime: 4.0f, repeats: 1.0f);
-            float exactDiff = Mathf.Abs(zExactAr00 - zExactArRing);
-            if (exactDiff > maxAnalyticalDiff) maxAnalyticalDiff = exactDiff;
-            Assert.Less(exactDiff, 1e-5f,
-                $"Exact bobbing integral drifted at worldT={worldT:F2}s (Ar00={zExactAr00:F5}, ArRing={zExactArRing:F5})");
+            ParticleGroupV2 ar00 = FindGroup(instance, "Ar00");
+            ParticleGroupV2 arRing = FindGroup(instance, "ArRing");
+            ParticleGroupV2 core = FindGroup(instance, "Core");
 
-            // GPU 16-step midpoint rule (L2FxHE_VectorScale_IntegrateVelocityMidpoint16):
-            // small bounded quadrature difference (<0.02 UE = <0.4mm) when ArRing spans >1 cycle, zero cumulative drift.
-            float zGpuAr00 = IntegrateZMidpoint16(startVz, ageAr00, lifetime: 2.0f, repeats: 0.0f);
-            float zGpuArRing = IntegrateZMidpoint16(startVz, ageArRing, lifetime: 4.0f, repeats: 1.0f);
-            float gpuDiff = Mathf.Abs(zGpuAr00 - zGpuArRing);
-            Assert.Less(gpuDiff, 0.03f,
-                $"GPU Midpoint16 bobbing diverged at worldT={worldT:F2}s (Ar00={zGpuAr00:F5}, ArRing={zGpuArRing:F5})");
+            float[] frameDts = { 0.007f, 0.016f, 0.033f };
+            const float simulatedSeconds = 600f;
+            const float bobPeriod = 2f;
+            const float MaxFrameDt = 0.033f;
+            int startId = Shader.PropertyToID("_StartTime");
 
-            if (elapsed <= 4.0f && gpuDiff > maxMidpoint16DiffFirstPeriod) maxMidpoint16DiffFirstPeriod = gpuDiff;
-            if (elapsed >= durationSeconds - 4.0f && gpuDiff > maxMidpoint16DiffLastPeriod) maxMidpoint16DiffLastPeriod = gpuDiff;
+            float now = playAt;
+            int frame = 0;
+            int samples = 0;
+            int respawnsAr00 = 0;
+            float prevBirthAr00 = float.NaN;
+            float maxBirthSpread = 0f;
+            float maxPhaseDiff = 0f;
+            float worstAt = 0f;
+
+            while (now - playAt < simulatedSeconds)
+            {
+                float dt = frameDts[frame % frameDts.Length];
+                now += dt;
+                frame++;
+                ar00.TickAt(now);
+                arRing.TickAt(now);
+                core.TickAt(now);
+
+                if (now - playAt < 1f)
+                    continue; // initial delay 0.3s + first spawn
+
+                float b0 = ReadBirth(ar00, startId);
+                float b1 = ReadBirth(arRing, startId);
+                float b2 = ReadBirth(core, startId);
+                Assert.IsFalse(float.IsNaN(b0) || float.IsNaN(b1) || float.IsNaN(b2),
+                    $"A bobbing layer has no active particle at t={now - playAt:F3}s");
+
+                if (!float.IsNaN(prevBirthAr00) && Mathf.Abs(b0 - prevBirthAr00) > 1e-4f)
+                    respawnsAr00++;
+                prevBirthAr00 = b0;
+
+                float spread = Mathf.Max(b0, Mathf.Max(b1, b2)) - Mathf.Min(b0, Mathf.Min(b1, b2));
+                // Birth times of ArRing/Core (4s life) may lag Ar00 (2s life) by whole lifetimes only if
+                // respawn shifts phase; compare bobbing cycle positions (period 2s) instead.
+                float p0 = Mathf.Repeat(now - b0, bobPeriod);
+                float p1 = Mathf.Repeat(now - b1, bobPeriod);
+                float p2 = Mathf.Repeat(now - b2, bobPeriod);
+                float phaseDiff = Mathf.Max(CycleDistance(p0, p1, bobPeriod), CycleDistance(p0, p2, bobPeriod));
+                if (phaseDiff > maxPhaseDiff) { maxPhaseDiff = phaseDiff; worstAt = now - playAt; }
+                if (spread > maxBirthSpread) maxBirthSpread = spread;
+                samples++;
+
+                Assert.LessOrEqual(phaseDiff, MaxFrameDt + 1e-4f,
+                    $"Cycle positions diverged by {phaseDiff * 1000f:F1} ms (> one frame {dt * 1000f:F0} ms) at t={now - playAt:F3}s: " +
+                    $"birth Ar00={b0:F4} ArRing={b1:F4} Core={b2:F4}");
+            }
+
+            Assert.Greater(samples, 10000);
+            Assert.Greater(respawnsAr00, 250, "Ar00 should have respawned about every 2s over 10 minutes");
+            Debug.Log($"[QuestArrowDrift] frames={frame} samples={samples} Ar00 respawns={respawnsAr00} " +
+                      $"maxCycleDiff={maxPhaseDiff * 1000f:F2}ms at t={worstAt:F2}s maxBirthSpread={maxBirthSpread:F4}s");
         }
-
-        Assert.Less(maxAnalyticalDiff, 1e-5f);
-        Assert.AreEqual(maxMidpoint16DiffFirstPeriod, maxMidpoint16DiffLastPeriod, 1e-4f,
-            "Midpoint16 quadrature error must stay periodic with zero cumulative drift over 36s");
+        finally
+        {
+            LogAssert.ignoreFailingMessages = false;
+            UnityEngine.Object.DestroyImmediate(instance);
+        }
     }
 
-    // Exact integral of the piecewise-linear VelocityScale triangle wave [0, +1, 0, -1, 0].
-    private static float IntegrateZExact(float startVz, float ageSeconds, float lifetime, float repeats)
+    private static ParticleGroupV2 FindGroup(GameObject root, string slotName)
     {
-        if (ageSeconds <= 0f) return 0f;
-        float cycleDuration = lifetime / (repeats + 1f);
-        float tInCycle = ageSeconds % cycleDuration;
-        // Full cycles integrate to 0; within one cycle, integrate piecewise linear triangle wave.
-        float p = tInCycle / cycleDuration;
-        float areaPhase;
-        if (p <= 0.25f)
-            areaPhase = 2f * p * p;                         // integral of 4*u from 0..p
-        else if (p <= 0.5f)
-            areaPhase = 0.25f - 2f * (0.5f - p) * (0.5f - p);
-        else if (p <= 0.75f)
-            areaPhase = 0.25f - 2f * (p - 0.5f) * (p - 0.5f);
-        else
-            areaPhase = 2f * (1f - p) * (1f - p);
-        return startVz * areaPhase * cycleDuration;
+        var names = new Dictionary<string, string> { { "Ar00", "MeshEmitter12" }, { "ArRing", "MeshEmitter15" }, { "Core", "SpriteEmitter11" } };
+        foreach (ParticleGroupV2 g in root.GetComponentsInChildren<ParticleGroupV2>(true))
+        {
+            if (g.name == names[slotName])
+                return g;
+        }
+        Assert.Fail("Missing ParticleGroupV2 '" + slotName + "' in e_u088_a");
+        return null;
+    }
+
+    private static float ReadBirth(ParticleGroupV2 group, int startId)
+    {
+        foreach (Renderer r in group.GetComponentsInChildren<Renderer>(true))
+        {
+            if (!r.gameObject.activeInHierarchy)
+                continue;
+            var block = new MaterialPropertyBlock();
+            r.GetPropertyBlock(block);
+            if (block.HasFloat(startId))
+                return block.GetFloat(startId);
+        }
+        return float.NaN;
+    }
+
+    private static float CycleDistance(float a, float b, float period)
+    {
+        float d = Mathf.Abs(a - b) % period;
+        return Mathf.Min(d, period - d);
     }
 
     private static void AssertMaterialLifetime(string emitterName, float expectedSeconds)
