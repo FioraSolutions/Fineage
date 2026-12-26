@@ -17,4 +17,10 @@ public class EffectResolveContext
     public Vector3 HitPoint;
     public bool HasHitDirection;
     public Vector3 HitDirection;
+
+    /// <summary>
+    /// When true, <see cref="EffectAttachmentPoint.WorldHitPoint"/> uses the target retail cylinder center
+    /// (skill impact / _ta placement). Non-skill effects leave this false and honor <see cref="HasHitPoint"/>.
+    /// </summary>
+    public bool SkillWorldHitAtRetailCylinderCenter;
 }

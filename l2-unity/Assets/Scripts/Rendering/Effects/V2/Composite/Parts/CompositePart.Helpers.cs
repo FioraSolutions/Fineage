@@ -37,10 +37,25 @@ public abstract partial class CompositePart : ISerializationCallbackReceiver
 
         followTransform = null;
         worldPosition = Vector3.zero;
-        if (resolver != null &&
-            resolver.Resolve(spawnAttachmentPoint, context, out followTransform, out worldPosition))
+        if (resolver != null)
         {
-            return true;
+            bool previousSkillHit = false;
+            if (context != null)
+            {
+                previousSkillHit = context.SkillWorldHitAtRetailCylinderCenter;
+                context.SkillWorldHitAtRetailCylinderCenter = skillWorldHitAtRetailCylinderCenter;
+            }
+
+            try
+            {
+                if (resolver.Resolve(spawnAttachmentPoint, context, out followTransform, out worldPosition))
+                    return true;
+            }
+            finally
+            {
+                if (context != null)
+                    context.SkillWorldHitAtRetailCylinderCenter = previousSkillHit;
+            }
         }
 
         return placement != null &&

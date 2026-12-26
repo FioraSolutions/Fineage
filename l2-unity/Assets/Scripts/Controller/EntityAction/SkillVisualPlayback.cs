@@ -60,6 +60,12 @@ public static class SkillVisualPlayback
             // plays leaves that part nothing to attach to, so the part is not played; the caster's own parts still are.
             if (action.OnTarget && target == null)
             {
+                Debug.LogError(
+                    "[SkillVisual] skill=" + resolution.SkillId +
+                    " level=" + resolution.Level +
+                    " part=" + (action.AssetKey ?? action.EffectClass ?? string.Empty) +
+                    " phase=" + (action.Phase ?? string.Empty) +
+                    " field=spawn_on_target: target entity missing objectId=" + targetId);
                 if (CombatTrace.Enabled)
                     CombatTrace.Write("skill.visual.target-gone",
                         "caster=" + (entity.Identity != null ? entity.Identity.Id : 0) + " skill=" + resolution.SkillId +
@@ -77,7 +83,9 @@ public static class SkillVisualPlayback
                 continue;
             }
 
-            parts.Add(BuildPart(action, prefab, resolution, entity, target));
+            CompositePart built = BuildPart(action, prefab, resolution, entity, target);
+            if (built != null)
+                parts.Add(built);
         }
 
         if (parts.Count == 0)
@@ -144,6 +152,8 @@ public static class SkillVisualPlayback
         Entity caster,
         Entity target)
     {
+        if (action == null || prefab == null || resolution == null)
+            return null;
         CompositePart part;
         if (action.Kind == SkillVisualPartKind.Projectile)
         {
@@ -183,8 +193,12 @@ public static class SkillVisualPlayback
         part.boneName = action.NamedBone ? action.Bone : null;
         part.requireNamedBone = action.NamedBone;
         part.boneOnTarget = action.OnTarget && action.NamedBone;
-        part.spawnOffset = ResolveOffset(action, attachEntity, resolution.SkillId);
+        if (!TryResolveOffset(action, attachEntity, resolution.SkillId, out Vector3 resolvedOffset))
+            return null;
+        part.spawnOffset = resolvedOffset;
         part.spawnOffsetLocal = action.RelativeToCylinder;
+        part.skillWorldHitAtRetailCylinderCenter =
+            action.Attachment == EffectAttachmentPoint.WorldHitPoint;
         part.inheritRotation = action.UseCharacterRotation;
         part.spawnEuler = VectorUtils.ConvertRotToUnity(
             new Vector3(action.RotationPitch, action.RotationYaw, action.RotationRoll));
@@ -205,13 +219,31 @@ public static class SkillVisualPlayback
 
     internal static Vector3 ResolveOffset(SkillVisualAction action, Entity attachEntity, int skillId)
     {
+        if (!TryResolveOffset(action, attachEntity, skillId, out Vector3 offset))
+            return Vector3.zero;
+        return offset;
+    }
+
+    /// <summary>
+    /// Resolves a relative-to-cylinder offset. Returns false when the part must be skipped (non-zero offset, missing cylinder data).
+    /// </summary>
+    internal static bool TryResolveOffset(
+        SkillVisualAction action, Entity attachEntity, int skillId, out Vector3 offset)
+    {
+        offset = Vector3.zero;
+        if (action == null)
+            return false;
+
         var ue = new Vector3(action.OffsetX, action.OffsetY, action.OffsetZ);
         bool zeroOffset = ue == Vector3.zero;
         if (zeroOffset && !ZeroOffsetStartsAtCylinderCenter(action))
-            return Vector3.zero;
+            return true;
 
         if (!action.RelativeToCylinder)
-            return zeroOffset ? Vector3.zero : VectorUtils.ConvertPosToUnity(ue);
+        {
+            offset = zeroOffset ? Vector3.zero : VectorUtils.ConvertPosToUnity(ue);
+            return true;
+        }
 
         float maxAbs = Mathf.Max(Mathf.Abs(ue.x), Mathf.Abs(ue.y), Mathf.Abs(ue.z));
         if (maxAbs > RelativeCylinderUnitMax)
@@ -223,7 +255,8 @@ public static class SkillVisualPlayback
                 ue.x + "," + ue.y + "," + ue.z +
                 ") is larger than " + RelativeCylinderUnitMax +
                 "; converting as UU because the packed Notify() formula is not available");
-            return VectorUtils.ConvertPosToUnity(ue);
+            offset = VectorUtils.ConvertPosToUnity(ue);
+            return true;
         }
 
         // Cylinder size from the one retail source (meters); the CharacterController is a physics copy and is half as
@@ -233,18 +266,16 @@ public static class SkillVisualPlayback
         if (root == null ||
             !RetailPawnCylinder.TryGet(attachEntity, root, out float radiusWorld, out float halfHeightWorld, out failure))
         {
+            string partName = action.AssetKey ?? action.EffectClass ?? string.Empty;
             Debug.LogError(
                 "[SkillVisual] skill=" + skillId +
-                " part=" + (action.AssetKey ?? action.EffectClass ?? string.Empty) +
+                " part=" + partName +
                 " phase=" + (action.Phase ?? string.Empty) +
                 " entity=" + (attachEntity != null ? attachEntity.name : "<null>") +
                 " objectId=" + (attachEntity != null && attachEntity.Identity != null ? attachEntity.Identity.Id : 0) +
                 " field=b_relative_to_cylinder: retail collision cylinder unavailable: " +
                 (root == null ? "no attach entity" : failure));
-            throw new InvalidOperationException(
-                "[SkillVisual] skill=" + skillId +
-                " part=" + (action.AssetKey ?? string.Empty) +
-                " retail collision cylinder unavailable for " + (attachEntity != null ? attachEntity.name : "<null>"));
+            return zeroOffset;
         }
 
         // Retail sizes are world meters; the offset is applied in the follow transform's local space, so convert once.
@@ -255,6 +286,7 @@ public static class SkillVisualPlayback
                 " part=" + (action.AssetKey ?? string.Empty) +
                 " entity=" + attachEntity.name +
                 " field=collision_radius: retail collision radius unavailable");
+            return false;
         }
 
         float radius = WorldToLocalLength(root, radiusWorld, 0);
@@ -269,20 +301,23 @@ public static class SkillVisualPlayback
 
         // Cylinder units start at the cylinder center (the Unreal pawn Location), whatever the part is anchored at:
         // add the shared resolver's anchor -> cylinder-center delta (pawn-local, offsets are applied in the follow
-        // transform's space). An attachment without a defined cylinder origin throws, it is not guessed.
+        // transform's space). Missing cylinder origin: zero offset keeps the attachment point; non-zero skips the part.
         Vector3 worldDelta;
         if (!DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(attachEntity, root, action.Attachment, out worldDelta))
         {
-            throw new InvalidOperationException(
+            Debug.LogError(
                 "[SkillVisual] skill=" + skillId +
+                " part=" + (action.AssetKey ?? action.EffectClass ?? string.Empty) +
                 " phase=" + (action.Phase ?? string.Empty) +
                 " attach=" + action.Attachment +
-                " cylinder center delta unavailable for " + attachEntity.name +
-                " (attachment has no cylinder origin)");
+                " entity=" + (attachEntity != null ? attachEntity.name : "<null>") +
+                " field=cylinder_center_delta: attachment has no cylinder origin");
+            return zeroOffset;
         }
         cylinderUnits += root.InverseTransformVector(worldDelta);
 
-        return cylinderUnits;
+        offset = cylinderUnits;
+        return true;
     }
 
     /// <summary>

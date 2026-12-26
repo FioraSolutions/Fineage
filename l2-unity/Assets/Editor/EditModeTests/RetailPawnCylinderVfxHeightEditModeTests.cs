@@ -1,5 +1,7 @@
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// FIN-492 (#2865, #2868, #2869): skill VFX placed relative to the cylinder use the retail pawn cylinder
@@ -9,11 +11,18 @@ using UnityEngine;
 public sealed class RetailPawnCylinderVfxHeightEditModeTests
 {
     const float Uu = 52.5f;
+    const int FlameStrike = 1159;
+    const int DoorTargetId = 88001;
     readonly System.Collections.Generic.List<GameObject> _objects = new System.Collections.Generic.List<GameObject>();
+    static readonly DefaultEffectAttachmentResolver Resolver = new DefaultEffectAttachmentResolver();
+
+    [OneTimeSetUp]
+    public void BindSkillgrp() => EditModeSkillgrp.Bind();
 
     [TearDown]
     public void TearDown()
     {
+        ControllerPacketServices.EditorClearGameWorldBinding();
         foreach (GameObject go in _objects)
             if (go != null)
                 Object.DestroyImmediate(go);
@@ -78,33 +87,78 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
         };
     }
 
+    static EffectResolveContext AttachContext(Entity entity, SkillVisualAction action)
+    {
+        var ctx = new EffectResolveContext();
+        if (action.OnTarget)
+        {
+            ctx.TargetEntity = entity;
+            ctx.TargetTransform = entity.transform;
+        }
+        else
+        {
+            ctx.CasterEntity = entity;
+            ctx.CasterTransform = entity.transform;
+        }
+
+        ctx.SkillWorldHitAtRetailCylinderCenter =
+            action.Attachment == EffectAttachmentPoint.WorldHitPoint;
+        return ctx;
+    }
+
     /// <summary>Height above the pawn root where the part spawns: anchor height + resolved local offset (scale 1).</summary>
     static float SpawnHeight(SkillVisualAction action, Entity entity, int skillId)
     {
-        Vector3 offset = SkillVisualPlayback.ResolveOffset(action, entity, skillId);
+        Assert.IsTrue(
+            SkillVisualPlayback.TryResolveOffset(action, entity, skillId, out Vector3 offset),
+            "precondition: offset resolves for this fixture");
         Transform root = entity.transform;
-        float anchorY;
-        switch (action.Attachment)
+        EffectResolveContext ctx = AttachContext(entity, action);
+        Assert.IsTrue(
+            Resolver.Resolve(action.Attachment, ctx, out _, out Vector3 anchorWorld),
+            "precondition: resolver anchor for " + action.Attachment);
+        return anchorWorld.y + root.TransformVector(offset).y - root.position.y;
+    }
+
+    static void InjectWorldEntities(World world, WorldEntityRegistry<Entity> entities)
+    {
+        FieldInfo field = typeof(World).GetField("_entities", BindingFlags.Instance | BindingFlags.NonPublic);
+        field.SetValue(world, entities);
+    }
+
+    static CompositePart[] ReadV2Parts(CompositeEffectV2 composite)
+    {
+        FieldInfo field = typeof(CompositeEffectV2).GetField(
+            "_v2Parts",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        return (CompositePart[])field.GetValue(composite);
+    }
+
+    static bool PartsIncludeCastEffect(CompositePart[] parts)
+    {
+        if (parts == null)
+            return false;
+        for (int i = 0; i < parts.Length; i++)
         {
-            case EffectAttachmentPoint.CasterRoot:
-            case EffectAttachmentPoint.TargetRoot:
-            case EffectAttachmentPoint.CasterPosition:
-            case EffectAttachmentPoint.TargetPosition:
-                anchorY = root.position.y;
-                break;
-            case EffectAttachmentPoint.WorldHitPoint:
-                // Resolver anchors WorldHitPoint on the retail center (same as the projectile aim point).
-                Assert.IsTrue(RetailPawnCylinder.TryGet(entity, root, out _, out float hh, out _));
-                anchorY = RetailPawnCylinder.CenterWorld(root, hh).y;
-                break;
-            default:
-                Assert.IsTrue(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(entity, root, action.Attachment, out Vector3 delta));
-                Assert.IsTrue(RetailPawnCylinder.TryGet(entity, root, out _, out float h, out _));
-                anchorY = RetailPawnCylinder.CenterWorld(root, h).y - delta.y;
-                break;
+            string name = parts[i].name ?? string.Empty;
+            if (name.IndexOf("_ca", System.StringComparison.Ordinal) >= 0)
+                return true;
         }
 
-        return anchorY + root.TransformVector(offset).y - root.position.y;
+        return false;
+    }
+
+    CompositeEffectV2 PlayFlameStrike(PlayerEntity caster, int targetId, World world = null)
+    {
+        SkillVisualResolution resolution = SkillVisualRuntime.Catalog().Resolve(FlameStrike, 1, _ => true);
+        GameObject effectsGo = NewObject("effects");
+        ControllerPacketServices.Bind(effects: effectsGo.AddComponent<EffectManager>());
+        if (world != null)
+            ControllerPacketServices.Bind(gameWorld: world);
+
+        GameObject go = SkillVisualPlayback.Play(caster, resolution, null, targetId);
+        Assert.NotNull(go, "Flame Strike must spawn a composite when caster parts resolve");
+        return go.GetComponent<CompositeEffectV2>();
     }
 
     [Test]
@@ -212,8 +266,58 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
         Assert.IsFalse(RetailPawnCylinder.TryGet(npc, go.transform, out _, out _, out string failure));
         Assert.IsNotNull(failure);
         SkillVisualAction fl = Part(0, EffectAttachmentPoint.CasterRoot, 1f, 0f, 0f);
-        UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("skill=1159 part=test_part"));
-        Assert.Throws<System.InvalidOperationException>(() => SkillVisualPlayback.ResolveOffset(fl, npc, 1159));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("skill=1159 part=test_part"));
+        Assert.IsFalse(SkillVisualPlayback.TryResolveOffset(fl, npc, 1159, out _));
+    }
+
+    [Test]
+    public void Skill_1159_with_missing_target_still_plays_caster_cast_and_logs_once()
+    {
+        PlayerEntity caster = LocalPlayer("caster");
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("spawn_on_target.*missing"));
+        CompositeEffectV2 composite = PlayFlameStrike(caster, targetId: 0);
+        CompositePart[] parts = ReadV2Parts(composite);
+        Assert.IsTrue(PartsIncludeCastEffect(parts), "casting _ca must still spawn when the target is missing");
+        Assert.AreEqual(2, composite.DebugV2PartCount, "ca + fl without target _ta");
+    }
+
+    [Test]
+    public void Skill_1159_with_target_without_collision_skips_ta_and_still_plays_cast()
+    {
+        PlayerEntity caster = LocalPlayer("caster");
+        GameObject doorGo = NewObject("door");
+        MonsterEntity door = doorGo.AddComponent<MonsterEntity>();
+        door.Identity = new EntityIdentity { Id = DoorTargetId, EntityType = EntityType.Monster, NpcId = 0 };
+        door.Appearance = new Appearance();
+
+        GameObject worldGo = NewObject("world");
+        World world = worldGo.AddComponent<World>();
+        var entities = new WorldEntityRegistry<Entity>();
+        entities.RegisterNpc(DoorTargetId, door);
+        InjectWorldEntities(world, entities);
+
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("skill=1159.*b_relative_to_cylinder"));
+        CompositeEffectV2 composite = PlayFlameStrike(caster, DoorTargetId, world);
+        CompositePart[] parts = ReadV2Parts(composite);
+        Assert.IsTrue(PartsIncludeCastEffect(parts));
+        Assert.AreEqual(2, composite.DebugV2PartCount, "target _ta skips when retail cylinder is missing");
+    }
+
+    [Test]
+    public void Non_skill_WorldHitPoint_with_HasHitPoint_stays_at_hit_not_body_center()
+    {
+        UserEntity target = OtherPlayer("victim");
+        Vector3 hitPoint = target.transform.position + new Vector3(0.4f, 0.55f, 0.1f);
+        var ctx = new EffectResolveContext
+        {
+            TargetEntity = target,
+            TargetTransform = target.transform,
+            HasHitPoint = true,
+            HitPoint = hitPoint,
+            SkillWorldHitAtRetailCylinderCenter = false,
+        };
+        Assert.IsTrue(Resolver.Resolve(EffectAttachmentPoint.WorldHitPoint, ctx, out _, out Vector3 resolved));
+        Assert.AreEqual(hitPoint, resolved, "melee / arrow / soulshot hit FX must stay on the combat hit point");
     }
 
     [Test]
