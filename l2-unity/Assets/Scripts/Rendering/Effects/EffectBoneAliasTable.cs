@@ -33,7 +33,10 @@ public static class EffectBoneAliasTable
 {
     public const string RelativeTsvPath = "Data/Meta/EffectBoneAlias.tsv";
 
-    static Dictionary<string, EffectBoneAliasEntry> _byMesh;
+    /// <summary>Every row in <see cref="RelativeTsvPath"/> is an Interlude UKX alias tag named <c>e_bone</c>.</summary>
+    public const string MeshAliasTagEbone = "e_bone";
+
+    static Dictionary<string, EffectBoneAliasEntry> _byMeshAndAlias;
     static Dictionary<string, EffectBoneAliasEntry> _override;
 
     public static void SetTestOverride(Dictionary<string, EffectBoneAliasEntry> entries)
@@ -45,7 +48,7 @@ public static class EffectBoneAliasTable
         }
         var copy = new Dictionary<string, EffectBoneAliasEntry>(entries.Count, StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, EffectBoneAliasEntry> kv in entries)
-            copy[NormalizeMeshKey(kv.Key)] = kv.Value;
+            copy[ComposeKey(NormalizeMeshKey(kv.Key), MeshAliasTagEbone)] = kv.Value;
         _override = copy;
     }
 
@@ -56,29 +59,41 @@ public static class EffectBoneAliasTable
         get
         {
             EnsureLoaded();
-            return (_override ?? _byMesh).Count;
+            return (_override ?? _byMeshAndAlias).Count;
         }
     }
 
-    public static bool TryGet(string meshName, out EffectBoneAliasEntry entry)
+    public static bool IsKnownAlias(string aliasTag)
+    {
+        if (string.IsNullOrWhiteSpace(aliasTag))
+            return false;
+        return string.Equals(aliasTag.Trim(), MeshAliasTagEbone, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static bool TryGet(string meshName, out EffectBoneAliasEntry entry) =>
+        TryGet(meshName, MeshAliasTagEbone, out entry);
+
+    public static bool TryGet(string meshName, string aliasTag, out EffectBoneAliasEntry entry)
     {
         entry = default;
-        if (string.IsNullOrWhiteSpace(meshName))
+        if (string.IsNullOrWhiteSpace(meshName) || !IsKnownAlias(aliasTag))
             return false;
 
         EnsureLoaded();
-        Dictionary<string, EffectBoneAliasEntry> map = _override ?? _byMesh;
-        string key = NormalizeMeshKey(meshName);
-        if (map.TryGetValue(key, out entry))
+        Dictionary<string, EffectBoneAliasEntry> map = _override ?? _byMeshAndAlias;
+        string meshKey = NormalizeMeshKey(meshName);
+        if (map.TryGetValue(ComposeKey(meshKey, aliasTag), out entry))
             return true;
 
-        // Strip trailing "_f" / "_m00" variants or instance suffixes if needed.
-        int spaceIdx = key.IndexOf(' ');
-        if (spaceIdx > 0 && map.TryGetValue(key.Substring(0, spaceIdx), out entry))
+        int spaceIdx = meshKey.IndexOf(' ');
+        if (spaceIdx > 0 && map.TryGetValue(ComposeKey(meshKey.Substring(0, spaceIdx), aliasTag), out entry))
             return true;
 
         return false;
     }
+
+    static string ComposeKey(string meshKey, string aliasTag) =>
+        meshKey + "\0" + aliasTag.Trim();
 
     /// <summary>
     /// Normalizes UE2 bone names so <c>Bip01_head</c> and <c>Bip01 head</c> match identically.
@@ -107,10 +122,10 @@ public static class EffectBoneAliasTable
 
     static void EnsureLoaded()
     {
-        if (_byMesh != null)
+        if (_byMeshAndAlias != null)
             return;
 
-        _byMesh = new Dictionary<string, EffectBoneAliasEntry>(512, StringComparer.OrdinalIgnoreCase);
+        _byMeshAndAlias = new Dictionary<string, EffectBoneAliasEntry>(512, StringComparer.OrdinalIgnoreCase);
         string fullPath = Path.Combine(Application.streamingAssetsPath, RelativeTsvPath);
         if (!File.Exists(fullPath))
         {
@@ -136,7 +151,9 @@ public static class EffectBoneAliasTable
             float.TryParse(cols[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float ux);
             float.TryParse(cols[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float uy);
             float.TryParse(cols[4], NumberStyles.Float, CultureInfo.InvariantCulture, out float uz);
-            _byMesh[NormalizeMeshKey(mesh)] = new EffectBoneAliasEntry(mesh, bone, new Vector3(ux, uy, uz));
+            string meshKey = NormalizeMeshKey(mesh);
+            _byMeshAndAlias[ComposeKey(meshKey, MeshAliasTagEbone)] =
+                new EffectBoneAliasEntry(mesh, bone, new Vector3(ux, uy, uz));
         }
     }
 }

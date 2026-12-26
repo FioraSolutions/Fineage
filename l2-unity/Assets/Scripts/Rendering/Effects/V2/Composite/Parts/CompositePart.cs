@@ -15,6 +15,10 @@ public abstract partial class CompositePart : ISerializationCallbackReceiver
     public bool spawnOffsetLocal = true;
     /// <summary>Resolver-owned parts: a named bone that is missing is an error, not a root substitute.</summary>
     public bool requireNamedBone;
+    /// <summary>Skill <c>attach_on=8</c>: UKX mesh alias tag via <see cref="EffectBoneAliasTable"/> (with head/root fallback).</summary>
+    public bool requireEffectBoneAlias;
+    /// <summary>Alias-table offset in follow-bone local space (applied once with <see cref="spawnOffset"/>).</summary>
+    public Vector3 boneAliasLocalOffset;
     public bool boneOnTarget;
     public bool follow = true;
     public bool inheritRotation;

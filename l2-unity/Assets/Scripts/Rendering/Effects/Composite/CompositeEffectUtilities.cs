@@ -43,6 +43,26 @@ public static class CompositeEffectUtilities
         return resolvedWorldPosition + positionOffset;
     }
 
+    /// <summary>
+    /// V2 part spawn: authored offsets in follow-local space; optional world-space additive when <paramref name="spawnOffsetLocal"/> is false.
+    /// Alias-table offsets are always applied in follow-bone local space (matches abnormal AVE attach).
+    /// </summary>
+    public static Vector3 ResolveV2PartSpawnPosition(
+        Transform followTransform,
+        Vector3 anchorWorldPosition,
+        Vector3 spawnOffset,
+        bool spawnOffsetLocal,
+        Vector3 boneAliasLocalOffset)
+    {
+        Vector3 localOnBone = boneAliasLocalOffset;
+        if (spawnOffsetLocal)
+            localOnBone += spawnOffset;
+        Vector3 world = ResolveSpawnPosition(followTransform, anchorWorldPosition, localOnBone);
+        if (!spawnOffsetLocal && spawnOffset != Vector3.zero)
+            world += spawnOffset;
+        return world;
+    }
+
     public static Quaternion ResolveSpawnRotation(bool inheritRotation, Transform resolvedTransform)
     {
         return inheritRotation && resolvedTransform != null
