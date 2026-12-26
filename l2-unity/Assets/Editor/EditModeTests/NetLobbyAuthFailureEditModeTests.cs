@@ -52,6 +52,42 @@ public sealed class NetLobbyAuthFailureEditModeTests
     }
 
     [Test]
+    public void Reject_while_awaiting_login_keeps_message_when_lobby_eof_arrives()
+    {
+        const string message = "Wrong password (reject packet).";
+        NetLobbyFlow flow = CreateFlow();
+        var transport = new NetTransport(_ => { });
+        SetField(flow, "_lobby", transport);
+        SetField(flow, "_awaitingLoginUi", true);
+
+        var reject = new RejectMsg { Code = "auth_failed", Message = message };
+        byte[] payload = NetCodec.EncodeReject(reject);
+        var envelope = new PacketEnvelope { Opcode = NetOpcode.Reject, Payload = payload };
+
+        InvokeHandleLobby(flow, envelope);
+
+        var login = LoginPacketServices.LoginWindow;
+        Assert.AreEqual(message, GetErrorText(login));
+        Assert.IsFalse(flow.IsLobbyConnected);
+
+        InvokeOnLobbyClosed(flow, transport, "eof");
+        Assert.AreEqual(message, GetErrorText(login), "Reject + eof must not become Connection lost.");
+    }
+
+    [Test]
+    public void Lobby_eof_without_server_reply_shows_connection_lost()
+    {
+        NetLobbyFlow flow = CreateFlow();
+        var transport = new NetTransport(_ => { });
+        SetField(flow, "_lobby", transport);
+        SetField(flow, "_awaitingLoginUi", true);
+
+        InvokeOnLobbyClosed(flow, transport, "eof");
+
+        Assert.AreEqual("Connection lost.", GetErrorText(LoginPacketServices.LoginWindow));
+    }
+
+    [Test]
     public void Auth_failure_handler_disposes_lobby_without_extra_flags()
     {
         string helpers = System.IO.File.ReadAllText("Assets/Scripts/Networking/Net/NetLobbyFlow.Flow.Helpers.cs");
@@ -62,6 +98,13 @@ public sealed class NetLobbyAuthFailureEditModeTests
         StringAssert.Contains("DisposeLobby();", block);
         StringAssert.DoesNotContain("_suppress", block);
         StringAssert.DoesNotContain("_ignoreLobbyClosed", block);
+
+        int reject = helpers.IndexOf("case NetOpcode.Reject", System.StringComparison.Ordinal);
+        Assert.Greater(reject, 0);
+        string rejectBlock = helpers.Substring(reject, helpers.IndexOf("break;", reject, System.StringComparison.Ordinal) - reject);
+        StringAssert.Contains("if (_awaitingLoginUi)", rejectBlock);
+        StringAssert.Contains("ShowLoginFailure(line);", rejectBlock);
+        StringAssert.Contains("DisposeLobby();", rejectBlock);
     }
 
     static NetLobbyFlow CreateFlow()

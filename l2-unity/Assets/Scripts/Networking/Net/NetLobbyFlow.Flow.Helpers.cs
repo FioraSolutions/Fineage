@@ -94,6 +94,7 @@ public sealed partial class NetLobbyFlow
                     if (string.IsNullOrEmpty(line))
                         line = string.IsNullOrWhiteSpace(reject.Message) ? "Login failed." : reject.Message;
                     ShowLoginFailure(line);
+                    DisposeLobby();
                 }
                 break;
             }
