@@ -148,6 +148,22 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
         return false;
     }
 
+    static MagicCastData FlameStrikeCastData(PlayerEntity caster, int targetId)
+    {
+        // Same shape as flying magic in SkillVfxPhaseOrderEditModeTests; flight 400 ms matches catalog FlyingTime.
+        var timing = new SkillPlanTiming(
+            1900,
+            400f,
+            SkillPlanPhaseLength.Clips(new[] { 0.8f }),
+            0.44f,
+            10,
+            true,
+            targetId,
+            0);
+        caster.ApplyCastTiming(FlameStrike, timing);
+        return caster.GetMagicCastData();
+    }
+
     CompositeEffectV2 PlayFlameStrike(PlayerEntity caster, int targetId, World world = null)
     {
         SkillVisualResolution resolution = SkillVisualRuntime.Catalog().Resolve(FlameStrike, 1, _ => true);
@@ -156,7 +172,8 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
         if (world != null)
             ControllerPacketServices.Bind(gameWorld: world);
 
-        GameObject go = SkillVisualPlayback.Play(caster, resolution, null, targetId);
+        MagicCastData cast = FlameStrikeCastData(caster, targetId);
+        GameObject go = SkillVisualPlayback.Play(caster, resolution, cast, targetId);
         Assert.NotNull(go, "Flame Strike must spawn a composite when caster parts resolve");
         return go.GetComponent<CompositeEffectV2>();
     }
