@@ -392,9 +392,9 @@ public sealed class RestartZoneLobby2915EditModeTests
 
         try
         {
-            AppFlow.BeginWorldEntryAttempt();
             Component session = CreateBareSession();
             Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
+            AppFlow.BeginWorldEntryAttempt();
             Task task = StartEnterZoneWithHandoffExpectConnectError(session);
             yield return WaitForTaskOnMainThread(session, task, 10f, "EnterZoneWithHandoff");
 
