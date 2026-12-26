@@ -122,7 +122,7 @@ public static class EffectBoneAliasTable
 
     static void EnsureLoaded()
     {
-        if (_byMesh != null)
+        if (_byMeshAndAlias != null)
             return;
 
         _byMeshAndAlias = new Dictionary<string, EffectBoneAliasEntry>(512, StringComparer.OrdinalIgnoreCase);
