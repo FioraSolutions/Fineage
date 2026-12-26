@@ -33,14 +33,8 @@ public static class SkillVisualPlayback
         if (resolution.Status == SkillVisualStatus.Unresolved)
             return null;
 
-        for (int i = 0; i < resolution.MissingAssets.Count; i++)
-        {
-            LogMissingPrefabOnce(
-                resolution.SkillId,
-                resolution.Level,
-                resolution.MissingAssets[i],
-                "catalog resolution marked missing");
-        }
+        if (!TryBuildParts(entity, resolution, targetId, out CompositePart[] parts))
+            return null;
 
         EffectManager effects = ControllerPacketServices.Effects;
         if (effects == null)
@@ -51,13 +45,51 @@ public static class SkillVisualPlayback
             return null;
         }
 
-        var parts = new List<CompositePart>(resolution.Actions.Count);
+        var go = new GameObject("skill-visual-" + resolution.SkillId);
+        go.transform.SetParent(entity.transform, false);
+        CompositeEffectV2 composite = go.AddComponent<CompositeEffectV2>();
+        composite.AssignResolvedParts(parts.ToArray());
+
+        EffectParticle settings = ScriptableObject.CreateInstance<EffectParticle>();
+        settings.defaultLifeTime = ResolveDefaultLifeTime(resolution, cast);
+        settings.hideTime = 0.5f;
+        effects.PlayResolvedVisual(composite, settings, cast, entity.transform);
+        return go;
+    }
+
+    /// <summary>
+    /// Resolves catalog parts for one cast without spawning effects (EditMode tests).
+    /// </summary>
+    internal static bool TryBuildParts(
+        Entity entity,
+        SkillVisualResolution resolution,
+        int targetId,
+        out CompositePart[] parts)
+    {
+        parts = null;
+        if (entity == null || resolution == null)
+            return false;
+
+        if (resolution.Status == SkillVisualStatus.None ||
+            resolution.Status == SkillVisualStatus.Unresolved)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < resolution.MissingAssets.Count; i++)
+        {
+            LogMissingPrefabOnce(
+                resolution.SkillId,
+                resolution.Level,
+                resolution.MissingAssets[i],
+                "catalog resolution marked missing");
+        }
+
+        var built = new List<CompositePart>(resolution.Actions.Count);
         Entity target = ResolveTarget(targetId);
         for (int i = 0; i < resolution.Actions.Count; i++)
         {
             SkillVisualAction action = resolution.Actions[i];
-            // A part on the target needs the target in the world. A target that despawned (DeleteObject) before the effect
-            // plays leaves that part nothing to attach to, so the part is not played; the caster's own parts still are.
             if (action.OnTarget && target == null)
             {
                 Debug.LogError(
@@ -83,24 +115,16 @@ public static class SkillVisualPlayback
                 continue;
             }
 
-            CompositePart built = BuildPart(action, prefab, resolution, entity, target);
-            if (built != null)
-                parts.Add(built);
+            CompositePart part = BuildPart(action, prefab, resolution, entity, target);
+            if (part != null)
+                built.Add(part);
         }
 
-        if (parts.Count == 0)
-            return null;
+        if (built.Count == 0)
+            return false;
 
-        var go = new GameObject("skill-visual-" + resolution.SkillId);
-        go.transform.SetParent(entity.transform, false);
-        CompositeEffectV2 composite = go.AddComponent<CompositeEffectV2>();
-        composite.AssignResolvedParts(parts.ToArray());
-
-        EffectParticle settings = ScriptableObject.CreateInstance<EffectParticle>();
-        settings.defaultLifeTime = ResolveDefaultLifeTime(resolution, cast);
-        settings.hideTime = 0.5f;
-        effects.PlayResolvedVisual(composite, settings, cast, entity.transform);
-        return go;
+        parts = built.ToArray();
+        return true;
     }
 
     internal static void LogMissingPrefabOnce(int skillId, int level, string assetKey, string reason)

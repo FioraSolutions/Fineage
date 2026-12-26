@@ -126,14 +126,6 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
         field.SetValue(world, entities);
     }
 
-    static CompositePart[] ReadV2Parts(CompositeEffectV2 composite)
-    {
-        FieldInfo field = typeof(CompositeEffectV2).GetField(
-            "_v2Parts",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        return (CompositePart[])field.GetValue(composite);
-    }
-
     static bool PartsIncludeCastEffect(CompositePart[] parts)
     {
         if (parts == null)
@@ -148,34 +140,46 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
         return false;
     }
 
-    static MagicCastData FlameStrikeCastData(PlayerEntity caster, int targetId)
+    static CompositePart[] BuildFlameStrikeParts(PlayerEntity caster, int targetId, World world = null)
     {
-        // Same shape as flying magic in SkillVfxPhaseOrderEditModeTests; flight 400 ms matches catalog FlyingTime.
-        var timing = new SkillPlanTiming(
-            1900,
-            400f,
-            SkillPlanPhaseLength.Clips(new[] { 0.8f }),
-            0.44f,
-            10,
-            true,
-            targetId,
-            0);
-        caster.ApplyCastTiming(FlameStrike, timing);
-        return caster.GetMagicCastData();
-    }
-
-    CompositeEffectV2 PlayFlameStrike(PlayerEntity caster, int targetId, World world = null)
-    {
-        SkillVisualResolution resolution = SkillVisualRuntime.Catalog().Resolve(FlameStrike, 1, _ => true);
-        GameObject effectsGo = NewObject("effects");
-        ControllerPacketServices.Bind(effects: effectsGo.AddComponent<EffectManager>());
         if (world != null)
             ControllerPacketServices.Bind(gameWorld: world);
 
-        MagicCastData cast = FlameStrikeCastData(caster, targetId);
-        GameObject go = SkillVisualPlayback.Play(caster, resolution, cast, targetId);
-        Assert.NotNull(go, "Flame Strike must spawn a composite when caster parts resolve");
-        return go.GetComponent<CompositeEffectV2>();
+        SkillVisualResolution resolution = SkillVisualRuntime.Catalog().Resolve(FlameStrike, 1, _ => true);
+        Assert.IsTrue(
+            SkillVisualPlayback.TryBuildParts(caster, resolution, targetId, out CompositePart[] parts),
+            "Flame Strike caster parts must resolve");
+        return parts;
+    }
+
+    static CompositePart FindPartNamed(CompositePart[] parts, string nameFragment)
+    {
+        if (parts == null)
+            return null;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            string name = parts[i].name ?? string.Empty;
+            if (name.IndexOf(nameFragment, System.StringComparison.Ordinal) >= 0)
+                return parts[i];
+        }
+
+        return null;
+    }
+
+    static MonsterEntity DoorTargetWithoutCollision()
+    {
+        GameObject doorGo = NewObject("door");
+        MonsterEntity door = doorGo.AddComponent<MonsterEntity>();
+        door.Identity = new EntityIdentity { Id = DoorTargetId, EntityType = EntityType.Monster, NpcId = 0 };
+        door.Appearance = new Appearance();
+
+        GameObject worldGo = NewObject("world");
+        World world = worldGo.AddComponent<World>();
+        var entities = new WorldEntityRegistry<Entity>();
+        entities.RegisterNpc(DoorTargetId, door);
+        InjectWorldEntities(world, entities);
+        ControllerPacketServices.Bind(gameWorld: world);
+        return door;
     }
 
     [Test]
@@ -292,32 +296,30 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
     {
         PlayerEntity caster = LocalPlayer("caster");
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("spawn_on_target.*missing"));
-        CompositeEffectV2 composite = PlayFlameStrike(caster, targetId: 0);
-        CompositePart[] parts = ReadV2Parts(composite);
+        CompositePart[] parts = BuildFlameStrikeParts(caster, targetId: 0);
         Assert.IsTrue(PartsIncludeCastEffect(parts), "casting _ca must still spawn when the target is missing");
-        Assert.AreEqual(2, composite.DebugV2PartCount, "ca + fl without target _ta");
+        Assert.AreEqual(2, parts.Length, "ca + fl without target _ta");
     }
 
     [Test]
-    public void Skill_1159_with_target_without_collision_skips_ta_and_still_plays_cast()
+    public void Skill_1159_zero_offset_ta_without_collision_keeps_part_nonzero_offset_skips()
     {
         PlayerEntity caster = LocalPlayer("caster");
-        GameObject doorGo = NewObject("door");
-        MonsterEntity door = doorGo.AddComponent<MonsterEntity>();
-        door.Identity = new EntityIdentity { Id = DoorTargetId, EntityType = EntityType.Monster, NpcId = 0 };
-        door.Appearance = new Appearance();
-
-        GameObject worldGo = NewObject("world");
-        World world = worldGo.AddComponent<World>();
-        var entities = new WorldEntityRegistry<Entity>();
-        entities.RegisterNpc(DoorTargetId, door);
-        InjectWorldEntities(world, entities);
+        MonsterEntity door = DoorTargetWithoutCollision();
 
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("skill=1159.*b_relative_to_cylinder"));
-        CompositeEffectV2 composite = PlayFlameStrike(caster, DoorTargetId, world);
-        CompositePart[] parts = ReadV2Parts(composite);
+        CompositePart[] parts = BuildFlameStrikeParts(caster, DoorTargetId);
         Assert.IsTrue(PartsIncludeCastEffect(parts));
-        Assert.AreEqual(2, composite.DebugV2PartCount, "target _ta skips when retail cylinder is missing");
+        Assert.AreEqual(3, parts.Length, "zero-offset _ta stays when cylinder data is missing");
+        CompositePart ta = FindPartNamed(parts, "_ta");
+        Assert.NotNull(ta, "precondition: Flame Strike builds el_flame_strike_ta");
+        Assert.AreEqual(Vector3.zero, ta.spawnOffset, "zero offset keeps the resolver attachment point");
+
+        SkillVisualAction taNonZero = Part(9, EffectAttachmentPoint.WorldHitPoint, 0f, 0f, 1f, true);
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("skill=1159.*b_relative_to_cylinder"));
+        Assert.IsFalse(
+            SkillVisualPlayback.TryResolveOffset(taNonZero, door, FlameStrike, out _),
+            "non-zero relative offset must skip the part when retail cylinder is missing");
     }
 
     [Test]
