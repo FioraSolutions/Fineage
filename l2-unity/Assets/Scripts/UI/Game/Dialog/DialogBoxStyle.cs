@@ -44,4 +44,7 @@ public static class DialogBoxIds
 
     /// <summary>Party invitation (AskJoinParty answer).</summary>
     public const int PartyInvitation = 2;
+
+    /// <summary>DuelManager.uc <c>DIALOG_ASK_START</c> — accepts / declines an incoming duel challenge.</summary>
+    public const int DuelAsk = 3;
 }

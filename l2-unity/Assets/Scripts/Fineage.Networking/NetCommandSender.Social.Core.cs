@@ -96,4 +96,21 @@ public sealed partial class NetCommandSender
             NetCodec.EncodeWeddingEngageAnswer(new WeddingEngageAnswerNetMsg { Response = response }),
             _nextSeq());
     }
+
+    /// <summary>Answer the pending duel ask (Interlude RequestDuelAnswerStart): 1 accept, 0 decline.</summary>
+    public Task SendDuelAnswerAsync(bool party, int response)
+    {
+        if (!TryGetZone(out NetTransport zone))
+            return Task.CompletedTask;
+        return zone.SendAsync(
+            NetOpcode.DuelCommand,
+            NetCodec.EncodeDuelCommand(new DuelCommandNetMsg
+            {
+                Kind = DuelCommandKind.Answer,
+                TargetName = "",
+                Party = party,
+                Response = response
+            }),
+            _nextSeq());
+    }
 }

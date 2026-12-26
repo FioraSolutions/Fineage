@@ -4,8 +4,9 @@ using UnityEngine;
 /// <summary>
 /// Live OptionWnd persistence over GameSettings / InterludeVisibilityOptions / PlayerPrefs.
 /// Resolution is saved as width and height (opt.res.w / opt.res.h), not as a combo index.
-/// Party Loot and Decline Duels have no client send path yet: they are stored locally only
-/// (opt.optionwnd.partyloot, opt.optionwnd.declineduels) and are not sent to the zone.
+/// Party Loot and Decline Duels are stored locally (opt.optionwnd.partyloot, opt.optionwnd.declineduels),
+/// as in retail Interlude: gameplay reads the applied values through <see cref="AppliedGameOptions"/>
+/// (party invites send Party Loot as ItemDistribution; an incoming duel ask auto-declines on Decline Duels).
 /// </summary>
 public sealed class LiveOptionWndStore : IOptionWndStore
 {
@@ -80,7 +81,7 @@ public sealed class LiveOptionWndStore : IOptionWndStore
         state.CameraTracking = GetBool("camera", state.CameraTracking);
         state.HideDroppedItems = GetBool("hidedrop", state.HideDroppedItems);
 
-        // Local only until a zone packet exists. See class comment.
+        // Read by gameplay through AppliedGameOptions. See class comment.
         state.DeclineDuels = GetBool("declineduels", state.DeclineDuels);
         state.PartyLootIndex = GetInt("partyloot", state.PartyLootIndex);
         return state;

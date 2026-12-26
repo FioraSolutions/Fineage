@@ -44,7 +44,7 @@ public partial class ChatWindow
             {
                 int targetId = ResolveTargetObjectIdForCommand(route.Argument, command.Command);
                 if (targetId > 0)
-                    ZoneCommands.Send(new RequestJoinPartyCommand(targetId, 0));
+                    ZoneCommands.Send(new RequestJoinPartyCommand(targetId, AppliedGameOptions.PartyLooting()));
                 return;
             }
 
