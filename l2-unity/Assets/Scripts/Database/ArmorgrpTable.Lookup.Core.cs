@@ -72,6 +72,7 @@ public partial class ArmorgrpTable
             if (!string.IsNullOrEmpty(icon))
                 grp.Icon = icon;
         }
+        ApplyInterludeOtherIcons(grp, ids);
 
         if (IsIndexValid(ids, indexWeight) && int.TryParse(ids[indexWeight], out int weight))
             grp.Weight = weight;
@@ -214,6 +215,35 @@ public partial class ArmorgrpTable
             return value;
         string[] parts = DatUtils.ParseArray(value);
         return parts != null && parts.Length > 0 ? parts[0] : value;
+    }
+
+    /// <summary>
+    /// Interlude armorgrp icon[0..4]: keep empty middle slots so paperdoll index 2 (legs) does not shift.
+    /// </summary>
+    void ApplyInterludeOtherIcons(Armorgrp grp, string[] ids)
+    {
+        var icons = new string[ItemIconColumns];
+        bool hasAlternate = false;
+        for (int i = 0; i < ItemIconColumns; i++)
+        {
+            if (!IsIndexValid(ids, indexIcon + i))
+                continue;
+            string value = ReadArmorIconCell(ids[indexIcon + i]);
+            if (string.IsNullOrEmpty(value))
+                continue;
+            icons[i] = DatUtils.CleanupString(value);
+            if (i >= 1)
+                hasAlternate = true;
+        }
+        if (hasAlternate)
+            grp.SetOtherIcon(icons);
+    }
+
+    static string ReadArmorIconCell(string cell)
+    {
+        if (string.IsNullOrWhiteSpace(cell))
+            return null;
+        return FirstArmorToken(cell.Trim());
     }
 
     /// <summary>

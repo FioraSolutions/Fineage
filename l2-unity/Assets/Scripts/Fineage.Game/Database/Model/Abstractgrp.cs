@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using UnityEngine;
+﻿using UnityEngine;
 using System;
 
 [System.Serializable]
@@ -43,9 +42,21 @@ public class Abstractgrp
     public string[] OtherIcon { get { return _otherIcon; } }
     public void SetOtherIcon(string[] allIcon)
     {
-        _otherIcon = allIcon
-         .Where(icon => !icon.Equals("None"))
-         .Distinct()                  
-         .ToArray();                  
+        if (allIcon == null || allIcon.Length == 0)
+        {
+            _otherIcon = null;
+            return;
+        }
+
+        var normalized = new string[allIcon.Length];
+        for (int i = 0; i < allIcon.Length; i++)
+        {
+            string icon = allIcon[i];
+            if (string.IsNullOrEmpty(icon) || icon.Equals("None", StringComparison.OrdinalIgnoreCase))
+                normalized[i] = null;
+            else
+                normalized[i] = icon;
+        }
+        _otherIcon = normalized;
     }
 }

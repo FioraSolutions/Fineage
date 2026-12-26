@@ -16,8 +16,18 @@ public static partial class L2SlotIconView
         if (target == null || IconPacketServices.Icons == null)
             return;
 
-        target.style.backgroundImage = new StyleBackground(
-            IconPacketServices.Icons.GetOtherIcon(itemId, iconIndex));
+        Texture2D icon;
+        try
+        {
+            icon = IconPacketServices.Icons.GetOtherIcon(itemId, iconIndex);
+        }
+        catch (InterludeDataMissingException)
+        {
+            Debug.LogError("[Inventory] paperdoll alternate icon missing for itemId " + itemId
+                + " at index " + iconIndex + "; using main icon.");
+            icon = IconPacketServices.Icons.GetIcon(itemId);
+        }
+        target.style.backgroundImage = new StyleBackground(icon);
     }
 
     public static void SetNamedIcon(VisualElement target, string iconName)

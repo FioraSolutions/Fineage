@@ -19,7 +19,18 @@ public partial class PlayerInventory
         int userId = UserId();
         Action paint = () =>
         {
-            RefreshWindow();
+            for (int i = 0; i < unequipped.Count; i++)
+                GamePacketServices.Bus?.UnEquipped(unequipped[i], userId);
+            for (int i = 0; i < equipped.Count; i++)
+                GamePacketServices.Bus?.Equipped(equipped[i], userId);
+            try
+            {
+                RefreshWindow();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError("[Inventory] paperdoll UI rebind failed: " + ex);
+            }
             InventoryChanged?.Invoke();
             if (show)
             {
@@ -27,10 +38,6 @@ public partial class PlayerInventory
                 if (window != null)
                     window.ShowWindow();
             }
-            for (int i = 0; i < unequipped.Count; i++)
-                GamePacketServices.Bus?.UnEquipped(unequipped[i], userId);
-            for (int i = 0; i < equipped.Count; i++)
-                GamePacketServices.Bus?.Equipped(equipped[i], userId);
             // One batch, one pose. The diff is fully applied by now, so the stance is final; re-pose from what the
             // Animator is actually playing instead of letting each item force its own transition (see
             // PlayerLocomotionPoseSync — a swap's intermediate bare-hand clip must never become visible).
