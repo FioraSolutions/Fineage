@@ -23,7 +23,23 @@ public static class EntityPawnAttachedSkillEffectCleanup
             }
 
             ParticleEmitterV2.StopAll(effect);
-            Object.Destroy(effect.gameObject);
+            GameObject go = effect.gameObject;
+            if (go == null)
+            {
+                continue;
+            }
+
+            go.transform.SetParent(null, false);
+            go.SetActive(false);
+
+            if (Application.isPlaying)
+            {
+                Object.Destroy(go);
+            }
+            else
+            {
+                Object.DestroyImmediate(go);
+            }
         }
     }
 
