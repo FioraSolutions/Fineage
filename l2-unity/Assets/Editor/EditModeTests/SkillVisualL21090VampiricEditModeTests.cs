@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
@@ -334,7 +333,7 @@ public sealed class SkillVisualL21090VampiricEditModeTests
                 new PipelineNoopFacing(),
                 new PipelineNoopVisual(),
                 use,
-                Environment.TickCount);
+                System.Environment.TickCount);
             pipeline.OnSkillHitRows(caster, VampiricClaw, 1, new[] { new Hit(TargetNpcId, 10, 0) });
             Assert.AreEqual(0, deliverCount, "authoritative rows before impact wall must not deliver");
             pipeline.NotifyProjectileImpact(caster.Identity.Id, impactWallMs);
