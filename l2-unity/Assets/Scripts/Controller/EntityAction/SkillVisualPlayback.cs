@@ -214,9 +214,10 @@ public static class SkillVisualPlayback
         part.spawnDelaySeconds = action.Delay > 0f ? action.Delay : 0f;
         part.spawnAttachmentPoint = action.Attachment;
         part.follow = action.Follow;
-        part.boneName = action.NamedBone ? action.Bone : null;
+        part.boneName = action.NamedBone || action.EffectBoneAlias ? action.Bone : null;
         part.requireNamedBone = action.NamedBone;
-        part.boneOnTarget = action.OnTarget && action.NamedBone;
+        part.requireEffectBoneAlias = action.EffectBoneAlias;
+        part.boneOnTarget = action.OnTarget && (action.NamedBone || action.EffectBoneAlias);
         if (!TryResolveOffset(action, attachEntity, resolution.SkillId, out Vector3 resolvedOffset))
             return null;
         part.spawnOffset = resolvedOffset;

@@ -715,69 +715,44 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
     void ResolveEffectBoneAlias(out Transform bone, out Vector3 localOffset)
     {
         _aliasAttachedToAliasBone = false;
-        bool sawFaceMesh = false;
-        // Try primary skinned mesh names first (player face mesh *_f, then monster/NPC mesh, then entity name).
-        SkinnedMeshRenderer[] smrs = GetComponentsInChildren<SkinnedMeshRenderer>(false);
-        for (int pass = 0; pass < 2; pass++)
-        {
-            for (int i = 0; i < smrs.Length; i++)
-            {
-                SkinnedMeshRenderer smr = smrs[i];
-                if (smr == null || smr.gameObject.layer == L2FxCompositorLayers.SkillEffect)
-                    continue;
-                string candidate = smr.sharedMesh != null ? smr.sharedMesh.name : smr.name;
-                bool isFace = !string.IsNullOrEmpty(candidate) && candidate.EndsWith("_f", StringComparison.OrdinalIgnoreCase);
-                sawFaceMesh |= isFace;
-                if (pass == 0 && !isFace)
-                    continue;
-                if (pass == 1 && isFace)
-                    continue;
+        bool sawFaceMesh = SawPlayerFaceMesh();
+        if (_entity == null)
+            _entity = GetComponent<Entity>() ?? GetComponentInParent<Entity>();
 
-                if (EffectBoneAliasTable.TryGet(candidate, out EffectBoneAliasEntry aliasEntry))
-                {
-                    Transform found = FindBoneByNormalizedName(aliasEntry.BoneName);
-                    if (found != null)
-                    {
-                        bone = found;
-                        localOffset = aliasEntry.LocalOffsetUnityMeters;
-                        _aliasAttachedToAliasBone = true;
-                        _aliasFacePreferredPending = IsFaceMeshPending(sawFaceMesh);
-                        return;
-                    }
-                    WarnAliasOnce(
-                        "[AVE] e_bone alias '" + aliasEntry.BoneName + "' for mesh '" + candidate
-                        + "' not found on '" + gameObject.name + "'; falling back to head/root.");
-                }
-            }
-        }
-
-        if (EffectBoneAliasTable.TryGet(gameObject.name, out EffectBoneAliasEntry byRootName))
-        {
-            Transform found = FindBoneByNormalizedName(byRootName.BoneName);
-            if (found != null)
-            {
-                bone = found;
-                localOffset = byRootName.LocalOffsetUnityMeters;
-                _aliasAttachedToAliasBone = true;
-                _aliasFacePreferredPending = IsFaceMeshPending(sawFaceMesh);
-                return;
-            }
-        }
-
+        var warn = new AbnormalAliasWarnSink(this);
+        EffectBoneAliasResolver.Result result = EffectBoneAliasResolver.Resolve(
+            gameObject,
+            _entity,
+            null,
+            EffectBoneAliasResolver.ResolveMode.AbnormalEffectBoneAlias,
+            warn);
+        bone = result.Bone ?? transform;
+        localOffset = result.LocalOffsetUnityMeters;
+        _aliasAttachedToAliasBone = result.ResolvedViaMeshTable;
         _aliasFacePreferredPending = IsFaceMeshPending(sawFaceMesh);
-        Transform head = ResolveHeadBone();
-        if (head != null)
-        {
-            bone = head;
-            localOffset = Vector3.zero;
-            return;
-        }
+    }
 
-        WarnAliasOnce(
-            "[AVE] No e_bone alias or head bone found on '" + gameObject.name
-            + "'; falling back to entity root (Interlude AttachToBone idx 0).");
-        bone = transform;
-        localOffset = Vector3.zero;
+    bool SawPlayerFaceMesh()
+    {
+        bool sawFaceMesh = false;
+        SkinnedMeshRenderer[] smrs = GetComponentsInChildren<SkinnedMeshRenderer>(false);
+        for (int i = 0; i < smrs.Length; i++)
+        {
+            SkinnedMeshRenderer smr = smrs[i];
+            if (smr == null || smr.gameObject.layer == L2FxCompositorLayers.SkillEffect)
+                continue;
+            string candidate = smr.sharedMesh != null ? smr.sharedMesh.name : smr.name;
+            if (!string.IsNullOrEmpty(candidate) && candidate.EndsWith("_f", StringComparison.OrdinalIgnoreCase))
+                sawFaceMesh = true;
+        }
+        return sawFaceMesh;
+    }
+
+    sealed class AbnormalAliasWarnSink : EffectBoneAliasResolver.IWarnSink
+    {
+        readonly EntityAbnormalVisuals _owner;
+        public AbnormalAliasWarnSink(EntityAbnormalVisuals owner) => _owner = owner;
+        public void Warn(string message) => _owner.WarnAliasOnce(message);
     }
 
     /// <summary>
@@ -814,59 +789,8 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         Debug.LogWarning(message);
     }
 
-    Transform FindBoneByNormalizedName(string rawBoneName)
-    {
-        string target = EffectBoneAliasTable.NormalizeBoneName(rawBoneName);
-        if (target.Length == 0)
-            return null;
+    Transform FindBoneByNormalizedName(string rawBoneName) =>
+        EffectBoneAliasResolver.FindBoneByNormalizedName(transform, rawBoneName);
 
-        // Active bones only: a deactivated old skeleton left in the hierarchy must never be returned.
-        Transform[] all = GetComponentsInChildren<Transform>(false);
-        for (int i = 0; i < all.Length; i++)
-        {
-            Transform t = all[i];
-            if (t == null || t == transform || !t.gameObject.activeInHierarchy)
-                continue;
-            if (string.Equals(EffectBoneAliasTable.NormalizeBoneName(t.name), target, StringComparison.OrdinalIgnoreCase))
-                return t;
-        }
-        return null;
-    }
-
-    Transform ResolveHeadBone()
-    {
-        var anim = GetComponentInChildren<Animator>();
-        if (anim != null && anim.isHuman && anim.avatar != null)
-        {
-            Transform head = anim.GetBoneTransform(HumanBodyBones.Head);
-            if (head != null)
-                return head;
-        }
-
-        Transform best = null;
-        int bestScore = int.MinValue;
-        foreach (Transform t in GetComponentsInChildren<Transform>())
-        {
-            if (t == transform)
-                continue;
-            string boneName = t.name;
-            if (boneName.IndexOf("head", StringComparison.OrdinalIgnoreCase) < 0)
-                continue;
-            int score = 0;
-            if (boneName.IndexOf("nub", StringComparison.OrdinalIgnoreCase) >= 0)
-                score -= 10;
-            string norm = EffectBoneAliasTable.NormalizeBoneName(boneName);
-            if (norm.Equals("Bip01 head", StringComparison.OrdinalIgnoreCase) ||
-                norm.Equals("Head", StringComparison.OrdinalIgnoreCase))
-                score += 20;
-            if (boneName.IndexOf("Bip01", StringComparison.OrdinalIgnoreCase) >= 0)
-                score += 5;
-            if (score > bestScore)
-            {
-                bestScore = score;
-                best = t;
-            }
-        }
-        return best;
-    }
+    Transform ResolveHeadBone() => EffectBoneAliasResolver.ResolveHeadBone(transform);
 }
