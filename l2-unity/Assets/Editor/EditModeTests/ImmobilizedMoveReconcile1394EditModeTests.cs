@@ -196,6 +196,68 @@ public sealed class ImmobilizedMoveReconcile1394EditModeTests
         Assert.IsTrue(_pawn.RunningToDestination, "stale zero-length stop must not cancel a move the server already answered");
     }
 
+    void ServerMoveStateThroughWorldApply(Vector3 destination, Vector3 current)
+    {
+        new PlayerWorldApply().OnMoveTo(
+            _player, destination, current, CharMoveToLocationDto.FromUnity(ObjectId, destination, current));
+    }
+
+    [Test]
+    public void Zero_length_MoveState_through_OnMoveTo_keeps_sitting_hero_seated_and_clears_queued_move()
+    {
+        Vector3 here = new Vector3(5f, 0f, 5f);
+        _pawnGo.transform.position = here;
+        QueueMove(new Vector3(30f, 0f, 5f));
+
+        PostureTracker.ApplyServer(ObjectId, sitting: true);
+        Assert.IsTrue(EntityActionVisual.IsSitPoseHeld(_player), "precondition: seated");
+
+        // The zone refuses the click while sitting and answers with a zero-length MoveState at the hero's cell.
+        ServerMoveStateThroughWorldApply(here, here);
+
+        Assert.AreEqual(PostureLogical.Sitting, PostureTracker.LogicalOf(ObjectId),
+            "a refused click while sitting must not change the server-confirmed posture");
+        Assert.IsTrue(EntityActionVisual.IsSitPoseHeld(_player),
+            "a refused click while sitting must not clear the sit pose");
+        Assert.IsFalse(_pawn.RunningToDestination,
+            "the zero-length stop must still drop the queued locomotion");
+    }
+
+    [Test]
+    public void Real_MoveState_through_OnMoveTo_clears_sit_pose()
+    {
+        Vector3 here = new Vector3(5f, 0f, 5f);
+        Vector3 dest = new Vector3(30f, 0f, 5f);
+        _pawnGo.transform.position = here;
+        PostureTracker.ApplyServer(ObjectId, sitting: true);
+        Assert.IsTrue(EntityActionVisual.IsSitPoseHeld(_player), "precondition: seated");
+
+        ServerMoveStateThroughWorldApply(dest, here);
+
+        Assert.IsFalse(EntityActionVisual.IsSitPoseHeld(_player), "a real server move leg must clear the sit pose");
+        Assert.AreEqual(PostureLogical.Standing, PostureTracker.LogicalOf(ObjectId),
+            "a real server move leg interrupts the seated posture");
+    }
+
+    [Test]
+    public void Enter_world_AbnormalStatusUpdate_with_turn_stone_blocks_local_click_prediction()
+    {
+        var status = new StatusApplyService(null);
+        var dto = new AbnormalStatusUpdateDto { ObjectId = ObjectId, FullEffectSnapshot = true };
+        dto.ListEffect.Add(new EffectHolder(4515, 1, 30, "TURN_STONE", "FLESH_STONE"));
+
+        // EnterWorld self AbnormalStatusUpdate → StatusApplyService.ApplySelf (the queued apply body).
+        MethodInfo applySelf = typeof(StatusApplyService).GetMethod("ApplySelf", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(applySelf, "StatusApplyService.ApplySelf");
+        applySelf.Invoke(status, new object[] { dto });
+
+        Assert.IsTrue(LocalMovementReconcile.IsLocalPlayerMovementBlocked(),
+            "TURN_STONE restored on enter world must block local movement");
+        PredictClick(new Vector3(20f, 0f, 0f));
+        Assert.IsFalse(_pawn.RunningToDestination,
+            "hero petrified by the enter-world AbnormalStatusUpdate must not start predicted locomotion on click");
+    }
+
     [Test]
     public void Zero_length_stop_with_drift_still_halts_and_snaps()
     {

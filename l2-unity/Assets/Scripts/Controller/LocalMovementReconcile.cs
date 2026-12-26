@@ -73,6 +73,18 @@ public static class LocalMovementReconcile
     }
 
     /// <summary>
+    /// The zone still has <paramref name="entity"/> seated (last <c>ChangeWaitType</c> was WT_SITTING).
+    /// A zero-length <c>MoveState</c> is the zone refusing / ending a move in place, so while seated it must not
+    /// stand the pawn up; only a real move leg (or the zone's own stand-up) does.
+    /// </summary>
+    public static bool IsSeatedByServer(Entity entity)
+    {
+        return entity != null
+            && entity.Identity != null
+            && PostureTracker.LogicalOf(entity.Identity.Id) == PostureLogical.Sitting;
+    }
+
+    /// <summary>
     /// After the transform was snapped to <paramref name="authorityUnity"/>, drop a queued destination
     /// that would immediately walk back into the same blocked spot.
     /// </summary>

@@ -53,12 +53,12 @@ public partial class NewMoveToIntention : IntentionBase
                     // moved 0.12m yet): let the reconcile drop it when this stop answers that click or the
                     // hero is immobilized / sitting. It leaves the pawn where it stands.
                     LocalMovementReconcile.OnZeroLengthMoveState(newPosition);
-                    StandIfSeated();
+                    StandIfSeatedUnlessServerSeated();
                     return;
                 }
 
                 LocalMovementReconcile.OnZeroLengthMoveState(oldPosition);
-                StandIfSeated();
+                StandIfSeatedUnlessServerSeated();
                 return;
             }
 

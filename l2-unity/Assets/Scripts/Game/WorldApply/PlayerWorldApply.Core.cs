@@ -11,8 +11,11 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
         if (VectorUtils.Distance2D(current, destination) > LocalMovementReconcile.ZeroLengthStopMeters)
             LocalMovementReconcile.NoteServerMoveLeg();
 
-        // Same posture interrupt as remote moves (EntityActionMove.Enter).
-        EntityActionVisual.ClearSitPose(entity);
+        // Same posture interrupt as remote moves (EntityActionMove.Enter) — but not for a zero-length stop
+        // while the zone keeps the hero seated: a click refused while sitting must leave the hero sitting.
+        bool zeroLengthStop = VectorUtils.Distance2D(current, destination) <= LocalMovementReconcile.ZeroLengthStopMeters;
+        if (!zeroLengthStop || !LocalMovementReconcile.IsSeatedByServer(entity))
+            EntityActionVisual.ClearSitPose(entity);
         if (PlayerStatePacketServices.PlayerState != null)
             PlayerStatePacketServices.PlayerState.ChangeIntention(Intention.INTENTION_MOVE_TO, dto);
     }

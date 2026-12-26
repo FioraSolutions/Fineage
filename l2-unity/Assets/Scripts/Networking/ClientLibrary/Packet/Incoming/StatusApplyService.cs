@@ -70,6 +70,11 @@ public sealed class StatusApplyService
         if (packet == null)
             return;
 
+        // The hero's own abnormal visuals / movement state (petrification restored on EnterWorld, sleep, …) must
+        // not wait for the buff tray: apply them even while BufferPanel is not bound yet. Only the tray paint
+        // is deferred below.
+        ApplySelfTargetEffects(packet);
+
         BufferPanel buffer = ResolveBuffer();
         if (buffer == null)
         {
