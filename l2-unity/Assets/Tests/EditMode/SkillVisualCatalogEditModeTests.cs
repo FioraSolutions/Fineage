@@ -260,8 +260,23 @@ public sealed class SkillVisualCatalogEditModeTests
         {
             string chosen;
             Assert.IsTrue(index.TryGetValue(pair.Key, out chosen), pair.Key);
-            Assert.AreEqual(SkillVisualCatalog.ChoosePrefabResourcePath(pair.Value), chosen, pair.Key);
+            Assert.AreEqual(SkillVisualCatalog.ChoosePrefabResourcePath(pair.Key, pair.Value), chosen, pair.Key);
         }
+    }
+
+    [Test]
+    public void Issue2932_wh_heal_ca_prefab_index_uses_interlude_v1012_for_braveheart()
+    {
+        string streaming = Path.Combine(Application.dataPath, "StreamingAssets", "Data", "Meta", "SkillVisual");
+        Dictionary<string, string> index = ReadIndex(Path.Combine(streaming, "effect-prefabs.txt"));
+        string path;
+        Assert.IsTrue(index.TryGetValue("wh_heal_ca", out path));
+        StringAssert.Contains("wh_heal_v1012", path);
+
+        SkillVisualCatalog catalog = LoadCatalog(DocsRoot());
+        SkillVisualResolution braveheart = catalog.Resolve(440, 1, Present);
+        Assert.AreEqual(SkillVisualStatus.Ready, braveheart.Status);
+        Assert.AreEqual("wh_heal_ca", braveheart.Actions[0].AssetKey);
     }
 
     [Test]

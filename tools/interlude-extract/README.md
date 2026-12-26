@@ -29,6 +29,7 @@ Committed output is text only (`l2-unity/Docs/interlude-ref`). Decrypted package
 | `build_skill_effect_placement.py` | Placement TSV/JSON, skill-effect-sounds TSV/JSON, gap report, and sharded dump parts from that JSON |
 | `write_lineageeffect_uc.py` | Writes complete LineageEffect `.uc` defaultproperties (including `Begin Object` emitter blocks) from the lossless JSON dump. UScriptDump drops the Emitters arrays; the generator still parses `.uc`, so this is the single path that keeps emitters lossless. |
 | `build_skill_visual_runtime.py` | StreamingAssets skill-visual tables plus the missing-assets TSV (leftovers only). |
+| `effect_prefab_resolver.py` | Interlude-backed `effect-prefabs.txt` path selection when duplicate prefab stems exist. |
 | `build_skill_effect_sounds.py` | Derived sound table used by the placement gap report. |
 
 | `MeshAnimationNotifyReader.java` | Reads every AnimNotify binding (time + object) from MeshAnimation sequences. Cruma keeps only AttackShot/PreShot/Channeling times; this reader is what the ukx dump and `anim-sequence-notifies` table use. |

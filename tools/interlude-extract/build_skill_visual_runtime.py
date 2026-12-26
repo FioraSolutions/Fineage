@@ -8,9 +8,12 @@ or the imported effect prefabs.
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "interlude-extract"))
+from effect_prefab_resolver import build_effect_prefab_index, scan_prefab_paths  # noqa: E402
 DOCS = ROOT / "l2-unity" / "docs" / "interlude-ref"
 EFFECTS = ROOT / "l2-unity" / "Assets" / "Resources" / "Data" / "Effects"
 STREAM = ROOT / "l2-unity" / "Assets" / "StreamingAssets" / "Data" / "Meta" / "SkillVisual"
@@ -124,17 +127,8 @@ def build() -> None:
         by_skill.setdefault(row["skill_id"], []).append(row)
         names_by_skill.setdefault(row["skill_id"], set()).add(row["class_name"].lower())
 
-    prefabs: dict[str, list[str]] = {}
-    for dirpath, _, files in os.walk(EFFECTS):
-        for name in files:
-            if not name.endswith(".prefab"):
-                continue
-            full = Path(dirpath) / name
-            key = name[:-7].lower()
-            rel = full.relative_to(RESOURCES).as_posix()[: -len(".prefab")]
-            prefabs.setdefault(key, []).append(rel)
-    for paths in prefabs.values():
-        paths.sort(key=lambda p: (len(p), p))
+    prefabs: dict[str, list[str]] = scan_prefab_paths()
+    prefab_index: dict[str, str] = build_effect_prefab_index()
 
     def has_asset(key: str) -> bool:
         return key in prefabs
@@ -361,8 +355,8 @@ def build() -> None:
     (STREAM / "skillgrp-desc.txt").write_text("\n".join(desc_lines) + "\n", encoding="utf-8")
 
     index = ["asset_key\tresources_path"]
-    for key in sorted(prefabs):
-        index.append(key + "\t" + prefabs[key][0])
+    for key in sorted(prefab_index):
+        index.append(key + "\t" + prefab_index[key])
     (STREAM / "effect-prefabs.txt").write_text("\n".join(index) + "\n", encoding="utf-8")
 
     missing_lines.sort()

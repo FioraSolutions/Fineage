@@ -457,26 +457,11 @@ public sealed class SkillVisualCatalog
         }
     }
 
-    public static string ChoosePrefabResourcePath(IList<string> resourcePaths)
+    public static string ChoosePrefabResourcePath(string assetKey, IList<string> resourcePaths)
     {
-        string best = null;
-        if (resourcePaths == null)
+        if (resourcePaths == null || resourcePaths.Count == 0)
             return null;
-
-        for (int i = 0; i < resourcePaths.Count; i++)
-        {
-            string path = resourcePaths[i];
-            if (string.IsNullOrEmpty(path))
-                continue;
-            if (best == null ||
-                path.Length < best.Length ||
-                (path.Length == best.Length && string.CompareOrdinal(path, best) < 0))
-            {
-                best = path;
-            }
-        }
-
-        return best;
+        return EffectPrefabResolver.ChoosePrefabResourcePath(assetKey, resourcePaths);
     }
 
     static void MarkAmbiguous(SkillVisualResolution result, HashSet<string> names)
