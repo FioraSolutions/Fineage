@@ -163,8 +163,9 @@ public sealed class SkillVisualL21090VampiricEditModeTests
         Vector3 spawn = SpawnWorldOnTarget(target, trailer, VampiricClaw);
         Assert.Less(DistanceXZ(spawn, target.transform.position), 1.5f, "hit trailer must anchor on the target XZ");
         Assert.Greater(DistanceXZ(spawn, caster.transform.position), 5f, "hit trailer must not stay on the caster XZ");
-        float expectedTop = 23f / Uu;
-        Assert.AreEqual(expectedTop, spawn.y, 0.05f, "trail + z=+1 cylinder offset lands at retail CH, not double nameplate");
+        float halfHeightM = 23f / Uu;
+        float expectedTop = 2f * halfHeightM;
+        Assert.AreEqual(expectedTop, spawn.y, 0.05f, "TargetCenter + catalog z=+1 cylinder offset is cylinder top (matches TargetOverHead height, no nameplate stack)");
     }
 
     [Test]
