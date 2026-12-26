@@ -16,18 +16,23 @@ public sealed class ArmorgrpOtherIcons2843EditModeTests
     const int BodyPieceChestId = 55;
 
     SavedTableBindings _savedTables;
+    UnityMainThreadDispatcher _savedDispatcher;
 
     [SetUp]
-    public void SetUp() => _savedTables = SavedTableBindings.Capture();
+    public void SetUp()
+    {
+        _savedTables = SavedTableBindings.Capture();
+        _savedDispatcher = DispatcherBinding.Capture();
+    }
 
     [TearDown]
     public void TearDown()
     {
         _savedTables.Restore();
+        DispatcherBinding.Restore(_savedDispatcher);
         GamePacketServices.Bind(bus: null);
         InventoryPacketServices.Bind(inventory: null, window: null);
         IconPacketServices.Bind(icons: null);
-        DispatcherPacketServices.Bind(dispatcher: null);
     }
 
     static void BootstrapItemTables()
@@ -101,6 +106,21 @@ public sealed class ArmorgrpOtherIcons2843EditModeTests
             services.GetField("_etcItemGrps", StaticPrivate).SetValue(null, EtcItemGrps);
             services.GetField("_itemsEditModeOverride", StaticPrivate).SetValue(null, ItemsEditModeOverride);
         }
+    }
+
+    static class DispatcherBinding
+    {
+        const BindingFlags StaticPrivate = BindingFlags.Static | BindingFlags.NonPublic;
+
+        public static UnityMainThreadDispatcher Capture() =>
+            (UnityMainThreadDispatcher)typeof(DispatcherPacketServices)
+                .GetField("_dispatcher", StaticPrivate)
+                .GetValue(null);
+
+        public static void Restore(UnityMainThreadDispatcher previous) =>
+            typeof(DispatcherPacketServices)
+                .GetField("_dispatcher", StaticPrivate)
+                .SetValue(null, previous);
     }
 
     static string MetaPath(string file)
@@ -258,6 +278,7 @@ public sealed class ArmorgrpOtherIcons2843EditModeTests
         ExpectPublishEnchantGlowWithoutAppearanceLog();
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("paperdoll UI rebind failed"));
         Assert.DoesNotThrow(() => inventory.ReplaceFromServer(rows, 1));
+        DrainMainThreadDispatcher(dispatcher);
         yield return null;
 
         Assert.AreEqual(1, equipped, "Bus.Equipped must run even when inventory UI rebind throws");
@@ -314,6 +335,7 @@ public sealed class ArmorgrpOtherIcons2843EditModeTests
 
         ExpectPublishEnchantGlowWithoutAppearanceLog();
         Assert.DoesNotThrow(() => inventory.ReplaceFromServer(rows, 1));
+        DrainMainThreadDispatcher(dispatcher);
         yield return null;
 
         Assert.AreEqual(1, equipped);
@@ -323,6 +345,16 @@ public sealed class ArmorgrpOtherIcons2843EditModeTests
         Object.DestroyImmediate(invGo);
         Object.DestroyImmediate(dispatcherGo);
         Object.DestroyImmediate(busGo);
+    }
+
+    /// <summary>EditMode does not tick <see cref="UnityMainThreadDispatcher.Update"/>; drain the queue after Enqueue.</summary>
+    static void DrainMainThreadDispatcher(UnityMainThreadDispatcher dispatcher)
+    {
+        MethodInfo update = typeof(UnityMainThreadDispatcher).GetMethod(
+            "Update",
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        Assert.IsNotNull(update);
+        update.Invoke(dispatcher, null);
     }
 
     static void ExpectPublishEnchantGlowWithoutAppearanceLog()
