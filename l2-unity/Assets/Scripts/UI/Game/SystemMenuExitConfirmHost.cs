@@ -32,7 +32,7 @@ public sealed class SystemMenuExitConfirmHost : SystemMenuExitConfirmFlow.IHost
         return dialog.ShowConfirmText(dialogId, message, (id, answer) => onOk?.Invoke(), id => onCancel?.Invoke());
     }
 
-    public string SystemMessage(int id) => InterludeSystemMsgFormat.Format(id, "");
+    public string SysMsgText(int id) => InterludeSystemMsgFormat.Format(id, "");
 
     public bool ZoneConnected
     {

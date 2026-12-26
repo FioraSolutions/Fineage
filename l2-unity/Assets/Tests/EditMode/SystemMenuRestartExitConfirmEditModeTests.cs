@@ -47,7 +47,7 @@ public sealed class SystemMenuRestartExitConfirmEditModeTests
             return true;
         }
 
-        public string SystemMessage(int id) => "sysmsg:" + id;
+        public string SysMsgText(int id) => "sysmsg:" + id;
 
         public bool SendRestartRequest()
         {
@@ -314,5 +314,117 @@ public sealed class SystemMenuRestartExitConfirmEditModeTests
         string handlers = ReadAsset("Scripts/Networking/Net/NetZoneDispatch.Handlers.cs");
         Assert.That(handlers, Does.Contain("SystemMenuExitConfirm.OnRestartRefused(restart.Code)"));
         Assert.That(handlers, Does.Contain("SystemMenuExitConfirm.Flow.OnRestartAccepted()"));
+    }
+
+    // ------------------------------------------------- session loss (#2903, Claude review)
+
+    const System.Reflection.BindingFlags AnyStatic =
+        System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+    const System.Reflection.BindingFlags AnyInstance =
+        System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+
+    static Type AssemblyCSharpType(string name)
+    {
+        foreach (System.Reflection.Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            Type t = asm.GetType(name);
+            if (t != null)
+                return t;
+        }
+        Assert.Fail(name + " not found in any loaded assembly");
+        return null;
+    }
+
+    /// <summary>The static System Menu flow, the one that survives a relogin.</summary>
+    static SystemMenuExitConfirmFlow StaticFlow()
+    {
+        var prop = AssemblyCSharpType("SystemMenuExitConfirm").GetProperty("Flow", AnyStatic);
+        Assert.IsNotNull(prop, "SystemMenuExitConfirm.Flow");
+        return (SystemMenuExitConfirmFlow)prop.GetValue(null);
+    }
+
+    static void SetPending(SystemMenuExitConfirmFlow flow, bool value)
+    {
+        var field = typeof(SystemMenuExitConfirmFlow).GetField("_restartPending", AnyInstance);
+        Assert.IsNotNull(field, "_restartPending");
+        field.SetValue(flow, value);
+    }
+
+    [Test]
+    public void Restart_confirmed_then_session_lost_then_reconnected_asks_and_sends_again()
+    {
+        var host = new FakeHost();
+        var flow = new SystemMenuExitConfirmFlow(host);
+
+        flow.OnRestartClicked();
+        host.PressOk();
+        Assert.AreEqual(1, host.RestartSent);
+        Assert.IsTrue(flow.RestartPending);
+
+        // The connection drops before RestartResponse and the player logs in again: the zone is connected,
+        // so the "pending but disconnected" escape does not apply.
+        flow.OnSessionLost();
+        host.ZoneConnected = true;
+
+        flow.OnRestartClicked();
+        Assert.AreEqual(2, host.Shown, "Restart after relogin must ask again, not be ignored");
+        host.PressOk();
+        Assert.AreEqual(2, host.RestartSent, "Restart after relogin must send RequestRestart again");
+    }
+
+    [Test]
+    public void Zone_socket_close_resets_the_static_menu_flow()
+    {
+        SystemMenuExitConfirmFlow flow = StaticFlow();
+        flow.OnSessionLost();
+        SetPending(flow, true);
+
+        Type sessionType = AssemblyCSharpType("NetSession");
+        var go = new GameObject("NetSession-2903-test");
+        try
+        {
+            Component session = go.AddComponent(sessionType);
+            Type transportType = AssemblyCSharpType("NetTransport");
+            object zone = Activator.CreateInstance(transportType, new object[] { new Action<Fineage.Net.Contract.PacketEnvelope>(_ => { }), null });
+            var zoneField = sessionType.GetField("_zone", AnyInstance);
+            Assert.IsNotNull(zoneField, "NetSession._zone");
+            zoneField.SetValue(session, zone);
+
+            var closed = sessionType.GetMethod("HandleZoneClosed", AnyInstance);
+            Assert.IsNotNull(closed, "NetSession.HandleZoneClosed");
+            closed.Invoke(session, new object[] { zone, "closed" });
+
+            Assert.IsFalse(flow.RestartPending, "HandleZoneClosed must reset the pending System Menu restart");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(go);
+            flow.OnSessionLost();
+        }
+    }
+
+    [Test]
+    public void Local_session_teardown_resets_the_static_menu_flow()
+    {
+        SystemMenuExitConfirmFlow flow = StaticFlow();
+        flow.OnSessionLost();
+        SetPending(flow, true);
+
+        Type sessionType = AssemblyCSharpType("NetSession");
+        var go = new GameObject("NetSession-2903-teardown-test");
+        try
+        {
+            Component session = go.AddComponent(sessionType);
+            var disconnect = sessionType.GetMethod("DisconnectSession", AnyInstance);
+            Assert.IsNotNull(disconnect, "NetSession.DisconnectSession");
+            disconnect.Invoke(session, new object[] { "test" });
+
+            Assert.IsFalse(flow.RestartPending, "DisconnectSession must reset the pending System Menu restart");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(go);
+            flow.OnSessionLost();
+        }
     }
 }

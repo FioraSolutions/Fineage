@@ -44,6 +44,9 @@ public sealed partial class NetSession : MonoBehaviour
         SessionObjectId = 0;
         QuestTutorialClientEvents.SetEnabled(0, true);
         _zoneClipAudio?.EndZoneSession();
+        // Local teardown (restart / logout / quit to login) ends the zone session too: the static
+        // System Menu Restart / Exit flow must not carry a pending restart into the next login.
+        SystemMenuExitConfirm.Flow.OnSessionLost();
     }
 
     void OnDestroy()

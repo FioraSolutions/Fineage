@@ -50,7 +50,7 @@ public sealed class SystemMenuExitConfirmFlow
         bool ShowConfirm(int dialogId, string message, Action onOk, Action onCancel);
 
         /// <summary>The sysmsg row text.</summary>
-        string SystemMessage(int id);
+        string SysMsgText(int id);
 
         /// <summary>Sends retail <c>RequestRestart</c>. False when nothing was sent.</summary>
         bool SendRestartRequest();
@@ -120,7 +120,7 @@ public sealed class SystemMenuExitConfirmFlow
 
         int sysMsg = kind == Kind.Restart ? RestartQuestionSysMsg : ExitQuestionSysMsg;
         int dialogId = kind == Kind.Restart ? RestartDialogId : ExitDialogId;
-        string message = _host.SystemMessage(sysMsg);
+        string message = _host.SysMsgText(sysMsg);
         bool shown = _host.ShowConfirm(
             dialogId,
             message,
@@ -205,9 +205,9 @@ public sealed class SystemMenuExitConfirmFlow
         switch (code)
         {
             case "restart_combat":
-                return _host.SystemMessage(RestartInCombatSysMsg);
+                return _host.SysMsgText(RestartInCombatSysMsg);
             case "restart_festival":
-                return _host.SystemMessage(RestartLocationSysMsg);
+                return _host.SysMsgText(RestartLocationSysMsg);
             case "restart_enchant":
                 return "You cannot restart while enchanting an item.";
             case "restart_store":
