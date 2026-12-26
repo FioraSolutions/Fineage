@@ -8,6 +8,7 @@ public sealed partial class NetSession
 {
     async Task ConnectZoneForHandoffAsync(HandoffMsg handoff)
     {
+        ClearZoneLobbyAtHandoffConnectStart();
         // Null _zone before Dispose so a posted OnClosed from the previous
         // socket cannot tear down the transport we are about to open.
         NetTransport previous = _zone;
@@ -42,6 +43,7 @@ public sealed partial class NetSession
         }
         catch
         {
+            EndHandoffConnect();
             _zoneConnecting = false;
             if (ReferenceEquals(_zone, zone))
                 _zone = null;
@@ -64,9 +66,17 @@ public sealed partial class NetSession
         _zone = null;
         closed?.Dispose();
         BumpZoneEpoch("zone-tcp-closed");
+        bool zoneLobbyWasActive = ZoneLobbyActive;
+        ZoneLobbyActive = false;
+        ConnectionHealth.SetZoneLobbyActive(false);
+        _bufferedZoneLobbyRoster = null;
+        _zoneLobbyRosterRequestSent = false;
+        _zoneLobbyFrontEndReady = false;
+        _handoffConnectInFlight = false;
+        _returnToLoginOnHandoffFailure = false;
         // Latch the disconnect banner before the session-lost flow runs: NotifyDisconnected can lead to
         // DisconnectSession, which resets the monitor (#2898).
-        ConnectionHealth.OnZoneSocketClosed();
+        ConnectionHealth.OnZoneSocketClosed(suppressBanner: false, zoneLobbyWasActive);
         ZoneCommands.Transport?.NotifyDisconnected();
         // A restart confirmed from the System Menu will never get its RestartResponse on a closed socket.
         SystemMenuExitConfirm.Flow.OnSessionLost();

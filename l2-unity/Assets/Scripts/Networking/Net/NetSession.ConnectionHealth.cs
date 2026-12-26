@@ -8,7 +8,7 @@ public sealed partial class NetSession
     void TickConnectionHealth()
     {
         NetTransport zone = _zone;
-        bool inWorld = zone != null && SessionObjectId != 0;
+        bool inWorld = zone != null && (SessionObjectId != 0 || ZoneLobbyActive);
         bool loading = AppFlow.IsWorldEntryInProgress;
         if (!loading)
         {

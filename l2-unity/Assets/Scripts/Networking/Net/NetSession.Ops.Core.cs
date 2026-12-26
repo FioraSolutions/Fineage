@@ -44,10 +44,27 @@ public sealed partial class NetSession : MonoBehaviour
     public Task BeginLobby(string account, string password, bool registerIfMissing = false) =>
         _lobbyFlow.BeginLobby(account, password, registerIfMissing);
 
-    public Task RequestRoster() => _lobbyFlow.RequestRoster();
+    public Task RequestRoster()
+    {
+        if (_lobbyFlow == null)
+        {
+            LogMissingLobbyFlow(nameof(RequestRoster));
+            return Task.CompletedTask;
+        }
 
-    public Task SelectCharacter(int characterId, string name = "", int slot = -1) =>
-        _lobbyFlow.SelectCharacter(characterId, name, slot);
+        return _lobbyFlow.RequestRoster();
+    }
+
+    public Task SelectCharacter(int characterId, string name = "", int slot = -1)
+    {
+        if (_lobbyFlow == null)
+        {
+            LogMissingLobbyFlow(nameof(SelectCharacter));
+            return Task.CompletedTask;
+        }
+
+        return _lobbyFlow.SelectCharacter(characterId, name, slot);
+    }
 
     public Task CreateCharacter(
         string name,

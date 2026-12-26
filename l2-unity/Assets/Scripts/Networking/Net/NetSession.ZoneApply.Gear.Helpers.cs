@@ -62,6 +62,7 @@ public sealed partial class NetSession
 
     internal void ApplyMoveState(MoveStateMsg move)
     {
+        MoveStateApplyCountForTests++;
         int objectId = (int)move.EntityValue;
         Vector3 dest = VectorUtils.ConvertPosToUnity(new Vector3(move.DestX, move.DestY, move.DestZ));
         Vector3 origin = VectorUtils.ConvertPosToUnity(new Vector3(move.OriginX, move.OriginY, move.OriginZ));

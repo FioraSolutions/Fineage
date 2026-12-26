@@ -8,7 +8,7 @@ public partial class GameManager : MonoBehaviour, IGameManager
 {
     public void RestartToCharacterSelect()
     {
-        StartCoroutine(RestartRoutine());
+        StartCoroutine(RestartToZoneLobbyRoutine());
     }
 
     public void QuitGame()
@@ -18,15 +18,20 @@ public partial class GameManager : MonoBehaviour, IGameManager
         PlayModeExit.Stop();
     }
 
-    IEnumerator RestartRoutine()
+    IEnumerator RestartToZoneLobbyRoutine()
     {
-        // Back to the login screen only — no auto-submit (auto re-enter broke textures).
-        // Remember-login checkbox prefills the fields; user presses Login.
-        Debug.Log("[Fineage] restart → login screen");
-        DisconnectZoneSession();
+        Debug.Log("[Fineage] restart → character select (zone lobby)");
+        if (_zoneTransport == null)
+        {
+            Debug.LogError("[GameManager] IZoneTransport missing — cannot return to character select after restart.");
+            yield break;
+        }
+
+        _zoneTransport.BeginZoneLobbyRestartToCharacterSelect();
         IsSwitchingServer = false;
         WorldSpawnReady = false;
-        GameState = GameState.LOGIN_SCREEN;
+        GameState = GameState.CHAR_SELECT;
+        AppFlow.SyncCharSelectPhase();
         MusicPlayback.TryClear();
         LoadMenuScene();
         yield break;

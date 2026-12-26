@@ -134,6 +134,10 @@ public static partial class NetZonePacketDecoder
             NetOpcode.ClientSetTime => NetCodec.DecodeClientSetTime(payload),
             NetOpcode.RestartResponse => NetCodec.DecodeRestartResponse(payload),
             NetOpcode.Reject => NetCodec.DecodeReject(payload),
+            NetOpcode.CharacterRoster => NetCodec.DecodeCharacterRoster(payload),
+            NetOpcode.CreateResult => NetCodec.DecodeCreateResult(payload),
+            NetOpcode.DeleteResult => NetCodec.DecodeDeleteResult(payload),
+            NetOpcode.Handoff => NetCodec.DecodeHandoff(payload),
             _ => null,
         };
 
