@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using Fineage.Net.Contract;
@@ -48,6 +49,7 @@ public partial class PetWindow : L2PopupWindow
     private PetInventoryNetMsg _inventory;
     private SummonInfoNetMsg _pendingInfo;
     private bool _pendingShow;
+    private Action _availabilityChanged;
     private readonly Dictionary<VisualElement, string> _activeTab = new Dictionary<VisualElement, string>();
 
     protected override void LoadAssets()
@@ -74,6 +76,9 @@ public partial class PetWindow : L2PopupWindow
         _windowEle.AddManipulator(new DragManipulator(_windowEle, _windowEle));
         HideWindow();
         PetWindowPacketServices.Bind(this);
+
+        _availabilityChanged = OnAvailabilityChanged;
+        ActionAvailabilityPacketServices.Availability.Changed += _availabilityChanged;
 
         if (_pendingInfo != null)
         {
@@ -162,7 +167,22 @@ public partial class PetWindow : L2PopupWindow
         }
     }
 
-    /// <summary>Zone SummonInfo: keep the latest stats; repaint when the window is up.</summary>
+    private void OnDestroy()
+    {
+        if (_availabilityChanged != null)
+        {
+            ActionAvailabilityPacketServices.Availability.Changed -= _availabilityChanged;
+            _availabilityChanged = null;
+        }
+    }
+
+    private void OnAvailabilityChanged()
+    {
+        if (IsWindowBuilt)
+            PaintActions();
+    }
+
+    /// <summary>Zone SummonInfo: keep the latest stats; repaint when the window is up, always sync action slots.</summary>
     public void ApplyInfo(SummonInfoNetMsg msg)
     {
         if (msg == null || msg.ObjectId <= 0)
@@ -175,6 +195,8 @@ public partial class PetWindow : L2PopupWindow
         _info = msg;
         if (IsWindowVisible)
             Paint();
+        else
+            PaintActions();
     }
 
     public void ApplyInventory(PetInventoryNetMsg msg)
@@ -186,7 +208,7 @@ public partial class PetWindow : L2PopupWindow
             PaintInventory();
     }
 
-    /// <summary>Summon gone (PetDelete): close the control window.</summary>
+    /// <summary>Summon gone (PetDelete): clear action/inventory slots and close the control window.</summary>
     public void ApplyGone(SummonGoneNetMsg msg)
     {
         if (msg == null)
@@ -197,7 +219,26 @@ public partial class PetWindow : L2PopupWindow
         _inventory = null;
         _pendingShow = false;
         if (IsWindowBuilt)
+        {
+            ClearAllActions();
+            ClearInventory();
             HideWindow();
+        }
+    }
+
+    /// <summary>Session / character-change reset: drop cached summon info, clear slots, hide window.</summary>
+    public void Reset()
+    {
+        _info = null;
+        _pendingInfo = null;
+        _inventory = null;
+        _pendingShow = false;
+        if (IsWindowBuilt)
+        {
+            ClearAllActions();
+            ClearInventory();
+            HideWindow();
+        }
     }
 
     /// <summary>PetWnd.uc / SummonedWnd.uc HandlePetShow: fill from the current pet info, show and focus.</summary>
@@ -323,34 +364,143 @@ public partial class PetWindow : L2PopupWindow
         bar.style.backgroundImage = new StyleBackground(tex);
     }
 
+    /// <summary>
+    /// Resolves the exact Interlude ActionName rows for the active pet or servitor (standing commands + template-bound
+    /// special actions for this NPC id). Returns empty when no live summon is active.
+    /// </summary>
+    public static List<InterludeActionCatalog.Entry> ResolveActions(
+        SummonInfoNetMsg info,
+        InterludeActionAvailabilityService availability)
+    {
+        var result = new List<InterludeActionCatalog.Entry>();
+        if (info == null || info.Dead || info.Kind == SummonKindNet.None)
+            return result;
+
+        InterludeActionSection section = info.Kind == SummonKindNet.Pet
+            ? InterludeActionSection.Pet
+            : InterludeActionSection.Summon;
+
+        IReadOnlyList<InterludeActionCatalog.Entry> entries = InterludeActionCatalog.Entries;
+        for (int i = 0; i < entries.Count; i++)
+        {
+            InterludeActionCatalog.Entry entry = entries[i];
+            if (entry.Section != section)
+                continue;
+            if (!MatchesSummon(entry, info))
+                continue;
+            if (availability != null && !availability.IsAvailable(in entry))
+                continue;
+            result.Add(entry);
+        }
+
+        return result;
+    }
+
     /// <summary>Action tab: Interlude pet (category 4) / servitor (category 5) commands plus the summon-template skills.</summary>
     private void PaintActions()
     {
-        VisualElement plate = ActivePlate;
-        VisualElement grid = plate.Q<VisualElement>(IsPet ? "PetActionWnd" : "SummonedActionWnd");
-        if (grid == null || _info == null)
+        ClearAllActions();
+        if (_info == null || _info.Dead)
             return;
-        grid.Clear();
-        grid.style.flexDirection = FlexDirection.Row;
-        grid.style.flexWrap = Wrap.Wrap;
 
-        InterludeActionSection section = IsPet ? InterludeActionSection.Pet : InterludeActionSection.Summon;
-        InterludeActionAvailabilityService availability = ActionAvailabilityPacketServices.Availability;
-        int slot = 0;
-        foreach (InterludeActionCatalog.Entry entry in InterludeActionCatalog.Entries)
+        VisualElement plate = ActivePlate;
+        VisualElement grid = plate != null ? plate.Q<VisualElement>(IsPet ? "PetActionWnd" : "SummonedActionWnd") : null;
+        if (grid == null)
+            return;
+
+        List<InterludeActionCatalog.Entry> actions = ResolveActions(_info, ActionAvailabilityPacketServices.Availability);
+        bool hasItemGridCells = grid.Q<VisualElement>(InterludeItemGrid.CellName(0)) != null;
+        for (int i = 0; i < actions.Count; i++)
         {
-            if (entry.Section != section)
-                continue;
-            if (!MatchesSummon(entry, _info))
-                continue;
-            if (availability != null && !availability.IsAvailable(entry.Id))
-                continue;
-            int actionId = entry.Id;
-            VisualElement cell = MakeCell(slot++, entry.IconStem, null);
-            cell.tooltip = entry.CmdName;
-            cell.RegisterCallback<ClickEvent>(_ => InterludeRequestActionUse.TrySend(actionId, GameCtrl.IsHeld, false));
-            grid.Add(cell);
+            InterludeActionCatalog.Entry entry = actions[i];
+            Button btn = MakeActionButton(entry);
+            if (hasItemGridCells)
+            {
+                VisualElement cell = grid.Q<VisualElement>(InterludeItemGrid.CellName(i));
+                if (cell == null)
+                    break;
+                cell.Add(btn);
+            }
+            else
+            {
+                grid.Add(btn);
+            }
         }
+    }
+
+    private void ClearAllActions()
+    {
+        ClearActionGrid(_petPlate, "PetActionWnd");
+        ClearActionGrid(_servitorPlate, "SummonedActionWnd");
+    }
+
+    private static void ClearActionGrid(VisualElement plate, string gridName)
+    {
+        VisualElement grid = plate != null ? plate.Q<VisualElement>(gridName) : null;
+        if (grid == null)
+            return;
+
+        bool hasItemGridCells = grid.Q<VisualElement>(InterludeItemGrid.CellName(0)) != null;
+        if (!hasItemGridCells)
+        {
+            grid.Clear();
+            return;
+        }
+
+        for (int i = 0; i < grid.childCount; i++)
+        {
+            VisualElement cell = grid[i];
+            cell.Clear();
+            cell.tooltip = string.Empty;
+            cell.userData = null;
+        }
+    }
+
+    private void ClearInventory()
+    {
+        VisualElement grid = _petPlate != null ? _petPlate.Q<VisualElement>("PetInvenWnd") : null;
+        if (grid != null)
+            grid.Clear();
+    }
+
+    private static Button MakeActionButton(InterludeActionCatalog.Entry entry)
+    {
+        int actionId = entry.Id;
+        var btn = new Button
+        {
+            name = "pet-action-" + actionId,
+            text = string.Empty,
+            userData = actionId,
+            pickingMode = PickingMode.Position,
+            tooltip = string.IsNullOrEmpty(entry.Description)
+                ? entry.CmdName
+                : entry.CmdName + "\n" + entry.Description,
+        };
+        btn.style.position = Position.Absolute;
+        btn.style.left = 0f;
+        btn.style.top = 0f;
+        btn.style.width = GridIcon;
+        btn.style.height = GridIcon;
+        btn.style.marginLeft = 0f;
+        btn.style.marginRight = 0f;
+        btn.style.marginTop = 0f;
+        btn.style.marginBottom = 0f;
+        btn.style.paddingLeft = 0f;
+        btn.style.paddingRight = 0f;
+        btn.style.paddingTop = 0f;
+        btn.style.paddingBottom = 0f;
+        btn.style.borderLeftWidth = 0f;
+        btn.style.borderRightWidth = 0f;
+        btn.style.borderTopWidth = 0f;
+        btn.style.borderBottomWidth = 0f;
+        btn.style.backgroundColor = Color.clear;
+
+        if (InterludeActionIcons.TryResolveResourcesPath(actionId, out string resPath))
+            L2SlotIconView.TrySetResourcesBackground(btn, resPath);
+
+        btn.AddManipulator(new ButtonClickSoundManipulator(btn));
+        btn.clicked += () => InterludeRequestActionUse.TrySend(actionId, GameCtrl.IsHeld, false);
+        return btn;
     }
 
     /// <summary>ActionName category2: {-2} / empty = every summon of the category, otherwise the template npc ids.</summary>

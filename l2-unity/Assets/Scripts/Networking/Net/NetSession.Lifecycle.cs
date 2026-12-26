@@ -64,6 +64,8 @@ public sealed partial class NetSession : MonoBehaviour
         NetGearSession.Reset();
         NetShortCutReceiver.Reset();
         NetAutoShot.Reset();
+        ActionAvailabilityPacketServices.Availability.Reset();
+        PetWindowPacketServices.Reset();
     }
 
     void Update()

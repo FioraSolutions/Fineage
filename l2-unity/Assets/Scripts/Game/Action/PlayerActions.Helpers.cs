@@ -31,14 +31,21 @@ public partial class PlayerActions : MonoBehaviour
 
     public void UseAction(ActionType actionType)
     {
-        if (_actions.TryGetValue(actionType, out L2Action action))
+        if (_actions != null && _actions.TryGetValue(actionType, out L2Action action))
         {
             action.UseAction();
+            return;
         }
-        else
+
+        int actionId = (int)actionType;
+        if (InterludeActionCatalog.TryGet(actionId, out InterludeActionCatalog.Entry entry) &&
+            (entry.Section == InterludeActionSection.Pet || entry.Section == InterludeActionSection.Summon))
         {
-            Debug.LogError("[Action] no handler registered for ActionType id=" + (int)actionType + ".");
+            InterludeRequestActionUse.TrySend(actionId, GameCtrl.IsHeld, false);
+            return;
         }
+
+        Debug.LogError("[Action] no handler registered for ActionType id=" + actionId + ".");
     }
 
     public void UseSkill(int skillId)
