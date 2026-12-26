@@ -2,26 +2,33 @@ using UnityEngine.UIElements;
 
 public sealed partial class OptionWndController
 {
-    static readonly string[] DefaultResolutions = { "1280x720", "1600x900", "1920x1080", "2560x1440" };
-    static readonly string[] DefaultRefreshRates = { "60 Hz", "75 Hz", "120 Hz", "144 Hz" };
-    static readonly string[] DefaultGammaLevels = { "Very Dark", "Dark", "Normal", "Bright", "Very Bright" };
-    static readonly string[] DefaultDetailLevels = { "High", "Medium", "Low" };
+    static readonly string[] DefaultGammaLevels = { "Very High", "High", "Average", "Low", "Very Low" };
+    static readonly string[] DefaultDetailLevels = { "High", "Average", "Low" };
     static readonly string[] DefaultRangeLevels = { "Very Near", "Near", "Normal", "Far", "Very Far" };
     static readonly string[] DefaultLimitLevels = { "Low", "Medium", "High", "Very High", "Unlimited" };
-    static readonly string[] DefaultReflectionLevels = { "Off", "Terrain", "All" };
-    static readonly string[] DefaultAntiAliasingLevels = { "Off", "2x", "4x", "8x" };
-    static readonly string[] DefaultCaptureFormats = { "BMP", "JPG (High)", "JPG (Medium)", "JPG (Low)" };
-    static readonly string[] DefaultShaderLevels = { "Off", "Low", "High" };
-    static readonly string[] DefaultWeatherLevels = { "Off", "On" };
+    static readonly string[] DefaultReflectionLevels = { "None", "All", "Sky" };
+    static readonly string[] DefaultAntiAliasingLevels = { "None", "2X", "4X", "8X" };
+    static readonly string[] DefaultCaptureFormats = { "Bitmap", "High", "Average", "Low" };
+    static readonly string[] DefaultShaderLevels = { "None", "Glow Effect A", "Glow Effect B" };
+    static readonly string[] DefaultWeatherLevels = { "None", "High", "Average", "Low" };
     static readonly string[] DefaultLanguages = { "English", "Russian" };
     static readonly string[] DefaultPartyLootModes =
     {
         "Finders Keepers",
         "Random",
-        "Random including Spoil",
-        "By Turn",
-        "By Turn including Spoil",
+        "Random including spoil",
+        "By turn",
+        "By turn including spoil",
     };
+
+    static string[] PawnLimitLabels()
+    {
+        int[] presets = InterludeVisibilityOptions.RenderCharacterCountPresets;
+        var labels = new string[presets.Length];
+        for (int i = 0; i < presets.Length; i++)
+            labels[i] = presets[i].ToString();
+        return labels;
+    }
 
     bool BindElements()
     {
@@ -54,6 +61,7 @@ public sealed partial class OptionWndController
         _charBox = MountCombo("CharBox", ref ok);
         _pawnBox = MountCombo("PawnBox", ref ok);
         _frameBox = Require<Toggle>("FrameBox", ref ok);
+        _fullscreenBox = Require<Toggle>("FullscreenBox", ref ok);
         _reflectBox = MountCombo("ReflectBox", ref ok);
         _aaBox = MountCombo("AABox", ref ok);
         _shadowBox = Require<Toggle>("ShadowBox", ref ok);
@@ -98,21 +106,21 @@ public sealed partial class OptionWndController
 
     void PopulateDefaultChoices()
     {
-        _resBox.SetChoices(DefaultResolutions, _draft.ResolutionIndex);
-        _refreshRateBox.SetChoices(DefaultRefreshRates, _draft.RefreshRateIndex);
+        _resBox.SetChoices(OptionWndResolutionCatalog.Labels(OptionWndResolutionCatalog.BuildChoices()), _draft.ResolutionIndex);
+        _refreshRateBox.SetChoices(GameSettings.FpsLimitLabels, _draft.RefreshRateIndex);
         _gammaBox.SetChoices(DefaultGammaLevels, _draft.GammaIndex);
         _textureBox.SetChoices(DefaultDetailLevels, _draft.TextureDetailIndex);
         _modelBox.SetChoices(DefaultDetailLevels, _draft.ModelDetailIndex);
         _animBox.SetChoices(DefaultDetailLevels, _draft.MotionDetailIndex);
-        _terrainBox.SetChoices(DefaultRangeLevels, _draft.TerrainRangeIndex);
-        _charBox.SetChoices(DefaultRangeLevels, _draft.PcNpcRangeIndex);
-        _pawnBox.SetChoices(DefaultLimitLevels, _draft.PcNpcLimitIndex);
+        _terrainBox.SetChoices(InterludeVisibilityOptions.RangePresetLabels, _draft.TerrainRangeIndex);
+        _charBox.SetChoices(InterludeVisibilityOptions.RangePresetLabels, _draft.PcNpcRangeIndex);
+        _pawnBox.SetChoices(PawnLimitLabels(), _draft.PcNpcLimitIndex);
         _reflectBox.SetChoices(DefaultReflectionLevels, _draft.ReflectionsIndex);
         _aaBox.SetChoices(DefaultAntiAliasingLevels, _draft.AntiAliasingIndex);
         _captureBox.SetChoices(DefaultCaptureFormats, _draft.ScreenshotFormatIndex);
         _hdrBox.SetChoices(DefaultShaderLevels, _draft.ShaderIndex);
         _weatherBox.SetChoices(DefaultWeatherLevels, _draft.WeatherEffectIndex);
-        _languageBox.SetChoices(DefaultLanguages, _draft.LanguageIndex);
+        _languageBox.SetChoices(LiveOptionWndStore.LanguageLabels(), _draft.LanguageIndex);
         _lootingBox.SetChoices(DefaultPartyLootModes, _draft.PartyLootIndex);
     }
 
@@ -126,7 +134,11 @@ public sealed partial class OptionWndController
         _cancelBtn.RegisterCallback<ClickEvent>(_ => Cancel());
         _applyBtn.RegisterCallback<ClickEvent>(_ => Apply());
         _closeBtn.RegisterCallback<ClickEvent>(_ => Cancel());
-        _windowInitBtn.RegisterCallback<ClickEvent>(_ => InitializeWindowsRequested?.Invoke());
+        _windowInitBtn.RegisterCallback<ClickEvent>(_ =>
+        {
+            ResetLegacyCustomSettings();
+            InitializeWindowsRequested?.Invoke();
+        });
 
         // Video bindings
         _resBox.SelectedIndexChanged += i => _draft.ResolutionIndex = i;
@@ -139,6 +151,7 @@ public sealed partial class OptionWndController
         _charBox.SelectedIndexChanged += i => _draft.PcNpcRangeIndex = i;
         _pawnBox.SelectedIndexChanged += i => _draft.PcNpcLimitIndex = i;
         _frameBox.RegisterValueChangedCallback(e => _draft.LowerDetail = e.newValue);
+        _fullscreenBox.RegisterValueChangedCallback(e => _draft.Fullscreen = e.newValue);
         _reflectBox.SelectedIndexChanged += i => _draft.ReflectionsIndex = i;
         _aaBox.SelectedIndexChanged += i => _draft.AntiAliasingIndex = i;
         _shadowBox.RegisterValueChangedCallback(e => _draft.Shadows = e.newValue);
@@ -150,11 +163,11 @@ public sealed partial class OptionWndController
         _weatherBox.SelectedIndexChanged += i => _draft.WeatherEffectIndex = i;
 
         // Audio bindings
-        _sfxSlider.TickChanged += t => _draft.SfxVolumeTick = t;
-        _musicSlider.TickChanged += t => _draft.MusicVolumeTick = t;
-        _systemVoiceSlider.TickChanged += t => _draft.SystemVoiceTick = t;
-        _tutorialVoiceSlider.TickChanged += t => _draft.TutorialVoiceTick = t;
-        _muteBox.RegisterValueChangedCallback(e => _draft.MuteAll = e.newValue);
+        _sfxSlider.TickChanged += t => { _draft.SfxVolumeTick = t; PreviewAudio(); };
+        _musicSlider.TickChanged += t => { _draft.MusicVolumeTick = t; PreviewAudio(); };
+        _systemVoiceSlider.TickChanged += t => { _draft.SystemVoiceTick = t; PreviewAudio(); };
+        _tutorialVoiceSlider.TickChanged += t => { _draft.TutorialVoiceTick = t; PreviewAudio(); };
+        _muteBox.RegisterValueChangedCallback(e => { _draft.MuteAll = e.newValue; PreviewAudio(); });
 
         // Game bindings
         _opacityBox.RegisterValueChangedCallback(e => _draft.TransparentUi = e.newValue);
@@ -191,6 +204,7 @@ public sealed partial class OptionWndController
         _charBox.SetSelectedIndexWithoutNotify(_draft.PcNpcRangeIndex);
         _pawnBox.SetSelectedIndexWithoutNotify(_draft.PcNpcLimitIndex);
         _frameBox.SetValueWithoutNotify(_draft.LowerDetail);
+        _fullscreenBox.SetValueWithoutNotify(_draft.Fullscreen);
         _reflectBox.SetSelectedIndexWithoutNotify(_draft.ReflectionsIndex);
         _aaBox.SetSelectedIndexWithoutNotify(_draft.AntiAliasingIndex);
         _shadowBox.SetValueWithoutNotify(_draft.Shadows);

@@ -52,6 +52,9 @@ public sealed class OptionWndState : IEquatable<OptionWndState>
 
     // Video tab (14 combos + 5 checkboxes)
     public int ResolutionIndex;
+    public int ResolutionWidth;
+    public int ResolutionHeight;
+    public bool Fullscreen;
     public int RefreshRateIndex;
     public int GammaIndex;
     public int TextureDetailIndex;
@@ -105,6 +108,9 @@ public sealed class OptionWndState : IEquatable<OptionWndState>
         return new OptionWndState
         {
             ResolutionIndex = 0,
+            ResolutionWidth = 0,
+            ResolutionHeight = 0,
+            Fullscreen = false,
             RefreshRateIndex = 0,
             GammaIndex = 2,
             TextureDetailIndex = 0,
@@ -163,6 +169,9 @@ public sealed class OptionWndState : IEquatable<OptionWndState>
         if (ReferenceEquals(null, other)) return false;
         if (ReferenceEquals(this, other)) return true;
         return ResolutionIndex == other.ResolutionIndex
+            && ResolutionWidth == other.ResolutionWidth
+            && ResolutionHeight == other.ResolutionHeight
+            && Fullscreen == other.Fullscreen
             && RefreshRateIndex == other.RefreshRateIndex
             && GammaIndex == other.GammaIndex
             && TextureDetailIndex == other.TextureDetailIndex

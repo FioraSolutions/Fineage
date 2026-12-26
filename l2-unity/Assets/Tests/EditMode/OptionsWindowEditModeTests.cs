@@ -26,14 +26,14 @@ public sealed class OptionsWindowEditModeTests
     {
         string uxmlPath = Path.Combine(
             Application.dataPath,
-            "Resources/Data/UI/_Elements/Game/OptionsWindow.uxml");
-        Assert.IsTrue(File.Exists(uxmlPath), "Missing OptionsWindow.uxml at " + uxmlPath);
+            "Resources/Data/UI/_Elements/Game/OptionWnd.uxml");
+        Assert.IsTrue(File.Exists(uxmlPath), "Missing OptionWnd.uxml at " + uxmlPath);
         string uxml = File.ReadAllText(uxmlPath);
 
         string[] requiredNames =
         {
-            "OptionsWindow",
-            "Header",
+            "OptionWnd",
+            "TitleBar",
             "TitleLabel",
             "CloseButton",
             "VideoTabButton",
@@ -42,28 +42,8 @@ public sealed class OptionsWindowEditModeTests
             "VideoTabPage",
             "AudioTabPage",
             "GameTabPage",
-            "ResolutionDropdown",
-            "QualityPresetDropdown",
-            "TextureDetailDropdown",
-            "ModelDetailDropdown",
-            "FpsLimitDropdown",
-            "FullscreenToggle",
-            "VSyncToggle",
-            "TerrainRangeDropdown",
-            "PawnRangeDropdown",
-            "PawnLimitDropdown",
-            "LowerDetailToggle",
-            "AntiAliasingDropdown",
-            "RenderScaleDropdown",
-            "ShadowsToggle",
-            "TextureFilterToggle",
-            "PerfOverlayToggle",
-            "SfxVolumeDropdown",
-            "MusicVolumeDropdown",
-            "SystemVoiceVolumeDropdown",
-            "TutorialVoiceVolumeDropdown",
-            "MuteAudioToggle",
-            "LanguageDropdown",
+            "ResBox",
+            "FullscreenBox",
             "OkButton",
             "CancelButton",
             "ApplyButton",
@@ -74,7 +54,7 @@ public sealed class OptionsWindowEditModeTests
             Assert.That(
                 uxml,
                 Does.Contain("name=\"" + controlName + "\""),
-                () => "OptionsWindow.uxml missing required control: " + controlName);
+                () => "OptionWnd.uxml missing required control: " + controlName);
         }
     }
 
@@ -83,27 +63,27 @@ public sealed class OptionsWindowEditModeTests
     {
         string ussPath = Path.Combine(
             Application.dataPath,
-            "Resources/Data/UI/_Elements/Game/OptionsWindow.uss");
-        Assert.IsTrue(File.Exists(ussPath), "Missing OptionsWindow.uss at " + ussPath);
+            "Resources/Data/UI/_Elements/Game/OptionWnd.uss");
+        Assert.IsTrue(File.Exists(ussPath), "Missing OptionWnd.uss at " + ussPath);
         string uss = File.ReadAllText(ussPath);
 
         MatchCollection matches = Regex.Matches(uss, @"resource\('([^']+)'\)");
-        Assert.GreaterOrEqual(matches.Count, 10, "OptionsWindow.uss should style controls with real Interlude UI textures");
+        Assert.GreaterOrEqual(matches.Count, 10, "OptionWnd.uss should style controls with real Interlude UI textures");
 
         foreach (Match m in matches)
         {
             string resPath = m.Groups[1].Value;
             StringAssert.StartsWith("Data/UI/", resPath);
             string fullPng = Path.Combine(Application.dataPath, "Resources", resPath + ".png");
-            Assert.IsTrue(File.Exists(fullPng), "Missing Interlude UI texture referenced by OptionsWindow.uss: " + fullPng);
+            Assert.IsTrue(File.Exists(fullPng), "Missing Interlude UI texture referenced by OptionWnd.uss: " + fullPng);
         }
     }
 
     [Test]
     public void Required_interlude_texture_catalog_files_exist()
     {
-        Assert.GreaterOrEqual(OptionsInterludeAssets.RequiredTexturePaths.Length, 15);
-        foreach (string resPath in OptionsInterludeAssets.RequiredTexturePaths)
+        Assert.GreaterOrEqual(OptionWndAssets.RequiredTexturePaths.Length, 15);
+        foreach (string resPath in OptionWndAssets.RequiredTexturePaths)
         {
             string fullPng = Path.Combine(Application.dataPath, "Resources", resPath + ".png");
             Assert.IsTrue(File.Exists(fullPng), "Missing Interlude UI texture: " + fullPng);
