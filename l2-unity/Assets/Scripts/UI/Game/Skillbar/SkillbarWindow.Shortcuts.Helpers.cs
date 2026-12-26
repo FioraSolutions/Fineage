@@ -120,6 +120,7 @@ public partial class SkillbarWindow
 
     void Update()
     {
+        SkillCooldownState.PruneExpiredOncePerFrame();
         if (SkillCooldownState.ActiveCount > 0 || _cooldownOverlayWasActive)
             RefreshCooldownOverlays();
         _cooldownOverlayWasActive = SkillCooldownState.ActiveCount > 0;

@@ -32,6 +32,35 @@ public static class SkillCooldownState
 
     public static int ActiveCount => Entries.Count;
 
+    static readonly List<(int type, int id)> ExpiredScratch = new List<(int, int)>();
+    static int _lastPruneFrame = -1;
+
+    /// <summary>
+    /// Drops finished reuses. Called once per frame by the cooldown windows, so a skill that is not in any
+    /// visible slot cannot keep <see cref="ActiveCount"/> above zero and force repaints forever.
+    /// </summary>
+    public static void PruneExpiredOncePerFrame()
+    {
+        int frame = Time.frameCount;
+        if (frame == _lastPruneFrame && Application.isPlaying)
+            return;
+        _lastPruneFrame = frame;
+        PruneExpired(Now);
+    }
+
+    public static void PruneExpired(float now)
+    {
+        ExpiredScratch.Clear();
+        foreach (var kv in Entries)
+        {
+            if (now >= kv.Value.EndTime || kv.Value.TotalSeconds <= 0f)
+                ExpiredScratch.Add(kv.Key);
+        }
+        for (int i = 0; i < ExpiredScratch.Count; i++)
+            Entries.Remove(ExpiredScratch[i]);
+        ExpiredScratch.Clear();
+    }
+
     /// <summary>Starts (or restarts) the reuse of a shortcut entry for <paramref name="durationMs"/> from now.</summary>
     public static void Begin(int shortcutType, int id, float durationMs)
     {

@@ -17,7 +17,9 @@ public partial class CooldownAnimationService
 
     static readonly Color FallbackDim = new Color(0f, 0f, 0f, 0.65f);
     static bool _missingFramesLogged;
-    static int _loadedFrameCount = -1;
+    // Frames whose texture failed to load. Remembered so a missing frame is not requested again
+    // for every slot on every frame.
+    static readonly System.Collections.Generic.HashSet<int> _failedFrames = new System.Collections.Generic.HashSet<int>();
 
     /// <summary>Frame index (1-based) for a reuse progress in [0, 1].</summary>
     public static int FrameForProgress(float progress, int frameCount)
@@ -28,23 +30,10 @@ public partial class CooldownAnimationService
         return Mathf.Clamp(frame, 1, frameCount);
     }
 
-    /// <summary>Number of sweep frames available; loads them on demand when the cache is empty.</summary>
+    /// <summary>Number of sweep frames (cooltime1..cooltime356). Does not load anything.</summary>
     public static int SweepFrameCount()
     {
-        IconManager icons = IconPacketServices.Icons;
-        if (icons == null)
-            return 0;
-
-        int count = icons.GetSizeOtherCoolTime();
-        if (count <= 1)
-        {
-            // Startup no longer preloads the cooltime frames (lazy icons, #2780); load them here once.
-            icons.LoadCoolTimeIcons();
-            count = icons.GetSizeOtherCoolTime();
-        }
-
-        _loadedFrameCount = count;
-        return count;
+        return LastSweepFrame;
     }
 
     /// <summary>Shows the sweep frame for <paramref name="progress"/> (0 = just started, 1 = finished).</summary>
@@ -58,13 +47,15 @@ public partial class CooldownAnimationService
         if (rechargeMaskBg != null)
             rechargeMaskBg.style.display = DisplayStyle.None;
 
-        int frameCount = _loadedFrameCount > 1 ? _loadedFrameCount : SweepFrameCount();
+        // Only the frame needed right now is loaded, on demand (GetOtherIconByType caches it).
+        int frameId = FrameForProgress(progress, LastSweepFrame);
         Texture2D frame = null;
-        int frameId = 0;
-        if (frameCount > 1)
+        IconManager icons = IconPacketServices.Icons;
+        if (icons != null && !_failedFrames.Contains(frameId))
         {
-            frameId = FrameForProgress(progress, frameCount);
-            frame = IconPacketServices.Icons.GetOtherIconByType(frameId, 0);
+            frame = icons.GetOtherIconByType(frameId, 0);
+            if (frame == null)
+                _failedFrames.Add(frameId);
         }
 
         if (frame == null)
@@ -72,7 +63,7 @@ public partial class CooldownAnimationService
             // Visible fallback: dim the slot for the whole reuse window.
             reuseElement.style.backgroundImage = null;
             reuseElement.style.backgroundColor = FallbackDim;
-            LogMissingFramesOnce(frameCount, frameId);
+            LogMissingFramesOnce(frameId);
             return;
         }
 
@@ -98,21 +89,21 @@ public partial class CooldownAnimationService
         }
     }
 
-    static void LogMissingFramesOnce(int frameCount, int frameId)
+    static void LogMissingFramesOnce(int frameId)
     {
         if (_missingFramesLogged)
             return;
         _missingFramesLogged = true;
         Debug.LogError(
-            "[Cooldown] cooltime sweep frames unavailable (loaded=" + frameCount + ", requested frame=" + frameId
+            "[Cooldown] cooltime sweep frame unavailable (requested frame=" + frameId
             + ", expected Resources/Data/UI/ShortCut/skill_time/cooltime1.." + LastSweepFrame
             + "); showing the dim fallback on cooldown slots.");
     }
 
-    /// <summary>EditMode tests only: forget cached frame count and the one-shot error flag.</summary>
+    /// <summary>EditMode tests only: forget remembered frame failures and the one-shot error flag.</summary>
     public static void ResetForTests()
     {
         _missingFramesLogged = false;
-        _loadedFrameCount = -1;
+        _failedFrames.Clear();
     }
 }

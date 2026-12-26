@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -46,9 +48,9 @@ public sealed class SkillCooldownSweep2910EditModeTests
         SkillCooldownState.Clock = null;
         CooldownAnimationService.ResetForTests();
         SkillbarPacketServices.Bind(skillbar: null, shortcuts: null, inventory: null);
-        if (_barGo != null) Object.DestroyImmediate(_barGo);
-        if (_skillListHost != null) Object.DestroyImmediate(_skillListHost);
-        if (_tooltipHost != null) Object.DestroyImmediate(_tooltipHost);
+        if (_barGo != null) UnityEngine.Object.DestroyImmediate(_barGo);
+        if (_skillListHost != null) UnityEngine.Object.DestroyImmediate(_skillListHost);
+        if (_tooltipHost != null) UnityEngine.Object.DestroyImmediate(_tooltipHost);
         ToolTipSimplePacketServices.Bind(window: null);
         DestroyAllSkillListWindows();
         SkillListWindow.EditModeResetSingletonForTests();
@@ -56,9 +58,9 @@ public sealed class SkillCooldownSweep2910EditModeTests
 
     static void DestroyAllSkillListWindows()
     {
-        var existing = Object.FindObjectsByType<SkillListWindow>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var existing = UnityEngine.Object.FindObjectsByType<SkillListWindow>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         for (int i = 0; i < existing.Length; i++)
-            Object.DestroyImmediate(existing[i].gameObject);
+            UnityEngine.Object.DestroyImmediate(existing[i].gameObject);
     }
 
     static Texture2D OverlayTexture(VisualElement reuse)
@@ -285,5 +287,98 @@ public sealed class SkillCooldownSweep2910EditModeTests
 
         SkillCooldownState.Restore(Shortcut.TYPE_SKILL, 1177, 0, 0, _now);
         Assert.IsFalse(SkillCooldownState.TryGetProgress(Shortcut.TYPE_SKILL, 1177, _now, out p), "remaining 0 clears reuse");
+    }
+
+    [Test]
+    public void Expired_reuse_of_skill_not_in_any_visible_slot_is_pruned()
+    {
+        // Skill 1177 is on cooldown but not placed on the bar and not in the skill list.
+        BuildBar(new Shortcut(0, 0, Shortcut.TYPE_SKILL, 3, 1));
+        SkillCooldownState.Begin(Shortcut.TYPE_SKILL, 1177, 5000, _now);
+        Assert.AreEqual(1, SkillCooldownState.ActiveCount);
+
+        _now = 103f;
+        SkillCooldownState.PruneExpired(_now);
+        Assert.AreEqual(1, SkillCooldownState.ActiveCount, "still running");
+
+        _now = 105.1f;
+        SkillCooldownState.PruneExpiredOncePerFrame();
+        Assert.AreEqual(0, SkillCooldownState.ActiveCount, "finished reuse must be pruned even if no slot shows it");
+    }
+
+    [Test]
+    public void Sweep_loads_only_requested_frames_on_demand()
+    {
+        var icons = new IconManager();
+        IconPacketServices.Bind(icons: icons);
+        try
+        {
+            int before = icons.GetSizeOtherCoolTime();
+            BuildBar(new Shortcut(0, 0, Shortcut.TYPE_SKILL, 1177, 1));
+            _window.ShowCooldown(1177, Shortcut.TYPE_SKILL, 10000);
+            int afterStart = icons.GetSizeOtherCoolTime();
+            Assert.LessOrEqual(afterStart - before, 1, "starting a cooldown loads only the current frame");
+
+            _now = 105f;
+            _window.RefreshCooldownOverlays();
+            int afterMid = icons.GetSizeOtherCoolTime();
+            Assert.Less(afterMid, 50, "cooltime frames must not be bulk loaded");
+            AssertSweepFrame(_window.GetAllSlotsBySkillId(1177, Shortcut.TYPE_SKILL)[0].GetReuseElement(), 0.5f, "mid cooldown");
+        }
+        finally
+        {
+            typeof(IconPacketServices).GetField("_icons", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, null);
+        }
+    }
+
+    void BeginSampleCooldown()
+    {
+        SkillCooldownState.Begin(Shortcut.TYPE_SKILL, 1177, 10000, _now);
+        Assert.AreEqual(1, SkillCooldownState.ActiveCount);
+    }
+
+    [Test]
+    public void Local_session_teardown_clears_cooldown_state()
+    {
+        BeginSampleCooldown();
+        Type sessionType = typeof(NetSession);
+        var go = new GameObject("NetSession-2910-teardown-test");
+        try
+        {
+            Component session = go.AddComponent(sessionType);
+            var disconnect = sessionType.GetMethod("DisconnectSession", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            Assert.IsNotNull(disconnect, "NetSession.DisconnectSession");
+            disconnect.Invoke(session, new object[] { "test" });
+            Assert.AreEqual(0, SkillCooldownState.ActiveCount, "DisconnectSession must clear cooldown sweep timelines");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
+    public void Zone_socket_close_clears_cooldown_state()
+    {
+        BeginSampleCooldown();
+        Type sessionType = typeof(NetSession);
+        var go = new GameObject("NetSession-2910-close-test");
+        try
+        {
+            Component session = go.AddComponent(sessionType);
+            object zone = Activator.CreateInstance(typeof(NetTransport), new object[] { new Action<Fineage.Net.Contract.PacketEnvelope>(_ => { }), null });
+            var zoneField = sessionType.GetField("_zone", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(zoneField, "NetSession._zone");
+            zoneField.SetValue(session, zone);
+
+            var closed = sessionType.GetMethod("HandleZoneClosed", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            Assert.IsNotNull(closed, "NetSession.HandleZoneClosed");
+            closed.Invoke(session, new object[] { zone, "closed" });
+            Assert.AreEqual(0, SkillCooldownState.ActiveCount, "HandleZoneClosed must clear cooldown sweep timelines");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(go);
+        }
     }
 }
