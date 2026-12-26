@@ -25,7 +25,8 @@ public partial class DiagonalResizeManipulator : PointerManipulator
             float yDiff = Mathf.Clamp(_originalHeight - pointerDelta.y, _minHeight, _maxHeight);
             if(_snap) {
                 float snappedY = yDiff - yDiff % _snapSize;
-                _root.style.height = snappedY + _snapOffset;
+                // Snap rounds down (and adds the offset), so re-clamp to keep the result inside [min, max].
+                _root.style.height = Mathf.Clamp(snappedY + _snapOffset, _minHeight, _maxHeight);
             } else {
                 _root.style.height = yDiff;
             }

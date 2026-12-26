@@ -233,6 +233,12 @@ public sealed class ChatScrollbarAndResizeEditModeTests
         chat.RegisterCallback<GeometryChangedEvent>(_ => ChatStackResizeSync.SyncFromChat(chat));
     }
 
+    /// <summary>
+    /// Pointer events pooled from an IMGUI Event do not recompute the element under the pointer, and a synthetic
+    /// EditMode pointer has no cached element under it, so dispatch would fall back to the panel root and the grip
+    /// manipulator would never see the drag. Assigning the grip as the event target delivers the event to it;
+    /// capture, move and release still go through DiagonalResizeManipulator.
+    /// </summary>
     static void DragResizeGrip(VisualElement chat, Vector2 startPanelPosition, Vector2 endPanelPosition)
     {
         VisualElement grip = chat.Q("ChatResizeGrip");
@@ -244,7 +250,10 @@ public sealed class ChatScrollbarAndResizeEditModeTests
             mousePosition = startPanelPosition,
         };
         using (PointerDownEvent down = PointerDownEvent.GetPooled(downImgui))
+        {
+            down.target = grip;
             SendImmediate(grip, down);
+        }
 
         var moveImgui = new UnityEngine.Event
         {
@@ -253,7 +262,10 @@ public sealed class ChatScrollbarAndResizeEditModeTests
             mousePosition = endPanelPosition,
         };
         using (PointerMoveEvent move = PointerMoveEvent.GetPooled(moveImgui))
+        {
+            move.target = grip;
             SendImmediate(grip, move);
+        }
 
         var upImgui = new UnityEngine.Event
         {
@@ -262,7 +274,10 @@ public sealed class ChatScrollbarAndResizeEditModeTests
             mousePosition = endPanelPosition,
         };
         using (PointerUpEvent up = PointerUpEvent.GetPooled(upImgui))
+        {
+            up.target = grip;
             SendImmediate(grip, up);
+        }
     }
 
     /// <summary>Editor panels queue default SendEvent until the next update, which batchmode EditMode never runs.</summary>
