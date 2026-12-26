@@ -55,7 +55,10 @@ public sealed class SkillVisualL21090VampiricEditModeTests
         go.transform.position = worldPos;
         MonsterEntity npc = go.AddComponent<MonsterEntity>();
         npc.Identity = new EntityIdentity { Id = TargetNpcId, Name = "mob", EntityType = EntityType.Monster, NpcId = 0 };
-        npc.Appearance = new Appearance { CollisionHeight = 23f, CollisionRadius = 9f };
+        // NPC Appearance collision is in meters (see RetailPawnCylinder); 23 UU half-height ≈ humanoid mob.
+        float halfHeightM = 23f / Uu;
+        float radiusM = 9f / Uu;
+        npc.Appearance = new Appearance { CollisionHeight = halfHeightM, CollisionRadius = radiusM };
         return npc;
     }
 
@@ -200,8 +203,8 @@ public sealed class SkillVisualL21090VampiricEditModeTests
     {
         PlayerEntity caster = LocalCaster("caster");
         SkillVisualResolution resolution = Resolve(VampiricClaw);
-        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("spawn_on_target.*m_u003_c"));
-        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("spawn_on_target.*m_u003_b"));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("part=m_u003_c.*field=spawn_on_target"));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("part=m_u003_b.*field=spawn_on_target"));
         Assert.IsTrue(SkillVisualPlayback.TryBuildParts(caster, resolution, 0, out CompositePart[] parts));
         Assert.Null(FindPart(parts, "m_u003_c"));
         Assert.Null(FindPart(parts, "m_u003_b"));
@@ -244,9 +247,15 @@ public sealed class SkillVisualL21090VampiricEditModeTests
     public void Wind_strike_cast_trail_regression_unaffected()
     {
         PlayerEntity caster = LocalCaster("caster");
+        MonsterEntity target = TargetNpc(new Vector3(5f, 0f, 0f));
+        GameObject worldGo = NewObject("world-wind");
+        World world = worldGo.AddComponent<World>();
+        RegisterTarget(world, target);
+        ControllerPacketServices.Bind(gameWorld: world);
+
         SkillVisualResolution resolution = SkillVisualRuntime.Catalog().Resolve(WindStrike, 1, _ => true);
         Assert.AreEqual("skill.el.1177", resolution.VisualKey);
-        Assert.IsTrue(SkillVisualPlayback.TryBuildParts(caster, resolution, 0, out CompositePart[] parts));
+        Assert.IsTrue(SkillVisualPlayback.TryBuildParts(caster, resolution, TargetNpcId, out CompositePart[] parts));
         CompositePart ca = null;
         for (int i = 0; i < parts.Length; i++)
         {
