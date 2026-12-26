@@ -81,7 +81,9 @@ public sealed class SkillVisualCatalogEditModeTests
         {
             if (!tableBinding.ContainsKey(skillId) || tableBinding[skillId] != "unresolved")
                 continue;
-            if (noPlacementIds.Contains(skillId) || catalog.Resolve(skillId, 1, hasAsset).Source == SkillVisualCatalog.SourceH5Placement)
+            SkillVisualResolution step3 = noPlacementIds.Contains(skillId) ? null : catalog.Resolve(skillId, 1, hasAsset);
+            // #2867: an unresolved row whose H5 effects are missing may reuse the referenced skill's Interlude skill.usk visual.
+            if (noPlacementIds.Contains(skillId) || step3.Source == SkillVisualCatalog.SourceH5Placement || step3.ReferencedSkillId > 0)
                 unresolvedRowReachedStep3.Add(skillId);
         }
         foreach (int skillId in unresolvedIds)
