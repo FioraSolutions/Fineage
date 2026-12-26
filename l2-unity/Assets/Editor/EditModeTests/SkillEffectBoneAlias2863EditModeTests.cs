@@ -18,6 +18,7 @@ public sealed class SkillEffectBoneAlias2863EditModeTests
     {
         EffectBoneAliasTable.ClearTestOverride();
         EffectBoneAliasResolver.SkillVisualWarnSink.ClearForTests();
+        EffectBoneAliasResolver.SkillVisualErrorSink.ClearForTests();
         for (int i = _cleanup.Count - 1; i >= 0; i--)
         {
             if (_cleanup[i] != null)
@@ -195,6 +196,46 @@ public sealed class SkillEffectBoneAlias2863EditModeTests
     }
 
     [Test]
+    public void Soulshot_327_without_literal_bone_logs_error_and_does_not_attach_to_head()
+    {
+        Entity caster = MakeMobEntity("MFighter_m000_f", "Bip01 head");
+        Transform head = caster.transform.GetChild(0);
+        var part = new StationaryPart
+        {
+            name = "su_empower_ta",
+            requireEffectBoneAlias = true,
+            boneName = "soulshot1",
+            boneOnTarget = false,
+        };
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillVisual\\] unknown alias tag=soulshot1.*not spawning"));
+        Assert.IsFalse(TryResolvePart(caster, null, 327, part, out Transform follow, out _));
+        Assert.IsNull(follow);
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [Test]
+    public void Soulshot_2033_casting_without_literal_bones_logs_error_and_does_not_spawn()
+    {
+        Entity caster = MakeMobEntity("MFighter_m000_f", "Bip01 head");
+        var soulshot1 = new StationaryPart
+        {
+            name = "it_soul_shot_d_ca",
+            requireEffectBoneAlias = true,
+            boneName = "soulshot1",
+        };
+        var soulshot2 = new StationaryPart
+        {
+            name = "it_soul_shot_d_ca",
+            requireEffectBoneAlias = true,
+            boneName = "soulshot2",
+        };
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillVisual\\] unknown alias tag=soulshot1"));
+        Assert.IsFalse(TryResolvePart(caster, null, 2033, soulshot1, out _, out _));
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillVisual\\] unknown alias tag=soulshot2"));
+        Assert.IsFalse(TryResolvePart(caster, null, 2033, soulshot2, out _, out _));
+    }
+
+    [Test]
     public void Soulshot_alias_still_uses_literal_bone_when_not_in_EffectBoneAlias_table()
     {
         SkillVisualAction a327 = FindAction(LoadCatalog().Resolve(327, 1, _ => true), "su_empower_ta");
@@ -234,6 +275,56 @@ public sealed class SkillEffectBoneAlias2863EditModeTests
         part.boneName = "definitely_missing_bone";
         LogAssert.Expect(LogType.Error, new Regex("\\[SkillVisual\\] missing bone=definitely_missing_bone"));
         Assert.IsFalse(TryResolvePart(entity, null, 368, part, out _, out _));
+    }
+
+    [Test]
+    public void Bone_alias_offset_in_rotated_head_matches_abnormal_spawnOffsetLocal_true_and_false()
+    {
+        Vector3 aliasOffset = new Vector3(0f, 7.8f / L2WorldUnits.UuPerMeter, 0f);
+        GameObject player = Track(new GameObject("MFighter_m000_f"));
+        GameObject headGo = new GameObject("Bip01 head");
+        headGo.transform.SetParent(player.transform, false);
+        headGo.transform.localRotation = Quaternion.Euler(15f, 90f, -10f);
+        Transform head = headGo.transform;
+
+        Vector3 abnormalWorld = head.TransformPoint(aliasOffset);
+
+        Vector3 withLocal = CompositeEffectUtilities.ResolveV2PartSpawnPosition(
+            head, head.position, Vector3.zero, true, aliasOffset);
+        Vector3 withWorld = CompositeEffectUtilities.ResolveV2PartSpawnPosition(
+            head, head.position, Vector3.zero, false, aliasOffset);
+
+        Assert.AreEqual(abnormalWorld.x, withLocal.x, 0.0005f);
+        Assert.AreEqual(abnormalWorld.y, withLocal.y, 0.0005f);
+        Assert.AreEqual(abnormalWorld.z, withLocal.z, 0.0005f);
+        Assert.AreEqual(withLocal, withWorld);
+    }
+
+    [Test]
+    public void Catalog_only_nine_interlude_plan_skills_use_attach_on_8_EffectBoneAlias()
+    {
+        int[] expected = { 28, 254, 1078, 327, 2008, 2033, 4697, 4706, 4710 };
+        SkillVisualCatalog catalog = LoadCatalog();
+        string tableText = File.ReadAllText(
+            Path.Combine(Application.dataPath, "StreamingAssets", "Data", "Meta", "SkillVisual", "skill-visual-table.txt"));
+        var found = new SortedSet<int>();
+        foreach (string line in tableText.Split('\n'))
+        {
+            if (string.IsNullOrWhiteSpace(line) || line.StartsWith("skill_id", System.StringComparison.Ordinal))
+                continue;
+            string[] cols = line.Split('\t');
+            if (cols.Length < 1 || !int.TryParse(cols[0], out int skillId))
+                continue;
+            SkillVisualResolution r = catalog.Resolve(skillId, 1, _ => true);
+            for (int i = 0; i < r.Actions.Count; i++)
+            {
+                if (r.Actions[i].EffectBoneAlias)
+                    found.Add(skillId);
+            }
+        }
+
+        Assert.AreEqual(expected.Length, found.Count, "skills with EffectBoneAlias: " + string.Join(",", found));
+        CollectionAssert.AreEquivalent(expected, found.ToArray());
     }
 
     [Test]

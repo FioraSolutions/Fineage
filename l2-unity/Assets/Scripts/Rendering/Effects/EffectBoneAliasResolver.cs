@@ -67,15 +67,21 @@ public static class EffectBoneAliasResolver
             {
                 return new Result(literal, Vector3.zero, false, true, false, false);
             }
+
+            if (!EffectBoneAliasTable.IsKnownAlias(aliasTag))
+                return new Result(null, Vector3.zero, false, false, false, false);
         }
 
-        return ResolveFromMeshTable(root, entity, aliasTag, mode, warnSink);
+        string tableAlias = mode == ResolveMode.AbnormalEffectBoneAlias
+            ? EffectBoneAliasTable.MeshAliasTagEbone
+            : aliasTag;
+        return ResolveFromMeshTable(root, entity, tableAlias, mode, warnSink);
     }
 
     static Result ResolveFromMeshTable(
         GameObject root,
         Entity entity,
-        string aliasTag,
+        string tableAliasTag,
         ResolveMode mode,
         IWarnSink warnSink)
     {
@@ -97,7 +103,7 @@ public static class EffectBoneAliasResolver
                 if (pass == 1 && isFace)
                     continue;
 
-                if (!EffectBoneAliasTable.TryGet(candidate, out EffectBoneAliasEntry aliasEntry))
+                if (!EffectBoneAliasTable.TryGet(candidate, tableAliasTag, out EffectBoneAliasEntry aliasEntry))
                     continue;
 
                 Transform found = FindBoneByNormalizedName(root.transform, aliasEntry.BoneName);
@@ -118,12 +124,12 @@ public static class EffectBoneAliasResolver
                         ? "[AVE] e_bone alias '" + aliasEntry.BoneName + "' for mesh '" + candidate
                           + "' not found on '" + root.name + "'; falling back to head/root."
                         : "[EffectBoneAlias] mesh table bone '" + aliasEntry.BoneName + "' for mesh '" + candidate
-                          + "' not found on '" + root.name + "' (aliasTag=" + (aliasTag ?? string.Empty)
+                          + "' not found on '" + root.name + "' (aliasTag=" + (tableAliasTag ?? string.Empty)
                           + "); falling back to head/root.");
             }
         }
 
-        if (EffectBoneAliasTable.TryGet(root.name, out EffectBoneAliasEntry byRootName))
+        if (EffectBoneAliasTable.TryGet(root.name, tableAliasTag, out EffectBoneAliasEntry byRootName))
         {
             Transform found = FindBoneByNormalizedName(root.transform, byRootName.BoneName);
             if (found != null)
@@ -149,7 +155,7 @@ public static class EffectBoneAliasResolver
             {
                 MaybeWarn(
                     warnSink,
-                    "[EffectBoneAlias] No mesh-table alias for aliasTag=" + (aliasTag ?? string.Empty)
+                    "[EffectBoneAlias] No mesh-table alias for aliasTag=" + (tableAliasTag ?? string.Empty)
                     + " on '" + root.name + "' (faceMeshSeen=" + sawFaceMesh
                     + "); using head bone '" + head.name + "'.");
             }
@@ -163,7 +169,7 @@ public static class EffectBoneAliasResolver
                 ? "[AVE] No e_bone alias or head bone found on '" + root.name
                   + "'; falling back to entity root (Interlude AttachToBone idx 0)."
                 : "[EffectBoneAlias] No mesh-table alias or head bone on '" + root.name
-                  + "' (aliasTag=" + (aliasTag ?? string.Empty) + "); falling back to entity root.");
+                  + "' (aliasTag=" + (tableAliasTag ?? string.Empty) + "); falling back to entity root.");
         return new Result(root.transform, Vector3.zero, false, false, false, true);
     }
 
@@ -236,6 +242,33 @@ public static class EffectBoneAliasResolver
     }
 
     /// <summary>Skill-visual warnings: at most once per (skillId, meshName, aliasTag).</summary>
+    /// <summary>Skill-visual errors: at most once per (skillId, meshName, aliasTag).</summary>
+    public sealed class SkillVisualErrorSink
+    {
+        static readonly HashSet<string> Logged = new HashSet<string>(StringComparer.Ordinal);
+
+        readonly int _skillId;
+        readonly string _meshName;
+        readonly string _aliasTag;
+
+        public static void ClearForTests() => Logged.Clear();
+
+        public SkillVisualErrorSink(int skillId, string meshName, string aliasTag)
+        {
+            _skillId = skillId;
+            _meshName = meshName ?? string.Empty;
+            _aliasTag = aliasTag ?? string.Empty;
+        }
+
+        public void Error(string message)
+        {
+            string key = _skillId + "|" + _meshName + "|" + _aliasTag;
+            if (!Logged.Add(key))
+                return;
+            Debug.LogError(message);
+        }
+    }
+
     public sealed class SkillVisualWarnSink : IWarnSink
     {
         static readonly HashSet<string> Logged = new HashSet<string>(StringComparer.Ordinal);

@@ -84,7 +84,20 @@ public abstract partial class CompositePart : ISerializationCallbackReceiver
             EffectBoneAliasResolver.ResolveMode.SkillAttachAlias,
             warn);
         if (result.Bone == null)
+        {
+            if (!EffectBoneAliasTable.IsKnownAlias(aliasTag))
+            {
+                var err = new EffectBoneAliasResolver.SkillVisualErrorSink(skillId, meshName, aliasTag);
+                err.Error(
+                    "[SkillVisual] unknown alias tag=" + aliasTag +
+                    " effect=" + part.name +
+                    " skillId=" + skillId.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                    " mesh=" + meshName +
+                    " (no literal bone; table does not define this tag); not spawning.");
+            }
+
             return false;
+        }
 
         followTransform = result.Bone;
         worldPosition = result.Bone.position;
