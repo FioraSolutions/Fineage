@@ -26,6 +26,13 @@ EARLY_OPCODE_GUARD_RE = re.compile(
 )
 DOC_RE = re.compile(r"^\s*///")
 
+# Zone→client opcodes handled on the session read path before NetZoneDispatch (#2898).
+SESSION_INBOUND_EXPLICIT = frozenset(
+    {
+        "Pong",
+    }
+)
+
 # Session / lobby / client→zone opcodes that are not NetZoneDispatch inbound.
 OUTBOUND_EXPLICIT = frozenset(
     {
@@ -198,6 +205,8 @@ def main() -> int:
     missing: list[str] = []
     for name, direction in sorted(opcodes.items()):
         if name in handled:
+            continue
+        if name in SESSION_INBOUND_EXPLICIT:
             continue
         if direction == "client" or name in OUTBOUND_EXPLICIT:
             continue
