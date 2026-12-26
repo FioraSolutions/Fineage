@@ -58,92 +58,70 @@ public partial class SkillbarWindow
         return matches;
     }
 
+    /// <summary>Starts the reuse sweep for every visible slot holding this shortcut (all bars, duplicates).</summary>
     public void ShowCooldown(int skillId, int shortcutType, int reuseDelay)
     {
         if (reuseDelay <= 50)
             return;
 
-        float now = CooldownClock();
-        _cooldownEndTimes[(shortcutType, skillId)] = now + (reuseDelay / 1000f);
-
-        List<SkillbarSlot> matchingSlots = GetAllSlotsBySkillId(skillId, shortcutType);
-        foreach (SkillbarSlot slot in matchingSlots)
-        {
-            StartCooldownOnSlot(slot, reuseDelay);
-        }
+        SkillCooldownState.Begin(shortcutType, skillId, reuseDelay, CooldownClock());
+        RefreshCooldownOverlays();
     }
 
+    /// <summary>Reuse cancelled or reset early (server reset): clears the sweep on every slot of this shortcut.</summary>
+    public void CancelCooldown(int skillId, int shortcutType)
+    {
+        SkillCooldownState.Cancel(shortcutType, skillId);
+        RefreshCooldownOverlays();
+    }
+
+    /// <summary>Repaints every slot from the shared clock-driven reuse timeline.</summary>
     public void ReapplyActiveCooldowns()
     {
-        if (_cooldownEndTimes.Count == 0 || _skillbars == null)
+        RefreshCooldownOverlays();
+    }
+
+    public void RefreshCooldownOverlays()
+    {
+        if (_skillbars == null)
             return;
+
+        if (_cooldownAnimationService == null)
+            _cooldownAnimationService = new CooldownAnimationService();
 
         float now = CooldownClock();
-        List<(int type, int id)> expired = null;
-
-        foreach (var kv in _cooldownEndTimes)
+        foreach (var skillbar in _skillbars)
         {
-            float remainingSec = kv.Value - now;
-            if (remainingSec <= 0.05f)
-            {
-                if (expired == null) expired = new List<(int, int)>();
-                expired.Add(kv.Key);
+            if (skillbar == null || skillbar.BarSlots == null)
                 continue;
-            }
 
-            float remainingMs = remainingSec * 1000f;
-            List<SkillbarSlot> matchingSlots = GetAllSlotsBySkillId(kv.Key.id, kv.Key.type);
-            foreach (SkillbarSlot slot in matchingSlots)
+            foreach (SkillbarSlot slot in skillbar.BarSlots)
             {
-                StartCooldownOnSlot(slot, remainingMs);
-            }
-        }
+                if (slot == null)
+                    continue;
 
-        if (expired != null)
-        {
-            foreach (var key in expired)
-                _cooldownEndTimes.Remove(key);
+                VisualElement reuse = slot.GetReuseElement();
+                if (reuse == null)
+                    continue;
+
+                Shortcut shortcut = slot.Shortcut;
+                if (shortcut != null
+                    && SkillCooldownState.TryGetProgress(shortcut.Type, shortcut.Id, now, out float progress))
+                {
+                    _cooldownAnimationService.ApplyProgress(reuse, slot.GetRechargeMaskElement(), progress);
+                }
+                else if (reuse.style.display.value != DisplayStyle.None)
+                {
+                    _cooldownAnimationService.ClearOverlay(reuse, slot.GetRechargeMaskElement());
+                }
+            }
         }
     }
 
-    private void StartCooldownOnSlot(SkillbarSlot slot, float durationMs)
+    void Update()
     {
-        if (slot == null)
-            return;
-
-        if (_slotCooldownCoroutines.TryGetValue(slot, out Coroutine existing) && existing != null)
-            StopCoroutine(existing);
-
-        VisualElement reuse = slot.GetReuseElement();
-        VisualElement mask = slot.GetRechargeMaskElement();
-        if (reuse == null)
-            return;
-
-        if (Application.isPlaying)
-        {
-            if (_cooldownAnimationService == null)
-                _cooldownAnimationService = new CooldownAnimationService();
-            _slotCooldownCoroutines[slot] = StartCoroutine(
-                _cooldownAnimationService.CooldownCoroutine(reuse, mask, durationMs));
-        }
-        else
-        {
-            // EditMode test path: display reuse overlay synchronously so cooldown visibility is verifiable.
-            reuse.style.display = DisplayStyle.Flex;
-            reuse.style.opacity = 1f;
-        }
-    }
-
-    private void StopAllSlotCooldownCoroutines()
-    {
-        if (Application.isPlaying)
-        {
-            foreach (var kv in _slotCooldownCoroutines)
-            {
-                if (kv.Value != null)
-                    StopCoroutine(kv.Value);
-            }
-        }
-        _slotCooldownCoroutines.Clear();
+        if (SkillCooldownState.ActiveCount > 0 || _cooldownOverlayWasActive)
+            RefreshCooldownOverlays();
+        _cooldownOverlayWasActive = SkillCooldownState.ActiveCount > 0;
     }
 }

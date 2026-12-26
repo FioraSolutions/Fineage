@@ -38,8 +38,22 @@ public sealed partial class NetSession
         {
             LocalSkillReuse.NoteLevel(rows[i].SkillId, rows[i].Level);
             if (rows[i].ReuseDelayMs > 0)
+            {
                 LocalSkillReuse.Begin(rows[i].SkillId, rows[i].ReuseDelayMs);
+                // SkillList carries the remaining reuse (relog / skill list refresh): restore the sweep
+                // timeline so shortcut and skill window slots show the exact current progress.
+                SkillCooldownState.Restore(
+                    Shortcut.TYPE_SKILL,
+                    rows[i].SkillId,
+                    rows[i].ReuseDelayMs,
+                    SkillReuseTotalMs(rows[i].SkillId, rows[i].Level));
+            }
+            else
+            {
+                SkillCooldownState.Cancel(Shortcut.TYPE_SKILL, rows[i].SkillId);
+            }
         }
+        SkillbarPacketServices.Skillbar?.RefreshCooldownOverlays();
         SkillListDto dto = MapSkillListToDto(rows);
         if (_skills != null) _skills.ApplySkillList(dto);
         else SkillListApplyIncomingPacketServices.ApplySkillList(dto);
