@@ -1,6 +1,9 @@
 using System.IO;
+using System.Reflection;
+using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 /// <summary>
 /// #2470 radar heading arrow + north mark, #2221 quest push pin on the map, #2469 TargetStatusWnd
@@ -17,13 +20,78 @@ public sealed class RadarMapPinSelfTargetEditModeTests
     }
 
     [Test]
-    public void CentreRadarArrowIsNotDrawnOnCompassHud()
+    public void QuestRadarHudShowsRotatesAndHidesCentreQuestArrow()
     {
-        string hud = ReadAsset("Scripts/UI/Game/Quest/QuestRadarHud.cs");
-        StringAssert.DoesNotContain("_arrow", hud, "retail compass HUD must not reference radar_arrow");
-        StringAssert.DoesNotContain("Part.Arrow", hud);
-        StringAssert.DoesNotContain("radar_arrow", hud);
-        StringAssert.DoesNotContain("TargetArrowRotationDegrees", hud);
+        var settings = ScriptableObject.CreateInstance<PanelSettings>();
+        settings.scaleMode = PanelScaleMode.ConstantPixelSize;
+        var uiGo = new GameObject("radar-hud-ui");
+        var doc = uiGo.AddComponent<UIDocument>();
+        doc.panelSettings = settings;
+        L2GameUI ui = uiGo.AddComponent<L2GameUI>();
+        MethodInfo awake = typeof(L2GameUI).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(awake, "L2GameUI.Awake");
+        awake.Invoke(ui, null);
+
+        var heroGo = new GameObject("radar-hud-hero");
+        PlayerEntity hero = heroGo.AddComponent<PlayerEntity>();
+        hero.Identity = new EntityIdentity { Id = 1 };
+        heroGo.transform.position = Vector3.zero;
+        // Face Unity -X = L2 north, so camera-forward angle is 0.
+        heroGo.transform.rotation = Quaternion.LookRotation(Vector3.left);
+        PlayerEntity previous = DomainPacketServices.LocalPlayer;
+        DomainPacketServices.Bind(localPlayer: hero);
+
+        QuestRadarHud hud = uiGo.AddComponent<QuestRadarHud>();
+        MethodInfo late = typeof(QuestRadarHud).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(late, "QuestRadarHud.LateUpdate");
+        QuestTargetService.Reset();
+        try
+        {
+            Assert.IsNotNull(doc.rootVisualElement, "UIDocument rootVisualElement is null in EditMode.");
+            late.Invoke(hud, null);
+            VisualElement arrow = doc.rootVisualElement.Q<VisualElement>("RadarQuestArrow");
+            Assert.IsNotNull(arrow, "RadarQuestArrow was not created by QuestRadarHud");
+            Assert.AreEqual(DisplayStyle.None, arrow.style.display.value, "arrow hidden with no quest target");
+
+            Vector3 playerL2 = VectorUtils.ConvertPosUnityToL2j(heroGo.transform.position);
+            QuestTargetService.ApplyRadarControl(new QuestDirectionNetMsg
+            {
+                QuestId = 1,
+                Show = true,
+                X = Mathf.RoundToInt(playerL2.x + 4000f),
+                Y = Mathf.RoundToInt(playerL2.y),
+                Z = Mathf.RoundToInt(playerL2.z),
+            });
+            late.Invoke(hud, null);
+            Assert.AreEqual(DisplayStyle.Flex, arrow.style.display.value, "arrow shown when a quest target is set");
+            Assert.AreEqual(90f, arrow.style.rotate.value.angle.value, 0.5f, "target east of a north-facing view points right");
+
+            // Teleport the player east of the target: arrow flips to the west.
+            Vector3 eastUnity = VectorUtils.ConvertPosToUnity(new Vector3(playerL2.x + 8000f, playerL2.y, playerL2.z));
+            heroGo.transform.position = eastUnity;
+            late.Invoke(hud, null);
+            Assert.AreEqual(DisplayStyle.Flex, arrow.style.display.value);
+            float flipped = arrow.style.rotate.value.angle.value;
+            Assert.AreEqual(-90f, flipped, 0.5f, "after teleport past the target the arrow points left");
+
+            // Stand on the target: zero distance hides the arrow without NaN.
+            heroGo.transform.position = VectorUtils.ConvertPosToUnity(new Vector3(playerL2.x + 4000f, playerL2.y, playerL2.z));
+            late.Invoke(hud, null);
+            Assert.AreEqual(DisplayStyle.None, arrow.style.display.value, "arrow hidden when the player stands on the target");
+
+            heroGo.transform.position = Vector3.zero;
+            QuestTargetService.ApplyRadarControl(new QuestDirectionNetMsg { QuestId = 0, Show = false, X = 0, Y = 0, Z = 0 });
+            late.Invoke(hud, null);
+            Assert.AreEqual(DisplayStyle.None, arrow.style.display.value, "arrow hidden after the target is cleared");
+        }
+        finally
+        {
+            QuestTargetService.Reset();
+            DomainPacketServices.Bind(localPlayer: previous);
+            Object.DestroyImmediate(heroGo);
+            Object.DestroyImmediate(uiGo);
+            Object.DestroyImmediate(settings);
+        }
     }
 
     [Test]
@@ -118,5 +186,92 @@ public sealed class RadarMapPinSelfTargetEditModeTests
         TargetWindow.ResolvePledgeText(987654, NetClanBook.Shared, out clan, out ally);
         Assert.AreEqual(TargetWindow.NoClanText, clan, "unknown clan id has no cached name");
         Assert.AreEqual(TargetWindow.NoAllianceText, ally);
+    }
+
+    [Test]
+    public void RadarControlSetsUpdatesAfterTeleportAndClearsQuestArrowTarget()
+    {
+        QuestTargetService.Reset();
+        try
+        {
+            float faceNorth = QuestRadarOrientation.CameraForwardAngleRad(Vector3.left);
+
+            QuestTargetService.ApplyRadarControl(new QuestDirectionNetMsg
+            {
+                QuestId = 1,
+                Show = true,
+                X = 5000,
+                Y = 2000,
+                Z = 0,
+            });
+            Assert.IsTrue(QuestTargetService.TryArrowTarget(out QuestTarget target));
+
+            Assert.IsTrue(QuestRadarOrientation.TryComputeArrowRotationDegrees(
+                1000f, 2000f, target.X, target.Y, faceNorth, out float beforeTeleport));
+            Assert.AreEqual(90f, beforeTeleport, 0.001f);
+
+            // After teleport east of target, arrow flips immediately to West (-90 deg).
+            Assert.IsTrue(QuestRadarOrientation.TryComputeArrowRotationDegrees(
+                9000f, 2000f, target.X, target.Y, faceNorth, out float afterTeleport));
+            Assert.AreEqual(-90f, afterTeleport, 0.001f);
+
+            // Teleporting directly onto target hides arrow without NaN.
+            Assert.IsFalse(QuestRadarOrientation.TryComputeArrowRotationDegrees(
+                target.X, target.Y, target.X, target.Y, faceNorth, out float atTarget));
+            Assert.IsFalse(float.IsNaN(atTarget));
+
+            // RadarControl hide at (0,0,0) clears all server targets.
+            QuestTargetService.ApplyRadarControl(new QuestDirectionNetMsg
+            {
+                QuestId = 0,
+                Show = false,
+                X = 0,
+                Y = 0,
+                Z = 0,
+            });
+            Assert.IsFalse(QuestTargetService.TryArrowTarget(out _));
+        }
+        finally
+        {
+            QuestTargetService.Reset();
+        }
+    }
+
+    [Test]
+    public void VisibleSelfSilhouetteFromTexturePixelsIsCentredOnSharedCentre()
+    {
+        string path = System.IO.Path.Combine(UnityEngine.Application.dataPath, "Resources/Data/UI/Map/Radar/radar_myself.png");
+        Assert.IsTrue(System.IO.File.Exists(path), path);
+        var tex = new UnityEngine.Texture2D(2, 2, UnityEngine.TextureFormat.RGBA32, false);
+        Assert.IsTrue(tex.LoadImage(System.IO.File.ReadAllBytes(path)), "decode radar_myself.png");
+        UnityEngine.Color32[] pixels = tex.GetPixels32();
+        int w = tex.width;
+        int h = tex.height;
+        int minX = w, minY = h, maxX = -1, maxY = -1;
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                if (pixels[y * w + x].a <= 16)
+                    continue;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
+        }
+        Assert.GreaterOrEqual(maxX, 0, "radar_myself.png has no visible pixels");
+        UnityEngine.Object.DestroyImmediate(tex);
+
+        // GetPixels32 rows start at the bottom; PNG rows start at the top.
+        float visCenterTexX = (minX + maxX + 1) * 0.5f;
+        float visCenterTexYFromTop = h - (minY + maxY + 1) * 0.5f;
+
+        QuestRadarLayout.SelfRect(QuestRadarLayout.ContainerPx, out float left, out float top, out float size);
+        float visibleCenterX = left + visCenterTexX / w * size;
+        float visibleCenterY = top + visCenterTexYFromTop / h * size;
+        float center = QuestRadarLayout.CenterPx(QuestRadarLayout.ContainerPx);
+        Assert.AreEqual(center, visibleCenterX, 0.05f, "visible silhouette centre X from texture pixels");
+        Assert.AreEqual(center, visibleCenterY, 0.05f, "visible silhouette centre Y from texture pixels");
     }
 }
