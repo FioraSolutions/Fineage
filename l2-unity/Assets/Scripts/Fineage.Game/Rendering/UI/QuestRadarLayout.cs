@@ -9,7 +9,7 @@
 /// <item><c>radar_back</c> — the metal compass disc with spikes, a 100x100 quad centred at (1,1);</item>
 /// <item><c>radar_arrow</c> — the centre quest direction ring + blue arrow, a 100x100 quad centred at (1,1);</item>
 /// <item><c>radar_n</c> — the north mark outside the north needle tip (<see cref="QuestRadarOrientation"/>);</item>
-/// <item><c>radar_myself</c> — the self silhouette at the shared compass centre (visible artwork centred);</item>
+/// <item><c>radar_myself</c> — the self silhouette at the shared compass centre, anchored by its feet (bottom edge on the centre, #2933);</item>
 /// <item><c>radar_target</c> — the tracked quest blip, <c>TargetTexturePx * DiscScale</c> = 6.72 px.</item>
 /// </list>
 /// Every part shares <see cref="CenterPx"/> so the disc, quest arrow, player silhouette, north mark,
@@ -31,6 +31,8 @@ public static class QuestRadarLayout
     /// an <c>N</c> placed outside the needle tip would be drawn off-screen when north points up or right.
     /// 0.84 keeps the needle tip and the whole visible <c>N</c> inside [0, 102] at every bearing and disc tilt.
     /// (<c>docs/ui-original/RadarMapWnd-retail-compass.png</c>, cited by #2570, is not present in the repository.)
+    /// #2933 draws the <c>N</c> at its native 16x16 again; 0.84 is kept (the disc keeps its size) and the small
+    /// right-edge overflow of the native <c>N</c> is handled by <see cref="ScreenEdgeShiftLeftPx"/> instead.
     /// </summary>
     public const float DiscScale = 0.84f;
 
@@ -43,8 +45,13 @@ public static class QuestRadarLayout
     /// <summary><c>L2UI_CH3.Radar.radar_n</c> source texture (white glyph on transparency, opaque bbox 3..13).</summary>
     public const float NorthTexturePx = 16f;
 
-    /// <summary>On-screen north-mark quad in the compass HUD (tinted with <see cref="NorthTintColor"/>).</summary>
-    public const float NorthPx = 12f;
+    /// <summary>
+    /// On-screen north-mark quad in the compass HUD (tinted with <see cref="NorthTintColor"/>).
+    /// #2933: native 16x16, as the original <c>radar_n</c> quad (<c>UCanvas::DrawRadarEtc</c>). The 12 px quad
+    /// from #2572 resampled the 16x16 texture by 0.75 with bilinear filtering, which broke the 1 px strokes
+    /// and the diagonal of the <c>N</c> ("damaged" letter).
+    /// </summary>
+    public const float NorthPx = NorthTexturePx;
 
     /// <summary>Half-size of the visible opaque <c>N</c> glyph (11x11 inside 16x16) at <see cref="NorthPx"/>.</summary>
     public const float NorthVisibleHalfPx = 11f / NorthTexturePx * NorthPx * 0.5f;
@@ -71,8 +78,41 @@ public static class QuestRadarLayout
     /// </summary>
     public const float SelfArtworkOffsetXPx = 0.5f / SelfTexturePx * SelfPx;
 
-    /// <summary>See <see cref="SelfArtworkOffsetXPx"/>.</summary>
-    public const float SelfArtworkOffsetYPx = -0.5f / SelfTexturePx * SelfPx;
+    /// <summary>
+    /// Vertical pivot of <c>radar_myself</c> as a fraction of its height: 0 = bottom edge (feet), 0.5 = centre.
+    /// #2933: the player icon is centred by the feet, so the bottom edge of the 16x16 image sits on the radar
+    /// centre. The original <c>.psk</c> / UI anchor of <c>radar_myself</c> was not found in the extracted refs;
+    /// the visible feet occupy rows 13..14, about 1 px above the bottom edge of the image.
+    /// </summary>
+    public const float SelfPivotY = 0f;
+
+    /// <summary>
+    /// Outward reach of the visible <c>N</c> beyond the north needle tip along the screen-space needle
+    /// direction, at the cardinal bearings: visible half-size plus <see cref="QuestRadarOrientation.NorthTipGapPx"/>.
+    /// </summary>
+    const float NorthOutwardReachPx = NorthVisibleHalfPx + QuestRadarOrientation.NorthTipGapPx;
+
+    /// <summary>
+    /// #2933 screen-edge shift of the whole radar, leftwards, in px. <c>RadarContainerWnd</c> is anchored
+    /// TOP_RIGHT (0,0), so its right edge is the screen right edge. With the native 16 px <c>N</c> the visible
+    /// glyph reaches <c>CenterPx + DiscHalfPx + NorthVisibleHalfPx + NorthTipGapPx + NorthVisibleHalfPx</c>
+    /// = 51 + 42 + 5.5 + 0.5 + 5.5 = 104.5 when north points right, i.e. 2.5 px past the screen edge
+    /// (<see cref="DiscScale"/> 0.84 was tuned for the 12 px <c>N</c>). The <c>N</c> is neither slid along the
+    /// rim nor pushed inward onto the needle; instead the whole radar moves left by this amount, so the
+    /// disc keeps its size and the <c>N</c> keeps its exact north direction. The <c>N</c> may extend past the
+    /// 102x102 container, whose overflow is visible.
+    /// </summary>
+    public static readonly float ScreenEdgeShiftLeftPx = System.Math.Max(0f,
+        CenterPx(ContainerPx) + DiscHalfPx + NorthOutwardReachPx + NorthVisibleHalfPx - ContainerPx);
+
+    /// <summary>
+    /// #2933 screen-edge shift of the whole radar, downwards, in px. When north points up at the most open
+    /// disc tilt (<see cref="QuestRadarOrientation.MaxDiscVerticalScale"/> 0.94) the top of the visible native
+    /// <c>N</c> is at <c>51 - 42 * 0.94 - 5.5 - 0.5 - 5.5</c> = 0.02, still on screen, so this shift is 0.
+    /// </summary>
+    public static readonly float ScreenEdgeShiftDownPx = System.Math.Max(0f,
+        -(CenterPx(ContainerPx) - DiscHalfPx * QuestRadarOrientation.MaxDiscVerticalScale
+          - NorthOutwardReachPx - NorthVisibleHalfPx));
 
     /// <summary><c>radar_target</c> source texture size (8x8, opaque full-bleed).</summary>
     public const float TargetTexturePx = 8f;
@@ -189,15 +229,16 @@ public static class QuestRadarLayout
     }
 
     /// <summary>
-    /// Rect for <c>radar_myself</c> inside <paramref name="containerPx"/> compensated for its internal
-    /// transparent padding so the visible player silhouette centre sits directly on <see cref="CenterPx"/>.
+    /// Rect for <c>radar_myself</c> inside <paramref name="containerPx"/>. Horizontally the visible silhouette
+    /// is centred on <see cref="CenterPx"/>; vertically the image is anchored by <see cref="SelfPivotY"/>:
+    /// #2933 puts the bottom edge (feet) of the 16x16 image on the radar centre, <c>top = center - SelfPx</c>.
     /// </summary>
     public static void SelfRect(float containerPx, out float left, out float top, out float sizePx)
     {
         sizePx = SelfPx;
         float center = CenterPx(containerPx);
         left = center - sizePx * 0.5f - SelfArtworkOffsetXPx;
-        top = center - sizePx * 0.5f - SelfArtworkOffsetYPx;
+        top = center - sizePx * (1f - SelfPivotY);
     }
 
     /// <summary>A part of the original radar that Fineage does not draw yet.</summary>
