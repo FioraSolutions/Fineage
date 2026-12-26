@@ -30,6 +30,9 @@ public sealed partial class NetZoneDispatch
         {
             case NetOpcode.HelloAck:
                 break;
+            case NetOpcode.Pong:
+                // Answered on the read thread in NetSession / ConnectionHealth before zone dispatch.
+                break;
             case NetOpcode.ZoneAuthResult:
             {
                 var result = (ZoneAuthResultMsg)packet.Body;
