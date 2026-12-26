@@ -91,6 +91,10 @@ public static class VectorWorldUtils
     static float AimHeightMeters(Transform target)
     {
         Entity entity = target != null ? target.GetComponent<Entity>() : null;
+        // Same retail cylinder center the skill hit effects (ta) are anchored on.
+        if (entity != null && RetailPawnCylinder.TryGet(entity, target, out _, out float retailHalfHeight, out _))
+            return retailHalfHeight;
+
         float raw = entity != null && entity.Appearance != null
             ? entity.Appearance.CollisionHeight
             : 0f;

@@ -99,6 +99,9 @@ public sealed class Issue2598CastScheduleEditModeTests
     public void World_hit_point_relative_cylinder_uses_target_center_delta()
     {
         var pawn = new GameObject("gremlin_like");
+        MonsterEntity gremlin = pawn.AddComponent<MonsterEntity>();
+        gremlin.Identity = new EntityIdentity { EntityType = EntityType.Monster };
+        gremlin.Appearance = new Appearance { CollisionRadius = 0.25f, CollisionHeight = 0.5f };
         CharacterController cc = pawn.AddComponent<CharacterController>();
         cc.height = 1f;
         cc.radius = 0.25f;

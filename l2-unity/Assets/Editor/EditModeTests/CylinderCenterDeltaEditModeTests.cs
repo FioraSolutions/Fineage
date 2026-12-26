@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// bRelativeToCylinder skill offsets start at the cylinder center, but CasterCenter/TargetCenter resolve to the
 /// body (mesh bounds) center when the capsule sits low (player capsules: h~0.85 under a full-height mesh). The shared
-/// resolver exposes the anchor -> cylinder-center delta so SkillVisualPlayback.ResolveOffset lands (0,0,-1) on the floor.
+/// resolver exposes the anchor -> retail cylinder-center delta so SkillVisualPlayback.ResolveOffset lands (0,0,-1) on the floor.
 /// </summary>
 public sealed class CylinderCenterDeltaEditModeTests
 {
@@ -17,9 +17,14 @@ public sealed class CylinderCenterDeltaEditModeTests
             Object.DestroyImmediate(_pawn);
     }
 
-    static GameObject MakePawn(float ccCenterY, float meshHeight)
+    // The cylinder center comes from the retail cylinder (Appearance, meters for an NPC), not from the controller.
+    static GameObject MakePawn(float ccCenterY, float meshHeight, float retailHalfHeightM = -1f)
     {
         var pawn = new GameObject("pawn");
+        MonsterEntity entity = pawn.AddComponent<MonsterEntity>();
+        entity.Identity = new EntityIdentity { EntityType = EntityType.Monster };
+        float half = retailHalfHeightM > 0f ? retailHalfHeightM : ccCenterY;
+        entity.Appearance = new Appearance { CollisionRadius = 0.2f, CollisionHeight = half };
         CharacterController cc = pawn.AddComponent<CharacterController>();
         cc.height = 0.85f;
         cc.radius = 0.2f;
@@ -46,7 +51,7 @@ public sealed class CylinderCenterDeltaEditModeTests
     [Test]
     public void Capsule_at_mid_height_is_already_the_anchor()
     {
-        _pawn = MakePawn(0.9f, 1.8f);
+        _pawn = MakePawn(0.9f, 1.8f, 0.9f);
 
         Assert.IsTrue(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(null, _pawn.transform, EffectAttachmentPoint.CasterCenter, out Vector3 delta));
         Assert.AreEqual(0f, delta.magnitude, 0.001f);

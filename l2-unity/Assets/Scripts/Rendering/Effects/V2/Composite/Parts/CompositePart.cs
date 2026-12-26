@@ -29,6 +29,8 @@ public abstract partial class CompositePart : ISerializationCallbackReceiver
     public bool rotEmitter;
     public bool selfRotation;
     public bool directional;
+    /// <summary>Skill _ta only: anchor WorldHitPoint on the retail cylinder center instead of the combat hit point.</summary>
+    public bool skillWorldHitAtRetailCylinderCenter;
     // Nested SerializeReference inside a SerializeReference part orphans RefIds
     // (missing 1008/1009) on prefab save. Runtime uses spawnAttachmentPoint.
     // Kept only to migrate old prefabs in OnAfterDeserialize.

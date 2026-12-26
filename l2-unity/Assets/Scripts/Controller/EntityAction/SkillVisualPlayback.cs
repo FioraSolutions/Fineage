@@ -33,14 +33,8 @@ public static class SkillVisualPlayback
         if (resolution.Status == SkillVisualStatus.Unresolved)
             return null;
 
-        for (int i = 0; i < resolution.MissingAssets.Count; i++)
-        {
-            LogMissingPrefabOnce(
-                resolution.SkillId,
-                resolution.Level,
-                resolution.MissingAssets[i],
-                "catalog resolution marked missing");
-        }
+        if (!TryBuildParts(entity, resolution, targetId, out CompositePart[] parts))
+            return null;
 
         EffectManager effects = ControllerPacketServices.Effects;
         if (effects == null)
@@ -51,15 +45,59 @@ public static class SkillVisualPlayback
             return null;
         }
 
-        var parts = new List<CompositePart>(resolution.Actions.Count);
+        var go = new GameObject("skill-visual-" + resolution.SkillId);
+        go.transform.SetParent(entity.transform, false);
+        CompositeEffectV2 composite = go.AddComponent<CompositeEffectV2>();
+        composite.AssignResolvedParts(parts);
+
+        EffectParticle settings = ScriptableObject.CreateInstance<EffectParticle>();
+        settings.defaultLifeTime = ResolveDefaultLifeTime(resolution, cast);
+        settings.hideTime = 0.5f;
+        effects.PlayResolvedVisual(composite, settings, cast, entity.transform);
+        return go;
+    }
+
+    /// <summary>
+    /// Resolves catalog parts for one cast without spawning effects (EditMode tests).
+    /// </summary>
+    internal static bool TryBuildParts(
+        Entity entity,
+        SkillVisualResolution resolution,
+        int targetId,
+        out CompositePart[] parts)
+    {
+        parts = null;
+        if (entity == null || resolution == null)
+            return false;
+
+        if (resolution.Status == SkillVisualStatus.None ||
+            resolution.Status == SkillVisualStatus.Unresolved)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < resolution.MissingAssets.Count; i++)
+        {
+            LogMissingPrefabOnce(
+                resolution.SkillId,
+                resolution.Level,
+                resolution.MissingAssets[i],
+                "catalog resolution marked missing");
+        }
+
+        var built = new List<CompositePart>(resolution.Actions.Count);
         Entity target = ResolveTarget(targetId);
         for (int i = 0; i < resolution.Actions.Count; i++)
         {
             SkillVisualAction action = resolution.Actions[i];
-            // A part on the target needs the target in the world. A target that despawned (DeleteObject) before the effect
-            // plays leaves that part nothing to attach to, so the part is not played; the caster's own parts still are.
             if (action.OnTarget && target == null)
             {
+                Debug.LogError(
+                    "[SkillVisual] skill=" + resolution.SkillId +
+                    " level=" + resolution.Level +
+                    " part=" + (action.AssetKey ?? action.EffectClass ?? string.Empty) +
+                    " phase=" + (action.Phase ?? string.Empty) +
+                    " field=spawn_on_target: target entity missing objectId=" + targetId);
                 if (CombatTrace.Enabled)
                     CombatTrace.Write("skill.visual.target-gone",
                         "caster=" + (entity.Identity != null ? entity.Identity.Id : 0) + " skill=" + resolution.SkillId +
@@ -77,22 +115,16 @@ public static class SkillVisualPlayback
                 continue;
             }
 
-            parts.Add(BuildPart(action, prefab, resolution, entity, target));
+            CompositePart part = BuildPart(action, prefab, resolution, entity, target);
+            if (part != null)
+                built.Add(part);
         }
 
-        if (parts.Count == 0)
-            return null;
+        if (built.Count == 0)
+            return false;
 
-        var go = new GameObject("skill-visual-" + resolution.SkillId);
-        go.transform.SetParent(entity.transform, false);
-        CompositeEffectV2 composite = go.AddComponent<CompositeEffectV2>();
-        composite.AssignResolvedParts(parts.ToArray());
-
-        EffectParticle settings = ScriptableObject.CreateInstance<EffectParticle>();
-        settings.defaultLifeTime = ResolveDefaultLifeTime(resolution, cast);
-        settings.hideTime = 0.5f;
-        effects.PlayResolvedVisual(composite, settings, cast, entity.transform);
-        return go;
+        parts = built.ToArray();
+        return true;
     }
 
     internal static void LogMissingPrefabOnce(int skillId, int level, string assetKey, string reason)
@@ -144,6 +176,8 @@ public static class SkillVisualPlayback
         Entity caster,
         Entity target)
     {
+        if (action == null || prefab == null || resolution == null)
+            return null;
         CompositePart part;
         if (action.Kind == SkillVisualPartKind.Projectile)
         {
@@ -184,8 +218,12 @@ public static class SkillVisualPlayback
         part.requireNamedBone = action.NamedBone;
         part.requireEffectBoneAlias = action.EffectBoneAlias;
         part.boneOnTarget = action.OnTarget && (action.NamedBone || action.EffectBoneAlias);
-        part.spawnOffset = ResolveOffset(action, attachEntity, resolution.SkillId);
+        if (!TryResolveOffset(action, attachEntity, resolution.SkillId, out Vector3 resolvedOffset))
+            return null;
+        part.spawnOffset = resolvedOffset;
         part.spawnOffsetLocal = action.RelativeToCylinder;
+        part.skillWorldHitAtRetailCylinderCenter =
+            action.Attachment == EffectAttachmentPoint.WorldHitPoint;
         part.inheritRotation = action.UseCharacterRotation;
         part.spawnEuler = VectorUtils.ConvertRotToUnity(
             new Vector3(action.RotationPitch, action.RotationYaw, action.RotationRoll));
@@ -204,14 +242,33 @@ public static class SkillVisualPlayback
         return VectorUtils.ConvertPosToUnity(new Vector3(action.AccSpeed, 0f, 0f)).magnitude;
     }
 
-    static Vector3 ResolveOffset(SkillVisualAction action, Entity attachEntity, int skillId)
+    internal static Vector3 ResolveOffset(SkillVisualAction action, Entity attachEntity, int skillId)
     {
-        var ue = new Vector3(action.OffsetX, action.OffsetY, action.OffsetZ);
-        if (ue == Vector3.zero)
+        if (!TryResolveOffset(action, attachEntity, skillId, out Vector3 offset))
             return Vector3.zero;
+        return offset;
+    }
+
+    /// <summary>
+    /// Resolves a relative-to-cylinder offset. Returns false when the part must be skipped (non-zero offset, missing cylinder data).
+    /// </summary>
+    internal static bool TryResolveOffset(
+        SkillVisualAction action, Entity attachEntity, int skillId, out Vector3 offset)
+    {
+        offset = Vector3.zero;
+        if (action == null)
+            return false;
+
+        var ue = new Vector3(action.OffsetX, action.OffsetY, action.OffsetZ);
+        bool zeroOffset = ue == Vector3.zero;
+        if (zeroOffset && !ZeroOffsetStartsAtCylinderCenter(action))
+            return true;
 
         if (!action.RelativeToCylinder)
-            return VectorUtils.ConvertPosToUnity(ue);
+        {
+            offset = zeroOffset ? Vector3.zero : VectorUtils.ConvertPosToUnity(ue);
+            return true;
+        }
 
         float maxAbs = Mathf.Max(Mathf.Abs(ue.x), Mathf.Abs(ue.y), Mathf.Abs(ue.z));
         if (maxAbs > RelativeCylinderUnitMax)
@@ -223,35 +280,42 @@ public static class SkillVisualPlayback
                 ue.x + "," + ue.y + "," + ue.z +
                 ") is larger than " + RelativeCylinderUnitMax +
                 "; converting as UU because the packed Notify() formula is not available");
-            return VectorUtils.ConvertPosToUnity(ue);
+            offset = VectorUtils.ConvertPosToUnity(ue);
+            return true;
         }
 
-        // The collision cylinder is the pawn's retail collision (Appearance.CollisionRadius/CollisionHeight, from the spawn
-        // packet / npcgrp). The CharacterController is only its Unity copy: a pawn without one still has its cylinder in the
-        // appearance, so the size is read from there instead of failing.
-        CharacterController controller = FindController(attachEntity);
-        Appearance appearance = attachEntity.Appearance;
-        float radius;
-        float halfHeight;
-        if (controller != null)
+        // Cylinder size from the one retail source (meters); the CharacterController is a physics copy and is half as
+        // tall as the retail cylinder on the local player.
+        Transform root = attachEntity != null ? attachEntity.transform : null;
+        string failure = null;
+        if (root == null ||
+            !RetailPawnCylinder.TryGet(attachEntity, root, out float radiusWorld, out float halfHeightWorld, out failure))
         {
-            radius = controller.radius;
-            halfHeight = controller.height * 0.5f;
-        }
-        else if (appearance != null && appearance.CollisionRadius > 0f && appearance.CollisionHeight > 0f)
-        {
-            radius = appearance.CollisionRadius;
-            halfHeight = appearance.CollisionHeight * 0.5f;
-        }
-        else
-        {
-            throw new InvalidOperationException(
+            string partName = action.AssetKey ?? action.EffectClass ?? string.Empty;
+            Debug.LogError(
                 "[SkillVisual] skill=" + skillId +
+                " part=" + partName +
                 " phase=" + (action.Phase ?? string.Empty) +
-                " objectId=" + (attachEntity.Identity != null ? attachEntity.Identity.Id : 0) +
-                " field=b_relative_to_cylinder: " + attachEntity.name +
-                " has neither a CharacterController nor a collision cylinder in its Appearance");
+                " entity=" + (attachEntity != null ? attachEntity.name : "<null>") +
+                " objectId=" + (attachEntity != null && attachEntity.Identity != null ? attachEntity.Identity.Id : 0) +
+                " field=b_relative_to_cylinder: retail collision cylinder unavailable: " +
+                (root == null ? "no attach entity" : failure));
+            return zeroOffset;
         }
+
+        // Retail sizes are world meters; the offset is applied in the follow transform's local space, so convert once.
+        if (radiusWorld <= 0f && (Mathf.Abs(ue.x) > 0f || Mathf.Abs(ue.y) > 0f))
+        {
+            Debug.LogError(
+                "[SkillVisual] skill=" + skillId +
+                " part=" + (action.AssetKey ?? string.Empty) +
+                " entity=" + attachEntity.name +
+                " field=collision_radius: retail collision radius unavailable");
+            return false;
+        }
+
+        float radius = WorldToLocalLength(root, radiusWorld, 0);
+        float halfHeight = WorldToLocalLength(root, halfHeightWorld, 1);
 
         // Notify() is packed in Engine.dll and was not dumped. Offsets with
         // max |component| <= 5 are treated as cylinder units from the attach
@@ -262,31 +326,55 @@ public static class SkillVisualPlayback
 
         // Cylinder units start at the cylinder center (the Unreal pawn Location), whatever the part is anchored at:
         // add the shared resolver's anchor -> cylinder-center delta (pawn-local, offsets are applied in the follow
-        // transform's space). An attachment without a defined cylinder origin throws, it is not guessed.
-        Transform root = attachEntity.transform;
+        // transform's space). Missing cylinder origin: zero offset keeps the attachment point; non-zero skips the part.
         Vector3 worldDelta;
         if (!DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(attachEntity, root, action.Attachment, out worldDelta))
         {
-            throw new InvalidOperationException(
+            Debug.LogError(
                 "[SkillVisual] skill=" + skillId +
+                " part=" + (action.AssetKey ?? action.EffectClass ?? string.Empty) +
                 " phase=" + (action.Phase ?? string.Empty) +
                 " attach=" + action.Attachment +
-                " cylinder center delta unavailable for " + attachEntity.name +
-                " (attachment has no cylinder origin)");
+                " entity=" + (attachEntity != null ? attachEntity.name : "<null>") +
+                " field=cylinder_center_delta: attachment has no cylinder origin");
+            return zeroOffset;
         }
         cylinderUnits += root.InverseTransformVector(worldDelta);
 
-        return cylinderUnits;
+        offset = cylinderUnits;
+        return true;
     }
 
-    static CharacterController FindController(Entity entity)
+    /// <summary>
+    /// A zero offset relative to the cylinder is the cylinder center only for attach_on none (0) and trail (9) on the
+    /// pawn body. Parts on a hand (rh/lh), a bone or an alias stay on their attachment point.
+    /// </summary>
+    static bool ZeroOffsetStartsAtCylinderCenter(SkillVisualAction action)
     {
-        if (entity == null)
-            return null;
-        CharacterController controller = entity.GetComponent<CharacterController>();
-        if (controller != null)
-            return controller;
-        return entity.GetComponentInChildren<CharacterController>(true);
+        if (action.NamedBone)
+            return false;
+        if (action.AttachOn != 0 && action.AttachOn != 9)
+            return false;
+        switch (action.Attachment)
+        {
+            case EffectAttachmentPoint.CasterRoot:
+            case EffectAttachmentPoint.TargetRoot:
+            case EffectAttachmentPoint.CasterPosition:
+            case EffectAttachmentPoint.TargetPosition:
+            case EffectAttachmentPoint.CasterCenter:
+            case EffectAttachmentPoint.TargetCenter:
+            case EffectAttachmentPoint.WorldHitPoint:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    static float WorldToLocalLength(Transform root, float worldLength, int axis)
+    {
+        Vector3 scale = root.lossyScale;
+        float s = Mathf.Abs(axis == 0 ? scale.x : scale.y);
+        return s > 0.0001f ? worldLength / s : worldLength;
     }
 
     static float ProjectileSpeed(SkillVisualAction action, float flyingTime, Entity caster, Entity target)
