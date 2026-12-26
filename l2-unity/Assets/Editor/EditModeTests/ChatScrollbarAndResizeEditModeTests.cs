@@ -13,6 +13,14 @@ public sealed class ChatScrollbarAndResizeEditModeTests
     const string SystemUxml = "Assets/Resources/Data/UI/_Elements/Game/Chat/SystemMsgWindow.uxml";
 
     const float InterludeScrollerButtonWidthPx = 14f;
+    const float InterludeChatWidthPx = 348f;
+    const float InterludeChatHeightPx = 187f;
+    const float ChatMinWidthPx = 348f;
+    const float ChatMinHeightPx = 187f;
+    const float ChatMaxWidthPx = 500f;
+    const float ChatMaxHeightPx = 600f;
+    const float ResizeSnapStepPx = 14.5f;
+    const float ResizeSnapOffsetPx = 2f;
 
     GameObject _go;
     PanelSettings _settings;
@@ -88,7 +96,13 @@ public sealed class ChatScrollbarAndResizeEditModeTests
         string draggerBlock = ReadUssBlock(".l2-scroll-view .unity-base-slider__dragger,");
         StringAssert.Contains("width: 14px", draggerBlock);
         StringAssert.Contains("min-width: 14px", draggerBlock);
-        StringAssert.Contains("-unity-slice-scale: 0", draggerBlock);
+        StringAssert.Contains("left: 0", draggerBlock);
+        StringAssert.Contains("margin-left: 0", draggerBlock);
+        StringAssert.Contains("-unity-slice-top: 8", draggerBlock);
+        StringAssert.Contains("-unity-slice-bottom: 8", draggerBlock);
+        StringAssert.Contains("-unity-slice-left: 0", draggerBlock);
+        StringAssert.Contains("-unity-slice-right: 0", draggerBlock);
+        StringAssert.Contains("-unity-slice-scale: 1", draggerBlock);
 
         string buttonBlock = ReadUssBlock(".l2-scroll-view .unity-scroller__low-button,");
         StringAssert.Contains("width: 14px", buttonBlock);
@@ -141,7 +155,32 @@ public sealed class ChatScrollbarAndResizeEditModeTests
     }
 
     [UnityTest]
-    public IEnumerator Chat_resize_updates_stack_and_system_message_width_within_bounds()
+    public IEnumerator Chat_opens_at_interlude_default_size_and_cannot_shrink_below_xdat_minimum()
+    {
+        VisualElement root = Root();
+        VisualElement chat = Instantiate(ChatUxml, "ChatWnd");
+        root.Add(chat);
+        ChatStackLayout.PlaceChat(root, chat);
+        yield return WaitLayout(chat);
+
+        Assert.AreEqual(InterludeChatWidthPx, chat.resolvedStyle.width, 0.51f);
+        Assert.AreEqual(InterludeChatHeightPx, chat.resolvedStyle.height, 0.51f);
+
+        AttachChatResizeManipulator(chat);
+        float widthBefore = chat.resolvedStyle.width;
+        float heightBefore = chat.resolvedStyle.height;
+        Vector2 gripStart = chat.Q("ChatResizeGrip").worldBound.center;
+        DragResizeGrip(chat, gripStart, gripStart + new Vector2(-60f, 40f));
+        yield return WaitLayout(chat);
+
+        Assert.GreaterOrEqual(chat.resolvedStyle.width, ChatMinWidthPx - 0.51f);
+        Assert.GreaterOrEqual(chat.resolvedStyle.height, ChatMinHeightPx - 0.51f);
+        Assert.AreEqual(widthBefore, chat.resolvedStyle.width, 1.01f, "width must not shrink below xdat minimum");
+        Assert.AreEqual(heightBefore, chat.resolvedStyle.height, 2.01f, "height must not shrink below xdat minimum");
+    }
+
+    [UnityTest]
+    public IEnumerator Chat_resize_grip_drag_grows_chat_stack_and_system_msg_from_top_right()
     {
         VisualElement root = Root();
         VisualElement chat = Instantiate(ChatUxml, "ChatWnd");
@@ -150,26 +189,82 @@ public sealed class ChatScrollbarAndResizeEditModeTests
         ChatStackLayout.PlaceSystemMsg(root, sys, null);
         root.Add(chat);
         ChatStackLayout.PlaceChat(root, chat);
+        AttachChatResizeManipulator(chat);
         yield return WaitLayout(chat);
 
         VisualElement stack = root.Q(ChatStackLayout.StackName);
         Assert.IsNotNull(stack);
 
-        chat.style.width = 410f;
-        chat.style.height = 260f;
-        ChatStackResizeSync.SyncFromChat(chat);
-        yield return WaitLayout(chat);
+        const float dragRightPx = 40f;
+        const float dragUpPx = 30f;
+        float leftBefore = chat.worldBound.xMin;
+        float bottomBefore = chat.worldBound.yMax;
+        float widthBefore = chat.resolvedStyle.width;
+        float heightBefore = chat.resolvedStyle.height;
 
-        Assert.AreEqual(410f, chat.resolvedStyle.width, 1.01f);
-        Assert.AreEqual(410f, stack.resolvedStyle.width, 1.01f);
-        Assert.AreEqual(410f, sys.resolvedStyle.width, 1.01f);
-
-        chat.style.width = 280f;
-        chat.style.height = 190f;
+        Vector2 gripStart = chat.Q("ChatResizeGrip").worldBound.center;
+        DragResizeGrip(chat, gripStart, gripStart + new Vector2(dragRightPx, -dragUpPx));
         ChatStackResizeSync.SyncFromChat(chat);
-        yield return WaitLayout(chat);
-        Assert.AreEqual(280f, stack.resolvedStyle.width, 1.01f);
-        Assert.AreEqual(280f, sys.resolvedStyle.width, 1.01f);
+        yield return WaitLayout(chat, 16);
+
+        float expectedHeight = SnapResizeHeight(heightBefore + dragUpPx);
+        Assert.AreEqual(widthBefore + dragRightPx, chat.resolvedStyle.width, 1.01f, "chat width");
+        Assert.AreEqual(expectedHeight, chat.resolvedStyle.height, 1.01f, "chat height (snap)");
+        Assert.AreEqual(chat.resolvedStyle.width, stack.resolvedStyle.width, 1.01f, "stack width");
+        Assert.AreEqual(chat.resolvedStyle.width, sys.resolvedStyle.width, 1.01f, "system msg width");
+        Assert.AreEqual(leftBefore, chat.worldBound.xMin, 0.51f, "bottom-left anchor: left edge");
+        Assert.AreEqual(bottomBefore, chat.worldBound.yMax, 0.51f, "bottom-left anchor: bottom edge");
+    }
+
+    static void AttachChatResizeManipulator(VisualElement chat)
+    {
+        VisualElement grip = chat.Q("ChatResizeGrip");
+        Assert.IsNotNull(grip);
+        grip.AddManipulator(new DiagonalResizeManipulator(
+            grip,
+            chat,
+            ChatMinWidthPx,
+            ChatMaxWidthPx,
+            ChatMinHeightPx,
+            ChatMaxHeightPx,
+            ResizeSnapStepPx,
+            ResizeSnapOffsetPx));
+        chat.RegisterCallback<GeometryChangedEvent>(_ => ChatStackResizeSync.SyncFromChat(chat));
+    }
+
+    static void DragResizeGrip(VisualElement chat, Vector2 startPanelPosition, Vector2 endPanelPosition)
+    {
+        VisualElement grip = chat.Q("ChatResizeGrip");
+        const int pointerId = 7;
+
+        using (PointerDownEvent down = PointerDownEvent.GetPooled())
+        {
+            down.button = 0;
+            down.pointerId = pointerId;
+            down.position = startPanelPosition;
+            grip.SendEvent(down);
+        }
+
+        using (PointerMoveEvent move = PointerMoveEvent.GetPooled())
+        {
+            move.pointerId = pointerId;
+            move.position = endPanelPosition;
+            grip.SendEvent(move);
+        }
+
+        using (PointerUpEvent up = PointerUpEvent.GetPooled())
+        {
+            up.pointerId = pointerId;
+            up.position = endPanelPosition;
+            grip.SendEvent(up);
+        }
+    }
+
+    static float SnapResizeHeight(float targetHeight)
+    {
+        float yDiff = Mathf.Clamp(targetHeight, ChatMinHeightPx, ChatMaxHeightPx);
+        float snappedY = yDiff - yDiff % ResizeSnapStepPx;
+        return snappedY + ResizeSnapOffsetPx;
     }
 
     static string ReadUssBlock(string marker)

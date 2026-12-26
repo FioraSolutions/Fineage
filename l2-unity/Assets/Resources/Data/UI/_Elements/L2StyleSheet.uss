@@ -344,11 +344,11 @@
     -unity-background-image-tint-color: rgb(255, 255, 255);
     -unity-background-scale-mode: stretch-to-fill;
     background-color: transparent;
-    -unity-slice-top: 0;
+    -unity-slice-top: 8;
     -unity-slice-left: 0;
-    -unity-slice-bottom: 2;
-    -unity-slice-right: 2;
-    -unity-slice-scale: 0;
+    -unity-slice-bottom: 8;
+    -unity-slice-right: 0;
+    -unity-slice-scale: 1;
     border-width: 0;
 }
 
@@ -7399,7 +7399,7 @@
     left: 0;
     bottom: 0;
     width: auto;
-    min-width: 280px;
+    min-width: 348px;
     max-width: 500px;
     flex-direction: column;
     justify-content: flex-end;
@@ -7414,7 +7414,7 @@
     bottom: auto;
     width: 348px;
     height: 187px;
-    min-width: 280px;
+    min-width: 348px;
     max-width: 500px;
     flex-direction: column;
     flex-shrink: 0;

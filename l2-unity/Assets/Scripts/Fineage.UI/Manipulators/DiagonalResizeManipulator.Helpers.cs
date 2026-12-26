@@ -19,11 +19,10 @@ public partial class DiagonalResizeManipulator : PointerManipulator
 
     private void PointerMoveHandler(PointerMoveEvent evt) {
         if(target.HasPointerCapture(evt.pointerId)) {
-            Vector2 diffx = _startMousePosition - new Vector2(evt.position.x, evt.position.y);
-            Vector2 diffy = new Vector2(evt.position.x, evt.position.y) - _startMousePosition;
-            _root.style.width = Mathf.Clamp(_originalWidth - diffx.x, _minWidth, _maxWidth);
+            Vector2 pointerDelta = new Vector2(evt.position.x, evt.position.y) - _startMousePosition;
+            _root.style.width = Mathf.Clamp(_originalWidth + pointerDelta.x, _minWidth, _maxWidth);
 
-            float yDiff = Mathf.Clamp(_originalHeight - diffy.y, _minHeight, _maxHeight);
+            float yDiff = Mathf.Clamp(_originalHeight - pointerDelta.y, _minHeight, _maxHeight);
             if(_snap) {
                 float snappedY = yDiff - yDiff % _snapSize;
                 _root.style.height = snappedY + _snapOffset;

@@ -73,8 +73,6 @@ public partial class ChatWindow : L2Window
                 2f);
             resizeGrip.AddManipulator(diagonalResize);
             _windowEle.RegisterCallback<GeometryChangedEvent>(_ => ChatStackResizeSync.SyncFromChat(_windowEle));
-            yield return new WaitForEndOfFrame();
-            diagonalResize.SnapSize();
             ChatStackResizeSync.SyncFromChat(_windowEle);
         }
 
