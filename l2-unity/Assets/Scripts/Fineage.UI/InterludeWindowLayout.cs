@@ -587,7 +587,7 @@ public static class InterludeWindowLayout
                 if (parentIndex > 0 && parentIndex < elements.Length && elements[parentIndex] != null)
                     parent = elements[parentIndex];
 
-                VisualElement element = EnsureElement(parent, window, control);
+                VisualElement element = EnsureElement(parent, window, control, OccurrenceAmongSiblings(window, resolved, i));
                 if (element == null)
                     continue;
                 elements[i] = element;
@@ -774,7 +774,8 @@ public static class InterludeWindowLayout
     static VisualElement EnsureElement(
         VisualElement parent,
         InterludeLayoutWindow window,
-        InterludeLayoutControl control)
+        InterludeLayoutControl control,
+        int occurrence)
     {
         // Resolve the control inside its own parent, never across the whole window: the extract is a tree
         // whose repeated row families reuse the child names (PartyWnd.PartyStatusWnd0..7 each own a
@@ -782,7 +783,7 @@ public static class InterludeWindowLayout
         // 0's control and re-parented it into row 1, then into row 2, and so on, so the whole family
         // collapsed into the last row: the party window drew seven empty plates and every row after the
         // first reported its gauges missing.
-        VisualElement element = FindChild(parent, control.name);
+        VisualElement element = FindChild(parent, control.name, occurrence);
         if (element == null)
         {
             element = CreateElement(control);
@@ -811,17 +812,49 @@ public static class InterludeWindowLayout
     /// </summary>
     static VisualElement FindChild(VisualElement parent, string name)
     {
+        return FindChild(parent, name, 0);
+    }
+
+    /// <summary>
+    /// Direct-child lookup of the <paramref name="occurrence"/>-th child named <paramref name="name"/>.
+    /// PetWnd / SummonedWnd author two sibling background pieces both named <c>BackTexTop</c>
+    /// (back1 at y=20, back2 below it); matching only the first child collapsed them into one element
+    /// that ended up at the second piece's rect, so the top background under the title bar vanished.
+    /// </summary>
+    static VisualElement FindChild(VisualElement parent, string name, int occurrence)
+    {
         if (parent == null || string.IsNullOrEmpty(name))
             return null;
 
+        int seen = 0;
         for (int i = 0; i < parent.childCount; i++)
         {
             VisualElement child = parent[i];
-            if (child.name == name)
+            if (child.name != name)
+                continue;
+            if (seen == occurrence)
                 return child;
+            seen++;
         }
 
         return null;
+    }
+
+    /// <summary>How many earlier controls share this control's parent and name (its index among same-named siblings).</summary>
+    static int OccurrenceAmongSiblings(
+        InterludeLayoutWindow window,
+        InterludeLayoutGeometry.Result resolved,
+        int index)
+    {
+        int parentIndex = resolved.ParentIndex[index];
+        string name = window.controls[index].name;
+        int occurrence = 0;
+        for (int j = 1; j < index; j++)
+        {
+            if (resolved.ParentIndex[j] == parentIndex && window.controls[j].name == name)
+                occurrence++;
+        }
+        return occurrence;
     }
 
     /// <summary>
