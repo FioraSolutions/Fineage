@@ -31,10 +31,13 @@ public sealed partial class NetSession : MonoBehaviour
     public void DisconnectSession(string reason = "disconnect")
     {
         ConnectionHealth.OnLocalTeardown();
+        ConnectionHealth.SetZoneLobbyActive(false);
+        ZoneLobbyActive = false;
+        _bufferedZoneLobbyRoster = null;
+        _zoneLobbyRosterRequestSent = false;
+        _handoffConnectInFlight = false;
+        ResetActiveWorldClientState();
         BumpZoneEpoch(reason);
-        MagicSkillPresentation.EndSession();
-        SkillActivationGate.Reset();
-        EntityActionPendingDeath.Clear();
         _lobbyFlow?.ResetForDisconnect();
         NetTransport previousZone = _zone;
         _zone = null;
@@ -42,14 +45,9 @@ public sealed partial class NetSession : MonoBehaviour
         _helloZone = false;
         _zoneConnecting = false;
         CharacterId = 0;
-        SessionObjectId = 0;
-        QuestTutorialClientEvents.SetEnabled(0, true);
-        _zoneClipAudio?.EndZoneSession();
         // Local teardown (restart / logout / quit to login) ends the zone session too: the static
         // System Menu Restart / Exit flow must not carry a pending restart into the next login.
         SystemMenuExitConfirm.Flow.OnSessionLost();
-        // Cooldown sweep timelines are static: they must not carry over to the next login / character.
-        SkillCooldownState.Clear();
     }
 
     void OnDestroy()

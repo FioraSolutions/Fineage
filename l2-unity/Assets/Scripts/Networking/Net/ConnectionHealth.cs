@@ -16,6 +16,7 @@ public static class ConnectionHealth
     static Thread _heartbeat;
     static bool _disconnectBannerLatched;
     static string _bannerText = "";
+    static int _zoneLobbyActive;
 
     public static ConnectionHealthState State => Monitor.State;
 
@@ -67,12 +68,22 @@ public static class ConnectionHealth
         EnsureHeartbeat();
     }
 
-    public static void OnZoneSocketClosed()
+    public static void SetZoneLobbyActive(bool active) =>
+        Volatile.Write(ref _zoneLobbyActive, active ? 1 : 0);
+
+    public static bool ZoneLobbyActiveForTests => Volatile.Read(ref _zoneLobbyActive) != 0;
+
+    public static void OnZoneSocketClosed(bool suppressBanner = false, bool zoneLobbyWasActive = false)
     {
-        bool wasTracked = Monitor.InWorld || Monitor.State != ConnectionHealthState.Connected;
+        bool wasTracked = !suppressBanner
+            && (Monitor.InWorld
+                || zoneLobbyWasActive
+                || Volatile.Read(ref _zoneLobbyActive) != 0
+                || Monitor.State != ConnectionHealthState.Connected);
         Monitor.OnSocketClosed();
         if (wasTracked)
             LatchDisconnectBanner();
+        Volatile.Write(ref _zoneLobbyActive, 0);
         RefreshBanner();
     }
 
@@ -196,5 +207,6 @@ public static class ConnectionHealth
         Monitor.ResetSession();
         _disconnectBannerLatched = false;
         Volatile.Write(ref _bannerText, "");
+        Volatile.Write(ref _zoneLobbyActive, 0);
     }
 }

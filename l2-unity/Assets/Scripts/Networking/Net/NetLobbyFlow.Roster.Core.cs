@@ -57,9 +57,10 @@ public sealed partial class NetLobbyFlow
 
     public async Task RequestRoster()
     {
-        if (_lobby == null || !_lobby.Connected)
+        NetTransport transport = CommandTransport;
+        if (transport == null || !transport.Connected)
             return;
-        await _lobby.SendAsync(
+        await transport.SendAsync(
             NetOpcode.ListCharacters,
             NetCodec.EncodeListCharacters(new ListCharactersMsg()),
             _nextSeq());
@@ -67,14 +68,18 @@ public sealed partial class NetLobbyFlow
 
     public async Task SelectCharacter(int characterId, string name = "", int slot = -1)
     {
-        if (_lobby == null || !_lobby.Connected)
+        if (_handoffConnectInFlight())
+            return;
+
+        NetTransport transport = CommandTransport;
+        if (transport == null || !transport.Connected)
         {
             _post(() => CharSelectEnterWorld.Failed("Login connection lost."));
             return;
         }
         try
         {
-            await _lobby.SendAsync(
+            await transport.SendAsync(
                 NetOpcode.SelectCharacter,
                 NetCodec.EncodeSelectCharacter(new SelectCharacterMsg
                 {

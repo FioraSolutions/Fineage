@@ -50,6 +50,8 @@ public sealed partial class NetSession : MonoBehaviour
             characterId => CharacterId = characterId,
             () => SessionObjectId = 0,
             ConnectZoneForHandoffAsync,
+            ResolveLobbyCommandTransport,
+            () => _handoffConnectInFlight,
             result => AuthResultReceived?.Invoke(result),
             roster => RosterReceived?.Invoke(roster),
             deleted => DeleteResultReceived?.Invoke(deleted),

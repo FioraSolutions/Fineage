@@ -11,6 +11,9 @@ public sealed partial class NetZoneDispatch
             return;
 
         ushort opcode = packet.Opcode;
+        if (_session.ZoneLobbyActive && !ZoneLobbyOpcodeFilter.IsAllowed(opcode))
+            return;
+
         if (opcode == NetOpcode.CursedWeaponList || opcode == NetOpcode.CursedWeaponLocation)
             return;
 
@@ -33,6 +36,7 @@ public sealed partial class NetZoneDispatch
                     string line = string.IsNullOrWhiteSpace(result.Message)
                         ? (string.IsNullOrWhiteSpace(result.Code) ? "Zone refused the login." : result.Code)
                         : result.Message;
+                    _session.EndHandoffConnect();
                     CharSelectEnterWorld.Failed(line);
                     return;
                 }
@@ -450,6 +454,14 @@ public sealed partial class NetZoneDispatch
                 manager.RestartToCharacterSelect();
                 break;
             }
+            case NetOpcode.CharacterRoster:
+                _session.OnZoneLobbyCharacterRoster((CharacterRosterMsg)packet.Body);
+                break;
+            case NetOpcode.CreateResult:
+            case NetOpcode.DeleteResult:
+            case NetOpcode.Handoff:
+                _session.ApplyZoneLobbyOpcode(packet);
+                break;
             case NetOpcode.Reject:
             {
                 var reject = (RejectMsg)packet.Body;

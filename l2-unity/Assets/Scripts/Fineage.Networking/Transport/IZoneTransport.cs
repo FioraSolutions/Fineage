@@ -42,6 +42,18 @@ public interface IZoneTransport
 
     int SessionObjectId { get; }
 
+    /// <summary>Char select on the existing zone socket after Restart (#2915).</summary>
+    bool IsZoneLobbyActive { get; }
+
+    /// <summary>Restart accepted: reset world state and keep the zone link for roster/handoff.</summary>
+    void BeginZoneLobbyRestartToCharacterSelect();
+
+    /// <summary>Menu scene finished loading after a zone-lobby restart; apply or request roster.</summary>
+    void NotifyZoneLobbyFrontEndReady();
+
+    /// <summary>Explicit Re-Login from char select while <see cref="IsZoneLobbyActive"/>.</summary>
+    void CloseZoneLobbyForRelogin();
+
     /// <summary>Begin a new session (connect + Hello + Auth + EnterWorld).</summary>
     void BeginSession(string account, string password);
 

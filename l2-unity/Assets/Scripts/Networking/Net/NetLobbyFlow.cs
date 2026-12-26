@@ -6,6 +6,7 @@ using UnityEngine;
 public sealed partial class NetLobbyFlow
 {
     NetTransport _lobby;
+    internal NetTransport LobbyTransport => _lobby;
     bool _helloLobby;
     /// <summary>True from successful TCP connect until roster UI or a surfaced login failure.</summary>
     bool _awaitingLoginUi;

@@ -5,6 +5,9 @@ using UnityEngine;
 
 public sealed partial class NetLobbyFlow
 {
+    readonly Func<NetTransport> _lobbyCommandTransport;
+    readonly Func<bool> _handoffConnectInFlight;
+
     public NetLobbyFlow(
         Func<uint> nextSeq,
         Action<Action> post,
@@ -12,6 +15,8 @@ public sealed partial class NetLobbyFlow
         Action<int> setCharacterId,
         Action resetSessionObjectId,
         Func<HandoffMsg, Task> connectZoneForHandoff,
+        Func<NetTransport> lobbyCommandTransport,
+        Func<bool> handoffConnectInFlight,
         Action<AuthResultMsg> authResult,
         Action<CharacterRosterMsg> rosterReceived,
         Action<DeleteResultMsg> deleteResultReceived,
@@ -23,11 +28,15 @@ public sealed partial class NetLobbyFlow
         _setCharacterId = setCharacterId ?? throw new ArgumentNullException(nameof(setCharacterId));
         _resetSessionObjectId = resetSessionObjectId ?? throw new ArgumentNullException(nameof(resetSessionObjectId));
         _connectZoneForHandoff = connectZoneForHandoff ?? throw new ArgumentNullException(nameof(connectZoneForHandoff));
+        _lobbyCommandTransport = lobbyCommandTransport ?? throw new ArgumentNullException(nameof(lobbyCommandTransport));
+        _handoffConnectInFlight = handoffConnectInFlight ?? throw new ArgumentNullException(nameof(handoffConnectInFlight));
         _authResult = authResult;
         _rosterReceived = rosterReceived;
         _deleteResultReceived = deleteResultReceived;
         _handoffReceived = handoffReceived;
     }
+
+    NetTransport CommandTransport => _lobbyCommandTransport();
 
     public void Dispose()
     {

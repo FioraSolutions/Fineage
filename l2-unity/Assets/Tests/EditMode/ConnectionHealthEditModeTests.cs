@@ -303,6 +303,10 @@ public class ConnectionHealthEditModeTests
         public bool HasSession => true;
         public ZoneConnectionState ConnectionState => ZoneConnectionState.InWorld;
         public int SessionObjectId => 1;
+        public bool IsZoneLobbyActive => false;
+        public void BeginZoneLobbyRestartToCharacterSelect() { }
+        public void NotifyZoneLobbyFrontEndReady() { }
+        public void CloseZoneLobbyForRelogin() { }
         public void BeginSession(string account, string password) { }
         public void SendMove(Vector3 fromUnity, Vector3 toUnity) { Sent.Add("SendMove"); }
         public void Disconnect() { }

@@ -32,9 +32,7 @@ public sealed partial class NetLobbyFlow
             case NetOpcode.CharacterRoster:
             {
                 var roster = NetCodec.DecodeCharacterRoster(envelope.Payload);
-                _awaitingLoginUi = false;
-                ApplyRosterUi(roster);
-                _rosterReceived?.Invoke(roster);
+                ApplyCharacterRoster(roster);
                 break;
             }
             case NetOpcode.CreateResult:
@@ -73,6 +71,8 @@ public sealed partial class NetLobbyFlow
             case NetOpcode.Handoff:
             {
                 var handoff = NetCodec.DecodeHandoff(envelope.Payload);
+                if (_handoffConnectInFlight())
+                    break;
                 _handoff = handoff;
                 _handoffReceived?.Invoke(handoff);
                 _ = EnterZoneWithHandoff(handoff);
