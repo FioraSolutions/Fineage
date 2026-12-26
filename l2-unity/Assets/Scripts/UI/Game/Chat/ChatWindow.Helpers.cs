@@ -216,14 +216,16 @@ public static class ChatStackResizeSync
         if (chat == null)
             return;
 
-        float width = chat.resolvedStyle.width;
-        if (width <= 1f)
-            width = chat.layout.width;
+        float width = ReadChatWidthForSync(chat);
         if (width <= 1f)
             return;
 
         if (chat.parent is VisualElement stack && stack.name == ChatStackLayout.StackName)
+        {
             stack.style.width = width;
+            stack.style.minWidth = width;
+            stack.style.maxWidth = width;
+        }
 
         VisualElement system = chat.parent?.Q("SystemMsgWnd") ?? chat.parent?.parent?.Q("SystemMsgWnd");
         if (system != null)
@@ -232,5 +234,20 @@ public static class ChatStackResizeSync
             system.style.minWidth = width;
             system.style.maxWidth = width;
         }
+    }
+
+    /// <summary>Prefer explicit style width from resize; resolved width can lag one frame behind the parent stack.</summary>
+    static float ReadChatWidthForSync(VisualElement chat)
+    {
+        StyleLength styleWidth = chat.style.width;
+        if (styleWidth.keyword == StyleKeyword.Undefined
+            && styleWidth.value.unit == LengthUnit.Pixel
+            && styleWidth.value.value > 1f)
+            return styleWidth.value.value;
+
+        float resolved = chat.resolvedStyle.width;
+        if (resolved > 1f)
+            return resolved;
+        return chat.layout.width;
     }
 }

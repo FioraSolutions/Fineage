@@ -131,9 +131,13 @@ public sealed class ChatScrollbarAndResizeEditModeTests
         Rect gripRect = Rel(grip, chat);
         Rect chatRect = new Rect(0, 0, chat.worldBound.width, chat.worldBound.height);
 
+        const float leftScrollColumnRightPx = 5f + L2InterludeScrollView.ScrollerWidthPx;
         Assert.Greater(gripRect.xMin, chatRect.width * 0.5f, "grip must be on the right half of the header");
         Assert.GreaterOrEqual(gripRect.xMax, chatRect.width - 4f, "grip must sit near the top-right corner");
-        Assert.Less(gripRect.xMin, chatRect.xMin + 24f, "grip must not sit on the left scrollbar column");
+        Assert.Greater(
+            gripRect.xMin,
+            leftScrollColumnRightPx,
+            "grip must sit right of the left scrollbar column");
     }
 
     [UnityTest]

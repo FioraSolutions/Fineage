@@ -7398,8 +7398,9 @@
     position: absolute;
     left: 0;
     bottom: 0;
-    width: 348px;
+    width: auto;
     min-width: 280px;
+    max-width: 500px;
     flex-direction: column;
     justify-content: flex-end;
     align-items: stretch;
@@ -7414,6 +7415,7 @@
     width: 348px;
     height: 187px;
     min-width: 280px;
+    max-width: 500px;
     flex-direction: column;
     flex-shrink: 0;
     flex-grow: 0;
