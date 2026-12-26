@@ -166,7 +166,7 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
         return null;
     }
 
-    static MonsterEntity DoorTargetWithoutCollision()
+    MonsterEntity DoorTargetWithoutCollision()
     {
         GameObject doorGo = NewObject("door");
         MonsterEntity door = doorGo.AddComponent<MonsterEntity>();
