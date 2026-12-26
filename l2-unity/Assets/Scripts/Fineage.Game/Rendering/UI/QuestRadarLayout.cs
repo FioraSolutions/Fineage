@@ -20,11 +20,25 @@ public static class QuestRadarLayout
     /// <summary>Original <c>RadarContainerWnd</c> is 102x102; both disc parts are 100x100 quads centred in it.</summary>
     public const float ContainerPx = 102f;
 
-    /// <summary><c>radar_back</c> and <c>radar_arrow</c> disc quad (100x100, centred at (1,1)).</summary>
+    /// <summary><c>radar_back</c> and <c>radar_arrow</c> disc quad in the original geometry (100x100, centred at (1,1)).</summary>
     public const float DiscQuadPx = 100f;
 
-    /// <summary>Distance from the shared centre to the 4 cardinal needle tips in <c>radar_back.png</c>.</summary>
-    public const float DiscHalfPx = DiscQuadPx * 0.5f;
+    /// <summary>
+    /// One shared scale for the disc, the quest arrow, the needle radius and the blip rim.
+    /// The committed original composite (<c>docs/ui-original/shots/Radar-original-vs-fineage.png</c>) draws the
+    /// disc spike-to-spike at 100 px inside the 102 px container, which leaves 1 px outside each needle tip.
+    /// <c>RadarContainerWnd</c> is anchored TOP_RIGHT (0,0), so its top and right edges are the screen edges:
+    /// an <c>N</c> placed outside the needle tip would be drawn off-screen when north points up or right.
+    /// 0.84 keeps the needle tip and the whole visible <c>N</c> inside [0, 102] at every bearing and disc tilt.
+    /// (<c>docs/ui-original/RadarMapWnd-retail-compass.png</c>, cited by #2570, is not present in the repository.)
+    /// </summary>
+    public const float DiscScale = 0.84f;
+
+    /// <summary>Drawn <c>radar_back</c> / <c>radar_arrow</c> quad after <see cref="DiscScale"/>.</summary>
+    public const float DrawnDiscQuadPx = DiscQuadPx * DiscScale;
+
+    /// <summary>Distance from the shared centre to the 4 cardinal needle tips of the drawn disc.</summary>
+    public const float DiscHalfPx = DrawnDiscQuadPx * 0.5f;
 
     /// <summary><c>L2UI_CH3.Radar.radar_n</c> source texture (white glyph on transparency, opaque bbox 3..13).</summary>
     public const float NorthTexturePx = 16f;
@@ -34,12 +48,6 @@ public static class QuestRadarLayout
 
     /// <summary>Half-size of the visible opaque <c>N</c> glyph (11x11 inside 16x16) at <see cref="NorthPx"/>.</summary>
     public const float NorthVisibleHalfPx = 11f / NorthTexturePx * NorthPx * 0.5f;
-
-    /// <summary>
-    /// Outward clearance from the north needle tip to the visible <c>N</c> glyph centre so <c>N</c>
-    /// sits cleanly at the outer tip edge without overlapping the spike at any rotation or tilt.
-    /// </summary>
-    public const float NorthTipClearancePx = 4.5f;
 
     /// <summary>Opaque glyph centre offset inside <c>radar_n.png</c> (bbox centre (8,8) vs box centre (7.5,7.5)).</summary>
     public const float NorthArtworkOffsetXPx = 0.5f / NorthTexturePx * NorthPx;
@@ -70,18 +78,20 @@ public static class QuestRadarLayout
     public const float TargetTexturePx = 8f;
 
     /// <summary>
-    /// On-screen radar target blip quad (5x5), matching original Interlude <c>LineageDecos.ukx</c>
-    /// radar dot proportions (<c>radar_dot_*</c> = 5 px). Constant across radar zoom levels.
+    /// On-screen radar target blip quad. The original composite draws <c>radar_target</c> at its
+    /// native 8x8 (visible red disc about 6 px). The compass HUD has no zoom control, so the size is constant.
     /// </summary>
-    public const float TargetPx = 5f;
+    public const float TargetPx = TargetTexturePx;
 
     /// <summary>
-    /// Circular blip rim radius on the 100x100 disc quad. In <c>radar_back.png</c> (128x128), the
-    /// circular metal ring sits at r = 46..49 px (35.94..38.28 px in the 100x100 quad); clamping blips
-    /// at 36 px keeps every 5 px blip sitting cleanly on the circular ring at all angles (including 45°),
-    /// never floating outside the disc.
+    /// Blip rim radius in the original 100 px geometry: <c>DiscQuadPx * 0.5 - 16 * 0.5 - 2</c> = 40,
+    /// the radius used by <c>tools/ui-extract/compose_radar_reference.py</c> to place <c>radar_target</c>
+    /// on the east needle. Scaled by <see cref="DiscScale"/> together with the disc.
     /// </summary>
-    public const float RimRadiusPx = 36f;
+    public const float OriginalRimRadiusPx = DiscQuadPx * 0.5f - NorthTexturePx * 0.5f - 2f;
+
+    /// <summary>Drawn blip rim radius after <see cref="DiscScale"/>.</summary>
+    public const float RimRadiusPx = OriginalRimRadiusPx * DiscScale;
 
         /// <summary>
     /// Resolves the radar container pixel size without misinterpreting percentage style lengths
@@ -157,8 +167,8 @@ public static class QuestRadarLayout
     /// <summary>Size of one part's quad in pixels, from the original geometry.</summary>
     public static float SizeOf(Part part) => part switch
     {
-        Part.Back => DiscQuadPx,
-        Part.Arrow => DiscQuadPx,
+        Part.Back => DrawnDiscQuadPx,
+        Part.Arrow => DrawnDiscQuadPx,
         Part.North => NorthPx,
         Part.Self => SelfPx,
         Part.Target => TargetPx,

@@ -25,7 +25,6 @@ public sealed class QuestRadarHud : MonoBehaviour
     Texture2D _targetTexture;
     float _sizePx;
     float _appliedVerticalScale = -1f;
-    float _zoomFactor = 1f;
     bool _assetsFailed;
     bool _ready;
 
@@ -134,8 +133,6 @@ public sealed class QuestRadarHud : MonoBehaviour
         if (count > 0)
         {
             Vector3 playerL2 = QuestTargetService.PlayerL2();
-            float effectiveRadiusUu = QuestRadarOrientation.EffectiveRadarRadiusUu(
-                QuestTargetService.RadarRadiusUu, _zoomFactor);
             for (int i = 0; i < count; i++)
             {
                 VisualElement blip = EnsureTargetBlip(i);
@@ -145,8 +142,8 @@ public sealed class QuestRadarHud : MonoBehaviour
                 float rel = toAng - faceAngRad;
 
                 // Quest blip sits at its distance inside the disc; targets beyond radar range clamp to
-                // the circular ring edge while keeping blip dimensions constant across zoom levels.
-                float radiusFraction = QuestRadarOrientation.QuestBlipRadiusFraction(planarUu, effectiveRadiusUu);
+                // the circular ring edge. The compass has no zoom control, so the blip quad stays TargetPx.
+                float radiusFraction = QuestRadarOrientation.QuestBlipRadiusFraction(planarUu, QuestTargetService.RadarRadiusUu);
                 QuestRadarOrientation.RimBlipRect(_sizePx, rel, radiusFraction, QuestRadarLayout.TargetPx,
                     verticalScale, out float left, out float top);
                 blip.style.display = DisplayStyle.Flex;

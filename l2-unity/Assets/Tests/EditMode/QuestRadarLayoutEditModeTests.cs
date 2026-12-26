@@ -11,17 +11,22 @@ public sealed class QuestRadarLayoutEditModeTests
     const float Epsilon = 0.001f;
 
     [Test]
-    public void BackAndArrowQuadsAre100CentredAt1()
+    public void BackAndArrowQuadsShareDiscScaleAndStayCentred()
     {
+        Assert.AreEqual(100f, QuestRadarLayout.DiscQuadPx, Epsilon);
+        Assert.AreEqual(0.84f, QuestRadarLayout.DiscScale, Epsilon);
+        float drawn = QuestRadarLayout.DiscQuadPx * QuestRadarLayout.DiscScale;
+        float expectedLeft = (QuestRadarLayout.ContainerPx - drawn) * 0.5f;
+
         QuestRadarLayout.PartRect(QuestRadarLayout.Part.Back, out float backLeft, out float backTop, out float backSize);
-        Assert.AreEqual(100f, backSize, Epsilon);
-        Assert.AreEqual(1f, backLeft, Epsilon);
-        Assert.AreEqual(1f, backTop, Epsilon);
+        Assert.AreEqual(drawn, backSize, Epsilon);
+        Assert.AreEqual(expectedLeft, backLeft, Epsilon);
+        Assert.AreEqual(expectedLeft, backTop, Epsilon);
 
         QuestRadarLayout.PartRect(QuestRadarLayout.Part.Arrow, out float arrowLeft, out float arrowTop, out float arrowSize);
-        Assert.AreEqual(100f, arrowSize, Epsilon);
-        Assert.AreEqual(1f, arrowLeft, Epsilon);
-        Assert.AreEqual(1f, arrowTop, Epsilon);
+        Assert.AreEqual(drawn, arrowSize, Epsilon);
+        Assert.AreEqual(expectedLeft, arrowLeft, Epsilon);
+        Assert.AreEqual(expectedLeft, arrowTop, Epsilon);
     }
 
     [Test]
@@ -105,14 +110,40 @@ public sealed class QuestRadarLayoutEditModeTests
     }
 
     [Test]
-    public void TargetBlipMatchesInterludeFivePixelProportionAndFitsCircularRing()
+    public void TargetBlipUsesOriginalEightPixelQuadAndScaledRim()
     {
-        Assert.AreEqual(5f, QuestRadarLayout.TargetPx, Epsilon);
-        Assert.Less(QuestRadarLayout.TargetPx, QuestRadarLayout.TargetTexturePx);
-        Assert.AreEqual(36f, QuestRadarLayout.RimRadiusPx, Epsilon);
-        Assert.LessOrEqual(QuestRadarLayout.RimRadiusPx + QuestRadarLayout.TargetPx * 0.5f, 38.6f,
-            "clamped blip must remain on the circular metal ring of radar_back, never outside in empty space");
+        // docs/ui-original/shots/Radar-original-vs-fineage.png draws radar_target at its native 8x8
+        // (visible red disc about 6 px), on the east needle at rim radius 40 in the 100 px geometry.
+        Assert.AreEqual(8f, QuestRadarLayout.TargetPx, Epsilon);
+        Assert.AreEqual(QuestRadarLayout.TargetTexturePx, QuestRadarLayout.TargetPx, Epsilon);
+        Assert.AreEqual(40f, QuestRadarLayout.OriginalRimRadiusPx, Epsilon);
+        Assert.AreEqual(40f * QuestRadarLayout.DiscScale, QuestRadarLayout.RimRadiusPx, Epsilon);
+        Assert.LessOrEqual(QuestRadarLayout.RimRadiusPx, QuestRadarLayout.DiscHalfPx,
+            "clamped blip centre stays inside the needle tips of the drawn disc");
     }
+
+    [Test]
+    public void UndrawnOriginalPartsAreDeclared()
+    {
+        // AGENTS.md rule 2/4: a part the client does not draw is a declared gap, not a silent omission.
+        string[] names = new string[QuestRadarLayout.UndrawnParts.Length];
+        for (int i = 0; i < names.Length; i++)
+            names[i] = QuestRadarLayout.UndrawnParts[i].QuadName;
+
+        Assert.Contains("radar_time", names);
+        Assert.Contains("radar_dot_enemy", names);
+        Assert.Contains("radar_dot_party", names);
+        Assert.Contains("radar_dot_tutorial1", names);
+        Assert.Contains("radar_dot_tutorial2", names);
+        Assert.Contains("ln", names);
+        Assert.IsFalse(System.Array.IndexOf(names, "radar_arrow") >= 0, "radar_arrow is drawn when a quest is tracked");
+
+        foreach (string name in names)
+            Assert.IsFalse(
+                System.Array.IndexOf(QuestRadarLayout.ResourcePaths(), "Data/UI/Map/Radar/" + name) >= 0,
+                "undrawn part " + name + " is in the draw list");
+    }
+
 
     [Test]
     public void EveryDrawnPartHasTheOriginalResource()

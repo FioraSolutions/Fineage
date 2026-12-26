@@ -97,27 +97,93 @@ public sealed class QuestRadarOrientationEditModeTests
                 float bearing = deg * Mathf.Deg2Rad;
                 QuestRadarOrientation.NorthNeedleTipOffset(bearing, scale, out float tipX, out float tipY);
                 QuestRadarOrientation.NorthMarkRect(container, bearing, scale, out float left, out float top, out float sizePx);
-                Assert.AreEqual(QuestRadarLayout.NorthPx, sizePx, Epsilon);
 
-                // Compare visible N glyph centre (compensated for internal padding) against needle tip vector.
                 float visNx = left + sizePx * 0.5f + QuestRadarLayout.NorthArtworkOffsetXPx - center;
                 float visNy = top + sizePx * 0.5f + QuestRadarLayout.NorthArtworkOffsetYPx - center;
 
                 float tipLen = Mathf.Sqrt(tipX * tipX + tipY * tipY);
                 float nLen = Mathf.Sqrt(visNx * visNx + visNy * visNy);
+                Assert.Greater(nLen, tipLen, $"angle={deg}, scale={scale}: N is outward of the needle tip");
 
-                // 1. N sits strictly outside the needle tip by exact NorthTipClearancePx (> visible half glyph).
-                Assert.AreEqual(tipLen + QuestRadarLayout.NorthTipClearancePx, nLen, 0.01f,
-                    $"angle={deg}, scale={scale}: N distance from centre");
-                Assert.Greater(nLen - tipLen, QuestRadarLayout.NorthVisibleHalfPx,
-                    $"angle={deg}, scale={scale}: visible N glyph must clear the needle tip without overlapping");
-
-                // 2. N lies on the exact outward ray from centre through the needle tip (collinear, same direction).
                 float cross = tipX * visNy - tipY * visNx;
                 float dot = tipX * visNx + tipY * visNy;
-                Assert.AreEqual(0f, cross / (tipLen * nLen), 0.001f,
-                    $"angle={deg}, scale={scale}: N must be aligned with needle tip ray");
-                Assert.Greater(dot, 0f, $"angle={deg}, scale={scale}: N must be on same side as needle tip");
+                Assert.AreEqual(0f, cross / (tipLen * nLen), 0.001f, $"angle={deg}, scale={scale}: N aligned with needle");
+                Assert.Greater(dot, 0f);
+            }
+        }
+    }
+
+    [Test]
+    public void VisibleNorthRectDoesNotContainNeedleTipEvery15Degrees()
+    {
+        float container = QuestRadarLayout.ContainerPx;
+        float center = QuestRadarLayout.CenterPx(container);
+        float half = QuestRadarLayout.NorthVisibleHalfPx;
+        float[] scales = {
+            QuestRadarOrientation.MinDiscVerticalScale,
+            QuestRadarOrientation.DiscVerticalScale,
+            QuestRadarOrientation.MaxDiscVerticalScale
+        };
+
+        for (int deg = 0; deg < 360; deg += 15)
+        {
+            foreach (float scale in scales)
+            {
+                float bearing = deg * Mathf.Deg2Rad;
+                QuestRadarOrientation.NorthNeedleTipOffset(bearing, scale, out float tipX, out float tipY);
+                QuestRadarOrientation.NorthMarkRect(container, bearing, scale, out float left, out float top, out float sizePx);
+                float visNx = left + sizePx * 0.5f + QuestRadarLayout.NorthArtworkOffsetXPx - center;
+                float visNy = top + sizePx * 0.5f + QuestRadarLayout.NorthArtworkOffsetYPx - center;
+
+                float rectLeft = visNx - half;
+                float rectRight = visNx + half;
+                float rectTop = visNy - half;
+                float rectBottom = visNy + half;
+                bool containsTip = tipX >= rectLeft && tipX <= rectRight && tipY >= rectTop && tipY <= rectBottom;
+                Assert.IsFalse(containsTip, $"angle={deg}, vscale={scale}: visible N rect contains the needle tip");
+
+                float dx = Mathf.Max(rectLeft - tipX, tipX - rectRight, 0f);
+                float dy = Mathf.Max(rectTop - tipY, tipY - rectBottom, 0f);
+                // Outside on at least one axis; the gap to the rectangle is positive.
+                float gap = (tipX < rectLeft || tipX > rectRight || tipY < rectTop || tipY > rectBottom)
+                    ? Mathf.Max(dx, dy)
+                    : -1f;
+                if (tipX >= rectLeft && tipX <= rectRight)
+                    gap = Mathf.Min(Mathf.Abs(tipY - rectTop), Mathf.Abs(tipY - rectBottom));
+                else if (tipY >= rectTop && tipY <= rectBottom)
+                    gap = Mathf.Min(Mathf.Abs(tipX - rectLeft), Mathf.Abs(tipX - rectRight));
+                else
+                    gap = Mathf.Sqrt(dx * dx + dy * dy);
+                Assert.Greater(gap, 0.05f, $"angle={deg}, vscale={scale}: needle tip must keep a positive margin outside visible N");
+            }
+        }
+    }
+
+    [Test]
+    public void VisibleNorthRectStaysInsideContainerAtCardinalDiagonalAndAllDiscScales()
+    {
+        float container = QuestRadarLayout.ContainerPx;
+        float center = QuestRadarLayout.CenterPx(container);
+        float half = QuestRadarLayout.NorthVisibleHalfPx;
+        float[] anglesDeg = { 0f, 45f, 90f, 180f, 270f };
+        float[] scales = {
+            QuestRadarOrientation.MinDiscVerticalScale,
+            QuestRadarOrientation.DiscVerticalScale,
+            QuestRadarOrientation.MaxDiscVerticalScale
+        };
+
+        foreach (float scale in scales)
+        {
+            foreach (float deg in anglesDeg)
+            {
+                float bearing = deg * Mathf.Deg2Rad;
+                QuestRadarOrientation.NorthMarkRect(container, bearing, scale, out float left, out float top, out float sizePx);
+                float visNx = left + sizePx * 0.5f + QuestRadarLayout.NorthArtworkOffsetXPx;
+                float visNy = top + sizePx * 0.5f + QuestRadarLayout.NorthArtworkOffsetYPx;
+                Assert.Greater(visNx - half, 0f, $"angle={deg}, vscale={scale}: visible N left");
+                Assert.Greater(visNy - half, 0f, $"angle={deg}, vscale={scale}: visible N top");
+                Assert.Less(visNx + half, container, $"angle={deg}, vscale={scale}: visible N right");
+                Assert.Less(visNy + half, container, $"angle={deg}, vscale={scale}: visible N bottom");
             }
         }
     }
@@ -135,38 +201,26 @@ public sealed class QuestRadarOrientationEditModeTests
     }
 
     [Test]
-    public void BlipSizeStaysConstantAcrossZoomLevelsAndClampsCleanlyToCircularEdge()
+    public void BlipSizeIsConstantAndFarTargetsClampToScaledRim()
     {
         float container = QuestRadarLayout.ContainerPx;
         float center = QuestRadarLayout.CenterPx(container);
-        float[] zooms = { 0.5f, 1f, 2f, 4f };
         float[] anglesDeg = { 0f, 45f, 90f, 180f, 270f };
 
-        float prevRadius = float.MaxValue;
-        foreach (float zoom in zooms)
+        float frac = QuestRadarOrientation.QuestBlipRadiusFraction(20000f, 4000f);
+        Assert.AreEqual(1f, frac, Epsilon);
+        Assert.AreEqual(8f, QuestRadarLayout.TargetPx, Epsilon);
+
+        foreach (float deg in anglesDeg)
         {
-            float effRadius = QuestRadarOrientation.EffectiveRadarRadiusUu(4000f, zoom);
-            Assert.Less(effRadius, prevRadius, "higher zoom tightens radar range");
-            prevRadius = effRadius;
-
-            // Far target clamps cleanly to radiusFraction = 1 at every zoom level.
-            float frac = QuestRadarOrientation.QuestBlipRadiusFraction(20000f, effRadius);
-            Assert.AreEqual(1f, frac, Epsilon);
-
-            // Blip size is always QuestRadarLayout.TargetPx regardless of zoom.
-            Assert.AreEqual(5f, QuestRadarLayout.TargetPx, Epsilon);
-
-            foreach (float deg in anglesDeg)
-            {
-                float rad = deg * Mathf.Deg2Rad;
-                QuestRadarOrientation.RimBlipRect(container, rad, frac, QuestRadarLayout.TargetPx,
-                    QuestRadarOrientation.DiscVerticalScale, out float left, out float top);
-                float bx = left + QuestRadarLayout.TargetPx * 0.5f - center;
-                float by = (top + QuestRadarLayout.TargetPx * 0.5f - center) / QuestRadarOrientation.DiscVerticalScale;
-                float unSquashedRadius = Mathf.Sqrt(bx * bx + by * by);
-                Assert.AreEqual(QuestRadarLayout.RimRadiusPx, unSquashedRadius, 0.01f,
-                    $"zoom={zoom}, angle={deg}: clamped blip must sit on exact circular rim");
-            }
+            float rad = deg * Mathf.Deg2Rad;
+            QuestRadarOrientation.RimBlipRect(container, rad, frac, QuestRadarLayout.TargetPx,
+                QuestRadarOrientation.DiscVerticalScale, out float left, out float top);
+            float bx = left + QuestRadarLayout.TargetPx * 0.5f - center;
+            float by = (top + QuestRadarLayout.TargetPx * 0.5f - center) / QuestRadarOrientation.DiscVerticalScale;
+            float unSquashedRadius = Mathf.Sqrt(bx * bx + by * by);
+            Assert.AreEqual(QuestRadarLayout.RimRadiusPx, unSquashedRadius, 0.01f,
+                $"angle={deg}: clamped blip must sit on the scaled rim");
         }
     }
 

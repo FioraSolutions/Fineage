@@ -26,6 +26,9 @@ public static class QuestRadarOrientation
     /// <summary>Maximum elliptical Y-scale when the camera looks steeply downward.</summary>
     public const float MaxDiscVerticalScale = 0.94f;
 
+    /// <summary>Gap between the needle tip and the nearest edge of the visible <c>N</c> rectangle.</summary>
+    public const float NorthTipGapPx = 0.5f;
+
     /// <summary>Minimum planar distance in L2 UU required to display a stable quest arrow direction.</summary>
     public const float MinArrowDistanceUu = 1f;
 
@@ -80,18 +83,6 @@ public static class QuestRadarOrientation
     /// </summary>
     public static float DialRotationDegrees(float cameraForwardAngleRad) =>
         -cameraForwardAngleRad * Mathf.Rad2Deg;
-
-    /// <summary>
-    /// Effective radar range in L2 UU for a given zoom factor (higher zoom = tighter range, while
-    /// blip quad size stays fixed at <see cref="QuestRadarLayout.TargetPx"/>).
-    /// </summary>
-    public static float EffectiveRadarRadiusUu(float baseRadarRadiusUu, float zoomFactor)
-    {
-        if (baseRadarRadiusUu <= 0f || !float.IsFinite(baseRadarRadiusUu))
-            return 0f;
-        float clampedZoom = float.IsFinite(zoomFactor) ? Mathf.Clamp(zoomFactor, 0.25f, 4f) : 1f;
-        return baseRadarRadiusUu / clampedZoom;
-    }
 
     /// <summary>Distance fraction (0..1 of the rim radius) for the quest blip; targets past radar range clamp to the rim.</summary>
     public static float QuestBlipRadiusFraction(float planarUu, float radarRadiusUu)
@@ -185,8 +176,12 @@ public static class QuestRadarOrientation
         float len = Mathf.Sqrt(tipX * tipX + tipY * tipY);
         float dirX = len > 1e-5f ? tipX / len : 0f;
         float dirY = len > 1e-5f ? tipY / len : -1f;
-        offsetX = tipX + dirX * QuestRadarLayout.NorthTipClearancePx;
-        offsetY = tipY + dirY * QuestRadarLayout.NorthTipClearancePx;
+        // Distance from the visible letter centre to the edge of its axis-aligned square along (dirX, dirY).
+        // On a diagonal that reach is half * sqrt(2), so a fixed clearance let the corner cover the tip.
+        float reach = QuestRadarLayout.NorthVisibleHalfPx / Mathf.Max(Mathf.Abs(dirX), Mathf.Abs(dirY));
+        float clearance = reach + NorthTipGapPx;
+        offsetX = tipX + dirX * clearance;
+        offsetY = tipY + dirY * clearance;
     }
 
     /// <summary>North at world bearing 0 (camera facing north) at the default disc tilt.</summary>
