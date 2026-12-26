@@ -30,7 +30,7 @@ public sealed class SkillEffectBoneAlias2863EditModeTests
         LogAssert.ignoreFailingMessages = false;
     }
 
-    T Track<T>(T o) where T : Object
+    T Track<T>(T o) where T : UnityEngine.Object
     {
         if (o != null)
             _cleanup.Add(o);
