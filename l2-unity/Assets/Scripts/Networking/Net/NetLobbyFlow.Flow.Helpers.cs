@@ -26,6 +26,7 @@ public sealed partial class NetLobbyFlow
                     ? (string.IsNullOrWhiteSpace(result.Code) ? "Login failed." : result.Code)
                     : result.Message;
                 ShowLoginFailure(authLine);
+                DisposeLobby();
                 break;
             }
             case NetOpcode.CharacterRoster:
@@ -93,6 +94,7 @@ public sealed partial class NetLobbyFlow
                     if (string.IsNullOrEmpty(line))
                         line = string.IsNullOrWhiteSpace(reject.Message) ? "Login failed." : reject.Message;
                     ShowLoginFailure(line);
+                    DisposeLobby();
                 }
                 break;
             }

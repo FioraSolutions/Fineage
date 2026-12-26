@@ -63,6 +63,7 @@ public sealed class InventoryWndNativeUxmlEditModeTests
 
         Assert.IsNotNull(root.Q("AdenaIcon"));
         Assert.IsNotNull(root.Q<Label>("AdenaText"));
+        Assert.IsNotNull(root.Q("InvenWeightIcon"));
         Assert.IsNotNull(root.Q("InvenWeight"));
         Assert.IsNotNull(root.Q("InvenWeight__fill"));
         Assert.IsNotNull(root.Q("InvenWeight__track"));
@@ -213,7 +214,12 @@ public sealed class InventoryWndNativeUxmlEditModeTests
         StringAssert.Contains("margin-left: 98px", uss.Split(".il-native-inventory-footer-stats")[1].Split('}')[0]);
         StringAssert.Contains("width: 16px", uss.Split(".il-native-inventory-adena-icon")[1].Split('}')[0]);
         StringAssert.Contains("height: 12px", uss.Split(".il-native-inventory-adena-icon")[1].Split('}')[0]);
-        StringAssert.Contains("width: 85px", uss.Split(".il-native-inventory-weight")[1].Split('}')[0]);
+        StringAssert.Contains("width: 16px", uss.Split(".il-native-inventory-weight-icon")[1].Split('}')[0]);
+        StringAssert.Contains("height: 16px", uss.Split(".il-native-inventory-weight-icon")[1].Split('}')[0]);
+        StringAssert.Contains("Inventory_Interlude_WindowIconWeight", uss.Split(".il-native-inventory-weight-icon")[1].Split('}')[0]);
+        StringAssert.Contains("overflow: visible", uss.Split(".il-native-inventory-weight-row")[1].Split('}')[0]);
+        StringAssert.Contains("width: 85px", uss.Split(".il-native-inventory-weight {")[1].Split('}')[0]);
+        StringAssert.Contains("margin-left: 0", uss.Split(".il-native-inventory-weight {")[1].Split('}')[0]);
         StringAssert.Contains("margin-right: 14px", uss.Split(".il-native-inventory-trash-btn")[1].Split('}')[0]);
         StringAssert.Contains("margin-top: 13px", uss.Split(".il-native-inventory-tab-row")[1].Split('}')[0]);
         StringAssert.Contains("padding-left: 12px", uss.Split(".il-native-inventory-tab-row")[1].Split('}')[0]);
@@ -240,6 +246,9 @@ public sealed class InventoryWndNativeUxmlEditModeTests
             Assert.AreEqual(189f, tabHeaders.worldBound.width, 1f, "tab-headers width (xdat InventoryTab)");
             Assert.AreEqual(23f, tabHeaders.worldBound.height, 1f, "tab-headers height (xdat InventoryTab)");
             AssertBackLocal(back, root.Q("AdenaIcon"), 98f, 335f);
+            AssertBackLocal(back, root.Q("InvenWeightIcon"), 101f, 352f);
+            Assert.AreEqual(16f, root.Q("InvenWeightIcon").worldBound.width, 1f, "L2UI.Weight icon width");
+            Assert.AreEqual(16f, root.Q("InvenWeightIcon").worldBound.height, 1f, "L2UI.Weight icon height");
             AssertBackLocal(back, root.Q("InvenWeight"), 117f, 352f);
             AssertBackLocal(back, root.Q("TrashButton"), 208f, 331f);
 
