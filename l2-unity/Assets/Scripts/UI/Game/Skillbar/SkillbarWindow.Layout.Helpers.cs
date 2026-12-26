@@ -74,29 +74,16 @@ public partial class SkillbarWindow
     }
 
     /// <summary>
-    /// Applies orientation cleanly without drifting on initial startup.
-    /// Pass <paramref name="preserveBottomRightAnchor"/> = true only on interactive rotate clicks.
+    /// Switches orientation (window size and visible container). Position is not computed here:
+    /// callers apply it from the saved BottomRight anchor via <see cref="ApplyLayout"/>.
+    /// <paramref name="preserveBottomRightAnchor"/> is kept for source compatibility and ignored.
     /// </summary>
     public void SetOrientation(bool vertical, bool preserveBottomRightAnchor)
     {
-        float oldWidth = _vertical
-            ? InterludeHudLeftFrameRail.ShortcutWndVerticalWidthPx
-            : InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx;
-        float oldHeight = _vertical
-            ? InterludeHudLeftFrameRail.ShortcutWndVerticalHeightPx
-            : InterludeHudLeftFrameRail.ShortcutWndHorizontalHeightPx;
-
-        float oldLeft = ResolveCurrentLeft(oldWidth);
-        float oldTop = ResolveCurrentTop(oldHeight);
-
         _vertical = vertical;
 
-        float newWidth = _vertical
-            ? InterludeHudLeftFrameRail.ShortcutWndVerticalWidthPx
-            : InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx;
-        float newHeight = _vertical
-            ? InterludeHudLeftFrameRail.ShortcutWndVerticalHeightPx
-            : InterludeHudLeftFrameRail.ShortcutWndHorizontalHeightPx;
+        float newWidth = BarWidthFor(_vertical);
+        float newHeight = BarHeightFor(_vertical);
 
         if (_windowEle != null)
         {
@@ -108,27 +95,15 @@ public partial class SkillbarWindow
             _skillbarContainerHorizontal.style.display = _vertical ? DisplayStyle.None : DisplayStyle.Flex;
         if (_skillbarContainerVertical != null)
             _skillbarContainerVertical.style.display = _vertical ? DisplayStyle.Flex : DisplayStyle.None;
-
-        if (preserveBottomRightAnchor && _windowEle != null)
-        {
-            float parentWidth = ResolveParentWidth();
-            float parentHeight = ResolveParentHeight();
-            Vector2 pos = ComputeRotatedTopLeft(
-                oldLeft, oldTop, oldWidth, oldHeight,
-                newWidth, newHeight, parentWidth, parentHeight);
-            _windowEle.style.bottom = StyleKeyword.Null;
-            _windowEle.style.right = StyleKeyword.Null;
-            _windowEle.style.left = pos.x;
-            _windowEle.style.top = pos.y;
-        }
     }
 
+    /// <summary>Rotate saves only the orientation; the saved BottomRight anchor is never rewritten here.</summary>
     public void ToggleRotate()
     {
-        SetOrientation(!_vertical, preserveBottomRightAnchor: true);
+        SetOrientation(!_vertical, preserveBottomRightAnchor: false);
         PlayerPrefs.SetInt(PrefVertical, _vertical ? 1 : 0);
         PlayerPrefs.Save();
-        PersistPosition();
+        ApplyLayout();
     }
 
     public void OnPageChanged(int skillbarIndex, int page)
