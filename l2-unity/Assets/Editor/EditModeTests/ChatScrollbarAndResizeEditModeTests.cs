@@ -14,6 +14,7 @@ public sealed class ChatScrollbarAndResizeEditModeTests
     const string SystemUxml = "Assets/Resources/Data/UI/_Elements/Game/Chat/SystemMsgWindow.uxml";
 
     const float InterludeScrollerButtonWidthPx = 14f;
+    const float InterludeNativeScrollbarTextureWidthPx = 16f;
     const float InterludeChatWidthPx = 348f;
     const float InterludeChatHeightPx = 187f;
     const float ChatMinWidthPx = 348f;
@@ -50,6 +51,17 @@ public sealed class ChatScrollbarAndResizeEditModeTests
             Object.DestroyImmediate(_go);
         if (_settings != null)
             Object.DestroyImmediate(_settings);
+    }
+
+    /// <summary>
+    /// IResolvedStyle does not expose overflow in Unity 6, and IStyle.overflow only returns the inline value.
+    /// VisualElement.ShouldClip() is the engine's own computed check (computed overflow != visible).
+    /// </summary>
+    static bool ClipsOverflow(VisualElement e)
+    {
+        MethodInfo m = typeof(VisualElement).GetMethod("ShouldClip", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(m, "VisualElement.ShouldClip");
+        return (bool)m.Invoke(e, null);
     }
 
     VisualElement Root()
@@ -127,9 +139,15 @@ public sealed class ChatScrollbarAndResizeEditModeTests
         Assert.IsNotNull(lowButton);
         Assert.IsNotNull(dragger);
 
+        // #2930: the thumb is drawn at the native 16px texture width and clipped to the 14px column by
+        // the drag-container, so its visible body matches the arrow buttons (see ScrollbarPartsWidth2930EditModeTests).
+        VisualElement dragContainer = scroller.Q(className: "unity-base-slider__drag-container");
+        Assert.IsNotNull(dragContainer);
         Assert.AreEqual(InterludeScrollerButtonWidthPx, lowButton.resolvedStyle.width, 0.51f);
-        Assert.AreEqual(InterludeScrollerButtonWidthPx, dragger.resolvedStyle.width, 0.51f);
-        Assert.AreEqual(lowButton.resolvedStyle.width, dragger.resolvedStyle.width, 0.01f);
+        Assert.AreEqual(InterludeScrollerButtonWidthPx, dragContainer.resolvedStyle.width, 0.51f);
+        Assert.IsTrue(ClipsOverflow(dragContainer), "drag-container clips the 16px thumb to the 14px column");
+        Assert.AreEqual(InterludeNativeScrollbarTextureWidthPx, dragger.resolvedStyle.width, 0.51f);
+        Assert.AreEqual(dragContainer.worldBound.xMin, dragger.worldBound.xMin, 0.01f);
     }
 
     [UnityTest]
