@@ -363,6 +363,28 @@
     min-width: 14px;
 }
 
+/* #2930: arrow buttons draw texture columns 0..13 (the 14px body) 1:1 because their right
+   2px slice (shadow + empty column) collapses at slice-scale 0. The track and thumb stretch all
+   16 texture columns into the 14px column, so their body shrinks to 12.25px. Draw track and thumb
+   at the native 16px from the left edge and clip columns 14..15 in the 14px drag-container, so all
+   parts show the same 14px body. Vertical scrollers only: a horizontal slider's width is its length. */
+.l2-scroll-view .unity-scroller--vertical .unity-base-slider__drag-container,
+.l2-scroll-windows .unity-scroller--vertical .unity-base-slider__drag-container {
+    overflow: hidden;
+}
+
+.l2-scroll-view .unity-scroller--vertical .unity-base-slider__tracker,
+.l2-scroll-windows .unity-scroller--vertical .unity-base-slider__tracker,
+.l2-scroll-view .unity-scroller--vertical .unity-base-slider__dragger,
+.l2-scroll-windows .unity-scroller--vertical .unity-base-slider__dragger,
+.l2-scroll-view .unity-scroller--vertical .unity-base-slider__dragger-border,
+.l2-scroll-windows .unity-scroller--vertical .unity-base-slider__dragger-border {
+    left: 0;
+    right: auto;
+    width: 16px;
+    min-width: 16px;
+}
+
 .l2-scroll-view .unity-base-slider__dragger:hover,
 .l2-scroll-windows .unity-base-slider__dragger:hover {
     -unity-background-image-tint-color: rgb(255, 248, 224);
