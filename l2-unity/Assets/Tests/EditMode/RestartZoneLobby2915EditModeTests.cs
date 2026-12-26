@@ -425,6 +425,9 @@ public sealed class RestartZoneLobby2915EditModeTests
             Component session = CreateBareSession();
             Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
             Task task = StartEnterZoneWithHandoffExpectConnectError(session);
+            yield return null;
+            DrainSessionMainThread(session);
+            Assert.IsTrue(HandoffReturnToLoginFlag(session), "handoff connect must arm return-to-login before attempt is superseded");
             AppFlow.BeginWorldEntryAttempt();
             yield return WaitForTaskOnMainThread(session, task, 10f, "stale EnterZoneWithHandoff");
 
