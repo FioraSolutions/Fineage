@@ -362,8 +362,9 @@ public sealed class RestartZoneLobby2915EditModeTests
     public void Zone_lobby_handoff_connect_failure_returns_to_login()
     {
         var gameManager = new RecordingGameManager();
-        object previousHost = NetGameHostTryGet();
         NetGameHostBind(gameManager);
+        NetZoneHostAllowlist previousAllowlist = FineageWireConfig.ZoneHostAllowlist;
+        FineageWireConfig.ZoneHostAllowlist = NetZoneHostAllowlist.CreateLocalAllowlist();
 
         try
         {
@@ -487,7 +488,7 @@ public sealed class RestartZoneLobby2915EditModeTests
     static object ZoneCommandsTransport()
     {
         Type zoneCommands = FindType("ZoneCommands");
-        return zoneCommands.GetProperty("Transport", InstanceAny).GetValue(null);
+        return zoneCommands.GetProperty("Transport", StaticAny).GetValue(null);
     }
 
     static void BindZone(object transport)
