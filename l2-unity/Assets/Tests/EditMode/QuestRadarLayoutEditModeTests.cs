@@ -81,9 +81,9 @@ public sealed class QuestRadarLayoutEditModeTests
 
         QuestRadarLayout.SelfRect(container, out float selfL, out float selfT, out float selfS);
         float visibleSelfCenterX = selfL + selfS * 0.5f + QuestRadarLayout.SelfArtworkOffsetXPx;
-        float visibleSelfCenterY = selfT + selfS * 0.5f + QuestRadarLayout.SelfArtworkOffsetYPx;
         Assert.AreEqual(expectedCenter, visibleSelfCenterX, Epsilon, "radar_myself visible silhouette centre X");
-        Assert.AreEqual(expectedCenter, visibleSelfCenterY, Epsilon, "radar_myself visible silhouette centre Y");
+        // #2933: vertically the silhouette is anchored by its feet, bottom edge on the shared centre.
+        Assert.AreEqual(expectedCenter, selfT + selfS, Epsilon, "radar_myself bottom edge (feet) on centre Y");
 
         QuestRadarOrientation.RimBlipRect(container, 0f, 0f, QuestRadarLayout.TargetPx, out float blipL, out float blipT);
         Assert.AreEqual(expectedCenter, blipL + QuestRadarLayout.TargetPx * 0.5f, Epsilon, "zero-distance blip centre X");
@@ -100,10 +100,11 @@ public sealed class QuestRadarLayoutEditModeTests
     }
 
     [Test]
-    public void NorthMarkIsSmallerThanTextureAndRetailRedTint()
+    public void NorthMarkIsNativeTextureSizeAndRetailRedTint()
     {
-        Assert.Less(QuestRadarLayout.NorthPx, QuestRadarLayout.NorthTexturePx);
-        Assert.AreEqual(12f, QuestRadarLayout.NorthPx, Epsilon);
+        // #2933: the original radar_n quad is 16x16; the 12 px quad resampled and damaged the glyph.
+        Assert.AreEqual(QuestRadarLayout.NorthTexturePx, QuestRadarLayout.NorthPx, Epsilon);
+        Assert.AreEqual(16f, QuestRadarLayout.NorthPx, Epsilon);
         Assert.Greater(QuestRadarLayout.NorthTintColor.r, 0.9f);
         Assert.Less(QuestRadarLayout.NorthTintColor.g, 0.1f);
         Assert.Less(QuestRadarLayout.NorthTintColor.b, 0.1f);
@@ -158,5 +159,31 @@ public sealed class QuestRadarLayoutEditModeTests
         Assert.AreEqual(QuestRadarLayout.DrawOrder.Length, paths.Length);
         for (int i = 0; i < paths.Length; i++)
             Assert.IsFalse(string.IsNullOrEmpty(paths[i]), "empty path at index " + i);
+    }
+
+    [Test]
+    public void SelfRectFeetBottomEdgeSitsOnRadarCenter()
+    {
+        // #2933: player icon centred by the feet, pivot (0.5, 0) of the 16x16 radar_myself image.
+        foreach (float container in new[] { QuestRadarLayout.ContainerPx, 120f })
+        {
+            float center = QuestRadarLayout.CenterPx(container);
+            QuestRadarLayout.SelfRect(container, out float left, out float top, out float size);
+            Assert.AreEqual(16f, size, Epsilon);
+            Assert.AreEqual(center, top + size, Epsilon, "bottom edge of radar_myself == radar centre");
+            Assert.AreEqual(center - size, top, Epsilon, "whole silhouette quad lies above the radar centre");
+            float visibleCenterX = left + size * 0.5f + QuestRadarLayout.SelfArtworkOffsetXPx;
+            Assert.AreEqual(center, visibleCenterX, Epsilon, "horizontally centred visible silhouette");
+        }
+    }
+
+    [Test]
+    public void ScreenEdgeShiftMovesWholeRadarByNativeNorthOverflowOnly()
+    {
+        // Right: north pointing right, visible N right edge = 51 + 42 + 5.5 + 0.5 + 5.5 = 104.5 -> 2.5 px past 102.
+        Assert.AreEqual(2.5f, QuestRadarLayout.ScreenEdgeShiftLeftPx, Epsilon);
+        // Top: north pointing up at max tilt 0.94, visible N top = 51 - 39.48 - 6 - 5.5 = 0.02 -> no overflow.
+        Assert.AreEqual(0f, QuestRadarLayout.ScreenEdgeShiftDownPx, Epsilon);
+        Assert.AreEqual(0.84f, QuestRadarLayout.DiscScale, Epsilon, "disc keeps its size");
     }
 }

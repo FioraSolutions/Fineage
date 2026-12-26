@@ -196,6 +196,9 @@ public static class QuestRadarOrientation
     /// Rect for <c>radar_n</c> outside the north needle tip for any <paramref name="bearingRad"/> and
     /// <paramref name="verticalScale"/>, compensated for <c>radar_n.png</c> internal padding so the
     /// visible <c>N</c> glyph centre lands on <see cref="NorthMarkVisibleCenterOffset"/>.
+    /// The <c>NorthArtworkOffsetX/YPx</c> compensation (half a texel of <c>radar_n.png</c>, 0.5 px at the
+    /// native 16 px size) is kept: it centres the visible glyph, not the padded texture box, on the north
+    /// direction, so dropping it would move the visible <c>N</c> off the exact north bearing (#2933).
     /// </summary>
     public static void NorthMarkRect(
         float containerPx,

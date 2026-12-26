@@ -103,10 +103,10 @@ public sealed class RadarMapPinSelfTargetEditModeTests
     }
 
     [Test]
-    public void NorthMarkUsesWhiteTextureTintedRedAtSmallerQuad()
+    public void NorthMarkUsesWhiteTextureTintedRedAtNativeQuad()
     {
         Assert.AreEqual(16f, QuestRadarLayout.NorthTexturePx);
-        Assert.AreEqual(12f, QuestRadarLayout.NorthPx);
+        Assert.AreEqual(16f, QuestRadarLayout.NorthPx, "native 16x16 radar_n quad (#2933)");
         Assert.AreEqual("Data/UI/Map/Radar/radar_n", QuestRadarLayout.ResourcePath(QuestRadarLayout.Part.North));
 
         var tex = Resources.Load<Texture2D>("Data/UI/Map/Radar/radar_n");
@@ -238,7 +238,7 @@ public sealed class RadarMapPinSelfTargetEditModeTests
     }
 
     [Test]
-    public void VisibleSelfSilhouetteFromTexturePixelsIsCentredOnSharedCentre()
+    public void VisibleSelfSilhouetteFromTexturePixelsIsCentredHorizontallyWithFeetOnSharedCentre()
     {
         string path = System.IO.Path.Combine(UnityEngine.Application.dataPath, "Resources/Data/UI/Map/Radar/radar_myself.png");
         Assert.IsTrue(System.IO.File.Exists(path), path);
@@ -272,6 +272,9 @@ public sealed class RadarMapPinSelfTargetEditModeTests
         float visibleCenterY = top + visCenterTexYFromTop / h * size;
         float center = QuestRadarLayout.CenterPx(QuestRadarLayout.ContainerPx);
         Assert.AreEqual(center, visibleCenterX, 0.05f, "visible silhouette centre X from texture pixels");
-        Assert.AreEqual(center, visibleCenterY, 0.05f, "visible silhouette centre Y from texture pixels");
+        // #2933: the bottom edge of the 16x16 image (feet pivot) sits on the radar centre; the visible feet
+        // (rows 13..14) end about 1 px above that edge.
+        Assert.AreEqual(center, top + size, 0.05f, "bottom edge of radar_myself image on shared centre (#2933)");
+        Assert.LessOrEqual(visibleCenterY, center, "silhouette is drawn above the radar centre");
     }
 }

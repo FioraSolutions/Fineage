@@ -160,30 +160,86 @@ public sealed class QuestRadarOrientationEditModeTests
     }
 
     [Test]
-    public void VisibleNorthRectStaysInsideContainerAtCardinalDiagonalAndAllDiscScales()
+    public void VisibleNorthRectStaysOnScreenAtEveryBearingAndDiscTilt()
+    {
+        // #2933: radar_n is drawn at its native 16x16. RadarContainerWnd is TOP_RIGHT (0,0), so before the
+        // shift its top/right edges are the screen edges. The whole radar is moved left by
+        // ScreenEdgeShiftLeftPx and down by ScreenEdgeShiftDownPx (N is not slid along the rim or pushed
+        // inward), so screen = container - shiftLeft on x, container + shiftDown on y.
+        // The visible N may extend past the 102x102 container; only the screen edges matter.
+        float container = QuestRadarLayout.ContainerPx;
+        float half = QuestRadarLayout.NorthVisibleHalfPx;
+        float shiftLeft = QuestRadarLayout.ScreenEdgeShiftLeftPx;
+        float shiftDown = QuestRadarLayout.ScreenEdgeShiftDownPx;
+        float worstRight = float.NegativeInfinity;
+        float worstTop = float.PositiveInfinity;
+
+        for (int step = 0; step <= 720; step++)
+        {
+            float deg = step * 0.5f;
+            float bearing = deg * Mathf.Deg2Rad;
+            for (int t = 0; t <= 52; t++)
+            {
+                float scale = Mathf.Lerp(QuestRadarOrientation.MinDiscVerticalScale,
+                    QuestRadarOrientation.MaxDiscVerticalScale, t / 52f);
+                QuestRadarOrientation.NorthMarkRect(container, bearing, scale, out float left, out float top, out float sizePx);
+                Assert.AreEqual(16f, sizePx, Epsilon);
+                float visNx = left + sizePx * 0.5f + QuestRadarLayout.NorthArtworkOffsetXPx;
+                float visNy = top + sizePx * 0.5f + QuestRadarLayout.NorthArtworkOffsetYPx;
+
+                float screenTop = visNy - half + shiftDown;
+                float screenRight = visNx + half - shiftLeft;
+                worstRight = Mathf.Max(worstRight, screenRight);
+                worstTop = Mathf.Min(worstTop, screenTop);
+
+                Assert.GreaterOrEqual(screenTop, 0f, $"angle={deg}, vscale={scale}: visible N crosses the screen top edge");
+                Assert.LessOrEqual(screenRight, container, $"angle={deg}, vscale={scale}: visible N crosses the screen right edge");
+            }
+        }
+
+        // Left/bottom container edges face the interior of the screen, so the visible N may pass them
+        // (e.g. 0.07 px past the left container edge near bearing 242 deg at tilt 0.42, plus the left shift).
+
+        // The shift is exactly the worst overflow, not more: the native N touches the right screen edge.
+        Assert.AreEqual(container, worstRight, 0.01f, "left shift equals the worst right overflow");
+        Assert.Greater(worstTop, 0f, "no top overflow at native size, so the down shift is 0");
+    }
+
+    [Test]
+    public void NativeNorthStaysClearOfNeedleTipAndPointsExactlyNorthAtEveryBearingAndDiscTilt()
     {
         float container = QuestRadarLayout.ContainerPx;
         float center = QuestRadarLayout.CenterPx(container);
         float half = QuestRadarLayout.NorthVisibleHalfPx;
-        float[] anglesDeg = { 0f, 45f, 90f, 180f, 270f };
-        float[] scales = {
-            QuestRadarOrientation.MinDiscVerticalScale,
-            QuestRadarOrientation.DiscVerticalScale,
-            QuestRadarOrientation.MaxDiscVerticalScale
-        };
 
-        foreach (float scale in scales)
+        for (int step = 0; step <= 720; step++)
         {
-            foreach (float deg in anglesDeg)
+            float deg = step * 0.5f;
+            float bearing = deg * Mathf.Deg2Rad;
+            for (int t = 0; t <= 52; t++)
             {
-                float bearing = deg * Mathf.Deg2Rad;
+                float scale = Mathf.Lerp(QuestRadarOrientation.MinDiscVerticalScale,
+                    QuestRadarOrientation.MaxDiscVerticalScale, t / 52f);
+                QuestRadarOrientation.NorthNeedleTipOffset(bearing, scale, out float tipX, out float tipY);
                 QuestRadarOrientation.NorthMarkRect(container, bearing, scale, out float left, out float top, out float sizePx);
-                float visNx = left + sizePx * 0.5f + QuestRadarLayout.NorthArtworkOffsetXPx;
-                float visNy = top + sizePx * 0.5f + QuestRadarLayout.NorthArtworkOffsetYPx;
-                Assert.Greater(visNx - half, 0f, $"angle={deg}, vscale={scale}: visible N left");
-                Assert.Greater(visNy - half, 0f, $"angle={deg}, vscale={scale}: visible N top");
-                Assert.Less(visNx + half, container, $"angle={deg}, vscale={scale}: visible N right");
-                Assert.Less(visNy + half, container, $"angle={deg}, vscale={scale}: visible N bottom");
+                float visNx = left + sizePx * 0.5f + QuestRadarLayout.NorthArtworkOffsetXPx - center;
+                float visNy = top + sizePx * 0.5f + QuestRadarLayout.NorthArtworkOffsetYPx - center;
+
+                // Outside / clear of the needle tip: the tip is not inside the visible N rectangle and the
+                // rectangle's nearest point is beyond the tip along the needle direction.
+                bool inside = tipX > visNx - half && tipX < visNx + half && tipY > visNy - half && tipY < visNy + half;
+                Assert.IsFalse(inside, $"angle={deg}, vscale={scale}: needle tip inside visible N");
+                float tipLen = Mathf.Sqrt(tipX * tipX + tipY * tipY);
+                float projection = (visNx * tipX + visNy * tipY) / tipLen;
+                float support = half / Mathf.Max(Mathf.Abs(tipX) / tipLen, Mathf.Abs(tipY) / tipLen);
+                Assert.GreaterOrEqual(projection - support, tipLen + QuestRadarOrientation.NorthTipGapPx - 0.01f,
+                    $"angle={deg}, vscale={scale}: visible N overlaps the needle tip");
+
+                // Exact north direction: zero angular error between the visible N centre and the needle tip.
+                float nLen = Mathf.Sqrt(visNx * visNx + visNy * visNy);
+                float angularErrorDeg = Mathf.Abs(Mathf.Atan2(tipX * visNy - tipY * visNx, tipX * visNx + tipY * visNy)) * Mathf.Rad2Deg;
+                Assert.Greater(visNx * tipX + visNy * tipY, 0f);
+                Assert.AreEqual(0f, angularErrorDeg, 0.01f, $"angle={deg}, vscale={scale}: N angular error from north");
             }
         }
     }

@@ -6,8 +6,8 @@ using UnityEngine.UIElements;
 /// Compass in <c>RadarContainerWnd</c> (102×102, native Interlude <c>interface.xdat</c> layout).
 /// Draws <c>radar_back</c> (rotated opposite camera yaw, Y-squashed by camera pitch on <c>RadarDiscTilt</c>),
 /// <c>radar_arrow</c> (centre quest direction arrow on <c>RadarDiscTilt</c>, rotated independently toward
-/// the active quest target), red <c>radar_n</c> outside the north needle tip, centred <c>radar_myself</c>
-/// silhouette, and 6.72 px <c>radar_target</c> blips (<c>TargetTexturePx * DiscScale</c>) clamped to the scaled rim (#2896).
+/// the active quest target), native 16x16 red <c>radar_n</c> outside the north needle tip, <c>radar_myself</c>
+/// silhouette anchored by its feet (#2933), and 6.72 px <c>radar_target</c> blips (<c>TargetTexturePx * DiscScale</c>) clamped to the scaled rim (#2896).
 /// </summary>
 public sealed class QuestRadarHud : MonoBehaviour
 {
@@ -222,6 +222,12 @@ public sealed class QuestRadarHud : MonoBehaviour
             return false;
         }
         _host.style.overflow = Overflow.Visible;
+        // #2933: the native 16x16 N reaches past the screen right edge when north points right
+        // (DiscScale 0.84 was tuned for the 12 px N). Move the whole radar left/down by exactly that
+        // overflow instead of sliding the N along the rim or pushing it onto the needle; the disc keeps
+        // its size and the N keeps its exact north direction. See QuestRadarLayout.ScreenEdgeShiftLeftPx.
+        _host.style.right = QuestRadarLayout.ScreenEdgeShiftLeftPx;
+        _host.style.top = QuestRadarLayout.ScreenEdgeShiftDownPx;
 
         _compass = _host.Q<VisualElement>("Radar");
         if (_compass == null)
