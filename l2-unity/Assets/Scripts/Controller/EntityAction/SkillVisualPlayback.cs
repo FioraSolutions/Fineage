@@ -94,6 +94,16 @@ public static class SkillVisualPlayback
             if (SkillVisualPlaybackOverrides.ShouldSkipDuplicate(resolution, action, seenHomeOrbs))
                 continue;
 
+            if (!SkillVisualRuntime.TryLoadPrefab(action.AssetKey, out BaseEffect prefab, out string resourcePath))
+            {
+                LogMissingPrefabOnce(
+                    resolution.SkillId,
+                    resolution.Level,
+                    action.AssetKey,
+                    resourcePath != null ? "Resources path=" + resourcePath : "not in effect-prefabs index");
+                continue;
+            }
+
             if (SkillVisualPlaybackOverrides.RequiresTarget(resolution, action) && target == null)
             {
                 Debug.LogError(
@@ -106,16 +116,6 @@ public static class SkillVisualPlayback
                     CombatTrace.Write("skill.visual.target-gone",
                         "caster=" + (entity.Identity != null ? entity.Identity.Id : 0) + " skill=" + resolution.SkillId +
                         " tgt=" + targetId + " part=" + action.AssetKey);
-                continue;
-            }
-
-            if (!SkillVisualRuntime.TryLoadPrefab(action.AssetKey, out BaseEffect prefab, out string resourcePath))
-            {
-                LogMissingPrefabOnce(
-                    resolution.SkillId,
-                    resolution.Level,
-                    action.AssetKey,
-                    resourcePath != null ? "Resources path=" + resourcePath : "not in effect-prefabs index");
                 continue;
             }
 

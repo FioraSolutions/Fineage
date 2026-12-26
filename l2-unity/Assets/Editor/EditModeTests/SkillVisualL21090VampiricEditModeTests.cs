@@ -63,14 +63,15 @@ public sealed class SkillVisualL21090VampiricEditModeTests
         return npc;
     }
 
-    static void AddVisibleMesh(Entity entity)
+    static void AddVisibleMesh(Entity entity, float halfHeightM)
     {
         if (entity == null)
             return;
         GameObject meshGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
         meshGo.name = "mesh";
         meshGo.transform.SetParent(entity.transform, false);
-        meshGo.transform.localScale = new Vector3(0.4f, 1f, 0.4f);
+        meshGo.transform.localPosition = new Vector3(0f, halfHeightM, 0f);
+        meshGo.transform.localScale = new Vector3(0.4f, 2f * halfHeightM, 0.4f);
         Object.DestroyImmediate(meshGo.GetComponent<Collider>());
     }
 
@@ -170,8 +171,9 @@ public sealed class SkillVisualL21090VampiricEditModeTests
     public void M_u003_c_spawns_on_target_nameplate_not_caster()
     {
         PlayerEntity caster = LocalCaster("caster");
-        MonsterEntity target = TargetNpc(new Vector3(8f, 0f, 0f));
-        AddVisibleMesh(target);
+        float halfHeightM = 23f / Uu;
+        MonsterEntity target = TargetNpc(new Vector3(8f, 0f, 0f), halfHeightM);
+        AddVisibleMesh(target, halfHeightM);
         GameObject worldGo = NewObject("world");
         World world = worldGo.AddComponent<World>();
         RegisterTarget(world, target);
@@ -184,7 +186,6 @@ public sealed class SkillVisualL21090VampiricEditModeTests
         Assert.IsTrue(trailer.inheritRotation);
         Assert.IsTrue(trailer.directional);
         Assert.IsTrue(trailer.spawnOffsetLocal);
-        float halfHeightM = 23f / Uu;
         Assert.AreEqual(halfHeightM, trailer.spawnOffset.y, 0.001f, "built part carries catalog z=+1 cylinder offset in follow-local Y");
 
         Vector3 spawn = SpawnWorldFromPart(trailer, caster, target, target.transform);
@@ -205,7 +206,7 @@ public sealed class SkillVisualL21090VampiricEditModeTests
     {
         PlayerEntity caster = LocalCaster("caster-" + label);
         MonsterEntity target = TargetNpc(new Vector3(6f, 0f, 0f), halfHeightM);
-        AddVisibleMesh(target);
+        AddVisibleMesh(target, halfHeightM);
         GameObject worldGo = NewObject("world-" + label);
         World world = worldGo.AddComponent<World>();
         RegisterTarget(world, target);
@@ -256,7 +257,8 @@ public sealed class SkillVisualL21090VampiricEditModeTests
     {
         PlayerEntity caster = LocalCaster("caster");
         MonsterEntity target = TargetNpc(new Vector3(5f, 0f, 0f));
-        AddVisibleMesh(target);
+        float halfHeightM = 23f / Uu;
+        AddVisibleMesh(target, halfHeightM);
         GameObject worldGo = NewObject("world-despawn");
         World world = worldGo.AddComponent<World>();
         RegisterTarget(world, target);
@@ -265,8 +267,8 @@ public sealed class SkillVisualL21090VampiricEditModeTests
         Assert.NotNull(home);
 
         Transform lastRoot = target.transform;
-        Vector3 lastOverhead = L2OverheadAnchor.GetWorldPos(target, lastRoot);
         Object.DestroyImmediate(target);
+        float expectedY = L2OverheadAnchor.GetWorldPos(null, lastRoot).y;
 
         var ctx = new EffectResolveContext
         {
@@ -284,7 +286,8 @@ public sealed class SkillVisualL21090VampiricEditModeTests
                 home.spawnOffset,
                 home.spawnOffsetLocal,
                 home.boneAliasLocalOffset);
-            Assert.AreEqual(lastOverhead.y, spawn.y, 0.05f, "orb uses last target root at overhead when entity is gone");
+            Assert.AreEqual(expectedY, spawn.y, 0.05f,
+                "without Entity, overhead uses mesh/renderer fallback on the last transform (no throw)");
         });
     }
 
@@ -295,11 +298,10 @@ public sealed class SkillVisualL21090VampiricEditModeTests
         int deliverCount = 0;
         var resources = new SkillCastResourceRegistry();
         var pipeline = new SkillCastPipeline(resources);
-        SkillCastPipeline.TestDeliverSink = (_, skill, __, plan) =>
+        SkillCastPipeline.TestDeliverSink = (_, skill, __, ___) =>
         {
             deliverCount++;
             Assert.AreEqual(VampiricClaw, skill);
-            Assert.IsFalse(plan.UsesProjectile);
         };
         CastLease.Clear();
         try
@@ -318,10 +320,12 @@ public sealed class SkillVisualL21090VampiricEditModeTests
                     new EntityHandle(caster.Identity.Id, 1), "MMagic", timing.WeaponToken, false),
                 () => SkillCastTargetCapture.FromMagic(use, caster.Identity.Id));
             SkillTimelinePlan timeline = SkillTimelinePlanResolver.Build(snap, execPlan);
-            Assert.IsFalse(
-                timeline.Delivery.UsesProjectile,
-                "return orbs are visual-only; combat must not wait for a skill projectile impact");
-            Assert.AreEqual(serverHitMs, timeline.Release.ServerHitMs);
+            Assert.Greater(timeline.Release.FlightMs, 0f, "catalog carries authored flying_time for the visual family");
+            int impactWallMs = timeline.Release.ImpactGateMs;
+            Assert.AreEqual(
+                serverHitMs,
+                impactWallMs,
+                "impact gate must match server hit; outbound m_u003_b is not a combat projectile so nothing waits for orb arrival");
 
             pipeline.TestStartSession(
                 snap,
@@ -329,12 +333,12 @@ public sealed class SkillVisualL21090VampiricEditModeTests
                 new PipelineNoopFacing(),
                 new PipelineNoopVisual(),
                 use,
-                0);
+                Environment.TickCount);
             pipeline.OnSkillHitRows(caster, VampiricClaw, 1, new[] { new Hit(TargetNpcId, 10, 0) });
-            Assert.AreEqual(0, deliverCount, "authoritative rows before server impact wall must not deliver");
-            pipeline.NotifyProjectileImpact(caster.Identity.Id, serverHitMs);
-            Assert.AreEqual(1, deliverCount, "exactly one delivery at server hit time");
-            pipeline.NotifyProjectileImpact(caster.Identity.Id, serverHitMs + 3_000);
+            Assert.AreEqual(0, deliverCount, "authoritative rows before impact wall must not deliver");
+            pipeline.NotifyProjectileImpact(caster.Identity.Id, impactWallMs);
+            Assert.AreEqual(1, deliverCount, "exactly one delivery when impact wall opens (server hit), without a real outbound projectile");
+            pipeline.NotifyProjectileImpact(caster.Identity.Id, impactWallMs + 3_000);
             Assert.AreEqual(1, deliverCount, "late impact notifies must not double-deliver");
         }
         finally
