@@ -330,11 +330,21 @@ public sealed class SkillEffectBoneAlias2863EditModeTests
         Assert.AreEqual(withLocal, withWorld);
     }
 
-    [Test]
-    public void Catalog_only_nine_interlude_plan_skills_use_attach_on_8_EffectBoneAlias()
+    static bool ResolutionHasEffectBoneAlias(SkillVisualResolution resolution)
     {
-        int[] expected = { 28, 254, 1078, 327, 2008, 2033, 4697, 4706, 4710 };
-        SkillVisualCatalog catalog = LoadCatalog();
+        if (resolution?.Actions == null)
+            return false;
+        for (int i = 0; i < resolution.Actions.Count; i++)
+        {
+            if (resolution.Actions[i].EffectBoneAlias)
+                return true;
+        }
+
+        return false;
+    }
+
+    static SortedSet<int> CollectTableRowSkillsWithEffectBoneAlias(SkillVisualCatalog catalog)
+    {
         HashSet<string> h5ClassesWithPlacement = LoadH5PlacementClassNames();
         string tableText = File.ReadAllText(
             Path.Combine(Application.dataPath, "StreamingAssets", "Data", "Meta", "SkillVisual", "skill-visual-table.txt"));
@@ -364,20 +374,43 @@ public sealed class SkillEffectBoneAlias2863EditModeTests
             catch (InvalidOperationException ex)
             {
                 Assert.Fail(
-                    "catalog.Resolve must not throw for skill " + skillId.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    "catalog.Resolve must not throw for table skill " + skillId.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + " binding=" + binding + ": " + ex.Message);
-                return;
+                return found;
             }
 
-            for (int i = 0; i < r.Actions.Count; i++)
-            {
-                if (r.Actions[i].EffectBoneAlias)
-                    found.Add(skillId);
-            }
+            if (ResolutionHasEffectBoneAlias(r))
+                found.Add(skillId);
         }
 
-        Assert.AreEqual(expected.Length, found.Count, "skills with EffectBoneAlias: " + string.Join(",", found));
-        CollectionAssert.AreEquivalent(expected, found.ToArray());
+        return found;
+    }
+
+    [Test]
+    public void Catalog_only_nine_interlude_plan_skills_use_attach_on_8_EffectBoneAlias()
+    {
+        // Interlude placement skill ids (attach_on=8 alias); most resolve via skillgrp desc / skill.usk, not their own table row.
+        int[] gameplaySkillIds = { 28, 254, 1078, 327, 2008, 2033, 4697, 4706, 4710 };
+        // skill-visual-table rollup rows that carry the same visuals (e.g. 246 is skill.su.1078 for Concentration).
+        int[] tableRowSkillIds = { 246, 254, 302, 2097, 4663 };
+
+        SkillVisualCatalog catalog = LoadCatalog();
+
+        for (int i = 0; i < gameplaySkillIds.Length; i++)
+        {
+            int skillId = gameplaySkillIds[i];
+            SkillVisualResolution r = catalog.Resolve(skillId, 1, _ => true);
+            Assert.IsTrue(
+                ResolutionHasEffectBoneAlias(r),
+                "gameplay skill " + skillId.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + " must expose attach_on=8 via EffectBoneAlias");
+        }
+
+        SortedSet<int> tableFound = CollectTableRowSkillsWithEffectBoneAlias(catalog);
+        CollectionAssert.AreEquivalent(
+            tableRowSkillIds,
+            tableFound.ToArray(),
+            "skill-visual-table rows with EffectBoneAlias (canonical / alias rollup ids)");
     }
 
     [Test]
