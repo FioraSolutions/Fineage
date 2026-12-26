@@ -49,17 +49,29 @@ public sealed class SkillVisualL21090VampiricEditModeTests
         return player;
     }
 
-    MonsterEntity TargetNpc(Vector3 worldPos)
+    MonsterEntity TargetNpc(Vector3 worldPos, float halfHeightM = -1f, float radiusM = -1f)
     {
+        if (halfHeightM < 0f)
+            halfHeightM = 23f / Uu;
+        if (radiusM < 0f)
+            radiusM = 9f / Uu;
         GameObject go = NewObject("target-mob");
         go.transform.position = worldPos;
         MonsterEntity npc = go.AddComponent<MonsterEntity>();
         npc.Identity = new EntityIdentity { Id = TargetNpcId, Name = "mob", EntityType = EntityType.Monster, NpcId = 0 };
-        // NPC Appearance collision is in meters (see RetailPawnCylinder); 23 UU half-height ≈ humanoid mob.
-        float halfHeightM = 23f / Uu;
-        float radiusM = 9f / Uu;
         npc.Appearance = new Appearance { CollisionHeight = halfHeightM, CollisionRadius = radiusM };
         return npc;
+    }
+
+    static void AddVisibleMesh(Entity entity)
+    {
+        if (entity == null)
+            return;
+        GameObject meshGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        meshGo.name = "mesh";
+        meshGo.transform.SetParent(entity.transform, false);
+        meshGo.transform.localScale = new Vector3(0.4f, 1f, 0.4f);
+        Object.DestroyImmediate(meshGo.GetComponent<Collider>());
     }
 
     static void RegisterTarget(World world, Entity target)
@@ -102,22 +114,22 @@ public sealed class SkillVisualL21090VampiricEditModeTests
         return null;
     }
 
-    static Vector3 SpawnWorldOnTarget(Entity target, CompositePart part, int skillId)
+    static Vector3 SpawnWorldFromPart(CompositePart part, PlayerEntity caster, Entity targetEntity, Transform targetTransform)
     {
-        SkillVisualResolution r = Resolve(VampiricClaw);
-        SkillVisualAction row = r.Actions.Find(a => a.EffectClass == part.name);
-        Assert.NotNull(row, "catalog row for " + part.name);
-        Assert.IsTrue(
-            SkillVisualPlayback.TryResolveOffset(row, target, skillId, out Vector3 offset),
-            "offset must resolve on target");
-
         var ctx = new EffectResolveContext
         {
-            TargetEntity = target,
-            TargetTransform = target.transform
+            CasterEntity = caster,
+            CasterTransform = caster.transform,
+            TargetEntity = targetEntity,
+            TargetTransform = targetTransform
         };
-        Assert.IsTrue(Resolver.Resolve(part.spawnAttachmentPoint, ctx, out Transform follow, out Vector3 anchor));
-        return anchor + follow.TransformVector(offset);
+        Assert.IsTrue(part.TryResolveSpawn(Resolver, ctx, out Transform follow, out Vector3 anchor), "spawn resolve");
+        return CompositeEffectUtilities.ResolveV2PartSpawnPosition(
+            follow,
+            anchor,
+            part.spawnOffset,
+            part.spawnOffsetLocal,
+            part.boneAliasLocalOffset);
     }
 
     static float DistanceXZ(Vector3 a, Vector3 b)
@@ -132,15 +144,26 @@ public sealed class SkillVisualL21090VampiricEditModeTests
     {
         SkillVisualResolution r = Resolve(VampiricClaw);
         SkillVisualAction c = r.Actions.Find(a => a.EffectClass == "m_u003_c");
-        SkillVisualAction b = r.Actions.Find(a => a.EffectClass == "m_u003_b");
+        List<SkillVisualAction> bRows = r.Actions.FindAll(
+            a => string.Equals(a.EffectClass, "m_u003_b", System.StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(c);
-        Assert.NotNull(b);
+        Assert.AreEqual(2, bRows.Count, "H5 catalogs two m_u003_b shot rows for dual home flight");
         Assert.AreEqual("shot", c.Phase);
         Assert.AreEqual(9, c.AttachOn, "attach_on=9 is trail in the H5 catalog, not TargetOverHead enum 9");
         Assert.IsFalse(c.OnTarget, "bSpawnOnTarget=0 on m_u003_c");
         Assert.AreEqual(1f, c.OffsetZ, 0.001f);
         Assert.IsTrue(c.RelativeToCylinder);
-        Assert.IsFalse(b.OnTarget, "both m_u003_b rows carry bSpawnOnTarget=0 in placement data");
+        for (int i = 1; i < bRows.Count; i++)
+        {
+            SkillVisualAction first = bRows[0];
+            SkillVisualAction other = bRows[i];
+            Assert.AreEqual(first.Delay, other.Delay, 0.0001f, "duplicate m_u003_b rows share delay");
+            Assert.AreEqual(first.OffsetX, other.OffsetX, 0.0001f);
+            Assert.AreEqual(first.OffsetY, other.OffsetY, 0.0001f);
+            Assert.AreEqual(first.OffsetZ, other.OffsetZ, 0.0001f);
+            Assert.AreEqual(first.RelativeToCylinder, other.RelativeToCylinder);
+            Assert.IsFalse(other.OnTarget, "both m_u003_b rows carry bSpawnOnTarget=0 in placement data");
+        }
     }
 
     [Test]
@@ -148,6 +171,7 @@ public sealed class SkillVisualL21090VampiricEditModeTests
     {
         PlayerEntity caster = LocalCaster("caster");
         MonsterEntity target = TargetNpc(new Vector3(8f, 0f, 0f));
+        AddVisibleMesh(target);
         GameObject worldGo = NewObject("world");
         World world = worldGo.AddComponent<World>();
         RegisterTarget(world, target);
@@ -159,13 +183,40 @@ public sealed class SkillVisualL21090VampiricEditModeTests
         Assert.IsTrue(trailer.follow);
         Assert.IsTrue(trailer.inheritRotation);
         Assert.IsTrue(trailer.directional);
+        Assert.IsTrue(trailer.spawnOffsetLocal);
+        float halfHeightM = 23f / Uu;
+        Assert.AreEqual(halfHeightM, trailer.spawnOffset.y, 0.001f, "built part carries catalog z=+1 cylinder offset in follow-local Y");
 
-        Vector3 spawn = SpawnWorldOnTarget(target, trailer, VampiricClaw);
+        Vector3 spawn = SpawnWorldFromPart(trailer, caster, target, target.transform);
         Assert.Less(DistanceXZ(spawn, target.transform.position), 1.5f, "hit trailer must anchor on the target XZ");
         Assert.Greater(DistanceXZ(spawn, caster.transform.position), 5f, "hit trailer must not stay on the caster XZ");
-        float halfHeightM = 23f / Uu;
         float expectedTop = 2f * halfHeightM;
-        Assert.AreEqual(expectedTop, spawn.y, 0.05f, "TargetCenter + catalog z=+1 cylinder offset is cylinder top (matches TargetOverHead height, no nameplate stack)");
+        Assert.AreEqual(expectedTop, spawn.y, 0.05f, "TargetCenter + part.spawnOffset is cylinder top (matches TargetOverHead height, no nameplate stack)");
+    }
+
+    [Test]
+    public void M_u003_b_home_orb_world_spawn_at_target_overhead_small_and_large_mobs()
+    {
+        AssertHomeOrbStartsAtOverhead(halfHeightM: 23f / Uu, "small");
+        AssertHomeOrbStartsAtOverhead(halfHeightM: 65f / Uu, "large");
+    }
+
+    void AssertHomeOrbStartsAtOverhead(float halfHeightM, string label)
+    {
+        PlayerEntity caster = LocalCaster("caster-" + label);
+        MonsterEntity target = TargetNpc(new Vector3(6f, 0f, 0f), halfHeightM);
+        AddVisibleMesh(target);
+        GameObject worldGo = NewObject("world-" + label);
+        World world = worldGo.AddComponent<World>();
+        RegisterTarget(world, target);
+
+        CompositePart[] parts = BuildParts(caster, TargetNpcId, world);
+        var home = FindPart(parts, "m_u003_b") as HomeFlightPart;
+        Assert.NotNull(home);
+        Assert.AreEqual(Vector3.zero, home.spawnOffset, label + " mob must not stack body-center offset on TargetOverHead");
+        float expectedY = L2OverheadAnchor.GetWorldPos(target, target.transform).y;
+        Vector3 spawn = SpawnWorldFromPart(home, caster, target, target.transform);
+        Assert.AreEqual(expectedY, spawn.y, 0.05f, label + " mob orb starts at retail overhead, not overhead + extra half-height");
     }
 
     [Test]
@@ -197,7 +248,107 @@ public sealed class SkillVisualL21090VampiricEditModeTests
         Assert.AreEqual(EffectAttachmentPoint.CasterCenter, home.homeAttachmentPoint);
         Assert.IsTrue(home.mirrorDualFlight);
         Assert.IsFalse(home.follow);
+        Assert.AreEqual(Vector3.zero, home.spawnOffset);
     }
+
+    [Test]
+    public void Target_despawn_before_shot_resolves_home_orb_from_last_transform_without_throw()
+    {
+        PlayerEntity caster = LocalCaster("caster");
+        MonsterEntity target = TargetNpc(new Vector3(5f, 0f, 0f));
+        AddVisibleMesh(target);
+        GameObject worldGo = NewObject("world-despawn");
+        World world = worldGo.AddComponent<World>();
+        RegisterTarget(world, target);
+        CompositePart[] parts = BuildParts(caster, TargetNpcId, world);
+        var home = FindPart(parts, "m_u003_b") as HomeFlightPart;
+        Assert.NotNull(home);
+
+        Transform lastRoot = target.transform;
+        Vector3 lastOverhead = L2OverheadAnchor.GetWorldPos(target, lastRoot);
+        Object.DestroyImmediate(target);
+
+        var ctx = new EffectResolveContext
+        {
+            CasterEntity = caster,
+            CasterTransform = caster.transform,
+            TargetEntity = null,
+            TargetTransform = lastRoot
+        };
+        Assert.DoesNotThrow(() =>
+        {
+            Assert.IsTrue(home.TryResolveSpawn(Resolver, ctx, out _, out Vector3 anchor));
+            Vector3 spawn = CompositeEffectUtilities.ResolveV2PartSpawnPosition(
+                lastRoot,
+                anchor,
+                home.spawnOffset,
+                home.spawnOffsetLocal,
+                home.boneAliasLocalOffset);
+            Assert.AreEqual(lastOverhead.y, spawn.y, 0.05f, "orb uses last target root at overhead when entity is gone");
+        });
+    }
+
+    [Test]
+    public void Vampiric_claw_pipeline_delivers_once_at_server_hit_without_waiting_for_return_orbs()
+    {
+        const int serverHitMs = 1800;
+        int deliverCount = 0;
+        var resources = new SkillCastResourceRegistry();
+        var pipeline = new SkillCastPipeline(resources);
+        SkillCastPipeline.TestDeliverSink = (_, skill, __, plan) =>
+        {
+            deliverCount++;
+            Assert.AreEqual(VampiricClaw, skill);
+            Assert.IsFalse(plan.UsesProjectile);
+        };
+        CastLease.Clear();
+        try
+        {
+            PlayerEntity caster = LocalCaster("pipeline-caster");
+            using SkillPlanRealTiming timing = new SkillPlanRealTiming(caster.Identity.Id, "MMagic");
+            MagicSkillUseDto use = timing.Use(VampiricClaw, serverHitMs, 60_000, TargetNpcId, 1);
+            SkillPlanKind kind = SkillExecutionPlanResolver.PlayerCastKindOf(use);
+            AnimationCombo combo = SkillExecutionPlanResolver.CastComboOf(use);
+            SkillExecutionPlan execPlan = timing.Build(
+                use, kind, combo.GetAnimCycle(), () => PipelineBody(timing));
+            SkillCastSnapshot snap = SkillCastSnapshot.Capture(
+                new SkillCastId(caster.Identity.Id, 1UL),
+                use,
+                new SkillActorProfile(
+                    new EntityHandle(caster.Identity.Id, 1), "MMagic", timing.WeaponToken, false),
+                () => SkillCastTargetCapture.FromMagic(use, caster.Identity.Id));
+            SkillTimelinePlan timeline = SkillTimelinePlanResolver.Build(snap, execPlan);
+            Assert.IsFalse(
+                timeline.Delivery.UsesProjectile,
+                "return orbs are visual-only; combat must not wait for a skill projectile impact");
+            Assert.AreEqual(serverHitMs, timeline.Release.ServerHitMs);
+
+            pipeline.TestStartSession(
+                snap,
+                timeline,
+                new PipelineNoopFacing(),
+                new PipelineNoopVisual(),
+                use,
+                0);
+            pipeline.OnSkillHitRows(caster, VampiricClaw, 1, new[] { new Hit(TargetNpcId, 10, 0) });
+            Assert.AreEqual(0, deliverCount, "authoritative rows before server impact wall must not deliver");
+            pipeline.NotifyProjectileImpact(caster.Identity.Id, serverHitMs);
+            Assert.AreEqual(1, deliverCount, "exactly one delivery at server hit time");
+            pipeline.NotifyProjectileImpact(caster.Identity.Id, serverHitMs + 3_000);
+            Assert.AreEqual(1, deliverCount, "late impact notifies must not double-deliver");
+        }
+        finally
+        {
+            SkillCastPipeline.TestDeliverSink = null;
+            pipeline.Clear();
+            CastLease.Clear();
+        }
+    }
+
+    static SkillBodyProfile PipelineBody(SkillPlanRealTiming timing) =>
+        new SkillBodyProfile(
+            new EntityHandle(timing.ObjectId, 1), timing.Race, timing.WeaponToken, _ => true, _ => null,
+            new SkillAnimationMissLog(new UnityConsoleMissSink()));
 
     [Test]
     public void Missing_target_skips_target_shot_parts_and_logs()
@@ -282,5 +433,18 @@ public sealed class SkillVisualL21090VampiricEditModeTests
             SkillVisualResolution r = SkillVisualRuntime.Catalog().Resolve(ids[i], 1, _ => true);
             Assert.AreEqual(SkillVisualPlaybackOverrides.VisualL2_1090Skill, r.VisualKey, "skill " + ids[i]);
         }
+    }
+
+    sealed class PipelineNoopFacing : ISkillFacingDriver
+    {
+        public void BeginCast(in SkillCastSnapshot snapshot) { }
+        public void EndCast(in SkillCastId castId) { }
+    }
+
+    sealed class PipelineNoopVisual : ISkillVisualDirector
+    {
+        public void BeginCast(SkillCastSession session) { }
+        public void DetachAnimation(in SkillCastId castId) { }
+        public void EndCast(in SkillCastId castId) { }
     }
 }

@@ -57,7 +57,7 @@ internal static class SkillVisualPlaybackOverrides
             if (string.Equals(effect, "m_u003_c", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(effect, "m_u003_b", StringComparison.OrdinalIgnoreCase))
             {
-                return target ?? caster;
+                return target;
             }
         }
 
@@ -90,7 +90,7 @@ internal static class SkillVisualPlaybackOverrides
             return false;
         if (!string.Equals(resolution.VisualKey, VisualL2_1090Skill, StringComparison.OrdinalIgnoreCase))
             return false;
-        if (!string.Equals(action.Phase, "shot", StringComparison.Ordinal))
+        if (!string.Equals(action.Phase, "shot", StringComparison.OrdinalIgnoreCase))
             return false;
         return true;
     }
@@ -153,6 +153,7 @@ internal static class SkillVisualPlaybackOverrides
             maxLifetime = M_u003_bMaxLifetime
         };
         CopyCommonFields(source, home);
+        home.spawnOffset = Vector3.zero;
         home.spawnAttachmentPoint = EffectAttachmentPoint.TargetOverHead;
         home.follow = false;
         home.inheritRotation = false;
