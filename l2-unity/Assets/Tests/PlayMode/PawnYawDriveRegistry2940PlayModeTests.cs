@@ -115,7 +115,7 @@ public sealed class PawnYawDriveRegistry2940PlayModeTests
         Assert.IsFalse(drive.Active);
         Assert.AreEqual(0, PawnYawDriveRegistry.ActiveCountForTests);
 
-        drive.SetDesired(DesiredYaw, L2PawnYaw.RotationRateYaw);
+        drive.SetDesired(DesiredYaw + 90f, L2PawnYaw.RotationRateYaw);
         Assert.AreEqual(1, PawnYawDriveRegistry.ActiveCountForTests);
         drive.Stop();
         Assert.IsFalse(drive.Active);
