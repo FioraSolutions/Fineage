@@ -295,21 +295,40 @@ public sealed class RestartZoneLobby2915EditModeTests
             BindZone(fake);
             Component targets = targetGo.AddComponent(FindType("TargetManager"));
             ControllerPacketServicesBind(targets);
-            Component player = playerGo.AddComponent(FindType("PlayerEntity"));
-            localPlayerField.SetValue(null, player);
-            Component targetEntity = targetEntityGo.AddComponent(FindType("Entity"));
+            Type entityType = FindType("Entity");
+            Type playerEntityType = FindType("PlayerEntity");
             Type identityType = FindType("EntityIdentity");
+            Type objectDataType = FindType("ObjectData");
+
+            Component player = playerGo.AddComponent(playerEntityType);
+            localPlayerField.SetValue(null, player);
+
+            Component targetEntity = targetEntityGo.AddComponent(entityType);
             object identity = Activator.CreateInstance(identityType);
             identityType.GetProperty("Id", InstanceAny).SetValue(identity, 3);
-            targetEntity.GetType().GetProperty("Identity", InstanceAny).SetValue(targetEntity, identity);
-            player.GetType().GetProperty("TargetId", InstanceAny).SetValue(player, 2);
-            object objectData = Activator.CreateInstance(FindType("ObjectData"), targetEntityGo);
-            targets.GetType().GetMethod("SetTarget", InstanceAny)
-                .Invoke(targets, new object[] { objectData, "#FFFFFF" });
+            entityType.GetProperty("Identity", InstanceAny).SetValue(targetEntity, identity);
+
+            ConstructorInfo objectDataCtor = objectDataType.GetConstructor(InstanceAny, null, new[] { typeof(GameObject) }, null);
+            Assert.IsNotNull(objectDataCtor, "ObjectData(GameObject) constructor");
+            object objectData = objectDataCtor.Invoke(new object[] { targetEntityGo });
+
+            MethodInfo setTarget = targets.GetType().GetMethod("SetTarget", InstanceAny);
+            Assert.IsNotNull(setTarget, "TargetManager.SetTarget");
+            setTarget.Invoke(targets, new object[] { objectData, "#FFFFFF" });
+
+            MethodInfo hasTarget = targets.GetType().GetMethod("HasTarget", InstanceAny);
+            Assert.IsNotNull(hasTarget, "TargetManager.HasTarget");
+            Assert.IsTrue((bool)hasTarget.Invoke(targets, null), "precondition: selection active so ClearTarget would send");
+            Assert.AreEqual(3, (int)entityType.GetProperty("TargetId", InstanceAny).GetValue(player), "precondition: local player targets entity");
 
             Component session = CreateBareSession();
-            Invoke(session, "ResetActiveWorldClientState");
+            MethodInfo resetWorld = SessionType.GetMethod("ResetActiveWorldClientState", InstanceAny);
+            Assert.IsNotNull(resetWorld, "NetSession.ResetActiveWorldClientState");
+            resetWorld.Invoke(session, null);
+
             Assert.IsFalse(fake.Sent.Exists(name => name.Contains("RequestTargetCancel")));
+            Assert.IsFalse((bool)hasTarget.Invoke(targets, null), "selection cleared after reset");
+            Assert.AreEqual(-1, (int)entityType.GetProperty("TargetId", InstanceAny).GetValue(player));
         }
         finally
         {
