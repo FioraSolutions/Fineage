@@ -79,8 +79,15 @@ public partial class ClickManager
         if (player == null || local == null || state == null)
             return;
 
+        // The zone refuses moves while crowd-controlled (petrification / TURN_STONE, stun, sleep, paralyze, root)
+        // or sitting and answers with a position correction; do not start a predicted run the server will reject.
+        // The click is still sent by OnClickToMove.
+        if (LocalMovementReconcile.IsLocalPlayerMovementBlocked())
+            return;
+
         int objectId = local.Identity != null ? local.Identity.Id : 0;
         Vector3 from = player.transform.position;
+        LocalMovementReconcile.NoteLocalMovePrediction(from);
         CharMoveToLocationDto dto = CharMoveToLocationDto.FromUnity(objectId, destination, from);
         state.ChangeIntention(Intention.INTENTION_MOVE_TO, dto);
     }

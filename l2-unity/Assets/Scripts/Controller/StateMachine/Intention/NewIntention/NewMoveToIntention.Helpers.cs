@@ -15,6 +15,15 @@ public partial class NewMoveToIntention : IntentionBase
         _stateMachine.NotifyEvent(Event.ARRIVED);
     }
 
+    /// <summary>A zero-length stop must not stand the hero up while the zone still has it seated.</summary>
+    void StandIfSeatedUnlessServerSeated()
+    {
+        if (LocalMovementReconcile.IsSeatedByServer(DomainPacketServices.LocalPlayer))
+            return;
+
+        StandIfSeated();
+    }
+
     public override void Exit() { }
 
     public override void Update()

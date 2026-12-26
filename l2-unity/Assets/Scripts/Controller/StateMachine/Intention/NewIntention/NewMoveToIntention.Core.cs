@@ -49,12 +49,16 @@ public partial class NewMoveToIntention : IntentionBase
                 L2PawnRange.ClearIgnoredPawn(DomainPacketServices.LocalPlayer);
                 if (distToDest <= 0.12f)
                 {
-                    StandIfSeated();
+                    // Already on the stop cell, but a predicted click may still be queued (the pawn has not
+                    // moved 0.12m yet): let the reconcile drop it when this stop answers that click or the
+                    // hero is immobilized / sitting. It leaves the pawn where it stands.
+                    LocalMovementReconcile.OnZeroLengthMoveState(newPosition);
+                    StandIfSeatedUnlessServerSeated();
                     return;
                 }
 
                 LocalMovementReconcile.OnZeroLengthMoveState(oldPosition);
-                StandIfSeated();
+                StandIfSeatedUnlessServerSeated();
                 return;
             }
 

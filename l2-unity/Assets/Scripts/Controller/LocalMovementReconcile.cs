@@ -10,6 +10,80 @@ public static class LocalMovementReconcile
     // ValidatePosition drift in blocked caves is often 100+ L2 UU; ignore small snap jitter during an active leg.
     static float MinCorrectDriftMeters => VectorUtils.ConvertL2UuToMeters(80f);
 
+    /// <summary>Zero-length <c>MoveState</c> tolerance (metres), shared with <c>NewMoveToIntention</c>.</summary>
+    public const float ZeroLengthStopMeters = 0.12f;
+
+    /// <summary>
+    /// Crowd-control visuals that stop voluntary movement on the zone (Mobius immobilize slots:
+    /// SLEEP, ROOT_MAGICALLY, ROOT_PHYSICALLY, STUN, PARALYZE, HOLD, TURN_STONE).
+    /// </summary>
+    const AbnormalAveFlags ImmobilizingFlags =
+        AbnormalAveFlags.Stun
+        | AbnormalAveFlags.Sleep
+        | AbnormalAveFlags.Root
+        | AbnormalAveFlags.Paralyze
+        | AbnormalAveFlags.FleshStone
+        | AbnormalAveFlags.FloatingRoot
+        | AbnormalAveFlags.DanceRoot
+        | AbnormalAveFlags.GhostStun;
+
+    static bool _hasLocalMoveOrigin;
+    static Vector3 _localMoveOrigin;
+    static int _localMoveSerial;
+    static int _answeredLocalMoveSerial;
+
+    /// <summary>
+    /// The click started local predicted locomotion from <paramref name="originUnity"/>; the next server
+    /// movement answer (MoveState / StopMove / PositionCorrection) belongs to this click.
+    /// </summary>
+    public static void NoteLocalMovePrediction(Vector3 originUnity)
+    {
+        _hasLocalMoveOrigin = true;
+        _localMoveOrigin = originUnity;
+        _localMoveSerial++;
+    }
+
+    /// <summary>The server answered the outstanding local click with a real move leg (non zero-length MoveState).</summary>
+    public static void NoteServerMoveLeg()
+    {
+        _answeredLocalMoveSerial = _localMoveSerial;
+    }
+
+    /// <summary>
+    /// Local hero cannot move by its own order: crowd control (petrification / TURN_STONE, paralyze, stun, sleep,
+    /// root) or server-confirmed sitting. Used to skip click-to-move prediction, which the zone refuses anyway.
+    /// </summary>
+    public static bool IsLocalPlayerMovementBlocked()
+    {
+        PlayerEntity local = DomainPacketServices.LocalPlayer;
+        if (local == null)
+            return false;
+
+        if (local.Identity != null
+            && PostureTracker.LogicalOf(local.Identity.Id) == PostureLogical.Sitting)
+            return true;
+
+        AbnormalAveFlags flags = AbnormalVisualCatalog.ResolveFlags(
+            local.AbnormalEffectMask,
+            local.SpecialAbnormalEffectMask,
+            local.TargetEffects,
+            out _,
+            out _);
+        return (flags & ImmobilizingFlags) != 0;
+    }
+
+    /// <summary>
+    /// The zone still has <paramref name="entity"/> seated (last <c>ChangeWaitType</c> was WT_SITTING).
+    /// A zero-length <c>MoveState</c> is the zone refusing / ending a move in place, so while seated it must not
+    /// stand the pawn up; only a real move leg (or the zone's own stand-up) does.
+    /// </summary>
+    public static bool IsSeatedByServer(Entity entity)
+    {
+        return entity != null
+            && entity.Identity != null
+            && PostureTracker.LogicalOf(entity.Identity.Id) == PostureLogical.Sitting;
+    }
+
     /// <summary>
     /// After the transform was snapped to <paramref name="authorityUnity"/>, drop a queued destination
     /// that would immediately walk back into the same blocked spot.
@@ -54,13 +128,35 @@ public static class LocalMovementReconcile
             return;
 
         float dist = VectorUtils.Distance2D(pawn.transform.position, serverStopUnity);
-        if (dist <= 0.12f)
+        if (dist <= ZeroLengthStopMeters)
+        {
+            // Already on the stop cell: only a stop that answers the outstanding click (or a hero the zone
+            // will not let move) may drop the queued destination; an older stop must not cancel a newer click.
+            if (ZeroLengthStopAnswersLatestLocalMove(serverStopUnity) || IsLocalPlayerMovementBlocked())
+                LocalCastStop.HaltQueuedLocomotion();
             return;
+        }
 
         Entity local = DomainPacketServices.LocalPlayer;
         if (local != null)
             EntityWorldApply.SnapTransform(local, serverStopUnity, -1);
 
         LocalCastStop.HaltQueuedLocomotion();
+    }
+
+    /// <summary>
+    /// The zero-length stop sits on the origin of the latest click prediction and no server leg has
+    /// answered that click yet, so it is the zone refusing / ending that very move.
+    /// </summary>
+    static bool ZeroLengthStopAnswersLatestLocalMove(Vector3 serverStopUnity)
+    {
+        if (!_hasLocalMoveOrigin || _answeredLocalMoveSerial == _localMoveSerial)
+            return false;
+
+        if (VectorUtils.Distance2D(_localMoveOrigin, serverStopUnity) > ZeroLengthStopMeters)
+            return false;
+
+        _answeredLocalMoveSerial = _localMoveSerial;
+        return true;
     }
 }
