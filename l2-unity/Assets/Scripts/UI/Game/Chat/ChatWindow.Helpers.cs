@@ -55,6 +55,29 @@ public partial class ChatWindow : L2Window
         if (_windowEle.Q("LanguageTexture") == null)
             Debug.LogError("[ChatWindow] LanguageTexture is missing from ChatWindow.uxml.");
 
+        VisualElement resizeGrip = _windowEle.Q("ChatResizeGrip");
+        if (resizeGrip == null)
+        {
+            Debug.LogError("[ChatWindow] ChatResizeGrip is missing from ChatWindow.uxml.");
+        }
+        else
+        {
+            var diagonalResize = new DiagonalResizeManipulator(
+                resizeGrip,
+                _windowEle,
+                _chatWindowMinWidth,
+                _chatWindowMaxWidth,
+                _chatWindowMinHeight,
+                _chatWindowMaxHeight,
+                14.5f,
+                2f);
+            resizeGrip.AddManipulator(diagonalResize);
+            _windowEle.RegisterCallback<GeometryChangedEvent>(_ => ChatStackResizeSync.SyncFromChat(_windowEle));
+            yield return new WaitForEndOfFrame();
+            diagonalResize.SnapSize();
+            ChatStackResizeSync.SyncFromChat(_windowEle);
+        }
+
         // SystemMsgWnd sits above ChatWnd inside ChatStack. Start before tabs so Flush can queue into it.
         SystemMsgWindow sysMsg = SystemMsgWindow.Ensure();
         sysMsg.AddWindow(root);
@@ -99,6 +122,7 @@ public static class ChatStackLayout
 
         VisualElement system = stack.Q("SystemMsgWnd") ?? root.Q("SystemMsgWnd");
         Order(stack, system, chat);
+        ChatStackResizeSync.SyncFromChat(chat);
         return stack;
     }
 
@@ -121,6 +145,8 @@ public static class ChatStackLayout
         if (chat != null)
             RemoveStaleWindowInstances(root, stack, chat, "ChatWnd");
         Order(stack, system, chat);
+        if (chat != null)
+            ChatStackResizeSync.SyncFromChat(chat);
         return stack;
     }
 
@@ -177,5 +203,34 @@ public static class ChatStackLayout
             return;
         if (stack.IndexOf(system) > stack.IndexOf(chat))
             stack.Insert(stack.IndexOf(chat), system);
+    }
+}
+
+/// <summary>
+/// ChatWnd diagonal resize changes width/height on ChatWnd; SystemMsgWnd and ChatStack must stay the same width.
+/// </summary>
+public static class ChatStackResizeSync
+{
+    public static void SyncFromChat(VisualElement chat)
+    {
+        if (chat == null)
+            return;
+
+        float width = chat.resolvedStyle.width;
+        if (width <= 1f)
+            width = chat.layout.width;
+        if (width <= 1f)
+            return;
+
+        if (chat.parent is VisualElement stack && stack.name == ChatStackLayout.StackName)
+            stack.style.width = width;
+
+        VisualElement system = chat.parent?.Q("SystemMsgWnd") ?? chat.parent?.parent?.Q("SystemMsgWnd");
+        if (system != null)
+        {
+            system.style.width = width;
+            system.style.minWidth = width;
+            system.style.maxWidth = width;
+        }
     }
 }

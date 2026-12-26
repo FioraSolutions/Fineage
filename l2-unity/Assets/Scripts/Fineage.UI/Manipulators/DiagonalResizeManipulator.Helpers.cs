@@ -28,7 +28,7 @@ public partial class DiagonalResizeManipulator : PointerManipulator
                 float snappedY = yDiff - yDiff % _snapSize;
                 _root.style.height = snappedY + _snapOffset;
             } else {
-                _root.style.width = yDiff;
+                _root.style.height = yDiff;
             }
         }
         evt.StopPropagation();
