@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -243,7 +244,7 @@ public sealed class ChatScrollbarAndResizeEditModeTests
             mousePosition = startPanelPosition,
         };
         using (PointerDownEvent down = PointerDownEvent.GetPooled(downImgui))
-            grip.SendEvent(down);
+            SendImmediate(grip, down);
 
         var moveImgui = new UnityEngine.Event
         {
@@ -252,7 +253,7 @@ public sealed class ChatScrollbarAndResizeEditModeTests
             mousePosition = endPanelPosition,
         };
         using (PointerMoveEvent move = PointerMoveEvent.GetPooled(moveImgui))
-            grip.SendEvent(move);
+            SendImmediate(grip, move);
 
         var upImgui = new UnityEngine.Event
         {
@@ -261,7 +262,22 @@ public sealed class ChatScrollbarAndResizeEditModeTests
             mousePosition = endPanelPosition,
         };
         using (PointerUpEvent up = PointerUpEvent.GetPooled(upImgui))
-            grip.SendEvent(up);
+            SendImmediate(grip, up);
+    }
+
+    /// <summary>Editor panels queue default SendEvent until the next update, which batchmode EditMode never runs.</summary>
+    static void SendImmediate(VisualElement target, EventBase evt)
+    {
+        MethodInfo send = null;
+        foreach (MethodInfo mi in typeof(VisualElement).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic))
+        {
+            ParameterInfo[] ps = mi.GetParameters();
+            if (mi.Name == "SendEvent" && ps.Length == 2 && ps[0].ParameterType == typeof(EventBase))
+                send = mi;
+        }
+        Assert.IsNotNull(send, "VisualElement.SendEvent(EventBase, DispatchMode)");
+        System.Type modeType = send.GetParameters()[1].ParameterType;
+        send.Invoke(target, new object[] { evt, System.Enum.Parse(modeType, "Immediate") });
     }
 
     static float SnapResizeHeight(float targetHeight)
