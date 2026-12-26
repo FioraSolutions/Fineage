@@ -19,6 +19,7 @@ public static class OptionWndResolutionCatalog
                 AddUnique(choices, screen[i].width, screen[i].height);
         }
 
+        DropLargerThanDisplay(choices);
         choices.Sort(Compare);
         return choices;
     }
@@ -73,6 +74,28 @@ public static class OptionWndResolutionCatalog
             return new Vector2Int(GameSettings.SavedResolutionWidth, GameSettings.SavedResolutionHeight);
         int clamped = Mathf.Clamp(index, 0, choices.Count - 1);
         return choices[clamped];
+    }
+
+    static void DropLargerThanDisplay(List<Vector2Int> choices)
+    {
+        int maxW = Screen.currentResolution.width;
+        int maxH = Screen.currentResolution.height;
+        Resolution[] screen = Screen.resolutions;
+        if (screen != null)
+        {
+            for (int i = 0; i < screen.Length; i++)
+            {
+                if (screen[i].width > maxW) maxW = screen[i].width;
+                if (screen[i].height > maxH) maxH = screen[i].height;
+            }
+        }
+        if (maxW <= 0 || maxH <= 0)
+            return;
+        for (int i = choices.Count - 1; i >= 0; i--)
+        {
+            if (choices[i].x > maxW || choices[i].y > maxH)
+                choices.RemoveAt(i);
+        }
     }
 
     static void AddUnique(List<Vector2Int> choices, int width, int height)

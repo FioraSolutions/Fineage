@@ -27,7 +27,7 @@ public class OptionWndLiveWiringEditModeTests
     [Test]
     public void Live_store_apply_persists_resolution_as_width_and_height()
     {
-        var store = new LiveOptionWndStore();
+        var store = new LiveOptionWndStore(new MemoryOptionPreferences());
         OptionWndState state = store.Load();
         List<Vector2Int> choices = OptionWndResolutionCatalog.BuildChoices();
         Assert.Greater(choices.Count, 1);
@@ -66,7 +66,7 @@ public class OptionWndLiveWiringEditModeTests
     [Test]
     public void Live_store_roundtrip_apply_and_cancel_keeps_committed_settings()
     {
-        var store = new LiveOptionWndStore();
+        var store = new LiveOptionWndStore(new MemoryOptionPreferences());
         var wnd = new OptionWndController(store);
         OptionWndState opened = wnd.CommittedState.Clone();
 
@@ -97,7 +97,7 @@ public class OptionWndLiveWiringEditModeTests
     [Test]
     public void Fullscreen_toggle_is_present_and_persists_on_macos_capable_path()
     {
-        var store = new LiveOptionWndStore();
+        var store = new LiveOptionWndStore(new MemoryOptionPreferences());
         var hostGo = new GameObject("OptionWndLiveHost");
         var settings = ScriptableObject.CreateInstance<PanelSettings>();
         UIDocument doc = hostGo.AddComponent<UIDocument>();
@@ -123,7 +123,8 @@ public class OptionWndLiveWiringEditModeTests
     {
         _extraKeys.Add("opt.optionwnd.partyloot");
         _extraKeys.Add("opt.optionwnd.declineduels");
-        var store = new LiveOptionWndStore();
+        var prefs = new MemoryOptionPreferences();
+        var store = new LiveOptionWndStore(prefs);
         OptionWndState state = store.Load();
         state.PartyLootIndex = 3;
         state.DeclineDuels = true;
@@ -132,8 +133,8 @@ public class OptionWndLiveWiringEditModeTests
         OptionWndState loaded = store.Load();
         Assert.AreEqual(3, loaded.PartyLootIndex);
         Assert.IsTrue(loaded.DeclineDuels);
-        Assert.AreEqual(3, PlayerPrefs.GetInt("opt.optionwnd.partyloot"));
-        Assert.AreEqual(1, PlayerPrefs.GetInt("opt.optionwnd.declineduels"));
+        Assert.AreEqual(3, prefs.GetInt("opt.optionwnd.partyloot", -1));
+        Assert.AreEqual(1, prefs.GetInt("opt.optionwnd.declineduels", -1));
     }
 
     [Test]

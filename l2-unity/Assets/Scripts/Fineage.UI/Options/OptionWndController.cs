@@ -134,6 +134,9 @@ public sealed partial class OptionWndController : VisualElement
         SyncUiFromDraft();
         SelectTab(OptionWndTab.Video);
         WireHeaderDrag();
+        ApplyLocalizedLabels();
+        L10n.LocaleChanged += ApplyLocalizedLabels;
+        RegisterCallback<DetachFromPanelEvent>(_ => L10n.LocaleChanged -= ApplyLocalizedLabels);
 
         IsInitialized = true;
         focusable = true;
@@ -166,6 +169,7 @@ public sealed partial class OptionWndController : VisualElement
     public void Cancel()
     {
         CloseAllPopups();
+        RevertAudioPreview();
         _draft = _committed.Clone();
         SyncUiFromDraft();
         Reverted?.Invoke(_committed.Clone());
@@ -342,6 +346,108 @@ public sealed partial class OptionWndController : VisualElement
         if (evt.keyCode != KeyCode.Escape)
             return;
         evt.StopPropagation();
+        OptionWndToggle.MarkEscapeClosed();
         Cancel();
+    }
+
+    bool _audioPreviewed;
+
+    void PreviewAudio()
+    {
+        if (!(_store is LiveOptionWndStore))
+            return;
+        _audioPreviewed = true;
+        ApplyAudioState(_draft);
+    }
+
+    void RevertAudioPreview()
+    {
+        if (!_audioPreviewed)
+            return;
+        _audioPreviewed = false;
+        ApplyAudioState(_committed);
+    }
+
+    static void ApplyAudioState(OptionWndState state)
+    {
+        float sfx = GameSettings.AudioStepToVolume(state.SfxVolumeTick);
+        GameSettings.Sfx = sfx;
+        GameSettings.Ambient = sfx;
+        GameSettings.Music = GameSettings.AudioStepToVolume(state.MusicVolumeTick);
+        GameSettings.SystemVoice = GameSettings.AudioStepToVolume(state.SystemVoiceTick);
+        GameSettings.TutorialVoice = GameSettings.AudioStepToVolume(state.TutorialVoiceTick);
+        GameSettings.Mute = state.MuteAll;
+        GameSettings.ApplyAudio();
+    }
+
+    /// <summary>
+    /// Game tab Initialize restores default window positions in Interlude.
+    /// It also clears legacy custom settings that the native OptionWnd no longer exposes:
+    /// graphics quality, FPS limit, VSync, and render scale.
+    /// </summary>
+    public static void ResetLegacyCustomSettings()
+    {
+        GameSettings.FpsLimit = -1;
+        GameSettings.RenderScale = 1f;
+        GameSettings.VSync = false;
+        int max = UnityEngine.QualitySettings.names.Length - 1;
+        if (max >= 0)
+            GameSettings.GraphicsQualityLevelIndex = UnityEngine.QualitySettings.GetQualityLevel();
+        GameSettings.ApplyVideoOptions();
+    }
+
+    void ApplyLocalizedLabels()
+    {
+        SetLabelText("TitleLabel", "ui.options.title", "Options");
+        if (_videoTabBtn != null)
+            _videoTabBtn.text = L10nOrFallback("ui.options.tab.video", "Video");
+        if (_audioTabBtn != null)
+            _audioTabBtn.text = L10nOrFallback("ui.options.tab.audio", "Audio");
+        if (_gameTabBtn != null)
+            _gameTabBtn.text = L10nOrFallback("ui.options.tab.game", "Game");
+
+        SetLabelText("text0", "ui.options.resolution", "Resolution");
+        SetLabelText("text3", "ui.options.texture_detail", "Texture");
+        SetLabelText("text4", "ui.options.model_detail", "Modeling Detail");
+        SetLabelText("text6", "ui.options.terrain_range", "Terrain Range");
+        SetLabelText("text7", "ui.options.pawn_range", "PC/NPC Range");
+        SetLabelText("text8", "ui.options.pawn_limit", "PC/NPC Limit");
+        SetLabelText("text10", "ui.options.anti_aliasing", "Anti-Aliasing");
+        SetLabelText("AudioText13", "ui.options.sfx_vol", "SFX Vol.");
+        SetLabelText("AudioText14", "ui.options.music_vol", "Music Vol.");
+        SetLabelText("AudioText15", "ui.options.system_voice", "System Voice");
+        SetLabelText("AudioText16", "ui.options.tutorial_voice", "Tutorial Voice");
+        SetLabelText("LanguageLabel", "ui.options.language", "Language");
+
+        if (_frameBox != null)
+            _frameBox.label = L10nOrFallback("ui.options.lower_detail", "Lower Detail");
+        if (_fullscreenBox != null)
+            _fullscreenBox.label = L10nOrFallback("ui.options.fullscreen", "Fullscreen");
+        if (_shadowBox != null)
+            _shadowBox.label = L10nOrFallback("ui.options.shadows", "Shadows");
+        if (_triBox != null)
+            _triBox.label = L10nOrFallback("ui.options.texture_filter", "Texture Filter");
+        if (_muteBox != null)
+            _muteBox.label = L10nOrFallback("ui.options.mute_all", "Mute all sounds.");
+
+        if (_okBtn != null)
+            _okBtn.text = L10nOrFallback("ui.options.ok", "OK");
+        if (_cancelBtn != null)
+            _cancelBtn.text = L10nOrFallback("ui.options.cancel", "Cancel");
+        if (_applyBtn != null)
+            _applyBtn.text = L10nOrFallback("ui.options.apply", "Apply");
+    }
+
+    void SetLabelText(string elementName, string key, string fallback)
+    {
+        Label label = this.Q<Label>(elementName);
+        if (label != null)
+            label.text = L10nOrFallback(key, fallback);
+    }
+
+    static string L10nOrFallback(string key, string fallback)
+    {
+        string value = L10n.Get(key);
+        return string.IsNullOrEmpty(value) || value == key ? fallback : value;
     }
 }

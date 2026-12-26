@@ -135,7 +135,11 @@ public sealed partial class OptionWndController
         _cancelBtn.RegisterCallback<ClickEvent>(_ => Cancel());
         _applyBtn.RegisterCallback<ClickEvent>(_ => Apply());
         _closeBtn.RegisterCallback<ClickEvent>(_ => Cancel());
-        _windowInitBtn.RegisterCallback<ClickEvent>(_ => InitializeWindowsRequested?.Invoke());
+        _windowInitBtn.RegisterCallback<ClickEvent>(_ =>
+        {
+            ResetLegacyCustomSettings();
+            InitializeWindowsRequested?.Invoke();
+        });
 
         // Video bindings
         _resBox.SelectedIndexChanged += i => _draft.ResolutionIndex = i;
@@ -160,11 +164,11 @@ public sealed partial class OptionWndController
         _weatherBox.SelectedIndexChanged += i => _draft.WeatherEffectIndex = i;
 
         // Audio bindings
-        _sfxSlider.TickChanged += t => _draft.SfxVolumeTick = t;
-        _musicSlider.TickChanged += t => _draft.MusicVolumeTick = t;
-        _systemVoiceSlider.TickChanged += t => _draft.SystemVoiceTick = t;
-        _tutorialVoiceSlider.TickChanged += t => _draft.TutorialVoiceTick = t;
-        _muteBox.RegisterValueChangedCallback(e => _draft.MuteAll = e.newValue);
+        _sfxSlider.TickChanged += t => { _draft.SfxVolumeTick = t; PreviewAudio(); };
+        _musicSlider.TickChanged += t => { _draft.MusicVolumeTick = t; PreviewAudio(); };
+        _systemVoiceSlider.TickChanged += t => { _draft.SystemVoiceTick = t; PreviewAudio(); };
+        _tutorialVoiceSlider.TickChanged += t => { _draft.TutorialVoiceTick = t; PreviewAudio(); };
+        _muteBox.RegisterValueChangedCallback(e => { _draft.MuteAll = e.newValue; PreviewAudio(); });
 
         // Game bindings
         _opacityBox.RegisterValueChangedCallback(e => _draft.TransparentUi = e.newValue);

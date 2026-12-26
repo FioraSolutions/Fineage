@@ -112,6 +112,9 @@ public partial class L2GameUI
     /// </summary>
     void OnEscape()
     {
+        if (OptionWndToggle.EscapeClosedThisFrame)
+            return;
+
         if (OptionWndToggle.TryCancelOpen())
             return;
 

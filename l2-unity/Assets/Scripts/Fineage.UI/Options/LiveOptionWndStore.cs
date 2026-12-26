@@ -10,6 +10,16 @@ using UnityEngine;
 public sealed class LiveOptionWndStore : IOptionWndStore
 {
     const string Prefix = "opt.optionwnd.";
+    readonly IOptionPreferences _prefs;
+
+    public LiveOptionWndStore() : this(new PlayerPrefsOptionPreferences())
+    {
+    }
+
+    public LiveOptionWndStore(IOptionPreferences prefs)
+    {
+        _prefs = prefs ?? new PlayerPrefsOptionPreferences();
+    }
 
     public OptionWndState Load()
     {
@@ -85,8 +95,9 @@ public sealed class LiveOptionWndStore : IOptionWndStore
         Vector2Int resolution = OptionWndResolutionCatalog.At(state.ResolutionIndex, choices);
         state.ResolutionWidth = resolution.x;
         state.ResolutionHeight = resolution.y;
-        bool resolutionChanged = resolution.x != GameSettings.SavedResolutionWidth
-            || resolution.y != GameSettings.SavedResolutionHeight
+        int savedIndex = OptionWndResolutionCatalog.IndexFor(
+            GameSettings.SavedResolutionWidth, GameSettings.SavedResolutionHeight, choices);
+        bool resolutionChanged = state.ResolutionIndex != savedIndex
             || state.Fullscreen != GameSettings.Fullscreen;
         if (resolutionChanged && resolution.x > 0 && resolution.y > 0)
             GameSettings.ApplyResolution(resolution.x, resolution.y, state.Fullscreen);
@@ -143,7 +154,7 @@ public sealed class LiveOptionWndStore : IOptionWndStore
         SetBool("hidedrop", state.HideDroppedItems);
         SetBool("declineduels", state.DeclineDuels);
         SetInt("partyloot", state.PartyLootIndex);
-        PlayerPrefs.Save();
+        _prefs.Save();
     }
 
     public static string[] LanguageTags()
@@ -199,8 +210,8 @@ public sealed class LiveOptionWndStore : IOptionWndStore
         return 0;
     }
 
-    static int GetInt(string key, int fallback) => PlayerPrefs.GetInt(Prefix + key, fallback);
-    static void SetInt(string key, int value) => PlayerPrefs.SetInt(Prefix + key, value);
-    static bool GetBool(string key, bool fallback) => PlayerPrefs.GetInt(Prefix + key, fallback ? 1 : 0) == 1;
-    static void SetBool(string key, bool value) => PlayerPrefs.SetInt(Prefix + key, value ? 1 : 0);
+    int GetInt(string key, int fallback) =>  _prefs.GetInt(Prefix + key, fallback);
+    void SetInt(string key, int value) => _prefs.SetInt(Prefix + key, value);
+    bool GetBool(string key, bool fallback) =>  _prefs.GetInt(Prefix + key, fallback ? 1 : 0) == 1;
+    void SetBool(string key, bool value) => _prefs.SetInt(Prefix + key, value ? 1 : 0);
 }
