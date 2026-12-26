@@ -39,6 +39,9 @@ public static partial class NetGearSession
             return ItemCategory.Weapon;
         if (kind == "armor")
             return ItemCategory.ShieldArmor;
+        // Backend ProtocolKind sends "quest" for quest-flagged etc items (Interlude type2 03-questitem).
+        if (string.Equals(kind, "quest", StringComparison.OrdinalIgnoreCase))
+            return ItemCategory.Quest;
         return ItemCategory.Item;
     }
 
