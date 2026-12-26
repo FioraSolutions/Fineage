@@ -38,9 +38,9 @@ public sealed class ChatActiveTabHoverEditModeTests
     public void TearDownPanel()
     {
         if (_panelHost != null)
-            Object.DestroyImmediate(_panelHost);
+            UnityEngine.Object.DestroyImmediate(_panelHost);
         if (_panelSettings != null)
-            Object.DestroyImmediate(_panelSettings);
+            UnityEngine.Object.DestroyImmediate(_panelSettings);
     }
 
     [Test]
