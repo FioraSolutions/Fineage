@@ -1,0 +1,294 @@
+using NUnit.Framework;
+using UnityEngine;
+
+/// <summary>
+/// FIN-492 (#2865, #2868, #2869): skill VFX placed relative to the cylinder use the retail pawn cylinder
+/// (center = feet + CollisionHeight, CollisionHeight = half-height), not the CharacterController, which
+/// BindCharacterController makes only CollisionHeight tall on the local player.
+/// </summary>
+public sealed class RetailPawnCylinderVfxHeightEditModeTests
+{
+    const float Uu = 52.5f;
+    readonly System.Collections.Generic.List<GameObject> _objects = new System.Collections.Generic.List<GameObject>();
+
+    [TearDown]
+    public void TearDown()
+    {
+        foreach (GameObject go in _objects)
+            if (go != null)
+                Object.DestroyImmediate(go);
+        _objects.Clear();
+    }
+
+    GameObject NewObject(string name)
+    {
+        var go = new GameObject(name);
+        _objects.Add(go);
+        return go;
+    }
+
+    /// <summary>Local human male player: Appearance CH=23 UU, R=9 UU, controller configured by the real BindCharacterController.</summary>
+    PlayerEntity LocalPlayer(string name, float chUu = 23f, float rUu = 9f)
+    {
+        GameObject go = NewObject(name);
+        PlayerEntity player = go.AddComponent<PlayerEntity>();
+        player.Identity = new EntityIdentity { Id = 1001, Name = name, EntityType = EntityType.Player, PlayerClass = 0 };
+        player.Appearance = new PlayerAppearance { Sex = 0, CollisionHeight = chUu, CollisionRadius = rUu };
+        go.AddComponent<CharacterController>();
+        PlayerPawnCollisionApply.BindCharacterController(go, player.Appearance);
+        return player;
+    }
+
+    UserEntity OtherPlayer(string name)
+    {
+        GameObject go = NewObject(name);
+        UserEntity user = go.AddComponent<UserEntity>();
+        user.Identity = new EntityIdentity { Id = 1002, Name = name, EntityType = EntityType.User, PlayerClass = 0 };
+        user.Appearance = new PlayerAppearance { Sex = 0, CollisionHeight = 23f, CollisionRadius = 9f };
+        // Other players keep the prefab controller (Resources/Prefab/User.prefab: height 0.85, center 0.5).
+        CharacterController cc = go.AddComponent<CharacterController>();
+        cc.height = 0.85f;
+        cc.center = new Vector3(0f, 0.5f, 0f);
+        return user;
+    }
+
+    MonsterEntity Npc(string name, float radiusM, float halfHeightM, float scale = 1f)
+    {
+        GameObject go = NewObject(name);
+        MonsterEntity npc = go.AddComponent<MonsterEntity>();
+        npc.Identity = new EntityIdentity { Id = 2001, Name = name, EntityType = EntityType.Monster, NpcId = 0 };
+        npc.Appearance = new Appearance { CollisionRadius = radiusM, CollisionHeight = halfHeightM };
+        go.transform.localScale = Vector3.one * scale;
+        return npc;
+    }
+
+    static SkillVisualAction Part(int attachOn, EffectAttachmentPoint attachment, float ox, float oy, float oz, bool onTarget = false, bool namedBone = false)
+    {
+        return new SkillVisualAction
+        {
+            AttachOn = attachOn,
+            Attachment = attachment,
+            OffsetX = ox,
+            OffsetY = oy,
+            OffsetZ = oz,
+            OnTarget = onTarget,
+            NamedBone = namedBone,
+            RelativeToCylinder = true,
+            AssetKey = "test_part"
+        };
+    }
+
+    /// <summary>Height above the pawn root where the part spawns: anchor height + resolved local offset (scale 1).</summary>
+    static float SpawnHeight(SkillVisualAction action, Entity entity, int skillId)
+    {
+        Vector3 offset = SkillVisualPlayback.ResolveOffset(action, entity, skillId);
+        Transform root = entity.transform;
+        float anchorY;
+        switch (action.Attachment)
+        {
+            case EffectAttachmentPoint.CasterRoot:
+            case EffectAttachmentPoint.TargetRoot:
+            case EffectAttachmentPoint.CasterPosition:
+            case EffectAttachmentPoint.TargetPosition:
+                anchorY = root.position.y;
+                break;
+            case EffectAttachmentPoint.WorldHitPoint:
+                // Resolver anchors WorldHitPoint on the retail center (same as the projectile aim point).
+                Assert.IsTrue(RetailPawnCylinder.TryGet(entity, root, out _, out float hh, out _));
+                anchorY = RetailPawnCylinder.CenterWorld(root, hh).y;
+                break;
+            default:
+                Assert.IsTrue(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(entity, root, action.Attachment, out Vector3 delta));
+                Assert.IsTrue(RetailPawnCylinder.TryGet(entity, root, out _, out float h, out _));
+                anchorY = RetailPawnCylinder.CenterWorld(root, h).y - delta.y;
+                break;
+        }
+
+        return anchorY + root.TransformVector(offset).y - root.position.y;
+    }
+
+    [Test]
+    public void BindCharacterController_makes_the_local_controller_half_the_retail_cylinder()
+    {
+        PlayerEntity p = LocalPlayer("local");
+        CharacterController cc = p.GetComponent<CharacterController>();
+        Assert.AreEqual(23f / Uu, cc.height, 0.002f, "precondition: CC height = CollisionHeight (half-height)");
+        Assert.Less(cc.center.y, 0.25f, "precondition: CC center near 0.236");
+    }
+
+    [TestCase(1159, "el_flame_strike_fl")]
+    [TestCase(1177, "el_wind_strike_fl")]
+    [TestCase(1239, "el_hurricane_fl")]
+    public void Projectile_fl_starts_at_the_retail_cylinder_center_on_the_local_player(int skillId, string part)
+    {
+        PlayerEntity p = LocalPlayer("local");
+        // fl: attach_on none, offset (1,0,0) -> CasterRoot
+        SkillVisualAction fl = Part(0, EffectAttachmentPoint.CasterRoot, 1f, 0f, 0f);
+        fl.AssetKey = part;
+        float y = SpawnHeight(fl, p, skillId);
+        Assert.AreEqual(23f / Uu, y, 0.002f, part + " must start at retail CH (~0.438), not at the CC center (~0.236)");
+    }
+
+    [TestCase(1159)]
+    [TestCase(1177)]
+    [TestCase(1239)]
+    public void Cast_effect_ca_stays_at_the_feet_on_the_local_player(int skillId)
+    {
+        PlayerEntity p = LocalPlayer("local");
+        // ca: attach_on trail, offset (0,0,-1) -> CasterCenter
+        SkillVisualAction ca = Part(9, EffectAttachmentPoint.CasterCenter, 0f, 0f, -1f);
+        Assert.AreEqual(0f, SpawnHeight(ca, p, skillId), 0.002f);
+    }
+
+    [Test]
+    public void Dark_elf_projectile_uses_its_own_retail_height()
+    {
+        PlayerEntity p = LocalPlayer("de", 24f, 7.5f);
+        SkillVisualAction fl = Part(0, EffectAttachmentPoint.CasterRoot, 1f, 0f, 0f);
+        Assert.AreEqual(24f / Uu, SpawnHeight(fl, p, 1177), 0.002f);
+    }
+
+    [Test]
+    public void Hand_attachment_with_zero_offset_does_not_move()
+    {
+        PlayerEntity p = LocalPlayer("local");
+        SkillVisualAction rh = Part(2, EffectAttachmentPoint.WeaponSocket, 0f, 0f, 0f);
+        Assert.AreEqual(Vector3.zero, SkillVisualPlayback.ResolveOffset(rh, p, 1177));
+        SkillVisualAction lh = Part(3, EffectAttachmentPoint.LeftWeaponSocket, 0f, 0f, 0f);
+        Assert.AreEqual(Vector3.zero, SkillVisualPlayback.ResolveOffset(lh, p, 1177));
+    }
+
+    [Test]
+    public void Bone_or_alias_attachment_with_zero_offset_does_not_move()
+    {
+        PlayerEntity p = LocalPlayer("local");
+        SkillVisualAction bone = Part(7, EffectAttachmentPoint.CasterCenter, 0f, 0f, 0f, false, true);
+        Assert.AreEqual(Vector3.zero, SkillVisualPlayback.ResolveOffset(bone, p, 1177));
+        SkillVisualAction alias = Part(8, EffectAttachmentPoint.CasterCenter, 0f, 0f, 0f, false, true);
+        Assert.AreEqual(Vector3.zero, SkillVisualPlayback.ResolveOffset(alias, p, 1177));
+    }
+
+    [Test]
+    public void CasterCenter_and_CasterRoot_with_the_same_offset_end_at_the_same_height()
+    {
+        PlayerEntity p = LocalPlayer("local");
+        SkillVisualAction trail = Part(9, EffectAttachmentPoint.CasterCenter, 1f, 0f, 0f);
+        SkillVisualAction none = Part(0, EffectAttachmentPoint.CasterRoot, 1f, 0f, 0f);
+        float a = SpawnHeight(trail, p, 1177);
+        float b = SpawnHeight(none, p, 1177);
+        Assert.AreEqual(b, a, 0.002f, "center offset must not be added twice");
+        Assert.AreEqual(23f / Uu, a, 0.002f);
+    }
+
+    [Test]
+    public void Other_player_caster_uses_its_retail_cylinder()
+    {
+        UserEntity u = OtherPlayer("peer");
+        SkillVisualAction fl = Part(0, EffectAttachmentPoint.CasterRoot, 1f, 0f, 0f);
+        Assert.AreEqual(23f / Uu, SpawnHeight(fl, u, 1159), 0.002f);
+        SkillVisualAction ca = Part(9, EffectAttachmentPoint.CasterCenter, 0f, 0f, -1f);
+        Assert.AreEqual(0f, SpawnHeight(ca, u, 1159), 0.002f);
+    }
+
+    [Test]
+    public void Player_without_appearance_collision_falls_back_to_the_class_table()
+    {
+        GameObject go = NewObject("no-collision");
+        PlayerEntity p = go.AddComponent<PlayerEntity>();
+        p.Identity = new EntityIdentity { Id = 1003, EntityType = EntityType.Player, PlayerClass = 0 };
+        p.Appearance = new PlayerAppearance { Sex = 0 };
+        Assert.IsTrue(RetailPawnCylinder.TryGet(p, go.transform, out float r, out float h, out string failure), failure);
+        Assert.AreEqual(23f / Uu, h, 0.002f);
+        Assert.AreEqual(9f / Uu, r, 0.002f);
+    }
+
+    [Test]
+    public void Missing_cylinder_is_reported_not_guessed()
+    {
+        GameObject go = NewObject("npc-no-collision");
+        MonsterEntity npc = go.AddComponent<MonsterEntity>();
+        npc.Identity = new EntityIdentity { Id = 2002, EntityType = EntityType.Monster, NpcId = 0 };
+        npc.Appearance = new Appearance();
+        Assert.IsFalse(RetailPawnCylinder.TryGet(npc, go.transform, out _, out _, out string failure));
+        Assert.IsNotNull(failure);
+        SkillVisualAction fl = Part(0, EffectAttachmentPoint.CasterRoot, 1f, 0f, 0f);
+        UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("skill=1159 part=test_part"));
+        Assert.Throws<System.InvalidOperationException>(() => SkillVisualPlayback.ResolveOffset(fl, npc, 1159));
+    }
+
+    [Test]
+    public void Hit_effect_on_player_target_is_at_the_retail_center_where_the_projectile_aims()
+    {
+        UserEntity target = OtherPlayer("victim");
+        // ta: trail, on target, offset (0,0,0) -> WorldHitPoint
+        SkillVisualAction ta = Part(9, EffectAttachmentPoint.WorldHitPoint, 0f, 0f, 0f, true);
+        float taY = SpawnHeight(ta, target, 1177);
+        float aim = VectorWorldUtils.GetCollision(target.transform.position + new Vector3(0f, 0f, -3f), target.transform).y - target.transform.position.y;
+        Assert.AreEqual(23f / Uu, taY, 0.002f);
+        Assert.AreEqual(taY, aim, 0.002f, "projectile target point must match the hit effect center");
+    }
+
+    [Test]
+    public void Hit_effect_on_npc_target_is_at_the_retail_center_where_the_projectile_aims()
+    {
+        MonsterEntity gremlin = Npc("gremlin", 0.2f, 0.3f);
+        SkillVisualAction ta = Part(9, EffectAttachmentPoint.WorldHitPoint, 0f, 0f, 0f, true);
+        float taY = SpawnHeight(ta, gremlin, 1177);
+        float aim = VectorWorldUtils.GetCollision(gremlin.transform.position + new Vector3(0f, 0f, -3f), gremlin.transform).y - gremlin.transform.position.y;
+        Assert.AreEqual(0.3f, taY, 0.002f);
+        Assert.AreEqual(taY, aim, 0.002f);
+    }
+
+    [Test]
+    public void Large_npc_in_meters_above_2_5_is_not_treated_as_unreal_units()
+    {
+        MonsterEntity big = Npc("big", 1.5f, 3.2f);
+        Assert.IsTrue(RetailPawnCylinder.TryGet(big, big.transform, out float r, out float h, out _));
+        Assert.AreEqual(3.2f, h, 0.001f);
+        Assert.AreEqual(1.5f, r, 0.001f);
+        SkillVisualAction fl = Part(0, EffectAttachmentPoint.CasterRoot, 1f, 0f, 0f);
+        Assert.AreEqual(3.2f, SpawnHeight(fl, big, 1239), 0.002f);
+    }
+
+    [Test]
+    public void Scaled_npc_root_does_not_scale_the_retail_cylinder_twice()
+    {
+        MonsterEntity scaled = Npc("scaled", 0.4f, 1.0f, 2f);
+        SkillVisualAction fl = Part(0, EffectAttachmentPoint.CasterRoot, 1f, 0f, 0f);
+        Assert.AreEqual(1.0f, SpawnHeight(fl, scaled, 1239), 0.002f, "npcgrp collision is world size; root scale must not apply twice");
+    }
+
+    [Test]
+    public void Mounted_player_keeps_its_appearance_cylinder()
+    {
+        // Mounting (strider/wyvern) does not change Appearance collision or the controller in the client.
+        PlayerEntity p = LocalPlayer("mounted");
+        SkillVisualAction fl = Part(0, EffectAttachmentPoint.CasterRoot, 1f, 0f, 0f);
+        Assert.AreEqual(23f / Uu, SpawnHeight(fl, p, 1177), 0.002f);
+    }
+
+    [Test]
+    public void Pawn_without_controller_zero_offset_none_and_trail_start_at_the_retail_center()
+    {
+        UserEntity peer = OtherPlayer("peer-no-cc");
+        Object.DestroyImmediate(peer.GetComponent<CharacterController>());
+        Assert.IsNull(peer.GetComponent<CharacterController>());
+
+        // 1230 el_prominence_fl: none, offset (0,0,0)
+        SkillVisualAction prominence = Part(0, EffectAttachmentPoint.CasterRoot, 0f, 0f, 0f);
+        Assert.AreEqual(23f / Uu, SpawnHeight(prominence, peer, 1230), 0.002f);
+
+        // trail on caster, offset 0
+        SkillVisualAction trail = Part(9, EffectAttachmentPoint.CasterCenter, 0f, 0f, 0f);
+        Assert.AreEqual(23f / Uu, SpawnHeight(trail, peer, 1234), 0.002f);
+    }
+
+    [Test]
+    public void Npc_without_controller_uses_appearance_meters()
+    {
+        MonsterEntity npc = Npc("npc", 0.3f, 0.8f);
+        Assert.IsNull(npc.GetComponent<CharacterController>());
+        SkillVisualAction fl = Part(0, EffectAttachmentPoint.CasterRoot, 1f, 0f, 0f);
+        Assert.AreEqual(0.8f, SpawnHeight(fl, npc, 1159), 0.002f);
+    }
+}

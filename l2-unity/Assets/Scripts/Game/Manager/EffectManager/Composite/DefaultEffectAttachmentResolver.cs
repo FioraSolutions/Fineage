@@ -60,6 +60,19 @@ public partial class DefaultEffectAttachmentResolver : IEffectAttachmentResolver
                     return false;
                 }
 
+                // Skill impact parts (ta) are placed relative to the target's retail cylinder, like the projectile aim
+                // point (VectorWorldUtils.GetCollision): anchor on the retail cylinder center when the target has one,
+                // so a ta with zero offset explodes where the projectile arrives. Without cylinder data the hit point /
+                // hit anchor stays.
+                Transform retailRoot = targetRoot != null ? targetRoot : (targetEntity != null ? targetEntity.transform : null);
+                if (retailRoot != null &&
+                    RetailPawnCylinder.TryGet(targetEntity, retailRoot, out _, out float retailHalfHeight, out _))
+                {
+                    resolvedTransform = retailRoot;
+                    worldPosition = RetailPawnCylinder.CenterWorld(retailRoot, retailHalfHeight);
+                    return true;
+                }
+
                 if (context.HasHitPoint)
                 {
                     worldPosition = context.HitPoint;

@@ -18,12 +18,9 @@ public partial class DefaultEffectAttachmentResolver
         worldDelta = Vector3.zero;
         if (root == null)
             return false;
-        CharacterController controller = ResolveCharacterController(entity, root);
-        // A pawn without a CharacterController still has its retail collision cylinder (Appearance), which stands on the
-        // pawn root: its center is the root plus half the collision height.
-        Appearance appearance = entity != null ? entity.Appearance : null;
-        bool appearanceCylinder = controller == null && appearance != null && appearance.CollisionHeight > 0f;
-        if (controller == null && !appearanceCylinder)
+        // The cylinder center is the retail one (RetailPawnCylinder: feet + CollisionHeight, CollisionHeight being the
+        // half-height). The CharacterController is not used: the local player's controller is only CollisionHeight tall.
+        if (!RetailPawnCylinder.TryGet(entity, root, out _, out float retailHalfHeight, out _))
             return false;
 
         Vector3 anchor;
@@ -42,20 +39,16 @@ public partial class DefaultEffectAttachmentResolver
                 break;
             case EffectAttachmentPoint.WorldHitPoint:
                 // Impact offsets relative to the cylinder are still measured from the pawn Location (cylinder center);
-                // until a hit point exists, anchor on the target body center like TargetCenter.
-                if (!ResolveTargetCenter(entity, root, out _, out anchor))
-                {
-                    return false;
-                }
+                // The resolver anchors WorldHitPoint on the target's retail cylinder center (same point the projectile
+                // aims at), so the delta from that anchor to the cylinder center is zero.
+                anchor = RetailPawnCylinder.CenterWorld(root, retailHalfHeight);
 
                 break;
             default:
                 return false;
         }
 
-        Vector3 cylinderCenter = controller != null
-            ? controller.transform.TransformPoint(controller.center)
-            : root.TransformPoint(new Vector3(0f, appearance.CollisionHeight * 0.5f, 0f));
+        Vector3 cylinderCenter = RetailPawnCylinder.CenterWorld(root, retailHalfHeight);
         worldDelta = cylinderCenter - anchor;
         return true;
     }
