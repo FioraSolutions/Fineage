@@ -435,7 +435,7 @@ public sealed partial class NetZoneDispatch
 
                 if (!restart.Ok)
                 {
-                    Debug.LogWarning("[Net] restart refused " + restart.Code);
+                    SystemMenuExitConfirm.OnRestartRefused(restart.Code);
                     break;
                 }
 
@@ -446,6 +446,7 @@ public sealed partial class NetZoneDispatch
                         "[Net] RestartResponse ok but GameManager is missing, so the client stayed in the world.");
                 }
 
+                SystemMenuExitConfirm.Flow.OnRestartAccepted();
                 manager.RestartToCharacterSelect();
                 break;
             }

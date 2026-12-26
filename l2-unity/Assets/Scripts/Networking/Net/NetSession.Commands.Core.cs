@@ -54,6 +54,9 @@ public sealed partial class NetSession
     public Task SendUseSkill(int skillId, int targetObjectId, bool ctrlPressed) =>
         _commandSender.SendUseSkillAsync(skillId, targetObjectId, ctrlPressed);
 
+    public Task SendRestartRequest() =>
+        _commandSender.SendRestartRequestAsync();
+
     public Task SendReviveRequest(int action) =>
         _commandSender.SendReviveRequestAsync(action);
 

@@ -63,6 +63,8 @@ public sealed partial class NetSession
         closed?.Dispose();
         BumpZoneEpoch("zone-tcp-closed");
         ZoneCommands.Transport?.NotifyDisconnected();
+        // A restart confirmed from the System Menu will never get its RestartResponse on a closed socket.
+        SystemMenuExitConfirm.Flow.OnSessionLost();
         if (CharSelectEnterWorld.IsEntering)
             CharSelectEnterWorld.Failed("Zone connection lost.");
     }
