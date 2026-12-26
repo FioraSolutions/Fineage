@@ -22,6 +22,8 @@ public sealed partial class L2FxCompositorRendererFeature : ScriptableRendererFe
     L2FxCompositorRenderPass _pass;
     L2YebisPostRenderPass _yebisPass;
     L2TerrainOverlayRenderPass _terrainOverlayPass;
+    L2NameplateDepthSnapshotStore _nameplateDepthStore;
+    L2OpaqueDepthSnapshotPass _nameplateDepthSnapshotPass;
 
 
 

@@ -58,6 +58,7 @@ public sealed partial class L2YebisPostRenderPass : ScriptableRenderPass
     static readonly ProfilingSampler Sampler = new ProfilingSampler("L2 Yebis Post");
 
     readonly L2FxCompositorSettings _settings;
+    readonly L2NameplateDepthSnapshotStore _nameplateDepth;
     readonly Material _material;
 
     RTHandle _temp;
@@ -84,5 +85,7 @@ public sealed partial class L2YebisPostRenderPass : ScriptableRenderPass
         public bool hasDepth;
         public L2YebisPostRenderPass pass;
         public UniversalCameraData cameraData;
+        public TextureHandle nameplateDepth;
+        public bool hasNameplateDepth;
     }
 }

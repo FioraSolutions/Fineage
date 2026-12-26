@@ -51,5 +51,9 @@ public sealed partial class L2FxCompositorRendererFeature : ScriptableRendererFe
             _yebisPass.renderPassEvent = settings.renderPassEvent;
             renderer.EnqueuePass(_yebisPass);
         }
+
+        // #2929: snapshot the pre-transparent scene depth for the late nameplate depth test.
+        if (_nameplateDepthSnapshotPass != null && (prefer || yebis))
+            renderer.EnqueuePass(_nameplateDepthSnapshotPass);
     }
 }

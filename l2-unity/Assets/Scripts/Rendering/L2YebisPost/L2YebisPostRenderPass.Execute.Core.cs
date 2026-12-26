@@ -14,10 +14,16 @@ public sealed partial class L2YebisPostRenderPass
             cameraData.cameraType,
             cameraData.renderType,
             cameraData.cameraTargetDescriptor.graphicsFormat,
-            cameraDepth);
+            cameraDepth,
+            ResolveNameplateDepth(cameraDepth, cameraData.camera));
     }
 
-    void ExecuteYebis(CommandBuffer cmd, RTHandle cameraColor, UniversalCameraData cameraData, RTHandle cameraDepth)
+    void ExecuteYebis(
+        CommandBuffer cmd,
+        RTHandle cameraColor,
+        UniversalCameraData cameraData,
+        RTHandle cameraDepth,
+        RTHandle nameplateDepth)
     {
         ExecuteYebis(
             cmd,
@@ -25,7 +31,8 @@ public sealed partial class L2YebisPostRenderPass
             cameraData.cameraType,
             cameraData.renderType,
             cameraData.cameraTargetDescriptor.graphicsFormat,
-            cameraDepth);
+            cameraDepth,
+            nameplateDepth);
     }
 
     void ExecuteYebis(
@@ -34,7 +41,8 @@ public sealed partial class L2YebisPostRenderPass
         CameraType cameraType,
         CameraRenderType renderType,
         GraphicsFormat cameraFormat,
-        RTHandle cameraDepth)
+        RTHandle cameraDepth,
+        RTHandle nameplateDepth)
     {
             BindParams();
 
@@ -152,8 +160,8 @@ public sealed partial class L2YebisPostRenderPass
                 }
             }
 
-            if (cameraDepth != null)
-                CoreUtils.SetRenderTarget(cmd, cameraColor, cameraDepth, ClearFlag.None, Color.clear);
+            if (nameplateDepth != null)
+                CoreUtils.SetRenderTarget(cmd, cameraColor, nameplateDepth, ClearFlag.None, Color.clear);
             else
                 CoreUtils.SetRenderTarget(cmd, cameraColor, ClearFlag.None, Color.clear);
             if (captureFolder != null && _captureScene != null && _captureScene.rt != null && _captureGrade != null && _captureGrade.rt != null && _captureControl != null && _captureControl.rt != null)
@@ -161,7 +169,7 @@ public sealed partial class L2YebisPostRenderPass
                 // Debug.Log("[Yebis] ReadAfterFrame после записи своих RT, не временных целей URP");
                 L2YebisLiveCapture.ReadAfterFrame(captureFolder, _captureScene.rt, _captureGrade.rt, _captureControl.rt);
             }
-            L2NameplateOverlayQueue.Flush(cmd, depthTest: cameraDepth != null);
+            L2NameplateOverlayQueue.Flush(cmd, depthTest: nameplateDepth != null);
             MaybeLogYebis(cmd, cameraColor);
     }
 
