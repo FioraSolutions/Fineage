@@ -74,10 +74,23 @@ public sealed partial class L2YebisPostRenderPass
             passData.hasDepth = depth.IsValid();
             passData.pass = this;
             passData.cameraData = cameraData;
+            TextureHandle nameplateDepth = depth;
+            Camera snapshotCamera = cameraData.camera;
+            if (snapshotCamera != null && frameData.Contains<L2NameplateDepthFrameData>())
+            {
+                L2NameplateDepthFrameData snapshot = frameData.Get<L2NameplateDepthFrameData>();
+                int cameraId = snapshotCamera.GetInstanceID();
+                nameplateDepth = L2NameplateDepthSource.Resolve(
+                    depth, snapshot.Snapshot, snapshot.CameraId, snapshot.Frame, cameraId, Time.frameCount);
+            }
+            passData.nameplateDepth = nameplateDepth;
+            passData.hasNameplateDepth = nameplateDepth.IsValid();
 
             builder.UseTexture(color, AccessFlags.ReadWrite);
             if (passData.hasDepth)
                 builder.UseTexture(depth, AccessFlags.ReadWrite);
+            if (passData.hasNameplateDepth && !nameplateDepth.Equals(depth))
+                builder.UseTexture(nameplateDepth, AccessFlags.Read);
             // Persistent working buffers are written via RTHandle fields inside ExecuteYebis.
             builder.AllowPassCulling(false);
             builder.AllowGlobalStateModification(true);
@@ -85,7 +98,8 @@ public sealed partial class L2YebisPostRenderPass
             {
                 CommandBuffer cmd = CommandBufferHelpers.GetNativeCommandBuffer(context.cmd);
                 RTHandle depthRt = data.hasDepth ? (RTHandle)data.depth : null;
-                data.pass.ExecuteYebis(cmd, data.color, data.cameraData, depthRt);
+                RTHandle nameplateDepthRt = data.hasNameplateDepth ? (RTHandle)data.nameplateDepth : null;
+                data.pass.ExecuteYebis(cmd, data.color, data.cameraData, depthRt, nameplateDepthRt);
             });
         }
 

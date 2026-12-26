@@ -9,11 +9,13 @@ public sealed partial class L2FxCompositorRenderPass
     public L2FxCompositorRenderPass(
         L2FxCompositorSettings settings,
         Material transferMaterial,
-        Material postMaterial)
+        Material postMaterial,
+        L2NameplateDepthSnapshotStore nameplateDepth = null)
     {
         _settings = settings;
         _transferMaterial = transferMaterial;
         _postMaterial = postMaterial;
+        _nameplateDepth = nameplateDepth;
         renderPassEvent = settings.renderPassEvent;
         _filtering = new FilteringSettings(RenderQueueRange.transparent, settings.effectLayerMask);
     }

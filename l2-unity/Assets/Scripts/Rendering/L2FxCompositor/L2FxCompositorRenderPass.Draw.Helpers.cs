@@ -22,6 +22,29 @@ public sealed partial class L2FxCompositorRenderPass
         Shader.SetGlobalFloat(FxGainId, _settings != null ? _settings.fxGain : 1f);
     }
 
+    static TextureHandle ResolveNameplateDepthGraph(ContextContainer frameData, Camera camera, TextureHandle cameraDepth)
+    {
+        if (camera == null || !frameData.Contains<L2NameplateDepthFrameData>())
+            return cameraDepth;
+
+        L2NameplateDepthFrameData snapshot = frameData.Get<L2NameplateDepthFrameData>();
+        int cameraId = camera.GetInstanceID();
+        return L2NameplateDepthSource.Resolve(
+            cameraDepth,
+            snapshot.Snapshot,
+            snapshot.CameraId,
+            snapshot.Frame,
+            cameraId,
+            Time.frameCount);
+    }
+
+    RTHandle ResolveNameplateDepth(RTHandle cameraDepth, Camera camera)
+    {
+        return _nameplateDepth != null
+            ? _nameplateDepth.ResolveForNameplates(cameraDepth, camera)
+            : cameraDepth;
+    }
+
     void DrawNameplatesAfterComposite(CommandBuffer cmd, RTHandle cameraColor, RTHandle cameraDepth)
     {
         if (cmd == null || cameraColor == null)

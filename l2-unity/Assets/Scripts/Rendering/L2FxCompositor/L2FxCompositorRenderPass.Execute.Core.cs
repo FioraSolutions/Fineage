@@ -43,7 +43,7 @@ public sealed partial class L2FxCompositorRenderPass
                 cameraDepth,
                 clearFx: false);
             if (!L2YebisPostRuntime.WillFlushNameplates)
-                DrawNameplatesAfterComposite(cmd, cameraColor, cameraDepth);
+                DrawNameplatesAfterComposite(cmd, cameraColor, ResolveNameplateDepth(cameraDepth, renderingData.cameraData.camera));
             cmd.SetGlobalFloat(D3D9ActiveId, 0f);
         }
 

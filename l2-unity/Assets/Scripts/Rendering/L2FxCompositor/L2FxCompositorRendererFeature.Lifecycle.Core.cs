@@ -35,14 +35,17 @@ public sealed partial class L2FxCompositorRendererFeature : ScriptableRendererFe
         _pass?.Dispose();
         _yebisPass?.Dispose();
         _skyPass = new L2SkyRenderPass(settings);
+        _nameplateDepthSnapshotPass?.Dispose();
+        _nameplateDepthStore ??= new L2NameplateDepthSnapshotStore();
+        _nameplateDepthSnapshotPass = new L2OpaqueDepthSnapshotPass(_nameplateDepthStore);
         _terrainOverlayPass = new L2TerrainOverlayRenderPass();
-        _pass = new L2FxCompositorRenderPass(settings, _transferMaterial, _postMaterial)
+        _pass = new L2FxCompositorRenderPass(settings, _transferMaterial, _postMaterial, _nameplateDepthStore)
         {
             renderPassEvent = settings != null
                 ? settings.renderPassEvent
                 : RenderPassEvent.BeforeRenderingPostProcessing
         };
-        _yebisPass = new L2YebisPostRenderPass(settings, _yebisMaterial)
+        _yebisPass = new L2YebisPostRenderPass(settings, _yebisMaterial, _nameplateDepthStore)
         {
             renderPassEvent = settings != null
                 ? settings.renderPassEvent

@@ -11,6 +11,18 @@ public static partial class L2NameplateOverlayQueue
         s_Items.Clear();
     }
 
+    /// <summary>True when a nameplate batch of <paramref name="camera"/> is queued for the late overlay flush.</summary>
+    public static bool HasQueuedFor(Camera camera)
+    {
+        for (int i = 0; i < s_Items.Count; i++)
+        {
+            if (s_Items[i].Camera == camera)
+                return true;
+        }
+
+        return false;
+    }
+
     public static void Clear()
     {
         s_Items.Clear();
