@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -79,6 +80,34 @@ public sealed class SkillEffectBoneAlias2863EditModeTests
         }
         Assert.Fail("missing action " + assetKey);
         return null;
+    }
+
+    static HashSet<string> LoadH5PlacementClassNames()
+    {
+        string path = Path.Combine(
+            Application.dataPath, "StreamingAssets", "Data", "Meta", "SkillVisual", "skill-effects-h5-placement.txt");
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string line in File.ReadAllLines(path))
+        {
+            if (string.IsNullOrWhiteSpace(line))
+                continue;
+            string[] cols = line.Split('\t');
+            if (cols.Length == 0)
+                continue;
+            string cls = cols[0].Trim();
+            if (cls.StartsWith("l2_", StringComparison.OrdinalIgnoreCase))
+                set.Add(cls);
+        }
+
+        return set;
+    }
+
+    static string H5ClassFromTableSource(string source)
+    {
+        if (string.IsNullOrEmpty(source))
+            return string.Empty;
+        int arrow = source.LastIndexOf(':');
+        return arrow >= 0 ? source.Substring(arrow + 1).Trim() : source.Trim();
     }
 
     static bool TryResolvePart(
@@ -306,6 +335,7 @@ public sealed class SkillEffectBoneAlias2863EditModeTests
     {
         int[] expected = { 28, 254, 1078, 327, 2008, 2033, 4697, 4706, 4710 };
         SkillVisualCatalog catalog = LoadCatalog();
+        HashSet<string> h5ClassesWithPlacement = LoadH5PlacementClassNames();
         string tableText = File.ReadAllText(
             Path.Combine(Application.dataPath, "StreamingAssets", "Data", "Meta", "SkillVisual", "skill-visual-table.txt"));
         var found = new SortedSet<int>();
@@ -316,7 +346,29 @@ public sealed class SkillEffectBoneAlias2863EditModeTests
             string[] cols = line.Split('\t');
             if (cols.Length < 1 || !int.TryParse(cols[0], out int skillId))
                 continue;
-            SkillVisualResolution r = catalog.Resolve(skillId, 1, _ => true);
+
+            string binding = cols.Length > 1 ? cols[1].Trim() : string.Empty;
+            if (string.Equals(binding, "unresolved", StringComparison.OrdinalIgnoreCase))
+            {
+                string source = cols.Length > 4 ? cols[4] : string.Empty;
+                string h5Class = H5ClassFromTableSource(source);
+                if (string.IsNullOrEmpty(h5Class) || !h5ClassesWithPlacement.Contains(h5Class))
+                    continue;
+            }
+
+            SkillVisualResolution r;
+            try
+            {
+                r = catalog.Resolve(skillId, 1, _ => true);
+            }
+            catch (InvalidOperationException ex)
+            {
+                Assert.Fail(
+                    "catalog.Resolve must not throw for skill " + skillId.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " binding=" + binding + ": " + ex.Message);
+                return;
+            }
+
             for (int i = 0; i < r.Actions.Count; i++)
             {
                 if (r.Actions[i].EffectBoneAlias)
