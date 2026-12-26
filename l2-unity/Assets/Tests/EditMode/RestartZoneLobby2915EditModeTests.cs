@@ -295,7 +295,7 @@ public sealed class RestartZoneLobby2915EditModeTests
             Component player = playerGo.AddComponent(FindType("PlayerEntity"));
             localPlayerField.SetValue(null, player);
             Component targetEntity = targetEntityGo.AddComponent(FindType("Entity"));
-            object identityType = FindType("EntityIdentity");
+            Type identityType = FindType("EntityIdentity");
             object identity = Activator.CreateInstance(identityType);
             identityType.GetProperty("Id", InstanceAny).SetValue(identity, 3);
             SetPrivate(targetEntity, "Identity", identity);
