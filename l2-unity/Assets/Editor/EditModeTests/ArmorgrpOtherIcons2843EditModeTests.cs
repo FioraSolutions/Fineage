@@ -138,7 +138,7 @@ public sealed class ArmorgrpOtherIcons2843EditModeTests
     }
 
     [Test]
-    public void DarkCrystalRobe_keeps_empty_middle_icon_at_index_one()
+    public void DarkCrystalRobe_populates_all_three_paperdoll_icons()
     {
         var table = new ArmorgrpTable();
         table.Initialize();
@@ -146,10 +146,33 @@ public sealed class ArmorgrpOtherIcons2843EditModeTests
         Assert.IsNotNull(robe, "armor 2407 must exist in Interlude armorgrp");
         string[] other = robe.OtherIcon;
         Assert.IsNotNull(other, "2407 must populate OtherIcon from icon[0..4]");
-        Assert.GreaterOrEqual(other.Length, 3, "icon index 2 must stay at slot 2");
-        Assert.IsTrue(string.IsNullOrEmpty(other[1]), "icon[1] stays empty so index 2 is still legs");
+        Assert.GreaterOrEqual(other.Length, 3);
+        Assert.AreEqual("icon.armor_t76_ul_i00", other[0]);
+        Assert.AreEqual("icon.armor_t76_u_i00", other[1]);
         Assert.AreEqual("icon.armor_t76_l_i00", other[2]);
         Assert.AreEqual(ItemSlot.fullarmor, robe.BodyPart);
+    }
+
+    [Test]
+    public void ApplyInterludeOtherIcons_keeps_legs_icon_at_index_two_when_middle_slot_empty()
+    {
+        var table = new ArmorgrpTable();
+        var grp = new Armorgrp();
+        var ids = new string[18];
+        ids[13] = "icon.armor_t76_ul_i00";
+        ids[14] = "";
+        ids[15] = "icon.armor_t76_l_i00";
+
+        MethodInfo apply = typeof(ArmorgrpTable).GetMethod(
+            "ApplyInterludeOtherIcons",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(apply);
+        apply.Invoke(table, new object[] { grp, ids });
+
+        Assert.IsNotNull(grp.OtherIcon);
+        Assert.GreaterOrEqual(grp.OtherIcon.Length, 3);
+        Assert.IsNull(grp.OtherIcon[1], "empty icon[1] must stay at index 1 so index 2 remains legs");
+        Assert.AreEqual("icon.armor_t76_l_i00", grp.OtherIcon[2]);
     }
 
     [Test]
@@ -232,6 +255,7 @@ public sealed class ArmorgrpOtherIcons2843EditModeTests
             }
         };
 
+        ExpectPublishEnchantGlowWithoutAppearanceLog();
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("paperdoll UI rebind failed"));
         Assert.DoesNotThrow(() => inventory.ReplaceFromServer(rows, 1));
         yield return null;
@@ -288,6 +312,7 @@ public sealed class ArmorgrpOtherIcons2843EditModeTests
             }
         };
 
+        ExpectPublishEnchantGlowWithoutAppearanceLog();
         Assert.DoesNotThrow(() => inventory.ReplaceFromServer(rows, 1));
         yield return null;
 
@@ -298,6 +323,14 @@ public sealed class ArmorgrpOtherIcons2843EditModeTests
         Object.DestroyImmediate(invGo);
         Object.DestroyImmediate(dispatcherGo);
         Object.DestroyImmediate(busGo);
+    }
+
+    static void ExpectPublishEnchantGlowWithoutAppearanceLog()
+    {
+        LogAssert.Expect(
+            LogType.Error,
+            new System.Text.RegularExpressions.Regex(
+                "equipped items have no local appearance; enchant glow was not applied"));
     }
 
     static void SetItemSurfaceReady(InventoryWindow window, bool ready)
