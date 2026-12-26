@@ -1,0 +1,134 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/Data/UI/_Elements/Game/OptionWnd.uss?fileID=7433441132597879392&amp;guid=1043bca830671a3eceae67f2792c45fc&amp;type=3#OptionWnd" />
+    <ui:VisualElement name="OptionWnd" class="optionwnd-root" picking-mode="Position">
+        <ui:VisualElement name="TitleBar" class="optionwnd-header" picking-mode="Position">
+            <ui:VisualElement name="HeaderBg" class="optionwnd-header-bg" picking-mode="Ignore">
+                <ui:VisualElement name="HeaderBgLeft" class="optionwnd-header-bg-left" picking-mode="Ignore" />
+                <ui:VisualElement name="HeaderBgMid" class="optionwnd-header-bg-mid" picking-mode="Ignore" />
+                <ui:VisualElement name="HeaderBgRight" class="optionwnd-header-bg-right" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="TitleLabel" text="Options" class="optionwnd-title" picking-mode="Ignore" />
+            <ui:Button name="CloseButton" text="" class="optionwnd-close-btn" picking-mode="Position" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="TabStrip" class="optionwnd-tab-strip" picking-mode="Position">
+            <ui:VisualElement name="TabCtrl" class="optionwnd-tab-ctrl" picking-mode="Position">
+                <ui:Button name="VideoTabButton" text="Video" class="optionwnd-tab-btn optionwnd-tab-btn--active" picking-mode="Position" />
+                <ui:Button name="AudioTabButton" text="Audio" class="optionwnd-tab-btn" picking-mode="Position" />
+                <ui:Button name="GameTabButton" text="Game" class="optionwnd-tab-btn optionwnd-tab-btn--last" picking-mode="Position" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="TabContentHost" class="optionwnd-content-host" picking-mode="Position">
+            <!-- VIDEO TAB (256x432, Interlude OptionWnd/VideoTab) -->
+            <ui:VisualElement name="VideoTabPage" class="optionwnd-tab-page optionwnd-tab-page--video" picking-mode="Position">
+                <ui:Label name="text0" text="Resolution" class="optionwnd-label" style="left: 0px; top: 14px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="ResBox" class="optionwnd-combo-slot" style="left: 107px; top: 11px;" picking-mode="Position" />
+
+                <ui:Label name="text1" text="Refresh Rate" class="optionwnd-label" style="left: 0px; top: 33px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="RefreshRateBox" class="optionwnd-combo-slot" style="left: 107px; top: 30px;" picking-mode="Position" />
+
+                <ui:Label name="text2" text="Gamma" class="optionwnd-label" style="left: 0px; top: 52px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="GammaBox" class="optionwnd-combo-slot" style="left: 107px; top: 49px;" picking-mode="Position" />
+
+                <ui:Label name="text3" text="Texture" class="optionwnd-label" style="left: 0px; top: 71px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="TextureBox" class="optionwnd-combo-slot" style="left: 107px; top: 68px;" picking-mode="Position" />
+
+                <ui:Label name="text4" text="Modeling Detail" class="optionwnd-label" style="left: 0px; top: 90px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="ModelBox" class="optionwnd-combo-slot" style="left: 107px; top: 87px;" picking-mode="Position" />
+
+                <ui:Label name="text5" text="Motion Detail" class="optionwnd-label" style="left: 0px; top: 109px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="AnimBox" class="optionwnd-combo-slot" style="left: 107px; top: 106px;" picking-mode="Position" />
+
+                <ui:Label name="text6" text="Terrain Range" class="optionwnd-label" style="left: 0px; top: 142px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="TerrainBox" class="optionwnd-combo-slot" style="left: 107px; top: 139px;" picking-mode="Position" />
+
+                <ui:Label name="text7" text="PC/NPC Range" class="optionwnd-label" style="left: 0px; top: 161px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="CharBox" class="optionwnd-combo-slot" style="left: 107px; top: 158px;" picking-mode="Position" />
+
+                <ui:Label name="text8" text="PC/NPC Limit" class="optionwnd-label" style="left: 0px; top: 180px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="PawnBox" class="optionwnd-combo-slot" style="left: 107px; top: 177px;" picking-mode="Position" />
+
+                <ui:Toggle name="FrameBox" label="Lower Detail" class="optionwnd-checkbox" style="left: 25px; top: 199px; width: 125px; height: 17px;" picking-mode="Position" />
+
+                <ui:Label name="text9" text="Reflections" class="optionwnd-label" style="left: 0px; top: 232px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="ReflectBox" class="optionwnd-combo-slot" style="left: 107px; top: 229px;" picking-mode="Position" />
+
+                <ui:Label name="text10" text="Anti-Aliasing" class="optionwnd-label" style="left: 0px; top: 251px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="AABox" class="optionwnd-combo-slot" style="left: 107px; top: 248px;" picking-mode="Position" />
+
+                <ui:Toggle name="ShadowBox" label="Shadows" class="optionwnd-checkbox" style="left: 25px; top: 270px; width: 109px; height: 17px;" picking-mode="Position" />
+                <ui:Toggle name="DecoBox" label="Ground Detail" class="optionwnd-checkbox" style="left: 135px; top: 270px; width: 109px; height: 17px;" picking-mode="Position" />
+                <ui:Toggle name="GPUAnimationCheckBox" label="GPU Animation" class="optionwnd-checkbox" style="left: 25px; top: 287px; width: 109px; height: 17px;" picking-mode="Position" />
+                <ui:Toggle name="TriBox" label="Texture Filter" class="optionwnd-checkbox" style="left: 135px; top: 287px; width: 109px; height: 17px;" picking-mode="Position" />
+
+                <ui:Label name="text11" text="Screenshot" class="optionwnd-label" style="left: 0px; top: 320px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="CaptureBox" class="optionwnd-combo-slot" style="left: 107px; top: 317px;" picking-mode="Position" />
+
+                <ui:Label name="text12" text="Shader" class="optionwnd-label" style="left: 0px; top: 339px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="HDRBox" class="optionwnd-combo-slot" style="left: 107px; top: 336px;" picking-mode="Position" />
+
+                <ui:Label name="text13" text="Weather Effects" class="optionwnd-label" style="left: 0px; top: 358px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="WeatherEffectComboBox" class="optionwnd-combo-slot" style="left: 107px; top: 355px;" picking-mode="Position" />
+            </ui:VisualElement>
+
+            <!-- AUDIO TAB (256x432, Interlude OptionWnd/AudioTab) -->
+            <ui:VisualElement name="AudioTabPage" class="optionwnd-tab-page optionwnd-tab-page--audio" style="display: none;" picking-mode="Position">
+                <ui:Label name="AudioText13" text="SFX Vol." class="optionwnd-label" style="left: 0px; top: 14px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="EffectVolumeSliderCtrl" class="optionwnd-slider-slot" style="left: 107px; top: 11px;" picking-mode="Position" />
+
+                <ui:Label name="AudioText14" text="Music Vol." class="optionwnd-label" style="left: 0px; top: 33px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="MusicVolumeSliderCtrl" class="optionwnd-slider-slot" style="left: 107px; top: 30px;" picking-mode="Position" />
+
+                <ui:Label name="AudioText15" text="System Voice" class="optionwnd-label" style="left: 0px; top: 52px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="SystemVolumeSliderCtrl" class="optionwnd-slider-slot" style="left: 107px; top: 49px;" picking-mode="Position" />
+
+                <ui:Label name="AudioText16" text="Tutorial Voice" class="optionwnd-label" style="left: 0px; top: 71px; width: 98px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="TutorialVolumeSliderCtrl" class="optionwnd-slider-slot" style="left: 107px; top: 68px;" picking-mode="Position" />
+
+                <ui:Toggle name="mutecheckbox" label="Mute all sounds." class="optionwnd-checkbox" style="left: 40px; top: 91px; width: 150px; height: 25px;" picking-mode="Position" />
+            </ui:VisualElement>
+
+            <!-- GAME TAB (256x432, Interlude OptionWnd/GameTab) -->
+            <ui:VisualElement name="GameTabPage" class="optionwnd-tab-page optionwnd-tab-page--game" style="display: none;" picking-mode="Position">
+                <ui:Label name="InterfaceLabel" text="Interface" class="optionwnd-label" style="left: 8px; top: 15px; width: 70px; height: 19px;" picking-mode="Ignore" />
+                <ui:Button name="WindowInitBtn" text="Initialize" class="optionwnd-small-btn" style="left: 87px; top: 11px;" picking-mode="Position" />
+                <ui:Toggle name="OpacityBox" label="Transparent" class="optionwnd-checkbox" style="left: 164px; top: 15px; width: 86px; height: 16px;" picking-mode="Position" />
+
+                <ui:Label name="LanguageLabel" text="Language" class="optionwnd-label" style="left: 0px; top: 49px; width: 79px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="LanguageBox" class="optionwnd-combo-slot" style="left: 87px; top: 46px;" picking-mode="Position" />
+
+                <ui:Label name="DisplayLabel" text="Display" class="optionwnd-label" style="left: 0px; top: 82px; width: 79px; height: 19px;" picking-mode="Ignore" />
+                <ui:Toggle name="NameBox0" label="Player" class="optionwnd-checkbox" style="left: 84px; top: 82px; width: 100px; height: 14px;" picking-mode="Position" />
+                <ui:Toggle name="NameBox1" label="Monsters" class="optionwnd-checkbox" style="left: 84px; top: 96px; width: 100px; height: 14px;" picking-mode="Position" />
+                <ui:Toggle name="NameBox2" label="Other PCs" class="optionwnd-checkbox" style="left: 84px; top: 113px; width: 100px; height: 14px;" picking-mode="Position" />
+                <ui:Toggle name="NameBox3" label="Clan" class="optionwnd-checkbox" style="left: 95px; top: 130px; width: 100px; height: 14px;" picking-mode="Position" />
+                <ui:Toggle name="NameBox4" label="Party" class="optionwnd-checkbox" style="left: 95px; top: 147px; width: 100px; height: 14px;" picking-mode="Position" />
+                <ui:Toggle name="NameBox5" label="General" class="optionwnd-checkbox" style="left: 95px; top: 164px; width: 100px; height: 14px;" picking-mode="Position" />
+
+                <ui:Toggle name="ZoneNameBox" label="Show Region" class="optionwnd-checkbox" style="left: 25px; top: 199px; width: 105px; height: 16px;" picking-mode="Position" />
+                <ui:Toggle name="GametipBox" label="Disable Game Tips" class="optionwnd-checkbox" style="left: 135px; top: 199px; width: 115px; height: 16px;" picking-mode="Position" />
+                <ui:Toggle name="CursorBox" label="Graphic Cursor" class="optionwnd-checkbox" style="left: 25px; top: 218px; width: 105px; height: 16px;" picking-mode="Position" />
+                <ui:Toggle name="ArrowBox" label="3D Arrow" class="optionwnd-checkbox" style="left: 135px; top: 218px; width: 105px; height: 16px;" picking-mode="Position" />
+
+                <ui:Toggle name="EnterChatBox" label="Enter Chat" class="optionwnd-checkbox" style="left: 25px; top: 251px; width: 105px; height: 16px;" picking-mode="Position" />
+                <ui:Toggle name="OldChatBox" label="Auto Code" class="optionwnd-checkbox" style="left: 135px; top: 251px; width: 105px; height: 16px;" picking-mode="Position" />
+                <ui:Toggle name="KeyboardBox" label="Key Security" class="optionwnd-checkbox" style="left: 25px; top: 268px; width: 105px; height: 17px;" picking-mode="Position" />
+                <ui:Toggle name="JoypadBox" label="Game Pad" class="optionwnd-checkbox" style="left: 135px; top: 268px; width: 105px; height: 16px;" picking-mode="Position" />
+
+                <ui:Toggle name="CameraBox" label="Tracking" class="optionwnd-checkbox" style="left: 25px; top: 302px; width: 105px; height: 16px;" picking-mode="Position" />
+                <ui:Toggle name="DuelBox" label="Decline Duels" class="optionwnd-checkbox" style="left: 135px; top: 302px; width: 115px; height: 16px;" picking-mode="Position" />
+                <ui:Toggle name="DropItemBox" label="Hide Dropped Item(s)" class="optionwnd-checkbox" style="left: 25px; top: 320px; width: 150px; height: 16px;" picking-mode="Position" />
+
+                <ui:Label name="PartyLootLabel" text="Party Loot" class="optionwnd-label" style="left: 0px; top: 377px; width: 76px; height: 19px;" picking-mode="Ignore" />
+                <ui:VisualElement name="LootingBox" class="optionwnd-combo-slot" style="left: 87px; top: 374px;" picking-mode="Position" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="FooterBar" class="optionwnd-footer" picking-mode="Position">
+            <ui:Button name="OkButton" text="OK" class="optionwnd-action-btn" style="left: 11px;" picking-mode="Position" />
+            <ui:Button name="CancelButton" text="Cancel" class="optionwnd-action-btn" style="left: 91px;" picking-mode="Position" />
+            <ui:Button name="ApplyButton" text="Apply" class="optionwnd-action-btn" style="left: 171px;" picking-mode="Position" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

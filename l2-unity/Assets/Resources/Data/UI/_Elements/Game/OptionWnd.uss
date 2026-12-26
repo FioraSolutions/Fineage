@@ -1,0 +1,411 @@
+/* Native UI Toolkit layout for Interlude OptionWnd (256x480, Refs #2911). */
+.optionwnd-host {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    overflow: visible;
+}
+
+.optionwnd-root {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 256px;
+    height: 480px;
+    margin-left: -128px;
+    margin-top: -240px;
+    overflow: visible;
+    flex-direction: column;
+}
+
+.optionwnd-header {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 256px;
+    height: 20px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    overflow: visible;
+}
+
+.optionwnd-header-bg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: row;
+}
+
+.optionwnd-header-bg-left {
+    width: 14px;
+    height: 20px;
+    background-image: resource('Data/UI/Frame/Interlude/FrameBackLeft');
+}
+
+.optionwnd-header-bg-mid {
+    flex-grow: 1;
+    height: 20px;
+    background-image: resource('Data/UI/Frame/Interlude/FrameBackMid');
+}
+
+.optionwnd-header-bg-right {
+    width: 14px;
+    height: 20px;
+    background-image: resource('Data/UI/Frame/Interlude/FrameBackRight');
+}
+
+.optionwnd-title {
+    color: rgb(232, 222, 198);
+    font-size: 11px;
+    -unity-font-style: bold;
+    margin: 0;
+    padding: 0 0 0 8px;
+    -unity-text-align: middle-left;
+}
+
+.optionwnd-close-btn {
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    margin: 0 3px 0 0;
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+    background-image: resource('Data/UI/Frame/Interlude/FrameCloseBtn');
+}
+
+.optionwnd-close-btn:hover {
+    background-image: resource('Data/UI/Frame/Interlude/frameclosebtn_over');
+}
+
+.optionwnd-close-btn:active {
+    background-image: resource('Data/UI/Frame/Interlude/FrameCloseOnBtn');
+}
+
+.optionwnd-tab-strip {
+    position: absolute;
+    left: 0;
+    top: 20px;
+    width: 256px;
+    height: 28px;
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_TabBack');
+    overflow: visible;
+}
+
+.optionwnd-tab-ctrl {
+    position: absolute;
+    left: 12px;
+    top: 5px;
+    width: 224px;
+    height: 23px;
+    flex-direction: row;
+    align-items: flex-end;
+    overflow: visible;
+}
+
+.optionwnd-tab-btn {
+    width: 74px;
+    height: 23px;
+    min-width: 74px;
+    min-height: 23px;
+    margin: 0 1px 0 0;
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_TabNormal');
+    color: rgb(186, 178, 160);
+    font-size: 11px;
+    -unity-text-align: middle-center;
+}
+
+.optionwnd-tab-btn--last {
+    margin-right: 0;
+}
+
+.optionwnd-tab-btn--active {
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_TabSelected');
+    color: rgb(245, 236, 208);
+    -unity-font-style: bold;
+}
+
+.optionwnd-content-host {
+    position: absolute;
+    left: 0;
+    top: 48px;
+    width: 256px;
+    height: 432px;
+    overflow: visible;
+}
+
+.optionwnd-tab-page {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 256px;
+    height: 432px;
+    overflow: visible;
+}
+
+.optionwnd-tab-page--video {
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_Option1Back');
+}
+
+.optionwnd-tab-page--audio {
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_Option2Back');
+}
+
+.optionwnd-tab-page--game {
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_Option3Back');
+}
+
+.optionwnd-label {
+    position: absolute;
+    margin: 0;
+    padding: 0 3px 0 0;
+    color: rgb(216, 208, 190);
+    font-size: 10px;
+    -unity-text-align: middle-right;
+    overflow: visible;
+}
+
+.optionwnd-combo-slot {
+    position: absolute;
+    width: 125px;
+    height: 17px;
+    overflow: visible;
+}
+
+.optionwnd-combo {
+    width: 125px;
+    height: 17px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    background-image: resource('Data/UI/Assets/Windows/ComboBox_DF_Dropmenu_Bg');
+    -unity-slice-left: 4;
+    -unity-slice-top: 4;
+    -unity-slice-right: 4;
+    -unity-slice-bottom: 4;
+    border-width: 1px;
+    border-color: rgb(88, 80, 68);
+    padding: 0 1px 0 4px;
+    overflow: visible;
+}
+
+.optionwnd-combo:hover {
+    border-color: rgb(164, 146, 114);
+}
+
+.optionwnd-combo-text {
+    flex-grow: 1;
+    color: rgb(232, 224, 204);
+    font-size: 10px;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.optionwnd-combo-arrow {
+    width: 13px;
+    height: 13px;
+    min-width: 13px;
+    min-height: 13px;
+    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownBtn');
+}
+
+.optionwnd-combo--open .optionwnd-combo-arrow {
+    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownOnBtn');
+}
+
+.optionwnd-combo-backdrop {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.optionwnd-combo-popup {
+    position: absolute;
+    min-width: 125px;
+    max-height: 168px;
+    flex-direction: column;
+    background-image: resource('Data/UI/Assets/Windows/ComboBox_DF_Dropmenu_Bg');
+    -unity-slice-left: 4;
+    -unity-slice-top: 4;
+    -unity-slice-right: 4;
+    -unity-slice-bottom: 4;
+    background-color: rgb(22, 20, 18);
+    border-width: 1px;
+    border-color: rgb(146, 130, 102);
+    padding: 2px;
+    overflow: visible;
+}
+
+.optionwnd-combo-scroll {
+    flex-grow: 1;
+    max-height: 162px;
+}
+
+.optionwnd-combo-item {
+    height: 17px;
+    min-height: 17px;
+    margin: 0;
+    padding: 0 5px;
+    border-width: 0;
+    background-color: transparent;
+    color: rgb(222, 214, 194);
+    font-size: 10px;
+    -unity-text-align: middle-left;
+}
+
+.optionwnd-combo-item:hover {
+    background-color: rgba(140, 118, 82, 0.45);
+    color: rgb(255, 248, 224);
+}
+
+.optionwnd-combo-item--selected {
+    background-color: rgba(178, 146, 86, 0.55);
+    color: rgb(255, 250, 232);
+    -unity-font-style: bold;
+}
+
+.optionwnd-slider-slot {
+    position: absolute;
+    width: 128px;
+    height: 16px;
+    overflow: visible;
+}
+
+.optionwnd-slider {
+    width: 128px;
+    height: 16px;
+    position: relative;
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_SliderBack');
+    overflow: visible;
+}
+
+.optionwnd-slider-mark {
+    position: absolute;
+    top: 0;
+    width: 8px;
+    height: 16px;
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_SliderMark');
+}
+
+.optionwnd-slider-thumb {
+    position: absolute;
+    top: 0;
+    width: 8px;
+    height: 16px;
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_SliderCursor');
+}
+
+.optionwnd-slider-thumb--down {
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_SliderCursorDown');
+}
+
+.optionwnd-checkbox {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: flex-end;
+    overflow: visible;
+}
+
+.optionwnd-checkbox > .unity-toggle__label {
+    min-width: 0;
+    margin: 0 0 0 4px;
+    padding: 0;
+    color: rgb(216, 208, 190);
+    font-size: 10px;
+    -unity-text-align: middle-left;
+}
+
+.optionwnd-checkbox > .unity-toggle__input {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.optionwnd-checkbox .unity-toggle__checkmark {
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+    background-image: resource('Data/UI/Common/Interlude/Interlude_CheckBox');
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+}
+
+.optionwnd-checkbox:checked .unity-toggle__checkmark {
+    background-image: resource('Data/UI/Common/Interlude/Interlude_CheckBox_Checked');
+}
+
+.optionwnd-small-btn {
+    position: absolute;
+    width: 66px;
+    height: 21px;
+    min-width: 66px;
+    min-height: 21px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_SmallBtnNormal');
+    color: rgb(232, 224, 204);
+    font-size: 10px;
+    -unity-text-align: middle-center;
+}
+
+.optionwnd-small-btn:active {
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_SmallBtnDown');
+}
+
+.optionwnd-footer {
+    position: absolute;
+    left: 0;
+    top: 450px;
+    width: 256px;
+    height: 23px;
+    overflow: visible;
+}
+
+.optionwnd-action-btn {
+    position: absolute;
+    top: 0;
+    width: 76px;
+    height: 23px;
+    min-width: 76px;
+    min-height: 23px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_BtnNormal');
+    color: rgb(236, 228, 208);
+    font-size: 11px;
+    -unity-text-align: middle-center;
+}
+
+.optionwnd-action-btn:active {
+    background-image: resource('Data/UI/Options/Interlude/Option_Interlude_BtnDown');
+}
