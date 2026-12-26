@@ -8,7 +8,7 @@
     <ui:VisualElement name="ChatWnd" focusable="true" class="chat-window il-native-chat">
         <ui:VisualElement name="ChatFrame" picking-mode="Ignore" class="il-native-chat-frame">
             <ui:VisualElement name="ChatWndHeadTex" picking-mode="Ignore" class="il-native-chat-head">
-                <ui:VisualElement name="ChatResizeGrip" picking-mode="Ignore" class="il-native-chat-resize-grip" />
+                <ui:VisualElement name="ChatResizeGrip" class="il-native-chat-resize-grip resize-diag" />
             </ui:VisualElement>
             <ui:VisualElement name="ChatWndBody" picking-mode="Ignore" class="il-native-chat-body" />
             <ui:VisualElement name="ChatWndBottomTex" picking-mode="Ignore" class="il-native-chat-bottom-tex" />
