@@ -10,7 +10,7 @@
 /// <item><c>radar_arrow</c> — the centre quest direction ring + blue arrow, a 100x100 quad centred at (1,1);</item>
 /// <item><c>radar_n</c> — the north mark outside the north needle tip (<see cref="QuestRadarOrientation"/>);</item>
 /// <item><c>radar_myself</c> — the self silhouette at the shared compass centre (visible artwork centred);</item>
-/// <item><c>radar_target</c> — the tracked quest blip, 5x5 (matching original <c>LineageDecos.ukx</c> dots).</item>
+/// <item><c>radar_target</c> — the tracked quest blip, <c>TargetTexturePx * DiscScale</c> = 6.72 px.</item>
 /// </list>
 /// Every part shares <see cref="CenterPx"/> so the disc, quest arrow, player silhouette, north mark,
 /// and target blips stay locked to one single origin.
@@ -78,10 +78,10 @@ public static class QuestRadarLayout
     public const float TargetTexturePx = 8f;
 
     /// <summary>
-    /// On-screen radar target blip quad. The original composite draws <c>radar_target</c> at its
-    /// native 8x8 (visible red disc about 6 px). The compass HUD has no zoom control, so the size is constant.
+    /// On-screen radar target blip quad: native 8x8 <c>radar_target</c> scaled by the shared
+    /// <see cref="DiscScale"/> (6.72 px). The compass HUD has no zoom control, so the size is constant.
     /// </summary>
-    public const float TargetPx = TargetTexturePx;
+    public const float TargetPx = TargetTexturePx * DiscScale; // 6.72
 
     /// <summary>
     /// Blip rim radius in the original 100 px geometry: <c>DiscQuadPx * 0.5 - 16 * 0.5 - 2</c> = 40,

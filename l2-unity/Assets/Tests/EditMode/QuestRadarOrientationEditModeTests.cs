@@ -209,7 +209,7 @@ public sealed class QuestRadarOrientationEditModeTests
 
         float frac = QuestRadarOrientation.QuestBlipRadiusFraction(20000f, 4000f);
         Assert.AreEqual(1f, frac, Epsilon);
-        Assert.AreEqual(8f, QuestRadarLayout.TargetPx, Epsilon);
+        Assert.AreEqual(6.72f, QuestRadarLayout.TargetPx, Epsilon);
 
         foreach (float deg in anglesDeg)
         {

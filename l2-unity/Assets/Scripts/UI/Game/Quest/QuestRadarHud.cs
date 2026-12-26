@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 /// Draws <c>radar_back</c> (rotated opposite camera yaw, Y-squashed by camera pitch on <c>RadarDiscTilt</c>),
 /// <c>radar_arrow</c> (centre quest direction arrow on <c>RadarDiscTilt</c>, rotated independently toward
 /// the active quest target), red <c>radar_n</c> outside the north needle tip, centred <c>radar_myself</c>
-/// silhouette, and 5×5 <c>radar_target</c> blips clamped to the circular ring (#2896).
+/// silhouette, and 6.72 px <c>radar_target</c> blips (<c>TargetTexturePx * DiscScale</c>) clamped to the scaled rim (#2896).
 /// </summary>
 public sealed class QuestRadarHud : MonoBehaviour
 {

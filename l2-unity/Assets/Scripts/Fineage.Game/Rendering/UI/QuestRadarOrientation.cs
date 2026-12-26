@@ -162,9 +162,11 @@ public static class QuestRadarOrientation
     }
 
     /// <summary>
-    /// Offset from the shared compass centre to the visible <c>N</c> glyph centre: placed outward
-    /// along the screen-space needle direction by <see cref="QuestRadarLayout.NorthTipClearancePx"/>
-    /// so <c>N</c> sits cleanly outside the needle tip at every rotation (0°, 45°, 90°, 180°, 270°).
+    /// Offset from the shared compass centre to the visible <c>N</c> glyph centre. The letter is moved
+    /// outward along the screen-space needle direction by
+    /// <c>NorthVisibleHalfPx / max(|dirX|, |dirY|) + NorthTipGapPx</c>, so the nearest edge of the
+    /// visible <c>N</c> rectangle stays <see cref="NorthTipGapPx"/> beyond the needle tip at every
+    /// rotation, including diagonals where the square letter reaches farther than its half-size.
     /// </summary>
     public static void NorthMarkVisibleCenterOffset(
         float bearingRad,

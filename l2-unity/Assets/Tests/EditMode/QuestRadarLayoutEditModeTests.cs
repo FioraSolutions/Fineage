@@ -4,7 +4,7 @@ using NUnit.Framework;
 /// Radar layout parity with Interlude <c>RadarContainerWnd</c> (102x102, <c>docs/ui-original/RadarMapWnd.json</c>)
 /// and <c>engine.dll UCanvas::{DrawRadarBack, DrawRadarTarget, DrawRadarEtc}</c>:
 /// draw order Back -> Arrow -> North -> Self -> Target, single shared centre invariant, visible artwork
-/// centering for <c>radar_myself</c>, and 5 px Interlude dot size.
+/// centering for <c>radar_myself</c>, and 6.72 px blips (<c>TargetTexturePx * DiscScale</c>).
 /// </summary>
 public sealed class QuestRadarLayoutEditModeTests
 {
@@ -110,12 +110,12 @@ public sealed class QuestRadarLayoutEditModeTests
     }
 
     [Test]
-    public void TargetBlipUsesOriginalEightPixelQuadAndScaledRim()
+    public void TargetBlipUsesScaledOriginalTextureQuadAndScaledRim()
     {
         // docs/ui-original/shots/Radar-original-vs-fineage.png draws radar_target at its native 8x8
         // (visible red disc about 6 px), on the east needle at rim radius 40 in the 100 px geometry.
-        Assert.AreEqual(8f, QuestRadarLayout.TargetPx, Epsilon);
-        Assert.AreEqual(QuestRadarLayout.TargetTexturePx, QuestRadarLayout.TargetPx, Epsilon);
+        Assert.AreEqual(6.72f, QuestRadarLayout.TargetPx, Epsilon);
+        Assert.AreEqual(QuestRadarLayout.TargetTexturePx * QuestRadarLayout.DiscScale, QuestRadarLayout.TargetPx, Epsilon);
         Assert.AreEqual(40f, QuestRadarLayout.OriginalRimRadiusPx, Epsilon);
         Assert.AreEqual(40f * QuestRadarLayout.DiscScale, QuestRadarLayout.RimRadiusPx, Epsilon);
         Assert.LessOrEqual(QuestRadarLayout.RimRadiusPx, QuestRadarLayout.DiscHalfPx,
