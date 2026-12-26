@@ -92,7 +92,9 @@ public sealed class SkillCastCoordinator
         foreach (SkillCastId castId in remove)
         {
             if (_sessions.TryGetValue(castId, out SkillCastSession stale))
-                stale.Cancel(SkillCastEndReason.Superseded);
+                // Superseded, not cancelled (#2870): the old cast releases its lease/hold and ends its drivers, but keeps
+                // its damage gate so hits still in flight are delivered. The pipeline closes it after delivery.
+                stale.SupersedeKeepingDelivery();
             _sessions.Remove(castId);
         }
         if (_resources is SkillCastResourceRegistry concrete)

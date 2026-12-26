@@ -72,11 +72,13 @@ public partial class SkillExecutor : MonoBehaviour
             return null;
         }
 
-        AnimChannel.Handle castHold = magic.CastHold;
-
         entity.ApplyCastTiming(plan.SkillId, plan.Timing);
         // Session Start (in OnCastPlanned) runs ISkillVisualDirector after MagicCastData reflects this plan timing.
-        SkillCastPipelinePacketServices.Pipeline.OnCastPlanned(entity, magic, plan);
+        ulong castGeneration = SkillCastPipelinePacketServices.Pipeline.OnCastPlanned(entity, magic, plan);
+        // The session opens and binds the cast hold inside OnCastPlanned: read it AFTER, so the run adopts this cast's
+        // own hold and releases it at its single exit (FinishRun). Read before, it was the default ownerless handle and
+        // the run released nothing, leaving AnimChannel.Cast held and socials blocked (#2870).
+        AnimChannel.Handle castHold = magic.CastHold;
         if (plan.Phases.Count > 0)
         {
             MagicCastData cast = entity.GetMagicCastData();
@@ -91,8 +93,19 @@ public partial class SkillExecutor : MonoBehaviour
         }
 
         plan = plan.WithCastHold(castHold);
-        run = _animRunner.Run(plan, objectId, Animations, (end, ownsTrack) =>
-            OnAllAnimationFinish(actions, end, ownsTrack, objectId, plan.SkillId));
+        bool runStarted = false;
+        try
+        {
+            run = _animRunner.Run(plan, objectId, Animations, (end, ownsTrack) =>
+                OnAllAnimationFinish(actions, end, ownsTrack, objectId, plan.SkillId, castGeneration));
+            runStarted = true;
+        }
+        finally
+        {
+            // The run never started: no run end will ever arrive, so the pipeline must not wait for one (#2870).
+            if (!runStarted && castGeneration != 0)
+                SkillCastPipelinePacketServices.Pipeline.NoteCastRunUnavailable(objectId, castGeneration);
+        }
         return plan;
     }
 
@@ -123,10 +136,13 @@ public partial class SkillExecutor : MonoBehaviour
     }
 
     private void OnAllAnimationFinish(
-        AnimationEventsBase actions, SkillRunEnd end, bool ownsTrack, int objectId, int skillId)
+        AnimationEventsBase actions, SkillRunEnd end, bool ownsTrack, int objectId, int skillId,
+        ulong castGeneration = 0)
     {
-        if (objectId > 0 && skillId > 0)
-            SkillCastPipelinePacketServices.Pipeline.OnCastRunEnded(objectId, skillId, end);
+        // Matched by the cast generation, never by caster alone: a preempted old run exiting late after a newer cast
+        // started carries the old generation and cannot mark the newer cast as ended (#2870).
+        if (objectId > 0 && skillId > 0 && castGeneration != 0)
+            SkillCastPipelinePacketServices.Pipeline.OnCastRunEnded(objectId, castGeneration, skillId, end);
 
         OnAllAnimationFinished?.Invoke(actions, end, ownsTrack);
     }
