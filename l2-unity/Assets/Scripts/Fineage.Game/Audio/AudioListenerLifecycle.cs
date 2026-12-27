@@ -78,7 +78,7 @@ public static class AudioListenerLifecycle
 
         GameObject listenerObject = CreateDedicatedListenerObject();
         AudioListener moved = listenerObject.AddComponent<AudioListener>();
-        Object.Destroy(existing);
+        DestroyListenerUnityObject(existing);
         _singleton = moved;
         return moved;
     }
@@ -128,7 +128,17 @@ public static class AudioListenerLifecycle
             if (other == null || other == keep)
                 continue;
             other.enabled = false;
-            Object.Destroy(other);
+            DestroyListenerUnityObject(other);
         }
+    }
+
+    static void DestroyListenerUnityObject(Object target)
+    {
+        if (target == null)
+            return;
+        if (Application.isPlaying)
+            Object.Destroy(target);
+        else
+            Object.DestroyImmediate(target);
     }
 }

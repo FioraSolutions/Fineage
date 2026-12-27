@@ -75,7 +75,7 @@ public static class StudioListenerLifecycle
 
         GameObject listenerObject = CreateDedicatedListenerObject();
         StudioListener moved = listenerObject.AddComponent<StudioListener>();
-        UnityEngine.Object.Destroy(existing);
+        DestroyListenerUnityObject(existing);
         _singleton = moved;
         return moved;
     }
@@ -125,7 +125,17 @@ public static class StudioListenerLifecycle
             if (other == null || other == keep)
                 continue;
             other.enabled = false;
-            UnityEngine.Object.Destroy(other);
+            DestroyListenerUnityObject(other);
         }
+    }
+
+    static void DestroyListenerUnityObject(UnityEngine.Object target)
+    {
+        if (target == null)
+            return;
+        if (Application.isPlaying)
+            UnityEngine.Object.Destroy(target);
+        else
+            UnityEngine.Object.DestroyImmediate(target);
     }
 }
