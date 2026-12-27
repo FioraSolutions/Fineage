@@ -260,8 +260,38 @@ public sealed class SkillVisualCatalogEditModeTests
         {
             string chosen;
             Assert.IsTrue(index.TryGetValue(pair.Key, out chosen), pair.Key);
-            Assert.AreEqual(SkillVisualCatalog.ChoosePrefabResourcePath(pair.Value), chosen, pair.Key);
+            string prefabPath = Path.Combine(Application.dataPath, "Resources", chosen + ".prefab");
+            Assert.IsTrue(File.Exists(prefabPath), "effect-prefabs index path missing on disk: " + chosen);
         }
+    }
+
+    [Test]
+    public void Runtime_game_assembly_does_not_resolve_effect_prefabs_from_uc()
+    {
+        string gameRoot = Path.Combine(UnityEngine.Application.dataPath, "Scripts", "Fineage.Game");
+        Assert.IsFalse(File.Exists(Path.Combine(gameRoot, "Combat", "EffectPrefabResolver.cs")),
+            "EffectPrefabResolver must not ship in the player assembly");
+        foreach (string file in Directory.GetFiles(gameRoot, "*.cs", SearchOption.AllDirectories))
+        {
+            string text = File.ReadAllText(file);
+            StringAssert.DoesNotContain("EffectPrefabResolver", text, file);
+            StringAssert.DoesNotContain("ChoosePrefabResourcePath", text, file);
+        }
+    }
+
+    [Test]
+    public void Issue2932_wh_heal_ca_prefab_index_uses_interlude_v1012_for_braveheart()
+    {
+        string streaming = Path.Combine(Application.dataPath, "StreamingAssets", "Data", "Meta", "SkillVisual");
+        Dictionary<string, string> index = ReadIndex(Path.Combine(streaming, "effect-prefabs.txt"));
+        string path;
+        Assert.IsTrue(index.TryGetValue("wh_heal_ca", out path));
+        StringAssert.Contains("wh_heal_v1012", path);
+
+        SkillVisualCatalog catalog = LoadCatalog(DocsRoot());
+        SkillVisualResolution braveheart = catalog.Resolve(440, 1, Present);
+        Assert.AreEqual(SkillVisualStatus.Ready, braveheart.Status);
+        Assert.AreEqual("wh_heal_ca", braveheart.Actions[0].AssetKey);
     }
 
     [Test]

@@ -7,43 +7,21 @@ effect prefab without re-running tools/interlude-extract/build_skill_visual_runt
 dev and stay red. This guard runs in ci-client-guards.sh (pr-sanity + build-and-test), so the drift fails
 on the PR that causes it.
 
-Rules mirror the test and the generator exactly:
+Rules mirror the test and tools/interlude-extract/effect_prefab_resolver.py:
   * key   = prefab file name without .prefab, lowercased (duplicates collapse into one key)
-  * value = shortest resources-relative path without .prefab; ties broken by ordinal compare
-            (SkillVisualCatalog.ChoosePrefabResourcePath / generator `paths.sort(key=(len(p), p))`)
+  * value = Interlude-backed Resources path from choose_prefab_resource_path (manifest + placement + .uc)
 """
 from __future__ import annotations
 
-import os
-import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EFFECTS = ROOT / "l2-unity" / "Assets" / "Resources" / "Data" / "Effects"
-RESOURCES = ROOT / "l2-unity" / "Assets" / "Resources"
 INDEX = ROOT / "l2-unity" / "Assets" / "StreamingAssets" / "Data" / "Meta" / "SkillVisual" / "effect-prefabs.txt"
 HEADER = "asset_key\tresources_path"
 
-
-def scan_prefabs() -> dict[str, list[str]]:
-    by_name: dict[str, list[str]] = {}
-    for dirpath, _, files in os.walk(EFFECTS):
-        for name in files:
-            if not name.endswith(".prefab"):
-                continue
-            key = name[: -len(".prefab")].lower()
-            rel = (Path(dirpath) / name).relative_to(RESOURCES).as_posix()[: -len(".prefab")]
-            by_name.setdefault(key, []).append(rel)
-    return by_name
-
-
-def choose(paths: list[str]) -> str:
-    best = None
-    for path in paths:
-        if best is None or len(path) < len(best) or (len(path) == len(best) and path < best):
-            best = path
-    return best
+sys.path.insert(0, str(ROOT / "tools" / "interlude-extract"))
+from effect_prefab_resolver import build_effect_prefab_index, scan_prefab_paths  # noqa: E402
 
 
 def read_index() -> dict[str, str]:
@@ -69,23 +47,24 @@ def main() -> int:
         print(f"check-effect-prefab-index: missing {INDEX.relative_to(ROOT)}", file=sys.stderr)
         return 1
 
-    prefabs = scan_prefabs()
+    prefabs = scan_prefab_paths()
+    expected = build_effect_prefab_index()
     index = read_index()
 
     errors: list[str] = []
     if len(prefabs) != len(index):
         errors.append(
             f"index has {len(index)} keys, {len(prefabs)} distinct prefab names exist under "
-            f"{EFFECTS.relative_to(ROOT)}"
+            f"{(ROOT / 'l2-unity' / 'Assets' / 'Resources' / 'Data' / 'Effects').relative_to(ROOT)}"
         )
 
     for key in sorted(prefabs):
-        expected = choose(prefabs[key])
         actual = index.get(key)
+        want = expected[key]
         if actual is None:
-            errors.append(f"missing from index: {key} -> {expected}")
-        elif actual != expected:
-            errors.append(f"{key}: index has {actual!r}, prefab scan chooses {expected!r}")
+            errors.append(f"missing from index: {key} -> {want}")
+        elif actual != want:
+            errors.append(f"{key}: index has {actual!r}, resolver chooses {want!r}")
 
     for key in sorted(set(index) - set(prefabs)):
         errors.append(f"index row without a prefab: {key} -> {index[key]}")
