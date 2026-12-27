@@ -34,6 +34,8 @@ public sealed partial class WorldPacketApply
             return;
 
         int objectId = npcInfo.Identity.Id;
+        NoteExpectedSpawn(objectId);
+        MergePendingPresenceFromNpc(npcInfo);
         Entity entity = GameWorld.GetEntityNoLockSync(objectId);
         if (entity != null && NpcBodyLeftPacket(entity, npcInfo))
         {
@@ -43,9 +45,6 @@ public sealed partial class WorldPacketApply
         }
         if (entity == null)
         {
-            if (GameWorld.IsNpcSpawnPending(objectId))
-                ClearPendingNpcPackets(objectId);
-
             if (SpawnFrameBudget.IsCancelled(objectId))
                 return;
             if (!SpawnFrameBudget.TryConsumeSpawn())
@@ -69,6 +68,7 @@ public sealed partial class WorldPacketApply
             {
                 StorageNpc.getInstance().RemoveNpc(objectId);
                 _spawnAttempts.Remove(objectId);
+                ClearExpectedSpawnState(objectId);
                 ClearPendingNpcPackets(objectId);
                 return;
             }
@@ -84,6 +84,7 @@ public sealed partial class WorldPacketApply
                 {
                     _spawnAttempts.Remove(objectId);
                     StorageNpc.getInstance().RemoveNpc(objectId);
+                    ClearExpectedSpawnState(objectId);
                     ClearPendingNpcPackets(objectId);
                     return;
                 }
@@ -94,7 +95,7 @@ public sealed partial class WorldPacketApply
             }
 
             if (GameWorld.GetEntityNoLockSync(objectId) != null)
-                CompleteAsyncNpcSpawn(objectId);
+                _spawnAttempts.Remove(objectId);
         }
         else
             GameWorld.UpdateNpc(entity, npcInfo);

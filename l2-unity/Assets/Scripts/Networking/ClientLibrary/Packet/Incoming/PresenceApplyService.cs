@@ -15,6 +15,8 @@ public sealed class PresenceApplyService
             packet.Identity.SetHideHp(TablePacketServices.HideNpcHpBar(packet.Identity.NpcId));
         }
         StorageNpc.getInstance().AddNpcInfo(packet);
+        WorldPacketApply apply = WorldApplyPacketServices.WorldApply;
+        apply?.NoteExpectedSpawn(packet.Identity.Id);
         DomainKnownlistAdd add = InterludeDomainMap.Npc(packet);
         if (WorldApplyIncomingPacketServices.Domain != null && add != null)
             WorldApplyIncomingPacketServices.QueueDomain(domain => domain.ApplyKnownlistAdd(add));
@@ -34,6 +36,8 @@ public sealed class PresenceApplyService
         MoveCostLog.NoteCharInfo();
         SpawnFrameBudget.ClearCancel(packet.Identity.Id);
         StorageNpc.getInstance().AddCharInfo(packet);
+        WorldPacketApply apply = WorldApplyPacketServices.WorldApply;
+        apply?.NoteExpectedSpawn(packet.Identity.Id);
         DomainKnownlistAdd add = InterludeDomainMap.Char(packet);
         if (WorldApplyIncomingPacketServices.Domain != null && add != null)
             WorldApplyIncomingPacketServices.QueueDomain(domain => domain.ApplyKnownlistAdd(add));

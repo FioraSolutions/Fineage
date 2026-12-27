@@ -68,6 +68,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         _worldGo = new GameObject("world");
         _world = _worldGo.AddComponent<World>();
         InjectWorldField("_entities", _entities);
+        InjectWorldField("_worldApply", _apply);
         MarkNpcSpawnPending(_world, ObjectId);
 
         _actions = new EntityActionMachine(null, null, null, null, null);
@@ -115,6 +116,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         _entity.transform.position = current;
         _entity.Identity.Position = current;
         ClearNpcSpawnPending(_world, ObjectId);
+        _world.RegisterNpc(_entity);
         _apply.CompleteAsyncNpcSpawn(ObjectId);
 
         Assert.AreEqual(0, GetPendingPacketCount(ObjectId));
@@ -131,8 +133,9 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         _apply.Die(dto);
         Assert.AreEqual(1, GetPendingPacketCount(ObjectId));
 
-        RegisterEntity();
         ClearNpcSpawnPending(_world, ObjectId);
+        _apply.NoteExpectedSpawn(ObjectId);
+        _world.RegisterNpc(_entity);
         _apply.CompleteAsyncNpcSpawn(ObjectId);
 
         Assert.AreEqual(0, GetPendingPacketCount(ObjectId));
@@ -149,8 +152,9 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         _apply.CancelNpcSpawnRetry(ObjectId);
         Assert.AreEqual(0, GetPendingPacketCount(ObjectId));
 
-        RegisterEntity();
         ClearNpcSpawnPending(_world, ObjectId);
+        _apply.NoteExpectedSpawn(ObjectId);
+        _world.RegisterNpc(_entity);
         _apply.CompleteAsyncNpcSpawn(ObjectId);
 
         Assert.AreEqual(EntityActionKind.Idle, _entity.ActionSlot.Action);

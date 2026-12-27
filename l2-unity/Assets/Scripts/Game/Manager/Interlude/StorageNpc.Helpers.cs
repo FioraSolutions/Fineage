@@ -12,6 +12,10 @@ public partial class StorageNpc
             npcs?.Clear();
             chars?.Clear();
         }
+
+        WorldApplyPacketServices.WorldApply?.ClearAllExpectedSpawnState();
+        ApplyServices.Status?.ClearAllSessionPending();
+        SpawnFrameBudget.ResetCancelled();
     }
 
     public NpcInfoDto[] CopyNpcs()

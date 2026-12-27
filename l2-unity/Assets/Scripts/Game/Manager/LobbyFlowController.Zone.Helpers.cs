@@ -36,6 +36,10 @@ public sealed partial class LobbyFlowController
         WorldClock.ResetGameTimeSyncDiagnostics();
         StorageNpc.getInstance().ClearKnownlist();
 
+        WorldApplyPacketServices.WorldApply?.ClearAllExpectedSpawnState();
+        ApplyServices.Status?.ClearAllSessionPending();
+        SpawnFrameBudget.ResetCancelled();
+
         LoginCamera.SwitchCamera("Login");
 
         LoginUi.ShowLoginWindow();
@@ -59,6 +63,10 @@ public sealed partial class LobbyFlowController
             world.CancelPendingNpcSpawns();
             world.CancelPendingEntityWaits();
         }
+
+        WorldApplyPacketServices.WorldApply?.ClearAllExpectedSpawnState();
+        ApplyServices.Status?.ClearAllSessionPending();
+        SpawnFrameBudget.ResetCancelled();
 
         if (wasWorldEntryInProgress)
         {

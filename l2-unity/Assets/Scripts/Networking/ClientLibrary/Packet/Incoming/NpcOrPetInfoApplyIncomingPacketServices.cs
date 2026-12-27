@@ -23,6 +23,7 @@ internal static class NpcOrPetInfoApplyIncomingPacketServices
             packet.Identity.SetHideHp(TablePacketServices.HideNpcHpBar(packet.Identity.NpcId));
         }
         StorageNpc.getInstance().AddNpcInfo(packet);
+        WorldApplyPacketServices.WorldApply?.NoteExpectedSpawn(packet.Identity.Id);
         DomainKnownlistAdd add = InterludeDomainMap.Npc(packet);
         if (Domain != null && add != null)
             QueueDomain(domain => domain.ApplyKnownlistAdd(add));

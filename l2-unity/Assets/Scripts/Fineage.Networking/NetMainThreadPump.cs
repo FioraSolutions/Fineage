@@ -277,6 +277,25 @@ public sealed class NetMainThreadPump
         NetQueuedWork work;
         lock (_coalesceSync)
         {
+            BarrierSnapshot barrierNow = ReadBarrierSnapshotForKey(slot.Key);
+            if (!slot.MatchesBarrier(barrierNow))
+            {
+                if (_coalescePending.TryGetValue(slot.Key, out CoalesceSlot current) && ReferenceEquals(current, slot))
+                {
+                    _coalescePending.TryRemove(slot.Key, out _);
+                    if (NetPacketApplyPolicy.TryUnpackCoalesceKey(slot.Key, out ushort opcode, out ulong entityId)
+                        && NetPacketApplyPolicy.IsMovementGroupOpcode(opcode)
+                        && entityId != 0
+                        && _movementTailByEntity.TryGetValue(entityId, out CoalesceSlot tail)
+                        && ReferenceEquals(tail, slot))
+                    {
+                        _movementTailByEntity.Remove(entityId);
+                    }
+                }
+
+                return;
+            }
+
             if (_coalescePending.TryGetValue(slot.Key, out CoalesceSlot current) && ReferenceEquals(current, slot))
             {
                 _coalescePending.TryRemove(slot.Key, out _);

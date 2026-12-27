@@ -13,6 +13,11 @@ public static partial class SpawnFrameBudget
         Cancelled.Add(objectId);
     }
 
+    public static void ResetCancelled()
+    {
+        Cancelled.Clear();
+    }
+
     public static bool IsCancelled(int objectId)
     {
         return Cancelled.Contains(objectId);

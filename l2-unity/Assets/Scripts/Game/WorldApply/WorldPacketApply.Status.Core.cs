@@ -11,6 +11,8 @@ public sealed partial class WorldPacketApply
             // GearFlowLog.Warn("UpdateUser abort world/info null");
             return;
         }
+        NoteExpectedSpawn(info.Identity.Id);
+        MergePendingPresenceFromChar(info);
         if (!IsWorldSpawnReady())
         {
             // GearFlowLog.Warn("UpdateUser abort world not ready id=" + info.Identity.Id +
@@ -37,8 +39,6 @@ public sealed partial class WorldPacketApply
             }
             GameWorld.SpawnUser(info);
             _gameEvents?.Publish(new EntitySpawnedEvent(info.Identity.Id));
-            // PartySpelled may have arrived before CharInfo finished spawning the peer.
-            AbnormalStatusUpdateApplyIncomingPacketServices.FlushPendingPeerAbnormals(info.Identity.Id);
             return;
         }
 

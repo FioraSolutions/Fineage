@@ -22,6 +22,7 @@ public static partial class NetGearSession
 
     public static void NoteUserInfo(NetUserInfo user)
     {
+        WorldApplyPacketServices.WorldApply?.NoteExpectedSpawn(user.ObjectId);
         _user = user;
         _hasUser = true;
         int rhand = user.HasPaperdoll ? NetPaperdoll.RightHandItemId(user.Paperdoll) : 0;
