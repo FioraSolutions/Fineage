@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -8,9 +9,52 @@ using UnityEngine;
 /// </summary>
 public sealed class MotionGraphAvatar : MonoBehaviour
 {
+    static readonly string[] EquipmentMountBoneNames =
+    {
+        "Weapon_R_Bone",
+        "Weapon_L_Bone",
+        "Shield_L_Bone",
+    };
+
     Avatar _owned;
     Transform[] _rig;
     string[] _rigPaths;
+
+    /// <summary>
+    /// Records avatar and rig on every <see cref="Animator"/> under a bare pawn right after
+    /// <c>Instantiate</c>, before weapons, shields, or other gear attach to mount bones.
+    /// </summary>
+    public static void EnsureForBarePawn(GameObject pawnRoot)
+    {
+        if (pawnRoot == null)
+            return;
+
+        Animator[] animators = pawnRoot.GetComponentsInChildren<Animator>(true);
+        for (int i = 0; i < animators.Length; i++)
+        {
+            Animator animator = animators[i];
+            if (animator == null)
+                continue;
+            try
+            {
+                EnsureAnimNotifyPlayback(animator);
+                Ensure(animator);
+            }
+            catch (InvalidOperationException ex)
+            {
+                Debug.LogError(ex.Message);
+            }
+        }
+    }
+
+    /// <summary>Every animator on a bare pawn gets <see cref="AnimNotifyPlayback"/> before gear or <c>Start()</c>.</summary>
+    public static void EnsureAnimNotifyPlayback(Animator animator)
+    {
+        if (animator == null)
+            return;
+        if (animator.GetComponent<AnimNotifyPlayback>() == null)
+            animator.gameObject.AddComponent<AnimNotifyPlayback>();
+    }
 
     public static void Ensure(Animator animator)
     {
@@ -29,7 +73,7 @@ public sealed class MotionGraphAvatar : MonoBehaviour
         Avatar built;
         try
         {
-            built = AvatarBuilder.BuildGenericAvatar(animator.gameObject, "");
+            built = TryBuildGenericAvatar(animator);
         }
         finally
         {
@@ -56,6 +100,44 @@ public sealed class MotionGraphAvatar : MonoBehaviour
         RecordRig(animator);
     }
 
+    static Avatar TryBuildGenericAvatar(Animator animator)
+    {
+        Avatar built = AvatarBuilder.BuildGenericAvatar(animator.gameObject, "");
+        if (built != null && built.isValid)
+            return built;
+
+        DestroyAvatar(built);
+        GameObject root = animator.gameObject;
+        bool wasActiveSelf = root.activeSelf;
+        bool hierarchyWasActive = root.activeInHierarchy;
+        if (hierarchyWasActive)
+            return AvatarBuilder.BuildGenericAvatar(animator.gameObject, "");
+
+        Transform parent = root.transform.parent;
+        if (parent != null && !parent.gameObject.activeInHierarchy)
+        {
+            Debug.LogError(
+                "[MotionPipeline] TryBuildGenericAvatar on '" + root.name
+                + "': parent '" + parent.name + "' is inactive — cannot activate child for AvatarBuilder.");
+            return null;
+        }
+
+        bool restored = false;
+        try
+        {
+            root.SetActive(true);
+            restored = true;
+            built = AvatarBuilder.BuildGenericAvatar(animator.gameObject, "");
+        }
+        finally
+        {
+            if (restored)
+                root.SetActive(wasActiveSelf);
+        }
+
+        return built;
+    }
+
     /// <summary>
     /// Transforms that belong to the avatar rig: everything under the Animator when its avatar was
     /// bound. Weapons, shields and FX attached to bones afterwards are not part of the rig; the
@@ -72,6 +154,73 @@ public sealed class MotionGraphAvatar : MonoBehaviour
         host._rigPaths = new string[host._rig.Length];
         for (int i = 0; i < host._rig.Length; i++)
             host._rigPaths[i] = PathOf(host._rig[i], animator.transform);
+
+        ValidateBodyBonesInRig(animator, host);
+        ValidateNoGearOnEquipmentMounts(animator);
+    }
+
+    static void ValidateBodyBonesInRig(Animator animator, MotionGraphAvatar host)
+    {
+        if (host._rig == null || host._rig.Length == 0)
+            return;
+
+        var rigSet = new HashSet<Transform>(host._rig);
+        SkinnedMeshRenderer[] skinned = animator.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        for (int s = 0; s < skinned.Length; s++)
+        {
+            SkinnedMeshRenderer smr = skinned[s];
+            if (smr == null || smr.bones == null)
+                continue;
+            Transform[] bones = smr.bones;
+            for (int b = 0; b < bones.Length; b++)
+            {
+                Transform bone = bones[b];
+                if (bone == null || rigSet.Contains(bone))
+                    continue;
+                Debug.LogError(
+                    "[MotionPipeline] RecordRig on '" + animator.name
+                    + "': body bone '" + PathOf(bone, animator.transform)
+                    + "' from mesh '" + smr.name + "' is missing from the recorded avatar rig.");
+            }
+        }
+    }
+
+    static void ValidateNoGearOnEquipmentMounts(Animator animator)
+    {
+        for (int m = 0; m < EquipmentMountBoneNames.Length; m++)
+        {
+            string mountName = EquipmentMountBoneNames[m];
+            Transform mount = FindChildRecursive(animator.transform, mountName);
+            if (mount == null)
+                continue;
+            for (int c = 0; c < mount.childCount; c++)
+            {
+                Transform child = mount.GetChild(c);
+                if (child == null)
+                    continue;
+                if (child.GetComponentInChildren<Renderer>(true) == null)
+                    continue;
+                Debug.LogError(
+                    "[MotionPipeline] RecordRig on '" + animator.name
+                    + "': gear already attached at equipment mount — child path '"
+                    + PathOf(child, animator.transform) + "'. Record the bare rig before equipping.");
+            }
+        }
+    }
+
+    static Transform FindChildRecursive(Transform root, string name)
+    {
+        if (root == null || string.IsNullOrEmpty(name))
+            return null;
+        if (root.name == name)
+            return root;
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform found = FindChildRecursive(root.GetChild(i), name);
+            if (found != null)
+                return found;
+        }
+        return null;
     }
 
     /// <summary>Paths (relative to the Animator) of <see cref="RigOf"/>, same order.</summary>
@@ -104,6 +253,13 @@ public sealed class MotionGraphAvatar : MonoBehaviour
             return null;
         MotionGraphAvatar host = animator.GetComponent<MotionGraphAvatar>();
         return host != null ? host._rig : null;
+    }
+
+    /// <summary>Whether a non-empty rig was recorded for this animator.</summary>
+    public static bool HasRecordedRig(Animator animator)
+    {
+        Transform[] rig = RigOf(animator);
+        return rig != null && rig.Length > 0;
     }
 
     void OnDestroy()

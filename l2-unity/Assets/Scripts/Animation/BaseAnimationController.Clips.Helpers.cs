@@ -20,7 +20,11 @@ public partial class BaseAnimationController
 
     public string GetAnimatorName()
     {
-       return _animator?.runtimeAnimatorController.name;
+        if (TryGetRaceTokenForClipLookup(out string raceToken))
+            return raceToken;
+        if (_originalRaceAnimatorController != null)
+            return _originalRaceAnimatorController.name;
+        return _animator?.runtimeAnimatorController != null ? _animator.runtimeAnimatorController.name : null;
     }
 
     public bool HasClip(string originalClipName)
@@ -42,7 +46,7 @@ public partial class BaseAnimationController
             return;
         }
 
-        int objectId = _animator.GetInteger(AnimatorUtils.OBJECT_ID);
+        int objectId = _objectId != 0 ? _objectId : AnimatorUtils.GetObjectId(_animator);
 
         if (Time.frameCount == _lastDuplicateShootFrame &&
             string.Equals(_lastDuplicateShootAnim, animationName, StringComparison.Ordinal))

@@ -87,6 +87,7 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
             "living respawn must not inherit DeathPoseHeld from the previous corpse");
 
         ActivateForAnimatorWork(second);
+        animation.OnSpawnActivated();
         animator.Update(0.25f);
 
         Assert.IsFalse(

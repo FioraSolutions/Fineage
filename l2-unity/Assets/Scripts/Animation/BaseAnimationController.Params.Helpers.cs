@@ -131,4 +131,18 @@ public partial class BaseAnimationController
             animator.CrossFadeInFixedTime(_stateRequestHash, _stateRequestDuration, 0, _stateRequestOffset);
         return true;
     }
+
+    internal void TryGetStateRequestOfThisFrame(
+        out bool hasRequest,
+        out int stateHash,
+        out float duration,
+        out float fixedOffset,
+        out bool normalizedDuration)
+    {
+        hasRequest = _stateRequestFrame == Time.frameCount;
+        stateHash = _stateRequestHash;
+        duration = _stateRequestDuration;
+        fixedOffset = _stateRequestOffset;
+        normalizedDuration = _stateRequestNormalized;
+    }
 }

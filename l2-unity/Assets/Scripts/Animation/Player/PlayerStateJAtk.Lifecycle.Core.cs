@@ -4,7 +4,7 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
 {
     public override void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        int objectId = animator.GetInteger(AnimatorUtils.OBJECT_ID);
+        int objectId = AnimatorUtils.GetObjectId(animator);
         if (!_rateFromSwingClip &&
             PlayerBasicAttackAnim.TryGetSwingClipLength(animator, layerIndex, out float swingLen, out string swingClipName))
         {

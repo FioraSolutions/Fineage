@@ -5,11 +5,14 @@ public static partial class InterludeSfx
     public const float WorldHearMinMeters = AudioWorldConstants.HearMinMeters;
     public const float WorldHearMaxMeters = AudioWorldConstants.HearMaxMeters;
 
-    public static bool IsCastPlaying =>
-        InterludeSfxBridge.IsCastPlaying != null && InterludeSfxBridge.IsCastPlaying();
+    public static bool IsCastPlaying(int casterId) =>
+        InterludeSfxBridge.IsCastPlayingForCaster != null &&
+        InterludeSfxBridge.IsCastPlayingForCaster(casterId);
 
-    public static float CastRemainingSec =>
-        InterludeSfxBridge.CastRemainingSec != null ? InterludeSfxBridge.CastRemainingSec() : 0f;
+    public static float CastRemainingSec(int casterId) =>
+        InterludeSfxBridge.CastRemainingSecForCaster != null
+            ? InterludeSfxBridge.CastRemainingSecForCaster(casterId)
+            : 0f;
 
     public static bool Play(string resourcesPath, float volume = 0.85f) =>
         InterludeSfxBridge.PlayResourcesPath != null

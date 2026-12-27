@@ -9,6 +9,19 @@ public static class PooledNpcAnimatorLifecycle
     public static bool AppliesTo(ObjectType tag) =>
         tag == ObjectType.Npc || tag == ObjectType.Monster || tag == ObjectType.User;
 
+    public static void DisposeMotionGraphs(GameObject root)
+    {
+        if (root == null)
+            return;
+
+        BaseAnimationController[] controllers = root.GetComponentsInChildren<BaseAnimationController>(true);
+        for (int i = 0; i < controllers.Length; i++)
+        {
+            if (controllers[i] != null)
+                controllers[i].DisposeMotionGraphForPool();
+        }
+    }
+
     public static void ResetAnimators(GameObject root)
     {
         if (root == null)

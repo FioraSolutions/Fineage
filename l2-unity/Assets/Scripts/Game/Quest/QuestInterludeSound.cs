@@ -22,7 +22,7 @@ public static class QuestInterludeSound
         }
 
         if (isVoice)
-            InterludeSfx.PlayVoice(clip, 1f);
+            InterludeSfx.PlayVoice2D(clip, 1f);
         else
             InterludeSfx.Play(clip, 0.85f);
     }

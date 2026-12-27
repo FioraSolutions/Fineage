@@ -110,7 +110,7 @@ PrefabInstance:
     - target: {fileID: -2775421255418368277, guid: 6f394740063324c73b748c5df86c66e3, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 3bc005c49b9934dee9a4360776c6376c, type: 2}
+      objectReference: {fileID: 2100000, guid: 70094b9070bd4408bb889011ed8273e7, type: 2}
     - target: {fileID: -517530212688026333, guid: 6f394740063324c73b748c5df86c66e3, type: 3}
       propertyPath: m_Layer
       value: 6
@@ -252,13 +252,10 @@ MonoBehaviour:
   _runStepRatios:
   - 0.25
   - 0.75
-  _swishRatio: 0.25
-  _atkRatio: 0
-  _atkWaitRatio: 0
-  _deathRatio: 0
   _fallRatio: 0.5
   _waitSoundChance: 5
   _runBreathChance: 5
+  _chrSoundBank: 
   _race: 0
   _surfaceDetector: {fileID: 0}
 --- !u!114 &5809484127130978399

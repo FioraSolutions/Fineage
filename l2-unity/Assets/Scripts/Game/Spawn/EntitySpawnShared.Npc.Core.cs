@@ -126,6 +126,7 @@ public static partial class EntitySpawnShared
         if (animator == null || !animator.isActiveAndEnabled)
             return;
         NpcIdleAnimationBootstrap.Apply(controller, npc != null ? npc : controller.GetComponentInParent<Entity>());
+        controller.OnSpawnActivated();
     }
 
     public static void InitializeNpcAnimation(NetworkAnimationController controller)

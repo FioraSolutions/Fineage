@@ -72,9 +72,7 @@ public sealed class WeaponPoseSpawnLobbyGraphEditModeTests
     {
         if (body.IsMotionGraphBound)
             return;
-        MethodInfo ensure = typeof(BaseAnimationController).GetMethod("EnsureCastPlayable", InstanceNonPublic);
-        Assert.IsNotNull(ensure, "BaseAnimationController.EnsureCastPlayable");
-        ensure.Invoke(body, null);
+        body.OnSpawnActivated();
     }
 
     static AnimatorControllerPlayable GraphController(BaseAnimationController body)
@@ -271,6 +269,7 @@ public sealed class WeaponPoseSpawnLobbyGraphEditModeTests
         Animator animator = animGo.AddComponent<Animator>();
         animator.runtimeAnimatorController = oc;
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        MotionGraphAvatar.Ensure(animator);
         var body = animGo.AddComponent<BaseAnimationController>();
         body.Initialize();
         EnsureGraph(body);
@@ -326,6 +325,7 @@ public sealed class WeaponPoseSpawnLobbyGraphEditModeTests
             "Assets/Resources/Data/Animations/Human/MFighter/Pawn_MFighter.prefab");
         Assert.IsNotNull(prefab, "Pawn_MFighter prefab");
         GameObject instance = Object.Instantiate(prefab);
+        MotionGraphAvatar.EnsureForBarePawn(instance);
         _roots.Add(instance);
         instance.SetActive(false);
         instance.AddComponent<SelectableCharacterEntity>();

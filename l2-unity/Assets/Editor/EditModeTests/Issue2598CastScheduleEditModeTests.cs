@@ -139,7 +139,7 @@ public sealed class Issue2598CastScheduleEditModeTests
     }
 
     [Test]
-    public void TearDown_cast_motion_graph_destroys_playable_graph()
+    public void Initialize_disposes_cast_graph_OnSpawnActivated_rebuilds()
     {
         var body = _root.AddComponent<BaseAnimationController>();
         var animator = _root.AddComponent<Animator>();
@@ -151,15 +151,17 @@ public sealed class Issue2598CastScheduleEditModeTests
             return;
         }
 
+        MotionGraphAvatar.Ensure(animator);
         body.Initialize();
+        body.OnSpawnActivated();
         body.TryPlayOneShot(Resources.Load<AnimationClip>(
             "Data/Animations/Fighter/MFighter/Clips/MFighter_m000_b.ao_wait_Hand_MFighter"));
         Assert.IsTrue(body.IsMotionGraphBound, "precondition: cast graph built");
 
-        body.TearDownCastMotionGraph();
-        Assert.IsFalse(body.IsMotionGraphBound);
+        body.Initialize();
+        Assert.IsFalse(body.IsMotionGraphBound, "Initialize disposes cast graph for pool rebind");
 
-        body.TearDownCastMotionGraph();
-        Assert.IsFalse(body.IsMotionGraphBound, "second teardown must stay safe");
+        body.OnSpawnActivated();
+        Assert.IsTrue(body.IsMotionGraphBound, "OnSpawnActivated rebuilds cast graph");
     }
 }

@@ -201,6 +201,7 @@ public sealed partial class NetSession
             if (entity == null)
                 return;
             PlayerSocialStatusApply.Apply(entity, karma, pvpFlag);
+            entity.ApplyViewerRelation(msg.Relation, msg.AutoAttackable);
             if (entity.Identity != null)
                 L2OverheadAnchor.Invalidate(entity.Identity.Id);
         });

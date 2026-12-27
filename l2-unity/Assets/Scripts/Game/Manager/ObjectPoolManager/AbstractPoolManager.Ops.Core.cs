@@ -24,6 +24,9 @@ public abstract partial class AbstractPoolManager : MonoBehaviour
             prefab.SetActive(true);
         }
 
+        if (PooledNpcAnimatorLifecycle.AppliesTo(tag))
+            MotionGraphAvatar.EnsureForBarePawn(obj);
+
         EnsurePooledMeta(obj, tag, prefab);
         SanitizeCharacterControllerStepOffset(obj);
         return obj;

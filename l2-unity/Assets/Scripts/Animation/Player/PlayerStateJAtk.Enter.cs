@@ -15,7 +15,7 @@ public partial class PlayerStateJAtk
         _milestoneMask = 0;
         _lastAnimNormalized = 0f;
 
-        int objectId = animator.GetInteger(AnimatorUtils.OBJECT_ID);
+        int objectId = AnimatorUtils.GetObjectId(animator);
         _rateFromSwingClip = false;
         float timeAnimation = 1f;
         if (clipInfos != null && clipInfos.Length > 0 && clipInfos[0].clip != null &&

@@ -298,7 +298,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 1ad539a217fdb432e9161a910b1b37b8, type: 3}
       propertyPath: m_Name
-      value: shadow_m00
+      value: shadow_m00_npc
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 1ad539a217fdb432e9161a910b1b37b8, type: 3}
       propertyPath: m_Layer
@@ -588,10 +588,6 @@ MonoBehaviour:
   _runStepRatios:
   - 0.25
   - 0.75
-  _swishRatio: 0.25
-  _atkRatio: 0
-  _atkWaitRatio: 0
-  _deathRatio: 0
   _fallRatio: 0.5
   _waitSoundChance: 5
   _runBreathChance: 5

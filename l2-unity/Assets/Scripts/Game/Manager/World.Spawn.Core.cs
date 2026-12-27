@@ -59,6 +59,27 @@ public partial class World
         _visibility.Register(id, entity.transform);
     }
 
+    /// <summary>
+    /// Tears down partial spawn registration and destroys the pawn without returning it to the user pool.
+    /// </summary>
+    public void DestroyAbortedUserSpawn(int objectId, Entity entity, GameObject go)
+    {
+        if (entity != null && entity.Identity != null && _entities.Contains(objectId))
+            UnregisterObject(objectId, entity);
+        else if (_animationHandles.TryGetValue(objectId, out EntityHandle animationHandle))
+        {
+            _animationHandles.Remove(objectId);
+            _animationRoster.UnregisterController(animationHandle);
+            EntitySpawnShared.ForgetUserGround(objectId);
+        }
+
+        if (go == null)
+            return;
+
+        go.SetActive(false);
+        Destroy(go);
+    }
+
     public void SpawnUser(CharInfoDto info)
     {
         if (info == null || info.Identity == null || _userSpawner == null)

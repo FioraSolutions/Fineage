@@ -4,12 +4,11 @@ using UnityEngine;
 
 public partial class BaseAnimationController : AnimationEventsBase, IAnimationController
 {
-    public bool TryPlayCastPhase(string overrideAnimName, string phaseTriggerName)
+    public CastClipTryPlayResult TryPlayCastPhase(string overrideAnimName, string phaseTriggerName)
     {
-        EnsureCastPlayable();
         if (_castPlayable == null)
         {
-            return false;
+            return CastClipTryPlayResult.NoGraph;
         }
 
         return _castPlayable.TryPlay(overrideAnimName, phaseTriggerName);
@@ -17,7 +16,6 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     public bool TryPlayOneShot(AnimationClip clip)
     {
-        EnsureCastPlayable();
         return _castPlayable != null && _castPlayable.PlayOneShot(clip);
     }
 
@@ -29,7 +27,6 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     public bool TryPlaySpAtkCombat(AnimationClip clip, string phaseStateName)
     {
-        EnsureCastPlayable();
         return _castPlayable != null && _castPlayable.TryPlaySpAtkCombat(clip, phaseStateName);
     }
 
@@ -41,18 +38,6 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
     public void BlendOutCastClip(float seconds, CastClipExitReason reason)
     {
         _castPlayable?.Stop(seconds, reason);
-    }
-
-    /// <summary>
-    /// Destroys the cast <see cref="UnityEngine.Playables.PlayableGraph"/> (cancel, despawn, session end). The next cast rebuilds it.
-    /// </summary>
-    public void TearDownCastMotionGraph()
-    {
-        if (_castPlayable == null)
-            return;
-
-        _castPlayable.Dispose();
-        _castPlayable = null;
     }
 
     public void SetRunSpeed(float value)

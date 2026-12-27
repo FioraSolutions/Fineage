@@ -5,7 +5,7 @@ public class MonsterStateAtkWait : MonsterStateBase
     override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         LoadComponents(animator);
-        int id = animator.GetInteger(AnimatorUtils.OBJECT_ID);
+        int id = AnimatorUtils.GetObjectId(animator);
         // Debug.Log(
             // "[ANIM] AtkWait ENTER id=" + id +
             // " name=" + EntityActionCombatLog.NameOf(_entity) +
@@ -19,7 +19,7 @@ public class MonsterStateAtkWait : MonsterStateBase
 
     override public void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        int id = animator.GetInteger(AnimatorUtils.OBJECT_ID);
+        int id = AnimatorUtils.GetObjectId(animator);
         // Debug.Log("[ANIM] AtkWait EXIT id=" + id);
     }
 }

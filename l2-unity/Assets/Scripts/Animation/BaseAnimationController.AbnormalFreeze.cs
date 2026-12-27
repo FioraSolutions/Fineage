@@ -12,7 +12,6 @@ public partial class BaseAnimationController
 
         AbnormalAnimFreezeGate.SetFrozen(_animator, true);
         AnimPlayback.SetAnimatorSpeed(_animator, 0f);
-        EnsureCastPlayable();
         _castPlayable?.SyncAbnormalMotionFreeze();
     }
 

@@ -23,29 +23,34 @@ public static partial class PlayerLocomotionCrossFade
             return false;
         }
 
-        AnimatorStateInfo current = animator.GetCurrentAnimatorStateInfo(layer);
-        if (current.IsName(stateName))
-        {
-            if (animator.IsInTransition(layer))
-            {
-                AnimatorStateInfo next = animator.GetNextAnimatorStateInfo(layer);
-                if (!next.IsName(stateName))
-                {
-                    return false;
-                }
-            }
+        BaseAnimationController body = animator.GetComponent<BaseAnimationController>();
+        if (body == null)
+            body = animator.GetComponentInParent<BaseAnimationController>();
+        if (body != null)
+            return IsAlreadyPlaying(body.GetVisibleState(layer), stateName);
 
+        return IsAlreadyPlaying(
+            new VisibleLayerState(
+                animator.GetCurrentAnimatorStateInfo(layer),
+                animator.IsInTransition(layer),
+                animator.IsInTransition(layer) ? animator.GetNextAnimatorStateInfo(layer) : default),
+            stateName);
+    }
+
+    public static bool IsAlreadyPlaying(VisibleLayerState visible, string stateName)
+    {
+        if (string.IsNullOrEmpty(stateName))
+            return false;
+
+        if (visible.Current.IsName(stateName))
+        {
+            if (visible.InTransition && !visible.Next.IsName(stateName))
+                return false;
             return true;
         }
 
-        if (animator.IsInTransition(layer))
-        {
-            AnimatorStateInfo next = animator.GetNextAnimatorStateInfo(layer);
-            if (next.IsName(stateName))
-            {
-                return true;
-            }
-        }
+        if (visible.InTransition && visible.Next.IsName(stateName))
+            return true;
 
         return false;
     }

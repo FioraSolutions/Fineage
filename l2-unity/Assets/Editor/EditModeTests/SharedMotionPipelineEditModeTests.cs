@@ -114,6 +114,7 @@ public sealed class SharedMotionPipelineEditModeTests
         animator.avatar = avatar;
         animator.runtimeAnimatorController = controller;
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        MotionGraphAvatar.Ensure(animator);
         _pawn.AddComponent<BaseAnimationController>();
         return bone;
     }
