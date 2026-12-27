@@ -1,8 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using NUnit.Framework;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -14,13 +14,14 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
 {
     const string MissingTile = "99_99";
     const string AuthoredTile = "22_22";
-    const string GameScene = "Game";
+    const string GameScenePath = "Assets/Resources/Scenes/Game.unity";
 
     const BindingFlags InstanceAny = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
     GameObject _host;
     SceneLoader _loader;
     GameObject _pawnGo;
+    Scene _openedGameScene;
     GameManager _previousManager;
     PlayerController _previousPlayer;
 
@@ -45,24 +46,18 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
         if (_host != null)
             Object.DestroyImmediate(_host);
 
-        Scene game = SceneManager.GetSceneByName(GameScene);
-        if (game.IsValid() && game.isLoaded)
-            SceneManager.UnloadSceneAsync(game);
+        if (_openedGameScene.IsValid() && _openedGameScene.isLoaded)
+            EditorSceneManager.CloseScene(_openedGameScene, removeScene: true);
 
         WorldTransitionOverlay.ResetForEditModeTests();
         L2ZoneRender.ResetForEditModeTests();
     }
 
-    [UnityTest]
-    public IEnumerator Login_on_missing_tile_then_authored_teleport_enables_streaming_and_loads_tile()
+    [Test]
+    public void Login_on_missing_tile_then_authored_teleport_enables_streaming_and_loads_tile()
     {
         Assume.That(TileStreamingManifest.Contains(AuthoredTile), Is.True);
         Assume.That(TileStreamingManifest.Contains(MissingTile), Is.False);
-        if (!Application.CanStreamedLevelBeLoaded(GameScene))
-        {
-            Assert.Inconclusive("Game scene is not in the build settings for this test run.");
-            yield break;
-        }
 
         WorldTransitionOverlay.Show();
         Assert.IsTrue(WorldTransitionOverlay.IsVisible);
@@ -77,22 +72,17 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
 
         SetField(_loader, "_lastTilePresent", true);
 
-        AsyncOperation loadGame = SceneManager.LoadSceneAsync(GameScene, LoadSceneMode.Additive);
-        while (!loadGame.isDone)
-            yield return null;
-
-        Scene game = SceneManager.GetSceneByName(GameScene);
-        Assert.IsTrue(game.IsValid() && game.isLoaded);
-        SceneManager.SetActiveScene(game);
+        _openedGameScene = EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Additive);
+        Assert.IsTrue(_openedGameScene.IsValid() && _openedGameScene.isLoaded, "Game scene must open in EditMode");
+        Assert.IsTrue(SceneManager.SetActiveScene(_openedGameScene));
 
         Vector3 l2Missing = TileCenterL2(MissingTile);
         MethodInfo loadRoutine = typeof(SceneLoader).GetMethod("LoadSWMapRoutine", InstanceAny);
         Assert.IsNotNull(loadRoutine);
         IEnumerator routine = (IEnumerator)loadRoutine.Invoke(_loader, new object[] { l2Missing, 0 });
 
-        LogAssert.Expect(LogType.Error, ZoneFogMissingTileRegex());
-        LogAssert.Expect(LogType.Error, MissingTileRegex());
-        yield return FlattenAndStep(routine);
+        SceneLoader2718EditModeTestHelpers.ExpectMissingStandingTileLogs(MissingTile);
+        NestedCoroutineRunner.RunToEndSynchronously(routine);
 
         Assert.IsTrue(GetBool(_loader, "_worldStreaming"));
         Assert.IsFalse(GetBool(_loader, "_lastTilePresent"));
@@ -141,36 +131,6 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
         int sep = tile.IndexOf('_');
         tileX = int.Parse(tile.Substring(0, sep));
         tileY = int.Parse(tile.Substring(sep + 1));
-    }
-
-    static Regex MissingTileRegex() =>
-        new Regex("Map tile '" + MissingTile + "' is missing\\.");
-
-    static Regex ZoneFogMissingTileRegex() =>
-        new Regex("\\[ZoneFog\\] map " + MissingTile + " missing");
-
-    static IEnumerator FlattenAndStep(IEnumerator root)
-    {
-        IEnumerator flat = NestedCoroutineRunner.Flatten(root);
-        while (flat.MoveNext())
-        {
-            object step = flat.Current;
-            if (step is AsyncOperation async)
-            {
-                while (!async.isDone)
-                    yield return null;
-                continue;
-            }
-
-            if (step is ResourceRequest request)
-            {
-                while (!request.isDone)
-                    yield return null;
-                continue;
-            }
-
-            yield return step;
-        }
     }
 
     HashSet<string> GetLoadedTiles() =>

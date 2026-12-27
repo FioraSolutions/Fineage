@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -64,7 +63,7 @@ public sealed class SceneLoaderStreaming2718EditModeTests
         Assume.That(TileStreamingManifest.Contains(MissingTile), Is.False);
 
         PlacePawnOnTile(MissingTile);
-        ExpectMissingStandingTileLogs();
+        SceneLoader2718EditModeTestHelpers.ExpectMissingStandingTileLogs(MissingTile);
 
         InvokeUpdate();
         Assert.IsTrue(GetBool(_loader, "_worldStreaming"));
@@ -82,7 +81,7 @@ public sealed class SceneLoaderStreaming2718EditModeTests
         Assume.That(TileStreamingManifest.Contains(MissingTile), Is.False);
 
         PlacePawnOnTile(MissingTile);
-        ExpectMissingStandingTileLogs();
+        SceneLoader2718EditModeTestHelpers.ExpectMissingStandingTileLogs(MissingTile);
         InvokeUpdate();
 
         PlacePawnOnTile(AuthoredTile);
@@ -99,7 +98,7 @@ public sealed class SceneLoaderStreaming2718EditModeTests
         Assume.That(TileStreamingManifest.Contains(MissingTile), Is.False);
 
         PlacePawnOnTile(MissingTile);
-        ExpectMissingStandingTileLogs();
+        SceneLoader2718EditModeTestHelpers.ExpectMissingStandingTileLogs(MissingTile);
         InvokeUpdate();
 
         PlacePawnOnTile(AuthoredTile);
@@ -109,7 +108,7 @@ public sealed class SceneLoaderStreaming2718EditModeTests
 
         PlacePawnOnTile(MissingTile);
         L2ZoneRender.ResetForEditModeTests();
-        ExpectMissingStandingTileLogs();
+        SceneLoader2718EditModeTestHelpers.ExpectMissingStandingTileLogs(MissingTile);
         InvokeUpdate();
         Assert.AreEqual(MissingTile, GetString(_loader, "_lastMissingStandingTile"));
     }
@@ -219,18 +218,6 @@ public sealed class SceneLoaderStreaming2718EditModeTests
         int sep = tile.IndexOf('_');
         tileX = int.Parse(tile.Substring(0, sep));
         tileY = int.Parse(tile.Substring(sep + 1));
-    }
-
-    static Regex MissingTileRegex() =>
-        new Regex("Map tile '" + MissingTile + "' is missing\\.");
-
-    static Regex ZoneFogMissingTileRegex() =>
-        new Regex("\\[ZoneFog\\] map " + MissingTile + " missing");
-
-    static void ExpectMissingStandingTileLogs()
-    {
-        LogAssert.Expect(LogType.Error, ZoneFogMissingTileRegex());
-        LogAssert.Expect(LogType.Error, MissingTileRegex());
     }
 
     HashSet<string> GetLoadedTiles() =>
