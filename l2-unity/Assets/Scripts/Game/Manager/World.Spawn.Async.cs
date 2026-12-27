@@ -73,11 +73,14 @@ public partial class World
 
     IEnumerator SpawnNpcWhenModelReady(int objectId)
     {
+        uint sessionGeneration = WorldSessionGeneration.Current;
         try
         {
             string loadedMeshKey = null;
             while (_latestPendingNpcRequests.TryGetValue(objectId, out NpcSpawnRequest request))
             {
+                if (!WorldSessionGeneration.Matches(sessionGeneration))
+                    yield break;
                 string mesh = string.IsNullOrEmpty(request.ResolvedMesh)
                     ? request.Npcgrp.Mesh
                     : request.ResolvedMesh;
@@ -109,6 +112,9 @@ public partial class World
                 }
 
                 if (GetEntityNoLockSync(objectId) != null)
+                    yield break;
+
+                if (!WorldSessionGeneration.Matches(sessionGeneration))
                     yield break;
 
                 if (!SpawnNpcWithRequest(request))

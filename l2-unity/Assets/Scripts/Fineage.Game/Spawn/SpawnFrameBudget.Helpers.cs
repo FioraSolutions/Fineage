@@ -18,6 +18,12 @@ public static partial class SpawnFrameBudget
         return Cancelled.Contains(objectId);
     }
 
+    /// <summary>Clears per-object spawn cancels when ending a world session (generation bump invalidates stale async work).</summary>
+    public static void ClearAllCancelled()
+    {
+        Cancelled.Clear();
+    }
+
     static void Sync()
     {
         if (_frame != Time.frameCount)

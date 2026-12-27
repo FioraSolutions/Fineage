@@ -24,6 +24,7 @@ public sealed partial class LobbyFlowController
         if (stateMachine != null)
             stateMachine.enabled = true;
         _game.WorldSpawnReady = true;
+        ActiveWorldClientTeardown.NotifyWorldSessionResumed();
         // NetSession already sent NetOpcode.EnterWorld on ZoneAuthResult.
         // Do not re-fire Interlude EnterWorldCommand / RequestSkillCoolTimeCommand —
         // FineageZoneTransport has no Net mapping and only spam-warns "TX dropped".
