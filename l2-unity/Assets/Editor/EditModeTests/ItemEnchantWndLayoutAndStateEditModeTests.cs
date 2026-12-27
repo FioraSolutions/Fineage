@@ -335,7 +335,7 @@ public sealed class ItemEnchantWndLayoutAndStateEditModeTests
         Assert.Greater(filled, 0);
 
         _windowEle().style.height = 420f;
-        ForceLayout();
+        ForceLayout(out _);
 
         Assert.IsTrue(cell0.ClassListContains("item"), "cell 0 must keep its item after GeometryChanged layout");
         Assert.AreSame(cell0, GetSlotElement(GetEnchantSlot(0)), "_slots must still reference the live cell");
