@@ -29,6 +29,8 @@ public sealed class SceneLoaderStreaming2718EditModeTests
     {
         WorldTransitionOverlay.ResetForEditModeTests();
         L2ZoneRender.ResetForEditModeTests();
+        StudioListenerLifecycle.ResetForEditModeTests();
+        AudioListenerLifecycle.ResetForEditModeTests();
         _previousPlayer = ControllerPacketServices.Player;
 
         _loaderGo = new GameObject("SceneLoader2718");
@@ -54,6 +56,8 @@ public sealed class SceneLoaderStreaming2718EditModeTests
             Object.DestroyImmediate(_pawnGo);
         WorldTransitionOverlay.ResetForEditModeTests();
         L2ZoneRender.ResetForEditModeTests();
+        StudioListenerLifecycle.ResetForEditModeTests();
+        AudioListenerLifecycle.ResetForEditModeTests();
     }
 
     [Test]

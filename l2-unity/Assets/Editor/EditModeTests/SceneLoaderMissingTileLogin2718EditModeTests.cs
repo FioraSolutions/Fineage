@@ -30,6 +30,8 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
     {
         WorldTransitionOverlay.ResetForEditModeTests();
         L2ZoneRender.ResetForEditModeTests();
+        StudioListenerLifecycle.ResetForEditModeTests();
+        AudioListenerLifecycle.ResetForEditModeTests();
         _previousManager = GamePacketServices.Manager;
         _previousPlayer = ControllerPacketServices.Player;
     }
@@ -51,6 +53,8 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
 
         WorldTransitionOverlay.ResetForEditModeTests();
         L2ZoneRender.ResetForEditModeTests();
+        StudioListenerLifecycle.ResetForEditModeTests();
+        AudioListenerLifecycle.ResetForEditModeTests();
     }
 
     [Test]

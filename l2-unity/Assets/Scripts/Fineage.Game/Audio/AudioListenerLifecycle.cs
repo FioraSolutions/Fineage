@@ -62,7 +62,8 @@ public static class AudioListenerLifecycle
     static GameObject CreateDedicatedListenerObject()
     {
         GameObject listenerObject = new GameObject(ListenerObjectName);
-        Object.DontDestroyOnLoad(listenerObject);
+        if (Application.isPlaying)
+            Object.DontDestroyOnLoad(listenerObject);
         listenerObject.AddComponent<ListenerCameraFollower>();
         return listenerObject;
     }
@@ -95,7 +96,17 @@ public static class AudioListenerLifecycle
     {
         if (listenerTransform.parent != null)
             listenerTransform.SetParent(null, false);
-        Object.DontDestroyOnLoad(listenerTransform.gameObject);
+        if (Application.isPlaying)
+            Object.DontDestroyOnLoad(listenerTransform.gameObject);
+    }
+
+    /// <summary>EditMode tests: destroy dedicated listener roots and clear cached singleton.</summary>
+    public static void ResetForEditModeTests()
+    {
+        _singleton = null;
+        GameObject dedicated = GameObject.Find(ListenerObjectName);
+        if (dedicated != null)
+            Object.DestroyImmediate(dedicated);
     }
 
     static ListenerCameraFollower EnsureFollower(GameObject listenerObject)
