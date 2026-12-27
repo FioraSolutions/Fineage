@@ -111,6 +111,18 @@ public static class CompositeEffectUtilities
             }
         }
 
+        if (SkillCastVisualTag.TryPeekStarting(out int startingCaster, out ulong startingGeneration) &&
+            (context.CasterUserId <= 0 || context.CasterUserId == startingCaster))
+        {
+            context.CastGeneration = startingGeneration;
+        }
+        else if (owner != null &&
+                 SkillCastVisualTag.TryGetCast(owner.gameObject, out int tagCaster, out ulong tagGeneration) &&
+                 (context.CasterUserId <= 0 || context.CasterUserId == tagCaster))
+        {
+            context.CastGeneration = tagGeneration;
+        }
+
         return context;
     }
 
@@ -125,6 +137,8 @@ public static class CompositeEffectUtilities
         Vector3 hitDirection = hadHitDirection ? previous.HitDirection : Vector3.forward;
 
         EffectResolveContext context = BuildContext(owner, castData);
+        if (previous != null && previous.CastGeneration != 0)
+            context.CastGeneration = previous.CastGeneration;
         if (hadHitPoint)
         {
             context.HasHitPoint = true;

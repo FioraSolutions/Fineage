@@ -65,6 +65,8 @@ public partial class CompositeEffectV2
         BaseEffect instance = Instantiate(part.prefab, spawnPosition, rotation);
         instance.gameObject.SetActive(true);
         SkillCastVisualTag.CopyToSpawned(this, instance.gameObject);
+        if (part is ShotProjectilePart || part.ShouldLaunchImmediately || part.ShouldLaunchOnShoot)
+            ProjectileLaunchCastSnapshot.Capture(instance.gameObject, _context);
         SkillEffectSpawnSound.TryPlay(
             !string.IsNullOrEmpty(part.name) ? part.name : (part.prefab != null ? part.prefab.name : null),
             instance.transform.position);
