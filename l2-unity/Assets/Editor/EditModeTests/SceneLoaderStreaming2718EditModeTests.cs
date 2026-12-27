@@ -28,6 +28,8 @@ public sealed class SceneLoaderStreaming2718EditModeTests
     [SetUp]
     public void SetUp()
     {
+        WorldTransitionOverlay.ResetForEditModeTests();
+        L2ZoneRender.ResetForEditModeTests();
         _previousPlayer = ControllerPacketServices.Player;
 
         _loaderGo = new GameObject("SceneLoader2718");
@@ -51,6 +53,8 @@ public sealed class SceneLoaderStreaming2718EditModeTests
             Object.DestroyImmediate(_loaderGo);
         if (_pawnGo != null)
             Object.DestroyImmediate(_pawnGo);
+        WorldTransitionOverlay.ResetForEditModeTests();
+        L2ZoneRender.ResetForEditModeTests();
     }
 
     [Test]
@@ -60,7 +64,7 @@ public sealed class SceneLoaderStreaming2718EditModeTests
         Assume.That(TileStreamingManifest.Contains(MissingTile), Is.False);
 
         PlacePawnOnTile(MissingTile);
-        LogAssert.Expect(LogType.Error, MissingTileRegex());
+        ExpectMissingStandingTileLogs();
 
         InvokeUpdate();
         Assert.IsTrue(GetBool(_loader, "_worldStreaming"));
@@ -78,7 +82,7 @@ public sealed class SceneLoaderStreaming2718EditModeTests
         Assume.That(TileStreamingManifest.Contains(MissingTile), Is.False);
 
         PlacePawnOnTile(MissingTile);
-        LogAssert.Expect(LogType.Error, MissingTileRegex());
+        ExpectMissingStandingTileLogs();
         InvokeUpdate();
 
         PlacePawnOnTile(AuthoredTile);
@@ -95,7 +99,7 @@ public sealed class SceneLoaderStreaming2718EditModeTests
         Assume.That(TileStreamingManifest.Contains(MissingTile), Is.False);
 
         PlacePawnOnTile(MissingTile);
-        LogAssert.Expect(LogType.Error, MissingTileRegex());
+        ExpectMissingStandingTileLogs();
         InvokeUpdate();
 
         PlacePawnOnTile(AuthoredTile);
@@ -104,7 +108,8 @@ public sealed class SceneLoaderStreaming2718EditModeTests
         SetField(_loader, "_streamingBusy", false);
 
         PlacePawnOnTile(MissingTile);
-        LogAssert.Expect(LogType.Error, MissingTileRegex());
+        L2ZoneRender.ResetForEditModeTests();
+        ExpectMissingStandingTileLogs();
         InvokeUpdate();
         Assert.AreEqual(MissingTile, GetString(_loader, "_lastMissingStandingTile"));
     }
@@ -218,6 +223,15 @@ public sealed class SceneLoaderStreaming2718EditModeTests
 
     static Regex MissingTileRegex() =>
         new Regex("Map tile '" + MissingTile + "' is missing\\.");
+
+    static Regex ZoneFogMissingTileRegex() =>
+        new Regex("\\[ZoneFog\\] map " + MissingTile + " missing");
+
+    static void ExpectMissingStandingTileLogs()
+    {
+        LogAssert.Expect(LogType.Error, ZoneFogMissingTileRegex());
+        LogAssert.Expect(LogType.Error, MissingTileRegex());
+    }
 
     HashSet<string> GetLoadedTiles() =>
         (HashSet<string>)GetField(_loader, "_loadedTiles");

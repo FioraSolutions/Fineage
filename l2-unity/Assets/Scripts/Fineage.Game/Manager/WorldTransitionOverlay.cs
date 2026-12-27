@@ -25,7 +25,8 @@ public static class WorldTransitionOverlay
     {
         Ensure();
         _root.SetActive(true);
-        _camera.enabled = true;
+        if (_camera != null)
+            _camera.enabled = true;
         if (_uiDocument != null)
             _uiDocument.sortingOrder = (int)UiSortOrder;
         if (_curtain != null)
@@ -36,11 +37,24 @@ public static class WorldTransitionOverlay
     {
         if (_root == null)
             return;
-        _camera.enabled = false;
+        if (_camera != null)
+            _camera.enabled = false;
         if (_uiDocument != null)
             _uiDocument.sortingOrder = 0;
         if (_curtain != null)
             _curtain.style.display = DisplayStyle.None;
+    }
+
+    /// <summary>EditMode tests: tear down overlay instances between fixtures.</summary>
+    public static void ResetForEditModeTests()
+    {
+        Hide();
+        if (_root != null)
+            Object.DestroyImmediate(_root);
+        _root = null;
+        _camera = null;
+        _uiDocument = null;
+        _curtain = null;
     }
 
     static void Ensure()
@@ -48,41 +62,60 @@ public static class WorldTransitionOverlay
         if (_root != null)
             return;
 
-        _root = new GameObject(RootName);
-        Object.DontDestroyOnLoad(_root);
-        _root.SetActive(true);
-
-        _camera = _root.AddComponent<Camera>();
-        _camera.clearFlags = CameraClearFlags.SolidColor;
-        _camera.backgroundColor = Color.black;
-        _camera.cullingMask = 0;
-        _camera.depth = 1000f;
-        _camera.useOcclusionCulling = false;
-
-        _uiDocument = _root.AddComponent<UIDocument>();
-        PanelSettings panelSettings = Resources.Load<PanelSettings>(PanelSettingsResourcePath);
-        if (panelSettings == null)
+        GameObject root = new GameObject(RootName);
+        try
         {
-            Debug.LogError(
-                "[WorldTransitionOverlay] PanelSettings missing at Resources/"
-                + PanelSettingsResourcePath);
-        }
-        else
-        {
-            _uiDocument.panelSettings = panelSettings;
-        }
+            if (Application.isPlaying)
+                Object.DontDestroyOnLoad(root);
+            root.SetActive(true);
 
-        _uiDocument.sortingOrder = (int)UiSortOrder;
-        _curtain = new VisualElement { name = "WorldTransitionCurtain" };
-        _curtain.style.position = Position.Absolute;
-        _curtain.style.left = 0;
-        _curtain.style.right = 0;
-        _curtain.style.top = 0;
-        _curtain.style.bottom = 0;
-        _curtain.style.backgroundColor = Color.black;
-        _curtain.pickingMode = PickingMode.Ignore;
-        _curtain.style.display = DisplayStyle.None;
-        _uiDocument.rootVisualElement.Add(_curtain);
+            Camera camera = root.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.black;
+            camera.cullingMask = 0;
+            camera.depth = 1000f;
+            camera.useOcclusionCulling = false;
+
+            UIDocument uiDocument = root.AddComponent<UIDocument>();
+            PanelSettings panelSettings = Resources.Load<PanelSettings>(PanelSettingsResourcePath);
+            if (panelSettings == null)
+            {
+                Debug.LogError(
+                    "[WorldTransitionOverlay] PanelSettings missing at Resources/"
+                    + PanelSettingsResourcePath);
+            }
+            else
+            {
+                uiDocument.panelSettings = panelSettings;
+            }
+
+            uiDocument.sortingOrder = (int)UiSortOrder;
+            VisualElement curtain = new VisualElement { name = "WorldTransitionCurtain" };
+            curtain.style.position = Position.Absolute;
+            curtain.style.left = 0;
+            curtain.style.right = 0;
+            curtain.style.top = 0;
+            curtain.style.bottom = 0;
+            curtain.style.backgroundColor = Color.black;
+            curtain.pickingMode = PickingMode.Ignore;
+            curtain.style.display = DisplayStyle.None;
+            uiDocument.rootVisualElement.Add(curtain);
+
+            _root = root;
+            _camera = camera;
+            _uiDocument = uiDocument;
+            _curtain = curtain;
+        }
+        catch
+        {
+            if (root != null)
+                Object.DestroyImmediate(root);
+            _root = null;
+            _camera = null;
+            _uiDocument = null;
+            _curtain = null;
+            throw;
+        }
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

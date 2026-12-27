@@ -27,6 +27,8 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
     [SetUp]
     public void SetUp()
     {
+        WorldTransitionOverlay.ResetForEditModeTests();
+        L2ZoneRender.ResetForEditModeTests();
         _previousManager = GamePacketServices.Manager;
         _previousPlayer = ControllerPacketServices.Player;
     }
@@ -47,7 +49,8 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
         if (game.IsValid() && game.isLoaded)
             SceneManager.UnloadSceneAsync(game);
 
-        WorldTransitionOverlay.Hide();
+        WorldTransitionOverlay.ResetForEditModeTests();
+        L2ZoneRender.ResetForEditModeTests();
     }
 
     [UnityTest]
@@ -87,6 +90,7 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
         Assert.IsNotNull(loadRoutine);
         IEnumerator routine = (IEnumerator)loadRoutine.Invoke(_loader, new object[] { l2Missing, 0 });
 
+        LogAssert.Expect(LogType.Error, ZoneFogMissingTileRegex());
         LogAssert.Expect(LogType.Error, MissingTileRegex());
         yield return FlattenAndStep(routine);
 
@@ -141,6 +145,9 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
 
     static Regex MissingTileRegex() =>
         new Regex("Map tile '" + MissingTile + "' is missing\\.");
+
+    static Regex ZoneFogMissingTileRegex() =>
+        new Regex("\\[ZoneFog\\] map " + MissingTile + " missing");
 
     static IEnumerator FlattenAndStep(IEnumerator root)
     {

@@ -104,4 +104,14 @@ public static class L2ZoneRender
             return;
         Debug.LogError(message);
     }
+
+    /// <summary>EditMode tests: isolate LogOnce / active-map state between fixtures.</summary>
+    public static void ResetForEditModeTests()
+    {
+        _logged.Clear();
+        _active = null;
+        _hasFog = false;
+        _sunScale = 1f;
+        _moonScale = 1f;
+    }
 }
