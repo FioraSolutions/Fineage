@@ -21,8 +21,9 @@ public sealed class SceneLoaderRuntimeStreaming2718PlayModeTests
         System.Type sceneLoaderType = FindSceneLoaderType();
         Assert.IsNotNull(sceneLoaderType, "SceneLoader type must exist in loaded assemblies");
 
-        var host = new GameObject("SceneLoader2718PlayMode");
-        Component sceneLoader = host.AddComponent(sceneLoaderType);
+        var hostGo = new GameObject("SceneLoader2718PlayMode");
+        var host = hostGo.AddComponent<SceneLoaderRuntimeStreaming2718PlayModeHost>();
+        Component sceneLoader = hostGo.AddComponent(sceneLoaderType);
 
         SetField(sceneLoader, "_worldStreaming", true);
         SetField(sceneLoader, "_streamingBusy", false);
@@ -45,7 +46,11 @@ public sealed class SceneLoaderRuntimeStreaming2718PlayModeTests
         Assert.IsNotNull(running);
 
         MapTileStreamingEditModeTestHooks.Reset();
-        Object.Destroy(host);
+        Object.Destroy(hostGo);
+    }
+
+    sealed class SceneLoaderRuntimeStreaming2718PlayModeHost : MonoBehaviour
+    {
     }
 
     static System.Type FindSceneLoaderType()
