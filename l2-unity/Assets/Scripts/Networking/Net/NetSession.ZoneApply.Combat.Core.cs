@@ -65,7 +65,7 @@ public sealed partial class NetSession
             attack.TargetX,
             attack.TargetY,
             attack.TargetZ);
-        Hit[] hitRows = AttackHitPresentation.BuildHitListFromAttackState(attack);
+        Hit[] hitRows = AttackHitListBuild.FromAttackState(attack);
         if (hitRows.Length > 1 || extraCount > 0)
             dto.SetHitList(hitRows);
         if (_combatAttack != null) _combatAttack.Apply(dto);

@@ -48,14 +48,4 @@ public static class AttackHitPresentation
             cues[i] = AttackHitWireRows.CueFor(ResolveHit(dto, i), i, plan);
         return cues;
     }
-
-    public static Hit[] BuildHitListFromAttackState(
-        int primaryTargetId,
-        int firstDamage,
-        int firstFlags,
-        Fineage.Net.Contract.AttackHitNet[] extra) =>
-        AttackHitListBuild.FromAttackState(primaryTargetId, firstDamage, firstFlags, extra);
-
-    public static Hit[] BuildHitListFromAttackState(Fineage.Net.Contract.AttackStateMsg attack) =>
-        AttackHitListBuild.FromAttackState(attack);
 }

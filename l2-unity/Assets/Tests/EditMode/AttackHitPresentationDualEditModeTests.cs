@@ -6,7 +6,7 @@ public sealed class AttackHitPresentationDualEditModeTests
     [Test]
     public void Attack_dto_with_extra_hits_counts_two_shots_on_one_target()
     {
-        Hit[] rows = AttackHitPresentation.BuildHitListFromAttackState(
+        Hit[] rows = AttackHitListBuild.FromAttackState(
             targetId: 99,
             firstDamage: 4,
             firstFlags: 0,

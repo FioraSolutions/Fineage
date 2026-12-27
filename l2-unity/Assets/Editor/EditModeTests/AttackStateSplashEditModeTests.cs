@@ -292,7 +292,7 @@ public sealed class AttackStateSplashEditModeTests
                 decoded.Flags,
                 decoded.AttackerX, decoded.AttackerY, decoded.AttackerZ,
                 decoded.TargetX, decoded.TargetY, decoded.TargetZ);
-            dto.SetHitList(AttackHitPresentation.BuildHitListFromAttackState(decoded));
+            dto.SetHitList(AttackHitListBuild.FromAttackState(decoded));
             LastPacket = dto;
             Hits.RememberLocalAttack(dto);
         }

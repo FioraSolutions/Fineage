@@ -77,7 +77,7 @@ public sealed class NoFloatingCombatDamageEditModeTests
     [Test]
     public void Dual_hit_presents_twice_without_float_ui()
     {
-        Hit[] rows = AttackHitPresentation.BuildHitListFromAttackState(
+        Hit[] rows = AttackHitListBuild.FromAttackState(
             TargetId,
             4,
             0,

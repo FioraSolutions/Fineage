@@ -1,6 +1,6 @@
 using Fineage.Net.Contract;
 
-/// <summary>Engine-free AttackState hit row assembly (shared by client apply and tests).</summary>
+/// <summary>AttackState wire rows → per-target Hit list (Fineage.Networking; uses Net.Contract).</summary>
 public static class AttackHitListBuild
 {
     public static Hit[] FromAttackState(
