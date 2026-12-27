@@ -66,6 +66,13 @@ public partial class AudioManager : MonoBehaviour
             _isDisabled);
     }
 
+    void OnDestroy()
+    {
+        if (ReferenceEquals(_instance, this))
+            _instance = null;
+        AudioPacketServices.ReleaseAudioBindings(this);
+    }
+
     AudioService Svc
     {
         get

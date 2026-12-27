@@ -27,6 +27,13 @@ public static class InterludeWindowLayout
     static bool IsGaugeControl(string type) =>
         type == "StatusBar" || type == "BarCtrl" || type == "Progress";
 
+    /// <summary>
+    /// Interlude TextBox xdat uses <c>autosize</c> 1 or -1 for size-to-content; both must share the same
+    /// runtime rules in <see cref="ApplyRect"/> and <see cref="ApplyTextStyle"/>.
+    /// </summary>
+    internal static bool IsAutosizeControl(InterludeLayoutControl control) =>
+        control != null && (control.autosize == 1 || control.autosize == -1);
+
     static bool _loadAttempted;
     static InterludeLayoutFile _file;
     static Dictionary<string, InterludeLayoutWindow> _byName;
@@ -1048,9 +1055,10 @@ public static class InterludeWindowLayout
         // stores width=0 / height=0 (e.g. TargetStatusWnd txtPledge / txtAlliance, PetWnd txtLvHead),
         // 0 means size-to-content rather than full parent height; stretching height to parentHeight
         // with MiddleLeft alignment pushed Clan/Ally below the 76 px TargetStatusWnd border.
-        bool autosize = control.autosize == 1;
-        bool autoWidth = autosize && control.width == 0f;
-        bool autoHeight = autosize && control.height == 0f;
+        bool autosizeFlag = IsAutosizeControl(control);
+        bool autoWidth = autosizeFlag && control.width == 0f;
+        bool autoHeight = autosizeFlag && control.height == 0f;
+        bool autosizeLayout = control.autosize == 1 || autoWidth || autoHeight;
 
         // PetWnd / SummonedWnd bars: authored width 0 resolves to the parent width (256), but the width is
         // set at runtime by PetWindow.SetBar. Neither stretch it to the parent nor reset it to 0 here.
@@ -1092,12 +1100,12 @@ public static class InterludeWindowLayout
             element.style.maxHeight = StyleKeyword.Null;
             return;
         }
-        element.style.overflow = autosize ? Overflow.Visible : Overflow.Hidden;
-        if (!scriptSizedWidth && !autosize && size.HasWidth && size.Width > 0f)
+        element.style.overflow = autosizeLayout ? Overflow.Visible : Overflow.Hidden;
+        if (!scriptSizedWidth && !autosizeLayout && size.HasWidth && size.Width > 0f)
             element.style.maxWidth = size.Width;
         else if (!scriptSizedWidth)
             element.style.maxWidth = StyleKeyword.Null;
-        if (!autosize && size.HasHeight && size.Height > 0f)
+        if (!autosizeLayout && size.HasHeight && size.Height > 0f)
             element.style.maxHeight = size.Height;
         else
             element.style.maxHeight = StyleKeyword.Null;
@@ -1239,7 +1247,7 @@ public static class InterludeWindowLayout
         // (TargetStatusWnd txtPledge/txtAlliance, PetWnd/SummonedWnd txtLvHead) use the same 9 px
         // face; the default 14 px face overflows the autosized box and 16 px row pitch.
         if ((control.height > 0f && control.height < 40f)
-            || (control.autosize == 1 && control.height == 0f))
+            || (IsAutosizeControl(control) && control.height == 0f))
             element.style.fontSize = 9f;
 
         if (string.IsNullOrEmpty(control.textAlign) || control.textAlign == "Undefined")

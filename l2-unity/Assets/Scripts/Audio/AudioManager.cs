@@ -24,6 +24,15 @@ public partial class AudioManager : MonoBehaviour
     private static AudioManager _instance;
 
     [System.Obsolete("Use AudioPacketServices.Audio or [Inject] AudioManager instead")]
-    public static AudioManager Instance { get { return _instance; } }
+    public static AudioManager Instance
+    {
+        get
+        {
+            // UnityEngine.Object == null treats destroyed hosts as absent (EditMode tests tear down AudioManager).
+            if (_instance == null)
+                return null;
+            return _instance;
+        }
+    }
 
 }
