@@ -97,17 +97,21 @@ public partial class SceneLoader
         }
     }
 
-    IEnumerator InstantiateMapTilePrefabsAsync(string tile)
+    IEnumerator InstantiateMapTilePrefabsAsync(
+        string tile,
+        MapTileLoadInvocation invocation,
+        MapTileLoadAttemptResult[] resultSink)
     {
         if (_prefabTiles.ContainsKey(tile))
         {
             _tileLoads.GetState(tile).MarkReadyWithoutInstantiatePass();
+            resultSink[0] = MapTileLoadAttemptResult.PresentPrefab;
             yield break;
         }
 
         using (FineagePerfProfiling.TileLoad.Auto())
         {
-            yield return InstantiateMapTilePrefabsCoreAsync(tile);
+            yield return InstantiateMapTilePrefabsCoreAsync(tile, invocation, resultSink);
         }
     }
 
@@ -129,7 +133,13 @@ public partial class SceneLoader
         }
     }
 
-    void FailCurrentTileLoad(string tile, int generation, GameObject root, string message)
+    void FailCurrentTileLoad(
+        string tile,
+        int generation,
+        GameObject root,
+        string message,
+        MapTileLoadInvocation invocation,
+        MapTileLoadAttemptResult[] resultSink)
     {
         if (!_tileLoads.IsCurrentPass(tile, generation))
         {
@@ -141,13 +151,18 @@ public partial class SceneLoader
             UnityEngine.Object.Destroy(root);
         _tileInFlightRoots.Remove(tile);
         _tileLoads.TryFailPass(tile, generation);
-        _worldStreaming = false;
-        _streamingBusy = false;
         Debug.LogError(message);
-        throw new InvalidOperationException(message);
+        if (resultSink != null && resultSink.Length > 0)
+            resultSink[0] = MapTileLoadAttemptResult.Absent(message);
+
+        if (invocation == MapTileLoadInvocation.WorldEntry)
+            throw new InvalidOperationException(message);
     }
 
-    IEnumerator InstantiateMapTilePrefabsCoreAsync(string tile)
+    IEnumerator InstantiateMapTilePrefabsCoreAsync(
+        string tile,
+        MapTileLoadInvocation invocation,
+        MapTileLoadAttemptResult[] resultSink)
     {
         int generation = _tileLoads.BeginInstantiatePass(tile, out CancellationToken ct);
         GameObject root = null;
@@ -163,10 +178,14 @@ public partial class SceneLoader
         {
             if (_tileLoads.IsCurrentPass(tile, generation))
             {
-                _tileLoads.TryFailPass(tile, generation);
-                _worldStreaming = false;
-                _streamingBusy = false;
-                throw MapTileLoadPolicy.Missing(tile);
+                MapTileMissingException missing = MapTileLoadPolicy.Missing(tile);
+                if (invocation == MapTileLoadInvocation.WorldEntry)
+                {
+                    _tileLoads.TryFailPass(tile, generation);
+                    throw missing;
+                }
+
+                FailCurrentTileLoad(tile, generation, root, missing.Message, invocation, resultSink);
             }
 
             yield break;
@@ -271,7 +290,10 @@ public partial class SceneLoader
                         tile,
                         generation,
                         root,
-                        "[TileLoad] Instantiate returned null for mandatory part '" + part + "' on tile " + tile);
+                        "[TileLoad] Instantiate returned null for mandatory part '" + part + "' on tile " + tile,
+                        invocation,
+                        resultSink);
+                    yield break;
                 }
 
                 continue;
@@ -291,6 +313,7 @@ public partial class SceneLoader
         _prefabTiles[tile] = root;
         _tileInFlightRoots.Remove(tile);
         _tileLoads.TryCompletePass(tile, generation);
+        resultSink[0] = MapTileLoadAttemptResult.PresentPrefab;
         FineageLog.Info(
             FineageLogCategory.World,
             "LoadSWMap prefab-tile '" + tile + "' placed=" + placed);

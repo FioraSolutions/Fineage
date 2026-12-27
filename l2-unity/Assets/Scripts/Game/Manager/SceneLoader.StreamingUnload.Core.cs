@@ -15,19 +15,48 @@ public partial class SceneLoader
             TileStreamingManifest.Contains(tile));
     }
 
-    private IEnumerator LoadSceneAdditiveIfNeeded(string sceneName)
+    private IEnumerator LoadSceneAdditiveIfNeeded(
+        string sceneName,
+        MapTileLoadInvocation invocation,
+        MapTileLoadAttemptResult[] resultSink)
     {
-        _lastTilePresent = false;
-        _lastLoadedTileWasUnityScene = false;
+        if (resultSink == null || resultSink.Length == 0)
+            throw new ArgumentException("resultSink is required");
+
+        resultSink[0] = MapTileLoadAttemptResult.Absent("LoadSceneAdditiveIfNeeded: no load attempted.");
+
+#if UNITY_EDITOR
+        if (MapTileStreamingEditModeTestHooks.TryConsume(
+                invocation,
+                sceneName,
+                out string forcedMessage,
+                out Exception forcedException))
+        {
+            if (forcedException != null)
+                throw forcedException;
+            string message = forcedMessage ?? MapTileLoadPolicy.Missing(sceneName).Message;
+            resultSink[0] = MapTileLoadAttemptResult.Absent(message);
+            yield break;
+        }
+#endif
 
         // Map tiles have one source: Resources/Data/Maps/{id}. There is no XX_YY scene.
         if (MapTileLoadPolicy.IsMapTileName(sceneName))
         {
             if (!_prefabTiles.ContainsKey(sceneName))
-                yield return InstantiateMapTilePrefabsAsync(sceneName);
+                yield return InstantiateMapTilePrefabsAsync(sceneName, invocation, resultSink);
             else
+            {
                 _tileLoads.GetState(sceneName).MarkReadyWithoutInstantiatePass();
-            _lastTilePresent = _prefabTiles.ContainsKey(sceneName);
+                resultSink[0] = MapTileLoadAttemptResult.PresentPrefab;
+            }
+
+            if (_prefabTiles.ContainsKey(sceneName))
+                resultSink[0] = MapTileLoadAttemptResult.PresentPrefab;
+            else if (!resultSink[0].ContentPresent
+                     && string.IsNullOrEmpty(resultSink[0].FailureMessage))
+                resultSink[0] = MapTileLoadAttemptResult.Absent(MapTileLoadPolicy.Missing(sceneName).Message);
+
             yield break;
         }
 
@@ -35,20 +64,20 @@ public partial class SceneLoader
         if (existing.IsValid() && existing.isLoaded)
         {
             SetSceneRootsActive(sceneName, true);
-            _lastTilePresent = true;
-            if (MapTileLoadPolicy.IsMapTileName(sceneName))
-                _lastLoadedTileWasUnityScene = true;
+            resultSink[0] = MapTileLoadAttemptResult.PresentUnityScene;
             yield break;
         }
 
         if (!Application.CanStreamedLevelBeLoaded(sceneName))
+        {
+            resultSink[0] = MapTileLoadAttemptResult.Absent(
+                "Scene '" + sceneName + "' is not in Build Settings.");
             yield break;
+        }
 
         AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Additive);
         if (asyncLoad == null)
         {
-            _worldStreaming = false;
-            _streamingBusy = false;
             throw new MapTileMissingException(
                 sceneName,
                 "Assets/Resources/Scenes/" + sceneName + ".unity",
@@ -63,8 +92,6 @@ public partial class SceneLoader
             yield return null;
         }
         SetSceneRootsActive(sceneName, true);
-        _lastTilePresent = true;
-        if (MapTileLoadPolicy.IsMapTileName(sceneName))
-            _lastLoadedTileWasUnityScene = true;
+        resultSink[0] = MapTileLoadAttemptResult.PresentUnityScene;
     }
 }

@@ -14,11 +14,11 @@ public partial class SceneLoader : MonoBehaviour, ISceneLoader
 
     private readonly HashSet<string> _loadedTiles = new HashSet<string>();
     private readonly Dictionary<string, GameObject> _prefabTiles = new Dictionary<string, GameObject>();
+    // Only CancelActiveWorldLoad, LoadMenu, and destroy/shutdown may set _worldStreaming = false.
+    // Runtime tile failures must leave streaming enabled.
     private bool _worldStreaming;
     private bool _streamingBusy;
     private string _lastMissingStandingTile;
-    private bool _lastTilePresent;
-    private bool _lastLoadedTileWasUnityScene;
     private readonly MapTilePerTileLoadCoordinator _tileLoads = new MapTilePerTileLoadCoordinator();
     private readonly Dictionary<string, GameObject> _tileInFlightRoots = new Dictionary<string, GameObject>(StringComparer.Ordinal);
     private MapTileActorResnapOutcome _lastTileResnapOutcome = MapTileActorResnapOutcome.BlockedNotReady;

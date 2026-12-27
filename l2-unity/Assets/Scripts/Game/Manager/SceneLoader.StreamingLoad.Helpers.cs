@@ -34,31 +34,116 @@ public partial class SceneLoader
     private IEnumerator EventLoadSWMap(string tile)
     {
         _streamingBusy = true;
-        // Debug.Log("EventLoadSWMap tile='" + tile + "'");
-        Geodata geodata = WorldPacketServices.Geodata;
-        if (geodata != null)
+        try
         {
-            geodata.LoadMaps(new List<string> { tile });
+            var resultSink = new MapTileLoadAttemptResult[1];
+            Geodata geodata = WorldPacketServices.Geodata;
+            if (geodata != null)
+                geodata.LoadMaps(new List<string> { tile });
+
+            yield return LoadSceneAdditiveIfNeeded(tile, MapTileLoadInvocation.RuntimeStreaming, resultSink);
+            CompleteRuntimeTileLoad(tile, resultSink[0]);
+            if (resultSink[0].ContentPresent)
+                yield return ResnapActorsAfterTile(tile, resultSink[0]);
+        }
+        catch (Exception ex)
+        {
+            RecordUnexpectedRuntimeTileLoadFailure(tile, ex);
+        }
+        finally
+        {
+            _streamingBusy = false;
+        }
+    }
+
+    void CompleteRuntimeTileLoad(string tile, MapTileLoadAttemptResult result)
+    {
+        if (result.ContentPresent)
+        {
+            _loadedTiles.Add(tile);
+            L2EnvWorldLut.SetIntensityTiles(_loadedTiles);
+            return;
         }
 
-        yield return LoadSceneAdditiveIfNeeded(tile);
-        NoteTileLoad(tile);
-        if (_lastTilePresent)
-            yield return ResnapActorsAfterTile(tile);
-        _streamingBusy = false;
+        if (!CanLoadTile(tile))
+            return;
+
+        MapTilePrefabTileLoadState state = _tileLoads.GetState(tile);
+        if (state.CurrentPhase == MapTilePrefabTileLoadState.Phase.Failed)
+        {
+            CleanupPartialRuntimeTileRoot(tile);
+            return;
+        }
+
+        state.ForceFailed();
+        string message = result.FailureMessage ?? MapTileLoadPolicy.Missing(tile).Message;
+        Debug.LogError(message);
+        CleanupPartialRuntimeTileRoot(tile);
+    }
+
+    void CompleteWorldEntryTileLoad(string tile, MapTileLoadAttemptResult result)
+    {
+        if (result.ContentPresent)
+        {
+            _loadedTiles.Add(tile);
+            L2EnvWorldLut.SetIntensityTiles(_loadedTiles);
+            return;
+        }
+
+        if (!CanLoadTile(tile))
+            return;
+
+        if (!string.IsNullOrEmpty(result.FailureMessage))
+        {
+            Debug.LogError(result.FailureMessage);
+            throw new InvalidOperationException(result.FailureMessage);
+        }
+
+        throw MapTileLoadPolicy.Missing(tile);
+    }
+
+    void RecordUnexpectedRuntimeTileLoadFailure(string tile, Exception ex)
+    {
+        Debug.LogException(ex);
+        if (!CanLoadTile(tile))
+            return;
+
+        MapTilePrefabTileLoadState state = _tileLoads.GetState(tile);
+        if (state.CurrentPhase != MapTilePrefabTileLoadState.Phase.Failed
+            && state.CurrentPhase != MapTilePrefabTileLoadState.Phase.Complete)
+            state.ForceFailed();
+
+        CleanupPartialRuntimeTileRoot(tile);
+    }
+
+    void CleanupPartialRuntimeTileRoot(string tile)
+    {
+        if (_tileInFlightRoots.TryGetValue(tile, out GameObject inFlight) && inFlight != null)
+            UnityEngine.Object.Destroy(inFlight);
+        _tileInFlightRoots.Remove(tile);
+        if (_prefabTiles.TryGetValue(tile, out GameObject root) && root == null)
+            _prefabTiles.Remove(tile);
+    }
+
+    void ResetFailedTilesForTeleportDestination(Vector3 destinationUnity)
+    {
+        Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(destinationUnity);
+        var wanted = new List<string>();
+        AppendSeamlessWanted(l2, wanted);
+        _tileLoads.ResetFailed(wanted);
     }
 
     /// <summary>
     /// Mesh colliders join the physics scene a frame after the tile. NPCs that
     /// spawned on the geodata node (Gludin hangs ~0.5 m over the stone) drop then.
     /// </summary>
-    IEnumerator ResnapActorsAfterTile(string tile)
+    IEnumerator ResnapActorsAfterTile(string tile, MapTileLoadAttemptResult loadResult)
     {
         MapTilePrefabTileLoadState loadState = _tileLoads.GetState(tile);
         var resnapContext = new MapTileActorResnapContext(
-            callerTilePresent: true,
+            callerTilePresent: loadResult.ContentPresent,
             prefabTileRootRegistered: _prefabTiles.ContainsKey(tile),
-            loadedAsUnitySceneTile: _lastLoadedTileWasUnityScene);
+            loadedAsUnitySceneTile: loadResult.LoadedAsUnitySceneTile);
         _lastTileResnapOutcome = MapTileActorResnapGate.Evaluate(loadState, resnapContext);
         if (_lastTileResnapOutcome != MapTileActorResnapOutcome.Completed)
         {
@@ -104,21 +189,5 @@ public partial class SceneLoader
         _loadedTiles.Remove(tile);
         L2EnvWorldLut.SetIntensityTiles(_loadedTiles);
         _streamingBusy = false;
-    }
-
-    void NoteTileLoad(string tile)
-    {
-        if (_lastTilePresent)
-        {
-            _loadedTiles.Add(tile);
-            // The terrain sun grid is per tile; the atlas must know the set, not just the
-            // tile under the player, or the neighbour visible across a seam goes dark.
-            L2EnvWorldLut.SetIntensityTiles(_loadedTiles);
-            return;
-        }
-
-        _worldStreaming = false;
-        _streamingBusy = false;
-        throw MapTileLoadPolicy.Missing(tile);
     }
 }

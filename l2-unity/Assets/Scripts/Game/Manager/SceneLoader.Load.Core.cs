@@ -41,6 +41,7 @@ public partial class SceneLoader : MonoBehaviour
         _worldStreaming = false;
         _streamingBusy = false;
         ResetMissingStandingTileDiagnostics();
+        _tileLoads.ResetAllFailed();
         AppFlow.CancelActiveWorldEntry();
         WorldClock.ResetGameTimeSyncDiagnostics();
         if (WorldClientLoadState == WorldClientLoadState.LoadingTile
@@ -154,6 +155,9 @@ public partial class SceneLoader : MonoBehaviour
         if (!AppFlow.IsWorldEntryAttemptCurrent(attempt) && attempt != 0)
             yield break;
 
+        _tileLoads.ResetAllFailed();
+        ResetMissingStandingTileDiagnostics();
+
         SceneManager.SetActiveScene(gameScene);
         SetSceneRootsActive(_gameScene, true, true);
         EnsureGameplayCamera();
@@ -171,19 +175,19 @@ public partial class SceneLoader : MonoBehaviour
         if (geodata != null && CanLoadTile(tile))
             geodata.LoadMaps(new List<string> { tile });
 
+        var entryLoadResult = new MapTileLoadAttemptResult[1];
         if (CanLoadTile(tile))
         {
-            yield return LoadSceneAdditiveIfNeeded(tile);
+            yield return LoadSceneAdditiveIfNeeded(tile, MapTileLoadInvocation.WorldEntry, entryLoadResult);
             if (!AppFlow.IsWorldEntryAttemptCurrent(attempt) && attempt != 0)
                 yield break;
 
-            NoteTileLoad(tile);
-            if (_lastTilePresent)
-                yield return ResnapActorsAfterTile(tile);
+            CompleteWorldEntryTileLoad(tile, entryLoadResult[0]);
+            if (entryLoadResult[0].ContentPresent)
+                yield return ResnapActorsAfterTile(tile, entryLoadResult[0]);
         }
         else
         {
-            _lastTilePresent = false;
             LogMissingStandingTileOnce(tile);
         }
 
