@@ -37,7 +37,7 @@ public static partial class SkillCastSound
         SkillCastEndLedger.BeginAudioCast(casterId, scheduleGeneration, dto.SkillId);
         SkillCastEndLedger.NoteNewCast(casterId);
         Vector3 pos = caster.transform.position;
-        InterludeSfx.PlaceAtCaster(pos, caster == DomainPacketServices.LocalPlayer);
+        bool isHero = caster == DomainPacketServices.LocalPlayer;
 
         SkillSoundRow row;
         bool fromGrp = TryGetRow(dto.SkillId, dto.SkillLvl, out row);
@@ -107,10 +107,7 @@ public static partial class SkillCastSound
 
         // 1) Cast SFX + cast-time hero voice (sub / Element / White / …).
         if (castCue.HasClip)
-        {
-            PlayCue(castCue, "cast", dto.SkillId, pos, true, asCast: true);
-            SkillCastEndLedger.TagCastChannel(casterId);
-        }
+            PlayCue(castCue, "cast", dto.SkillId, casterId, pos, isHero, asCast: true);
         PlayVoiceKind(caster, castVoice, dto.SkillId);
 
         _pending[casterId] = new PendingCast
@@ -229,26 +226,16 @@ public static partial class SkillCastSound
             _pending.Remove(casterId);
             if (_localReleaseCasterId == casterId)
                 _localReleaseCasterId = 0;
-            if (record == null
-                    ? (SkillCastEndLedger.CastChannelCaster == 0 || SkillCastEndLedger.CastChannelCaster == casterId)
-                    : SkillCastEndLedger.CastChannelOwnedBy(record))
-            {
-                stoppedCast = true;
-                if (CastStopSinkForTests != null)
-                    CastStopSinkForTests(casterId);
-                else
-                    InterludeSfx.StopCast();
-                SkillCastEndLedger.ClearCastChannelOwner();
-            }
-            if (record == null
-                    ? (SkillCastEndLedger.VoiceChannelCaster == 0 || SkillCastEndLedger.VoiceChannelCaster == casterId)
-                    : SkillCastEndLedger.VoiceChannelOwnedBy(record))
-            {
-                stoppedVoice = true;
-                if (ThrowVoiceStopSinkForTests == null)
-                    InterludeSfx.StopVoice();
-                SkillCastEndLedger.ClearVoiceChannelOwner();
-            }
+            stoppedCast = true;
+            if (CastStopSinkForTests != null)
+                CastStopSinkForTests(casterId);
+            else
+                InterludeSfx.StopCast(casterId);
+            stoppedVoice = true;
+            if (ThrowVoiceStopSinkForTests != null)
+                ThrowVoiceStopSinkForTests(casterId);
+            else
+                InterludeSfx.StopCastVoice(casterId);
         }
         else
         {

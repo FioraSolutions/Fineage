@@ -86,7 +86,6 @@ public static partial class SkillCastSound
         Entity caster = cast.Caster;
         if (caster == null)
             return;
-        InterludeSfx.PlaceAtCaster(caster.transform.position, caster == DomainPacketServices.LocalPlayer);
         PlayVoiceKind(caster, kind, cast.SkillId);
     }
 
@@ -112,12 +111,9 @@ public static partial class SkillCastSound
         if (died && cast.VoiceStarted)
         {
             cast.VoiceStarted = false;
-            SkillCastEndLedger.CastEndRecord record = SkillCastEndLedger.CurrentOf(casterId);
-            bool mayStopSharedVoice = record == null || SkillCastEndLedger.VoiceChannelOwnedBy(record);
-            if (mayStopSharedVoice)
-                ThrowVoiceStopSinkForTests?.Invoke(casterId);
-            if (ThrowVoiceStopSinkForTests == null && mayStopSharedVoice)
-                InterludeSfx.StopVoice();
+            ThrowVoiceStopSinkForTests?.Invoke(casterId);
+            if (ThrowVoiceStopSinkForTests == null)
+                InterludeSfx.StopCastVoice(casterId);
         }
     }
 

@@ -13,20 +13,18 @@ public static partial class SkillCastSound
         if (string.IsNullOrEmpty(prefix) || string.IsNullOrEmpty(kind))
             return;
         string primary = prefix + "_" + kind;
-        if (caster.Identity != null)
-            SkillCastEndLedger.TagVoiceChannel(caster.Identity.Id);
-        if (PlayVoiceClip(primary))
+        if (PlayVoiceClip(caster, primary))
         {
             Debug.Log("[CastSync] VOICE play=" + primary);
             return;
         }
         // Same phase family only. The substitute is logged; it is not the skillsoundgrp cue.
-        if (kind == "Notarget" && PlayVoiceClip(prefix + "_Shot"))
+        if (kind == "Notarget" && PlayVoiceClip(caster, prefix + "_Shot"))
         {
             LogVoiceFallback(skillId, prefix, primary, prefix + "_Shot");
             return;
         }
-        if (kind == "Shot" && PlayVoiceClip(prefix + "_Throw"))
+        if (kind == "Shot" && PlayVoiceClip(caster, prefix + "_Throw"))
         {
             LogVoiceFallback(skillId, prefix, primary, prefix + "_Throw");
             return;

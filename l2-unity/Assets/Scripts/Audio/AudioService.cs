@@ -38,8 +38,7 @@ public partial class AudioService : MonoBehaviour
     AudioEmitterPool _pool;
     Transform _clipRoot;
     AudioSource _oneShot2D;
-    AudioSource _castChannel;
-    AudioSource _voiceChannel;
+    CasterAudioChannels _casterChannels;
 
     readonly System.Collections.Generic.List<WorldEmitter> _worldEmitters =
         new System.Collections.Generic.List<WorldEmitter>();
@@ -48,16 +47,11 @@ public partial class AudioService : MonoBehaviour
     public static AudioService Instance => _instance == null ? null : _instance;
 
     public bool IsDisabled => _disabled;
-    public bool IsCastPlaying => _castChannel != null && _castChannel.isPlaying;
-
-    public float CastRemainingSec
+    public bool IsCastPlayingForLocalHero()
     {
-        get
-        {
-            if (_castChannel == null || !_castChannel.isPlaying || _castChannel.clip == null)
-                return 0f;
-            return Mathf.Max(0f, _castChannel.clip.length - _castChannel.time);
-        }
+        Entity hero = DomainPacketServices.LocalPlayer;
+        int id = hero != null && hero.Identity != null ? hero.Identity.Id : 0;
+        return id > 0 && IsCastPlayingForCaster(id);
     }
 
     sealed class WorldEmitter
@@ -133,8 +127,8 @@ public partial class AudioService : MonoBehaviour
         }
 
         _oneShot2D = EnsureChildSource("OneShot2D", true);
-        _castChannel = EnsureChildSource("Cast", true);
-        _voiceChannel = EnsureChildSource("Voice", true);
+        if (_casterChannels == null)
+            _casterChannels = new CasterAudioChannels(_clipRoot);
     }
 
     AudioSource EnsureChildSource(string childName, bool spatial2D)

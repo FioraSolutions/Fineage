@@ -5,13 +5,20 @@ using UnityEngine;
 
 public static partial class SkillCastSound
 {
-    static bool PlayVoiceClip(string clipName)
+    static bool PlayVoiceClip(Entity caster, string clipName)
     {
+        if (caster == null || caster.Identity == null || caster.Identity.Id <= 0)
+            return false;
         AudioClip clip = Load(VoiceRoot, clipName);
         if (clip == null)
             return false;
-        // Dedicated voice source: throw line replaces/cuts the cast line (Interlude).
-        InterludeSfx.PlayVoice(clip, VoiceVolume);
+        bool isHero = caster == DomainPacketServices.LocalPlayer;
+        InterludeSfx.PlayCastVoice(
+            caster.Identity.Id,
+            caster.transform.position,
+            isHero,
+            clip,
+            VoiceVolume);
         return true;
     }
 

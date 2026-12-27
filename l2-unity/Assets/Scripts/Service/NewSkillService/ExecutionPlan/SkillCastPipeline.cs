@@ -296,8 +296,8 @@ public sealed class SkillCastPipeline
         live.RowsReceived = true;
         live.PendingRows = rows;
         live.CachedCaster = attacker;
-        live.Session.NotifyRows(Environment.TickCount);
         TryServerImpactAtRowArrival(live);
+        live.Session.NotifyRows(Environment.TickCount);
     }
 
     public bool TryNotifyAnimationRelease(Entity attacker, int atMs)
@@ -558,7 +558,10 @@ public sealed class SkillCastPipeline
             return;
         int elapsed = Environment.TickCount - live.StartedAtMs;
         if (elapsed >= live.PendingServerImpactMs)
+        {
+            live.PendingServerImpactMs = 0;
             live.Session.NotifyImpact(Environment.TickCount);
+        }
     }
 
     /// <summary>

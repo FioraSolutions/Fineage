@@ -59,13 +59,6 @@ public static class SkillCastEndLedger
     static readonly System.Collections.Generic.Dictionary<int, CasterCancelState> CancelStates =
         new System.Collections.Generic.Dictionary<int, CasterCancelState>();
 
-    /// <summary>Shared cast SFX channel owner (caster + audio generation); 0 = none.</summary>
-    public static int CastChannelCaster { get; private set; }
-    public static int CastChannelGeneration { get; private set; }
-    /// <summary>Shared voice channel owner (caster + audio generation); 0 = none.</summary>
-    public static int VoiceChannelCaster { get; private set; }
-    public static int VoiceChannelGeneration { get; private set; }
-
     public static CastEndRecord CurrentOf(int casterId) =>
         casterId > 0 && Current.TryGetValue(casterId, out CastEndRecord r) ? r : null;
 
@@ -122,41 +115,6 @@ public static class SkillCastEndLedger
             return false;
         record.HasReleased = true;
         return true;
-    }
-
-    public static void TagCastChannel(int casterId)
-    {
-        CastEndRecord record = CurrentOf(casterId);
-        CastChannelCaster = casterId;
-        CastChannelGeneration = record != null ? record.AudioGeneration : 0;
-    }
-
-    public static void TagVoiceChannel(int casterId)
-    {
-        CastEndRecord record = CurrentOf(casterId);
-        VoiceChannelCaster = casterId;
-        VoiceChannelGeneration = record != null ? record.AudioGeneration : 0;
-    }
-
-    /// <summary>True when the shared cast channel plays this record's cast (or is untagged).</summary>
-    public static bool CastChannelOwnedBy(CastEndRecord record) =>
-        record != null && (CastChannelCaster == 0 ||
-                           (CastChannelCaster == record.CasterId && CastChannelGeneration == record.AudioGeneration));
-
-    public static bool VoiceChannelOwnedBy(CastEndRecord record) =>
-        record != null && (VoiceChannelCaster == 0 ||
-                           (VoiceChannelCaster == record.CasterId && VoiceChannelGeneration == record.AudioGeneration));
-
-    public static void ClearCastChannelOwner()
-    {
-        CastChannelCaster = 0;
-        CastChannelGeneration = 0;
-    }
-
-    public static void ClearVoiceChannelOwner()
-    {
-        VoiceChannelCaster = 0;
-        VoiceChannelGeneration = 0;
     }
 
     /// <summary>Pending parts of this pipeline cast must not spawn (cancelled / interrupted / died / superseded / despawned before release).</summary>
@@ -256,7 +214,5 @@ public static class SkillCastEndLedger
         Current.Clear();
         ByPipelineGeneration.Clear();
         CancelStates.Clear();
-        ClearCastChannelOwner();
-        ClearVoiceChannelOwner();
     }
 }

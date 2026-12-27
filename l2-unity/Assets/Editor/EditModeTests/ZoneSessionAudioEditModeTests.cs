@@ -89,7 +89,7 @@ public sealed class ZoneSessionAudioEditModeTests
         _sessionHost = NetSession.CreateForCompositionRoot(AudioPacketServices.Service).gameObject;
         NetworkingPacketServices.Bind(session: _sessionHost.GetComponent<NetSession>());
 
-        InterludeSfx.PlayAfter(DelayedPlaySeconds, () => InterludeSfx.PlayVoice(_clip, 1f));
+        InterludeSfx.PlayAfter(DelayedPlaySeconds, () => InterludeSfx.PlayVoice2D(_clip, 1f));
         Assert.IsFalse(AnyTutorialVoiceClipPlaying(), "precondition: voice has not started yet");
 
         new FineageZoneTransport().ReleaseSessionHost();
@@ -125,8 +125,6 @@ public sealed class ZoneSessionAudioEditModeTests
             AudioService svc = go.AddComponent<AudioService>();
             svc.EnsureClipHierarchy();
             Assert.IsNotNull(go.transform.Find("ClipChannels/OneShot2D"));
-            Assert.IsNotNull(go.transform.Find("ClipChannels/Voice"));
-            Assert.IsNotNull(go.transform.Find("ClipChannels/Cast"));
         }
         finally
         {

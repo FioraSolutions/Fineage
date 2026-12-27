@@ -39,11 +39,11 @@ public partial class AudioService
             return false;
         }
 
-        AudioSource bus = category == AudioCategory.Voice ? _voiceChannel : _oneShot2D;
+        AudioSource bus = _oneShot2D;
         if (bus == null)
         {
             EnsureClipHierarchy();
-            bus = category == AudioCategory.Voice ? _voiceChannel : _oneShot2D;
+            bus = _oneShot2D;
         }
         if (bus == null)
         {
