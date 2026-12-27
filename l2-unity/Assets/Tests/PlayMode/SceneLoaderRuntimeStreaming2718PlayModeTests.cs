@@ -18,9 +18,11 @@ public sealed class SceneLoaderRuntimeStreaming2718PlayModeTests
     public IEnumerator Start_coroutine_nested_exception_clears_streaming_busy()
     {
         MapTileStreamingEditModeTestHooks.Reset();
+        System.Type sceneLoaderType = FindSceneLoaderType();
+        Assert.IsNotNull(sceneLoaderType, "SceneLoader type must exist in loaded assemblies");
+
         var host = new GameObject("SceneLoader2718PlayMode");
-        SceneLoader loader = host.AddComponent<SceneLoaderRuntimeStreaming2718PlayModeHost>();
-        SceneLoader sceneLoader = loader;
+        Component sceneLoader = host.AddComponent(sceneLoaderType);
 
         SetField(sceneLoader, "_worldStreaming", true);
         SetField(sceneLoader, "_streamingBusy", false);
@@ -30,7 +32,7 @@ public sealed class SceneLoaderRuntimeStreaming2718PlayModeTests
             new System.InvalidOperationException("[PlayMode] forced runtime tile exception"));
         LogAssert.Expect(LogType.Exception, new Regex("forced runtime tile exception"));
 
-        MethodInfo eventLoad = typeof(SceneLoader).GetMethod("EventLoadSWMap", InstanceAny);
+        MethodInfo eventLoad = sceneLoaderType.GetMethod("EventLoadSWMap", InstanceAny);
         Assert.IsNotNull(eventLoad);
         Coroutine running = host.StartCoroutine((IEnumerator)eventLoad.Invoke(sceneLoader, new object[] { FailedTile }));
 
@@ -46,12 +48,22 @@ public sealed class SceneLoaderRuntimeStreaming2718PlayModeTests
         Object.Destroy(host);
     }
 
+    static System.Type FindSceneLoaderType()
+    {
+        System.Reflection.Assembly[] assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
+        for (int i = 0; i < assemblies.Length; i++)
+        {
+            System.Type type = assemblies[i].GetType("SceneLoader");
+            if (type != null)
+                return type;
+        }
+
+        return null;
+    }
+
     static void SetField(object target, string name, object value) =>
         target.GetType().GetField(name, InstanceAny)?.SetValue(target, value);
 
-    static bool GetBool(object target, string name) => (bool)target.GetType().GetField(name, InstanceAny).GetValue(target);
-
-    sealed class SceneLoaderRuntimeStreaming2718PlayModeHost : SceneLoader
-    {
-    }
+    static bool GetBool(object target, string name) =>
+        (bool)target.GetType().GetField(name, InstanceAny).GetValue(target);
 }
