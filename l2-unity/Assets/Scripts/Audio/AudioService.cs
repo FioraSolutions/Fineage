@@ -45,7 +45,7 @@ public partial class AudioService : MonoBehaviour
         new System.Collections.Generic.List<WorldEmitter>();
 
     [Obsolete("Use AudioPacketServices.Service or [Inject] AudioService")]
-    public static AudioService Instance => _instance;
+    public static AudioService Instance => _instance == null ? null : _instance;
 
     public bool IsDisabled => _disabled;
     public bool IsCastPlaying => _castChannel != null && _castChannel.isPlaying;
