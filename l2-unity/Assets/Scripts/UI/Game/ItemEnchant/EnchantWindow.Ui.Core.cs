@@ -204,7 +204,10 @@ public partial class EnchantWindow : L2PopupWindow
             return;
         }
 
-        ItemGrade scrollGrade = ItemEnchantSessionState.ResolveEnchantScrollGrade(scroll);
+        string scrollIcon = etcItem.EtcItemgrp != null ? etcItem.EtcItemgrp.Icon : null;
+        ItemGrade scrollGrade = ItemEnchantSessionState.ResolveEnchantScrollGrade(
+            scroll.GetItemGrade(),
+            scrollIcon);
 
         int rejectedIneligible = 0;
         int rejectedDuplicate = 0;

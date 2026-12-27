@@ -191,21 +191,18 @@ public sealed class ItemEnchantSessionState
 
     /// <summary>
     /// Interlude etcitemgrp stores <c>grade</c> 0 on enchant scrolls; retail encodes the scroll grade in the
-    /// icon suffix (<c>_i01</c> D … <c>_i05</c> S). Use this when populating ItemEnchantWnd.
+    /// icon suffix (<c>_i01</c> D … <c>_i05</c> S). Call from game/UI code that can read scroll item data.
     /// </summary>
-    public static ItemGrade ResolveEnchantScrollGrade(ItemInstance scroll)
+    public static ItemGrade ResolveEnchantScrollGrade(ItemGrade itemGrpGrade, string enchantScrollIcon)
     {
-        if (scroll?.ItemData == null)
-            return ItemGrade.none;
+        if (itemGrpGrade != ItemGrade.none)
+            return itemGrpGrade;
+        return GradeFromEnchantScrollIcon(enchantScrollIcon);
+    }
 
-        ItemGrade fromGrp = scroll.GetItemGrade();
-        if (fromGrp != ItemGrade.none)
-            return fromGrp;
-
-        if (!(scroll.ItemData is EtcItem etc) || etc.EtcItemgrp == null)
-            return ItemGrade.none;
-
-        string icon = etc.EtcItemgrp.Icon;
+    /// <summary>Maps <c>icon.etc_scroll_of_enchant_*_i0N</c> (and armor equivalents) to scroll tier.</summary>
+    public static ItemGrade GradeFromEnchantScrollIcon(string icon)
+    {
         if (string.IsNullOrEmpty(icon))
             return ItemGrade.none;
 

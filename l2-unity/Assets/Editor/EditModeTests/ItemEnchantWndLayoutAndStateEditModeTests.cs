@@ -465,13 +465,13 @@ public sealed class ItemEnchantWndLayoutAndStateEditModeTests
             item.Itemgrp.Grade,
             "etcitemgrp grade column is 0 for scroll " + itemId);
 
-        var probe = new ItemInstance();
-        FieldInfo itemDataField = typeof(ItemInstance).GetField("_itemData", AnyInstance);
-        Assert.IsNotNull(itemDataField, "_itemData field missing on ItemInstance");
-        itemDataField.SetValue(probe, item);
+        string icon = null;
+        if (item is EtcItem etc && etc.EtcItemgrp != null)
+            icon = etc.EtcItemgrp.Icon;
+
         Assert.AreEqual(
             expectedResolved,
-            ItemEnchantSessionState.ResolveEnchantScrollGrade(probe),
+            ItemEnchantSessionState.ResolveEnchantScrollGrade(item.Itemgrp.Grade, icon),
             "ResolveEnchantScrollGrade for scroll itemId=" + itemId);
     }
 
