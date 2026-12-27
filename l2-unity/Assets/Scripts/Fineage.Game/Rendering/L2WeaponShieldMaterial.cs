@@ -5,17 +5,29 @@ using UnityEngine;
 
 /// <summary>
 /// Retail Interlude shield slot materials (LineageWeaponsTex *_sh): two-sided cull comes from
-/// <see cref="L2WeaponPrefabBuilder.TryGetWeaponTwoSidedFlag"/> / ue2-weapon-twosided.tsv;
-/// alpha cutout only where UE2 FinalBlend AlphaTest or Texture.bMasked requires it (#2844).
+/// <see cref="TryGetWeaponTwoSidedFlag"/> / ue2-weapon-twosided.tsv; alpha cutout only where UE2
+/// FinalBlend AlphaTest or Texture.bMasked requires it (#2844).
 /// </summary>
 public static class L2WeaponShieldMaterial
 {
     public const string CutoutTableRelative = "Data/Meta/Materials/ue2-weapon-shield-cutout.tsv";
+    public const string TwoSidedTableRelative = "Data/Meta/Materials/ue2-weapon-twosided.tsv";
 
     /// <summary>UE2 plain Texture.bMasked default; matches weapon coverage clip (127/255).</summary>
     public const int DefaultMaskedAlphaRef = 127;
 
     static Dictionary<string, int> _cutoutByMaterial;
+    static Dictionary<string, bool> _twoSidedByMaterial;
+
+    /// <summary>Authoritative TwoSided / bTwoSided from LineageWeaponsTex.utx (#2547, #2844).</summary>
+    public static bool TryGetWeaponTwoSidedFlag(string materialName, out bool twoSided)
+    {
+        twoSided = false;
+        if (string.IsNullOrEmpty(materialName))
+            return false;
+        EnsureTwoSidedLoaded();
+        return _twoSidedByMaterial.TryGetValue(materialName, out twoSided);
+    }
 
     public static bool TryGetCutoutAlphaRef(string materialName, out int alphaRef)
     {
@@ -121,5 +133,33 @@ public static class L2WeaponShieldMaterial
         }
 
         _cutoutByMaterial = map;
+    }
+
+    static void EnsureTwoSidedLoaded()
+    {
+        if (_twoSidedByMaterial != null)
+            return;
+
+        var map = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        string full = Path.Combine(Application.streamingAssetsPath, TwoSidedTableRelative);
+        if (!File.Exists(full))
+        {
+            Debug.LogError("[L2WeaponShieldMaterial] missing two-sided table " + full);
+            _twoSidedByMaterial = map;
+            return;
+        }
+
+        foreach (string raw in File.ReadAllLines(full))
+        {
+            string line = raw.Trim();
+            if (string.IsNullOrEmpty(line) || line.StartsWith("#") || line.StartsWith("package\t"))
+                continue;
+            string[] parts = line.Split('\t');
+            if (parts.Length < 4)
+                continue;
+            map[parts[1].Trim()] = string.Equals(parts[3].Trim(), "true", StringComparison.OrdinalIgnoreCase);
+        }
+
+        _twoSidedByMaterial = map;
     }
 }

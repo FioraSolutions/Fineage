@@ -52,7 +52,7 @@ public sealed class Issue2844ShieldMaterialEditModeTests
     [Test]
     public void Imperial_warlord_zombie_shield_is_one_sided_and_cutout_would_erase_albedo()
     {
-        Assert.IsTrue(L2WeaponPrefabBuilder.TryGetWeaponTwoSidedFlag(
+        Assert.IsTrue(L2WeaponShieldMaterial.TryGetWeaponTwoSidedFlag(
             "shield_of_imperial_warlord_zombie_t00_sh", out bool twoSided));
         Assert.IsFalse(twoSided, "Retail Shader has no TwoSided flag");
 

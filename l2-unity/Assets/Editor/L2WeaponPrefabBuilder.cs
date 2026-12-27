@@ -302,7 +302,7 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             mat.SetFloat("_ActorAlpha", 1f);
         }
 
-        if (TryGetWeaponTwoSidedFlag(texStem, out bool weaponTwoSided))
+        if (L2WeaponShieldMaterial.TryGetWeaponTwoSidedFlag(texStem, out bool weaponTwoSided))
         {
             L2TwoSidedMaterials.Apply(mat, weaponTwoSided, texStem);
         }
@@ -416,40 +416,9 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         return partial <= (transparent + solid) / 50;
     }
 
-    const string WeaponTwoSidedTsvRelative = "Data/Meta/Materials/ue2-weapon-twosided.tsv";
-    static Dictionary<string, bool> _weaponTwoSidedMap;
-
-    /// <summary>
-    /// Authoritative TwoSided / bTwoSided flags from original Interlude LineageWeaponsTex.utx (#2547).
-    /// </summary>
-    public static bool TryGetWeaponTwoSidedFlag(string materialName, out bool twoSided)
-    {
-        twoSided = false;
-        if (string.IsNullOrEmpty(materialName))
-            return false;
-        if (_weaponTwoSidedMap == null)
-            _weaponTwoSidedMap = LoadWeaponTwoSidedMap();
-        return _weaponTwoSidedMap.TryGetValue(materialName, out twoSided);
-    }
-
-    static Dictionary<string, bool> LoadWeaponTwoSidedMap()
-    {
-        var map = new Dictionary<string, bool>(System.StringComparer.OrdinalIgnoreCase);
-        string full = Path.Combine(Application.streamingAssetsPath, WeaponTwoSidedTsvRelative);
-        if (!File.Exists(full))
-            return map;
-        foreach (string raw in File.ReadAllLines(full))
-        {
-            string line = raw.Trim();
-            if (string.IsNullOrEmpty(line) || line.StartsWith("#") || line.StartsWith("package	"))
-                continue;
-            string[] parts = line.Split('	');
-            if (parts.Length < 4)
-                continue;
-            map[parts[1].Trim()] = string.Equals(parts[3].Trim(), "true", System.StringComparison.OrdinalIgnoreCase);
-        }
-        return map;
-    }
+    /// <inheritdoc cref="L2WeaponShieldMaterial.TryGetWeaponTwoSidedFlag"/>
+    public static bool TryGetWeaponTwoSidedFlag(string materialName, out bool twoSided) =>
+        L2WeaponShieldMaterial.TryGetWeaponTwoSidedFlag(materialName, out twoSided);
 
     static Dictionary<string, string> LoadTexMap()
     {
