@@ -29,6 +29,7 @@ public sealed partial class ParticleStreamRuntime
             _authoring.cloneToMaxCount,
             _authoring.maxCount,
             Mathf.Max(8, _authoring.cloneLimit),
+            _authoring.usesManualRateEmissionWindow,
             ref _clonesCreated);
         _slots.ExpandShaderDrivenBounds();
 

@@ -162,7 +162,15 @@ public partial class ParticleGroupV2
                    EmitterLifetimePolicy.RespawnsInCastWindow(_hasFixedDuration, _respawnDeadParticles)),
             hostOwnedEmission = _hostOwnedEmission,
             stretchParticleLifeToWindow =
-                !_forceAuthoredTiming && _stretchParticleLifeToWindow
+                !_forceAuthoredTiming && _stretchParticleLifeToWindow,
+            usesManualRateEmissionWindow = L2EffectUcEmissionDuration.UsesManualRateEmissionWindow(
+                L2EffectUcEmissionDuration.FromParticleGroupV2(
+                    _startDelay,
+                    _maxCount,
+                    _countPerSecond,
+                    _automaticInitialSpawning,
+                    _respawnDeadParticles,
+                    _duration))
         };
     }
 }

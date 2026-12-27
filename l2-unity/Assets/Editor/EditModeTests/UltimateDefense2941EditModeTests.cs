@@ -130,6 +130,38 @@ public sealed class UltimateDefense2941EditModeTests
     }
 
     [Test]
+    public void CopyToSpawned_tags_composite_skill_part_like_production_spawn()
+    {
+        GameObject pawn = new GameObject("Pawn2941_copy_spawn");
+        try
+        {
+            Transform bone = new GameObject("Bip01 Spine").transform;
+            bone.SetParent(pawn.transform, false);
+
+            GameObject castVisualRoot = new GameObject("skill_cast_visual_root");
+            castVisualRoot.transform.SetParent(bone, false);
+            SkillCastVisualTag.StampTree(castVisualRoot, casterObjectId: 42, generation: 99);
+
+            GameObject shotGo = new GameObject("mo_ultimate_defence_ca_shot");
+            shotGo.transform.SetParent(bone, false);
+            shotGo.AddComponent<L2Particle>();
+            SkillCastVisualTag.CopyToSpawned(castVisualRoot.transform, shotGo);
+
+            Assert.AreEqual(99UL, SkillCastVisualTag.GenerationOf(shotGo, 42),
+                "bone-attached shot must inherit cast tag via CopyToSpawned, not test-only Stamp on the shot");
+
+            Entity entity = pawn.AddComponent<Entity>();
+            entity.Status = new Status();
+            EntityPawnAttachedSkillEffectCleanup.ClearUnderPawn(pawn.transform);
+            Assert.IsTrue(shotGo == null, "tagged spawned shot must be destroyed on pool reuse");
+        }
+        finally
+        {
+            Object.DestroyImmediate(pawn);
+        }
+    }
+
+    [Test]
     public void Pool_cleanup_removes_skill_cast_vfx_but_preserves_weapon_glow_and_model_base_effect()
     {
         GameObject pawn = new GameObject("Pawn2941_pool");
@@ -310,37 +342,67 @@ public sealed class UltimateDefense2941EditModeTests
         }
     }
 
+    [Test]
+    public void Ud_sprite_emitter56_authors_manual_rate_emission_window()
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(UdCaPrefab);
+        ParticleGroupV2 group = FindEmitter(prefab.transform, "SpriteEmitter56");
+        Assert.IsNotNull(group);
+        ParticleGroupAuthoring authoring = group.CaptureAuthoring();
+        Assert.IsTrue(authoring.usesManualRateEmissionWindow);
+        Assert.AreEqual(116, authoring.maxCount);
+    }
+
     [UnityTest]
-    public IEnumerator EnsureClones_materializes_116_renderer_slots_in_play_mode()
+    public IEnumerator Manual_rate_particle_group_clones_past_sixty_four_up_to_max_count()
     {
         yield return new EnterPlayMode();
 
-        GameObject hostGo = null;
+        ParticleGroupV2 group = null;
         try
         {
-            hostGo = new GameObject("ensure_clones_ud_2941");
-            ParticleGroupV2 part = hostGo.AddComponent<ParticleGroupV2>();
-            GameObject slotGo = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            slotGo.transform.SetParent(hostGo.transform, false);
-            Renderer source = slotGo.GetComponent<Renderer>();
-
-            var service = new ParticleGroupRendererService(part);
-            service.SetParticles(new[] { source });
-
-            bool clonesCreated = false;
-            service.EnsureClones(cloneToMaxCount: true, maxCount: 116, cloneLimit: 64, ref clonesCreated);
-
-            Assert.IsTrue(clonesCreated);
-            Renderer[] particles = ReadRendererServiceParticles(service);
-            Assert.IsNotNull(particles);
-            Assert.AreEqual(116, particles.Length,
-                "EnsureClones must expand past default _cloneParticleLimit (64) to authored MaxParticles");
+            group = BuildParticleGroupCloneHarness(
+                automaticInitialSpawning: false,
+                maxCount: 116,
+                countPerSecond: 4,
+                respawnDeadParticles: false);
+            Assert.IsTrue(group.CaptureAuthoring().usesManualRateEmissionWindow);
+            group.PlayPart();
+            Assert.AreEqual(116, ReadParticleGroupSlotCount(group));
         }
         finally
         {
-            if (hostGo != null)
+            if (group != null)
             {
-                Object.DestroyImmediate(hostGo);
+                Object.Destroy(group.gameObject);
+            }
+        }
+
+        yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
+    public IEnumerator Automatic_particle_group_respects_sixty_four_clone_limit()
+    {
+        yield return new EnterPlayMode();
+
+        ParticleGroupV2 group = null;
+        try
+        {
+            group = BuildParticleGroupCloneHarness(
+                automaticInitialSpawning: true,
+                maxCount: 1200,
+                countPerSecond: 200,
+                respawnDeadParticles: true);
+            Assert.IsFalse(group.CaptureAuthoring().usesManualRateEmissionWindow);
+            group.PlayPart();
+            Assert.AreEqual(64, ReadParticleGroupSlotCount(group));
+        }
+        finally
+        {
+            if (group != null)
+            {
+                Object.Destroy(group.gameObject);
             }
         }
 
@@ -391,11 +453,44 @@ public sealed class UltimateDefense2941EditModeTests
         return field != null ? (float)field.GetValue(runtime) : float.NaN;
     }
 
-    static Renderer[] ReadRendererServiceParticles(ParticleGroupRendererService service)
+    static ParticleGroupV2 BuildParticleGroupCloneHarness(
+        bool automaticInitialSpawning,
+        int maxCount,
+        int countPerSecond,
+        bool respawnDeadParticles)
     {
-        FieldInfo field = typeof(ParticleGroupRendererService).GetField(
-            "_particles",
+        GameObject hostGo = new GameObject("pgv2_clone_harness");
+        GameObject slotGo = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        slotGo.transform.SetParent(hostGo.transform, false);
+        Renderer renderer = slotGo.GetComponent<Renderer>();
+        ParticleGroupV2 group = hostGo.AddComponent<ParticleGroupV2>();
+        SerializedObject serialized = new SerializedObject(group);
+        serialized.FindProperty("_particles").arraySize = 1;
+        serialized.FindProperty("_particles").GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+        serialized.FindProperty("_maxCount").intValue = maxCount;
+        serialized.FindProperty("_countPerSecond").intValue = countPerSecond;
+        serialized.FindProperty("_automaticInitialSpawning").boolValue = automaticInitialSpawning;
+        serialized.FindProperty("_respawnDeadParticles").boolValue = respawnDeadParticles;
+        serialized.FindProperty("_cloneParticlesToMaxCount").boolValue = true;
+        serialized.FindProperty("_cloneParticleLimit").intValue = 64;
+        serialized.FindProperty("_duration").floatValue = 2f;
+        serialized.FindProperty("_hasFixedDuration").boolValue = true;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        return group;
+    }
+
+    static int ReadParticleGroupSlotCount(ParticleGroupV2 group)
+    {
+        FieldInfo field = typeof(ParticleGroupV2).GetField(
+            "_runtime",
             BindingFlags.Instance | BindingFlags.NonPublic);
-        return field != null ? (Renderer[])field.GetValue(service) : null;
+        object runtime = field?.GetValue(group);
+        if (runtime == null)
+        {
+            return 0;
+        }
+
+        PropertyInfo slotCount = runtime.GetType().GetProperty("SlotCount");
+        return slotCount != null ? (int)slotCount.GetValue(runtime) : 0;
     }
 }
