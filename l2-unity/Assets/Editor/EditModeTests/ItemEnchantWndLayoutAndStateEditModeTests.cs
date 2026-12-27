@@ -357,19 +357,19 @@ public sealed class ItemEnchantWndLayoutAndStateEditModeTests
     [Test]
     public void Live_enchant_window_operations_ignore_destroyed_audio_manager_singleton()
     {
-        AudioManager[] existing = Object.FindObjectsByType<AudioManager>(
+        AudioManager[] existing = UnityEngine.Object.FindObjectsByType<AudioManager>(
             FindObjectsInactive.Include,
             FindObjectsSortMode.None);
         for (int i = 0; i < existing.Length; i++)
         {
             if (existing[i] != null)
-                Object.DestroyImmediate(existing[i].gameObject);
+                UnityEngine.Object.DestroyImmediate(existing[i].gameObject);
         }
 
         GameObject audioGo = new GameObject("ItemEnchantAudioRegression");
         audioGo.AddComponent<AudioManager>();
         Assert.IsNotNull(AudioPacketServices.Audio, "AudioManager Awake must bind packet services");
-        Object.DestroyImmediate(audioGo);
+        UnityEngine.Object.DestroyImmediate(audioGo);
         Assert.IsNull(AudioPacketServices.Audio, "destroyed AudioManager must not resolve from packet services");
 
         BuildLiveEnchantWindow();
