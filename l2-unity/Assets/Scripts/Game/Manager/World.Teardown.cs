@@ -9,14 +9,14 @@ public partial class World
     /// </summary>
     public void TeardownActiveWorldEntities(string reason)
     {
+        CancelPendingNpcSpawns();
+        _worldApply?.CancelAllNpcSpawnRetries();
+
         if (_entities == null)
         {
             SpawnFrameBudget.ClearAllCancelled();
             return;
         }
-
-        CancelPendingNpcSpawns();
-        _worldApply?.CancelAllNpcSpawnRetries();
 
         if (_deadManager is DeadManager deadManager)
             deadManager.HaltCorpseTimersForWorldTeardown();
@@ -59,7 +59,7 @@ public partial class World
         if (!_entities.TryGet(objectId, out Entity entity))
             return;
 
-        bool destroyedBody = entity == null || (entity as Object) == null;
+        bool destroyedBody = entity == null || (entity as UnityEngine.Object) == null;
         if (destroyedBody)
         {
             LogInactiveRegisteredBodyIfNeeded(objectId, entity, reason);
@@ -102,7 +102,7 @@ public partial class World
         EntitySpawnShared.ForgetUserGround(objectId);
         _entities.Unregister(objectId);
         _entityWait.Fail(objectId);
-        if (_entityActions != null && entity != null)
+        if (_entityActions != null && !ReferenceEquals(entity, null))
             _entityActions.Remove(entity);
         if (_gravityNpc != null)
             _gravityNpc.DeleteGravity(objectId);
@@ -120,7 +120,7 @@ public partial class World
     static void LogInactiveRegisteredBodyIfNeeded(int objectId, Entity entity, string reason)
     {
         bool inactive = entity == null
-                        || (entity as Object) == null
+                        || (entity as UnityEngine.Object) == null
                         || !entity.gameObject.activeInHierarchy;
         if (!inactive)
             return;

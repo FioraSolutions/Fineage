@@ -131,12 +131,12 @@ public partial class World
         }
         finally
         {
-            if (!WorldSessionGeneration.Matches(sessionGeneration))
-                return;
-
-            _asyncNpcSpawnCoroutines.Remove(objectId);
-            _pendingAsyncNpcSpawns.Remove(objectId);
-            _latestPendingNpcRequests.Remove(objectId);
+            if (WorldSessionGeneration.Matches(sessionGeneration))
+            {
+                _asyncNpcSpawnCoroutines.Remove(objectId);
+                _pendingAsyncNpcSpawns.Remove(objectId);
+                _latestPendingNpcRequests.Remove(objectId);
+            }
         }
     }
 
