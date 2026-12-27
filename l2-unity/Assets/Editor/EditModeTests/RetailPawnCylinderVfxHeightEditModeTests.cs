@@ -48,6 +48,18 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
         return player;
     }
 
+    /// <summary>Local player with a tall body mesh (capsule center sits low under renderer bounds).</summary>
+    PlayerEntity LocalPlayerWithBodyMesh(string name, float chUu = 23f, float rUu = 9f, float meshHeight = 1.8f)
+    {
+        PlayerEntity player = LocalPlayer(name, chUu, rUu);
+        GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        body.transform.SetParent(player.transform, false);
+        body.transform.localScale = new Vector3(0.5f, meshHeight, 0.5f);
+        body.transform.localPosition = new Vector3(0f, meshHeight * 0.5f, 0f);
+        _objects.Add(body);
+        return player;
+    }
+
     UserEntity OtherPlayer(string name)
     {
         GameObject go = NewObject(name);
@@ -413,5 +425,88 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
         Assert.IsNull(npc.GetComponent<CharacterController>());
         SkillVisualAction fl = Part(0, EffectAttachmentPoint.CasterRoot, 1f, 0f, 0f);
         Assert.AreEqual(0.8f, SpawnHeight(fl, npc, 1159), 0.002f);
+    }
+
+    // --- Refs #2732 step 1: CasterCenter/TargetCenter unify on RetailPawnCylinder ---
+
+    static float ResolverAnchorHeight(Entity entity, EffectAttachmentPoint attachment, bool onTarget = false)
+    {
+        SkillVisualAction stub = Part(9, attachment, 0f, 0f, 0f, onTarget);
+        EffectResolveContext ctx = AttachContext(entity, stub);
+        Assert.IsTrue(Resolver.Resolve(attachment, ctx, out _, out Vector3 anchorWorld));
+        return anchorWorld.y - entity.transform.position.y;
+    }
+
+    [Test]
+    public void Issue2732_local_player_CasterCenter_anchor_is_retail_cylinder_center()
+    {
+        PlayerEntity p = LocalPlayerWithBodyMesh("local_mesh");
+        float retailCh = 23f / Uu;
+        Assert.AreEqual(retailCh, ResolverAnchorHeight(p, EffectAttachmentPoint.CasterCenter), 0.002f);
+        SkillVisualAction zeroTrail = Part(9, EffectAttachmentPoint.CasterCenter, 0f, 0f, 0f);
+        Assert.AreEqual(retailCh, SpawnHeight(zeroTrail, p, 1177), 0.002f);
+    }
+
+    [Test]
+    public void Issue2732_other_player_TargetCenter_anchor_is_retail_cylinder_center()
+    {
+        UserEntity u = OtherPlayer("peer");
+        float retailCh = 23f / Uu;
+        Assert.AreEqual(retailCh, ResolverAnchorHeight(u, EffectAttachmentPoint.TargetCenter, onTarget: true), 0.002f);
+    }
+
+    [Test]
+    public void Issue2732_small_monster_center_matches_appearance_half_height()
+    {
+        MonsterEntity gremlin = Npc("gremlin", 0.2f, 0.3f);
+        Assert.AreEqual(0.3f, ResolverAnchorHeight(gremlin, EffectAttachmentPoint.CasterCenter), 0.002f);
+    }
+
+    [Test]
+    public void Issue2732_large_monster_center_matches_npcgrp_meters()
+    {
+        MonsterEntity big = Npc("big", 1.5f, 3.2f);
+        Assert.AreEqual(3.2f, ResolverAnchorHeight(big, EffectAttachmentPoint.TargetCenter, onTarget: true), 0.002f);
+    }
+
+    [Test]
+    public void Issue2732_without_collision_caster_center_falls_back_to_feet()
+    {
+        GameObject go = NewObject("no-cylinder");
+        MonsterEntity npc = go.AddComponent<MonsterEntity>();
+        npc.Identity = new EntityIdentity { Id = 2999, EntityType = EntityType.Monster, NpcId = 0 };
+        npc.Appearance = new Appearance();
+        Assert.AreEqual(0f, ResolverAnchorHeight(npc, EffectAttachmentPoint.CasterCenter), 0.002f);
+    }
+
+    [Test]
+    public void Issue2732_local_player_wind_strike_cast_parts_spawn_heights()
+    {
+        PlayerEntity p = LocalPlayer("local");
+        float retailCh = 23f / Uu;
+        SkillVisualAction ca = Part(9, EffectAttachmentPoint.CasterCenter, 0f, 0f, -1f);
+        SkillVisualAction pr = Part(9, EffectAttachmentPoint.CasterCenter, 1f, 0f, 0f);
+        Assert.AreEqual(0f, SpawnHeight(ca, p, 1177), 0.002f, "ca (0,0,-1) stays on the floor (step 2 unchanged)");
+        Assert.AreEqual(retailCh, SpawnHeight(pr, p, 1177), 0.002f, "pr orb at retail cylinder center height");
+    }
+
+    [Test]
+    public void Issue2732_local_player_blaze_cast_parts_spawn_heights()
+    {
+        PlayerEntity p = LocalPlayer("local");
+        float retailCh = 23f / Uu;
+        SkillVisualAction ca = Part(9, EffectAttachmentPoint.CasterCenter, 0f, 0f, -1f);
+        SkillVisualAction pr = Part(9, EffectAttachmentPoint.CasterCenter, 0f, 0f, 1f);
+        Assert.AreEqual(0f, SpawnHeight(ca, p, 1220), 0.002f);
+        Assert.AreEqual(retailCh * 2f, SpawnHeight(pr, p, 1220), 0.002f, "pr (0,0,1) is one half-height above cylinder center");
+    }
+
+    [Test]
+    public void Issue2732_local_player_prominence_cast_orb_spawn_height()
+    {
+        PlayerEntity p = LocalPlayer("local");
+        float retailCh = 23f / Uu;
+        SkillVisualAction ca = Part(9, EffectAttachmentPoint.CasterCenter, 1f, 0f, 0f);
+        Assert.AreEqual(retailCh, SpawnHeight(ca, p, 1230), 0.002f);
     }
 }
