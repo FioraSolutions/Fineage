@@ -190,6 +190,41 @@ public sealed class ItemEnchantSessionState
     }
 
     /// <summary>
+    /// Interlude etcitemgrp stores <c>grade</c> 0 on enchant scrolls; retail encodes the scroll grade in the
+    /// icon suffix (<c>_i01</c> D … <c>_i05</c> S). Use this when populating ItemEnchantWnd.
+    /// </summary>
+    public static ItemGrade ResolveEnchantScrollGrade(ItemInstance scroll)
+    {
+        if (scroll?.ItemData == null)
+            return ItemGrade.none;
+
+        ItemGrade fromGrp = scroll.GetItemGrade();
+        if (fromGrp != ItemGrade.none)
+            return fromGrp;
+
+        if (!(scroll.ItemData is EtcItem etc) || etc.EtcItemgrp == null)
+            return ItemGrade.none;
+
+        string icon = etc.EtcItemgrp.Icon;
+        if (string.IsNullOrEmpty(icon))
+            return ItemGrade.none;
+
+        int idx = icon.LastIndexOf("_i0", StringComparison.Ordinal);
+        if (idx < 0 || icon.Length <= idx + 3)
+            return ItemGrade.none;
+
+        switch (icon[idx + 3])
+        {
+            case '1': return ItemGrade.d;
+            case '2': return ItemGrade.c;
+            case '3': return ItemGrade.b;
+            case '4': return ItemGrade.a;
+            case '5': return ItemGrade.s;
+            default: return ItemGrade.none;
+        }
+    }
+
+    /// <summary>
     /// Matches Interlude scroll eligibility for populating ItemEnchantWnd.ItemWnd:
     /// weapon scrolls match Weapon of same grade; armor scrolls match ShieldArmor or Jewel of same grade.
     /// </summary>

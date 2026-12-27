@@ -177,6 +177,14 @@ public partial class EnchantWindow : L2PopupWindow
             return;
         }
 
+        if (scroll.ItemData == null)
+        {
+            Debug.LogError(
+                "[ItemEnchantWnd] Cannot populate eligible items: missing ItemData for scroll itemId=" +
+                scroll.ItemId + " objectId=" + scroll.ObjectId + ".");
+            return;
+        }
+
         PlayerInventory inventory = InventoryPacketServices.Inventory;
         if (inventory == null)
         {
@@ -196,18 +204,10 @@ public partial class EnchantWindow : L2PopupWindow
             return;
         }
 
-        ItemGrade scrollGrade = scroll.GetItemGrade();
-        if (scrollGrade == ItemGrade.none)
-        {
-            Debug.LogError(
-                "[ItemEnchantWnd] Cannot populate eligible items: scroll itemId=" + scroll.ItemId +
-                " has no grade data.");
-            return;
-        }
+        ItemGrade scrollGrade = ItemEnchantSessionState.ResolveEnchantScrollGrade(scroll);
 
         int rejectedIneligible = 0;
         int rejectedDuplicate = 0;
-        int rejectedMissingGrade = 0;
         var seen = new HashSet<int>();
         CollectEligible(
             inventory.GetPlayerEquipInventory(),
@@ -216,8 +216,7 @@ public partial class EnchantWindow : L2PopupWindow
             scroll.ObjectId,
             seen,
             ref rejectedIneligible,
-            ref rejectedDuplicate,
-            ref rejectedMissingGrade);
+            ref rejectedDuplicate);
         CollectEligible(
             inventory.GetPlayerInventory(),
             scrollEtcType,
@@ -225,8 +224,7 @@ public partial class EnchantWindow : L2PopupWindow
             scroll.ObjectId,
             seen,
             ref rejectedIneligible,
-            ref rejectedDuplicate,
-            ref rejectedMissingGrade);
+            ref rejectedDuplicate);
 
         int count = Mathf.Min(_listedItems.Count, _slots.Count);
         for (int i = 0; i < count; i++)
@@ -237,8 +235,7 @@ public partial class EnchantWindow : L2PopupWindow
             " scrollItemId=" + scroll.ItemId + " scrollGrade=" + scrollGrade + " etcType=" + scrollEtcType +
             ": eligible=" + _listedItems.Count + " filledSlots=" + count +
             " rejected_ineligible=" + rejectedIneligible +
-            " rejected_duplicate=" + rejectedDuplicate +
-            " rejected_missing_grade=" + rejectedMissingGrade + ".");
+            " rejected_duplicate=" + rejectedDuplicate + ".");
     }
 
     private void CollectEligible(
@@ -248,8 +245,7 @@ public partial class EnchantWindow : L2PopupWindow
         int scrollObjectId,
         HashSet<int> seen,
         ref int rejectedIneligible,
-        ref int rejectedDuplicate,
-        ref int rejectedMissingGrade)
+        ref int rejectedDuplicate)
     {
         if (source == null)
             return;
@@ -265,13 +261,19 @@ public partial class EnchantWindow : L2PopupWindow
                 continue;
             }
 
+            if (item.ItemData == null)
+            {
+                Debug.LogError(
+                    "[ItemEnchantWnd] Eligible-item scan: missing ItemData for objectId=" + item.ObjectId +
+                    " itemId=" + item.ItemId + ".");
+                rejectedIneligible++;
+                continue;
+            }
+
             ItemGrade itemGrade = item.GetItemGrade();
             if (itemGrade == ItemGrade.none)
             {
-                Debug.LogError(
-                    "[ItemEnchantWnd] Eligible-item scan: item objectId=" + item.ObjectId +
-                    " itemId=" + item.ItemId + " has no grade data.");
-                rejectedMissingGrade++;
+                rejectedIneligible++;
                 continue;
             }
 

@@ -23,25 +23,19 @@ public static class InterludeItemGrid
         if (host == null || control == null)
             return;
 
+        // A re-layout pass (resize, re-open) must not drop the icons the window already put in the cells.
+        if (host.childCount > 0 && host[0].name == CellName(0))
+            return;
+
+        host.Clear();
+        host.style.overflow = Overflow.Hidden;
+
         float cellW = control.iconWidth > 0 ? control.iconWidth : control.width;
         float cellH = control.iconHeight > 0 ? control.iconHeight : control.height;
         float gapX = control.gapX > 0 ? control.gapX : 0;
         float gapY = control.gapY > 0 ? control.gapY : 0;
         int cols = control.col > 0 ? control.col : 1;
         int rows = control.row > 0 ? control.row : 1;
-        int expectedCells = cols * rows;
-        string gridSignature = cols + "x" + rows + "w" + cellW + "h" + cellH + "g" + gapX + "x" + gapY;
-
-        // LayoutChildren runs on every GeometryChangedEvent; keep populated cells when the grid spec is unchanged.
-        if (host.userData is string prior && prior == gridSignature && host.childCount == expectedCells)
-        {
-            if (host.Q(CellName(0)) != null && host.Q(CellName(expectedCells - 1)) != null)
-                return;
-        }
-
-        host.userData = gridSignature;
-        host.Clear();
-        host.style.overflow = Overflow.Hidden;
 
         for (int row = 0; row < rows; row++)
         {

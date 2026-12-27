@@ -5,6 +5,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
 /// <summary>
@@ -13,8 +14,8 @@ using UnityEngine.UIElements;
 /// </summary>
 public sealed class ItemEnchantWndLayoutAndStateEditModeTests
 {
-    const int DWeaponScrollItemId = 729;
-    const int DArmorScrollItemId = 730;
+    const int DWeaponScrollItemId = 955;
+    const int DArmorScrollItemId = 956;
     const BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 
     IPanel _panel;
@@ -247,18 +248,60 @@ public sealed class ItemEnchantWndLayoutAndStateEditModeTests
     }
 
     [Test]
+    public void InterludeItemGrid_second_build_preserves_populated_cells()
+    {
+        var itemWndControl = new InterludeLayoutControl
+        {
+            name = "ItemWnd",
+            type = "ItemWindow",
+            col = 6,
+            row = 9,
+            iconWidth = 32,
+            iconHeight = 32,
+            gapX = 5,
+            gapY = 3,
+            width = 240,
+            height = 318,
+        };
+        var host = new VisualElement();
+        InterludeItemGrid.Build(host, itemWndControl);
+        Assert.Greater(host.childCount, 0);
+        host[0].AddToClassList("item");
+        InterludeItemGrid.Build(host, itemWndControl);
+        Assert.IsTrue(host[0].ClassListContains("item"), "second Build must not clear populated cells");
+    }
+
+    [Test]
+    public void Enchant_scroll_item_ids_resolve_expected_grades_from_client_tables()
+    {
+        BootstrapItemTables();
+        AssertScrollGradeFromTables(DWeaponScrollItemId, ItemGrade.d);
+        AssertScrollGradeFromTables(DArmorScrollItemId, ItemGrade.d);
+        AssertScrollGradeFromTables(729, ItemGrade.a);
+        AssertScrollGradeFromTables(730, ItemGrade.a);
+        AssertScrollGradeFromTables(947, ItemGrade.b);
+        AssertScrollGradeFromTables(948, ItemGrade.b);
+        AssertScrollGradeFromTables(951, ItemGrade.c);
+        AssertScrollGradeFromTables(952, ItemGrade.c);
+        AssertScrollGradeFromTables(959, ItemGrade.s);
+        AssertScrollGradeFromTables(960, ItemGrade.s);
+    }
+
+    [Test]
     public void Live_enchant_window_txtTitle_autosize_and_geometry_pass()
     {
         BuildLiveEnchantWindow();
         string runtimeTitle = ItemEnchantSessionState.FormatWindowTitle("Item Enchant", "Scroll: Enchant Weapon (D)");
         InterludeWindowTitleChrome.SetRuntimeWindowTitle(_windowEle(), runtimeTitle);
-        ForceLayout();
+        ForceLayout(out float titleHeight);
 
         VisualElement body = _windowEle().Q(InterludeWindowTitleChrome.BodyName);
         Label txtTitle = body.Q<Label>("txtTitle");
         VisualElement itemWnd = body.Q("ItemWnd");
         Assert.IsNotNull(txtTitle);
         Assert.IsNotNull(itemWnd);
+        Assert.IsFalse(float.IsNaN(titleHeight));
+        Assert.Greater(titleHeight, 0f, "txtTitle must resolve a positive height after layout");
 
         Assert.Less(
             TitleBottomPx(txtTitle),
@@ -267,7 +310,7 @@ public sealed class ItemEnchantWndLayoutAndStateEditModeTests
         Assert.AreEqual(runtimeTitle, _windowEle().Q<Label>(InterludeWindowTitleChrome.TitleLabelName).text);
 
         _windowEle().style.width = 280f;
-        ForceLayout();
+        ForceLayout(out _);
         Assert.Less(TitleBottomPx(txtTitle), ItemWndTopPx(itemWnd), "txtTitle must stay above ItemWnd after resize");
         Assert.AreEqual(runtimeTitle, _windowEle().Q<Label>(InterludeWindowTitleChrome.TitleLabelName).text);
     }
@@ -410,7 +453,26 @@ public sealed class ItemEnchantWndLayoutAndStateEditModeTests
             moField.SetValue(_window, null);
         }
 
-        ForceLayout();
+        ForceLayout(out _);
+    }
+
+    static void AssertScrollGradeFromTables(int itemId, ItemGrade expectedResolved)
+    {
+        AbstractItem item = TablePacketServices.Items.GetItem(itemId);
+        Assert.IsNotNull(item, "missing itemId " + itemId + " in ItemTable");
+        Assert.AreEqual(
+            ItemGrade.none,
+            item.Itemgrp.Grade,
+            "etcitemgrp grade column is 0 for scroll " + itemId);
+
+        var probe = new ItemInstance();
+        FieldInfo itemDataField = typeof(ItemInstance).GetField("_itemData", AnyInstance);
+        Assert.IsNotNull(itemDataField, "_itemData field missing on ItemInstance");
+        itemDataField.SetValue(probe, item);
+        Assert.AreEqual(
+            expectedResolved,
+            ItemEnchantSessionState.ResolveEnchantScrollGrade(probe),
+            "ResolveEnchantScrollGrade for scroll itemId=" + itemId);
     }
 
     static void BootstrapItemTables()
@@ -532,11 +594,24 @@ public sealed class ItemEnchantWndLayoutAndStateEditModeTests
         return null;
     }
 
-    void ForceLayout()
+    void ForceLayout(out float txtTitleHeight)
     {
+        txtTitleHeight = float.NaN;
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        _panel.GetType().GetMethod("ApplyStyles", flags)?.Invoke(_panel, null);
-        _panel.GetType().GetMethod("ValidateLayout", flags)?.Invoke(_panel, null);
+        MethodInfo applyStyles = _panel.GetType().GetMethod("ApplyStyles", flags);
+        MethodInfo validateLayout = _panel.GetType().GetMethod("ValidateLayout", flags);
+        Assert.IsNotNull(applyStyles, "Panel.ApplyStyles reflection failed");
+        Assert.IsNotNull(validateLayout, "Panel.ValidateLayout reflection failed");
+        applyStyles.Invoke(_panel, null);
+        validateLayout.Invoke(_panel, null);
+
+        if (_window != null)
+        {
+            VisualElement body = _windowEle()?.Q(InterludeWindowTitleChrome.BodyName);
+            Label txtTitle = body?.Q<Label>("txtTitle");
+            if (txtTitle != null)
+                txtTitleHeight = txtTitle.resolvedStyle.height;
+        }
     }
 
     object GetEnchantSlot(int index)

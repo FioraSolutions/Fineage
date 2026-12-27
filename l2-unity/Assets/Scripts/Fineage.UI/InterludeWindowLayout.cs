@@ -1055,9 +1055,10 @@ public static class InterludeWindowLayout
         // stores width=0 / height=0 (e.g. TargetStatusWnd txtPledge / txtAlliance, PetWnd txtLvHead),
         // 0 means size-to-content rather than full parent height; stretching height to parentHeight
         // with MiddleLeft alignment pushed Clan/Ally below the 76 px TargetStatusWnd border.
-        bool autosize = IsAutosizeControl(control);
-        bool autoWidth = autosize && control.width == 0f;
-        bool autoHeight = autosize && control.height == 0f;
+        bool autosizeFlag = IsAutosizeControl(control);
+        bool autoWidth = autosizeFlag && control.width == 0f;
+        bool autoHeight = autosizeFlag && control.height == 0f;
+        bool autosizeLayout = autoWidth || autoHeight;
 
         // PetWnd / SummonedWnd bars: authored width 0 resolves to the parent width (256), but the width is
         // set at runtime by PetWindow.SetBar. Neither stretch it to the parent nor reset it to 0 here.
@@ -1099,12 +1100,12 @@ public static class InterludeWindowLayout
             element.style.maxHeight = StyleKeyword.Null;
             return;
         }
-        element.style.overflow = autosize ? Overflow.Visible : Overflow.Hidden;
-        if (!scriptSizedWidth && !autosize && size.HasWidth && size.Width > 0f)
+        element.style.overflow = autosizeLayout ? Overflow.Visible : Overflow.Hidden;
+        if (!scriptSizedWidth && !autosizeLayout && size.HasWidth && size.Width > 0f)
             element.style.maxWidth = size.Width;
         else if (!scriptSizedWidth)
             element.style.maxWidth = StyleKeyword.Null;
-        if (!autosize && size.HasHeight && size.Height > 0f)
+        if (!autosizeLayout && size.HasHeight && size.Height > 0f)
             element.style.maxHeight = size.Height;
         else
             element.style.maxHeight = StyleKeyword.Null;
