@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,7 +10,10 @@ public partial class World
     public void TeardownActiveWorldEntities(string reason)
     {
         if (_entities == null)
+        {
+            SpawnFrameBudget.ClearAllCancelled();
             return;
+        }
 
         CancelPendingNpcSpawns();
         _worldApply?.CancelAllNpcSpawnRetries();
@@ -20,11 +24,34 @@ public partial class World
         var objectIds = new List<int>(_entities.AllCount);
         _entities.CollectAllIds(objectIds);
 
-        for (int i = 0; i < objectIds.Count; i++)
-            TeardownEntityForSessionEnd(objectIds[i], reason);
+        try
+        {
+            for (int i = 0; i < objectIds.Count; i++)
+            {
+                int objectId = objectIds[i];
+                try
+                {
+                    TeardownEntityForSessionEnd(objectId, reason);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogError(
+                        "[World] TeardownActiveWorldEntities failed objectId="
+                        + objectId
+                        + " reason="
+                        + reason
+                        + ": "
+                        + ex);
+                }
+            }
 
-        CancelPendingEntityWaits();
-        _entities.Clear();
+            CancelPendingEntityWaits();
+        }
+        finally
+        {
+            _entities.Clear();
+            SpawnFrameBudget.ClearAllCancelled();
+        }
     }
 
     void TeardownEntityForSessionEnd(int objectId, string reason)
@@ -32,11 +59,11 @@ public partial class World
         if (!_entities.TryGet(objectId, out Entity entity))
             return;
 
-        if (entity == null || (entity as Object) == null)
+        bool destroyedBody = entity == null || (entity as Object) == null;
+        if (destroyedBody)
         {
             LogInactiveRegisteredBodyIfNeeded(objectId, entity, reason);
-            _entities.Unregister(objectId);
-            _entityWait.Fail(objectId);
+            CleanupEntitySessionStateById(objectId, entity);
             return;
         }
 
@@ -46,7 +73,7 @@ public partial class World
         {
             if (_localPlayer != null && _localPlayer.IsLocalId(objectId))
             {
-                UnregisterObjectForTeardown(objectId, entity);
+                CleanupEntitySessionStateById(objectId, entity);
                 return;
             }
         }
@@ -54,43 +81,17 @@ public partial class World
         if (entity is ItemEntity && _itemDropPresentation != null)
             _itemDropPresentation.StopItemPresentation(objectId);
 
-        RemoveObjectForTeardown(objectId, entity);
+        RemoveObject(objectId);
     }
 
-    void RemoveObjectForTeardown(int objectId, Entity entity)
+    void CleanupEntitySessionStateById(int objectId, Entity entity)
     {
-        if (CanUseFullRemovePipeline())
-        {
-            RemoveObject(objectId);
-            return;
-        }
-
         CancelPendingNpcSpawn(objectId);
         if (_npcDeco != null)
             _npcDeco.Stop(objectId);
         if (_appearFade != null)
             _appearFade.Cancel(objectId);
 
-        GameObject go = entity != null ? entity.gameObject : null;
-        UnregisterObjectForTeardown(objectId, entity);
-        if (go != null)
-        {
-#if UNITY_EDITOR
-            if (!Application.isPlaying)
-                DestroyImmediate(go);
-            else
-                Destroy(go);
-#else
-            Destroy(go);
-#endif
-        }
-    }
-
-    bool CanUseFullRemovePipeline() =>
-        _visibility != null && _entityActions != null && _moveRoster != null;
-
-    void UnregisterObjectForTeardown(int objectId, Entity entity)
-    {
         if (entity != null && entity.transform != null)
             L2ActorPointLights.UnregisterActorRoot(entity.transform);
 
@@ -101,7 +102,7 @@ public partial class World
         EntitySpawnShared.ForgetUserGround(objectId);
         _entities.Unregister(objectId);
         _entityWait.Fail(objectId);
-        if (_entityActions != null)
+        if (_entityActions != null && entity != null)
             _entityActions.Remove(entity);
         if (_gravityNpc != null)
             _gravityNpc.DeleteGravity(objectId);
