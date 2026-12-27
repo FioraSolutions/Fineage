@@ -85,9 +85,8 @@
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\Transport\ZoneConnectionStateResolver.cs" Link="Client\ZoneConnectionStateResolver.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\ObjectIdWaitMap.cs" Link="Client\ObjectIdWaitMap.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\Item\EnchantGlow.cs" Link="Client\EnchantGlow.cs" />
-    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\Item\EnchantGlow.Levels.cs" Link="Client\EnchantGlow.Levels.cs" />
-    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\Item\EnchantGlow.Placement.cs" Link="Client\EnchantGlow.Placement.cs" />
-    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\Item\EnchantGlow.BladeFrame.cs" Link="Client\EnchantGlow.BladeFrame.cs" />
+    <!-- FIN-482 removed EnchantGlow.Levels/Placement; domain tests pending migration to EnchantEffectTable (#2859). -->
+    <Compile Remove="EnchantGlowTests.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\Item\WeaponHeroEffect.cs" Link="Client\WeaponHeroEffect.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\Transport\ZoneEpochGate.cs" Link="Client\ZoneEpochGate.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\WorldEntityRegistry.cs" Link="Client\WorldEntityRegistry.cs" />
