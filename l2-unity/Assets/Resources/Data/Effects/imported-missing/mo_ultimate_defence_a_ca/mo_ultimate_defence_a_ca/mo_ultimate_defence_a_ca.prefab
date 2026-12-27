@@ -580,7 +580,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 622317853481857615}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &525773278387107645
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -670,7 +670,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 904389231449694530}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &3644686276431400172
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1210,7 +1210,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1324205981012687327}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &5742398758553746235
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1390,7 +1390,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1370136394014092431}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &1831854042250212519
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1660,7 +1660,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1561228717041211853}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &1593386999904306218
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2380,7 +2380,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1979627179952242827}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &1180826048965476495
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2560,7 +2560,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2005743418299836532}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &4761627638696415181
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2740,7 +2740,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2086445044847270158}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &7630432319390720239
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2920,7 +2920,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2147650837738078427}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &7511988561040113129
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -3079,6 +3079,7 @@ MonoBehaviour:
   _startDelay: 0.05
   _countPerSecond: 3
   _maxCount: 30
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -3672,6 +3673,7 @@ MonoBehaviour:
   _startDelay: 0
   _countPerSecond: 4
   _maxCount: 40
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -4086,7 +4088,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3099029801270823683}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &2198299399566505253
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -4176,7 +4178,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3299395036086046539}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &6131081354785740262
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -4626,7 +4628,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3534741683409168815}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &5613971114370538940
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -4716,7 +4718,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3646663169582312315}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &5099061543250751206
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -5076,7 +5078,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3801072468532195815}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &3560406467008432485
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -5346,7 +5348,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3909083441167291795}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &5293727474236551154
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -5865,6 +5867,7 @@ MonoBehaviour:
   _startDelay: 0.04
   _countPerSecond: 3
   _maxCount: 30
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -5919,7 +5922,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4213240789661788057}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &6175094726068403184
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -6398,6 +6401,7 @@ MonoBehaviour:
   _startDelay: 9.5
   _countPerSecond: 500
   _maxCount: 10
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -6452,7 +6456,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4643691294896330651}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &1874022805760438480
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -6542,7 +6546,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4716988183907048535}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &1002003271710962129
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -6632,7 +6636,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4798331471311907198}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &7448632577147300110
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -7428,7 +7432,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5158192175602258117}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &8611375378555655061
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -7608,7 +7612,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5266875271359090157}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &3936433482244822711
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -8598,7 +8602,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5886343717320358508}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &5556241084171945444
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -9228,7 +9232,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6150419259914749608}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &8344858474257154519
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -9948,7 +9952,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6578023790726833574}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &2125868644698950143
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -11137,6 +11141,7 @@ MonoBehaviour:
   _startDelay: 9.5
   _countPerSecond: 500
   _maxCount: 5
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -11191,7 +11196,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7943156970477524978}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &7267790137116094046
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -11641,7 +11646,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8395625507829056248}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &1724337441509257571
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -11731,7 +11736,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8489842175148343489}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &6187197900033414530
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -11821,7 +11826,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8532773376499501678}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &3441257257536381090
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -12001,7 +12006,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8657147734722080386}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &5349575289040702008
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -12181,7 +12186,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8908501485115900830}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: e5eacb31f38fa401cb6a7a74348f99ea, type: 2}
 --- !u!23 &3563997327006901139
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -12402,6 +12407,7 @@ MonoBehaviour:
   _startDelay: 9.5
   _countPerSecond: 1000
   _maxCount: 16
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1

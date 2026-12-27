@@ -19,9 +19,10 @@ public partial class ParticleGroupV2
 
         ParticleStreamRuntime runtime = EnsureRuntime();
         ParticleGroupAuthoring authoring = CaptureAuthoring();
+        float authoredEmissionDuration = ResolveAuthoredEmissionDurationSeconds();
         float authoredLife = L2FxAdjustParticleLife.ReadAuthoredMaxLife(
             ResolveSlotRenderer(),
-            _duration);
+            authoredEmissionDuration);
         float particleLife = authoredLife;
         if (authoring.stretchParticleLifeToWindow &&
             _emissionWindow > authoredLife + 1e-4f)
@@ -144,7 +145,7 @@ public partial class ParticleGroupV2
             isBurstSpawning = _isBurstSpawning,
             relativeWarmupTime = _relativeWarmupTime,
             warmupTicksPerSecond = _warmupTicksPerSecond,
-            duration = _duration,
+            duration = ResolveAuthoredEmissionDurationSeconds(),
             hasFixedDuration = _hasFixedDuration || _forceAuthoredTiming,
             instantKillAtCastEnd = _instantKillAtCastEnd,
             // UC RespawnDeadParticles. Cast-window parts recycle only inside their window
@@ -161,7 +162,15 @@ public partial class ParticleGroupV2
                    EmitterLifetimePolicy.RespawnsInCastWindow(_hasFixedDuration, _respawnDeadParticles)),
             hostOwnedEmission = _hostOwnedEmission,
             stretchParticleLifeToWindow =
-                !_forceAuthoredTiming && _stretchParticleLifeToWindow
+                !_forceAuthoredTiming && _stretchParticleLifeToWindow,
+            usesManualRateEmissionWindow = L2EffectUcEmissionDuration.UsesManualRateEmissionWindow(
+                L2EffectUcEmissionDuration.FromParticleGroupV2(
+                    _startDelay,
+                    _maxCount,
+                    _countPerSecond,
+                    _automaticInitialSpawning,
+                    _respawnDeadParticles,
+                    _duration))
         };
     }
 }

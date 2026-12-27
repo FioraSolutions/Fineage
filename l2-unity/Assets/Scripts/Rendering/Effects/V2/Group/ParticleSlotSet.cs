@@ -19,8 +19,13 @@ public sealed class ParticleSlotSet
 
     public void CollectIfEmpty() => _renderers.CollectIfEmpty();
 
-    public void EnsureClones(bool cloneToMaxCount, int maxCount, int cloneLimit, ref bool clonesCreated) =>
-        _renderers.EnsureClones(cloneToMaxCount, maxCount, cloneLimit, ref clonesCreated);
+    public void EnsureClones(
+        bool cloneToMaxCount,
+        int maxCount,
+        int cloneLimit,
+        bool allowAboveCloneLimit,
+        ref bool clonesCreated) =>
+        _renderers.EnsureClones(cloneToMaxCount, maxCount, cloneLimit, allowAboveCloneLimit, ref clonesCreated);
 
     public void ExpandShaderDrivenBounds() => _renderers.ExpandShaderDrivenBounds();
 

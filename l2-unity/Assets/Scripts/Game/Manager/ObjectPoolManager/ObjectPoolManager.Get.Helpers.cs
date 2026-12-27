@@ -24,7 +24,10 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
             }
 
             if (pooledEntity != null)
+            {
                 pooledEntity.ClearAbnormalState();
+                EntityPawnAttachedSkillEffectCleanup.ClearUnderPawn(pooledEntity.transform);
+            }
 
             if (pooled != null)
             {

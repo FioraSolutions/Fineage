@@ -54,6 +54,8 @@ public struct ParticleGroupAuthoring
     public int maxCount;
     public bool cloneToMaxCount;
     public int cloneLimit;
+    /// <summary>Manual-rate UC emission (#2941): may clone past <see cref="cloneLimit"/> up to <see cref="maxCount"/>.</summary>
+    public bool usesManualRateEmissionWindow;
     public bool useGpuInstancing;
     public bool isBurstSpawning;
     public float relativeWarmupTime;
