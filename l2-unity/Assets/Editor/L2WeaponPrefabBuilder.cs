@@ -332,9 +332,8 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             mat.renderQueue = 2450;
         }
 
-        // Shields commonly use FinalBlend AlphaTest + TwoSided (thin geometry needs Cull Off).
         if (shield)
-            ApplyFinalBlendCutout(mat);
+            L2WeaponShieldMaterial.ApplyCutout(mat, texStem);
 
         AssetDatabase.CreateAsset(mat, matPath);
         return mat;
@@ -416,19 +415,6 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             return false;
         return partial <= (transparent + solid) / 50;
     }
-
-    /// <summary>Mobius FinalBlend AlphaTest=true / AlphaRef=160 / TwoSided → URP cutout + Cull Off.</summary>
-    static void ApplyFinalBlendCutout(Material mat)
-    {
-        mat.SetFloat("_AlphaClip", 1f);
-        mat.SetFloat("_Cutoff", 160f / 255f);
-        mat.SetFloat("_ZWrite", 1f);
-        mat.EnableKeyword("_ALPHATEST_ON");
-        mat.SetOverrideTag("RenderType", "TransparentCutout");
-        mat.renderQueue = 2450;
-        mat.doubleSidedGI = true;
-    }
-
 
     const string WeaponTwoSidedTsvRelative = "Data/Meta/Materials/ue2-weapon-twosided.tsv";
     static Dictionary<string, bool> _weaponTwoSidedMap;
