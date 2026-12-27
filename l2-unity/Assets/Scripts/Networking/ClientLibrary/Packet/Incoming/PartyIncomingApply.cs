@@ -11,6 +11,6 @@ public static class PartyIncomingApply
         {
             if (response != 0)
                 return;
-            NetChatFeed.NoteSystem(InterludeSystemMsgFormat.Format(PartySystemMsgIds.DeclinedToJoinParty));
+            NetChatFeed.NoteSystem(InterludeSystemMsgFormat.Format(PartySystemMsgIds.DeclinedToJoinParty, ""));
         });
 }

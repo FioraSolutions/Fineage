@@ -317,7 +317,7 @@ public sealed class PartyChatRouting2977EditModeTests
     {
         int chatBefore = CountChatLines();
         int sysBefore = SystemLineCount();
-        string expected = InterludeSystemMsgFormat.Format(PartySystemMsgIds.DeclinedToJoinParty);
+        string expected = InterludeSystemMsgFormat.Format(PartySystemMsgIds.DeclinedToJoinParty, "");
         ApplyJoinResultViaSession(0);
         Assert.AreEqual(chatBefore, CountChatLines());
         Assert.AreEqual(sysBefore + 1, SystemLineCount());
