@@ -213,13 +213,18 @@ def _text_width(text: str) -> float:
     return float(box[2] - box[0])
 
 
+def _autosize_enabled(control: dict[str, Any]) -> bool:
+    """Interlude xdat uses autosize 1 or -1 for TextBox size-to-content."""
+    return control.get("autosize") in (1, -1)
+
+
 def _autosize_width(control: dict[str, Any], width: float, text: str) -> float:
     """xdat autosize boxes store a placeholder width. Grow to the string.
 
     An empty clock is filled at runtime with the AM/PM label, so its box is
     sized to that string. Other empty autosize boxes keep the extract.
     """
-    if control.get("autosize") != 1:
+    if not _autosize_enabled(control):
         return width
     sample = text
     if not sample and control.get("name") == "txtGameTime":
@@ -550,8 +555,9 @@ def _emit_control(
         emitted["uvV"] = _num(uv.get("v"), 0.0)
         emitted["uvW"] = _num(uv.get("uSize"), 0.0)
         emitted["uvH"] = _num(uv.get("vSize"), 0.0)
-    if control.get("autosize") == 1:
-        emitted["autosize"] = 1
+    autosize = control.get("autosize")
+    if autosize in (1, -1):
+        emitted["autosize"] = int(autosize)
     abs_vals = control.get("sizeAbsoluteValues")
     if abs_vals is False or abs_vals == 0:
         emitted["sizeAbsoluteValues"] = 0

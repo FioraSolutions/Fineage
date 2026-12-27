@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -46,6 +47,35 @@ public static class InterludeWindowTitleChrome
 
     /// <summary>Opaque MapBack footer chrome — plugs the transparent pad under Current Loc / Enlarge.</summary>
     static readonly Color MapBackFooterFill = new Color32(35, 34, 35, 255);
+
+    static readonly ConditionalWeakTable<VisualElement, string> PendingRuntimeTitles = new();
+
+    sealed class TitleBarState
+    {
+        public string LastLayoutTitle = "";
+    }
+
+    /// <summary>
+    /// Sets the live window title without losing it on the next <see cref="EnsureTitleBar"/> layout pass.
+    /// Safe to call before the title bar exists (pending until the bar is created).
+    /// </summary>
+    public static void SetRuntimeWindowTitle(VisualElement windowHost, string title)
+    {
+        if (windowHost == null)
+            return;
+
+        string value = title ?? "";
+        VisualElement bar = windowHost.Q(TitleBarName);
+        if (bar != null)
+        {
+            Label label = bar.Q<Label>(TitleLabelName);
+            if (label != null)
+                label.text = value;
+            return;
+        }
+
+        PendingRuntimeTitles.AddOrUpdate(windowHost, value);
+    }
 
     public static bool NeedsChrome(InterludeLayoutControl root)
     {
@@ -267,10 +297,13 @@ public static class InterludeWindowTitleChrome
         if (windowHost == null)
             return null;
 
+        string layoutTitle = title ?? "";
         VisualElement bar = windowHost.Q(TitleBarName);
+        bool created = false;
         if (bar == null)
         {
             bar = BuildTitleBar();
+            created = true;
             if (absolutePositioned)
                 windowHost.Add(bar);
             else
@@ -298,9 +331,27 @@ public static class InterludeWindowTitleChrome
         bar.style.width = Length.Percent(100f);
         bar.style.overflow = Overflow.Hidden;
 
+        var state = bar.userData as TitleBarState;
+        if (state == null)
+        {
+            state = new TitleBarState();
+            bar.userData = state;
+        }
+
         Label label = bar.Q<Label>(TitleLabelName);
-        if (label != null)
-            label.text = title ?? "";
+        if (label != null && (created || layoutTitle != state.LastLayoutTitle))
+        {
+            state.LastLayoutTitle = layoutTitle;
+            if (created && PendingRuntimeTitles.TryGetValue(windowHost, out string pending))
+            {
+                label.text = pending;
+                PendingRuntimeTitles.Remove(windowHost);
+            }
+            else
+                label.text = layoutTitle;
+        }
+        else if (created && label != null)
+            state.LastLayoutTitle = layoutTitle;
 
         PaintFramePiece(bar.Q("Left-Frame-Element"), FrameLeftPath, stretchWidth: false);
         PaintFramePiece(bar.Q("Center-Frame-Element"), FrameMidPath, stretchWidth: true);

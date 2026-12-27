@@ -172,7 +172,18 @@ public partial class EnchantWindow : L2PopupWindow
     {
         ClearGrid();
         if (scroll == null)
+        {
+            Debug.LogError("[ItemEnchantWnd] Cannot populate eligible items: scroll instance is null.");
             return;
+        }
+
+        if (scroll.ItemData == null)
+        {
+            Debug.LogError(
+                "[ItemEnchantWnd] Cannot populate eligible items: missing ItemData for scroll itemId=" +
+                scroll.ItemId + " objectId=" + scroll.ObjectId + ".");
+            return;
+        }
 
         PlayerInventory inventory = InventoryPacketServices.Inventory;
         if (inventory == null)
@@ -185,15 +196,59 @@ public partial class EnchantWindow : L2PopupWindow
         EtcItem etcItem = scroll.ItemData as EtcItem;
         if (etcItem != null && etcItem.EtcItemgrp != null)
             scrollEtcType = etcItem.EtcItemgrp.EtcItemType;
-        ItemGrade scrollGrade = scroll.GetItemGrade();
+        if (string.IsNullOrEmpty(scrollEtcType))
+        {
+            Debug.LogError(
+                "[ItemEnchantWnd] Cannot populate eligible items: unknown enchant scroll etcitem_type for itemId=" +
+                scroll.ItemId + " objectId=" + scroll.ObjectId + ".");
+            return;
+        }
 
+        string scrollIcon = etcItem.EtcItemgrp != null ? etcItem.EtcItemgrp.Icon : null;
+        ItemGrade scrollGrade = ItemEnchantSessionState.ResolveEnchantScrollGrade(
+            scroll.ItemId,
+            scroll.GetItemGrade(),
+            scrollIcon);
+        if (scrollGrade == ItemGrade.none)
+        {
+            Debug.LogError(
+                "[ItemEnchantWnd] Cannot populate eligible items: unresolved enchant scroll grade for itemId=" +
+                scroll.ItemId + " objectId=" + scroll.ObjectId + " icon=\"" + (scrollIcon ?? "") +
+                "\" name=\"" + scroll.GetName() +
+                "\" (missing from Interlude enchant scroll table and icon suffix ambiguous or absent).");
+            return;
+        }
+
+        int rejectedIneligible = 0;
+        int rejectedDuplicate = 0;
         var seen = new HashSet<int>();
-        CollectEligible(inventory.GetPlayerEquipInventory(), scrollEtcType, scrollGrade, scroll.ObjectId, seen);
-        CollectEligible(inventory.GetPlayerInventory(), scrollEtcType, scrollGrade, scroll.ObjectId, seen);
+        CollectEligible(
+            inventory.GetPlayerEquipInventory(),
+            scrollEtcType,
+            scrollGrade,
+            scroll.ObjectId,
+            seen,
+            ref rejectedIneligible,
+            ref rejectedDuplicate);
+        CollectEligible(
+            inventory.GetPlayerInventory(),
+            scrollEtcType,
+            scrollGrade,
+            scroll.ObjectId,
+            seen,
+            ref rejectedIneligible,
+            ref rejectedDuplicate);
 
         int count = Mathf.Min(_listedItems.Count, _slots.Count);
         for (int i = 0; i < count; i++)
             _slots[i].AssignItem(_listedItems[i]);
+
+        Debug.Log(
+            "[ItemEnchantWnd] PopulateEligibleItems scrollObjectId=" + scroll.ObjectId +
+            " scrollItemId=" + scroll.ItemId + " scrollGrade=" + scrollGrade + " etcType=" + scrollEtcType +
+            ": eligible=" + _listedItems.Count + " filledSlots=" + count +
+            " rejected_ineligible=" + rejectedIneligible +
+            " rejected_duplicate=" + rejectedDuplicate + ".");
     }
 
     private void CollectEligible(
@@ -201,7 +256,9 @@ public partial class EnchantWindow : L2PopupWindow
         string scrollEtcType,
         ItemGrade scrollGrade,
         int scrollObjectId,
-        HashSet<int> seen)
+        HashSet<int> seen,
+        ref int rejectedIneligible,
+        ref int rejectedDuplicate)
     {
         if (source == null)
             return;
@@ -209,11 +266,37 @@ public partial class EnchantWindow : L2PopupWindow
         foreach (KeyValuePair<int, ItemInstance> pair in source)
         {
             ItemInstance item = pair.Value;
-            if (item == null || !seen.Add(item.ObjectId))
+            if (item == null)
                 continue;
+            if (!seen.Add(item.ObjectId))
+            {
+                rejectedDuplicate++;
+                continue;
+            }
+
+            if (item.ItemData == null)
+            {
+                Debug.LogError(
+                    "[ItemEnchantWnd] Eligible-item scan: missing ItemData for objectId=" + item.ObjectId +
+                    " itemId=" + item.ItemId + ".");
+                rejectedIneligible++;
+                continue;
+            }
+
+            ItemGrade itemGrade = item.GetItemGrade();
+            if (itemGrade == ItemGrade.none)
+            {
+                rejectedIneligible++;
+                continue;
+            }
+
             if (!ItemEnchantSessionState.IsScrollEligibleForItem(
-                    scrollEtcType, scrollGrade, item.Category, item.GetItemGrade(), scrollObjectId, item.ObjectId))
+                    scrollEtcType, scrollGrade, item.Category, itemGrade, scrollObjectId, item.ObjectId))
+            {
+                rejectedIneligible++;
                 continue;
+            }
+
             _listedItems.Add(item);
         }
     }
