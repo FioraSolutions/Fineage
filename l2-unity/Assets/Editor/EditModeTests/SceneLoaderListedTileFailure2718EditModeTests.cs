@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 /// <summary>#2718: listed tile load failures must not disable global world streaming.</summary>
@@ -11,6 +13,8 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
 {
     const string FailedTile = "22_22";
     const string NextTile = "22_23";
+    const string MissingStandingNearAuthoredNeighbor = "15_24";
+    const string AuthoredNeighborOfMissingStanding = "16_24";
     const string GameScenePath = "Assets/Resources/Scenes/Game.unity";
     const string FailureMessage = "[EditMode] forced runtime tile load failure for 22_22";
 
@@ -20,6 +24,7 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
     GameObject _pawnGo;
     SceneLoader _loader;
     PlayerController _previousPlayer;
+    Scene _openedGameScene;
 
     [SetUp]
     public void SetUp()
@@ -47,6 +52,8 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
     {
         MapTileStreamingEditModeTestHooks.Reset();
         ControllerPacketServices.Bind(player: _previousPlayer);
+        if (_openedGameScene.IsValid() && _openedGameScene.isLoaded)
+            EditorSceneManager.CloseScene(_openedGameScene, removeScene: true);
         if (_loaderGo != null)
             Object.DestroyImmediate(_loaderGo);
         if (_pawnGo != null)
@@ -62,6 +69,7 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
     {
         Assume.That(TileStreamingManifest.Contains(FailedTile), Is.True);
         Assume.That(TileStreamingManifest.Contains(NextTile), Is.True);
+        OpenGameScene();
 
         MapTileStreamingEditModeTestHooks.ForceRuntimeTileLoadFailure(FailedTile, FailureMessage);
         LogAssert.Expect(LogType.Error, FailureMessage);
@@ -76,6 +84,20 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
         MapTileStreamingEditModeTestHooks.Reset();
         RunEventLoadSwMap(NextTile);
         Assert.IsFalse(GetBool(_loader, "_streamingBusy"));
+        Assert.IsTrue(GetLoadedTiles().Contains(NextTile));
+    }
+
+    [Test]
+    public void Event_load_sw_map_missing_terrain_prefab_fails_through_instantiate_path()
+    {
+        Assume.That(TileStreamingManifest.Contains(FailedTile), Is.True);
+        OpenGameScene();
+        MapTileStreamingEditModeTestHooks.ForceTerrainPrefabMissing(FailedTile);
+        LogAssert.Expect(LogType.Error, new Regex("Map tile '" + Regex.Escape(FailedTile) + "' is missing\\."));
+        RunEventLoadSwMap(FailedTile);
+        Assert.AreEqual(MapTilePrefabTileLoadState.Phase.Failed, _loader.TileLoads.GetState(FailedTile).CurrentPhase);
+        Assert.IsFalse(GetBool(_loader, "_streamingBusy"));
+        Assert.IsTrue(GetBool(_loader, "_worldStreaming"));
     }
 
     [Test]
@@ -90,13 +112,13 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
     [Test]
     public void Are_seamless_tiles_ready_when_neighbor_tile_failed()
     {
-        Assume.That(TileStreamingManifest.Contains(FailedTile), Is.True);
-        Assume.That(TileStreamingManifest.Contains(NextTile), Is.True);
+        Assume.That(TileStreamingManifest.Contains(MissingStandingNearAuthoredNeighbor), Is.False);
+        Assume.That(TileStreamingManifest.Contains(AuthoredNeighborOfMissingStanding), Is.True);
 
-        Vector3 unityPos = TileEdgeUnityToward(FailedTile, NextTile);
-        GetLoadedTiles().Add(FailedTile);
-        _loader.TileLoads.GetState(NextTile).ForceFailed();
-
+        Vector3 unityPos = TileEdgeUnityToward(
+            MissingStandingNearAuthoredNeighbor,
+            AuthoredNeighborOfMissingStanding);
+        _loader.TileLoads.GetState(AuthoredNeighborOfMissingStanding).ForceFailed();
         Assert.IsTrue(_loader.AreSeamlessTilesReadyAt(unityPos));
     }
 
@@ -126,10 +148,11 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
     {
         Assume.That(TileStreamingManifest.Contains(FailedTile), Is.True);
         Assume.That(TileStreamingManifest.Contains(NextTile), Is.True);
+        OpenGameScene();
 
         MapTileStreamingEditModeTestHooks.ForceRuntimeTileLoadException(
             FailedTile,
-            new InvalidOperationException("[EditMode] forced runtime tile exception"));
+            new System.InvalidOperationException("[EditMode] forced runtime tile exception"));
         LogAssert.Expect(LogType.Exception, new Regex("forced runtime tile exception"));
 
         RunEventLoadSwMap(FailedTile);
@@ -139,12 +162,58 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
         MapTileStreamingEditModeTestHooks.Reset();
         RunEventLoadSwMap(NextTile);
         Assert.IsFalse(GetBool(_loader, "_streamingBusy"));
+        Assert.IsTrue(GetLoadedTiles().Contains(NextTile));
+    }
+
+    [Test]
+    public void Superseded_runtime_streaming_load_does_not_mark_failed_or_clear_newer_busy()
+    {
+        MethodInfo begin = typeof(SceneLoader).GetMethod("BeginRuntimeStreamingLoad", InstanceAny);
+        MethodInfo end = typeof(SceneLoader).GetMethod("EndRuntimeStreamingLoad", InstanceAny);
+        MethodInfo complete = typeof(SceneLoader).GetMethod("CompleteRuntimeTileLoad", InstanceAny);
+        Assert.IsNotNull(begin);
+        Assert.IsNotNull(end);
+        Assert.IsNotNull(complete);
+
+        int staleLoadId = (int)begin.Invoke(_loader, null);
+        int activeLoadId = (int)begin.Invoke(_loader, null);
+        Assert.IsTrue(GetBool(_loader, "_streamingBusy"));
+
+        var staleResult = new MapTileLoadAttemptResult[1]
+        {
+            MapTileLoadAttemptResult.Failed("stale completion must be ignored")
+        };
+        complete.Invoke(_loader, new object[] { FailedTile, staleResult[0], staleLoadId });
+        Assert.AreEqual(MapTilePrefabTileLoadState.Phase.Idle, _loader.TileLoads.GetState(FailedTile).CurrentPhase);
+
+        end.Invoke(_loader, new object[] { staleLoadId });
+        Assert.IsTrue(GetBool(_loader, "_streamingBusy"), "newer load must keep streaming busy");
+
+        end.Invoke(_loader, new object[] { activeLoadId });
+        Assert.IsFalse(GetBool(_loader, "_streamingBusy"));
+    }
+
+    [Test]
+    public void Cancelled_runtime_result_does_not_mark_tile_failed()
+    {
+        MethodInfo begin = typeof(SceneLoader).GetMethod("BeginRuntimeStreamingLoad", InstanceAny);
+        MethodInfo end = typeof(SceneLoader).GetMethod("EndRuntimeStreamingLoad", InstanceAny);
+        MethodInfo complete = typeof(SceneLoader).GetMethod("CompleteRuntimeTileLoad", InstanceAny);
+
+        int loadId = (int)begin.Invoke(_loader, null);
+        complete.Invoke(
+            _loader,
+            new object[] { FailedTile, MapTileLoadAttemptResult.Cancelled, loadId });
+        end.Invoke(_loader, new object[] { loadId });
+
+        Assert.AreNotEqual(MapTilePrefabTileLoadState.Phase.Failed, _loader.TileLoads.GetState(FailedTile).CurrentPhase);
     }
 
     [Test]
     public void Login_on_listed_broken_tile_fails_world_entry_then_next_login_succeeds()
     {
         Assume.That(TileStreamingManifest.Contains(FailedTile), Is.True);
+        Assume.That(TileStreamingManifest.Contains(NextTile), Is.True);
 
         MapTileStreamingEditModeTestHooks.ForceWorldEntryTileLoadFailure(FailedTile, FailureMessage);
 
@@ -156,14 +225,12 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
         lobby.Attach(manager);
         GamePacketServices.Bind(manager: manager);
 
-        var openedGameScene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(
-            GameScenePath,
-            UnityEditor.SceneManagement.OpenSceneMode.Additive);
+        var openedGameScene = EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Additive);
 
         try
         {
             Assert.IsTrue(openedGameScene.IsValid() && openedGameScene.isLoaded);
-            Assert.IsTrue(UnityEngine.SceneManagement.SceneManager.SetActiveScene(openedGameScene));
+            Assert.IsTrue(SceneManager.SetActiveScene(openedGameScene));
 
             Vector3 l2Failed = TileCenterL2(FailedTile);
             MethodInfo loadTracked = typeof(SceneLoader).GetMethod("LoadSWMapRoutineTracked", InstanceAny);
@@ -173,19 +240,32 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
             NestedCoroutineRunner.RunToEndSynchronously(routine);
 
             Assert.IsFalse(GetBool(loader, "_worldStreaming"));
+            Assert.IsFalse(WorldTransitionOverlay.IsVisible);
+            Assert.IsFalse(AppFlow.IsWorldEntryInProgress);
+            Assert.AreEqual(WorldClientLoadState.Failed, loader.WorldClientLoadState);
 
             MapTileStreamingEditModeTestHooks.Reset();
             AppFlow.CancelActiveWorldEntry();
             routine = (IEnumerator)loadTracked.Invoke(loader, new object[] { TileCenterL2(NextTile) });
             NestedCoroutineRunner.RunToEndSynchronously(routine);
             Assert.IsTrue(GetBool(loader, "_worldStreaming"));
+            Assert.IsFalse(WorldTransitionOverlay.IsVisible);
         }
         finally
         {
             Object.DestroyImmediate(host);
             if (openedGameScene.IsValid() && openedGameScene.isLoaded)
-                UnityEditor.SceneManagement.EditorSceneManager.CloseScene(openedGameScene, removeScene: true);
+                EditorSceneManager.CloseScene(openedGameScene, removeScene: true);
         }
+    }
+
+    void OpenGameScene()
+    {
+        if (_openedGameScene.IsValid() && _openedGameScene.isLoaded)
+            return;
+        _openedGameScene = EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Additive);
+        Assert.IsTrue(_openedGameScene.IsValid() && _openedGameScene.isLoaded);
+        Assert.IsTrue(SceneManager.SetActiveScene(_openedGameScene));
     }
 
     void RunEventLoadSwMap(string tile)
@@ -224,12 +304,16 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
         float y = (standY - 18) * VectorUtils.SwTileSizeUu;
         if (neighborX > standX)
             x += VectorUtils.SwTileSizeUu * fraction;
-        else
+        else if (neighborX < standX)
             x += VectorUtils.SwTileSizeUu * (1f - fraction);
+        else
+            x += VectorUtils.SwTileSizeUu * 0.5f;
         if (neighborY > standY)
             y += VectorUtils.SwTileSizeUu * fraction;
-        else
+        else if (neighborY < standY)
             y += VectorUtils.SwTileSizeUu * (1f - fraction);
+        else
+            y += VectorUtils.SwTileSizeUu * 0.5f;
         return VectorUtils.ConvertPosToUnity(new Vector3(x, y, 0f));
     }
 

@@ -125,7 +125,7 @@ public sealed class MapTilePerTileLoadCoordinator
         }
     }
 
-    public void ResetFailedOutsideWanted(ISet<string> wanted)
+    public void ResetFailedOutsideWanted(IReadOnlyList<string> wanted)
     {
         if (wanted == null)
             return;
@@ -133,12 +133,23 @@ public sealed class MapTilePerTileLoadCoordinator
         for (int i = 0; i < keys.Count; i++)
         {
             string tile = keys[i];
-            if (wanted.Contains(tile))
+            if (ContainsTile(wanted, tile))
                 continue;
             MapTilePrefabTileLoadState state = _states[tile];
             if (state.CurrentPhase == MapTilePrefabTileLoadState.Phase.Failed)
                 state.Reset();
         }
+    }
+
+    static bool ContainsTile(IReadOnlyList<string> wanted, string tile)
+    {
+        for (int i = 0; i < wanted.Count; i++)
+        {
+            if (wanted[i] == tile)
+                return true;
+        }
+
+        return false;
     }
 
     VersionedWorkSession GetSession(string tile)

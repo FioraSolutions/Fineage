@@ -17,28 +17,36 @@ public static class MapTileStreamingEditModeTestHooks
     static readonly Dictionary<string, ForcedFailure> WorldEntryFailures =
         new Dictionary<string, ForcedFailure>(StringComparer.Ordinal);
 
+    static readonly HashSet<string> TerrainPrefabMissingTiles = new HashSet<string>(StringComparer.Ordinal);
+
     public static void ForceRuntimeTileLoadFailure(string tile, string message)
     {
-        RuntimeFailures[tile] = new ForcedFailure(message, null);
+        RuntimeFailures[tile] = new ForcedFailure { Message = message, Exception = null };
     }
 
     public static void ForceRuntimeTileLoadException(string tile, Exception exception)
     {
-        RuntimeFailures[tile] = new ForcedFailure(null, exception);
+        RuntimeFailures[tile] = new ForcedFailure { Message = null, Exception = exception };
     }
 
     public static void ForceWorldEntryTileLoadFailure(string tile, string message)
     {
-        WorldEntryFailures[tile] = new ForcedFailure(message, null);
+        WorldEntryFailures[tile] = new ForcedFailure { Message = message, Exception = null };
+    }
+
+    public static void ForceTerrainPrefabMissing(string tile)
+    {
+        TerrainPrefabMissingTiles.Add(tile);
     }
 
     public static void Reset()
     {
         RuntimeFailures.Clear();
         WorldEntryFailures.Clear();
+        TerrainPrefabMissingTiles.Clear();
     }
 
-    internal static bool TryConsume(
+    public static bool TryConsume(
         MapTileLoadInvocation invocation,
         string tile,
         out string failureMessage,
@@ -59,5 +67,8 @@ public static class MapTileStreamingEditModeTestHooks
         failureException = null;
         return false;
     }
+
+    public static bool ShouldTreatTerrainPrefabAsMissing(string tile) =>
+        TerrainPrefabMissingTiles.Contains(tile);
 }
 #endif

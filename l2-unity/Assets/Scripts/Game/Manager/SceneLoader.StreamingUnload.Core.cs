@@ -23,7 +23,7 @@ public partial class SceneLoader
         if (resultSink == null || resultSink.Length == 0)
             throw new ArgumentException("resultSink is required");
 
-        resultSink[0] = MapTileLoadAttemptResult.Absent("LoadSceneAdditiveIfNeeded: no load attempted.");
+        resultSink[0] = MapTileLoadAttemptResult.None;
 
 #if UNITY_EDITOR
         if (MapTileStreamingEditModeTestHooks.TryConsume(
@@ -35,7 +35,7 @@ public partial class SceneLoader
             if (forcedException != null)
                 throw forcedException;
             string message = forcedMessage ?? MapTileLoadPolicy.Missing(sceneName).Message;
-            resultSink[0] = MapTileLoadAttemptResult.Absent(message);
+            resultSink[0] = MapTileLoadAttemptResult.Failed(message);
             yield break;
         }
 #endif
@@ -54,8 +54,9 @@ public partial class SceneLoader
             if (_prefabTiles.ContainsKey(sceneName))
                 resultSink[0] = MapTileLoadAttemptResult.PresentPrefab;
             else if (!resultSink[0].ContentPresent
-                     && string.IsNullOrEmpty(resultSink[0].FailureMessage))
-                resultSink[0] = MapTileLoadAttemptResult.Absent(MapTileLoadPolicy.Missing(sceneName).Message);
+                     && resultSink[0].Outcome != MapTileLoadAttemptOutcome.Cancelled
+                     && resultSink[0].Outcome != MapTileLoadAttemptOutcome.Failed)
+                resultSink[0] = MapTileLoadAttemptResult.Failed(MapTileLoadPolicy.Missing(sceneName).Message);
 
             yield break;
         }
@@ -70,7 +71,7 @@ public partial class SceneLoader
 
         if (!Application.CanStreamedLevelBeLoaded(sceneName))
         {
-            resultSink[0] = MapTileLoadAttemptResult.Absent(
+            resultSink[0] = MapTileLoadAttemptResult.Failed(
                 "Scene '" + sceneName + "' is not in Build Settings.");
             yield break;
         }

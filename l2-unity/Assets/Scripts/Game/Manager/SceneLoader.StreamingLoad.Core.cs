@@ -40,7 +40,7 @@ public partial class SceneLoader
             _lastMissingStandingTile = null;
         }
 
-        _tileLoads.ResetFailedOutsideWanted(new HashSet<string>(wanted));
+        ResetFailedOutsideWantedIfChanged(wanted);
 
         for (int i = 0; i < wanted.Count; i++)
         {

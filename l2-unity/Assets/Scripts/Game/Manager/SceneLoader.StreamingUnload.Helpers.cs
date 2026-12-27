@@ -133,6 +133,23 @@ public partial class SceneLoader
         }
     }
 
+    static void WriteLoadResultCancelled(MapTileLoadAttemptResult[] resultSink)
+    {
+        if (resultSink != null && resultSink.Length > 0
+            && resultSink[0].Outcome == MapTileLoadAttemptOutcome.None)
+            resultSink[0] = MapTileLoadAttemptResult.Cancelled;
+    }
+
+    void AbandonStaleInstantiatePass(
+        string tile,
+        int generation,
+        GameObject root,
+        MapTileLoadAttemptResult[] resultSink)
+    {
+        AbandonStaleTileRoot(tile, generation, root);
+        WriteLoadResultCancelled(resultSink);
+    }
+
     void FailCurrentTileLoad(
         string tile,
         int generation,
@@ -143,7 +160,7 @@ public partial class SceneLoader
     {
         if (!_tileLoads.IsCurrentPass(tile, generation))
         {
-            AbandonStaleTileRoot(tile, generation, root);
+            AbandonStaleInstantiatePass(tile, generation, root, resultSink);
             return;
         }
 
@@ -153,7 +170,7 @@ public partial class SceneLoader
         _tileLoads.TryFailPass(tile, generation);
         Debug.LogError(message);
         if (resultSink != null && resultSink.Length > 0)
-            resultSink[0] = MapTileLoadAttemptResult.Absent(message);
+            resultSink[0] = MapTileLoadAttemptResult.Failed(message);
 
         if (invocation == MapTileLoadInvocation.WorldEntry)
             throw new InvalidOperationException(message);
@@ -171,9 +188,16 @@ public partial class SceneLoader
         ResourceRequest terrainReq = Resources.LoadAsync<GameObject>(terrainPath);
         yield return terrainReq;
         if (!_tileLoads.IsCurrentPass(tile, generation))
+        {
+            WriteLoadResultCancelled(resultSink);
             yield break;
+        }
 
         GameObject terrain = terrainReq.asset as GameObject;
+#if UNITY_EDITOR
+        if (terrain != null && MapTileStreamingEditModeTestHooks.ShouldTreatTerrainPrefabAsMissing(tile))
+            terrain = null;
+#endif
         if (terrain == null)
         {
             if (_tileLoads.IsCurrentPass(tile, generation))
@@ -203,7 +227,7 @@ public partial class SceneLoader
         yield return decoReq;
         if (!_tileLoads.IsCurrentPass(tile, generation))
         {
-            AbandonStaleTileRoot(tile, generation, root);
+            AbandonStaleInstantiatePass(tile, generation, root, resultSink);
             yield break;
         }
 
@@ -239,7 +263,7 @@ public partial class SceneLoader
             yield return req;
             if (!_tileLoads.IsCurrentPass(tile, generation))
             {
-                AbandonStaleTileRoot(tile, generation, root);
+                AbandonStaleInstantiatePass(tile, generation, root, resultSink);
                 yield break;
             }
 
@@ -272,7 +296,7 @@ public partial class SceneLoader
                 yield return InstantiateMapTilePartAsync(prefab, root.transform, ct, result => go = result);
                 if (!_tileLoads.IsCurrentPass(tile, generation))
                 {
-                    AbandonStaleTileRoot(tile, generation, root);
+                    AbandonStaleInstantiatePass(tile, generation, root, resultSink);
                     yield break;
                 }
             }
@@ -306,7 +330,7 @@ public partial class SceneLoader
 
         if (!_tileLoads.IsCurrentPass(tile, generation))
         {
-            AbandonStaleTileRoot(tile, generation, root);
+            AbandonStaleInstantiatePass(tile, generation, root, resultSink);
             yield break;
         }
 

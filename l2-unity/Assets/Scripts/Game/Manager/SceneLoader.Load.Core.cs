@@ -40,8 +40,10 @@ public partial class SceneLoader : MonoBehaviour
 
         _worldStreaming = false;
         _streamingBusy = false;
+        _activeRuntimeStreamingLoadId = 0;
         ResetMissingStandingTileDiagnostics();
         _tileLoads.ResetAllFailed();
+        _lastWantedTilesForFailedReset = null;
         AppFlow.CancelActiveWorldEntry();
         WorldClock.ResetGameTimeSyncDiagnostics();
         if (WorldClientLoadState == WorldClientLoadState.LoadingTile
@@ -55,6 +57,61 @@ public partial class SceneLoader : MonoBehaviour
 
         WorldTransitionOverlay.Hide();
     }
+
+    IEnumerator RunFlattenedCoroutine(IEnumerator root, Action<Exception> onUncaughtException)
+    {
+        var stack = new Stack<IEnumerator>();
+        if (root != null)
+            stack.Push(root);
+
+        while (stack.Count > 0)
+        {
+            IEnumerator current = stack.Peek();
+            bool moveNext;
+            try
+            {
+                moveNext = current.MoveNext();
+            }
+            catch (Exception ex)
+            {
+                onUncaughtException?.Invoke(ex);
+                yield break;
+            }
+
+            if (!moveNext)
+            {
+                stack.Pop();
+                continue;
+            }
+
+            if (current.Current is IEnumerator nested)
+            {
+                stack.Push(nested);
+                continue;
+            }
+
+            yield return current.Current;
+        }
+    }
+
+    int BeginRuntimeStreamingLoad()
+    {
+        int loadId = _nextRuntimeStreamingLoadId++;
+        _activeRuntimeStreamingLoadId = loadId;
+        _streamingBusy = true;
+        return loadId;
+    }
+
+    void EndRuntimeStreamingLoad(int loadId)
+    {
+        if (_activeRuntimeStreamingLoadId == loadId)
+        {
+            _streamingBusy = false;
+            _activeRuntimeStreamingLoadId = 0;
+        }
+    }
+
+    bool IsCurrentRuntimeStreamingLoad(int loadId) => _activeRuntimeStreamingLoadId == loadId;
 
     IEnumerator RunWorldLoadIterator(
         IEnumerator inner,
@@ -175,7 +232,7 @@ public partial class SceneLoader : MonoBehaviour
         if (geodata != null && CanLoadTile(tile))
             geodata.LoadMaps(new List<string> { tile });
 
-        var entryLoadResult = new MapTileLoadAttemptResult[1];
+        var entryLoadResult = new MapTileLoadAttemptResult[1] { MapTileLoadAttemptResult.None };
         if (CanLoadTile(tile))
         {
             yield return LoadSceneAdditiveIfNeeded(tile, MapTileLoadInvocation.WorldEntry, entryLoadResult);

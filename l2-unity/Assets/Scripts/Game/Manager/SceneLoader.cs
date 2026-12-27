@@ -18,6 +18,9 @@ public partial class SceneLoader : MonoBehaviour, ISceneLoader
     // Runtime tile failures must leave streaming enabled.
     private bool _worldStreaming;
     private bool _streamingBusy;
+    private int _activeRuntimeStreamingLoadId;
+    private int _nextRuntimeStreamingLoadId = 1;
+    private List<string> _lastWantedTilesForFailedReset;
     private string _lastMissingStandingTile;
     private readonly MapTilePerTileLoadCoordinator _tileLoads = new MapTilePerTileLoadCoordinator();
     private readonly Dictionary<string, GameObject> _tileInFlightRoots = new Dictionary<string, GameObject>(StringComparer.Ordinal);

@@ -33,31 +33,50 @@ public partial class SceneLoader
 
     private IEnumerator EventLoadSWMap(string tile)
     {
-        _streamingBusy = true;
+        int loadId = BeginRuntimeStreamingLoad();
+        var resultSink = new MapTileLoadAttemptResult[1] { MapTileLoadAttemptResult.None };
         try
         {
-            var resultSink = new MapTileLoadAttemptResult[1];
-            Geodata geodata = WorldPacketServices.Geodata;
-            if (geodata != null)
-                geodata.LoadMaps(new List<string> { tile });
-
-            yield return LoadSceneAdditiveIfNeeded(tile, MapTileLoadInvocation.RuntimeStreaming, resultSink);
-            CompleteRuntimeTileLoad(tile, resultSink[0]);
-            if (resultSink[0].ContentPresent)
-                yield return ResnapActorsAfterTile(tile, resultSink[0]);
-        }
-        catch (Exception ex)
-        {
-            RecordUnexpectedRuntimeTileLoadFailure(tile, ex);
+            yield return RunFlattenedCoroutine(
+                EventLoadSWMapWorker(tile, resultSink, loadId),
+                ex =>
+                {
+                    if (IsCurrentRuntimeStreamingLoad(loadId))
+                        RecordUnexpectedRuntimeTileLoadFailure(tile, ex);
+                });
         }
         finally
         {
-            _streamingBusy = false;
+            EndRuntimeStreamingLoad(loadId);
         }
     }
 
-    void CompleteRuntimeTileLoad(string tile, MapTileLoadAttemptResult result)
+    IEnumerator EventLoadSWMapWorker(string tile, MapTileLoadAttemptResult[] resultSink, int loadId)
     {
+        if (!IsCurrentRuntimeStreamingLoad(loadId))
+            yield break;
+
+        Geodata geodata = WorldPacketServices.Geodata;
+        if (geodata != null)
+            geodata.LoadMaps(new List<string> { tile });
+
+        yield return LoadSceneAdditiveIfNeeded(tile, MapTileLoadInvocation.RuntimeStreaming, resultSink);
+        if (!IsCurrentRuntimeStreamingLoad(loadId))
+            yield break;
+
+        CompleteRuntimeTileLoad(tile, resultSink[0], loadId);
+        if (resultSink[0].ContentPresent && IsCurrentRuntimeStreamingLoad(loadId))
+            yield return ResnapActorsAfterTile(tile, resultSink[0]);
+    }
+
+    void CompleteRuntimeTileLoad(string tile, MapTileLoadAttemptResult result, int loadId)
+    {
+        if (!IsCurrentRuntimeStreamingLoad(loadId))
+            return;
+
+        if (result.IsCancelled || result.Outcome == MapTileLoadAttemptOutcome.None)
+            return;
+
         if (result.ContentPresent)
         {
             _loadedTiles.Add(tile);
@@ -68,6 +87,9 @@ public partial class SceneLoader
         if (!CanLoadTile(tile))
             return;
 
+        if (result.Outcome != MapTileLoadAttemptOutcome.Failed)
+            return;
+
         MapTilePrefabTileLoadState state = _tileLoads.GetState(tile);
         if (state.CurrentPhase == MapTilePrefabTileLoadState.Phase.Failed)
         {
@@ -76,13 +98,18 @@ public partial class SceneLoader
         }
 
         state.ForceFailed();
-        string message = result.FailureMessage ?? MapTileLoadPolicy.Missing(tile).Message;
+        string message = string.IsNullOrEmpty(result.FailureMessage)
+            ? MapTileLoadPolicy.Missing(tile).Message
+            : result.FailureMessage;
         Debug.LogError(message);
         CleanupPartialRuntimeTileRoot(tile);
     }
 
     void CompleteWorldEntryTileLoad(string tile, MapTileLoadAttemptResult result)
     {
+        if (result.IsCancelled || result.Outcome == MapTileLoadAttemptOutcome.None)
+            return;
+
         if (result.ContentPresent)
         {
             _loadedTiles.Add(tile);
@@ -96,7 +123,7 @@ public partial class SceneLoader
         if (!string.IsNullOrEmpty(result.FailureMessage))
         {
             Debug.LogError(result.FailureMessage);
-            throw new InvalidOperationException(result.FailureMessage);
+            throw new System.InvalidOperationException(result.FailureMessage);
         }
 
         throw MapTileLoadPolicy.Missing(tile);
@@ -131,6 +158,35 @@ public partial class SceneLoader
         var wanted = new List<string>();
         AppendSeamlessWanted(l2, wanted);
         _tileLoads.ResetFailed(wanted);
+    }
+
+    static bool SeamlessWantedEquals(List<string> previous, List<string> current)
+    {
+        if (previous == null || previous.Count != current.Count)
+            return false;
+        for (int i = 0; i < current.Count; i++)
+        {
+            if (previous[i] != current[i])
+                return false;
+        }
+
+        return true;
+    }
+
+    void RememberWantedTilesForFailedReset(List<string> wanted)
+    {
+        if (_lastWantedTilesForFailedReset == null)
+            _lastWantedTilesForFailedReset = new List<string>();
+        _lastWantedTilesForFailedReset.Clear();
+        _lastWantedTilesForFailedReset.AddRange(wanted);
+    }
+
+    void ResetFailedOutsideWantedIfChanged(List<string> wanted)
+    {
+        if (SeamlessWantedEquals(_lastWantedTilesForFailedReset, wanted))
+            return;
+        _tileLoads.ResetFailedOutsideWanted(wanted);
+        RememberWantedTilesForFailedReset(wanted);
     }
 
     /// <summary>
@@ -176,13 +232,9 @@ public partial class SceneLoader
     private IEnumerator UnloadSWMap(string tile)
     {
         _streamingBusy = true;
-        // Debug.Log("UnloadSWMap tile='" + tile + "'");
         if (_prefabTiles.ContainsKey(tile))
             DestroyPrefabTile(tile);
 
-        // Deactivate immediately, then wait for the async unload. Returning while
-        // the scene is still loaded made the next visit treat it as present and
-        // leave the roots inactive.
         SetSceneRootsActive(tile, false);
         yield return UnloadSceneCompleted(tile);
 
