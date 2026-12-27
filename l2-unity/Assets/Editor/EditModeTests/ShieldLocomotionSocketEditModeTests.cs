@@ -258,10 +258,11 @@ public sealed class ShieldLocomotionSocketEditModeTests
                         body.RetailWait,
                         body.UnityWait);
                     float angVsWait = Quaternion.Angle(converted, body.UnityWait);
-                    if (Mathf.Abs(angVsWait - hold.RetailVsWaitAngleDeg) > MaxAngleDeg)
+                    float expectedRetailVsWait = Quaternion.Angle(retailKey, body.RetailWait);
+                    if (Mathf.Abs(angVsWait - expectedRetailVsWait) > MaxAngleDeg)
                     {
                         failures.Add(
-                            $"{race} {gait} key={i}: angle vs wait {angVsWait:F3}° expected retail {hold.RetailVsWaitAngleDeg:F3}°");
+                            $"{race} {gait} key={i}: angle vs wait {angVsWait:F3}° expected retail {expectedRetailVsWait:F3}°");
                     }
 
                     float angFixture = Quaternion.Angle(converted, hold.UnityKeys[i]);
