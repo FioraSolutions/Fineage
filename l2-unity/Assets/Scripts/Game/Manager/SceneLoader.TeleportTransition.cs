@@ -35,6 +35,9 @@ public partial class SceneLoader
         Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(unityPos);
         VectorUtils.GetSwMapTile(l2, out int tx, out int ty);
         string standing = VectorUtils.FormatSwMapName(tx, ty);
+        if (!CanLoadTile(standing))
+            return true;
+
         if (!_loadedTiles.Contains(standing))
             return false;
 
