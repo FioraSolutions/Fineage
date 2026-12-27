@@ -302,7 +302,7 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             mat.SetFloat("_ActorAlpha", 1f);
         }
 
-        if (TryGetWeaponTwoSidedFlag(texStem, out bool weaponTwoSided))
+        if (L2WeaponShieldMaterial.TryGetWeaponTwoSidedFlag(texStem, out bool weaponTwoSided))
         {
             L2TwoSidedMaterials.Apply(mat, weaponTwoSided, texStem);
         }
@@ -332,9 +332,8 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             mat.renderQueue = 2450;
         }
 
-        // Shields commonly use FinalBlend AlphaTest + TwoSided (thin geometry needs Cull Off).
         if (shield)
-            ApplyFinalBlendCutout(mat);
+            L2WeaponShieldMaterial.ApplyCutout(mat, texStem);
 
         AssetDatabase.CreateAsset(mat, matPath);
         return mat;
@@ -417,53 +416,9 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         return partial <= (transparent + solid) / 50;
     }
 
-    /// <summary>Mobius FinalBlend AlphaTest=true / AlphaRef=160 / TwoSided → URP cutout + Cull Off.</summary>
-    static void ApplyFinalBlendCutout(Material mat)
-    {
-        mat.SetFloat("_AlphaClip", 1f);
-        mat.SetFloat("_Cutoff", 160f / 255f);
-        mat.SetFloat("_ZWrite", 1f);
-        mat.EnableKeyword("_ALPHATEST_ON");
-        mat.SetOverrideTag("RenderType", "TransparentCutout");
-        mat.renderQueue = 2450;
-        mat.doubleSidedGI = true;
-    }
-
-
-    const string WeaponTwoSidedTsvRelative = "Data/Meta/Materials/ue2-weapon-twosided.tsv";
-    static Dictionary<string, bool> _weaponTwoSidedMap;
-
-    /// <summary>
-    /// Authoritative TwoSided / bTwoSided flags from original Interlude LineageWeaponsTex.utx (#2547).
-    /// </summary>
-    public static bool TryGetWeaponTwoSidedFlag(string materialName, out bool twoSided)
-    {
-        twoSided = false;
-        if (string.IsNullOrEmpty(materialName))
-            return false;
-        if (_weaponTwoSidedMap == null)
-            _weaponTwoSidedMap = LoadWeaponTwoSidedMap();
-        return _weaponTwoSidedMap.TryGetValue(materialName, out twoSided);
-    }
-
-    static Dictionary<string, bool> LoadWeaponTwoSidedMap()
-    {
-        var map = new Dictionary<string, bool>(System.StringComparer.OrdinalIgnoreCase);
-        string full = Path.Combine(Application.streamingAssetsPath, WeaponTwoSidedTsvRelative);
-        if (!File.Exists(full))
-            return map;
-        foreach (string raw in File.ReadAllLines(full))
-        {
-            string line = raw.Trim();
-            if (string.IsNullOrEmpty(line) || line.StartsWith("#") || line.StartsWith("package	"))
-                continue;
-            string[] parts = line.Split('	');
-            if (parts.Length < 4)
-                continue;
-            map[parts[1].Trim()] = string.Equals(parts[3].Trim(), "true", System.StringComparison.OrdinalIgnoreCase);
-        }
-        return map;
-    }
+    /// <inheritdoc cref="L2WeaponShieldMaterial.TryGetWeaponTwoSidedFlag"/>
+    public static bool TryGetWeaponTwoSidedFlag(string materialName, out bool twoSided) =>
+        L2WeaponShieldMaterial.TryGetWeaponTwoSidedFlag(materialName, out twoSided);
 
     static Dictionary<string, string> LoadTexMap()
     {

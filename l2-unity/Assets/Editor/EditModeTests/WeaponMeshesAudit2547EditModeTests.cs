@@ -27,7 +27,6 @@ public sealed class WeaponMeshesAudit2547EditModeTests
         "full_plate_shield_t00_sh",
         "glorious_shield_t00_sh",
         "sages_shield_t00_sh",
-        "shield_of_imperial_warlord_zombie_t00_sh",
         "shield_of_nightmare_t00_sh",
         "shrnoens_shield_t00_sh",
         "skeleton_buckler_t00_sh",
@@ -100,6 +99,16 @@ public sealed class WeaponMeshesAudit2547EditModeTests
             Assert.AreEqual(0f, mat.GetFloat("_Cull"), 0.01f, stem + " must have _Cull=0 (Cull Off)");
             Assert.IsTrue(mat.doubleSidedGI, stem + " must have doubleSidedGI=true");
         }
+    }
+
+    [Test]
+    public void Imperial_warlord_zombie_shield_is_one_sided_per_retail_Shader()
+    {
+        const string stem = "shield_of_imperial_warlord_zombie_t00_sh";
+        Assert.IsTrue(L2WeaponPrefabBuilder.TryGetWeaponTwoSidedFlag(stem, out bool ts) && !ts);
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(MatFolder + "/" + stem + ".mat");
+        Assert.IsNotNull(mat);
+        Assert.AreEqual(L2TwoSidedMaterials.CullBack, mat.GetFloat("_Cull"), 0.01f);
     }
 
     [Test]
