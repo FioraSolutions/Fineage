@@ -1,12 +1,14 @@
-using System.Text;
+using System;
 using UnityEngine;
 
 /// <summary>
-/// Batch 43 / #2907: one-shot boot log for runtime shader resolution (Shader.Find, Resources, isSupported).
+/// Batch 43 / #2907: optional boot log for runtime shader resolution (Shader.Find, Resources, isSupported).
+/// Enabled in players with <c>-l2ShaderProbe</c> (release and dev); Editor CLI/menu always runs via <see cref="LogAll"/>.
 /// </summary>
 public static class L2RuntimeShaderProbe2907
 {
     public const string LogPrefix = "[L2ShaderProbe2907]";
+    public const string ProbeArg = "-l2ShaderProbe";
 
     readonly struct Entry
     {
@@ -47,48 +49,122 @@ public static class L2RuntimeShaderProbe2907
         new("Shader Graphs/L2Grass", "Data/Shaders/L2Grass"),
     };
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    static void BootProbe()
+    static Shader[] _beforeSceneFind;
+    static Shader[] _afterSceneFind;
+
+    static bool ProbeRequested()
     {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        LogAll();
-#endif
+        string[] args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i] == ProbeArg)
+                return true;
+        }
+
+        return false;
     }
 
-    /// <summary>Logs one line per shader; safe to call from Editor batchmode CLI.</summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void BootProbeBeforeSceneLoad()
+    {
+        if (!ProbeRequested())
+            return;
+
+        _beforeSceneFind = new Shader[Entries.Length];
+        LogShaderFindPass("BeforeSceneLoad", _beforeSceneFind);
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void BootProbeAfterSceneLoad()
+    {
+        if (!ProbeRequested())
+            return;
+
+        _afterSceneFind = new Shader[Entries.Length];
+        LogShaderFindPass("AfterSceneLoad", _afterSceneFind);
+        LogResourcesPass();
+        Debug.Log(LogPrefix + " end");
+    }
+
+    /// <summary>Runs all passes in order; Editor batchmode CLI and menu.</summary>
     public static void LogAll()
     {
-        var summary = new StringBuilder();
-        summary.Append(LogPrefix).Append(" begin count=").Append(Entries.Length);
-        Debug.Log(summary.ToString());
+        _beforeSceneFind = new Shader[Entries.Length];
+        LogShaderFindPass("BeforeSceneLoad", _beforeSceneFind);
+
+        _afterSceneFind = new Shader[Entries.Length];
+        LogShaderFindPass("AfterSceneLoad", _afterSceneFind);
+
+        LogResourcesPass();
+        Debug.Log(LogPrefix + " end");
+    }
+
+    static void LogShaderFindPass(string loadPhase, Shader[] store)
+    {
+        Debug.Log(LogPrefix + " pass=" + loadPhase + " method=Shader.Find begin count=" + Entries.Length);
 
         for (int i = 0; i < Entries.Length; i++)
         {
             Entry entry = Entries[i];
-            Shader findShader = Shader.Find(entry.ShaderName);
-            Shader resourcesShader = Resources.Load<Shader>(entry.ResourcesPath);
-            Shader probeShader = findShader != null ? findShader : resourcesShader;
+            Shader shader = Shader.Find(entry.ShaderName);
+            store[i] = shader;
 
-            bool findOk = findShader != null;
-            bool resourcesOk = resourcesShader != null;
-            bool supported = probeShader != null && probeShader.isSupported;
-
-            Debug.Log(
+            string line =
                 LogPrefix
+                + " pass="
+                + loadPhase
                 + " #"
                 + (i + 1)
                 + "/"
                 + Entries.Length
-                + " name="
+                + " lookupName="
                 + entry.ShaderName
-                + " find="
-                + findOk
-                + " resources="
-                + resourcesOk
-                + " supported="
-                + supported);
+                + " shaderName="
+                + ShaderObjectName(shader)
+                + " isSupported="
+                + ShaderIsSupported(shader);
+
+            if (loadPhase == "AfterSceneLoad" && _beforeSceneFind != null)
+                line += " refEqualsBeforeSceneFind=" + ReferenceEquals(shader, _beforeSceneFind[i]);
+
+            Debug.Log(line);
         }
 
-        Debug.Log(LogPrefix + " end");
+        Debug.Log(LogPrefix + " pass=" + loadPhase + " method=Shader.Find end");
     }
+
+    static void LogResourcesPass()
+    {
+        Debug.Log(LogPrefix + " pass=AfterSceneLoad method=Resources.Load begin count=" + Entries.Length);
+
+        for (int i = 0; i < Entries.Length; i++)
+        {
+            Entry entry = Entries[i];
+            Shader resourcesShader = Resources.Load<Shader>(entry.ResourcesPath);
+            Shader afterFind = _afterSceneFind != null ? _afterSceneFind[i] : null;
+
+            Debug.Log(
+                LogPrefix
+                + " pass=ResourcesLoad #"
+                + (i + 1)
+                + "/"
+                + Entries.Length
+                + " lookupName="
+                + entry.ShaderName
+                + " resourcesPath="
+                + entry.ResourcesPath
+                + " shaderName="
+                + ShaderObjectName(resourcesShader)
+                + " isSupported="
+                + ShaderIsSupported(resourcesShader)
+                + " refEqualsAfterSceneFind="
+                + ReferenceEquals(resourcesShader, afterFind));
+        }
+
+        Debug.Log(LogPrefix + " pass=AfterSceneLoad method=Resources.Load end");
+    }
+
+    static string ShaderObjectName(Shader shader) => shader != null ? shader.name : "<null>";
+
+    static bool ShaderIsSupported(Shader shader) => shader != null && shader.isSupported;
 }
