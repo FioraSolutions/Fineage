@@ -790,6 +790,7 @@ MonoBehaviour:
   _startDelay: 0
   _countPerSecond: 10000
   _maxCount: 10
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -803,6 +804,7 @@ MonoBehaviour:
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &1726406289419721851
 GameObject:
@@ -1845,6 +1847,7 @@ MonoBehaviour:
   _startDelay: 0
   _countPerSecond: 1000
   _maxCount: 1
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 0
   _cloneParticleLimit: 64
   _useGpuInstancing: 0
@@ -1858,6 +1861,7 @@ MonoBehaviour:
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &5618651973451164036
 GameObject:
@@ -2004,6 +2008,7 @@ MonoBehaviour:
   _startDelay: 0
   _countPerSecond: 30
   _maxCount: 3
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -2011,12 +2016,13 @@ MonoBehaviour:
   _isBurstSpawning: 0
   _relativeWarmupTime: 0
   _warmupTicksPerSecond: 0
-  _duration: 0.5
+  _duration: 0.1
   _hasFixedDuration: 1
   _instantKillAtCastEnd: 0
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &5776950983162626271
 GameObject:
@@ -2803,6 +2809,7 @@ MonoBehaviour:
   _startDelay: 0.1
   _countPerSecond: 20
   _maxCount: 15
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -2810,12 +2817,13 @@ MonoBehaviour:
   _isBurstSpawning: 0
   _relativeWarmupTime: 0
   _warmupTicksPerSecond: 0
-  _duration: 0.4
+  _duration: 0.85
   _hasFixedDuration: 1
   _instantKillAtCastEnd: 0
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &6812846538729759830
 GameObject:
@@ -3228,6 +3236,7 @@ MonoBehaviour:
   _startDelay: 0
   _countPerSecond: 10000
   _maxCount: 1
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 0
   _cloneParticleLimit: 64
   _useGpuInstancing: 0
@@ -3241,6 +3250,7 @@ MonoBehaviour:
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &7359346461562073741
 GameObject:
@@ -3937,6 +3947,7 @@ MonoBehaviour:
   _startDelay: 0
   _countPerSecond: 10000
   _maxCount: 8
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -3950,4 +3961,5 @@ MonoBehaviour:
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
