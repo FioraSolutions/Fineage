@@ -277,11 +277,13 @@ public static class AnimatorOverrideControllerRuntime
     internal static int EditModeCountLivePlayerRtControllers()
     {
         int count = 0;
-        AnimatorOverrideController[] all = Resources.FindObjectsOfTypeAll<AnimatorOverrideController>();
-        for (int i = 0; i < all.Length; i++)
+        Animator[] animators = Resources.FindObjectsOfTypeAll<Animator>();
+        for (int i = 0; i < animators.Length; i++)
         {
-            AnimatorOverrideController controller = all[i];
-            if (controller == null || controller.name == null || !controller.name.EndsWith("_player_rt", StringComparison.Ordinal))
+            Animator animator = animators[i];
+            if (animator == null || animator.runtimeAnimatorController is not AnimatorOverrideController controller)
+                continue;
+            if (controller.name == null || !controller.name.EndsWith("_player_rt", StringComparison.Ordinal))
                 continue;
             if (IsMarkedDisposable(controller))
                 count++;

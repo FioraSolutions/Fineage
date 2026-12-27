@@ -28,6 +28,16 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
             && !AnimatorOverrideControllerRuntime.IsMarkedDisposable(onAnimator))
             _originalRaceAnimatorController = onAnimator;
 
+        if (_overrideController != null
+            && _overrideController != onAnimator
+            && AnimatorOverrideControllerRuntime.IsMarkedDisposable(_overrideController))
+        {
+            AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(_overrideController);
+            if (_runtimeWrap == _overrideController)
+                _runtimeWrap = null;
+            _overrideController = null;
+        }
+
         RuntimeAnimatorController source = _originalRaceAnimatorController != null
             ? _originalRaceAnimatorController
             : onAnimator;
@@ -51,6 +61,7 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
         CacheObjectIdParameter();
 
+        AnimatorOverrideController previousOwned = _overrideController;
         AnimatorOverrideController target;
         if (GetComponent<UserEntity>() != null || onAnimator is not AnimatorOverrideController)
         {
@@ -68,6 +79,11 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         AnimatorOverrideControllerRuntime.AssignIfChanged(_animator, target, forceRebind: true);
         if (onAnimator != target)
             AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(onAnimator);
+        if (previousOwned != null
+            && previousOwned != target
+            && previousOwned != onAnimator
+            && AnimatorOverrideControllerRuntime.IsMarkedDisposable(previousOwned))
+            AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(previousOwned);
 
         // Leave death/corpse pose behind when reusing from ObjectPool.
         // InitializeNpcAnimation runs while the pooled instance is still inactive;
@@ -182,6 +198,15 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
     {
         ClearSpawnIdentity();
         ReleaseRetiredController();
+        if (TryGetAnimator())
+        {
+            RuntimeAnimatorController onAnimator = _animator.runtimeAnimatorController;
+            if (onAnimator != null
+                && onAnimator != _overrideController
+                && AnimatorOverrideControllerRuntime.IsMarkedDisposable(onAnimator))
+                AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(onAnimator);
+        }
+
         if (_overrideController != null
             && !LobbyPawnAnimatorSetup.IsSharedAnimatorController(_overrideController))
         {

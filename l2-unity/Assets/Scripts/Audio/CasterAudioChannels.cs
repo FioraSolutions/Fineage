@@ -180,9 +180,9 @@ public sealed class CasterAudioChannels
         _byCaster.Remove(removed.CasterId);
         _slots.RemoveAt(victim);
         if (removed.Cast != null)
-            Object.Destroy(removed.Cast.gameObject);
+            AnimatorOverrideControllerRuntime.DestroyRuntimeObject(removed.Cast.gameObject);
         if (removed.Voice != null)
-            Object.Destroy(removed.Voice.gameObject);
+            AnimatorOverrideControllerRuntime.DestroyRuntimeObject(removed.Voice.gameObject);
     }
 
     AudioSource CreateChildSource(string name)
