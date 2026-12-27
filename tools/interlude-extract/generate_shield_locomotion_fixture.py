@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract retail Shield_L_Bone 1HS walk/run/wait keys from Interlude UKX via Cruma; write Unity-space fixture."""
+"""Extract retail Shield_L_Bone keys from UKX; convert via wait_1HS alignment (Unity import space)."""
 from __future__ import annotations
 
 import json
@@ -9,6 +9,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+from shield_anim_yaml import (
+    BONE,
+    convert_retail_shield_to_unity,
+    qnorm,
+    unity_wait_quat_from_clip_text,
+)
+
 CLIENT = Path.home() / "Downloads/L2_Interlude_Client/Lineage II"
 JAVA = Path.home() / "Tools/Cruma/Cruma.app/Contents/runtime/Contents/Home/bin/java"
 CRUMA_JAR = Path.home() / "Tools/Cruma/Cruma.app/Contents/app/cruma.jar"
@@ -17,7 +24,6 @@ ANIM_ROOT = REPO_ROOT / "l2-unity/Assets/Resources/Data/Animations"
 OUT = REPO_ROOT / "l2-unity/Assets/Tests/EditMode/Fixtures/shield-locomotion-retail-unity.json"
 CLASS_DIR = Path("/tmp/fineage-2844-classes")
 TOOL_DIR = Path(__file__).resolve().parent
-BONE = "Shield_L_Bone"
 
 PKG = {
     "Fighter": "Fighter.ukx",
@@ -44,6 +50,7 @@ BODIES = [
     ("Magic", "MMagic"),
     ("Magic", "FMagic"),
 ]
+
 
 
 def pkg_for(fam: str, race: str) -> str:
@@ -87,27 +94,9 @@ def cruma(fam: str, race: str, seq: str):
     return keys
 
 
-def qnorm(q):
-    x, y, z, w = q["x"], q["y"], q["z"], q["w"]
-    n = math.sqrt(x * x + y * y + z * z + w * w) or 1
-    return {k: q[k] / n for k in ("x", "y", "z", "w")}
-
-
-def qmul(a, b):
-    ax, ay, az, aw = a["x"], a["y"], a["z"], a["w"]
-    bx, by, bz, bw = b["x"], b["y"], b["z"], b["w"]
-    return qnorm(
-        {
-            "x": aw * bx + ax * bw + ay * bz - az * by,
-            "y": aw * by - ax * bz + ay * bw + az * bx,
-            "z": aw * bz + ax * by - ay * bx + az * bw,
-            "w": aw * bw - ax * bx - ay * by - az * bz,
-        }
-    )
-
-
-def qconj(q):
-    return {"x": -q["x"], "y": -q["y"], "z": -q["z"], "w": q["w"]}
+def angle_deg(a, b):
+    d = abs(sum(a[k] * b[k] for k in "xyzw"))
+    return math.degrees(math.acos(min(1, d))) * 2
 
 
 def find_wait_clip(fam: str, race: str):
@@ -128,25 +117,6 @@ def find_gait_clip(fam: str, race: str, gait: str):
     return hits[0] if hits else None
 
 
-def unity_q(path: Path):
-    text = path.read_text(encoding="utf-8", errors="replace")
-    wc = {}
-    for comp in "xyzw":
-        pat = rf"attribute: m_LocalRotation.{comp}\n    path: [^\n]*{re.escape(BONE)}\n    classID: 4\n    script:"
-        m = re.search(pat, text)
-        if not m:
-            return None
-        sub = text[m.start() : m.start() + 4000]
-        m2 = re.search(r"serializedVersion: 3\n\s+time: [^\n]+\n\s+value: ([^\n]+)", sub)
-        if not m2:
-            return None
-        wc[comp] = float(m2.group(1))
-    return qnorm({c: wc[c] for c in "xyzw"})
-
-
-def angle_deg(a, b):
-    d = abs(sum(a[k] * b[k] for k in "xyzw"))
-    return math.degrees(math.acos(min(1, d))) * 2
 
 
 def main() -> int:
@@ -154,7 +124,7 @@ def main() -> int:
         print("Missing Interlude client at", CLIENT, file=sys.stderr)
         return 1
     compile_java()
-    out = {"policyEpoch": 2, "bodies": []}
+    out = {"policyEpoch": 3, "bodies": []}
     for fam, race in BODIES:
         entry = {"family": fam, "race": race, "ukx": pkg_for(fam, race)}
         rw = cruma(fam, race, f"Wait_1HS_{race}")
@@ -162,13 +132,17 @@ def main() -> int:
             out["bodies"].append({**entry, "error": "no retail wait"})
             continue
         wclip = find_wait_clip(fam, race)
-        uw = unity_q(wclip) if wclip else None
-        if not uw:
+        if not wclip:
             out["bodies"].append({**entry, "error": "no unity wait clip"})
             continue
-        delta = qmul(uw, qconj(qnorm(rw[0])))
+        wait_text = wclip.read_text(encoding="utf-8", errors="replace")
+        uw = unity_wait_quat_from_clip_text(wait_text)
+        if not uw:
+            out["bodies"].append({**entry, "error": "no unity wait shield rotation"})
+            continue
+        retail_wait = qnorm(rw[0])
         entry["waitClip"] = wclip.name
-        entry["retailWait"] = qnorm(rw[0])
+        entry["retailWait"] = retail_wait
         entry["unityWait"] = uw
         entry["gaits"] = {}
         for gait in ("walk", "run"):
@@ -181,7 +155,7 @@ def main() -> int:
             if not clip:
                 entry["gaits"][gait] = {"missing": True, "seq": seq, "reason": "no_clip"}
                 continue
-            ukeys = [qmul(delta, qnorm(k)) for k in rk]
+            ukeys = [convert_retail_shield_to_unity(k, retail_wait, uw) for k in rk]
             entry["gaits"][gait] = {
                 "clip": clip.name,
                 "assetPath": "Assets/Resources/Data/Animations/"
@@ -191,7 +165,7 @@ def main() -> int:
                 "retailKeys": [qnorm(k) for k in rk],
                 "retailFrameTimes": [k["t"] for k in rk],
                 "unityKeys": ukeys,
-                "retailVsWaitAngleDeg": round(angle_deg(qnorm(rk[0]), qnorm(rw[0])), 4),
+                "retailVsWaitAngleDeg": round(angle_deg(qnorm(rk[0]), retail_wait), 4),
                 "unityVsWaitAngleDeg": round(angle_deg(ukeys[0], uw), 4),
             }
         out["bodies"].append(entry)

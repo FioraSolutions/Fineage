@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Patch committed walk/run 1HS .anim Shield_L_Bone editor curves to retail fixture (offline batch)."""
+"""Patch walk/run 1HS .anim Shield_L_Bone rotation only (native + editor curves)."""
 from __future__ import annotations
 
 import json
@@ -7,14 +7,16 @@ import re
 import sys
 from pathlib import Path
 
+from shield_anim_yaml import BONE, find_shield_bone_path
+
 REPO = Path(__file__).resolve().parents[2]
 FIXTURE = REPO / "l2-unity/Assets/Tests/EditMode/Fixtures/shield-locomotion-retail-unity.json"
-BONE = "Shield_L_Bone"
-KEYFRAME = """      - serializedVersion: 3
+
+FLOAT_KEY = """      - serializedVersion: 3
         time: {time}
         value: {value}
-        inSlope: 0
-        outSlope: 0
+        inSlope: {in_slope}
+        outSlope: {out_slope}
         tangentMode: 0
         weightedMode: 0
         inWeight: 0.33333334
@@ -24,26 +26,12 @@ KEYFRAME = """      - serializedVersion: 3
 QUAT_KEY = """      - serializedVersion: 3
         time: {time}
         value: {{x: {x}, y: {y}, z: {z}, w: {w}}}
-        inSlope: {{x: 0, y: 0, z: 0, w: 0}}
-        outSlope: {{x: 0, y: 0, z: 0, w: 0}}
+        inSlope: {{x: {inx}, y: {iny}, z: {inz}, w: {inw}}}
+        outSlope: {{x: {outx}, y: {outy}, z: {outz}, w: {outw}}}
         tangentMode: 0
         weightedMode: 0
         inWeight: {{x: 0.33333334, y: 0.33333334, z: 0.33333334, w: 0.33333334}}
         outWeight: {{x: 0.33333334, y: 0.33333334, z: 0.33333334, w: 0.33333334}}
-"""
-
-EDITOR_CURVE = """  - serializedVersion: 2
-    curve:
-      serializedVersion: 2
-      m_Curve:
-{keys}      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    attribute: m_LocalRotation.{comp}
-    path: {path}
-    classID: 4
-    script: {{fileID: 0}}
-    flags: 0
 """
 
 
@@ -72,51 +60,134 @@ def build_key_times(clip_end: float, hold: dict) -> list[tuple[float, dict]]:
     return out
 
 
-def replace_native_shield_quat(text: str, path: str, keyframes: list[tuple[float, dict]]) -> str:
-    curves = ""
-    for t, q in keyframes:
-        curves += QUAT_KEY.format(time=t, x=q["x"], y=q["y"], z=q["z"], w=q["w"])
-    pat = (
-        rf"(  - curve:\n      serializedVersion: 2\n      m_Curve:\n)"
-        rf"((?:      - serializedVersion: 3\n.*?\n)*?)"
-        rf"(      m_PreInfinity: 2\n      m_PostInfinity: 2\n      m_RotationOrder: 4\n)"
-        rf"    path: {re.escape(path)}\n"
-    )
-    new_text, n = re.subn(pat, r"\1" + curves + r"\3    path: " + path + "\n", text, count=1, flags=re.DOTALL)
-    if n != 1:
-        raise RuntimeError(f"could not patch native rotation for {path}")
-    return new_text
-
-
-def ensure_editor_shield_curves(text: str, path: str, keyframes: list[tuple[float, dict]]) -> str:
-    for comp in "xyzw":
-        pat = rf"attribute: m_LocalRotation\.{comp}\n    path: {re.escape(path)}\n"
-        if re.search(pat, text):
-            text = replace_shield_curve_block(text, comp, path, keyframes)
+def _linear_slopes(keyframes: list[tuple[float, dict]], comp: str) -> list[tuple[float, float]]:
+    slopes: list[tuple[float, float]] = []
+    for i, (t, q) in enumerate(keyframes):
+        v = q[comp]
+        if i > 0:
+            t0, q0 = keyframes[i - 1]
+            in_s = (v - q0[comp]) / (t - t0) if abs(t - t0) > 1e-9 else 0.0
         else:
-            keys = ""
-            for t, q in keyframes:
-                keys += KEYFRAME.format(time=t, value=q[comp])
-            block = EDITOR_CURVE.format(comp=comp, path=path, keys=keys)
+            in_s = 0.0
+        if i + 1 < len(keyframes):
+            t1, q1 = keyframes[i + 1]
+            out_s = (q1[comp] - v) / (t1 - t) if abs(t1 - t) > 1e-9 else 0.0
+        else:
+            out_s = 0.0
+        slopes.append((in_s, out_s))
+    return slopes
+
+
+def build_float_keys(keyframes: list[tuple[float, dict]], comp: str) -> str:
+    slopes = _linear_slopes(keyframes, comp)
+    blob = ""
+    for i, (t, q) in enumerate(keyframes):
+        in_s, out_s = slopes[i]
+        blob += FLOAT_KEY.format(time=t, value=q[comp], in_slope=in_s, out_slope=out_s)
+    return blob
+
+
+def build_quat_keys(keyframes: list[tuple[float, dict]]) -> str:
+    comp_slopes = {c: _linear_slopes(keyframes, c) for c in "xyzw"}
+    blob = ""
+    for i, (t, q) in enumerate(keyframes):
+        ins = {c: comp_slopes[c][i][0] for c in "xyzw"}
+        outs = {c: comp_slopes[c][i][1] for c in "xyzw"}
+        blob += QUAT_KEY.format(
+            time=t,
+            x=q["x"],
+            y=q["y"],
+            z=q["z"],
+            w=q["w"],
+            inx=ins["x"],
+            iny=ins["y"],
+            inz=ins["z"],
+            inw=ins["w"],
+            outx=outs["x"],
+            outy=outs["y"],
+            outz=outs["z"],
+            outw=outs["w"],
+        )
+    return blob
+
+
+def replace_native_shield_quat(text: str, bone_path: str, keyframes: list[tuple[float, dict]]) -> str:
+    lines = text.splitlines(keepends=True)
+    out: list[str] = []
+    i = 0
+    replaced = False
+    while i < len(lines):
+        if lines[i] == "  - curve:\n":
+            j = i + 1
+            block_end = i + 1
+            path_val = None
+            while j < len(lines):
+                if lines[j].startswith("    path: "):
+                    path_val = lines[j][len("    path: ") :].strip()
+                    block_end = j + 1
+                    break
+                if lines[j].startswith("  - curve:") or lines[j].startswith("  m_Compressed:"):
+                    block_end = j
+                    break
+                j += 1
+            block = lines[i:block_end]
+            if not replaced and path_val == bone_path:
+                curve_i = next((bi + 1 for bi, bl in enumerate(block) if bl == "      m_Curve:\n"), None)
+                if curve_i is None:
+                    raise RuntimeError(f"native shield curve missing m_Curve for {bone_path}")
+                path_idx = next(bi for bi, bl in enumerate(block) if bl.startswith("    path: "))
+                out.extend(block[:curve_i])
+                out.append(build_quat_keys(keyframes))
+                out.extend(block[path_idx:])
+                replaced = True
+            else:
+                out.extend(block)
+            i = block_end
+            continue
+        out.append(lines[i])
+        i += 1
+    if not replaced:
+        raise RuntimeError(f"could not patch native rotation for {bone_path}")
+    return "".join(out)
+
+
+def replace_editor_shield_curve(text: str, bone_path: str, comp: str, keyframes: list[tuple[float, dict]]) -> str:
+    marker = f"    attribute: m_LocalRotation.{comp}\n    path: {bone_path}\n"
+    idx = text.find(marker)
+    if idx < 0:
+        raise RuntimeError(f"could not find editor m_LocalRotation.{comp} for {bone_path}")
+    chunk = text[:idx]
+    start = chunk.rfind("  - serializedVersion: 2\n    curve:")
+    if start < 0:
+        raise RuntimeError(f"editor curve block start missing for {comp}")
+    curve_start = text.find("      m_Curve:\n", start, idx) + len("      m_Curve:\n")
+    pre = text[:curve_start]
+    post = text[idx:]
+    return pre + build_float_keys(keyframes, comp) + post
+
+
+def ensure_editor_shield_curves(text: str, bone_path: str, keyframes: list[tuple[float, dict]]) -> str:
+    for comp in "xyzw":
+        marker = f"    attribute: m_LocalRotation.{comp}\n    path: {bone_path}\n"
+        if marker in text:
+            text = replace_editor_shield_curve(text, bone_path, comp, keyframes)
+        else:
+            keys = build_float_keys(keyframes, comp)
+            block = f"""  - serializedVersion: 2
+    curve:
+      serializedVersion: 2
+      m_Curve:
+{keys}      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    attribute: m_LocalRotation.{comp}
+    path: {bone_path}
+    classID: 4
+    script: {{fileID: 0}}
+    flags: 0
+"""
             text = text.replace("  m_EulerEditorCurves:", block + "  m_EulerEditorCurves:", 1)
     return text
-
-
-def replace_shield_curve_block(text: str, comp: str, path: str, keyframes: list[tuple[float, dict]]) -> str:
-    pat = (
-        rf"(  - serializedVersion: 2\n    curve:\n      serializedVersion: 2\n      m_Curve:\n)"
-        rf"((?:      - serializedVersion: 3\n.*?\n)*?)"
-        rf"(      m_PreInfinity: 2\n      m_PostInfinity: 2\n      m_RotationOrder: 4\n)"
-        rf"    attribute: m_LocalRotation\.{comp}\n    path: {re.escape(path)}\n"
-    )
-    curves = ""
-    for t, q in keyframes:
-        curves += KEYFRAME.format(time=t, value=q[comp])
-    repl = r"\1" + curves + r"\3"
-    new_text, n = re.subn(pat, repl, text, count=1, flags=re.DOTALL)
-    if n != 1:
-        raise RuntimeError(f"could not patch m_LocalRotation.{comp} for {path}")
-    return new_text
 
 
 def patch_clip(asset_rel: str, hold: dict) -> bool:
@@ -125,11 +196,10 @@ def patch_clip(asset_rel: str, hold: dict) -> bool:
         print("missing clip", full)
         return False
     text = full.read_text(encoding="utf-8", errors="replace")
-    m_path = re.search(rf"path: (.*{re.escape(BONE)})", text)
-    if not m_path:
+    bone_path = find_shield_bone_path(text)
+    if not bone_path:
         print("no bone path in", full)
         return False
-    bone_path = m_path.group(1)
     stop = clip_stop_time(text)
     keyframes = build_key_times(stop, hold)
     text = replace_native_shield_quat(text, bone_path, keyframes)

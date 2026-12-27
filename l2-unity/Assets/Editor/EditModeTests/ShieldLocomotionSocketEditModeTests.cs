@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -29,6 +30,7 @@ public sealed class ShieldLocomotionSocketEditModeTests
     {
         LineageWarriorAnimAlias.EnsureLoaded();
         ShieldRetailLocomotionFixture.EnsureLoaded();
+        ShieldLocomotionNonShieldDigest.EnsureLoaded();
     }
 
     [Test]
@@ -113,6 +115,122 @@ public sealed class ShieldLocomotionSocketEditModeTests
     }
 
     [Test]
+    public void Locomotion_clips_preserve_non_shield_curves_from_dev_baseline()
+    {
+        var failures = new List<string>();
+        foreach ((string family, string race) in PlayableBodies)
+        {
+            if (!ShieldRetailLocomotionFixture.TryGetBody(race, out var body))
+                continue;
+            foreach (var hold in body.Gaits.Values)
+            {
+                if (string.IsNullOrEmpty(hold.AssetPath))
+                    continue;
+                AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(hold.AssetPath);
+                Assert.IsNotNull(clip, hold.AssetPath);
+                string bonePath = FindShieldPath(clip);
+                Assert.IsNotNull(bonePath, hold.AssetPath);
+                string disk = Path.Combine(Application.dataPath, "..", hold.AssetPath).Replace('\\', '/');
+                string yaml = File.ReadAllText(disk);
+                if (!ShieldLocomotionNonShieldDigest.TryGetExpectedDigest(hold.AssetPath, out string expected))
+                {
+                    failures.Add(hold.AssetPath + ": missing dev non-shield digest");
+                    continue;
+                }
+
+                string actual = ShieldLocomotionNonShieldDigest.DigestExcludingShieldRotation(yaml, bonePath);
+                if (!string.Equals(expected, actual, StringComparison.OrdinalIgnoreCase))
+                    failures.Add(hold.AssetPath + ": non-shield YAML differs from origin/dev baseline");
+            }
+        }
+
+        if (failures.Count > 0)
+            Assert.Fail(string.Join("\n", failures));
+    }
+
+    [Test]
+    public void FFighter_walk_shield_matches_wait_clip_at_time_zero()
+    {
+        const string race = "FFighter";
+        Assert.IsTrue(ShieldRetailLocomotionFixture.TryGetBody(race, out var body));
+        Assert.IsTrue(body.Gaits.TryGetValue("walk", out var walk));
+        Assert.Less(walk.UnityVsWaitAngleDeg, 1f);
+
+        Assert.IsFalse(string.IsNullOrEmpty(body.WaitClipName));
+        string waitAsset = $"Assets/Resources/Data/Animations/{body.Family}/{race}/Clips/{body.WaitClipName}";
+        AnimationClip waitClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(waitAsset);
+        AnimationClip walkClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(walk.AssetPath);
+        string shieldPath = FindShieldPath(walkClip);
+        Assert.IsNotNull(shieldPath);
+        Assert.IsTrue(TrySampleQuaternion(walkClip, shieldPath, 0f, out Quaternion walkQ));
+        Assert.IsTrue(TrySampleQuaternion(waitClip, shieldPath, 0f, out Quaternion waitQ));
+        Assert.Less(Quaternion.Angle(walkQ, waitQ), MaxAngleDeg);
+    }
+
+    [Test]
+    public void ConvertRetail_wait_pose_matches_imported_wait_clip_shield()
+    {
+        var failures = new List<string>();
+        foreach ((string family, string race) in PlayableBodies)
+        {
+            if (!ShieldRetailLocomotionFixture.TryGetBody(race, out var body))
+                continue;
+            Quaternion converted = L2AnimClipPipeline.ConvertRetailShieldLocalToUnity(
+                body.RetailWait,
+                body.RetailWait,
+                body.UnityWait);
+            float angle = Quaternion.Angle(converted, body.UnityWait);
+            if (angle > 0.05f)
+                failures.Add($"{race}: retail wait conversion angle={angle:F4}° vs unity wait");
+        }
+
+        if (failures.Count > 0)
+            Assert.Fail(string.Join("\n", failures));
+    }
+
+    [Test]
+    public void ConvertRetail_locomotion_keys_preserve_retail_angle_vs_wait_and_match_fixture()
+    {
+        var failures = new List<string>();
+        foreach ((string family, string race) in PlayableBodies)
+        {
+            if (!ShieldRetailLocomotionFixture.TryGetBody(race, out var body))
+                continue;
+            foreach (string gait in new[] { "walk", "run" })
+            {
+                if (!body.Gaits.TryGetValue(gait, out var hold))
+                    continue;
+                for (int i = 0; i < hold.UnityKeys.Length; i++)
+                {
+                    Quaternion retailKey = hold.RetailKeys != null && i < hold.RetailKeys.Length
+                        ? hold.RetailKeys[i]
+                        : hold.UnityKeys[i];
+                    Quaternion converted = L2AnimClipPipeline.ConvertRetailShieldLocalToUnity(
+                        retailKey,
+                        body.RetailWait,
+                        body.UnityWait);
+                    float angVsWait = Quaternion.Angle(converted, body.UnityWait);
+                    if (Mathf.Abs(angVsWait - hold.RetailVsWaitAngleDeg) > MaxAngleDeg)
+                    {
+                        failures.Add(
+                            $"{race} {gait} key={i}: angle vs wait {angVsWait:F3}° expected retail {hold.RetailVsWaitAngleDeg:F3}°");
+                    }
+
+                    float angFixture = Quaternion.Angle(converted, hold.UnityKeys[i]);
+                    if (angFixture > MaxAngleDeg)
+                    {
+                        failures.Add(
+                            $"{race} {gait} key={i}: ConvertRetail != fixture unity key (angle {angFixture:F3}°)");
+                    }
+                }
+            }
+        }
+
+        if (failures.Count > 0)
+            Assert.Fail(string.Join("\n", failures));
+    }
+
+    [Test]
     public void Sword_plus_shield_resolves_walk_1HS_locomotion_state()
     {
         WeapongrpTable table = WeapongrpTable.TryLoadForEditModeTests();
@@ -191,19 +309,35 @@ public sealed class ShieldLocomotionSocketEditModeTests
             keyTimes[i] = clipEnd * (frame / maxFrame);
         }
 
+        return EvaluateComponentLinear(hold.UnityKeys, keyTimes, time);
+    }
+
+    /// <summary>Matches Unity AnimationCurve linear evaluation on quaternion components.</summary>
+    static Quaternion EvaluateComponentLinear(Quaternion[] keys, float[] keyTimes, float time)
+    {
+        if (keys.Length == 0)
+            return Quaternion.identity;
         if (time <= keyTimes[0])
-            return hold.UnityKeys[0];
-        for (int i = 1; i < hold.UnityKeys.Length; i++)
+            return keys[0];
+        for (int i = 1; i < keys.Length; i++)
         {
             if (time <= keyTimes[i])
             {
                 float span = keyTimes[i] - keyTimes[i - 1];
                 float u = span > 1e-6f ? (time - keyTimes[i - 1]) / span : 0f;
-                return Quaternion.Slerp(hold.UnityKeys[i - 1], hold.UnityKeys[i], u);
+                Quaternion a = keys[i - 1];
+                Quaternion b = keys[i];
+                var q = new Quaternion(
+                    Mathf.Lerp(a.x, b.x, u),
+                    Mathf.Lerp(a.y, b.y, u),
+                    Mathf.Lerp(a.z, b.z, u),
+                    Mathf.Lerp(a.w, b.w, u));
+                q.Normalize();
+                return q;
             }
         }
 
-        return hold.UnityKeys[hold.UnityKeys.Length - 1];
+        return keys[keys.Length - 1];
     }
 
     static int CountShieldRotationKeys(AnimationClip clip, string path)

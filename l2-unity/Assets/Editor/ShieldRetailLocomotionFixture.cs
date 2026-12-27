@@ -19,6 +19,7 @@ public static class ShieldRetailLocomotionFixture
         public string AssetPath;
         public int RetailKeyCount;
         public float[] KeyTimes;
+        public Quaternion[] RetailKeys;
         public Quaternion[] UnityKeys;
         public float RetailVsWaitAngleDeg;
         public float UnityVsWaitAngleDeg;
@@ -29,6 +30,8 @@ public static class ShieldRetailLocomotionFixture
         public string Family;
         public string Race;
         public string UkxPackage;
+        public string WaitClipName;
+        public Quaternion RetailWait;
         public Quaternion UnityWait;
         public Dictionary<string, GaitHold> Gaits = new Dictionary<string, GaitHold>(StringComparer.OrdinalIgnoreCase);
     }
@@ -102,6 +105,8 @@ public static class ShieldRetailLocomotionFixture
                 Family = b.Value<string>("family"),
                 Race = b.Value<string>("race"),
                 UkxPackage = b.Value<string>("ukx"),
+                WaitClipName = b.Value<string>("waitClip"),
+                RetailWait = ReadQuat(b["retailWait"]),
                 UnityWait = ReadQuat(b["unityWait"]),
             };
             _byRace[body.Race] = body;
@@ -121,6 +126,7 @@ public static class ShieldRetailLocomotionFixture
                     continue;
 
                 JArray unityKeys = g["unityKeys"] as JArray;
+                JArray retailKeys = g["retailKeys"] as JArray;
                 JArray frameTimes = g["retailFrameTimes"] as JArray;
                 if (unityKeys == null || unityKeys.Count == 0)
                     continue;
@@ -128,6 +134,14 @@ public static class ShieldRetailLocomotionFixture
                 var quats = new Quaternion[unityKeys.Count];
                 for (int i = 0; i < unityKeys.Count; i++)
                     quats[i] = ReadQuat(unityKeys[i]);
+
+                Quaternion[] retailQuats = null;
+                if (retailKeys != null && retailKeys.Count == unityKeys.Count)
+                {
+                    retailQuats = new Quaternion[retailKeys.Count];
+                    for (int i = 0; i < retailKeys.Count; i++)
+                        retailQuats[i] = ReadQuat(retailKeys[i]);
+                }
 
                 float[] times = null;
                 if (frameTimes != null && frameTimes.Count == unityKeys.Count)
@@ -142,6 +156,7 @@ public static class ShieldRetailLocomotionFixture
                     AssetPath = NormalizeAssetPath(assetPath),
                     RetailKeyCount = g.Value<int?>("retailKeyCount") ?? unityKeys.Count,
                     KeyTimes = times,
+                    RetailKeys = retailQuats,
                     UnityKeys = quats,
                     RetailVsWaitAngleDeg = g.Value<float?>("retailVsWaitAngleDeg") ?? 0f,
                     UnityVsWaitAngleDeg = g.Value<float?>("unityVsWaitAngleDeg") ?? 0f,

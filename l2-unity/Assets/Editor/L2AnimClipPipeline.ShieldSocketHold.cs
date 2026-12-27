@@ -10,7 +10,29 @@ public static partial class L2AnimClipPipeline
     public const string ShieldSocketBoneName = "Shield_L_Bone";
 
     /// <summary>Bump when shield hold alignment policy changes (EditMode tests may reference this).</summary>
-    public const int ShieldSocketHoldPolicyEpoch = 2;
+    public const int ShieldSocketHoldPolicyEpoch = 3;
+
+    /// <summary>
+    /// Maps Cruma/UKX Shield_L_Bone local quaternion to Unity clip space using retail wait vs imported wait_1HS.
+    /// </summary>
+    public static Quaternion ConvertRetailShieldLocalToUnity(
+        Quaternion retailLocal,
+        Quaternion retailWait,
+        Quaternion unityWait)
+    {
+        retailLocal.Normalize();
+        retailWait.Normalize();
+        unityWait.Normalize();
+        return NormalizeQuaternion(unityWait * Quaternion.Inverse(retailWait) * retailLocal);
+    }
+
+    static Quaternion NormalizeQuaternion(Quaternion q)
+    {
+        float mag = Mathf.Sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+        if (mag < 1e-8f)
+            return Quaternion.identity;
+        return new Quaternion(q.x / mag, q.y / mag, q.z / mag, q.w / mag);
+    }
 
     const float ShieldHoldAlignedDotThreshold = 0.9998477f; // ~1°
 
@@ -217,8 +239,8 @@ public static partial class L2AnimClipPipeline
             for (int i = 0; i < curve.length; i++)
             {
                 AnimationUtility.SetKeyBroken(curve, i, false);
-                AnimationUtility.SetKeyLeftTangentMode(curve, i, AnimationUtility.TangentMode.Constant);
-                AnimationUtility.SetKeyRightTangentMode(curve, i, AnimationUtility.TangentMode.Constant);
+                AnimationUtility.SetKeyLeftTangentMode(curve, i, AnimationUtility.TangentMode.Linear);
+                AnimationUtility.SetKeyRightTangentMode(curve, i, AnimationUtility.TangentMode.Linear);
             }
 
             var binding = EditorCurveBinding.FloatCurve(
@@ -273,12 +295,51 @@ public static partial class L2AnimClipPipeline
             val.FindPropertyRelative("y").floatValue = keys[k].q.y;
             val.FindPropertyRelative("z").floatValue = keys[k].q.z;
             val.FindPropertyRelative("w").floatValue = keys[k].q.w;
-            key.FindPropertyRelative("inSlope").vector4Value = Vector4.zero;
-            key.FindPropertyRelative("outSlope").vector4Value = Vector4.zero;
+            Vector4 inSlope = ComputeNativeQuaternionSlope(keys, k, forward: false);
+            Vector4 outSlope = ComputeNativeQuaternionSlope(keys, k, forward: true);
+            key.FindPropertyRelative("inSlope").vector4Value = inSlope;
+            key.FindPropertyRelative("outSlope").vector4Value = outSlope;
         }
 
         so.ApplyModifiedPropertiesWithoutUndo();
         return true;
+    }
+
+    static Vector4 ComputeNativeQuaternionSlope(
+        List<(float time, Quaternion q)> keys,
+        int index,
+        bool forward)
+    {
+        if (keys.Count < 2)
+            return Vector4.zero;
+        if (forward)
+        {
+            if (index >= keys.Count - 1)
+                return Vector4.zero;
+            float dt = keys[index + 1].time - keys[index].time;
+            if (Mathf.Abs(dt) < 1e-6f)
+                return Vector4.zero;
+            Quaternion a = keys[index].q;
+            Quaternion b = keys[index + 1].q;
+            return new Vector4(
+                (b.x - a.x) / dt,
+                (b.y - a.y) / dt,
+                (b.z - a.z) / dt,
+                (b.w - a.w) / dt);
+        }
+
+        if (index <= 0)
+            return Vector4.zero;
+        float dtIn = keys[index].time - keys[index - 1].time;
+        if (Mathf.Abs(dtIn) < 1e-6f)
+            return Vector4.zero;
+        Quaternion prev = keys[index - 1].q;
+        Quaternion cur = keys[index].q;
+        return new Vector4(
+            (cur.x - prev.x) / dtIn,
+            (cur.y - prev.y) / dtIn,
+            (cur.z - prev.z) / dtIn,
+            (cur.w - prev.w) / dtIn);
     }
 
     static bool TrySampleQuaternionAt(AnimationClip clip, string path, float time, out Quaternion q)
