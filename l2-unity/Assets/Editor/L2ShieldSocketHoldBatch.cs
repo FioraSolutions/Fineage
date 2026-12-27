@@ -29,7 +29,7 @@ public static class L2ShieldSocketHoldBatch
     public static string Run()
     {
         var sb = new StringBuilder();
-        string[] families = { "Fighter", "Elf", "DarkElf", "Dwarf", "Orc", "Magic", "Shaman" };
+        string[] families = { "Fighter", "Elf", "DarkElf", "Dwarf", "Orc", "Magic" };
         int changed = 0;
         foreach (string family in families)
         {
@@ -48,7 +48,7 @@ public static class L2ShieldSocketHoldBatch
                     AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
                     if (clip == null || !L2AnimClipPipeline.IsOneHandShieldLocomotionClipName(clip.name))
                         continue;
-                    if (L2AnimClipPipeline.AlignShieldSocketHoldFromSiblingWait(clip))
+                    if (L2AnimClipPipeline.AlignShieldSocketHoldFromRetailFixture(clip))
                     {
                         EditorUtility.SetDirty(clip);
                         changed++;

@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -9,10 +10,9 @@ public static partial class L2AnimClipPipeline
     public const string ShieldSocketBoneName = "Shield_L_Bone";
 
     /// <summary>Bump when shield hold alignment policy changes (EditMode tests may reference this).</summary>
-    public const int ShieldSocketHoldPolicyEpoch = 1;
+    public const int ShieldSocketHoldPolicyEpoch = 2;
 
-    const float ShieldHoldDotThreshold = 0.5f;
-    const float BindPoseDotThreshold = 0.9995f;
+    const float ShieldHoldAlignedDotThreshold = 0.9998477f; // ~1°
 
     public static bool IsOneHandShieldLocomotionClipName(string clipName)
     {
@@ -27,73 +27,11 @@ public static partial class L2AnimClipPipeline
             && lower.IndexOf("shield", StringComparison.Ordinal) < 0;
     }
 
-    public static string ToWaitOneHandShieldClipName(string locomotionClipName)
-    {
-        if (string.IsNullOrEmpty(locomotionClipName))
-            return null;
-
-        string sequence;
-        try
-        {
-            sequence = InterludeAnimClipNameParse.AnimTweenSequenceFromClipName(locomotionClipName);
-        }
-        catch (InvalidOperationException)
-        {
-            return null;
-        }
-
-        string lower = sequence.ToLowerInvariant();
-        string waitSequence;
-        if (lower.StartsWith("walk_1hs", StringComparison.Ordinal))
-            waitSequence = "wait_1HS" + sequence.Substring("walk_1HS".Length);
-        else if (lower.StartsWith("run_1hs", StringComparison.Ordinal))
-            waitSequence = "wait_1HS" + sequence.Substring("run_1HS".Length);
-        else
-            return null;
-
-        int ao = locomotionClipName.LastIndexOf(".ao_", StringComparison.OrdinalIgnoreCase);
-        if (ao < 0)
-            return waitSequence;
-        return locomotionClipName.Substring(0, ao + 4) + waitSequence;
-    }
-
     /// <summary>
-    /// Interlude walk/run often ship constant <see cref="ShieldSocketBoneName"/> keys at skeletal bind pose while
-    /// wait_1HS carries the 1HS shield hold. Copy wait hold onto locomotion when walk/run still matches bind but not wait.
+    /// Replace spurious multi-key Shield_L_Bone swings on 1HS walk/run with retail locomotion hold
+    /// (converted UKX keys — not wait_1HS). FShaman run keeps all 20 retail keys.
     /// </summary>
-    public static bool AlignShieldSocketHoldFromWait(AnimationClip locomotion, AnimationClip waitHold)
-    {
-        if (locomotion == null || waitHold == null)
-            return false;
-
-        string locomotionPath = FindBonePathEndingWith(locomotion, ShieldSocketBoneName);
-        string waitPath = FindBonePathEndingWith(waitHold, ShieldSocketBoneName);
-        if (string.IsNullOrEmpty(locomotionPath) || string.IsNullOrEmpty(waitPath))
-            return false;
-
-        if (!TryReadNativeQuaternionAt(locomotion, locomotionPath, 0f, out Quaternion locoQ))
-            return false;
-        if (!TryReadNativeQuaternionAt(waitHold, waitPath, 0f, out Quaternion waitQ))
-            return false;
-
-        float holdDot = Quaternion.Dot(locoQ, waitQ);
-        if (holdDot >= ShieldHoldDotThreshold)
-            return false;
-
-        if (TryReadPrefabBindQuaternion(locomotion.name, out Quaternion bindQ))
-        {
-            float bindDot = Quaternion.Dot(locoQ, bindQ);
-            if (bindDot < BindPoseDotThreshold)
-                return false;
-        }
-
-        bool changed = CopyNativeCurvesForBone(waitHold, waitPath, locomotion, locomotionPath, rotation: true);
-        changed |= CopyNativeCurvesForBone(waitHold, waitPath, locomotion, locomotionPath, rotation: false);
-        changed |= CopyEditorCurvesForBone(waitHold, waitPath, locomotion, locomotionPath);
-        return changed;
-    }
-
-    public static bool AlignShieldSocketHoldFromSiblingWait(AnimationClip locomotion)
+    public static bool AlignShieldSocketHoldFromRetailFixture(AnimationClip locomotion)
     {
         if (locomotion == null || !IsOneHandShieldLocomotionClipName(locomotion.name))
             return false;
@@ -102,92 +40,267 @@ public static partial class L2AnimClipPipeline
         if (string.IsNullOrEmpty(assetPath))
             return false;
 
-        string waitName = ToWaitOneHandShieldClipName(locomotion.name);
-        if (string.IsNullOrEmpty(waitName))
-            return false;
-
-        string waitPath = Path.Combine(Path.GetDirectoryName(assetPath) ?? string.Empty, waitName + ".anim");
-        waitPath = waitPath.Replace('\\', '/');
-        AnimationClip wait = AssetDatabase.LoadAssetAtPath<AnimationClip>(waitPath);
-        if (wait == null)
+        if (!ShieldRetailLocomotionFixture.TryGetGaitHold(assetPath, out ShieldRetailLocomotionFixture.GaitHold hold))
         {
             Debug.LogError(
-                "[L2AnimClipPipeline] missing wait_1HS clip for shield hold align locomotion="
-                + locomotion.name + " expected=" + waitPath);
+                "[L2AnimClipPipeline] no retail shield locomotion fixture entry for clip="
+                + locomotion.name + " path=" + assetPath);
             return false;
         }
 
-        return AlignShieldSocketHoldFromWait(locomotion, wait);
+        string bonePath = FindBonePathEndingWith(locomotion, ShieldSocketBoneName);
+        if (string.IsNullOrEmpty(bonePath))
+        {
+            Debug.LogError(
+                "[L2AnimClipPipeline] clip missing " + ShieldSocketBoneName + " curves: " + locomotion.name);
+            return false;
+        }
+
+        if (ShieldHoldAlreadyMatches(locomotion, bonePath, hold))
+            return false;
+
+        float clipEnd = Mathf.Max(locomotion.length, 1e-5f);
+        var keyframes = BuildShieldHoldKeyframes(clipEnd, hold);
+        return ApplyShieldHoldSamples(locomotion, bonePath, keyframes);
     }
 
     public static void PostProcessPlayerExportClipWithShieldHold(AnimationClip clip)
     {
         PostProcessPlayerExportClip(clip);
-        if (AlignShieldSocketHoldFromSiblingWait(clip))
+        if (AlignShieldSocketHoldFromRetailFixture(clip))
             EditorUtility.SetDirty(clip);
     }
 
-    static bool TryReadPrefabBindQuaternion(string locomotionClipName, out Quaternion bindQ)
+    static bool ShieldHoldAlreadyMatches(
+        AnimationClip clip,
+        string bonePath,
+        ShieldRetailLocomotionFixture.GaitHold hold)
     {
-        bindQ = default;
-        if (string.IsNullOrEmpty(locomotionClipName))
-            return false;
-
-        if (!TryRaceTokenFromClipName(locomotionClipName, out string race))
-            return false;
-
-        string[] families = { "Fighter", "Elf", "DarkElf", "Dwarf", "Orc", "Magic", "Shaman" };
-        foreach (string family in families)
+        float clipEnd = Mathf.Max(clip.length, 1e-5f);
+        var samples = BuildShieldHoldSampleTimes(clipEnd, hold);
+        for (int i = 0; i < samples.Count; i++)
         {
-            string rig = $"Assets/Resources/Data/Animations/{family}/{race}/{race}_anim_player.prefab";
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(rig);
-            if (prefab == null)
-                continue;
-            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            try
-            {
-                Transform shield = FindTransformByName(instance, ShieldSocketBoneName);
-                if (shield == null)
-                    return false;
-                bindQ = shield.localRotation;
-                return true;
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(instance);
-            }
-        }
-
-        return false;
-    }
-
-    static bool TryRaceTokenFromClipName(string clipName, out string race)
-    {
-        race = null;
-        try
-        {
-            string sequence = InterludeAnimClipNameParse.AnimTweenSequenceFromClipName(clipName);
-            int us = sequence.LastIndexOf('_');
-            if (us < 0 || us >= sequence.Length - 1)
+            float time = samples[i];
+            Quaternion expected = EvaluateHoldAtTime(clipEnd, hold, time);
+            if (!TrySampleQuaternionAt(clip, bonePath, time, out Quaternion actual))
                 return false;
-            race = sequence.Substring(us + 1);
-            return race.Length > 0;
+            if (Quaternion.Dot(actual, expected) < ShieldHoldAlignedDotThreshold)
+                return false;
         }
-        catch (InvalidOperationException)
-        {
-            return false;
-        }
+
+        return true;
     }
 
-    static Transform FindTransformByName(GameObject root, string name)
+    static List<(float time, Quaternion q)> BuildShieldHoldKeyframes(
+        float clipEnd,
+        ShieldRetailLocomotionFixture.GaitHold hold)
     {
-        foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+        var list = new List<(float, Quaternion)>(hold.UnityKeys.Length);
+        if (hold.UnityKeys.Length == 1)
         {
-            if (t.name == name)
-                return t;
+            list.Add((0f, hold.UnityKeys[0]));
+            return list;
         }
 
-        return null;
+        float maxFrame = ResolveMaxRetailFrame(hold);
+        for (int i = 0; i < hold.UnityKeys.Length; i++)
+        {
+            float frame = hold.KeyTimes != null && i < hold.KeyTimes.Length ? hold.KeyTimes[i] : i;
+            float t = clipEnd * (frame / maxFrame);
+            list.Add((t, hold.UnityKeys[i]));
+        }
+
+        return list;
+    }
+
+    static List<float> BuildShieldHoldSampleTimes(float clipEnd, ShieldRetailLocomotionFixture.GaitHold hold)
+    {
+        var times = new List<float>();
+        var keyframes = BuildShieldHoldKeyframes(clipEnd, hold);
+        for (int i = 0; i < keyframes.Count; i++)
+            times.Add(keyframes[i].time);
+
+        if (hold.UnityKeys.Length == 1)
+        {
+            times.Add(clipEnd * 0.25f);
+            times.Add(clipEnd * 0.5f);
+            times.Add(clipEnd * 0.75f);
+            return times;
+        }
+
+        for (int i = 0; i < keyframes.Count - 1; i++)
+            times.Add((keyframes[i].time + keyframes[i + 1].time) * 0.5f);
+        return times;
+    }
+
+    static float ResolveMaxRetailFrame(ShieldRetailLocomotionFixture.GaitHold hold)
+    {
+        if (hold.KeyTimes != null && hold.KeyTimes.Length > 0)
+        {
+            float maxFrame = hold.KeyTimes[hold.KeyTimes.Length - 1];
+            return maxFrame < 1e-5f ? hold.KeyTimes.Length - 1 : maxFrame;
+        }
+
+        return Mathf.Max(1f, hold.UnityKeys.Length - 1);
+    }
+
+    static Quaternion EvaluateHoldAtTime(
+        float clipEnd,
+        ShieldRetailLocomotionFixture.GaitHold hold,
+        float time)
+    {
+        if (hold.UnityKeys.Length == 1)
+            return hold.UnityKeys[0];
+
+        var keyframes = BuildShieldHoldKeyframes(clipEnd, hold);
+        if (time <= keyframes[0].time)
+            return keyframes[0].q;
+        for (int i = 1; i < keyframes.Count; i++)
+        {
+            if (time <= keyframes[i].time)
+            {
+                float span = keyframes[i].time - keyframes[i - 1].time;
+                float u = span > 1e-6f ? (time - keyframes[i - 1].time) / span : 0f;
+                return Quaternion.Slerp(keyframes[i - 1].q, keyframes[i].q, u);
+            }
+        }
+
+        return keyframes[keyframes.Count - 1].q;
+    }
+
+    static bool ApplyShieldHoldSamples(
+        AnimationClip clip,
+        string bonePath,
+        List<(float time, Quaternion q)> samples)
+    {
+        if (samples == null || samples.Count == 0)
+            return false;
+
+        samples.Sort((a, b) => a.time.CompareTo(b.time));
+        var distinct = new List<(float time, Quaternion q)>();
+        for (int i = 0; i < samples.Count; i++)
+        {
+            if (distinct.Count > 0 && Mathf.Abs(distinct[distinct.Count - 1].time - samples[i].time) < 1e-6f)
+                continue;
+            distinct.Add(samples[i]);
+        }
+
+        bool changed = false;
+        changed |= SetQuaternionEditorCurves(clip, bonePath, distinct);
+        changed |= SetQuaternionNativeCurve(clip, bonePath, distinct);
+        return changed;
+    }
+
+    static bool SetQuaternionEditorCurves(
+        AnimationClip clip,
+        string bonePath,
+        List<(float time, Quaternion q)> keys)
+    {
+        bool changed = false;
+        string[] comps = { "x", "y", "z", "w" };
+        for (int c = 0; c < comps.Length; c++)
+        {
+            string comp = comps[c];
+            var curve = new AnimationCurve();
+            for (int i = 0; i < keys.Count; i++)
+            {
+                float v = comp switch
+                {
+                    "x" => keys[i].q.x,
+                    "y" => keys[i].q.y,
+                    "z" => keys[i].q.z,
+                    _ => keys[i].q.w,
+                };
+                curve.AddKey(keys[i].time, v);
+            }
+
+            for (int i = 0; i < curve.length; i++)
+            {
+                AnimationUtility.SetKeyBroken(curve, i, false);
+                AnimationUtility.SetKeyLeftTangentMode(curve, i, AnimationUtility.TangentMode.Constant);
+                AnimationUtility.SetKeyRightTangentMode(curve, i, AnimationUtility.TangentMode.Constant);
+            }
+
+            var binding = EditorCurveBinding.FloatCurve(
+                bonePath,
+                typeof(Transform),
+                "m_LocalRotation." + comp);
+            AnimationUtility.SetEditorCurve(clip, binding, curve);
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    static bool SetQuaternionNativeCurve(
+        AnimationClip clip,
+        string bonePath,
+        List<(float time, Quaternion q)> keys)
+    {
+        var so = new SerializedObject(clip);
+        so.Update();
+        SerializedProperty array = so.FindProperty("m_RotationCurves");
+        if (array == null || !array.isArray)
+            return false;
+
+        int index = -1;
+        for (int i = 0; i < array.arraySize; i++)
+        {
+            SerializedProperty entry = array.GetArrayElementAtIndex(i);
+            if (entry.FindPropertyRelative("path").stringValue == bonePath)
+            {
+                index = i;
+                break;
+            }
+        }
+
+        if (index < 0)
+            return false;
+
+        SerializedProperty curveBlock = array.GetArrayElementAtIndex(index).FindPropertyRelative("curve");
+        SerializedProperty keyArray = curveBlock.FindPropertyRelative("m_Curve");
+        if (keyArray == null)
+            return false;
+
+        keyArray.ClearArray();
+        for (int k = 0; k < keys.Count; k++)
+        {
+            keyArray.InsertArrayElementAtIndex(k);
+            SerializedProperty key = keyArray.GetArrayElementAtIndex(k);
+            key.FindPropertyRelative("time").floatValue = keys[k].time;
+            SerializedProperty val = key.FindPropertyRelative("value");
+            val.FindPropertyRelative("x").floatValue = keys[k].q.x;
+            val.FindPropertyRelative("y").floatValue = keys[k].q.y;
+            val.FindPropertyRelative("z").floatValue = keys[k].q.z;
+            val.FindPropertyRelative("w").floatValue = keys[k].q.w;
+            key.FindPropertyRelative("inSlope").vector4Value = Vector4.zero;
+            key.FindPropertyRelative("outSlope").vector4Value = Vector4.zero;
+        }
+
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return true;
+    }
+
+    static bool TrySampleQuaternionAt(AnimationClip clip, string path, float time, out Quaternion q)
+    {
+        q = default;
+        if (TrySampleQuaternion(clip, path, time, out q))
+            return true;
+        return TryReadNativeQuaternionAt(clip, path, time, out q);
+    }
+
+    static bool TrySampleQuaternion(AnimationClip clip, string path, float time, out Quaternion q)
+    {
+        q = default;
+        var x = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.x"));
+        var y = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.y"));
+        var z = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.z"));
+        var w = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.w"));
+        if (x == null || y == null || z == null || w == null)
+            return false;
+        q = new Quaternion(x.Evaluate(time), y.Evaluate(time), z.Evaluate(time), w.Evaluate(time));
+        q.Normalize();
+        return true;
     }
 
     static string FindBonePathEndingWith(AnimationClip clip, string boneName)
@@ -197,7 +310,17 @@ public static partial class L2AnimClipPipeline
         string found = FindPathInArray(so.FindProperty("m_RotationCurves"), boneName);
         if (!string.IsNullOrEmpty(found))
             return found;
-        return FindPathInArray(so.FindProperty("m_PositionCurves"), boneName);
+        found = FindPathInArray(so.FindProperty("m_PositionCurves"), boneName);
+        if (!string.IsNullOrEmpty(found))
+            return found;
+
+        foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(clip))
+        {
+            if (binding.path != null && binding.path.EndsWith("/" + boneName, StringComparison.Ordinal))
+                return binding.path;
+        }
+
+        return null;
     }
 
     static string FindPathInArray(SerializedProperty array, string boneName)
@@ -257,115 +380,11 @@ public static partial class L2AnimClipPipeline
                 v.FindPropertyRelative("y").floatValue,
                 v.FindPropertyRelative("z").floatValue,
                 v.FindPropertyRelative("w").floatValue);
+            q.Normalize();
             return true;
         }
 
         return false;
-    }
-
-    static bool CopyNativeCurvesForBone(
-        AnimationClip src,
-        string srcPath,
-        AnimationClip dst,
-        string dstPath,
-        bool rotation)
-    {
-        string arrayName = rotation ? "m_RotationCurves" : "m_PositionCurves";
-        var srcSo = new SerializedObject(src);
-        var dstSo = new SerializedObject(dst);
-        srcSo.Update();
-        dstSo.Update();
-        SerializedProperty srcArray = srcSo.FindProperty(arrayName);
-        SerializedProperty dstArray = dstSo.FindProperty(arrayName);
-        if (srcArray == null || dstArray == null || !srcArray.isArray || !dstArray.isArray)
-            return false;
-
-        SerializedProperty srcCurve = null;
-        for (int i = 0; i < srcArray.arraySize; i++)
-        {
-            SerializedProperty entry = srcArray.GetArrayElementAtIndex(i);
-            if (entry.FindPropertyRelative("path").stringValue == srcPath)
-            {
-                srcCurve = entry.FindPropertyRelative("curve");
-                break;
-            }
-        }
-
-        if (srcCurve == null)
-            return false;
-
-        int dstIndex = -1;
-        for (int i = 0; i < dstArray.arraySize; i++)
-        {
-            if (dstArray.GetArrayElementAtIndex(i).FindPropertyRelative("path").stringValue == dstPath)
-            {
-                dstIndex = i;
-                break;
-            }
-        }
-
-        if (dstIndex < 0)
-            return false;
-
-        SerializedProperty dstCurve =
-            dstArray.GetArrayElementAtIndex(dstIndex).FindPropertyRelative("curve");
-        OverwriteNativeCurveProperty(srcCurve, dstCurve);
-        dstSo.ApplyModifiedPropertiesWithoutUndo();
-        return true;
-    }
-
-    static void OverwriteNativeCurveProperty(SerializedProperty src, SerializedProperty dst)
-    {
-        SerializedProperty srcKeys = src.FindPropertyRelative("m_Curve");
-        SerializedProperty dstKeys = dst.FindPropertyRelative("m_Curve");
-        if (srcKeys == null || dstKeys == null || !srcKeys.isArray)
-            return;
-
-        dstKeys.ClearArray();
-        for (int k = 0; k < srcKeys.arraySize; k++)
-        {
-            dstKeys.InsertArrayElementAtIndex(k);
-            CopyNativeKeyframeShape(
-                srcKeys.GetArrayElementAtIndex(k),
-                dstKeys.GetArrayElementAtIndex(k));
-        }
-
-        foreach (string name in new[] { "m_PreInfinity", "m_PostInfinity", "m_RotationOrder" })
-        {
-            SerializedProperty srcMeta = src.FindPropertyRelative(name);
-            SerializedProperty dstMeta = dst.FindPropertyRelative(name);
-            if (srcMeta != null && dstMeta != null)
-                dstMeta.intValue = srcMeta.intValue;
-        }
-    }
-
-    static bool CopyEditorCurvesForBone(
-        AnimationClip src,
-        string srcPath,
-        AnimationClip dst,
-        string dstPath)
-    {
-        bool changed = false;
-        foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(src))
-        {
-            if (binding.path != srcPath)
-                continue;
-            if (!binding.propertyName.StartsWith("m_LocalPosition.", StringComparison.Ordinal)
-                && !binding.propertyName.StartsWith("m_LocalRotation.", StringComparison.Ordinal)
-                && !binding.propertyName.StartsWith("m_LocalScale.", StringComparison.Ordinal))
-                continue;
-
-            AnimationCurve curve = AnimationUtility.GetEditorCurve(src, binding);
-            if (curve == null)
-                continue;
-
-            var dstBinding = binding;
-            dstBinding.path = dstPath;
-            AnimationUtility.SetEditorCurve(dst, dstBinding, new AnimationCurve(curve.keys));
-            changed = true;
-        }
-
-        return changed;
     }
 }
 #endif
