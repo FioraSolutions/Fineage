@@ -155,7 +155,7 @@ public sealed class UltimateDefense2941EditModeTests
             entity.Status = new Status();
             EntityPawnAttachedSkillEffectCleanup.ClearUnderPawn(pawn.transform);
 
-            Assert.IsNull(skillGo, "skill-cast VFX must be destroyed on pool reuse");
+            Assert.IsTrue(skillGo == null, "skill-cast VFX must be destroyed on pool reuse");
             Assert.IsNotNull(pawn.GetComponentInChildren<WeaponGlowView>(true),
                 "weapon glow must survive pool cleanup");
             Assert.IsNotNull(pawn.GetComponentInChildren<L2Particle>(true),
@@ -192,7 +192,7 @@ public sealed class UltimateDefense2941EditModeTests
                 "sustained UD shot may outlive the killing blow on the corpse");
 
             EntityPawnAttachedSkillEffectCleanup.ClearUnderPawn(pawn.transform);
-            Assert.IsNull(pawn.GetComponentInChildren<L2Particle>(true));
+            Assert.IsTrue(pawn.GetComponentInChildren<L2Particle>(true) == null);
         }
         finally
         {
@@ -313,28 +313,38 @@ public sealed class UltimateDefense2941EditModeTests
     [UnityTest]
     public IEnumerator EnsureClones_materializes_116_renderer_slots_in_play_mode()
     {
-        GameObject hostGo = new GameObject("ensure_clones_ud_2941");
-        ParticleGroupV2 part = hostGo.AddComponent<ParticleGroupV2>();
-        GameObject slotGo = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        slotGo.transform.SetParent(hostGo.transform, false);
-        Renderer source = slotGo.GetComponent<Renderer>();
-
-        var service = new ParticleGroupRendererService(part);
-        service.SetParticles(new[] { source });
-
         yield return new EnterPlayMode();
 
-        bool clonesCreated = false;
-        service.EnsureClones(cloneToMaxCount: true, maxCount: 116, cloneLimit: 64, ref clonesCreated);
+        GameObject hostGo = null;
+        try
+        {
+            hostGo = new GameObject("ensure_clones_ud_2941");
+            ParticleGroupV2 part = hostGo.AddComponent<ParticleGroupV2>();
+            GameObject slotGo = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            slotGo.transform.SetParent(hostGo.transform, false);
+            Renderer source = slotGo.GetComponent<Renderer>();
 
-        Assert.IsTrue(clonesCreated);
-        Renderer[] particles = ReadRendererServiceParticles(service);
-        Assert.IsNotNull(particles);
-        Assert.AreEqual(116, particles.Length,
-            "EnsureClones must expand past default _cloneParticleLimit (64) to authored MaxParticles");
+            var service = new ParticleGroupRendererService(part);
+            service.SetParticles(new[] { source });
+
+            bool clonesCreated = false;
+            service.EnsureClones(cloneToMaxCount: true, maxCount: 116, cloneLimit: 64, ref clonesCreated);
+
+            Assert.IsTrue(clonesCreated);
+            Renderer[] particles = ReadRendererServiceParticles(service);
+            Assert.IsNotNull(particles);
+            Assert.AreEqual(116, particles.Length,
+                "EnsureClones must expand past default _cloneParticleLimit (64) to authored MaxParticles");
+        }
+        finally
+        {
+            if (hostGo != null)
+            {
+                Object.DestroyImmediate(hostGo);
+            }
+        }
 
         yield return new ExitPlayMode();
-        Object.DestroyImmediate(hostGo);
     }
 
     static ParticleGroupV2 FindEmitter(Transform root, string emitterName)
