@@ -2157,6 +2157,7 @@ MonoBehaviour:
   _startDelay: 0
   _countPerSecond: 6
   _maxCount: 19
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -2164,12 +2165,13 @@ MonoBehaviour:
   _isBurstSpawning: 0
   _relativeWarmupTime: 0
   _warmupTicksPerSecond: 0
-  _duration: 1.2
+  _duration: 3.1666667
   _hasFixedDuration: 0
   _instantKillAtCastEnd: 0
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &3462614163361577983
 GameObject:
@@ -3000,6 +3002,7 @@ MonoBehaviour:
   _startDelay: 0.9
   _countPerSecond: 17
   _maxCount: 30
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -3007,12 +3010,13 @@ MonoBehaviour:
   _isBurstSpawning: 0
   _relativeWarmupTime: 0
   _warmupTicksPerSecond: 0
-  _duration: 1.5
+  _duration: 2.6647058
   _hasFixedDuration: 0
   _instantKillAtCastEnd: 0
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &4653286883988954785
 GameObject:
@@ -3633,6 +3637,7 @@ MonoBehaviour:
   _startDelay: 0
   _countPerSecond: 5
   _maxCount: 15
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -3640,12 +3645,13 @@ MonoBehaviour:
   _isBurstSpawning: 0
   _relativeWarmupTime: 0
   _warmupTicksPerSecond: 0
-  _duration: 0.7
+  _duration: 3
   _hasFixedDuration: 0
   _instantKillAtCastEnd: 0
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &5746671203102007768
 GameObject:
@@ -3698,6 +3704,7 @@ MonoBehaviour:
   _startDelay: 0
   _countPerSecond: 1000
   _maxCount: 1
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 0
   _cloneParticleLimit: 64
   _useGpuInstancing: 0
@@ -3711,6 +3718,7 @@ MonoBehaviour:
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 1
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &5767916767479180330
 GameObject:
