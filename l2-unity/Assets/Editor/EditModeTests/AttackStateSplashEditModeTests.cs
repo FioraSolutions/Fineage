@@ -198,7 +198,13 @@ public sealed class AttackStateSplashEditModeTests
             _worldGo = new GameObject("splash-world");
             _world = _worldGo.AddComponent<World>();
             SetWorldField("_entities", _entities);
-            WorldApplyPacketServices.Bind(gameWorld: _world);
+            var actions = new EntityActionMachine(null, null, null, null, null);
+            MonsterWorldApply monsterApply = new MonsterWorldApply(actions);
+            PlayerWorldApply playerApply = new PlayerWorldApply();
+            UserWorldApply userApply = new UserWorldApply(actions);
+            var worldApply = new WorldPacketApply(
+                null, null, playerApply, null, monsterApply, userApply, null, null, null);
+            WorldApplyPacketServices.Bind(gameWorld: _world, worldApply: worldApply);
 
             LocalPlayer = SpawnPlayer(AttackerId);
             Target = RegisterUser(PrimaryId);
@@ -213,11 +219,6 @@ public sealed class AttackStateSplashEditModeTests
             typeof(NetSession).GetField("_combatAttack", Inst)
                 .SetValue(_session, new CombatAttackApplyService());
 
-            var actions = new EntityActionMachine(0f);
-            MonsterWorldApply monsterApply = new MonsterWorldApply(null, actions);
-            PlayerWorldApply playerApply = new PlayerWorldApply();
-            var worldApply = new WorldPacketApply(
-                null, null, playerApply, null, monsterApply, null, null, null, null);
             LocatorApplyIncomingPacketServices.Bind(gameWorld: _world, worldApply: worldApply);
         }
 

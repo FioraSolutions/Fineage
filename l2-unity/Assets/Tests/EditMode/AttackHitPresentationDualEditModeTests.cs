@@ -7,7 +7,7 @@ public sealed class AttackHitPresentationDualEditModeTests
     public void Attack_dto_with_extra_hits_counts_two_shots_on_one_target()
     {
         Hit[] rows = AttackHitListBuild.FromAttackState(
-            targetId: 99,
+            primaryTargetId: 99,
             firstDamage: 4,
             firstFlags: 0,
             extra: new[] { new AttackHitNet { Damage = 7, Flags = 0x20 } });
