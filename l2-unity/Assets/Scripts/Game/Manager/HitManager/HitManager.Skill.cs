@@ -7,7 +7,7 @@ using UnityEngine;
 /// data-driven pipeline as the auto-attack. MagicSkillUse books the swing; the skill clip's AnimNotify_AttackPreShot /
 /// AttackShot rows (anim-sequence-notifies.tsv, every race/sex package) nock and release the arrow or mark the melee
 /// contact; the server's rolled rows arrive on MagicSkillLaunched at hit time (Mobius Creature.onMagicHitTimer) and are
-/// shown at the later of the two, through the same CombatEventPipeline.OnHit path as an Attack row (labels, soulshot,
+/// shown at the later of the two, through the same CombatEventPipeline.OnHit path as an Attack row (soulshot,
 /// impact FX, weapon/defense sounds, voice).
 /// </summary>
 public partial class HitManager
@@ -38,6 +38,16 @@ public partial class HitManager
             return;
         if (skillId <= 0)
             throw new ArgumentException("[Skill] skill hit rows with no skill id casterId=" + caster.Identity.Id, nameof(skillId));
+
+        int casterId = caster.Identity.Id;
+        for (int i = 0; i < rows.Length; i++)
+        {
+            if (rows[i] != null)
+                continue;
+            throw new ArgumentException(
+                "[Skill] skill hit row is null skillId=" + skillId + " casterId=" + casterId + " rowIndex=" + i,
+                nameof(rows));
+        }
 
         AttackDto packet = BuildSkillHitPacket(caster.Identity.Id, rows);
         CombatPipelineRuntime.OnAttackPacket(caster, packet);
@@ -132,16 +142,9 @@ public partial class HitManager
     void PresentSpellRows(Entity caster, int skillId, Hit[] rows)
     {
         int casterId = CombatPipelineRuntime.IdOf(caster);
-        var unpresentable = new System.Text.StringBuilder();
         for (int i = 0; i < rows.Length; i++)
         {
             Hit hit = rows[i];
-            if (hit == null)
-            {
-                unpresentable.Append(" [row ").Append(i).Append(": null hit]");
-                continue;
-            }
-
             Entity target = ResolveEntityFromWorld(hit.TargetId);
             if (CombatTrace.Enabled)
                 CombatTrace.Write("hit.spell",
@@ -149,6 +152,7 @@ public partial class HitManager
                     " dmg=" + hit.Damage + " miss=" + hit.isMiss() + " crit=" + hit.isCrit());
             if (target == null)
             {
+                // Target despawned before rows arrived; skip without treating the spell packet as unpresentable.
                 if (CombatTrace.Enabled)
                     CombatTrace.Write("hit.spell.target-gone", "caster=" + casterId + " skill=" + skillId + " tgt=" + hit.TargetId);
                 continue;
@@ -165,10 +169,6 @@ public partial class HitManager
             target.SetDamage(hit.Damage);
             CombatPipelineRuntime.Pipeline.OnSpellHit(caster, casterId, target, targetId, i, flags, hit.Damage);
         }
-
-        if (unpresentable.Length > 0)
-            throw new InvalidOperationException(
-                "[Skill] spell hit rows not presentable skillId=" + skillId + " casterId=" + casterId + ":" + unpresentable);
     }
 
     /// <summary>AttackShot of a skill clip before the server's rows arrived.</summary>

@@ -18,7 +18,6 @@ public sealed class NoFloatingCombatDamageEditModeTests
     const byte FlagMiss = 0x80;
 
     static readonly BindingFlags Inst = BindingFlags.Instance | BindingFlags.NonPublic;
-    static readonly BindingFlags Static = BindingFlags.Static | BindingFlags.NonPublic;
 
     CombatFixture _fx;
 
@@ -38,16 +37,18 @@ public sealed class NoFloatingCombatDamageEditModeTests
     [Test]
     public void Normal_hit_spawns_no_float_text_runs_pipeline_and_deferred_hp_once()
     {
-        AssertNoNewFloatUi(() => PresentPacketHit(_fx.Target, damage: 42, flags: 0));
+        MonsterEntity mob = _fx.SpawnMonster(971005);
+        AssertNoNewFloatUi(() => _fx.PresentRemoteHit(mob, _fx.Target, damage: 42, flags: 0));
         Assert.AreEqual(1, _fx.Rec.WeaponImpactCount());
         Assert.AreEqual(1, _fx.Rec.Reactions.Count);
-        Assert.AreEqual(42, _fx.Target.Status.GetHp(), "deferred HP applies with the presented row");
+        Assert.AreEqual(58, _fx.Target.Status.GetHp(), "deferred HP applies with the presented row");
     }
 
     [Test]
     public void Critical_hit_spawns_no_float_text_and_one_crit_impact()
     {
-        AssertNoNewFloatUi(() => PresentPacketHit(_fx.Target, damage: 99, flags: FlagCrit));
+        MonsterEntity mob = _fx.SpawnMonster(971006);
+        AssertNoNewFloatUi(() => _fx.PresentRemoteHit(mob, _fx.Target, damage: 99, flags: FlagCrit));
         Assert.AreEqual(1, _fx.Rec.WeaponImpactCount());
         Assert.IsTrue(_fx.Rec.HasImpactCrit());
         Assert.AreEqual(1, _fx.Rec.Reactions.Count);
@@ -56,7 +57,8 @@ public sealed class NoFloatingCombatDamageEditModeTests
     [Test]
     public void Miss_hit_spawns_no_float_text_and_one_miss_cue()
     {
-        AssertNoNewFloatUi(() => PresentPacketHit(_fx.Target, damage: 0, flags: FlagMiss));
+        MonsterEntity mob = _fx.SpawnMonster(971007);
+        AssertNoNewFloatUi(() => _fx.PresentRemoteHit(mob, _fx.Target, damage: 0, flags: FlagMiss));
         Assert.AreEqual(1, _fx.Rec.Count(CombatCueKind.Miss));
         Assert.AreEqual(0, _fx.Rec.WeaponImpactCount());
     }
@@ -75,7 +77,7 @@ public sealed class NoFloatingCombatDamageEditModeTests
     [Test]
     public void Dual_hit_presents_twice_without_float_ui()
     {
-        Hit[] rows = AttackHitPresentation.BuildHitList(TargetId, 4, 0, new[] { 7 }, new[] { FlagCrit });
+        Hit[] rows = AttackHitPresentation.BuildHitList(TargetId, 4, 0, new[] { 7 }, new int[] { FlagCrit });
         var packet = new AttackDto();
         packet.SetHitList(rows);
         int impactsBefore = _fx.Rec.WeaponImpactCount();
@@ -91,12 +93,11 @@ public sealed class NoFloatingCombatDamageEditModeTests
     [Test]
     public void Bow_booked_swing_flush_presents_without_float_ui()
     {
-        MonsterEntity mob = _fx.SpawnMonster(971010);
+        MonsterEntity mob = _fx.SpawnBowMonster(971010);
         Hit[] rows = { new Hit(TargetId, 15, 0) };
         var packet = new AttackDto();
         packet.SetHitList(rows);
         _fx.Hits.ArmRemoteMeleeHit(mob, _fx.Target, packet);
-        _fx.MarkPendingSwingRanged(mob.Identity.Id);
         int impactsBefore = _fx.Rec.WeaponImpactCount();
         AssertNoNewFloatUi(() => _fx.FlushPendingSwing(mob.Identity.Id));
         Assert.AreEqual(impactsBefore + 1, _fx.Rec.WeaponImpactCount());
@@ -128,14 +129,15 @@ public sealed class NoFloatingCombatDamageEditModeTests
     [Test]
     public void Spell_rows_with_null_hit_throw_without_spawning_float_ui()
     {
-        Hit[] rows = { null };
         SkillDeliveryPlan delivery = _fx.SpellDelivery();
-        int canvasBefore = CountFloatCapableCanvases();
-        int textBefore = CountUiTexts();
-        Assert.Throws<System.InvalidOperationException>(() =>
-            _fx.Hits.DeliverSkillCastRows(_fx.Caster, Hurricane, 1, rows, delivery));
-        Assert.AreEqual(canvasBefore, CountFloatCapableCanvases());
-        Assert.AreEqual(textBefore, CountUiTexts());
+        int reactionsBefore = _fx.Rec.Reactions.Count;
+        Assert.Throws<System.ArgumentException>(() =>
+            DeliverSpellRowsNoFloatUi(_fx.Hits, _fx.Caster, Hurricane, 1, new Hit[] { null }, delivery));
+        Assert.AreEqual(reactionsBefore, _fx.Rec.Reactions.Count);
+        Assert.Throws<System.ArgumentException>(() =>
+            DeliverSpellRowsNoFloatUi(
+                _fx.Hits, _fx.Caster, Hurricane, 1, new Hit[] { new Hit(TargetId, 5, 0), null }, delivery));
+        Assert.AreEqual(reactionsBefore, _fx.Rec.Reactions.Count);
     }
 
     [Test]
@@ -175,19 +177,25 @@ public sealed class NoFloatingCombatDamageEditModeTests
 
     static int CountUiTexts() => Object.FindObjectsOfType<Text>(true).Length;
 
-    bool PresentPacketHit(Entity target, int damage, byte flags)
+    static void DeliverSpellRowsNoFloatUi(
+        HitManager hits,
+        Entity caster,
+        int skillId,
+        int skillLevel,
+        Hit[] rows,
+        SkillDeliveryPlan delivery)
     {
-        Hit[] rows = { new Hit(TargetId, damage, flags) };
-        var packet = new AttackDto();
-        packet.SetHitList(rows);
-        DeferredTargetHp.ClearAll();
-        DeferredTargetHp.BookRows(TargetId, flags == FlagMiss ? 0 : 1);
-        if (flags != FlagMiss)
-            DeferredTargetHp.TryHoldHpDrop(_fx.Target, TargetId, 100 - damage, 0f);
-        bool ok = PresentPacketHitDirect(target, packet, 0);
-        if (flags != FlagMiss && damage > 0)
-            DeferredTargetHp.OnRowPresented(TargetId);
-        return ok;
+        int canvasBefore = CountFloatCapableCanvases();
+        int textBefore = CountUiTexts();
+        try
+        {
+            hits.DeliverSkillCastRows(caster, skillId, skillLevel, rows, delivery);
+        }
+        finally
+        {
+            Assert.AreEqual(canvasBefore, CountFloatCapableCanvases());
+            Assert.AreEqual(textBefore, CountUiTexts());
+        }
     }
 
     bool PresentPacketHitDirect(Entity target, AttackDto packet, int hitIndex)
@@ -247,6 +255,30 @@ public sealed class NoFloatingCombatDamageEditModeTests
             return monster;
         }
 
+        public MonsterEntity SpawnBowMonster(int objectId)
+        {
+            MonsterEntity monster = SpawnMonster(objectId);
+            var gear = monster.gameObject.AddComponent<MonsterGear>();
+            gear.Initialize(objectId, CharacterRaceAnimation.MOrc);
+            SetEntityGear(monster, gear);
+            CombatStyleProfile bow = CombatStyleProfileResolver.ResolveForWeaponType(WeaponType.bow);
+            typeof(Gear).GetMethod("ApplyCombatStyleProfile", Inst).Invoke(gear, new object[] { bow });
+            return monster;
+        }
+
+        public void PresentRemoteHit(MonsterEntity attacker, Entity target, int damage, byte flags)
+        {
+            DeferredTargetHp.ClearAll();
+            int targetId = target.Identity.Id;
+            Hit[] rows = { new Hit(targetId, damage, flags) };
+            var packet = new AttackDto();
+            packet.SetHitList(rows);
+            Hits.ArmRemoteMeleeHit(attacker, target, packet);
+            if (flags != FlagMiss && damage > 0)
+                DeferredTargetHp.TryHoldHpDrop(target, targetId, target.Status.GetHp() - damage, 0f);
+            FlushPendingSwing(attacker.Identity.Id);
+        }
+
         UserEntity SpawnUser(int objectId)
         {
             var go = new GameObject("target-" + objectId);
@@ -281,15 +313,6 @@ public sealed class NoFloatingCombatDamageEditModeTests
                 new EntityHandle(fixture.ObjectId, 1), fixture.Race, fixture.WeaponToken, _ => true, _ => null,
                 new SkillAnimationMissLog(new UnityConsoleMissSink()));
 
-        public void MarkPendingSwingRanged(int attackerId)
-        {
-            FieldInfo remote = typeof(HitManager).GetField("_remoteHits", Inst);
-            var dict = remote.GetValue(Hits);
-            PropertyInfo item = dict.GetType().GetProperty("Item");
-            object swing = item.GetValue(dict, new object[] { attackerId });
-            swing.GetType().GetField("Ranged", Inst).SetValue(swing, true);
-        }
-
         public void FlushPendingSwing(int attackerId)
         {
             MethodInfo flush = typeof(HitManager).GetMethod("PresentRemainingHits", Inst);
@@ -301,6 +324,9 @@ public sealed class NoFloatingCombatDamageEditModeTests
 
         void SetHitsField(string name, object value) =>
             typeof(HitManager).GetField(name, Inst).SetValue(Hits, value);
+
+        static void SetEntityGear(Entity entity, Gear gear) =>
+            typeof(Entity).GetField("_gear", Inst).SetValue(entity, gear);
 
         public void Dispose()
         {
