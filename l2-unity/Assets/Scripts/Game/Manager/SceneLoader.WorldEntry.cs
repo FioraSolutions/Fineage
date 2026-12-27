@@ -176,7 +176,8 @@ public partial class SceneLoader
 
     IEnumerator LoadGameSceneBeforeFrontEndUnload(int attempt)
     {
-        yield return LoadSceneAdditiveIfNeeded(_gameScene);
+        var gameSceneLoadResult = new MapTileLoadAttemptResult[1] { MapTileLoadAttemptResult.None };
+        yield return LoadSceneAdditiveIfNeeded(_gameScene, MapTileLoadInvocation.WorldEntry, gameSceneLoadResult);
         if (!AppFlow.IsWorldEntryAttemptCurrent(attempt))
             yield break;
 
