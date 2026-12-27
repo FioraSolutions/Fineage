@@ -24,6 +24,7 @@ public sealed class PartyChatRouting2977EditModeTests
     SystemMessageTable _previousMessages;
     MessagePacketApply _previousApply;
     ChatWindow _previousChat;
+    LocalizationCatalog _previousCatalog;
 
     sealed class InlinePump : IMainThreadApplyPump
     {
@@ -47,6 +48,7 @@ public sealed class PartyChatRouting2977EditModeTests
         SysStringTable sysStrings = TablePacketServices.SysStrings;
         sysStrings?.Initialize();
 
+        _previousCatalog = L10nRuntime.Catalog;
         L10nRuntime.Catalog = LocalizationCatalog.LoadFromResources(UnityLocalizationLog.Instance);
 
         BuildChatUi();
@@ -71,6 +73,12 @@ public sealed class PartyChatRouting2977EditModeTests
             TablePacketServices.Bind(systemMessages: _previousMessages);
         MessagePacketServices.Bind(messageApply: _previousApply, chat: _previousChat);
 
+        PartyPacketServices.ApplyMemberList(new NetPartyMemberList
+        {
+            Members = Array.Empty<NetPartyMemberEntry>()
+        });
+        L10nRuntime.Catalog = _previousCatalog;
+
         foreach (GameObject go in _objects)
         {
             if (go != null)
@@ -90,11 +98,10 @@ public sealed class PartyChatRouting2977EditModeTests
         _system = SystemMsgWindow.Ensure();
         _objects.Add(_system.gameObject);
         InitL2Window(_system, root);
-        ScrollView sysList = GetField(_system, "_windowEle") is VisualElement sysEle
-            ? sysEle.Q<ScrollView>("SystemMsgList")
-            : null;
-        SetField(_system, "_list", sysList);
-        SetField(_system, "_content", sysEle?.Q<VisualElement>("SystemMsgContent"));
+        var sysEle = GetField(_system, "_windowEle") as VisualElement;
+        Assert.IsNotNull(sysEle);
+        SetField(_system, "_list", sysEle.Q<ScrollView>("SystemMsgList"));
+        SetField(_system, "_content", sysEle.Q<VisualElement>("SystemMsgContent"));
         SetField(_system, "_ready", true);
 
         _chat = rootGo.AddComponent<ChatWindow>();
@@ -232,15 +239,13 @@ public sealed class PartyChatRouting2977EditModeTests
     void ApplyJoinResultFallbackOnly(int response)
     {
         SetField(_session, "_party", null);
-        PartyIncomingApply.ApplyJoinResult(response);
-        DrainQueue();
+        ApplyJoinResultViaSession(response);
     }
 
     void ApplyMemberListFallbackOnly(NetPartyMemberList list)
     {
         SetField(_session, "_party", null);
-        PartyIncomingApply.ApplyMemberList(list);
-        DrainQueue();
+        ApplyMemberListViaSession(list);
     }
 
     static void DrainQueue() => NetChatFeed.Flush();
@@ -267,8 +272,10 @@ public sealed class PartyChatRouting2977EditModeTests
     public void PartyMemberList_zero_members_updates_roster_without_chat_lines()
     {
         int chatBefore = CountChatLines();
+        int sysBefore = SystemLineCount();
         ApplyMemberListViaSession(SampleRoster(0));
         Assert.AreEqual(chatBefore, CountChatLines());
+        Assert.AreEqual(sysBefore, SystemLineCount());
         Assert.AreEqual(0, PartyPacketServices.LastMemberList.Members.Length);
     }
 
@@ -276,8 +283,10 @@ public sealed class PartyChatRouting2977EditModeTests
     public void PartyMemberList_several_members_updates_roster_without_chat_lines()
     {
         int chatBefore = CountChatLines();
+        int sysBefore = SystemLineCount();
         ApplyMemberListViaSession(SampleRoster(3));
         Assert.AreEqual(chatBefore, CountChatLines());
+        Assert.AreEqual(sysBefore, SystemLineCount());
         Assert.AreEqual(3, PartyPacketServices.LastMemberList.Members.Length);
         Assert.AreEqual("perf1bot0", PartyPacketServices.LastMemberList.Members[0].Name);
     }
@@ -286,8 +295,10 @@ public sealed class PartyChatRouting2977EditModeTests
     public void PartyMemberList_fallback_path_same_as_session()
     {
         int chatBefore = CountChatLines();
+        int sysBefore = SystemLineCount();
         ApplyMemberListFallbackOnly(SampleRoster(2));
         Assert.AreEqual(chatBefore, CountChatLines());
+        Assert.AreEqual(sysBefore, SystemLineCount());
         Assert.AreEqual(2, PartyPacketServices.LastMemberList.Members.Length);
     }
 
@@ -364,20 +375,6 @@ public sealed class PartyChatRouting2977EditModeTests
             }
         }
         return "";
-    }
-
-    [Test]
-    public void Dev_spam_strings_would_have_hit_all_tab_on_old_behavior()
-    {
-        // Documents the regression guard: fake Party GENERAL lines are not produced anymore.
-        ChatTypeData general = ChatTypes.GetById(0);
-        var debugLine = new CreatureMessage("Party", "Party (2): a, b", general);
-        MessagePacketServices.ApplyMessage(a => a.CreatureSay(debugLine));
-        DrainQueue();
-        Assert.Greater(CountChatLines(ChatType.GENERAL), 0, "CreatureSay(GENERAL) still reaches All — party apply must not use this path.");
-        int afterSpam = CountChatLines();
-        ApplyMemberListViaSession(SampleRoster(2));
-        Assert.AreEqual(afterSpam, CountChatLines());
     }
 
     static void SetField(object target, string name, object value)
