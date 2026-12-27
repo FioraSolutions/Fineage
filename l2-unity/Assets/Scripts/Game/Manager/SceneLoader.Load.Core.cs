@@ -168,7 +168,7 @@ public partial class SceneLoader : MonoBehaviour
             "LoadSWMap tile='" + tile + "' xyz=(" + l2Pos.x + ", " + l2Pos.y + ", " + l2Pos.z + ")");
 
         Geodata geodata = WorldPacketServices.Geodata;
-        if (geodata != null)
+        if (geodata != null && CanLoadTile(tile))
             geodata.LoadMaps(new List<string> { tile });
 
         if (CanLoadTile(tile))
@@ -183,6 +183,7 @@ public partial class SceneLoader : MonoBehaviour
         }
         else
         {
+            _lastTilePresent = false;
             LogMissingStandingTileOnce(tile);
         }
 

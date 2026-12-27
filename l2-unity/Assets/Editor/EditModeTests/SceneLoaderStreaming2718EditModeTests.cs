@@ -12,6 +12,8 @@ public sealed class SceneLoaderStreaming2718EditModeTests
 {
     const string MissingTile = "99_99";
     const string AuthoredTile = "22_22";
+    const string MissingStandingNearAuthoredNeighbor = "15_24";
+    const string AuthoredNeighborOfMissingStanding = "16_24";
 
     const BindingFlags InstanceAny = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     const BindingFlags StaticAny = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -80,9 +82,9 @@ public sealed class SceneLoaderStreaming2718EditModeTests
         InvokeUpdate();
 
         PlacePawnOnTile(AuthoredTile);
-        Assert.IsNull(GetString(_loader, "_lastMissingStandingTile"));
 
         InvokeUpdate();
+        Assert.IsNull(GetString(_loader, "_lastMissingStandingTile"));
         Assert.IsTrue(GetBool(_loader, "_streamingBusy"), "authored standing tile should start loading");
     }
 
@@ -99,6 +101,7 @@ public sealed class SceneLoaderStreaming2718EditModeTests
         PlacePawnOnTile(AuthoredTile);
         InvokeUpdate();
         Assert.IsNull(GetString(_loader, "_lastMissingStandingTile"));
+        SetField(_loader, "_streamingBusy", false);
 
         PlacePawnOnTile(MissingTile);
         LogAssert.Expect(LogType.Error, MissingTileRegex());
@@ -107,15 +110,21 @@ public sealed class SceneLoaderStreaming2718EditModeTests
     }
 
     [Test]
-    public void Are_seamless_tiles_ready_on_missing_standing_tile_does_not_wait_forever()
+    public void Are_seamless_tiles_ready_waits_for_loadable_neighbor_then_skips_missing_standing_mesh()
     {
-        Assume.That(TileStreamingManifest.Contains(MissingTile), Is.False);
+        Assume.That(TileStreamingManifest.Contains(MissingStandingNearAuthoredNeighbor), Is.False);
+        Assume.That(TileStreamingManifest.Contains(AuthoredNeighborOfMissingStanding), Is.True);
 
-        Vector3 unityPos = TileCenterUnity(MissingTile);
+        Vector3 unityPos = TileEdgeUnityToward(
+            MissingStandingNearAuthoredNeighbor,
+            AuthoredNeighborOfMissingStanding);
         SetField(_loader, "_streamingBusy", false);
+        HashSet<string> loaded = GetLoadedTiles();
 
-        bool ready = _loader.AreSeamlessTilesReadyAt(unityPos);
-        Assert.IsTrue(ready);
+        Assert.IsFalse(_loader.AreSeamlessTilesReadyAt(unityPos));
+
+        loaded.Add(AuthoredNeighborOfMissingStanding);
+        Assert.IsTrue(_loader.AreSeamlessTilesReadyAt(unityPos));
     }
 
     [Test]
@@ -174,6 +183,37 @@ public sealed class SceneLoaderStreaming2718EditModeTests
         float x = (tileX - 20) * VectorUtils.SwTileSizeUu + VectorUtils.SwTileSizeUu * 0.5f;
         float y = (tileY - 18) * VectorUtils.SwTileSizeUu + VectorUtils.SwTileSizeUu * 0.5f;
         return VectorUtils.ConvertPosToUnity(new Vector3(x, y, 0f));
+    }
+
+    static Vector3 TileEdgeUnityToward(string standingTile, string neighborTile)
+    {
+        ParseTile(standingTile, out int standX, out int standY);
+        ParseTile(neighborTile, out int neighborX, out int neighborY);
+        float fraction = 0.92f;
+        float x = (standX - 20) * VectorUtils.SwTileSizeUu;
+        float y = (standY - 18) * VectorUtils.SwTileSizeUu;
+        if (neighborX > standX)
+            x += VectorUtils.SwTileSizeUu * fraction;
+        else if (neighborX < standX)
+            x += VectorUtils.SwTileSizeUu * (1f - fraction);
+        else
+            x += VectorUtils.SwTileSizeUu * 0.5f;
+
+        if (neighborY > standY)
+            y += VectorUtils.SwTileSizeUu * fraction;
+        else if (neighborY < standY)
+            y += VectorUtils.SwTileSizeUu * (1f - fraction);
+        else
+            y += VectorUtils.SwTileSizeUu * 0.5f;
+
+        return VectorUtils.ConvertPosToUnity(new Vector3(x, y, 0f));
+    }
+
+    static void ParseTile(string tile, out int tileX, out int tileY)
+    {
+        int sep = tile.IndexOf('_');
+        tileX = int.Parse(tile.Substring(0, sep));
+        tileY = int.Parse(tile.Substring(sep + 1));
     }
 
     static Regex MissingTileRegex() =>
