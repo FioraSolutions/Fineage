@@ -1,5 +1,9 @@
+using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -9,10 +13,61 @@ using UnityEngine.UIElements;
 /// </summary>
 public sealed class ItemEnchantWndLayoutAndStateEditModeTests
 {
+    const int DWeaponScrollItemId = 729;
+    const int DArmorScrollItemId = 730;
+    const BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+
+    IPanel _panel;
+    PanelSettings _panelSettings;
+    GameObject _hostGo;
+    GameObject _inventoryGo;
+    EnchantWindow _window;
+    PlayerInventory _inventory;
+    SysStringTable _prevSysStrings;
+
     [SetUp]
     public void SetUp()
     {
         InterludeWindowLayout.ResetForEditModeTests();
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        if (_window != null)
+            _window.HideWindow();
+
+        if (_hostGo != null)
+            UnityEngine.Object.DestroyImmediate(_hostGo);
+        if (_inventoryGo != null)
+            UnityEngine.Object.DestroyImmediate(_inventoryGo);
+        _hostGo = null;
+        _inventoryGo = null;
+        _window = null;
+        _inventory = null;
+
+        if (_panel != null)
+        {
+            _panel.visualTree.Clear();
+            (_panel as IDisposable)?.Dispose();
+            _panel = null;
+        }
+
+        if (_panelSettings != null)
+        {
+            UnityEngine.Object.DestroyImmediate(_panelSettings);
+            _panelSettings = null;
+        }
+
+        ItemEnchantPacketServices.Bind(enchant: null);
+        InventoryPacketServices.Bind(inventory: null, window: null);
+        TablePacketServices.Bind(
+            items: null,
+            armorGrps: null,
+            weaponGrps: null,
+            etcItemGrps: null,
+            itemNames: null,
+            sysStrings: _prevSysStrings);
     }
 
     [Test]
@@ -46,6 +101,8 @@ public sealed class ItemEnchantWndLayoutAndStateEditModeTests
         Assert.IsNotNull(txtTitle, "txtTitle");
         Assert.AreEqual(11f, txtTitle.style.left.value.value, 0.01f);
         Assert.AreEqual(32f, txtTitle.style.top.value.value, 0.01f);
+        Assert.AreEqual(StyleKeyword.Auto, txtTitle.style.height.keyword, "txtTitle is autosize height 0 in xdat");
+        Assert.AreEqual(9f, txtTitle.style.fontSize.value.value, 0.01f, "autosize title uses Tahoma 9");
 
         // ItemWnd at (9, 48), 240x318, 6x9 = 54 cells (32x32, gapX=5, gapY=3)
         VisualElement itemWnd = body.Q("ItemWnd");
@@ -175,5 +232,356 @@ public sealed class ItemEnchantWndLayoutAndStateEditModeTests
         Assert.Greater(loading.Count, 0);
         Assert.Greater(success.Count, 0);
         Assert.Greater(fail.Count, 0);
+    }
+
+    [Test]
+    public void Runtime_title_set_before_title_bar_survives_first_layout_apply()
+    {
+        const string runtimeTitle = "Item Enchant(Scroll: Enchant Weapon (D))";
+        VisualElement host = new VisualElement();
+        InterludeWindowTitleChrome.SetRuntimeWindowTitle(host, runtimeTitle);
+        Assert.IsTrue(InterludeWindowLayout.Apply(host, "ItemEnchantWnd"));
+        Label chromeTitle = host.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
+        Assert.IsNotNull(chromeTitle);
+        Assert.AreEqual(runtimeTitle, chromeTitle.text);
+    }
+
+    [Test]
+    public void Live_enchant_window_txtTitle_autosize_and_geometry_pass()
+    {
+        BuildLiveEnchantWindow();
+        string runtimeTitle = ItemEnchantSessionState.FormatWindowTitle("Item Enchant", "Scroll: Enchant Weapon (D)");
+        InterludeWindowTitleChrome.SetRuntimeWindowTitle(_windowEle(), runtimeTitle);
+        ForceLayout();
+
+        VisualElement body = _windowEle().Q(InterludeWindowTitleChrome.BodyName);
+        Label txtTitle = body.Q<Label>("txtTitle");
+        VisualElement itemWnd = body.Q("ItemWnd");
+        Assert.IsNotNull(txtTitle);
+        Assert.IsNotNull(itemWnd);
+
+        Assert.Less(
+            TitleBottomPx(txtTitle),
+            ItemWndTopPx(itemWnd),
+            "txtTitle bottom must sit above ItemWnd (y=48)");
+        Assert.AreEqual(runtimeTitle, _windowEle().Q<Label>(InterludeWindowTitleChrome.TitleLabelName).text);
+
+        _windowEle().style.width = 280f;
+        ForceLayout();
+        Assert.Less(TitleBottomPx(txtTitle), ItemWndTopPx(itemWnd), "txtTitle must stay above ItemWnd after resize");
+        Assert.AreEqual(runtimeTitle, _windowEle().Q<Label>(InterludeWindowTitleChrome.TitleLabelName).text);
+    }
+
+    [Test]
+    public void Live_enchant_populated_grid_survives_geometry_changed_event()
+    {
+        BuildLiveEnchantWindow();
+        BootstrapEnchantInventory(out int scrollOid, out int weaponOid, out _, out _);
+        ItemInstance scroll = RequireInventoryItem(scrollOid);
+        _window.ShowWindow(scroll);
+
+        VisualElement itemWnd = ItemWndElement();
+        VisualElement cell0 = itemWnd.Q(InterludeItemGrid.CellName(0));
+        Assert.IsNotNull(cell0);
+        Assert.IsTrue(cell0.ClassListContains("item"), "first eligible weapon must be visible in cell 0");
+        object slot0 = GetEnchantSlot(0);
+        VisualElement slotCellBefore = GetSlotElement(slot0);
+        Assert.AreSame(cell0, slotCellBefore);
+
+        int filled = CountFilledItemCells(itemWnd);
+        Assert.Greater(filled, 0);
+
+        _windowEle().style.height = 420f;
+        ForceLayout();
+
+        Assert.IsTrue(cell0.ClassListContains("item"), "cell 0 must keep its item after GeometryChanged layout");
+        Assert.AreSame(cell0, GetSlotElement(GetEnchantSlot(0)), "_slots must still reference the live cell");
+        Assert.AreEqual(filled, CountFilledItemCells(itemWnd), "filled cell count must be unchanged after resize");
+    }
+
+    [Test]
+    public void Live_enchant_scroll_switch_replaces_title_and_grid_contents()
+    {
+        BuildLiveEnchantWindow();
+        BootstrapEnchantInventory(out int weaponScrollOid, out int weaponOid, out int armorScrollOid, out int armorOid);
+
+        ItemInstance weaponScroll = RequireInventoryItem(weaponScrollOid);
+        ItemInstance armorScroll = RequireInventoryItem(armorScrollOid);
+        _window.ShowWindow(weaponScroll);
+        string weaponTitle = _windowEle().Q<Label>(InterludeWindowTitleChrome.TitleLabelName).text;
+        ItemInstance firstGridItem = GetSlotItem(GetEnchantSlot(0));
+        Assert.IsNotNull(firstGridItem);
+        Assert.AreEqual(weaponOid, firstGridItem.ObjectId);
+
+        _window.HideWindow();
+        _window.ShowWindow(armorScroll);
+        string armorTitle = _windowEle().Q<Label>(InterludeWindowTitleChrome.TitleLabelName).text;
+        Assert.AreNotEqual(weaponTitle, armorTitle);
+        string sysTitle = TablePacketServices.SysStrings.GetInterlude(ItemEnchantSessionState.SysStringTitle);
+        Assert.AreEqual(
+            ItemEnchantSessionState.FormatWindowTitle(sysTitle, armorScroll.GetName()),
+            armorTitle);
+
+        ItemInstance armorGridItem = GetSlotItem(GetEnchantSlot(0));
+        Assert.IsNotNull(armorGridItem);
+        Assert.AreEqual(armorOid, armorGridItem.ObjectId);
+        Assert.AreNotEqual(weaponOid, armorGridItem.ObjectId);
+    }
+
+    [Test]
+    public void Live_enchant_eligible_item_filter_respects_scroll_kind_and_grade()
+    {
+        BuildLiveEnchantWindow();
+        BootstrapEnchantInventory(out int weaponScrollOid, out int weaponOid, out _, out int wrongGradeWeaponOid);
+        ItemInstance scroll = RequireInventoryItem(weaponScrollOid);
+        _window.ShowWindow(scroll);
+
+        HashSet<int> visibleObjectIds = CollectVisibleEnchantItemObjectIds();
+        Assert.IsTrue(visibleObjectIds.Contains(weaponOid), "D-grade weapon scroll must list matching D weapon");
+        Assert.IsFalse(visibleObjectIds.Contains(weaponScrollOid), "scroll itself must be excluded");
+        Assert.IsFalse(visibleObjectIds.Contains(wrongGradeWeaponOid), "wrong-grade weapon must be rejected");
+    }
+
+    static float TitleBottomPx(VisualElement txtTitle) =>
+        txtTitle.resolvedStyle.top + txtTitle.resolvedStyle.height;
+
+    static float ItemWndTopPx(VisualElement itemWnd) => itemWnd.resolvedStyle.top;
+
+    VisualElement _windowEle() =>
+        (VisualElement)typeof(L2Window).GetField("_windowEle", AnyInstance).GetValue(_window);
+
+    VisualElement ItemWndElement()
+    {
+        VisualElement body = _windowEle().Q(InterludeWindowTitleChrome.BodyName);
+        return body.Q("ItemWnd");
+    }
+
+    void BuildLiveEnchantWindow()
+    {
+        Type panelType = typeof(IPanel).Assembly.GetType("UnityEngine.UIElements.Panel");
+        MethodInfo createEditorPanel = panelType.GetMethod(
+            "CreateEditorPanel",
+            BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+        _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+        ThemeStyleSheet theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(
+            "Assets/Resources/Unity/UI Toolkit/UnityDefaultRuntimeTheme.tss");
+        Assert.IsNotNull(theme, "UnityDefaultRuntimeTheme.tss missing");
+        _panelSettings.themeStyleSheet = theme;
+        _panel = (IPanel)createEditorPanel.Invoke(null, new object[] { _panelSettings });
+        _panel.visualTree.style.width = 1280f;
+        _panel.visualTree.style.height = 720f;
+
+        StyleSheet sheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(
+            "Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss");
+        if (sheet != null && !_panel.visualTree.styleSheets.Contains(sheet))
+            _panel.visualTree.styleSheets.Add(sheet);
+
+        BootstrapItemTables();
+        _prevSysStrings = TablePacketServices.SysStrings;
+        var sysStrings = new SysStringTable();
+        sysStrings.Initialize();
+        TablePacketServices.Bind(sysStrings: sysStrings);
+
+        _inventoryGo = new GameObject("ItemEnchantInventoryTest");
+        _inventory = _inventoryGo.AddComponent<PlayerInventory>();
+        InventoryPacketServices.Bind(inventory: _inventory);
+
+        _hostGo = new GameObject("ItemEnchantWnd2708");
+        _window = _hostGo.AddComponent<EnchantWindow>();
+
+        MethodInfo loadAssets = typeof(EnchantWindow).GetMethod("LoadAssets", AnyInstance);
+        MethodInfo buildWindow = typeof(EnchantWindow).GetMethod("BuildWindow", AnyInstance);
+        loadAssets.Invoke(_window, null);
+        IEnumerator routine = (IEnumerator)buildWindow.Invoke(_window, new object[] { _panel.visualTree });
+        while (routine != null && routine.MoveNext()) { }
+
+        VisualElement windowEle = _windowEle();
+        Assert.IsNotNull(windowEle);
+        windowEle.style.position = Position.Absolute;
+        windowEle.style.left = 40f;
+        windowEle.style.top = 40f;
+        if (windowEle.parent != _panel.visualTree)
+            _panel.visualTree.Add(windowEle);
+
+        FieldInfo moField = typeof(L2Window).GetField("_mouseOverDetection", AnyInstance);
+        if (moField?.GetValue(_window) is MouseOverDetectionManipulator mo)
+        {
+            windowEle.RemoveManipulator(mo);
+            moField.SetValue(_window, null);
+        }
+
+        ForceLayout();
+    }
+
+    static void BootstrapItemTables()
+    {
+        var armorGrps = new ArmorgrpTable();
+        armorGrps.Initialize();
+        var weaponGrps = new WeapongrpTable();
+        weaponGrps.Initialize();
+        var etcItemGrps = new EtcItemgrpTable();
+        etcItemGrps.Initialize();
+        var itemNames = new ItemNameTable();
+        itemNames.Initialize();
+        var items = new ItemTable();
+        items.Initialize();
+        TablePacketServices.Bind(
+            items: items,
+            armorGrps: armorGrps,
+            weaponGrps: weaponGrps,
+            etcItemGrps: etcItemGrps,
+            itemNames: itemNames);
+        items.CacheItems();
+    }
+
+    void BootstrapEnchantInventory(
+        out int weaponScrollOid,
+        out int weaponOid,
+        out int armorScrollOid,
+        out int armorOid,
+        out int wrongGradeWeaponOid)
+    {
+        int dWeaponId = FindWeaponItemId(ItemGrade.d);
+        int cWeaponId = FindWeaponItemId(ItemGrade.c);
+        int dArmorId = FindArmorItemId(ItemGrade.d);
+        Assert.Greater(dWeaponId, 0, "no D-grade weapon in item tables");
+        Assert.Greater(cWeaponId, 0, "no C-grade weapon in item tables");
+        Assert.Greater(dArmorId, 0, "no D-grade armor in item tables");
+
+        weaponScrollOid = 7001;
+        armorScrollOid = 7002;
+        weaponOid = 7010;
+        armorOid = 7011;
+        wrongGradeWeaponOid = 7012;
+
+        var rows = new List<CharacterInventory.Row>
+        {
+            MakeRow(weaponScrollOid, DWeaponScrollItemId, "etc"),
+            MakeRow(armorScrollOid, DArmorScrollItemId, "etc"),
+            MakeRow(weaponOid, dWeaponId, "weapon"),
+            MakeRow(armorOid, dArmorId, "armor"),
+            MakeRow(wrongGradeWeaponOid, cWeaponId, "weapon"),
+        };
+
+        LogAssert.ignoreFailingMessages = true;
+        try
+        {
+            _inventory.ReplaceFromServer(rows, 1);
+        }
+        finally
+        {
+            LogAssert.ignoreFailingMessages = false;
+        }
+    }
+
+    void BootstrapEnchantInventory(out int weaponScrollOid, out int weaponOid, out int armorScrollOid, out int armorOid)
+    {
+        BootstrapEnchantInventory(
+            out weaponScrollOid,
+            out weaponOid,
+            out armorScrollOid,
+            out armorOid,
+            out _);
+    }
+
+    static CharacterInventory.Row MakeRow(int objectId, int itemId, string kind) =>
+        new CharacterInventory.Row
+        {
+            ObjectId = objectId,
+            ItemId = itemId,
+            Count = 1,
+            EnchantLevel = 0,
+            EquippedSlot = -1,
+            BodySlot = "",
+            Kind = kind,
+        };
+
+    static int FindWeaponItemId(ItemGrade grade)
+    {
+        for (int id = 1; id < 30000; id++)
+        {
+            AbstractItem item = TablePacketServices.Items.GetItem(id);
+            if (item is Weapon && item.Itemgrp.Grade == grade)
+                return id;
+        }
+
+        return 0;
+    }
+
+    static int FindArmorItemId(ItemGrade grade)
+    {
+        for (int id = 1; id < 30000; id++)
+        {
+            AbstractItem item = TablePacketServices.Items.GetItem(id);
+            if (item is Armor && item.Itemgrp.Grade == grade)
+                return id;
+        }
+
+        return 0;
+    }
+
+    ItemInstance RequireInventoryItem(int objectId)
+    {
+        foreach (KeyValuePair<int, ItemInstance> pair in _inventory.GetPlayerInventory())
+        {
+            if (pair.Value != null && pair.Value.ObjectId == objectId)
+                return pair.Value;
+        }
+
+        Assert.Fail("inventory missing objectId " + objectId);
+        return null;
+    }
+
+    void ForceLayout()
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        _panel.GetType().GetMethod("ApplyStyles", flags)?.Invoke(_panel, null);
+        _panel.GetType().GetMethod("ValidateLayout", flags)?.Invoke(_panel, null);
+    }
+
+    object GetEnchantSlot(int index)
+    {
+        FieldInfo slotsField = typeof(EnchantWindow).GetField("_slots", AnyInstance);
+        var slots = (IList)slotsField.GetValue(_window);
+        return slots[index];
+    }
+
+    static ItemInstance GetSlotItem(object slot) =>
+        (ItemInstance)slot.GetType().GetProperty("Item", AnyInstance).GetValue(slot);
+
+    static VisualElement GetSlotElement(object slot)
+    {
+        FieldInfo field = slot.GetType().GetField("_slotElement", AnyInstance);
+        return (VisualElement)field.GetValue(slot);
+    }
+
+    static int CountFilledItemCells(VisualElement itemWnd)
+    {
+        int filled = 0;
+        for (int i = 0; ; i++)
+        {
+            VisualElement cell = itemWnd.Q(InterludeItemGrid.CellName(i));
+            if (cell == null)
+                break;
+            if (cell.ClassListContains("item"))
+                filled++;
+        }
+
+        return filled;
+    }
+
+    HashSet<int> CollectVisibleEnchantItemObjectIds()
+    {
+        var ids = new HashSet<int>();
+        FieldInfo slotsField = typeof(EnchantWindow).GetField("_slots", AnyInstance);
+        var slots = (IList)slotsField.GetValue(_window);
+        for (int i = 0; i < slots.Count; i++)
+        {
+            ItemInstance item = GetSlotItem(slots[i]);
+            if (item != null)
+                ids.Add(item.ObjectId);
+        }
+
+        return ids;
     }
 }
