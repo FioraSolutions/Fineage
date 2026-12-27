@@ -20,10 +20,14 @@ public sealed class PtduUp2932EditModeTests
         "Assets/Resources/Data/Effects/mo_war_cry_v78/mo_war_cry_ca/SpriteEmitter24.mat";
     const string WarCryUc =
         "Assets/Resources/Data/Effects/mo_war_cry_v78/mo_war_cry_ca.uc";
-    const string EyeOfHunterSprite =
-        "Assets/Resources/Data/Effects/viz_269/ph_song_of_hunter_ta/SpriteEmitter32.mat";
-    const string EyeOfHunterUc =
-        "Assets/Resources/Data/Effects/viz_269/ph_song_of_hunter_ta.uc";
+    const string EyeOfHunterCastSprite =
+        "Assets/Resources/Data/Effects/mo_dash_v4/mo_dash_ca/SpriteEmitter48.mat";
+    const string EyeOfHunterCastUc =
+        "Assets/Resources/Data/Effects/mo_dash_v4/mo_dash_ca.uc";
+    const string EyeOfHunterTaSprite =
+        "Assets/Resources/Data/Effects/mo_dash_v4/mo_dash_ta/SpriteEmitter8.mat";
+    const string EyeOfHunterTaUc =
+        "Assets/Resources/Data/Effects/mo_dash_v4/mo_dash_ta.uc";
 
     static readonly Regex SubMatSuffixRx = new Regex(@"_sub(?<slot>\d+)$", RegexOptions.Compiled);
 
@@ -77,13 +81,24 @@ public sealed class PtduUp2932EditModeTests
     }
 
     [Test]
-    public void Eye_of_hunter_blue_frame_uc_parses_PTDU_Up_on_SpriteEmitter32()
+    public void Eye_of_hunter_dash_ca_uc_parses_PTDU_Up_on_SpriteEmitter48()
     {
         Assert.IsTrue(
-            L2EffectUcEmitterParser.TryParseFileInfo(EyeOfHunterUc, out UcFileInfo info, out _),
-            EyeOfHunterUc);
-        UcEmitterDefinition em = info.Emitters.Find(e => e.EmitterName == "SpriteEmitter32");
-        Assert.IsNotNull(em, "SpriteEmitter32");
+            L2EffectUcEmitterParser.TryParseFileInfo(EyeOfHunterCastUc, out UcFileInfo info, out _),
+            EyeOfHunterCastUc);
+        UcEmitterDefinition em = info.Emitters.Find(e => e.EmitterName == "SpriteEmitter48");
+        Assert.IsNotNull(em, "SpriteEmitter48");
+        Assert.AreEqual("PTDU_Up", em.UseDirectionAs);
+    }
+
+    [Test]
+    public void Eye_of_hunter_dash_ta_uc_parses_PTDU_Up_on_SpriteEmitter8()
+    {
+        Assert.IsTrue(
+            L2EffectUcEmitterParser.TryParseFileInfo(EyeOfHunterTaUc, out UcFileInfo info, out _),
+            EyeOfHunterTaUc);
+        UcEmitterDefinition em = info.Emitters.Find(e => e.EmitterName == "SpriteEmitter8");
+        Assert.IsNotNull(em, "SpriteEmitter8");
         Assert.AreEqual("PTDU_Up", em.UseDirectionAs);
     }
 
@@ -91,11 +106,14 @@ public sealed class PtduUp2932EditModeTests
     public void War_cry_and_eye_of_hunter_materials_use_PTDU_Up_orientation_mode()
     {
         Material warCry = AssetDatabase.LoadAssetAtPath<Material>(WarCrySprite);
-        Material eye = AssetDatabase.LoadAssetAtPath<Material>(EyeOfHunterSprite);
+        Material eyeCast = AssetDatabase.LoadAssetAtPath<Material>(EyeOfHunterCastSprite);
+        Material eyeTa = AssetDatabase.LoadAssetAtPath<Material>(EyeOfHunterTaSprite);
         Assert.IsNotNull(warCry, WarCrySprite);
-        Assert.IsNotNull(eye, EyeOfHunterSprite);
+        Assert.IsNotNull(eyeCast, EyeOfHunterCastSprite);
+        Assert.IsNotNull(eyeTa, EyeOfHunterTaSprite);
         Assert.AreEqual(1f, warCry.GetFloat("_OrientationMode"), 1e-4f, WarCrySprite);
-        Assert.AreEqual(1f, eye.GetFloat("_OrientationMode"), 1e-4f, EyeOfHunterSprite);
+        Assert.AreEqual(1f, eyeCast.GetFloat("_OrientationMode"), 1e-4f, EyeOfHunterCastSprite);
+        Assert.AreEqual(1f, eyeTa.GetFloat("_OrientationMode"), 1e-4f, EyeOfHunterTaSprite);
     }
 
     [Test]
