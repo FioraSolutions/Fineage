@@ -12,6 +12,8 @@ public partial class TargetManager
             return;
         }
 
+        BumpTargetSelectionSerial();
+
         // New select is Target (blue) until AttackDto/AutoAttackStart marks attack target again.
         int newId = -1;
         Entity newEntity = target.Entity;
