@@ -18,8 +18,9 @@ public partial class HitManager
         public int AttackerId;
         public Entity Attacker;
         public Entity Target;
-        public int NextHitIndex;
+        public int NextShotIndex;
         public int HitCount;
+        public AttackHitShotPlan ShotPlan;
         public AttackDto Packet;
         public int BookedFrame;
         public AnimNotifyPlayback Playback;

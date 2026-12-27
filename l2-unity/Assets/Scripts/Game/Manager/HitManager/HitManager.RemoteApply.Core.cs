@@ -74,38 +74,67 @@ public partial class HitManager
         PresentAllRows(pending, reason + (clipId != null ? " clip=" + clipId : ""));
     }
 
-    /// <summary>Shows every row of <paramref name="pending"/> not yet shown. The swing is no longer booked.</summary>
+    /// <summary>Shows every shot of <paramref name="pending"/> not yet shown. The swing is no longer booked.</summary>
     void PresentAllRows(RemoteMeleeHit pending, string reason)
     {
         if (pending == null || pending.Attacker == null)
             return;
-        int total = pending.HitCount > 0 ? pending.HitCount : AttackHitPresentation.CountHits(pending.Packet);
-        if (CombatTrace.Enabled && pending.NextHitIndex < total)
+        int shotCount = pending.ShotPlan.ShotCount > 0 ? pending.ShotPlan.ShotCount : 1;
+        if (CombatTrace.Enabled && pending.NextShotIndex < shotCount)
             CombatTrace.Write("hit.flush",
                 "atk=" + pending.AttackerId + " reason=" + reason + " ranged=" + pending.Ranged +
-                " remaining=" + (total - pending.NextHitIndex));
+                " remainingShots=" + (shotCount - pending.NextShotIndex));
 
-        while (pending.NextHitIndex < total)
+        while (pending.NextShotIndex < shotCount)
         {
-            if (!PresentOnePacketHit(pending))
+            if (!PresentOneShot(pending))
                 break;
         }
     }
 
-    bool PresentOnePacketHit(RemoteMeleeHit pending)
+    /// <summary>Every victim row of the current shot index, with attacker FX only on the shot's lead row.</summary>
+    bool PresentOneShot(RemoteMeleeHit pending)
     {
         Entity attacker = pending.Attacker;
         AttackDto packet = pending.Packet;
-        int hitIndex = pending.NextHitIndex;
-        pending.NextHitIndex++;
+        if (attacker == null || packet == null)
+            return false;
 
-        Hit row = AttackHitPresentation.ResolveHit(packet, hitIndex);
-        Entity target = ResolveAttackHitTarget(pending.Target, row);
-        bool presented = TryPresentMeleeHitFromAttackPacket(attacker, target, packet, hitIndex, playColliderImpactFx: true);
-        // #2457: the row is shown now, so the target's held StatusUpdate HP is applied with it.
-        if (IsDamagingRow(row))
-            DeferredTargetHp.OnRowPresented(RowTargetId(pending, row));
-        return presented;
+        AttackHitShotPlan plan = pending.ShotPlan;
+        int shot = pending.NextShotIndex;
+        int hitCount = AttackHitPresentation.CountHits(packet);
+        int leadRow = plan.FirstRowIndexForShot(shot);
+        if (leadRow < 0)
+        {
+            pending.NextShotIndex++;
+            return false;
+        }
+
+        bool any = false;
+        for (int rowIndex = 0; rowIndex < hitCount; rowIndex++)
+        {
+            if (rowIndex >= plan.RowShotIndex.Length || plan.RowShotIndex[rowIndex] != shot)
+                continue;
+
+            Hit row = AttackHitPresentation.ResolveHit(packet, rowIndex);
+            Entity target = ResolveAttackHitTarget(pending.Target, row, packet.TargetId);
+            bool playAttacker = rowIndex == leadRow;
+            TryPresentMeleeHitFromAttackPacket(
+                attacker,
+                target,
+                packet,
+                rowIndex,
+                playColliderImpactFx: true,
+                playAttackerEffects: playAttacker);
+
+            if (IsDamagingRow(row))
+                DeferredTargetHp.OnRowPresented(RowTargetId(pending, row));
+
+            any = true;
+        }
+
+        pending.NextShotIndex++;
+        return any;
     }
 }
 
@@ -115,11 +144,8 @@ public partial class HitManager
 
     static int RowTargetId(RemoteMeleeHit pending, Hit row)
     {
-        if (row != null && row.TargetId > 0)
-            return row.TargetId;
-        if (pending.Target != null && pending.Target.Identity != null)
-            return pending.Target.Identity.Id;
-        return pending.Packet != null ? pending.Packet.TargetId : 0;
+        int primary = pending.Packet != null ? pending.Packet.TargetId : 0;
+        return AttackHitTargetResolve.EffectiveTargetId(row, primary);
     }
 
     /// <summary>#2457: books the damaging rows of a swing against their targets for the deferred HP.</summary>
@@ -128,7 +154,7 @@ public partial class HitManager
         if (pending == null || pending.Packet == null)
             return;
         int total = pending.HitCount > 0 ? pending.HitCount : AttackHitPresentation.CountHits(pending.Packet);
-        for (int i = pending.NextHitIndex; i < total; i++)
+        for (int i = 0; i < total; i++)
         {
             Hit row = AttackHitPresentation.ResolveHit(pending.Packet, i);
             if (IsDamagingRow(row))
@@ -141,12 +167,20 @@ public partial class HitManager
     {
         if (pending == null || pending.Packet == null)
             return;
+
+        AttackHitShotPlan plan = pending.ShotPlan;
+        int shotCount = plan.ShotCount > 0 ? plan.ShotCount : 1;
         int total = pending.HitCount > 0 ? pending.HitCount : AttackHitPresentation.CountHits(pending.Packet);
-        for (int i = pending.NextHitIndex; i < total; i++)
+        for (int shot = pending.NextShotIndex; shot < shotCount; shot++)
         {
-            Hit row = AttackHitPresentation.ResolveHit(pending.Packet, i);
-            if (IsDamagingRow(row))
-                DeferredTargetHp.ReleaseSwing(RowTargetId(pending, row), 1);
+            for (int i = 0; i < total; i++)
+            {
+                if (i >= plan.RowShotIndex.Length || plan.RowShotIndex[i] != shot)
+                    continue;
+                Hit row = AttackHitPresentation.ResolveHit(pending.Packet, i);
+                if (IsDamagingRow(row))
+                    DeferredTargetHp.ReleaseSwing(RowTargetId(pending, row), 1);
+            }
         }
     }
 }

@@ -44,26 +44,15 @@ public sealed partial class NetSession
     {
         AttackHitNet[] extraSrc = attack.ExtraHits;
         int extraCount = extraSrc != null ? extraSrc.Length : 0;
-        int[] extraDamage = null;
-        int[] extraFlags = null;
-        if (extraCount > 0)
-        {
-            extraDamage = new int[extraCount];
-            extraFlags = new int[extraCount];
-            for (int i = 0; i < extraCount; i++)
-            {
-                AttackHitNet row = extraSrc[i];
-                extraDamage[i] = row != null ? row.Damage : 0;
-                extraFlags[i] = row != null ? row.Flags : 0;
-            }
-        }
-
         int targetId = (int)attack.TargetValue;
         if (CombatTrace.Enabled)
             CombatTrace.Write("rx.attack",
                 "atk=" + (int)attack.AttackerValue + " tgt=" + targetId + " dmg=" + attack.Damage +
                 " flags=" + attack.Flags + " extraHits=" + extraCount +
-                (extraCount > 0 ? " dmg2=" + extraDamage[0] + " flags2=" + extraFlags[0] : ""));
+                (extraCount > 0 && extraSrc[0] != null
+                    ? " dmg2=" + extraSrc[0].Damage + " flags2=" + extraSrc[0].Flags +
+                      " tgt2=" + extraSrc[0].TargetObjectId
+                    : ""));
         var dto = new AttackDto();
         dto.InitFromNet(
             (int)attack.AttackerValue,
@@ -76,15 +65,9 @@ public sealed partial class NetSession
             attack.TargetX,
             attack.TargetY,
             attack.TargetZ);
-        if (extraCount > 0)
-        {
-            dto.SetHitList(AttackHitPresentation.BuildHitList(
-                targetId,
-                attack.Damage,
-                attack.Flags,
-                extraDamage,
-                extraFlags));
-        }
+        Hit[] hitRows = AttackHitPresentation.BuildHitListFromAttackState(attack);
+        if (hitRows.Length > 1 || extraCount > 0)
+            dto.SetHitList(hitRows);
         if (_combatAttack != null) _combatAttack.Apply(dto);
         else AttackApplyIncomingPacketServices.ApplyAttack(dto);
     }

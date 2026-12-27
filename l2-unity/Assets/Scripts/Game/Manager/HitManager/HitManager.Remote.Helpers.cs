@@ -40,17 +40,20 @@ public partial class HitManager
 
         int attackerId = attacker.Identity.Id;
         bool ranged = IsBowWeapon(attacker);
+        AttackHitShotPlan shotPlan = AttackHitPresentation.ShotPlan(packet);
         if (CombatTrace.Enabled)
             CombatTrace.Write("hit.scheduled",
                 "atk=" + attackerId + " tgt=" + packet.TargetId + " hits=" + hitCount +
+                " shots=" + shotPlan.ShotCount +
                 " clock=" + (ranged ? "AttackShot+arrow" : "AttackShot"));
         _remoteHits[attackerId] = new RemoteMeleeHit
         {
             AttackerId = attackerId,
             Attacker = attacker,
             Target = target,
-            NextHitIndex = 0,
+            NextShotIndex = 0,
             HitCount = hitCount,
+            ShotPlan = shotPlan,
             Packet = packet,
             BookedFrame = Time.frameCount,
             Ranged = ranged

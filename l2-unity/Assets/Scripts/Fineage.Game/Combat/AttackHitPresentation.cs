@@ -25,22 +25,37 @@ public static class AttackHitPresentation
         return null;
     }
 
+    public static AttackHitShotPlan ShotPlan(AttackDto dto)
+    {
+        if (dto == null || dto.ArrHit == null || dto.ArrHit.Length == 0)
+        {
+            if (dto?.FirstHit != null)
+                return AttackHitShotPlan.FromHits(new[] { dto.FirstHit });
+            return new AttackHitShotPlan(0, System.Array.Empty<int>());
+        }
+
+        return AttackHitShotPlan.FromHits(dto.ArrHit);
+    }
+
     public static AttackHitCue[] PlanCues(AttackDto dto)
     {
         if (dto == null)
             return System.Array.Empty<AttackHitCue>();
+        AttackHitShotPlan plan = ShotPlan(dto);
         int count = CountHits(dto);
         var cues = new AttackHitCue[count];
         for (int i = 0; i < count; i++)
-            cues[i] = AttackHitWireRows.CueFor(ResolveHit(dto, i), i, count);
+            cues[i] = AttackHitWireRows.CueFor(ResolveHit(dto, i), i, plan);
         return cues;
     }
 
-    public static Hit[] BuildHitList(
-        int targetId,
+    public static Hit[] BuildHitListFromAttackState(
+        int primaryTargetId,
         int firstDamage,
         int firstFlags,
-        int[] extraDamage,
-        int[] extraFlags) =>
-        AttackHitWireRows.BuildHitList(targetId, firstDamage, firstFlags, extraDamage, extraFlags);
+        Fineage.Net.Contract.AttackHitNet[] extra) =>
+        AttackHitListBuild.FromAttackState(primaryTargetId, firstDamage, firstFlags, extra);
+
+    public static Hit[] BuildHitListFromAttackState(Fineage.Net.Contract.AttackStateMsg attack) =>
+        AttackHitListBuild.FromAttackState(attack);
 }

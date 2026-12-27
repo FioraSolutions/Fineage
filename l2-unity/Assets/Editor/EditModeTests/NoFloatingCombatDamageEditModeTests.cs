@@ -77,14 +77,20 @@ public sealed class NoFloatingCombatDamageEditModeTests
     [Test]
     public void Dual_hit_presents_twice_without_float_ui()
     {
-        Hit[] rows = AttackHitPresentation.BuildHitList(TargetId, 4, 0, new[] { 7 }, new int[] { FlagCrit });
+        Hit[] rows = AttackHitPresentation.BuildHitListFromAttackState(
+            TargetId,
+            4,
+            0,
+            new[] { new Fineage.Net.Contract.AttackHitNet { Damage = 7, Flags = FlagCrit } });
         var packet = new AttackDto();
         packet.SetHitList(rows);
+        MonsterEntity mob = _fx.SpawnMonster(971008);
         int impactsBefore = _fx.Rec.WeaponImpactCount();
         AssertNoNewFloatUi(() =>
         {
-            Assert.IsTrue(PresentPacketHitDirect(_fx.Target, packet, 0));
-            Assert.IsTrue(PresentPacketHitDirect(_fx.Target, packet, 1));
+            _fx.Hits.ArmRemoteMeleeHit(mob, _fx.Target, packet);
+            _fx.Hits.PresentHitAtAttackShot(mob);
+            _fx.Hits.PresentHitAtAttackShot(mob);
         });
         Assert.AreEqual(impactsBefore + 2, _fx.Rec.WeaponImpactCount());
         Assert.AreEqual(2, _fx.Rec.Reactions.Count);
@@ -146,7 +152,6 @@ public sealed class NoFloatingCombatDamageEditModeTests
         Hit[] rows = { new Hit(GoneTargetId, 12, 0) };
         var packet = new AttackDto();
         packet.SetHitList(rows);
-        LogAssert.Expect(LogType.Error, "[Attack] hit presentation missing target id=" + GoneTargetId + " index=0");
         bool ok = false;
         AssertNoNewFloatUi(() => ok = PresentPacketHitDirect(null, packet, 0));
         Assert.IsTrue(ok);
@@ -201,7 +206,7 @@ public sealed class NoFloatingCombatDamageEditModeTests
     bool PresentPacketHitDirect(Entity target, AttackDto packet, int hitIndex)
     {
         MethodInfo method = typeof(HitManager).GetMethod("TryPresentMeleeHitFromAttackPacket", Inst);
-        return (bool)method.Invoke(_fx.Hits, new object[] { _fx.Caster, target, packet, hitIndex, false });
+        return (bool)method.Invoke(_fx.Hits, new object[] { _fx.Caster, target, packet, hitIndex, false, true });
     }
 
     sealed class CombatFixture
