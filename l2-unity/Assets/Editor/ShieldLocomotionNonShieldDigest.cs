@@ -126,11 +126,34 @@ public static class ShieldLocomotionNonShieldDigest
         return sb.ToString();
     }
 
-    static string StripNativeShieldRotation(string yaml, string bonePath)
+    static string[] SplitAnimLines(string yaml)
     {
         string[] lines = yaml.Replace("\r\n", "\n").Split('\n');
+        if (lines.Length > 0 && lines[^1].Length == 0 && yaml.EndsWith("\n", StringComparison.Ordinal))
+        {
+            var trimmed = new string[lines.Length - 1];
+            Array.Copy(lines, trimmed, trimmed.Length);
+            return trimmed;
+        }
+
+        return lines;
+    }
+
+    static string JoinAnimLines(IReadOnlyList<string> lines, bool sourceEndedWithNewline)
+    {
+        if (lines.Count == 0)
+            return string.Empty;
+        string joined = string.Join("\n", lines);
+        return sourceEndedWithNewline ? joined + "\n" : joined;
+    }
+
+    static string StripNativeShieldRotation(string yaml, string bonePath)
+    {
+        bool endedWithNewline = yaml.EndsWith("\n", StringComparison.Ordinal);
+        string[] lines = SplitAnimLines(yaml);
         var outLines = new List<string>(lines.Length);
-        for (int i = 0; i < lines.Length; i++)
+        int i = 0;
+        while (i < lines.Length)
         {
             string line = lines[i];
             if (line == "  - curve:")
@@ -155,35 +178,45 @@ public static class ShieldLocomotionNonShieldDigest
                     continue;
                 }
             }
+
             outLines.Add(line);
+            i++;
         }
 
-        return string.Join("\n", outLines) + (yaml.EndsWith("\n", StringComparison.Ordinal) ? "\n" : string.Empty);
+        return JoinAnimLines(outLines, endedWithNewline);
     }
 
     static string StripEditorShieldRotation(string yaml, string bonePath)
     {
-        string[] lines = yaml.Replace("\r\n", "\n").Split('\n');
+        bool endedWithNewline = yaml.EndsWith("\n", StringComparison.Ordinal);
+        string[] lines = SplitAnimLines(yaml);
         var outLines = new List<string>(lines.Length);
         string pathMarker = "    path: " + bonePath;
-        for (int i = 0; i < lines.Length; i++)
+        int i = 0;
+        while (i < lines.Length)
         {
             if (lines[i].StartsWith("    attribute: m_LocalRotation.", StringComparison.Ordinal)
                 && i + 1 < lines.Length
                 && lines[i + 1] == pathMarker)
             {
-                while (outLines.Count > 0 && outLines[outLines.Count - 1] != "  - serializedVersion: 2")
-                    outLines.RemoveAt(outLines.Count - 1);
+                int blockStart = outLines.Count - 1;
+                while (blockStart >= 0 && outLines[blockStart] != "  - serializedVersion: 2")
+                    blockStart--;
+                if (blockStart >= 0)
+                    outLines.RemoveRange(blockStart, outLines.Count - blockStart);
                 i += 2;
-                while (i < lines.Length && lines[i] != "  - serializedVersion: 2" && lines[i] != "  m_EulerEditorCurves:")
+                while (i < lines.Length
+                       && !lines[i].StartsWith("  - serializedVersion: 2", StringComparison.Ordinal)
+                       && lines[i] != "  m_EulerEditorCurves:")
                     i++;
-                i--;
                 continue;
             }
+
             outLines.Add(lines[i]);
+            i++;
         }
 
-        return string.Join("\n", outLines) + (yaml.EndsWith("\n", StringComparison.Ordinal) ? "\n" : string.Empty);
+        return JoinAnimLines(outLines, endedWithNewline);
     }
 }
 #endif
