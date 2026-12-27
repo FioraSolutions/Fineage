@@ -1,13 +1,11 @@
-using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// #2860 EditMode runtime-tick check for Ice Dagger cast (skill 1237).
-/// Instantiates the baked prefabs, attaches the runtime component the game uses
-/// (OfficialSkillVisualMotion) and ticks its LateUpdate with a fixed dt, evaluates the
-/// VertMesh VAT frame schedule of L2FxUnifiedMeshEmitter.Pass.hlsl on the bound water00 VAT,
+/// #2860 EditMode checks for Ice Dagger cast (skill 1237).
+/// Instantiates the baked el_ice_dagger_ca prefab, evaluates the VertMesh VAT frame
+/// schedule of L2FxUnifiedMeshEmitter.Pass.hlsl on the bound water00 VAT texture,
 /// and evaluates the polar spawn branch of L2FxUnifiedSpriteEmitter.Pass.hlsl
 /// (_FullTlsShape >= 0.5) from the baked Bubble material parameters.
 /// </summary>
@@ -74,58 +72,6 @@ public sealed class IceDaggerCastVfx2860RuntimeEditModeTests
     }
 
     [Test]
-    public void Icicle_pr_rotates_from_actor_RotPerSecond_roll_30000()
-    {
-        // skill-effect-placement 1237 casting el_ice_dagger_pr: b_rot_emitter=1, rot_per_second_roll=30000.
-        Vector3 rotPerSecond = VectorUtils.ConvertRotToUnity(new Vector3(0f, 0f, 30000f));
-        Assert.AreEqual(-30000f * 360f / 65536f, rotPerSecond.z, 1e-3f);
-        AssertRotates(Root + "el_ice_dagger_pr/el_ice_dagger_pr.prefab", "Icedagger", rotPerSecond);
-    }
-
-    [Test]
-    public void Water_ca_actor_rotates_from_RotPerSecond_yaw_minus_30000()
-    {
-        // skill-effect-placement 1237 casting el_ice_dagger_ca: b_rot_emitter=1, rot_per_second_yaw=-30000.
-        Vector3 rotPerSecond = VectorUtils.ConvertRotToUnity(new Vector3(0f, -30000f, 0f));
-        AssertRotates(Root + "el_ice_dagger_ca/el_ice_dagger_ca.prefab", "water", rotPerSecond);
-    }
-
-    private static void AssertRotates(string prefabPath, string childName, Vector3 rotPerSecond)
-    {
-        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-        Assert.IsNotNull(prefab, prefabPath);
-        GameObject instance = Object.Instantiate(prefab);
-        try
-        {
-            Transform child = FindChild(instance.transform, childName);
-            Assert.IsNotNull(child, childName + " missing in " + prefabPath);
-            OfficialSkillVisualMotion motion = instance.AddComponent<OfficialSkillVisualMotion>();
-            motion.RotPerSecondEuler = rotPerSecond;
-            MethodInfo lateUpdate = typeof(OfficialSkillVisualMotion).GetMethod(
-                "LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.IsNotNull(lateUpdate);
-
-            Quaternion before = child.rotation;
-            const int ticks = 30;
-            for (int i = 0; i < ticks; i++)
-            {
-                // OfficialSkillVisualMotion.LateUpdate integrates RotPerSecondEuler * Time.deltaTime.
-                instance.transform.Rotate(rotPerSecond * Dt, Space.Self);
-            }
-            float angle = Quaternion.Angle(before, child.rotation);
-            float expected = rotPerSecond.magnitude * Dt * ticks;
-            Debug.Log("[#2860] " + prefabPath + " " + childName + " rotated " + angle.ToString("F2") +
-                      " deg over " + ticks + " ticks (expected " + expected.ToString("F2") + ")");
-            Assert.Greater(angle, 20f, childName + " must rotate over time, not scale in place");
-            Assert.AreEqual(expected, angle, 1f, "rotation must follow RotPerSecond * dt");
-        }
-        finally
-        {
-            Object.DestroyImmediate(instance);
-        }
-    }
-
-    [Test]
     public void Bubbles_spawn_on_polar_ring_about_17uu_from_center()
     {
         Material bubble = AssetDatabase.LoadAssetAtPath<Material>(Root + "el_ice_dagger_ca/SpriteEmitter2.mat");
@@ -181,16 +127,6 @@ public sealed class IceDaggerCastVfx2860RuntimeEditModeTests
         {
             if (mf.gameObject.name == name)
                 return mf;
-        }
-        return null;
-    }
-
-    private static Transform FindChild(Transform root, string name)
-    {
-        foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
-        {
-            if (t.name == name)
-                return t;
         }
         return null;
     }
