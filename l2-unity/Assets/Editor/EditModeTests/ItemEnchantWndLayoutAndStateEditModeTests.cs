@@ -285,6 +285,73 @@ public sealed class ItemEnchantWndLayoutAndStateEditModeTests
         AssertScrollGradeFromTables(952, ItemGrade.c);
         AssertScrollGradeFromTables(959, ItemGrade.s);
         AssertScrollGradeFromTables(960, ItemGrade.s);
+
+        // Crystal scrolls share icon suffix _i01 in etcitemgrp — grade must come from itemId table.
+        AssertScrollGradeFromTables(731, ItemGrade.a);
+        AssertScrollGradeFromTables(732, ItemGrade.a);
+        AssertScrollGradeFromTables(949, ItemGrade.b);
+        AssertScrollGradeFromTables(950, ItemGrade.b);
+        AssertScrollGradeFromTables(953, ItemGrade.c);
+        AssertScrollGradeFromTables(954, ItemGrade.c);
+        AssertScrollGradeFromTables(957, ItemGrade.d);
+        AssertScrollGradeFromTables(958, ItemGrade.d);
+        AssertScrollGradeFromTables(961, ItemGrade.s);
+        AssertScrollGradeFromTables(962, ItemGrade.s);
+
+        // Blessed scrolls (6569–6578): per-grade icon suffixes; itemId table is authoritative.
+        for (int id = 6569; id <= 6578; id++)
+        {
+            ItemGrade expected = id switch
+            {
+                6569 or 6570 => ItemGrade.a,
+                6571 or 6572 => ItemGrade.b,
+                6573 or 6574 => ItemGrade.c,
+                6575 or 6576 => ItemGrade.d,
+                6577 or 6578 => ItemGrade.s,
+                _ => ItemGrade.none,
+            };
+            AssertScrollGradeFromTables(id, expected);
+        }
+    }
+
+    [Test]
+    public void TextBox_autosize_overflow_matches_interlude_clip_rules()
+    {
+        const BindingFlags staticFlags = BindingFlags.Static | BindingFlags.NonPublic;
+        MethodInfo applyRect = typeof(InterludeWindowLayout).GetMethod("ApplyRect", staticFlags);
+        Assert.IsNotNull(applyRect, "ApplyRect reflection failed");
+
+        var sizeType = typeof(InterludeLayoutGeometry.Size);
+        object MakeSize(float w, float h)
+        {
+            object s = Activator.CreateInstance(sizeType);
+            sizeType.GetField("Left").SetValue(s, 0f);
+            sizeType.GetField("Top").SetValue(s, 0f);
+            sizeType.GetField("HasWidth").SetValue(s, true);
+            sizeType.GetField("HasHeight").SetValue(s, true);
+            sizeType.GetField("Width").SetValue(s, w);
+            sizeType.GetField("Height").SetValue(s, h);
+            return s;
+        }
+
+        void AssertOverflow(int autosize, float width, float height, Overflow expected)
+        {
+            var control = new InterludeLayoutControl
+            {
+                name = "autosizeProbe",
+                type = "TextBox",
+                autosize = autosize,
+                width = width,
+                height = height,
+            };
+            var element = new Label();
+            applyRect.Invoke(null, new object[] { "TestWnd", control, element, MakeSize(width, height) });
+            Assert.AreEqual(expected, element.style.overflow.value,
+                "autosize=" + autosize + " box " + width + "x" + height);
+        }
+
+        AssertOverflow(1, 80f, 14f, Overflow.Visible);
+        AssertOverflow(-1, 80f, 14f, Overflow.Hidden);
     }
 
     [Test]
@@ -471,8 +538,17 @@ public sealed class ItemEnchantWndLayoutAndStateEditModeTests
 
         Assert.AreEqual(
             expectedResolved,
-            ItemEnchantSessionState.ResolveEnchantScrollGrade(item.Itemgrp.Grade, icon),
+            ItemEnchantSessionState.ResolveEnchantScrollGrade(itemId, item.Itemgrp.Grade, icon),
             "ResolveEnchantScrollGrade for scroll itemId=" + itemId);
+
+        if (ItemEnchantSessionState.GradeFromEnchantScrollIcon(icon) != expectedResolved
+            && ItemEnchantSessionState.TryGetInterludeEnchantScrollGrade(itemId, out ItemGrade tableGrade))
+        {
+            Assert.AreEqual(
+                expectedResolved,
+                tableGrade,
+                "itemId table must match etcitemgrp for scroll " + itemId);
+        }
     }
 
     static void BootstrapItemTables()

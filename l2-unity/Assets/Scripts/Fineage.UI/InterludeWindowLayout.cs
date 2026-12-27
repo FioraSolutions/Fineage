@@ -1058,7 +1058,7 @@ public static class InterludeWindowLayout
         bool autosizeFlag = IsAutosizeControl(control);
         bool autoWidth = autosizeFlag && control.width == 0f;
         bool autoHeight = autosizeFlag && control.height == 0f;
-        bool autosizeLayout = autoWidth || autoHeight;
+        bool autosizeLayout = control.autosize == 1 || autoWidth || autoHeight;
 
         // PetWnd / SummonedWnd bars: authored width 0 resolves to the parent width (256), but the width is
         // set at runtime by PetWindow.SetBar. Neither stretch it to the parent nor reset it to 0 here.

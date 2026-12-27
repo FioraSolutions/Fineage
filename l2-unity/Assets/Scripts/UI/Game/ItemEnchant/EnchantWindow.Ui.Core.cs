@@ -206,8 +206,18 @@ public partial class EnchantWindow : L2PopupWindow
 
         string scrollIcon = etcItem.EtcItemgrp != null ? etcItem.EtcItemgrp.Icon : null;
         ItemGrade scrollGrade = ItemEnchantSessionState.ResolveEnchantScrollGrade(
+            scroll.ItemId,
             scroll.GetItemGrade(),
             scrollIcon);
+        if (scrollGrade == ItemGrade.none)
+        {
+            Debug.LogError(
+                "[ItemEnchantWnd] Cannot populate eligible items: unresolved enchant scroll grade for itemId=" +
+                scroll.ItemId + " objectId=" + scroll.ObjectId + " icon=\"" + (scrollIcon ?? "") +
+                "\" name=\"" + scroll.GetName() +
+                "\" (missing from Interlude enchant scroll table and icon suffix ambiguous or absent).");
+            return;
+        }
 
         int rejectedIneligible = 0;
         int rejectedDuplicate = 0;
