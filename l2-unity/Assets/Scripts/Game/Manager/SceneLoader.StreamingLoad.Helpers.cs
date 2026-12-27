@@ -7,6 +7,21 @@ using VContainer;
 
 public partial class SceneLoader
 {
+    void LogMissingStandingTileOnce(string tile)
+    {
+        if (string.IsNullOrEmpty(tile) || _lastMissingStandingTile == tile)
+            return;
+
+        _lastMissingStandingTile = tile;
+        MapTileMissingException missing = MapTileLoadPolicy.Missing(tile);
+        Debug.LogError(missing.Message);
+    }
+
+    void ResetMissingStandingTileDiagnostics()
+    {
+        _lastMissingStandingTile = null;
+    }
+
     private static void AddTile(List<string> tiles, int tileX, int tileY)
     {
         string name = VectorUtils.FormatSwMapName(tileX, tileY);

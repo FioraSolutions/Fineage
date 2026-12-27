@@ -16,6 +16,7 @@ public partial class SceneLoader : MonoBehaviour, ISceneLoader
     private readonly Dictionary<string, GameObject> _prefabTiles = new Dictionary<string, GameObject>();
     private bool _worldStreaming;
     private bool _streamingBusy;
+    private string _lastMissingStandingTile;
     private bool _lastTilePresent;
     private bool _lastLoadedTileWasUnityScene;
     private readonly MapTilePerTileLoadCoordinator _tileLoads = new MapTilePerTileLoadCoordinator();

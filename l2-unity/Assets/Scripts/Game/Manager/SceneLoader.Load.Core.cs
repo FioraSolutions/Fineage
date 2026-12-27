@@ -40,6 +40,7 @@ public partial class SceneLoader : MonoBehaviour
 
         _worldStreaming = false;
         _streamingBusy = false;
+        ResetMissingStandingTileDiagnostics();
         AppFlow.CancelActiveWorldEntry();
         WorldClock.ResetGameTimeSyncDiagnostics();
         if (WorldClientLoadState == WorldClientLoadState.LoadingTile
@@ -170,13 +171,20 @@ public partial class SceneLoader : MonoBehaviour
         if (geodata != null)
             geodata.LoadMaps(new List<string> { tile });
 
-        yield return LoadSceneAdditiveIfNeeded(tile);
-        if (!AppFlow.IsWorldEntryAttemptCurrent(attempt) && attempt != 0)
-            yield break;
+        if (CanLoadTile(tile))
+        {
+            yield return LoadSceneAdditiveIfNeeded(tile);
+            if (!AppFlow.IsWorldEntryAttemptCurrent(attempt) && attempt != 0)
+                yield break;
 
-        NoteTileLoad(tile);
-        if (_lastTilePresent)
-            yield return ResnapActorsAfterTile(tile);
+            NoteTileLoad(tile);
+            if (_lastTilePresent)
+                yield return ResnapActorsAfterTile(tile);
+        }
+        else
+        {
+            LogMissingStandingTileOnce(tile);
+        }
 
         if (App.GameContainer != null)
         {

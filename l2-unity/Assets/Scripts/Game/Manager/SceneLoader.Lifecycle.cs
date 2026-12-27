@@ -50,6 +50,7 @@ public partial class SceneLoader : MonoBehaviour
         _worldStreaming = false;
         _streamingBusy = false;
         _loadedTiles.Clear();
+        ResetMissingStandingTileDiagnostics();
         L2EnvWorldLut.SetIntensityTiles(_loadedTiles);
         DestroyAllPrefabTiles();
         Manager.OnStartingGame();

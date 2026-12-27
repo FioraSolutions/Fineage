@@ -136,6 +136,27 @@ public sealed class TeleportTransitionEditModeTests
     }
 
     [Test]
+    public void Destination_readiness_treats_catalog_missing_standing_tile_as_ready()
+    {
+        var loaded = new HashSet<string>();
+        var wanted = new List<string> { "99_99", "22_23" };
+        bool ready = TeleportDestinationReadiness.AreSeamlessTilesReady(
+            Vector3.zero,
+            loaded,
+            (_, list) => list.AddRange(wanted),
+            tile => tile != "99_99" && tile == "22_23");
+        Assert.IsFalse(ready, "authored neighbour still loading");
+
+        loaded.Add("22_23");
+        ready = TeleportDestinationReadiness.AreSeamlessTilesReady(
+            Vector3.zero,
+            loaded,
+            (_, list) => list.AddRange(wanted),
+            tile => tile != "99_99" && tile == "22_23");
+        Assert.IsTrue(ready, "missing standing tile must not block readiness");
+    }
+
+    [Test]
     public void Destination_readiness_requires_catalog_tiles_loaded()
     {
         var loaded = new HashSet<string> { "22_22" };

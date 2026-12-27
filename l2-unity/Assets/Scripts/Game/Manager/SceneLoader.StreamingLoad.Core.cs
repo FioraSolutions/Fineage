@@ -31,6 +31,15 @@ public partial class SceneLoader
             return;
         }
 
+        if (!CanLoadTile(standing))
+        {
+            LogMissingStandingTileOnce(standing);
+        }
+        else
+        {
+            _lastMissingStandingTile = null;
+        }
+
         for (int i = 0; i < wanted.Count; i++)
         {
             string tile = wanted[i];
@@ -38,16 +47,7 @@ public partial class SceneLoader
                 continue;
 
             if (!CanLoadTile(tile))
-            {
-                // The tile under the player is a catalog miss. Neighbors outside the
-                // catalog are not authored maps, so they are not requested.
-                if (tile == standing)
-                {
-                    _worldStreaming = false;
-                    throw MapTileLoadPolicy.Missing(tile);
-                }
                 continue;
-            }
 
             StartCoroutine(EventLoadSWMap(tile));
             return;
