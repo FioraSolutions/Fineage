@@ -267,7 +267,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &285328373842754239
@@ -537,7 +537,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &1532111961090999855
@@ -717,7 +717,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &2181462495925545937
@@ -897,7 +897,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &2795890957090918950
@@ -1077,7 +1077,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &3830805298250262127
@@ -1437,7 +1437,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &4425801483421775056
@@ -1617,7 +1617,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &4919235786811418106
@@ -1707,7 +1707,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &5025462830528279428
@@ -1869,7 +1869,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6215708971250604123
@@ -2139,7 +2139,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6981743089708440743
@@ -2465,6 +2465,7 @@ MonoBehaviour:
   _startDelay: 0
   _countPerSecond: 10
   _maxCount: 2
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -2472,12 +2473,13 @@ MonoBehaviour:
   _isBurstSpawning: 0
   _relativeWarmupTime: 0
   _warmupTicksPerSecond: 0
-  _duration: 1.5
+  _duration: 0.2
   _hasFixedDuration: 1
   _instantKillAtCastEnd: 0
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &7429062499441349003
 GameObject:
@@ -2566,7 +2568,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &8010515277349525483
@@ -2632,6 +2634,7 @@ MonoBehaviour:
   _startDelay: 0.3
   _countPerSecond: 18
   _maxCount: 7
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -2639,12 +2642,13 @@ MonoBehaviour:
   _isBurstSpawning: 0
   _relativeWarmupTime: 0
   _warmupTicksPerSecond: 0
-  _duration: 0.70000005
+  _duration: 0.6888889
   _hasFixedDuration: 1
   _instantKillAtCastEnd: 0
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &8360217611413623983
 GameObject:
@@ -2881,6 +2885,7 @@ MonoBehaviour:
   _startDelay: 0.2
   _countPerSecond: 60
   _maxCount: 3
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -2888,12 +2893,13 @@ MonoBehaviour:
   _isBurstSpawning: 0
   _relativeWarmupTime: 0
   _warmupTicksPerSecond: 0
-  _duration: 0.8
+  _duration: 0.25
   _hasFixedDuration: 1
   _instantKillAtCastEnd: 0
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &8507001954003388279
 GameObject:
@@ -3072,7 +3078,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &8748191366781839026
@@ -3164,6 +3170,7 @@ MonoBehaviour:
   _startDelay: 0.1
   _countPerSecond: 80
   _maxCount: 20
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -3171,12 +3178,13 @@ MonoBehaviour:
   _isBurstSpawning: 0
   _relativeWarmupTime: 0
   _warmupTicksPerSecond: 0
-  _duration: 2.1
+  _duration: 0.35
   _hasFixedDuration: 1
   _instantKillAtCastEnd: 0
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &8887422306036615135
 GameObject:

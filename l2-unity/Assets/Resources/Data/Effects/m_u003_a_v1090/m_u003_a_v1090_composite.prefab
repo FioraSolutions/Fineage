@@ -47,20 +47,19 @@ MonoBehaviour:
   _owner: {fileID: 0}
   _parts: []
   _serverHitLifetimeTailSeconds: 0
-  _matchLifetimeToSkillAnimation: 0
   _skipDestroyCompositeByLifetime: 0
   _useLight: 0
   _lightSettings: {fileID: 0}
   _v2Parts:
-  - rid: 6421483752386461780
-  - rid: 6421483752386461781
-  - rid: 6421483752386461782
+  - rid: 5262731673828589587
+  - rid: 5262731673828589588
+  - rid: 5262731673828589589
   references:
     version: 2
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 6421483752386461780
+    - rid: 5262731673828589587
       type: {class: StationaryPart, ns: , asm: Assembly-CSharp}
       data:
         name: m_u003_a
@@ -68,13 +67,25 @@ MonoBehaviour:
         scale: 1
         spawnTiming: 0
         spawnDelaySeconds: 0
-        spawnAttachmentPoint: 10
+        spawnAttachmentPoint: 0
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
         follow: 1
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
-    - rid: 6421483752386461781
+    - rid: 5262731673828589588
       type: {class: HomeFlightPart, ns: , asm: Assembly-CSharp}
       data:
         name: m_u003_b
@@ -84,8 +95,20 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 9
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
         follow: 0
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
         launchMode: 2
@@ -112,7 +135,7 @@ MonoBehaviour:
         rotateToVelocity: 1
         destroyOnArrive: 1
         mirrorDualFlight: 1
-    - rid: 6421483752386461782
+    - rid: 5262731673828589589
       type: {class: IndependentEffectPart, ns: , asm: Assembly-CSharp}
       data:
         name: m_u003_c
@@ -122,7 +145,19 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 9
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
         follow: 1
         inheritRotation: 1
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2

@@ -14,6 +14,7 @@ Material:
   m_ValidKeywords:
   - _USE_SECOND_TEX
   m_InvalidKeywords:
+  - _COLORFADEALPHABLEND_ON
   - _EXPANDSHADERBOUNDS_ON
   - _FADEIN_ON
   - _FADEOUT_ON
@@ -76,7 +77,7 @@ Material:
     - _RevolutionScaleRepeats: 0
     - _RgbBoost: 1
     - _Seed: 0
-    - _SizeKeyCount: 1
+    - _SizeKeyCount: 5
     - _SizeMode: 0
     - _SpawnMode: 2
     - _SpinParticles: 1
@@ -132,10 +133,13 @@ Material:
     - _RevolutionsPerSecondRangeYUc: {r: 0, g: 0, b: 0, a: 0}
     - _RevolutionsPerSecondRangeZUc: {r: 0, g: 0, b: 0, a: 0}
     - _SizeKey0: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey1: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey2: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey3: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey4: {r: 0, g: 1, b: 0, a: 0}
+    - _SizeKey1: {r: 0.12, g: 1.015, b: 0, a: 0}
+    - _SizeKey2: {r: 0.37, g: 0.995, b: 0, a: 0}
+    - _SizeKey3: {r: 0.59, g: 1.01, b: 0, a: 0}
+    - _SizeKey4: {r: 1, g: 1, b: 0, a: 0}
+    - _SizeKey5: {r: 1, g: 1, b: 0, a: 0}
+    - _SizeKey6: {r: 1, g: 1, b: 0, a: 0}
+    - _SizeKey7: {r: 1, g: 1, b: 0, a: 0}
     - _SphereRadiusRangeUc: {r: 0, g: 0, b: 0, a: 0}
     - _SpinCCWorCW: {r: 1, g: 0, b: 0, a: 0}
     - _SpsPitchRangeUc: {r: 0, g: 0, b: 0, a: 0}

@@ -47,21 +47,20 @@ MonoBehaviour:
   _owner: {fileID: 0}
   _parts: []
   _serverHitLifetimeTailSeconds: 0
-  _matchLifetimeToSkillAnimation: 0
   _skipDestroyCompositeByLifetime: 0
   _useLight: 0
   _lightSettings: {fileID: 0}
   _v2Parts:
-  - rid: 6421483752386461776
-  - rid: 6421483752386461777
-  - rid: 6421483752386461778
-  - rid: 6421483752386461779
+  - rid: 5262731673828589583
+  - rid: 5262731673828589584
+  - rid: 5262731673828589585
+  - rid: 5262731673828589586
   references:
     version: 2
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 6421483752386461776
+    - rid: 5262731673828589583
       type: {class: StationaryPart, ns: , asm: Assembly-CSharp}
       data:
         name: at_fatal_strike_ca
@@ -71,11 +70,23 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 0
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
         follow: 1
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
-    - rid: 6421483752386461777
+    - rid: 5262731673828589584
       type: {class: HomeFlightPart, ns: , asm: Assembly-CSharp}
       data:
         name: m_u000_c
@@ -85,8 +96,20 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 9
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
         follow: 0
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
         launchMode: 2
@@ -113,31 +136,55 @@ MonoBehaviour:
         rotateToVelocity: 1
         destroyOnArrive: 1
         mirrorDualFlight: 0
-    - rid: 6421483752386461778
-      type: {class: IndependentEffectPart, ns: , asm: Assembly-CSharp}
+    - rid: 5262731673828589585
+      type: {class: StationaryPart, ns: , asm: Assembly-CSharp}
       data:
         name: m_u006_d
         prefab: {fileID: 2992092733968792084, guid: 410abddc480e24568b520305112159de, type: 3}
         scale: 1
-        spawnTiming: 3
+        spawnTiming: 0
         spawnDelaySeconds: 0
-        spawnAttachmentPoint: 8
+        spawnAttachmentPoint: 0
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
         follow: 1
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
-    - rid: 6421483752386461779
-      type: {class: IndependentEffectPart, ns: , asm: Assembly-CSharp}
+    - rid: 5262731673828589586
+      type: {class: StationaryPart, ns: , asm: Assembly-CSharp}
       data:
         name: m_u006_e
         prefab: {fileID: 6138719493837821341, guid: 46c6cf4c3918b495f809395fedd6acb9, type: 3}
         scale: 1
-        spawnTiming: 3
+        spawnTiming: 0
         spawnDelaySeconds: 0
-        spawnAttachmentPoint: 8
+        spawnAttachmentPoint: 0
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
         follow: 1
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2

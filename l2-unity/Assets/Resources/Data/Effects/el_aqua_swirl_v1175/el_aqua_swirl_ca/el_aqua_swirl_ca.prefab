@@ -1561,6 +1561,7 @@ MonoBehaviour:
   _startDelay: 0
   _countPerSecond: 8
   _maxCount: 36
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -1568,12 +1569,13 @@ MonoBehaviour:
   _isBurstSpawning: 0
   _relativeWarmupTime: 0
   _warmupTicksPerSecond: 0
-  _duration: 0.5
+  _duration: 4.5
   _hasFixedDuration: 0
   _instantKillAtCastEnd: 0
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &940549441792552140
 GameObject:
@@ -2056,6 +2058,7 @@ MonoBehaviour:
   _startDelay: 0
   _countPerSecond: 8
   _maxCount: 36
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -2063,12 +2066,13 @@ MonoBehaviour:
   _isBurstSpawning: 0
   _relativeWarmupTime: 0
   _warmupTicksPerSecond: 0
-  _duration: 0.5
+  _duration: 4.5
   _hasFixedDuration: 0
   _instantKillAtCastEnd: 0
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &1138096490952180428
 GameObject:
@@ -3113,6 +3117,7 @@ MonoBehaviour:
   _startDelay: 0
   _countPerSecond: 6
   _maxCount: 2
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -3126,6 +3131,7 @@ MonoBehaviour:
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &1553180095215445567
 GameObject:
@@ -5554,7 +5560,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &3465484761903923418
@@ -6994,7 +7000,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &4448932902494193607
@@ -9064,7 +9070,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &5409655128048205293
@@ -9928,6 +9934,7 @@ MonoBehaviour:
   _startDelay: 0
   _countPerSecond: 1000
   _maxCount: 1
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 0
   _cloneParticleLimit: 64
   _useGpuInstancing: 0
@@ -9941,6 +9948,7 @@ MonoBehaviour:
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 1
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &6087215153500244688
 GameObject:
@@ -10801,6 +10809,7 @@ MonoBehaviour:
   _startDelay: 0.1
   _countPerSecond: 10
   _maxCount: 45
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -10808,12 +10817,13 @@ MonoBehaviour:
   _isBurstSpawning: 0
   _relativeWarmupTime: 0
   _warmupTicksPerSecond: 0
-  _duration: 0.6
+  _duration: 4.6
   _hasFixedDuration: 0
   _instantKillAtCastEnd: 0
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &6475511389600438553
 GameObject:
@@ -10866,6 +10876,7 @@ MonoBehaviour:
   _startDelay: 0
   _countPerSecond: 1000
   _maxCount: 1
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 0
   _cloneParticleLimit: 64
   _useGpuInstancing: 0
@@ -10879,6 +10890,7 @@ MonoBehaviour:
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 1
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &6495656592357744001
 GameObject:
@@ -13475,7 +13487,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &8206652400348775184
@@ -14607,6 +14619,7 @@ MonoBehaviour:
   _startDelay: 0.1
   _countPerSecond: 10
   _maxCount: 45
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -14614,12 +14627,13 @@ MonoBehaviour:
   _isBurstSpawning: 0
   _relativeWarmupTime: 0
   _warmupTicksPerSecond: 0
-  _duration: 0.6
+  _duration: 4.6
   _hasFixedDuration: 0
   _instantKillAtCastEnd: 0
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &8827185881753852640
 GameObject:

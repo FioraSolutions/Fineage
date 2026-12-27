@@ -47,20 +47,19 @@ MonoBehaviour:
   _owner: {fileID: 0}
   _parts: []
   _serverHitLifetimeTailSeconds: 0
-  _matchLifetimeToSkillAnimation: 0
   _skipDestroyCompositeByLifetime: 0
   _useLight: 0
   _lightSettings: {fileID: 0}
   _v2Parts:
-  - rid: 6421483752386461699
-  - rid: 6421483752386461700
-  - rid: 6421483752386461701
+  - rid: 5262731673498025989
+  - rid: 5262731673498025990
+  - rid: 5262731673498025991
   references:
     version: 2
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 6421483752386461699
+    - rid: 5262731673498025989
       type: {class: StationaryPart, ns: , asm: Assembly-CSharp}
       data:
         name: bl_berserker_spirit_ca
@@ -70,11 +69,23 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 0
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
         follow: 1
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
-    - rid: 6421483752386461700
+    - rid: 5262731673498025990
       type: {class: IndependentEffectPart, ns: , asm: Assembly-CSharp}
       data:
         name: bl_berserker_spirit_ta
@@ -84,21 +95,45 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 8
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
         follow: 1
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
-    - rid: 6421483752386461701
+    - rid: 5262731673498025991
       type: {class: IndependentEffectPart, ns: , asm: Assembly-CSharp}
       data:
         name: bl_curse_poison_ta
         prefab: {fileID: 6595096206358046953, guid: 90ae624de456743e38d256899d68ba10, type: 3}
         scale: 1
         spawnTiming: 5
-        spawnDelaySeconds: 0.5
+        spawnDelaySeconds: 0
         spawnAttachmentPoint: 8
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
         follow: 1
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
