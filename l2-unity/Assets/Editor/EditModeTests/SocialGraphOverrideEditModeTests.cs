@@ -88,9 +88,7 @@ public sealed class SocialGraphOverrideEditModeTests
     {
         if (body.IsMotionGraphBound)
             return;
-        MethodInfo ensure = typeof(BaseAnimationController).GetMethod("EnsureCastPlayable", InstanceNonPublic);
-        Assert.IsNotNull(ensure, "BaseAnimationController.EnsureCastPlayable");
-        ensure.Invoke(body, null);
+        body.OnSpawnActivated();
     }
 
     /// <summary>Hero layout: PlayerEntity on the root, BaseAnimationController + Animator on a child.</summary>
@@ -113,6 +111,7 @@ public sealed class SocialGraphOverrideEditModeTests
         Animator animator = animGo.AddComponent<Animator>();
         animator.runtimeAnimatorController = oc;
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        MotionGraphAvatar.Ensure(animator);
         var body = animGo.AddComponent<BaseAnimationController>();
         body.Initialize();
         EnsureGraph(body);
@@ -140,6 +139,7 @@ public sealed class SocialGraphOverrideEditModeTests
         Animator animator = root.AddComponent<Animator>();
         animator.runtimeAnimatorController = oc;
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        MotionGraphAvatar.Ensure(animator);
         var body = root.AddComponent<NetworkAnimationController>();
         body.Initialize();
         EnsureGraph(body);
