@@ -22,13 +22,18 @@ public sealed partial class ParticleGroupRendererService
             _particles = _transform.GetComponentsInChildren<Renderer>(true);
     }
 
+    internal static int ComputeDesiredCloneRendererCount(int sourceRendererCount, int maxCount, int cloneLimit)
+    {
+        int upper = Mathf.Max(Mathf.Max(sourceRendererCount, cloneLimit), maxCount);
+        return Mathf.Clamp(maxCount, sourceRendererCount, upper);
+    }
+
     public void EnsureClones(bool cloneToMaxCount, int maxCount, int cloneLimit, ref bool clonesCreated)
     {
         if (!cloneToMaxCount || !Application.isPlaying || clonesCreated || _particles == null || _particles.Length == 0)
             return;
 
-        int upper = Mathf.Max(Mathf.Max(_particles.Length, cloneLimit), maxCount);
-        int desiredCount = Mathf.Clamp(maxCount, _particles.Length, upper);
+        int desiredCount = ComputeDesiredCloneRendererCount(_particles.Length, maxCount, cloneLimit);
         if (desiredCount <= _particles.Length)
             return;
 
