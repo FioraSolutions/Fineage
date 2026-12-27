@@ -7,7 +7,7 @@ using UnityEngine;
 
 /// <summary>
 /// Committed retail UKX Shield_L_Bone keys for 1HS walk/run, converted to Unity local space
-/// (via each body's wait_1HS retail ↔ Unity wait clip). Source: Cruma UMeshAnimation.decodeMotion.
+/// (UKX local → Unity via x,y,-z,w). Source: Cruma UMeshAnimation.decodeMotion.
 /// </summary>
 public static class ShieldRetailLocomotionFixture
 {
@@ -33,6 +33,8 @@ public static class ShieldRetailLocomotionFixture
         public string WaitClipName;
         public Quaternion RetailWait;
         public Quaternion UnityWait;
+        public Quaternion UnityWaitFromRetail;
+        public float ConvertedWaitVsUnityWaitAngleDeg;
         public Dictionary<string, GaitHold> Gaits = new Dictionary<string, GaitHold>(StringComparer.OrdinalIgnoreCase);
     }
 
@@ -108,6 +110,9 @@ public static class ShieldRetailLocomotionFixture
                 WaitClipName = b.Value<string>("waitClip"),
                 RetailWait = ReadQuat(b["retailWait"]),
                 UnityWait = ReadQuat(b["unityWait"]),
+                UnityWaitFromRetail = ReadQuat(b["unityWaitFromRetail"]),
+                ConvertedWaitVsUnityWaitAngleDeg =
+                    b.Value<float?>("convertedWaitVsUnityWaitAngleDeg") ?? 0f,
             };
             _byRace[body.Race] = body;
 

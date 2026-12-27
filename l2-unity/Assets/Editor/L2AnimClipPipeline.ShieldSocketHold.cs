@@ -10,20 +10,20 @@ public static partial class L2AnimClipPipeline
     public const string ShieldSocketBoneName = "Shield_L_Bone";
 
     /// <summary>Bump when shield hold alignment policy changes (EditMode tests may reference this).</summary>
-    public const int ShieldSocketHoldPolicyEpoch = 3;
+    public const int ShieldSocketHoldPolicyEpoch = 4;
 
-    /// <summary>
-    /// Maps Cruma/UKX Shield_L_Bone local quaternion to Unity clip space using retail wait vs imported wait_1HS.
-    /// </summary>
+    /// <summary>UKX locomotion sequences use a 20-frame cycle; clip key times use frame / cycle * length.</summary>
+    public const float RetailLocomotionCycleFrames = 20f;
+
+    /// <summary>Maps Cruma/UKX Shield_L_Bone local quaternion to Unity clip space: (x, y, -z, w).</summary>
     public static Quaternion ConvertRetailShieldLocalToUnity(
         Quaternion retailLocal,
-        Quaternion retailWait,
-        Quaternion unityWait)
+        Quaternion retailWait = default,
+        Quaternion unityWait = default)
     {
         retailLocal.Normalize();
-        retailWait.Normalize();
-        unityWait.Normalize();
-        return NormalizeQuaternion(unityWait * Quaternion.Inverse(retailWait) * retailLocal);
+        return NormalizeQuaternion(
+            new Quaternion(retailLocal.x, retailLocal.y, -retailLocal.z, retailLocal.w));
     }
 
     static Quaternion NormalizeQuaternion(Quaternion q)
@@ -51,7 +51,7 @@ public static partial class L2AnimClipPipeline
 
     /// <summary>
     /// Replace spurious multi-key Shield_L_Bone swings on 1HS walk/run with retail locomotion hold
-    /// (converted UKX keys — not wait_1HS). FShaman run keeps all 20 retail keys.
+    /// (converted UKX keys — not wait_1HS). Multi-key gaits use frame/20 timing and repeat key0 at clip end.
     /// </summary>
     public static bool AlignShieldSocketHoldFromRetailFixture(AnimationClip locomotion)
     {
@@ -124,14 +124,14 @@ public static partial class L2AnimClipPipeline
             return list;
         }
 
-        float maxFrame = ResolveMaxRetailFrame(hold);
         for (int i = 0; i < hold.UnityKeys.Length; i++)
         {
             float frame = hold.KeyTimes != null && i < hold.KeyTimes.Length ? hold.KeyTimes[i] : i;
-            float t = clipEnd * (frame / maxFrame);
+            float t = clipEnd * (frame / RetailLocomotionCycleFrames);
             list.Add((t, hold.UnityKeys[i]));
         }
 
+        list.Add((clipEnd, hold.UnityKeys[0]));
         return list;
     }
 
@@ -153,17 +153,6 @@ public static partial class L2AnimClipPipeline
         for (int i = 0; i < keyframes.Count - 1; i++)
             times.Add((keyframes[i].time + keyframes[i + 1].time) * 0.5f);
         return times;
-    }
-
-    static float ResolveMaxRetailFrame(ShieldRetailLocomotionFixture.GaitHold hold)
-    {
-        if (hold.KeyTimes != null && hold.KeyTimes.Length > 0)
-        {
-            float maxFrame = hold.KeyTimes[hold.KeyTimes.Length - 1];
-            return maxFrame < 1e-5f ? hold.KeyTimes.Length - 1 : maxFrame;
-        }
-
-        return Mathf.Max(1f, hold.UnityKeys.Length - 1);
     }
 
     static Quaternion EvaluateHoldAtTime(

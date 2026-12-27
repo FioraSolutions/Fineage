@@ -124,7 +124,11 @@ def main() -> int:
         print("Missing Interlude client at", CLIENT, file=sys.stderr)
         return 1
     compile_java()
-    out = {"policyEpoch": 3, "bodies": []}
+    out = {
+        "policyEpoch": 4,
+        "retailLocomotionCycleFrames": 20,
+        "bodies": [],
+    }
     for fam, race in BODIES:
         entry = {"family": fam, "race": race, "ukx": pkg_for(fam, race)}
         rw = cruma(fam, race, f"Wait_1HS_{race}")
@@ -141,9 +145,12 @@ def main() -> int:
             out["bodies"].append({**entry, "error": "no unity wait shield rotation"})
             continue
         retail_wait = qnorm(rw[0])
+        unity_wait_converted = convert_retail_shield_to_unity(retail_wait)
         entry["waitClip"] = wclip.name
         entry["retailWait"] = retail_wait
         entry["unityWait"] = uw
+        entry["unityWaitFromRetail"] = unity_wait_converted
+        entry["convertedWaitVsUnityWaitAngleDeg"] = round(angle_deg(unity_wait_converted, uw), 4)
         entry["gaits"] = {}
         for gait in ("walk", "run"):
             seq = f"{gait.capitalize()}_1HS_{race}"
@@ -155,7 +162,7 @@ def main() -> int:
             if not clip:
                 entry["gaits"][gait] = {"missing": True, "seq": seq, "reason": "no_clip"}
                 continue
-            ukeys = [convert_retail_shield_to_unity(k, retail_wait, uw) for k in rk]
+            ukeys = [convert_retail_shield_to_unity(k) for k in rk]
             entry["gaits"][gait] = {
                 "clip": clip.name,
                 "assetPath": "Assets/Resources/Data/Animations/"

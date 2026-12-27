@@ -97,12 +97,17 @@ def qconj(q: dict[str, float]) -> dict[str, float]:
     return {"x": -q["x"], "y": -q["y"], "z": -q["z"], "w": q["w"]}
 
 
+RETAIL_LOCOMOTION_CYCLE_FRAMES = 20
+
+
 def convert_retail_shield_to_unity(
-    retail_local: dict[str, float], retail_wait: dict[str, float], unity_wait: dict[str, float]
+    retail_local: dict[str, float],
+    retail_wait: dict[str, float] | None = None,
+    unity_wait: dict[str, float] | None = None,
 ) -> dict[str, float]:
-    """Same multiply order as Unity Quaternion * (matches L2AnimClipPipeline.ConvertRetailShieldLocalToUnity)."""
-    delta = qmul(unity_wait, qconj(qnorm(retail_wait)))
-    return qmul(delta, qnorm(retail_local))
+    """UKX local → Unity clip local: (x, y, -z, w), normalized (L2AnimClipPipeline.ConvertRetailShieldLocalToUnity)."""
+    q = qnorm(retail_local)
+    return qnorm({"x": q["x"], "y": q["y"], "z": -q["z"], "w": q["w"]})
 
 
 def _strip_native_rotation_blocks(text: str, bone_path: str) -> str:

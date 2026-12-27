@@ -94,9 +94,10 @@ public sealed class ShieldLocomotionSocketEditModeTests
                 {
                     int keyCount = CountShieldRotationKeys(clip, bonePath);
                     Assert.AreEqual(
-                        20,
+                        21,
                         keyCount,
-                        "FShaman run must keep 20 retail Shield_L_Bone keys, got " + keyCount);
+                        "FShaman run must keep 20 retail keys plus loop closure at clip end, got "
+                            + keyCount);
                 }
             }
         }
@@ -218,18 +219,20 @@ public sealed class ShieldLocomotionSocketEditModeTests
     [Test]
     public void ConvertRetail_wait_pose_matches_imported_wait_clip_shield()
     {
+        const float MaxWaitAngleDeg = 0.05f;
         var failures = new List<string>();
         foreach ((string family, string race) in PlayableBodies)
         {
             if (!ShieldRetailLocomotionFixture.TryGetBody(race, out var body))
                 continue;
-            Quaternion converted = L2AnimClipPipeline.ConvertRetailShieldLocalToUnity(
-                body.RetailWait,
-                body.RetailWait,
-                body.UnityWait);
+            Quaternion converted = L2AnimClipPipeline.ConvertRetailShieldLocalToUnity(body.RetailWait);
             float angle = Quaternion.Angle(converted, body.UnityWait);
-            if (angle > 0.05f)
-                failures.Add($"{race}: retail wait conversion angle={angle:F4}° vs unity wait");
+            if (angle > MaxWaitAngleDeg)
+            {
+                failures.Add(
+                    $"{race}: retail wait (x,y,-z,w) angle={angle:F4}° vs unity wait clip "
+                        + $"(fixture {body.ConvertedWaitVsUnityWaitAngleDeg:F4}°)");
+            }
         }
 
         if (failures.Count > 0)
@@ -237,7 +240,7 @@ public sealed class ShieldLocomotionSocketEditModeTests
     }
 
     [Test]
-    public void ConvertRetail_locomotion_keys_preserve_retail_angle_vs_wait_and_match_fixture()
+    public void ConvertRetail_locomotion_keys_match_fixture_unity_keys()
     {
         var failures = new List<string>();
         foreach ((string family, string race) in PlayableBodies)
@@ -253,18 +256,7 @@ public sealed class ShieldLocomotionSocketEditModeTests
                     Quaternion retailKey = hold.RetailKeys != null && i < hold.RetailKeys.Length
                         ? hold.RetailKeys[i]
                         : hold.UnityKeys[i];
-                    Quaternion converted = L2AnimClipPipeline.ConvertRetailShieldLocalToUnity(
-                        retailKey,
-                        body.RetailWait,
-                        body.UnityWait);
-                    float angVsWait = Quaternion.Angle(converted, body.UnityWait);
-                    float expectedRetailVsWait = Quaternion.Angle(retailKey, body.RetailWait);
-                    if (Mathf.Abs(angVsWait - expectedRetailVsWait) > MaxAngleDeg)
-                    {
-                        failures.Add(
-                            $"{race} {gait} key={i}: angle vs wait {angVsWait:F3}° expected retail {expectedRetailVsWait:F3}°");
-                    }
-
+                    Quaternion converted = L2AnimClipPipeline.ConvertRetailShieldLocalToUnity(retailKey);
                     float angFixture = Quaternion.Angle(converted, hold.UnityKeys[i]);
                     if (angFixture > MaxAngleDeg)
                     {
@@ -277,6 +269,42 @@ public sealed class ShieldLocomotionSocketEditModeTests
 
         if (failures.Count > 0)
             Assert.Fail(string.Join("\n", failures));
+    }
+
+    [Test]
+    public void FShaman_run_shield_matches_origin_dev_ten_key_curve()
+    {
+        const string runAsset =
+            "Assets/Resources/Data/Animations/Orc/FShaman/Clips/FShaman_m000_b.ao_Run_1HS_FShaman.anim";
+        const float MaxDevAngleDeg = 2f;
+        AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(runAsset);
+        Assert.IsNotNull(clip);
+        string bonePath = FindShieldPath(clip);
+        Assert.IsNotNull(bonePath);
+
+        if (!ShieldFShamanRunOriginDevFixture.TryGetSamples(out var samples))
+            Assert.Fail("missing FShaman run origin/dev shield fixture");
+
+        var failures = new List<string>();
+        float maxAngle = 0f;
+        for (int i = 0; i < samples.Count; i++)
+        {
+            float t = samples[i].time;
+            Quaternion expected = samples[i].rotation;
+            if (!TrySampleQuaternion(clip, bonePath, t, out Quaternion actual))
+            {
+                failures.Add($"t={t}: could not sample branch run clip");
+                continue;
+            }
+
+            float angle = Quaternion.Angle(actual, expected);
+            maxAngle = Mathf.Max(maxAngle, angle);
+            if (angle > MaxDevAngleDeg)
+                failures.Add($"t={t:F7} angle={angle:F3}° vs origin/dev");
+        }
+
+        if (failures.Count > 0)
+            Assert.Fail(string.Join("\n", failures) + $"\nmax angle={maxAngle:F3}°");
     }
 
     [Test]
@@ -318,22 +346,23 @@ public sealed class ShieldLocomotionSocketEditModeTests
             return times;
         }
 
-        float maxFrame = hold.KeyTimes != null && hold.KeyTimes.Length > 0
-            ? hold.KeyTimes[hold.KeyTimes.Length - 1]
-            : hold.UnityKeys.Length - 1;
-        if (maxFrame < 1e-5f)
-            maxFrame = hold.UnityKeys.Length - 1;
-
+        float cycle = L2AnimClipPipeline.RetailLocomotionCycleFrames;
         for (int i = 0; i < hold.UnityKeys.Length; i++)
         {
             float frame = hold.KeyTimes != null && i < hold.KeyTimes.Length ? hold.KeyTimes[i] : i;
-            times.Add(clipEnd * (frame / maxFrame));
+            times.Add(clipEnd * (frame / cycle));
         }
 
-        for (int i = 0; i < hold.UnityKeys.Length - 1; i++)
+        times.Add(clipEnd);
+
+        for (int i = 0; i < hold.UnityKeys.Length; i++)
         {
-            float t0 = clipEnd * (hold.KeyTimes != null ? hold.KeyTimes[i] / maxFrame : i / maxFrame);
-            float t1 = clipEnd * (hold.KeyTimes != null ? hold.KeyTimes[i + 1] / maxFrame : (i + 1) / maxFrame);
+            float t0 = clipEnd * (hold.KeyTimes != null && i < hold.KeyTimes.Length
+                ? hold.KeyTimes[i] / cycle
+                : i / cycle);
+            float t1 = i + 1 < hold.UnityKeys.Length
+                ? clipEnd * (hold.KeyTimes != null ? hold.KeyTimes[i + 1] / cycle : (i + 1) / cycle)
+                : clipEnd;
             times.Add((t0 + t1) * 0.5f);
         }
 
@@ -345,20 +374,20 @@ public sealed class ShieldLocomotionSocketEditModeTests
         if (hold.UnityKeys.Length == 1)
             return hold.UnityKeys[0];
 
-        float maxFrame = hold.KeyTimes != null && hold.KeyTimes.Length > 0
-            ? hold.KeyTimes[hold.KeyTimes.Length - 1]
-            : hold.UnityKeys.Length - 1;
-        if (maxFrame < 1e-5f)
-            maxFrame = hold.UnityKeys.Length - 1;
-
-        var keyTimes = new float[hold.UnityKeys.Length];
+        float cycle = L2AnimClipPipeline.RetailLocomotionCycleFrames;
+        var keyTimes = new float[hold.UnityKeys.Length + 1];
+        var keys = new Quaternion[hold.UnityKeys.Length + 1];
         for (int i = 0; i < hold.UnityKeys.Length; i++)
         {
             float frame = hold.KeyTimes != null && i < hold.KeyTimes.Length ? hold.KeyTimes[i] : i;
-            keyTimes[i] = clipEnd * (frame / maxFrame);
+            keyTimes[i] = clipEnd * (frame / cycle);
+            keys[i] = hold.UnityKeys[i];
         }
 
-        return EvaluateComponentLinear(hold.UnityKeys, keyTimes, time);
+        keyTimes[hold.UnityKeys.Length] = clipEnd;
+        keys[hold.UnityKeys.Length] = hold.UnityKeys[0];
+
+        return EvaluateComponentLinear(keys, keyTimes, time);
     }
 
     /// <summary>Matches Unity AnimationCurve linear evaluation on quaternion components.</summary>

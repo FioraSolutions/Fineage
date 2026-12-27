@@ -7,7 +7,7 @@ import re
 import sys
 from pathlib import Path
 
-from shield_anim_yaml import BONE, find_shield_bone_path
+from shield_anim_yaml import BONE, RETAIL_LOCOMOTION_CYCLE_FRAMES, find_shield_bone_path
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURE = REPO / "l2-unity/Assets/Tests/EditMode/Fixtures/shield-locomotion-retail-unity.json"
@@ -55,14 +55,13 @@ def build_key_times(clip_end: float, hold: dict) -> list[tuple[float, dict]]:
     if len(ukeys) == 1:
         return [(0.0, ukeys[0])]
     frame_times = hold.get("retailFrameTimes") or list(range(len(ukeys)))
-    max_frame = frame_times[-1] if frame_times else len(ukeys) - 1
-    if max_frame < 1e-5:
-        max_frame = len(ukeys) - 1
-    out = []
+    cycle = RETAIL_LOCOMOTION_CYCLE_FRAMES
+    out: list[tuple[float, dict]] = []
     for i, q in enumerate(ukeys):
         frame = frame_times[i] if i < len(frame_times) else i
-        t = clip_end * (frame / max_frame)
+        t = clip_end * (frame / cycle)
         out.append((t, q))
+    out.append((clip_end, ukeys[0]))
     return out
 
 
