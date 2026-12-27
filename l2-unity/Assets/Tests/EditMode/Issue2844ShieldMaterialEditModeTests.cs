@@ -18,6 +18,8 @@ public sealed class Issue2844ShieldMaterialEditModeTests
         ("full_plate_shield_t00_sh", L2WeaponShieldMaterial.DefaultMaskedAlphaRef, "bMasked+bTwoSided"),
         ("glorious_shield_t00_sh", L2WeaponShieldMaterial.DefaultMaskedAlphaRef, "bMasked+bTwoSided"),
         ("Skeleton_buckler_t00_sh", L2WeaponShieldMaterial.DefaultMaskedAlphaRef, "bMasked+bTwoSided"),
+        ("shield_of_victory_t00_sh", L2WeaponShieldMaterial.DefaultMaskedAlphaRef, "bMasked only (one-sided)"),
+        ("sages_shield_t00_sh", L2WeaponShieldMaterial.DefaultMaskedAlphaRef, "bMasked+bTwoSided"),
     };
 
     [Test]
@@ -45,8 +47,9 @@ public sealed class Issue2844ShieldMaterialEditModeTests
             Assert.AreEqual(RetailMaskedFourShields[i].AlphaRef, alphaRef, stem);
         }
 
-        Assert.IsFalse(L2WeaponShieldMaterial.TryGetCutoutAlphaRef("shield_of_imperial_warlord_zombie_t00_sh", out _));
-        Assert.IsFalse(L2WeaponShieldMaterial.TryGetCutoutAlphaRef("leather_shield_t00_sh", out _));
+        Assert.IsTrue(L2WeaponShieldMaterial.TryGetCutoutAlphaRef("shield_of_imperial_warlord_zombie_t00_sh", out int zombieRef) && zombieRef == 0);
+        Assert.IsTrue(L2WeaponShieldMaterial.TryGetCutoutAlphaRef("leather_shield_t00_sh", out int leatherRef) && leatherRef == 0);
+        Assert.IsTrue(L2WeaponShieldMaterial.TryGetCutoutAlphaRef("imperial_crusader_shield_t01_sh", out int crusaderT01) && crusaderT01 == 0);
     }
 
     [Test]
@@ -61,20 +64,27 @@ public sealed class Issue2844ShieldMaterialEditModeTests
         Assert.AreEqual(L2TwoSidedMaterials.CullBack, mat.GetFloat("_Cull"), 0.01f);
         Assert.IsFalse(mat.IsKeywordEnabled("_ALPHATEST_ON") && mat.GetFloat("_AlphaClip") > 0.5f);
 
-        Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(
-            TexFolder + "/shield_of_imperial_warlord_zombie_t00_sh.png");
-        Assert.IsNotNull(tex);
-        Assert.AreEqual(0, L2WeaponShieldMaterial.CountPixelsWithAlpha(tex, 255),
-            "Diffuse is not a masked cutout texture (no alpha=255 coverage islands)");
-        float coverage = L2WeaponShieldMaterial.EstimateAlbedoCoverageAfterAlphaClip(tex, 160);
-        Assert.Less(coverage, 0.05f,
-            "FinalBlend-style AlphaRef 160 would remove >95% of visible albedo (effectively invisible)");
+        const string texAssetPath = TexFolder + "/shield_of_imperial_warlord_zombie_t00_sh.png";
+        Texture2D readable = LoadPixelsFromAssetOrDisk(texAssetPath);
+        try
+        {
+            Assert.AreEqual(0, L2WeaponShieldMaterial.CountPixelsWithAlpha(readable, 255),
+                "Diffuse is not a masked cutout texture (no alpha=255 coverage islands)");
+            float coverage = L2WeaponShieldMaterial.EstimateAlbedoCoverageAfterAlphaClip(readable, 160);
+            Assert.GreaterOrEqual(coverage, 0f, "Could not sample texture pixels");
+            Assert.Less(coverage, 0.05f,
+                "FinalBlend-style AlphaRef 160 would remove >95% of visible albedo (effectively invisible)");
+        }
+        finally
+        {
+            if (readable != null && !AssetDatabase.GetAssetPath(readable).Equals(texAssetPath, StringComparison.Ordinal))
+                UnityEngine.Object.DestroyImmediate(readable);
+        }
     }
 
     [Test]
     public void All_committed_shield_materials_match_twosided_and_cutout_tables()
     {
-        var expectedTwoSided = LoadTwoSidedStems();
         string[] guids = AssetDatabase.FindAssets("t:Material", new[] { MatFolder });
         var failures = new List<string>();
         for (int i = 0; i < guids.Length; i++)
@@ -88,36 +98,44 @@ public sealed class Issue2844ShieldMaterialEditModeTests
             if (mat == null || mat.shader == null || mat.shader.name.IndexOf("ActorModulate2X", StringComparison.Ordinal) < 0)
                 continue;
 
-            bool expectTwoSided = expectedTwoSided.Contains(stem);
+            if (!L2WeaponShieldMaterial.TryGetWeaponTwoSidedFlag(stem, out bool expectTwoSided))
+            {
+                failures.Add(stem + ": missing from ue2-weapon-twosided.tsv");
+                continue;
+            }
+
+            if (!L2WeaponShieldMaterial.TryGetCutoutAlphaRef(stem, out int cutoutAlphaRef))
+            {
+                failures.Add(stem + ": missing from ue2-weapon-shield-cutout.tsv");
+                continue;
+            }
+
             float expectCull = L2TwoSidedMaterials.CullFor(expectTwoSided);
             if (Mathf.Abs(mat.GetFloat("_Cull") - expectCull) > 0.01f)
                 failures.Add(stem + ": _Cull=" + mat.GetFloat("_Cull") + " expected " + expectCull);
 
-            bool expectClip = L2WeaponShieldMaterial.TryGetCutoutAlphaRef(stem, out int alphaRef);
+            bool expectClip = L2WeaponShieldMaterial.ShieldNeedsCutout(cutoutAlphaRef);
             bool hasClip = mat.IsKeywordEnabled("_ALPHATEST_ON") && mat.GetFloat("_AlphaClip") > 0.5f;
             if (expectClip != hasClip)
                 failures.Add(stem + ": cutout on=" + hasClip + " expected " + expectClip);
-            else if (expectClip && Mathf.Abs(mat.GetFloat("_Cutoff") - L2WeaponShieldMaterial.CutoffForAlphaRef(alphaRef)) > 0.002f)
-                failures.Add(stem + ": _Cutoff=" + mat.GetFloat("_Cutoff") + " expected ref " + alphaRef);
+            else if (expectClip && Mathf.Abs(mat.GetFloat("_Cutoff") - L2WeaponShieldMaterial.CutoffForAlphaRef(cutoutAlphaRef)) > 0.002f)
+                failures.Add(stem + ": _Cutoff=" + mat.GetFloat("_Cutoff") + " expected ref " + cutoutAlphaRef);
         }
 
         Assert.IsEmpty(failures, "Shield material flag drift:\n" + string.Join("\n", failures));
     }
 
-    static HashSet<string> LoadTwoSidedStems()
+    /// <summary>Asset textures are often non-readable; decode the on-disk PNG instead.</summary>
+    static Texture2D LoadPixelsFromAssetOrDisk(string assetPath)
     {
-        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        string tsvPath = Path.Combine(Application.streamingAssetsPath, TwoSidedTsvRelative);
-        foreach (string raw in File.ReadAllLines(tsvPath))
-        {
-            string line = raw.Trim();
-            if (string.IsNullOrEmpty(line) || line.StartsWith("#") || line.StartsWith("package\t"))
-                continue;
-            string[] parts = line.Split('\t');
-            if (parts.Length >= 4 && string.Equals(parts[3].Trim(), "true", StringComparison.OrdinalIgnoreCase))
-                set.Add(parts[1].Trim());
-        }
+        Texture2D assetTex = AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+        if (assetTex != null && assetTex.isReadable)
+            return assetTex;
 
-        return set;
+        string full = Path.GetFullPath(assetPath);
+        Assert.IsTrue(File.Exists(full), "Missing texture file for pixel probe: " + full);
+        var decoded = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        Assert.IsTrue(decoded.LoadImage(File.ReadAllBytes(full)), "LoadImage failed for " + full);
+        return decoded;
     }
 }

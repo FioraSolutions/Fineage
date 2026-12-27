@@ -29,6 +29,10 @@ public static class L2WeaponShieldMaterial
         return _twoSidedByMaterial.TryGetValue(materialName, out twoSided);
     }
 
+    /// <summary>
+    /// Returns whether <paramref name="materialName"/> is listed in the cutout catalog.
+    /// <paramref name="alphaRef"/> is 0 when retail has no alpha test / no <c>bMasked</c>.
+    /// </summary>
     public static bool TryGetCutoutAlphaRef(string materialName, out int alphaRef)
     {
         alphaRef = 0;
@@ -38,6 +42,8 @@ public static class L2WeaponShieldMaterial
         return _cutoutByMaterial.TryGetValue(materialName, out alphaRef);
     }
 
+    public static bool ShieldNeedsCutout(int alphaRef) => alphaRef > 0;
+
     public static float CutoffForAlphaRef(int alphaRef) => Mathf.Clamp01(alphaRef / 255f);
 
     /// <summary>Apply alpha cutout when the authoritative table lists this shield stem; otherwise opaque.</summary>
@@ -46,7 +52,7 @@ public static class L2WeaponShieldMaterial
         if (material == null)
             return;
 
-        if (!TryGetCutoutAlphaRef(materialName, out int alphaRef))
+        if (!TryGetCutoutAlphaRef(materialName, out int alphaRef) || alphaRef <= 0)
         {
             material.SetFloat("_AlphaClip", 0f);
             material.DisableKeyword("_ALPHATEST_ON");
