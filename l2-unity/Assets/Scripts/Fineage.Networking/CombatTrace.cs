@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// <summary>
 /// Melee timing trace, one line per step of a swing on the client: Attack / StatusUpdate packet received,
-/// attack animation started, AttackShot notify, hit label shown, target HP bar changed.
+/// attack animation started, AttackShot notify, hit row presented, target HP bar changed.
 /// Written to logs/diag/combat-trace.txt (not the Unity console). Every line carries the wall clock
 /// <c>wall</c> (unix ms) — the same clock the server's <c>Fineage.Zone.CombatTrace</c> lines use, so a local
 /// session lines up line by line — plus the frame number.
