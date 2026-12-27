@@ -14,6 +14,21 @@ public static class ShieldLocomotionNonShieldDigest
         "Assets/Tests/EditMode/Fixtures/shield-locomotion-dev-non-shield-digest.json";
 
     static Dictionary<string, string> _digests;
+    static Dictionary<string, CurveTrailerCounts> _curveTrailerCounts;
+
+    public readonly struct CurveTrailerCounts
+    {
+        public readonly int PreInfinity;
+        public readonly int PostInfinity;
+        public readonly int RotationOrder;
+
+        public CurveTrailerCounts(int preInfinity, int postInfinity, int rotationOrder)
+        {
+            PreInfinity = preInfinity;
+            PostInfinity = postInfinity;
+            RotationOrder = rotationOrder;
+        }
+    }
 
     public static bool TryGetExpectedDigest(string clipAssetPath, out string sha256)
     {
@@ -25,12 +40,23 @@ public static class ShieldLocomotionNonShieldDigest
         return false;
     }
 
+    public static bool TryGetExpectedCurveTrailerCounts(string clipAssetPath, out CurveTrailerCounts counts)
+    {
+        EnsureLoaded();
+        string key = ShieldRetailLocomotionFixture.NormalizeAssetPath(clipAssetPath);
+        if (_curveTrailerCounts != null && _curveTrailerCounts.TryGetValue(key, out counts))
+            return true;
+        counts = default;
+        return false;
+    }
+
     public static void EnsureLoaded()
     {
         if (_digests != null)
             return;
 
         _digests = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        _curveTrailerCounts = new Dictionary<string, CurveTrailerCounts>(StringComparer.OrdinalIgnoreCase);
         string disk = Path.Combine(Application.dataPath, "..", FixtureAssetPath).Replace('\\', '/');
         if (!File.Exists(disk))
         {
@@ -44,6 +70,40 @@ public static class ShieldLocomotionNonShieldDigest
 
         foreach (var prop in digests.Properties())
             _digests[prop.Name] = prop.Value?.Value<string>();
+
+        if (root["curveTrailerCounts"] is JObject trailerCounts)
+        {
+            foreach (var prop in trailerCounts.Properties())
+            {
+                if (prop.Value is not JObject row)
+                    continue;
+                _curveTrailerCounts[prop.Name] = new CurveTrailerCounts(
+                    row["m_PreInfinity"]?.Value<int>() ?? 0,
+                    row["m_PostInfinity"]?.Value<int>() ?? 0,
+                    row["m_RotationOrder"]?.Value<int>() ?? 0);
+            }
+        }
+    }
+
+    public static CurveTrailerCounts CountCurveTrailers(string animYaml)
+    {
+        if (string.IsNullOrEmpty(animYaml))
+            return default;
+
+        int pre = 0;
+        int post = 0;
+        int rot = 0;
+        foreach (string line in animYaml.Replace("\r\n", "\n").Split('\n'))
+        {
+            if (line == "      m_PreInfinity: 2")
+                pre++;
+            else if (line == "      m_PostInfinity: 2")
+                post++;
+            else if (line == "      m_RotationOrder: 4")
+                rot++;
+        }
+
+        return new CurveTrailerCounts(pre, post, rot);
     }
 
     public static string DigestExcludingShieldRotation(string animYaml, string shieldBonePath)

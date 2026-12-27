@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from shield_anim_yaml import digest_file
+from shield_anim_yaml import count_curve_trailers, digest_file
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURE = REPO / "l2-unity/Assets/Tests/EditMode/Fixtures/shield-locomotion-retail-unity.json"
@@ -27,20 +27,32 @@ def asset_paths() -> list[str]:
 
 def main() -> int:
     digests = {}
+    curve_trailer_counts = {}
     for ap in asset_paths():
         full = REPO / "l2-unity" / ap  # assetPath is under l2-unity/Assets/...
         if not full.is_file():
             print("missing", full, file=sys.stderr)
             return 1
-        digests[ap.replace("\\", "/")] = digest_file(full)
-    OUT.write_text(json.dumps({"clipCount": len(digests), "digests": digests}, indent=2))
+        key = ap.replace("\\", "/")
+        text = full.read_text(encoding="utf-8", errors="replace")
+        digests[key] = digest_file(full)
+        curve_trailer_counts[key] = count_curve_trailers(text)
+    OUT.write_text(
+        json.dumps(
+            {"clipCount": len(digests), "digests": digests, "curveTrailerCounts": curve_trailer_counts},
+            indent=2,
+        )
+    )
     print("Wrote", OUT, len(digests))
     return 0
 
 
 def write_from_git_dev() -> int:
     """Regenerate baseline from origin/dev (run before patching committed clips)."""
+    from shield_anim_yaml import digest_excluding_shield_rotation
+
     digests = {}
+    curve_trailer_counts = {}
     for ap in asset_paths():
         rel = "l2-unity/" + ap
         p = subprocess.run(
@@ -52,10 +64,15 @@ def write_from_git_dev() -> int:
         if p.returncode != 0:
             print("git show failed", rel, p.stderr, file=sys.stderr)
             return 1
-        from shield_anim_yaml import digest_excluding_shield_rotation
-
-        digests[ap.replace("\\", "/")] = digest_excluding_shield_rotation(p.stdout)
-    OUT.write_text(json.dumps({"clipCount": len(digests), "digests": digests}, indent=2))
+        key = ap.replace("\\", "/")
+        digests[key] = digest_excluding_shield_rotation(p.stdout)
+        curve_trailer_counts[key] = count_curve_trailers(p.stdout)
+    OUT.write_text(
+        json.dumps(
+            {"clipCount": len(digests), "digests": digests, "curveTrailerCounts": curve_trailer_counts},
+            indent=2,
+        )
+    )
     print("Wrote dev baseline", OUT, len(digests))
     return 0
 

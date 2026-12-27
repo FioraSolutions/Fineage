@@ -23,6 +23,12 @@ FLOAT_KEY = """      - serializedVersion: 3
         outWeight: 0.33333334
 """
 
+CURVE_TRAILER = (
+    "      m_PreInfinity: 2\n"
+    "      m_PostInfinity: 2\n"
+    "      m_RotationOrder: 4\n"
+)
+
 QUAT_KEY = """      - serializedVersion: 3
         time: {time}
         value: {{x: {x}, y: {y}, z: {z}, w: {w}}}
@@ -138,6 +144,7 @@ def replace_native_shield_quat(text: str, bone_path: str, keyframes: list[tuple[
                 path_idx = next(bi for bi, bl in enumerate(block) if bl.startswith("    path: "))
                 out.extend(block[:curve_i])
                 out.append(build_quat_keys(keyframes))
+                out.append(CURVE_TRAILER)
                 out.extend(block[path_idx:])
                 replaced = True
             else:
@@ -161,9 +168,13 @@ def replace_editor_shield_curve(text: str, bone_path: str, comp: str, keyframes:
     if start < 0:
         raise RuntimeError(f"editor curve block start missing for {comp}")
     curve_start = text.find("      m_Curve:\n", start, idx) + len("      m_Curve:\n")
+    trailer_start = text.find("      m_PreInfinity:", curve_start, idx)
+    if trailer_start < 0:
+        raise RuntimeError(f"editor curve trailers missing for m_LocalRotation.{comp}")
     pre = text[:curve_start]
+    trailers = text[trailer_start:idx]
     post = text[idx:]
-    return pre + build_float_keys(keyframes, comp) + post
+    return pre + build_float_keys(keyframes, comp) + trailers + post
 
 
 def ensure_editor_shield_curves(text: str, bone_path: str, keyframes: list[tuple[float, dict]]) -> str:

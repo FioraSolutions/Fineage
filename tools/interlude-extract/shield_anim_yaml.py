@@ -8,6 +8,20 @@ from pathlib import Path
 
 BONE = "Shield_L_Bone"
 ROT_ATTR_PREFIX = "    attribute: m_LocalRotation."
+CURVE_TRAILER_LINES = (
+    "      m_PreInfinity: 2",
+    "      m_PostInfinity: 2",
+    "      m_RotationOrder: 4",
+)
+
+
+def count_curve_trailers(text: str) -> dict[str, int]:
+    lines = text.splitlines()
+    return {
+        "m_PreInfinity": sum(1 for line in lines if line == CURVE_TRAILER_LINES[0]),
+        "m_PostInfinity": sum(1 for line in lines if line == CURVE_TRAILER_LINES[1]),
+        "m_RotationOrder": sum(1 for line in lines if line == CURVE_TRAILER_LINES[2]),
+    }
 
 
 def find_shield_bone_path(text: str) -> str | None:

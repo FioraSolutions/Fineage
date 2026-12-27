@@ -149,6 +149,54 @@ public sealed class ShieldLocomotionSocketEditModeTests
     }
 
     [Test]
+    public void Locomotion_clips_preserve_curve_trailer_counts_from_dev_baseline()
+    {
+        var failures = new List<string>();
+        foreach ((string family, string race) in PlayableBodies)
+        {
+            if (!ShieldRetailLocomotionFixture.TryGetBody(race, out var body))
+                continue;
+            foreach (var hold in body.Gaits.Values)
+            {
+                if (string.IsNullOrEmpty(hold.AssetPath))
+                    continue;
+                if (!ShieldLocomotionNonShieldDigest.TryGetExpectedCurveTrailerCounts(
+                        hold.AssetPath,
+                        out var expected))
+                {
+                    failures.Add(hold.AssetPath + ": missing dev curve trailer counts");
+                    continue;
+                }
+
+                string disk = Path.Combine(Application.dataPath, "..", hold.AssetPath).Replace('\\', '/');
+                var actual = ShieldLocomotionNonShieldDigest.CountCurveTrailers(File.ReadAllText(disk));
+                if (actual.PreInfinity != expected.PreInfinity
+                    || actual.PostInfinity != expected.PostInfinity
+                    || actual.RotationOrder != expected.RotationOrder)
+                {
+                    failures.Add(
+                        hold.AssetPath
+                        + ": curve trailers pre="
+                        + actual.PreInfinity
+                        + "/"
+                        + expected.PreInfinity
+                        + " post="
+                        + actual.PostInfinity
+                        + "/"
+                        + expected.PostInfinity
+                        + " rot="
+                        + actual.RotationOrder
+                        + "/"
+                        + expected.RotationOrder);
+                }
+            }
+        }
+
+        if (failures.Count > 0)
+            Assert.Fail(string.Join("\n", failures));
+    }
+
+    [Test]
     public void FFighter_walk_shield_matches_wait_clip_at_time_zero()
     {
         const string race = "FFighter";
