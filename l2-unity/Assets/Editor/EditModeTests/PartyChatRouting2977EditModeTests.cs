@@ -112,7 +112,7 @@ public sealed class PartyChatRouting2977EditModeTests
 
         var apply = new MessagePacketApply(
             _chat,
-            _system,
+            systemMessageUi: null,
             new PacketApplyQueue(new InlinePump()),
             TablePacketServices.SystemMessages,
             TablePacketServices.SkillNames);
