@@ -457,13 +457,6 @@ public sealed class SkillVisualCatalog
         }
     }
 
-    public static string ChoosePrefabResourcePath(string assetKey, IList<string> resourcePaths)
-    {
-        if (resourcePaths == null || resourcePaths.Count == 0)
-            return null;
-        return EffectPrefabResolver.ChoosePrefabResourcePath(assetKey, resourcePaths);
-    }
-
     static void MarkAmbiguous(SkillVisualResolution result, HashSet<string> names)
     {
         result.Status = SkillVisualStatus.Missing;

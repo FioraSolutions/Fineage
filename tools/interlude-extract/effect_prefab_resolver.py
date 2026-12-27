@@ -21,7 +21,6 @@ PLACEMENT_PATH = ROOT / "l2-unity" / "docs" / "interlude-ref" / "skills" / "skil
 CANONICAL_PATH = ROOT / "l2-unity" / "docs" / "interlude-ref" / "skills" / "effect-prefab-canonical.tsv"
 
 _REFERENCE_RE = re.compile(r"Reference:\s*\w+'lineageeffect\.([^']+)'", re.I)
-_FOLDER_VID_RE = re.compile(r"_v(\d+)(?:_|$)")
 
 
 class EffectPrefabResolveError(RuntimeError):
@@ -166,15 +165,15 @@ def is_primary_interlude_class(asset_key: str, refs: set[str]) -> bool:
     return False
 
 
-def folder_visual_id(folder_name: str) -> int:
-    lowered = folder_name.lower()
-    if lowered.startswith("viz_"):
-        try:
-            return int(lowered[4:].split("_")[0])
-        except ValueError:
-            return 10**9
-    match = _FOLDER_VID_RE.search(lowered)
-    return int(match.group(1)) if match else 10**9
+def read_interlude_uc_bytes(resources_path: str) -> bytes | None:
+    uc = find_uc_for_resources_path(resources_path)
+    if uc is None:
+        return None
+    data = uc.read_bytes()
+    text = data.decode("utf-8", errors="replace")
+    if not is_interlude_uc_text(text):
+        return None
+    return data
 
 
 def choose_prefab_resource_path(asset_key: str, resource_paths: list[str]) -> str:
@@ -214,15 +213,24 @@ def choose_prefab_resource_path(asset_key: str, resource_paths: list[str]) -> st
         if narrowed:
             pool = narrowed
 
-    pool = sorted(pool, key=lambda path: (folder_visual_id(folder_name_from_resources_path(path)), len(path), path))
-    lowest_vid = folder_visual_id(folder_name_from_resources_path(pool[0]))
-    same_vid = [path for path in pool if folder_visual_id(folder_name_from_resources_path(path)) == lowest_vid]
-    if len(same_vid) == 1:
-        return same_vid[0]
+    by_uc_bytes: dict[bytes, list[str]] = {}
+    for path in pool:
+        payload = read_interlude_uc_bytes(path)
+        if payload is None:
+            raise EffectPrefabResolveError(key, paths, f"missing Interlude .uc for pooled path {path!r}")
+        by_uc_bytes.setdefault(payload, []).append(path)
+
+    if len(by_uc_bytes) == 1:
+        return min(next(iter(by_uc_bytes.values())), key=lambda p: (len(p), p))
+
+    summaries = []
+    for payload, group in sorted(by_uc_bytes.items(), key=lambda item: item[1][0]):
+        summaries.append(f"{folder_name_from_resources_path(group[0])}({len(payload)} bytes, {len(group)} path(s))")
     raise EffectPrefabResolveError(
         key,
         paths,
-        f"still ambiguous after Interlude package filter ({len(same_vid)} tied at visual id {lowest_vid})",
+        f"{len(by_uc_bytes)} distinct Interlude .uc payloads after filters ({'; '.join(summaries)}); "
+        "pin resources_path in effect-prefab-canonical.tsv",
     )
 
 
