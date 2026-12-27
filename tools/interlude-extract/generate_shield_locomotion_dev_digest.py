@@ -25,7 +25,7 @@ def asset_paths() -> list[str]:
     return sorted(set(paths))
 
 
-def main() -> int:
+def write_from_worktree() -> int:
     digests = {}
     curve_trailer_counts = {}
     for ap in asset_paths():
@@ -78,6 +78,9 @@ def write_from_git_dev() -> int:
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--from-worktree":
+        raise SystemExit(write_from_worktree())
     if len(sys.argv) > 1 and sys.argv[1] == "--from-git-dev":
         raise SystemExit(write_from_git_dev())
-    raise SystemExit(main())
+    # Default: origin/dev baseline (regenerate before patching committed clips).
+    raise SystemExit(write_from_git_dev())
