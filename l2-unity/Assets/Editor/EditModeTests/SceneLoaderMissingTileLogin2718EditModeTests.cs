@@ -67,7 +67,7 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
         _host = new GameObject("SceneLoaderMissingLogin2718");
         _loader = _host.AddComponent<SceneLoader>();
         GameManager manager = _host.AddComponent<GameManager>();
-        LobbyFlowController lobby = _host.AddComponent<LobbyFlowController>();
+        var lobby = new LobbyFlowController();
         SetField(manager, "_lobbyFlow", lobby);
         lobby.Attach(manager);
         GamePacketServices.Bind(manager: manager);
@@ -88,7 +88,7 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
         IEnumerator routine = (IEnumerator)loadRoutine.Invoke(_loader, new object[] { l2Missing, 0 });
 
         LogAssert.Expect(LogType.Error, MissingTileRegex());
-        yield return _host.StartCoroutine(routine);
+        yield return FlattenAndStep(routine);
 
         Assert.IsTrue(GetBool(_loader, "_worldStreaming"));
         Assert.IsFalse(GetBool(_loader, "_lastTilePresent"));
@@ -141,6 +141,30 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
 
     static Regex MissingTileRegex() =>
         new Regex("Map tile '" + MissingTile + "' is missing\\.");
+
+    static IEnumerator FlattenAndStep(IEnumerator root)
+    {
+        IEnumerator flat = NestedCoroutineRunner.Flatten(root);
+        while (flat.MoveNext())
+        {
+            object step = flat.Current;
+            if (step is AsyncOperation async)
+            {
+                while (!async.isDone)
+                    yield return null;
+                continue;
+            }
+
+            if (step is ResourceRequest request)
+            {
+                while (!request.isDone)
+                    yield return null;
+                continue;
+            }
+
+            yield return step;
+        }
+    }
 
     HashSet<string> GetLoadedTiles() =>
         (HashSet<string>)GetField(_loader, "_loadedTiles");
