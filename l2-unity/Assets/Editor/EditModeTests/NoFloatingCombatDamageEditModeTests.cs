@@ -354,6 +354,7 @@ public sealed class NoFloatingCombatDamageEditModeTests
         {
             public readonly List<CombatSoundCue> Cues = new List<CombatSoundCue>();
             public readonly List<string> Reactions = new List<string>();
+            public float Now;
 
             public bool Play(CombatSoundCue cue)
             {
