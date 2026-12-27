@@ -1155,6 +1155,10 @@ public static class L2EffectGeneratorPrefabBuilder
         {
             parts.Add("PTDU_Normal");
         }
+        else if (string.Equals(emitter.UseDirectionAs, "PTDU_Up", StringComparison.OrdinalIgnoreCase))
+        {
+            parts.Add("PTDU_Up");
+        }
 
         if (string.Equals(emitter.ClassName, "VertMeshEmitter", StringComparison.OrdinalIgnoreCase))
         {

@@ -40,6 +40,25 @@ public static class L2FxUnifiedSpriteEmitterAudit
         foreach (string path in TargetMaterialPaths)
             ValidateMaterial(path, errors);
 
+        return Report(errors, logSuccess, TargetMaterialPaths.Length);
+    }
+
+    /// <summary>Validate one in-memory material (path is only used for error messages).</summary>
+    public static bool AuditMaterial(Material material, string pathForErrors)
+    {
+        var errors = new List<string>();
+        if (material == null)
+        {
+            errors.Add($"{pathForErrors}: material is null.");
+            return Report(errors, false, 1);
+        }
+
+        ValidateMaterialInstance(material, pathForErrors, errors);
+        return Report(errors, false, 1);
+    }
+
+    static bool Report(List<string> errors, bool logSuccess, int materialCount)
+    {
         if (errors.Count > 0)
         {
             Debug.LogError(
@@ -49,7 +68,7 @@ public static class L2FxUnifiedSpriteEmitterAudit
         }
 
         if (logSuccess)
-            Debug.Log($"[UnifiedSpriteEmitterAudit] PASS ({TargetMaterialPaths.Length} materials)");
+            Debug.Log($"[UnifiedSpriteEmitterAudit] PASS ({materialCount} materials)");
         return true;
     }
 
@@ -62,6 +81,11 @@ public static class L2FxUnifiedSpriteEmitterAudit
             return;
         }
 
+        ValidateMaterialInstance(material, path, errors);
+    }
+
+    static void ValidateMaterialInstance(Material material, string path, List<string> errors)
+    {
         if (material.shader == null || material.shader.name != UnifiedShaderName)
             errors.Add($"{path}: expected shader '{UnifiedShaderName}'.");
         if (!material.HasProperty("_MainTex") || material.GetTexture("_MainTex") == null)
@@ -70,7 +94,7 @@ public static class L2FxUnifiedSpriteEmitterAudit
         ValidateIntegerRange(material, path, "_SpawnMode", 0, 3, errors);
         ValidateIntegerRange(material, path, "_FullTlsShape", 0, 1, errors);
         ValidateIntegerRange(material, path, "_MotionMode", 0, 2, errors);
-        ValidateIntegerRange(material, path, "_OrientationMode", 0, 2, errors);
+        ValidateIntegerRange(material, path, "_OrientationMode", 0, 3, errors);
         ValidateIntegerRange(material, path, "_PtvdMode", 0, 2, errors);
         ValidateIntegerRange(material, path, "_SizeMode", 0, 1, errors);
         ValidateIntegerRange(material, path, "_SpinMode", 0, 1, errors);
