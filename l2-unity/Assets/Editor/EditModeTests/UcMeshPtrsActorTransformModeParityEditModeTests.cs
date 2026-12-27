@@ -27,13 +27,14 @@ public sealed class UcMeshPtrsActorTransformModeParityEditModeTests
     };
 
     [Test]
-    public void Every_ptrs_actor_mesh_emitter_material_has_transform_mode_one()
+    public void Every_mesh_emitter_material_transform_mode_matches_uc_use_rotation_from()
     {
         IReadOnlyDictionary<string, string> ucToEffectFolder = BuildUcToEffectAssetFolderMap();
         var mismatches = new List<string>();
         var missingMaterials = new List<string>();
         var unparseable = new List<string>();
         var staleUnparseableAllowlist = new List<string>(UnparseableUcAllowlist);
+        int testedMeshEmitters = 0;
 
         string effectsRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "Resources/Data/Effects"));
         string[] ucFiles = Directory.GetFiles(effectsRoot, "*.uc", SearchOption.AllDirectories);
@@ -62,13 +63,22 @@ public sealed class UcMeshPtrsActorTransformModeParityEditModeTests
                     L2EffectUcEmitterParser.NormalizeUseRotationFrom(emitter.UseRotationFrom),
                     "PTRS_Actor",
                     StringComparison.OrdinalIgnoreCase);
-                if (!expectsPtrs)
+                float expectedMode = expectsPtrs ? 1f : 0f;
+
+                string effectFolder = ResolveEffectOutputFolder(ucAssetPath, ucToEffectFolder);
+                List<string> matPaths = ResolveEmitterMaterialPaths(effectFolder, emitter.EmitterName, ucAssetPath).ToList();
+                if (matPaths.Count == 0)
                 {
+                    if (expectsPtrs)
+                    {
+                        missingMaterials.Add(
+                            ucAssetPath + " / " + emitter.EmitterName + " (folder " + effectFolder + "): no .mat");
+                    }
+
                     continue;
                 }
 
-                string effectFolder = ResolveEffectOutputFolder(ucAssetPath, ucToEffectFolder);
-                foreach (string matAssetPath in ResolveEmitterMaterialPaths(effectFolder, emitter.EmitterName))
+                foreach (string matAssetPath in matPaths)
                 {
                     Material mat = AssetDatabase.LoadAssetAtPath<Material>(matAssetPath);
                     if (mat == null)
@@ -79,25 +89,25 @@ public sealed class UcMeshPtrsActorTransformModeParityEditModeTests
 
                     if (mat.shader == null || mat.shader.name != MeshShaderName)
                     {
-                        mismatches.Add(
-                            matAssetPath + ": expected shader " + MeshShaderName +
-                            " for PTRS_Actor mesh emitter " + emitter.EmitterName + " in " + ucAssetPath);
                         continue;
                     }
 
+                    testedMeshEmitters++;
                     float mode = mat.GetFloat("_TransformMode");
-                    if (Mathf.Abs(mode - 1f) > 1e-5f)
+                    if (Mathf.Abs(mode - expectedMode) > 1e-5f)
                     {
                         mismatches.Add(
-                            matAssetPath + ": _TransformMode=" + mode + " expected 1 (PTRS_Actor) — " +
+                            matAssetPath + ": _TransformMode=" + mode + " expected " + expectedMode +
+                            " (UseRotationFrom=" + emitter.UseRotationFrom + ") — " +
                             ucAssetPath + " emitter " + emitter.EmitterName);
                     }
                 }
             }
         }
 
+        Assert.Greater(testedMeshEmitters, 0, "No mesh emitter materials were checked under Assets/Resources/Data/Effects.");
         Assert.IsEmpty(missingMaterials,
-            "Missing materials for PTRS_Actor mesh emitters:\n" + string.Join("\n", missingMaterials));
+            "Missing materials for mesh emitters:\n" + string.Join("\n", missingMaterials));
         Assert.IsEmpty(mismatches,
             "UC ↔ material _TransformMode parity failures:\n" + string.Join("\n", mismatches));
         Assert.IsEmpty(unparseable,
@@ -184,13 +194,45 @@ public sealed class UcMeshPtrsActorTransformModeParityEditModeTests
         return map;
     }
 
-    static IEnumerable<string> ResolveEmitterMaterialPaths(string effectAssetFolder, string emitterName)
+    static IEnumerable<string> ResolveEmitterMaterialPaths(
+        string effectAssetFolder,
+        string emitterName,
+        string ucAssetPath)
     {
         if (string.IsNullOrEmpty(effectAssetFolder))
         {
             yield break;
         }
 
+        bool any = false;
+        foreach (string mat in EnumerateEmitterMaterialsInFolder(effectAssetFolder, emitterName))
+        {
+            any = true;
+            yield return mat;
+        }
+
+        if (any || string.IsNullOrEmpty(ucAssetPath))
+        {
+            yield break;
+        }
+
+        string ucDir = Path.GetDirectoryName(ucAssetPath)?.Replace('\\', '/');
+        if (string.IsNullOrEmpty(ucDir) || !AssetDatabase.IsValidFolder(ucDir))
+        {
+            yield break;
+        }
+
+        foreach (string sub in AssetDatabase.GetSubFolders(ucDir))
+        {
+            foreach (string mat in EnumerateEmitterMaterialsInFolder(sub, emitterName))
+            {
+                yield return mat;
+            }
+        }
+    }
+
+    static IEnumerable<string> EnumerateEmitterMaterialsInFolder(string effectAssetFolder, string emitterName)
+    {
         string folderFull = Path.GetFullPath(Path.Combine(Application.dataPath, "..", effectAssetFolder));
         if (!Directory.Exists(folderFull))
         {

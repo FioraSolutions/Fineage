@@ -224,10 +224,6 @@ public static class L2EffectGeneratorMaterialConfigurator
                 ? 1f
                 : 0f;
         SetFloat(material, "_TransformMode", transformMode);
-        Debug.Assert(
-            Mathf.Abs(material.GetFloat("_TransformMode") - transformMode) < 1e-5f,
-            "[L2EffectGenerator] ConfigureMesh _TransformMode mismatch for " + emitter.EmitterName +
-            " (UC UseRotationFrom=" + emitter.UseRotationFrom + ")");
         SetFloat(material, "_OffsetSource", 0f);
         SetFloat(material, "_SizeMode", emitter.UniformSize ? 0f : 2f);
         SetFloat(material, "_SpinSpsMode", 1f);

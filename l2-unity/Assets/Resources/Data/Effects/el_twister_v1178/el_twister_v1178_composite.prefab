@@ -47,20 +47,21 @@ MonoBehaviour:
   _owner: {fileID: 0}
   _parts: []
   _serverHitLifetimeTailSeconds: 0
+  _matchLifetimeToSkillAnimation: 0
   _skipDestroyCompositeByLifetime: 0
   _useLight: 0
   _lightSettings: {fileID: 0}
   _v2Parts:
-  - rid: 5262731673828589575
-  - rid: 5262731673828589576
-  - rid: 5262731673828589577
-  - rid: 5262731673828589578
+  - rid: 6421483752386461767
+  - rid: 6421483752386461768
+  - rid: 6421483752386461769
+  - rid: 6421483752386461770
   references:
     version: 2
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 5262731673828589575
+    - rid: 6421483752386461767
       type: {class: StationaryPart, ns: , asm: Assembly-CSharp}
       data:
         name: el_twister_ca
@@ -70,23 +71,11 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 0
         boneName: 
-        spawnOffset: {x: 0, y: 0, z: 0}
-        spawnOffsetLocal: 1
-        requireNamedBone: 0
-        requireEffectBoneAlias: 0
-        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
-        boneOnTarget: 0
         follow: 1
         inheritRotation: 0
-        spawnEuler: {x: 0, y: 0, z: 0}
-        rotPerSecondEuler: {x: 0, y: 0, z: 0}
-        rotEmitter: 0
-        selfRotation: 0
-        directional: 0
-        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
-    - rid: 5262731673828589576
+    - rid: 6421483752386461768
       type: {class: StationaryPart, ns: , asm: Assembly-CSharp}
       data:
         name: el_twister_pr
@@ -96,23 +85,11 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 10
         boneName: 
-        spawnOffset: {x: 0, y: 0, z: 0}
-        spawnOffsetLocal: 1
-        requireNamedBone: 0
-        requireEffectBoneAlias: 0
-        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
-        boneOnTarget: 0
         follow: 1
         inheritRotation: 0
-        spawnEuler: {x: 0, y: 0, z: 0}
-        rotPerSecondEuler: {x: 0, y: 0, z: 0}
-        rotEmitter: 0
-        selfRotation: 0
-        directional: 0
-        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
-    - rid: 5262731673828589577
+    - rid: 6421483752386461769
       type: {class: ShotProjectilePart, ns: , asm: Assembly-CSharp}
       data:
         name: el_twister_fl
@@ -122,30 +99,15 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 10
         boneName: 
-        spawnOffset: {x: 0, y: 0, z: 0}
-        spawnOffsetLocal: 1
-        requireNamedBone: 0
-        requireEffectBoneAlias: 0
-        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
-        boneOnTarget: 0
         follow: 1
         inheritRotation: 0
-        spawnEuler: {x: 0, y: 0, z: 0}
-        rotPerSecondEuler: {x: 0, y: 0, z: 0}
-        rotEmitter: 0
-        selfRotation: 0
-        directional: 0
-        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
         launchMode: 2
         showBeforeAnimationShoot: 0
         impactType: 1
         speed: 10
-        acceleration: 0
-        authoredFlyingTimeSec: 0
-        catalogSpeedUuPerSec: 0
-    - rid: 5262731673828589578
+    - rid: 6421483752386461770
       type: {class: IndependentEffectPart, ns: , asm: Assembly-CSharp}
       data:
         name: el_twister_ta
@@ -155,19 +117,7 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 5
         boneName: 
-        spawnOffset: {x: 0, y: 0, z: 0}
-        spawnOffsetLocal: 1
-        requireNamedBone: 0
-        requireEffectBoneAlias: 0
-        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
-        boneOnTarget: 0
         follow: 1
         inheritRotation: 0
-        spawnEuler: {x: 0, y: 0, z: 0}
-        rotPerSecondEuler: {x: 0, y: 0, z: 0}
-        rotEmitter: 0
-        selfRotation: 0
-        directional: 0
-        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
