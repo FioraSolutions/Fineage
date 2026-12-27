@@ -72,6 +72,23 @@ public sealed class Issue2719RelogEditModeTests
     }
 
     [Test]
+    public void Keep_world_handoff_does_not_end_session_generation_or_clear_async_npc_state()
+    {
+        Assume.That(NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out _), "gremlin must be indexed");
+
+        uint genBefore = WorldSessionGeneration.Current;
+        _harness.Apply.UpdateNpc(MakeGremlinInfo(SharedMobObjectId, Vector3.zero));
+        Assert.IsTrue(_harness.World.IsNpcSpawnPending(SharedMobObjectId));
+
+        ActiveWorldClientTeardown.Run("keep-world-handoff", tearDownEntities: false);
+
+        Assert.AreEqual(genBefore, WorldSessionGeneration.Current, "keep-world handoff must not bump WorldSessionGeneration");
+        Assert.IsTrue(
+            _harness.World.IsNpcSpawnPending(SharedMobObjectId),
+            "keep-world handoff must not cancel async NPC spawn state");
+    }
+
+    [Test]
     public void Restart_during_async_npc_load_then_teardown_leaves_single_clean_pending_slot()
     {
         Assume.That(NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out _), "gremlin must be indexed");
