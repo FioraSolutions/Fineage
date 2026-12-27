@@ -24,6 +24,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     bool _freshClip;
     bool _shotFiredThisClip;
     string _attackClipId;
+    float _nextAttackShotNormalized = -1f;
     int _renderEvalFrame = -1;
     bool _renderedLast;
     Entity _entity;
@@ -152,7 +153,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
 
         if (!string.Equals(clipName, _clipName, System.StringComparison.Ordinal))
         {
-            ReleaseAttackClip();
+            ReleaseAttackClip(clipName);
             _clipName = clipName;
             _hasLast = false;
             _freshClip = true;
@@ -231,6 +232,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
 
         _attackClipId = clipName;
         _shotFiredThisClip = false;
+        _nextAttackShotNormalized = FirstAttackShotNormalized(bindings);
         var classes = new System.Collections.Generic.List<string>(bindings.Count);
         for (int i = 0; i < bindings.Count; i++)
             classes.Add(bindings[i].ClassName);
@@ -244,27 +246,64 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
                 "attack clip has no AnimNotify_AttackShot row", int.MaxValue, clipHasNoShotRow: true);
     }
 
-    /// <summary>The attack clip is no longer the playing clip: a booked hit its shot never released is shown, with an error.</summary>
-    void ReleaseAttackClip()
+    static float FirstAttackShotNormalized(System.Collections.Generic.IReadOnlyList<AnimNotifyBinding> bindings)
+    {
+        if (bindings == null)
+            return -1f;
+        for (int i = 0; i < bindings.Count; i++)
+        {
+            AnimNotifyBinding binding = bindings[i];
+            if (binding != null && binding.ClassName == MeleeHitClockRules.AttackShotClass)
+                return binding.Time;
+        }
+
+        return -1f;
+    }
+
+    /// <summary>The attack clip is no longer the playing clip: present or drop a booked hit, or log a data/playback bug.</summary>
+    void ReleaseAttackClip(string nextClipName)
     {
         if (_attackClipId == null)
             return;
         string clipId = _ownerAnimation + "/" + _sequence + " (" + _attackClipId + ")";
         bool fired = _shotFiredThisClip;
+        float shotTime = _nextAttackShotNormalized;
+        float lastNorm = _lastNormalized;
+        int bookedBeforeFrame = Time.frameCount;
         _attackClipId = null;
         _shotFiredThisClip = false;
+        _nextAttackShotNormalized = -1f;
         Entity entity = ResolveEntity();
         if (entity == null || CombatPacketServices.Hits == null)
             return;
         if (fired)
         {
             // A dual swing books several rows against several shots; whatever the clip did not release goes now.
-            CombatPacketServices.Hits.FlushRemoteMeleeHitBookedBefore(entity, Time.frameCount);
+            CombatPacketServices.Hits.FlushRemoteMeleeHitBookedBefore(entity, bookedBeforeFrame);
+            return;
+        }
+
+        const float shotEpsilon = 0.0001f;
+        if (shotTime >= 0f && lastNorm + shotEpsilon < shotTime)
+        {
+            bool dead = entity.IsDead();
+            bool moving = AttackerLooksMoving();
+            if (CombatTrace.Enabled)
+            {
+                CombatTrace.Write(
+                    "hit.attackclip.interrupted",
+                    "atk=" + (entity.Identity != null ? entity.Identity.Id : 0)
+                    + " clip=" + clipId + " next=\"" + nextClipName + "\" norm=" + lastNorm.ToString("G4")
+                    + " shot=" + shotTime.ToString("G4") + " dead=" + dead + " moving=" + moving);
+            }
+
+            CombatPacketServices.Hits.OnAttackClipInterrupted(
+                entity, clipId, nextClipName ?? string.Empty, lastNorm, shotTime, bookedBeforeFrame, dead, moving);
             return;
         }
 
         CombatPacketServices.Hits.PresentHitsWithoutAttackShot(
-            entity, clipId, "attack clip left before its AnimNotify_AttackShot fired", Time.frameCount, clipHasNoShotRow: false);
+            entity, clipId, "attack clip left before its AnimNotify_AttackShot fired", bookedBeforeFrame, clipHasNoShotRow: false);
     }
 
     void BindSequence(string clipName)
@@ -587,6 +626,14 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
             return true;
         return CombatPipelineRuntime.Pipeline.AllowClipSound(
             CombatPipelineRuntime.IdOf(entity), kind, binding.Id, _cycleSerial);
+    }
+
+    bool AttackerLooksMoving()
+    {
+        if (_animator == null || !_animator.isActiveAndEnabled)
+            return false;
+        AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
+        return LocomotionStateCatalog.StateIsLocomotionGait(ResolveEntity(), state);
     }
 
     Entity ResolveEntity()

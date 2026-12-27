@@ -45,7 +45,26 @@ public static partial class EntitySpawnShared
                 break;
         }
 
-        AnimNotifyPlayback notify = entity.GetComponentInChildren<AnimNotifyPlayback>(true);
-        notify?.InvalidateRendererCacheForGearChange();
+        InvalidateAnimNotifyRendererCacheForGearChange(entity != null ? entity.gameObject : null);
+    }
+
+    public static void InvalidateAnimNotifyRendererCacheForGearChange(GameObject pawnRoot)
+    {
+        if (pawnRoot == null)
+            return;
+        AnimNotifyPlayback[] notifies = pawnRoot.GetComponentsInChildren<AnimNotifyPlayback>(true);
+        for (int i = 0; i < notifies.Length; i++)
+            notifies[i]?.InvalidateRendererCacheForGearChange();
+    }
+
+    public static void RequireCharacterAnimationAudioHandler(Animator animator)
+    {
+        if (animator == null)
+            return;
+        if (animator.GetComponent<CharacterAnimationAudioHandler>() != null)
+            return;
+        Debug.LogError(
+            "[MotionPipeline] Animator GameObject '" + animator.gameObject.name
+            + "' is missing CharacterAnimationAudioHandler — add it on the race anim_user / anim_player prefab.");
     }
 }
