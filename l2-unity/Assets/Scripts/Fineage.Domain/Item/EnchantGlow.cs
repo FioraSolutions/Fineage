@@ -3,7 +3,7 @@
 /// Weapon enchant glow logic lives in <see cref="EnchantEffectTable"/>,
 /// <see cref="WeaponGlowSpec"/>, and <see cref="WeaponGlowResolver"/>.
 /// </summary>
-public static class EnchantGlow
+public static partial class EnchantGlow
 {
     public const int MaxLevel = 127;
 

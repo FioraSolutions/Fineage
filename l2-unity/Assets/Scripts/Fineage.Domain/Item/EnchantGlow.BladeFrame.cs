@@ -1,0 +1,165 @@
+using UnityEngine;
+
+public static partial class EnchantGlow
+{
+    /// <summary>
+    /// Blade axis in weapon-root local space pointing from grip/hilt toward the blade tip (+X length, +Y width, +Z thickness).
+    /// Prefers Sword_Base -> Sword_Tip markers when present; otherwise uses the longest mesh-bound axis oriented
+    /// toward whichever end extends farther from the grip origin (0,0,0), since Unity FBX import negates X so
+    /// retail Interlude weapons often have their blade tip at negative X.
+    /// </summary>
+    public static bool TryGetWeaponBladeAxes(Transform weaponRoot, out Vector3 lengthAxis, out Vector3 widthAxis, out Vector3 thicknessAxis)
+    {
+        lengthAxis = Vector3.right;
+        widthAxis = Vector3.up;
+        thicknessAxis = Vector3.forward;
+        if (weaponRoot == null)
+            return false;
+
+        Vector3 along = Vector3.zero;
+        Transform tipMarker = FindChildRecursive(weaponRoot, "Sword_Tip");
+        Transform baseMarker = FindChildRecursive(weaponRoot, "Sword_Base");
+        if (tipMarker != null && baseMarker != null)
+        {
+            Vector3 baseInRoot = weaponRoot.InverseTransformPoint(baseMarker.position);
+            Vector3 tipInRoot = weaponRoot.InverseTransformPoint(tipMarker.position);
+            along = tipInRoot - baseInRoot;
+        }
+
+        if (along.sqrMagnitude < 1e-10f)
+        {
+            if (!TryGetWeaponMeshBounds(weaponRoot, out Transform meshXf, out Bounds localBounds))
+                return false;
+            if (!TryBladeMinMaxLocal(localBounds, out Vector3 minLocal, out Vector3 maxLocal))
+                return false;
+
+            Vector3 endA = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
+            Vector3 endB = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(maxLocal));
+            // Blade tip extends farther from the hand grip (origin) than the pommel does.
+            along = endA.sqrMagnitude > endB.sqrMagnitude ? (endA - endB) : (endB - endA);
+        }
+
+        if (along.sqrMagnitude < 1e-10f)
+            return false;
+
+        lengthAxis = along.normalized;
+        Vector3 refUp = Mathf.Abs(Vector3.Dot(lengthAxis, Vector3.up)) > 0.95f ? Vector3.forward : Vector3.up;
+        thicknessAxis = Vector3.Cross(lengthAxis, refUp).normalized;
+        widthAxis = Vector3.Cross(thicknessAxis, lengthAxis).normalized;
+        return true;
+    }
+
+    static Transform FindChildRecursive(Transform root, string targetName)
+    {
+        if (root == null)
+            return null;
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform child = root.GetChild(i);
+            if (child.name == targetName)
+                return child;
+            Transform nested = FindChildRecursive(child, targetName);
+            if (nested != null)
+                return nested;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Glow mesh extent and min corner along its length axis (mesh-local, meters).
+    /// </summary>
+    public static void MeasureGlowMesh(Mesh mesh, out float lengthMeters, out float minAlongLengthMeters)
+    {
+        lengthMeters = 1f;
+        minAlongLengthMeters = 0f;
+        if (mesh == null)
+            return;
+
+        Bounds b = mesh.bounds;
+        if (!TryBladeMinMaxLocal(b, out Vector3 minLocal, out Vector3 maxLocal))
+            return;
+
+        int axis = DominantAxis(b.size);
+        lengthMeters = Mathf.Max(Component(maxLocal, axis) - Component(minLocal, axis), 1e-6f);
+        minAlongLengthMeters = Component(minLocal, axis);
+    }
+
+    public static Vector3 MapUeWeaponOffsetToLocal(
+        float offsetXUu,
+        float offsetYUu,
+        float offsetZUu,
+        Vector3 lengthAxis,
+        Vector3 widthAxis,
+        Vector3 thicknessAxis)
+    {
+        float x = offsetXUu * UuToMeters;
+        float y = offsetYUu * UuToMeters;
+        float z = offsetZUu * UuToMeters;
+        return lengthAxis * x + widthAxis * y + thicknessAxis * z;
+    }
+
+    static bool TryGetWeaponMeshBounds(Transform weaponRoot, out Transform meshXf, out Bounds localBounds)
+    {
+        meshXf = null;
+        localBounds = default;
+        MeshFilter mf = weaponRoot.GetComponentInChildren<MeshFilter>();
+        if (mf != null && mf.sharedMesh != null)
+        {
+            meshXf = mf.transform;
+            localBounds = mf.sharedMesh.bounds;
+            return true;
+        }
+
+        SkinnedMeshRenderer smr = weaponRoot.GetComponentInChildren<SkinnedMeshRenderer>();
+        if (smr != null && smr.sharedMesh != null)
+        {
+            meshXf = smr.transform;
+            localBounds = smr.sharedMesh.bounds;
+            return true;
+        }
+
+        return false;
+    }
+
+    static bool TryBladeMinMaxLocal(Bounds bounds, out Vector3 minLocal, out Vector3 maxLocal)
+    {
+        Vector3 size = bounds.size;
+        if (size.sqrMagnitude < 1e-12f)
+        {
+            minLocal = maxLocal = bounds.center;
+            return false;
+        }
+
+        if (size.x >= size.y && size.x >= size.z)
+        {
+            minLocal = new Vector3(bounds.min.x, bounds.center.y, bounds.center.z);
+            maxLocal = new Vector3(bounds.max.x, bounds.center.y, bounds.center.z);
+            return true;
+        }
+
+        if (size.z >= size.x && size.z >= size.y)
+        {
+            minLocal = new Vector3(bounds.center.x, bounds.center.y, bounds.min.z);
+            maxLocal = new Vector3(bounds.center.x, bounds.center.y, bounds.max.z);
+            return true;
+        }
+
+        minLocal = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+        maxLocal = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+        return true;
+    }
+
+    static int DominantAxis(Vector3 size)
+    {
+        if (size.x >= size.y && size.x >= size.z)
+            return 0;
+        if (size.z >= size.x && size.z >= size.y)
+            return 2;
+        return 1;
+    }
+
+    static float Component(Vector3 v, int axis)
+    {
+        return axis == 0 ? v.x : axis == 1 ? v.y : v.z;
+    }
+}
