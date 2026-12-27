@@ -18,6 +18,17 @@ public static partial class SpawnFrameBudget
         return Cancelled.Contains(objectId);
     }
 
+    /// <summary>
+    /// Stale deferred spawns and async model loads must respect <see cref="WorldSessionGeneration"/> because
+    /// <see cref="ClearAllCancelled"/> drops delete-object marks at session end.
+    /// </summary>
+    public static bool ShouldSuppressSpawn(int objectId, uint sessionGeneration)
+    {
+        if (!WorldSessionGeneration.Matches(sessionGeneration))
+            return true;
+        return IsCancelled(objectId);
+    }
+
     /// <summary>Clears per-object spawn cancels when ending a world session (generation bump invalidates stale async work).</summary>
     public static void ClearAllCancelled()
     {

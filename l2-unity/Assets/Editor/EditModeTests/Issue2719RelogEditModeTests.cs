@@ -43,11 +43,11 @@ public sealed class Issue2719RelogEditModeTests
     [UnityTest]
     public IEnumerator Same_mob_id_after_relog_teardown_gets_new_active_body()
     {
-        Assume.That(NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out _), "gremlin must be indexed");
+        Assert.IsTrue(
+            NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out _),
+            "gremlin must be indexed");
 
-        LogAssert.ignoreFailingMessages = true;
-        try
-        {
+        using TeardownFailureLogTrap logTrap = new TeardownFailureLogTrap();
         _harness.WarmGremlinPrefabSync();
         _harness.Apply.UpdateNpc(MakeGremlinInfo(SharedMobObjectId, Vector3.zero));
         yield return WaitForNpcSpawned(_harness.World, SharedMobObjectId);
@@ -56,6 +56,9 @@ public sealed class Issue2719RelogEditModeTests
         GameObject firstBody = first.gameObject;
 
         _harness.ResetActiveWorldViaNetSession();
+        yield return null;
+        logTrap.AssertNoTeardownFailures();
+        Assert.IsTrue(firstBody == null, "teardown must destroy the prior mob body");
         Assert.AreEqual(0, _harness.Entities.NpcCount);
 
         _harness.Apply.UpdateNpc(MakeGremlinInfo(SharedMobObjectId, Vector3.zero));
@@ -64,55 +67,70 @@ public sealed class Issue2719RelogEditModeTests
         Assert.IsNotNull(second);
         Assert.AreNotSame(firstBody, second.gameObject);
         Assert.IsTrue(second.gameObject.activeInHierarchy);
-        }
-        finally
-        {
-            LogAssert.ignoreFailingMessages = false;
-        }
+        Assert.AreEqual(1, _harness.Entities.NpcCount);
     }
 
     [Test]
-    public void Keep_world_handoff_does_not_end_session_generation_or_clear_async_npc_state()
+    public void Handoff_connect_start_does_not_teardown_entities_or_bump_session_generation()
     {
-        Assume.That(NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out _), "gremlin must be indexed");
+        Assert.IsTrue(
+            NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out _),
+            "gremlin must be indexed");
+
+        _harness.WarmGremlinPrefabSync();
+        _harness.Apply.UpdateNpc(MakeGremlinInfo(SharedMobObjectId, Vector3.zero));
+        int npcCountBefore = _harness.Entities.NpcCount;
+        Assert.Greater(npcCountBefore, 0);
 
         uint genBefore = WorldSessionGeneration.Current;
-        _harness.Apply.UpdateNpc(MakeGremlinInfo(SharedMobObjectId, Vector3.zero));
-        Assert.IsTrue(_harness.World.IsNpcSpawnPending(SharedMobObjectId));
+        _sessionGo = new GameObject("2719-handoff-session");
+        NetSession session = _sessionGo.AddComponent<NetSession>();
+        MethodInfo clearHandoff = typeof(NetSession).GetMethod(
+            "ClearZoneLobbyAtHandoffConnectStart",
+            InstanceAny);
+        Assert.IsNotNull(clearHandoff, "NetSession.ClearZoneLobbyAtHandoffConnectStart");
+        clearHandoff.Invoke(session, null);
 
-        ActiveWorldClientTeardown.Run("keep-world-handoff", tearDownEntities: false);
-
-        Assert.AreEqual(genBefore, WorldSessionGeneration.Current, "keep-world handoff must not bump WorldSessionGeneration");
-        Assert.IsTrue(
-            _harness.World.IsNpcSpawnPending(SharedMobObjectId),
-            "keep-world handoff must not cancel async NPC spawn state");
+        Assert.AreEqual(npcCountBefore, _harness.Entities.NpcCount);
+        Assert.AreEqual(genBefore, WorldSessionGeneration.Current);
     }
 
-    [Test]
-    public void Restart_during_async_npc_load_then_teardown_leaves_single_clean_pending_slot()
+    [UnityTest]
+    public IEnumerator Restart_during_async_npc_load_finishes_with_exactly_one_body()
     {
-        Assume.That(NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out _), "gremlin must be indexed");
+        Assert.IsTrue(
+            NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out _),
+            "gremlin must be indexed");
 
+        using TeardownFailureLogTrap logTrap = new TeardownFailureLogTrap();
         uint genBefore = WorldSessionGeneration.Current;
         _harness.Apply.UpdateNpc(MakeGremlinInfo(SharedMobObjectId, Vector3.zero));
         Assert.IsTrue(_harness.World.IsNpcSpawnPending(SharedMobObjectId));
 
         _harness.BeginZoneLobbyRestart();
+        logTrap.AssertNoTeardownFailures();
         Assert.Greater(WorldSessionGeneration.Current, genBefore);
         Assert.IsFalse(_harness.World.IsNpcSpawnPending(SharedMobObjectId));
+        Assert.AreEqual(0, _harness.Entities.NpcCount);
 
         _harness.Apply.UpdateNpc(MakeGremlinInfo(SharedMobObjectId, Vector3.zero));
         Assert.IsTrue(_harness.World.IsNpcSpawnPending(SharedMobObjectId));
+
+        _harness.WarmGremlinPrefabSync();
+        yield return WaitForNpcSpawned(_harness.World, SharedMobObjectId);
+        logTrap.AssertNoTeardownFailures();
+        Assert.AreEqual(1, _harness.Entities.NpcCount);
+        Assert.IsNotNull(_harness.World.GetEntityNoLockSync(SharedMobObjectId));
     }
 
     [UnityTest]
     public IEnumerator LoadMenu_during_handoff_still_clears_entity_registry()
     {
-        Assume.That(NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out _), "gremlin must be indexed");
+        Assert.IsTrue(
+            NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out _),
+            "gremlin must be indexed");
 
-        LogAssert.ignoreFailingMessages = true;
-        try
-        {
+        using TeardownFailureLogTrap logTrap = new TeardownFailureLogTrap();
         _harness.WarmGremlinPrefabSync();
         _harness.Apply.UpdateNpc(MakeGremlinInfo(SharedMobObjectId, Vector3.zero));
         yield return WaitForNpcSpawned(_harness.World, SharedMobObjectId);
@@ -126,12 +144,8 @@ public sealed class Issue2719RelogEditModeTests
         SceneLoader loader = _harness.BindSceneLoaderForLoadMenu();
         loader.LoadMenu();
 
+        logTrap.AssertNoTeardownFailures();
         Assert.AreEqual(0, _harness.Entities.NpcCount);
-        }
-        finally
-        {
-            LogAssert.ignoreFailingMessages = false;
-        }
     }
 
     static NpcInfoDto MakeGremlinInfo(int objectId, Vector3 position)
@@ -149,6 +163,34 @@ public sealed class Issue2719RelogEditModeTests
             new NpcStatusInterlude(),
             new Stats { MaxHp = 100, Level = 1 },
             null);
+    }
+
+    sealed class TeardownFailureLogTrap : IDisposable
+    {
+        readonly List<string> _teardownFailures = new List<string>();
+
+        public TeardownFailureLogTrap()
+        {
+            Application.logMessageReceived += OnLog;
+        }
+
+        void OnLog(string condition, string stackTrace, LogType type)
+        {
+            if (condition != null && condition.Contains("TeardownActiveWorldEntities failed"))
+                _teardownFailures.Add(condition);
+        }
+
+        public void AssertNoTeardownFailures()
+        {
+            Assert.IsEmpty(
+                _teardownFailures,
+                "TeardownActiveWorldEntities failed during test: " + string.Join("; ", _teardownFailures));
+        }
+
+        public void Dispose()
+        {
+            Application.logMessageReceived -= OnLog;
+        }
     }
 
     static IEnumerator WaitForNpcSpawned(World world, int objectId, float timeoutSeconds = 45f)

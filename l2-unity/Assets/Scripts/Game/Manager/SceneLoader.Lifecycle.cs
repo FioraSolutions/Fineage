@@ -42,7 +42,7 @@ public partial class SceneLoader : MonoBehaviour
 
     public void LoadMenu()
     {
-        ActiveWorldClientTeardown.Run("load-menu", tearDownEntities: true);
+        ActiveWorldClientTeardown.Run("load-menu");
         CancelActiveWorldLoad();
         AppFlow.EnterFrontEndLoading();
         WorldClock.ResetServerClockForNewSession();

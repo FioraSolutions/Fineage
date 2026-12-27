@@ -10,7 +10,6 @@ public partial class World
     public void TeardownActiveWorldEntities(string reason)
     {
         CancelPendingNpcSpawns();
-        _worldApply?.CancelAllNpcSpawnRetries();
 
         if (_entities == null)
         {
@@ -81,7 +80,21 @@ public partial class World
         if (entity is ItemEntity && _itemDropPresentation != null)
             _itemDropPresentation.StopItemPresentation(objectId);
 
-        RemoveObject(objectId);
+        try
+        {
+            RemoveObject(objectId);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError(
+                "[World] TeardownActiveWorldEntities RemoveObject failed objectId="
+                + objectId
+                + " reason="
+                + reason
+                + ": "
+                + ex);
+            CleanupEntitySessionStateById(objectId, entity);
+        }
     }
 
     void CleanupEntitySessionStateById(int objectId, Entity entity)
@@ -119,15 +132,12 @@ public partial class World
 
     static void LogInactiveRegisteredBodyIfNeeded(int objectId, Entity entity, string reason)
     {
-        bool inactive = entity == null
-                        || (entity as UnityEngine.Object) == null
-                        || !entity.gameObject.activeInHierarchy;
-        if (!inactive)
+        if (entity != null && (entity as UnityEngine.Object) != null)
             return;
 
         string typeName = entity != null ? entity.GetType().Name : "null";
         Debug.LogError(
-            "[World] inactive body still registered objectId="
+            "[World] destroyed body still registered objectId="
             + objectId
             + " type="
             + typeName

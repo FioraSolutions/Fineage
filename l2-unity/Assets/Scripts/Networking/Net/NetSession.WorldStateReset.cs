@@ -8,7 +8,7 @@ public sealed partial class NetSession : MonoBehaviour
     /// </summary>
     internal void ResetActiveWorldClientState()
     {
-        ActiveWorldClientTeardown.Run("reset-active-world-client-state", tearDownEntities: true);
+        ActiveWorldClientTeardown.Run("reset-active-world-client-state");
         SessionObjectId = 0;
         MagicSkillPresentation.EndSession();
         SkillActivationGate.Reset();

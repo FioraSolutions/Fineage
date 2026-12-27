@@ -3,16 +3,15 @@ using UnityEngine;
 
 /// <summary>
 /// Tears down spawned world entities and related timers when leaving in-world play (menu, zone-lobby restart, disconnect).
-/// Safe to call repeatedly when <paramref name="tearDownEntities"/> is true — an empty registry is a no-op aside from generation bump.
+/// Safe to call repeatedly — an empty registry is a no-op aside from generation bump.
 /// </summary>
 public static class ActiveWorldClientTeardown
 {
     /// <summary>
-    /// Ends the active world client session on the Unity main thread.
-    /// Callers must pass <paramref name="tearDownEntities"/> explicitly: LoadMenu, restart, and disconnect always pass true.
-    /// Only a real keep-world handoff passes false (no session end, no generation bump, no spawn-cancel clears).
+    /// Ends the active world client session on the Unity main thread (menu return, zone-lobby restart, disconnect).
+    /// Login→zone <see cref="Fineage.Net.Contract.NetOpcode.Handoff"/> connect does not call this path.
     /// </summary>
-    public static void Run(string reason, bool tearDownEntities)
+    public static void Run(string reason)
     {
         if (!IsUnityMainThread())
         {
@@ -20,9 +19,6 @@ public static class ActiveWorldClientTeardown
                 "[World] ActiveWorldClientTeardown.Run('" + reason + "') must run on the Unity main thread.");
             return;
         }
-
-        if (!tearDownEntities)
-            return;
 
         StorageNpc.getInstance().ClearKnownlist();
 
