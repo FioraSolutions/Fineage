@@ -1,3 +1,4 @@
+using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>Single-instance open/close for the native OptionWnd.</summary>
