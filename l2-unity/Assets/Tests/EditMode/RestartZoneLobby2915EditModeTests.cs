@@ -19,6 +19,9 @@ using UnityEngine.UIElements;
 /// </summary>
 public sealed class RestartZoneLobby2915EditModeTests
 {
+    // Guard: `IGameManager.ProtocolVersion` property must not be treated as Assembly-CSharp `ProtocolVersion`.
+    static void ProtocolVersion() { }
+
     const BindingFlags InstanceAny = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     const BindingFlags StaticAny = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
