@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -18,15 +19,23 @@ public sealed class SkillCastMoved2827EditModeTests
     const int TimeoutMs = 5000;
 
     SkillCastPipeline _pipeline;
+    SkillCastPipeline _previousPipeline;
     SkillCastResourceRegistry _resources;
-    PipelineProjectileLaunchStub _projectiles;
+    ProjectileManager _projectileManager;
     IProjectileManager _previousProjectiles;
+    object _previousProjectileManagerInstance;
     Action<float, Action> _previousDelayed;
+    readonly List<Action> _delayedReleaseTimers = new List<Action>();
     PlayerEntity _caster;
     PlayerEntity _previousLocal;
     readonly List<int> _deliveredSkills = new List<int>();
     readonly List<GameObject> _spawned = new List<GameObject>();
     readonly Dictionary<int, MagicSkillUseDto> _uses = new Dictionary<int, MagicSkillUseDto>();
+
+    static readonly FieldInfo PipelineServicesField = typeof(SkillCastPipelinePacketServices).GetField(
+        "_pipeline", BindingFlags.NonPublic | BindingFlags.Static);
+    static readonly FieldInfo ProjectileManagerInstanceField = typeof(ProjectileManager).GetField(
+        "_instance", BindingFlags.NonPublic | BindingFlags.Static);
 
     [OneTimeSetUp]
     public void BindSkillgrp() => EditModeSkillgrp.Bind();
@@ -36,6 +45,7 @@ public sealed class SkillCastMoved2827EditModeTests
     {
         _deliveredSkills.Clear();
         _uses.Clear();
+        _delayedReleaseTimers.Clear();
         _previousLocal = DomainPacketServices.LocalPlayer;
         var go = new GameObject("fin2827-caster");
         _spawned.Add(go);
@@ -43,14 +53,20 @@ public sealed class SkillCastMoved2827EditModeTests
         _caster.Identity = new EntityIdentity { Id = ObjectId };
         DomainPacketServices.Bind(localPlayer: _caster);
 
+        _previousPipeline = PipelineServicesField?.GetValue(null) as SkillCastPipeline;
         _resources = new SkillCastResourceRegistry();
         _pipeline = new SkillCastPipeline(_resources);
         SkillCastPipelinePacketServices.Bind(_pipeline);
-        _projectiles = new PipelineProjectileLaunchStub();
+
         _previousProjectiles = ProjectilePacketServices.Projectiles;
-        ProjectilePacketServices.Bind(projectiles: _projectiles);
+        _previousProjectileManagerInstance = ProjectileManagerInstanceField?.GetValue(null);
+        ProjectileManagerInstanceField?.SetValue(null, null);
+        var pmGo = new GameObject("fin2827-projectile-manager");
+        _spawned.Add(pmGo);
+        _projectileManager = pmGo.AddComponent<ProjectileManager>();
+
         _previousDelayed = InterludeSfxBridge.PlayDelayed;
-        InterludeSfxBridge.PlayDelayed = null;
+        InterludeSfxBridge.PlayDelayed = (d, a) => _delayedReleaseTimers.Add(a);
         SkillCastPipeline.TestDeliverSink = (_, skill, __, ___) => _deliveredSkills.Add(skill);
         CastLease.Clear();
         AnimChannel.Clear();
@@ -62,7 +78,11 @@ public sealed class SkillCastMoved2827EditModeTests
     {
         InterludeSfxBridge.PlayDelayed = _previousDelayed;
         ProjectilePacketServices.Bind(projectiles: _previousProjectiles);
+        ProjectileManagerInstanceField?.SetValue(null, _previousProjectileManagerInstance);
+        PipelineServicesField?.SetValue(null, _previousPipeline);
+        SkillCastSound.CastStopSinkForTests = null;
         SkillCastSound.ThrowVoiceStopSinkForTests = null;
+        SkillCastSound.ThrowVoicePlaySinkForTests = null;
         SkillCastPipeline.TestDeliverSink = null;
         _pipeline?.Clear();
         CastLease.Clear();
@@ -139,7 +159,7 @@ public sealed class SkillCastMoved2827EditModeTests
     }
 
     void PresentationRelease(SkillCastSession session) =>
-        _pipeline.NotifyLocalCastReleased(session.CastId.CasterObjectId, session.CastId.Generation, Environment.TickCount);
+        _pipeline.NotifyLocalCastReleased(session.CastId.CasterObjectId, session.CastId.Generation);
 
     void PlayReleaseTimer(SkillCastSession session)
     {
@@ -155,15 +175,29 @@ public sealed class SkillCastMoved2827EditModeTests
         }
     }
 
-    GameObject LaunchTaggedProjectile(int casterId, ulong generation)
+    void BeginMagicSoundFromOnMagicSkillUse(int skillId)
     {
-        var orb = new GameObject("fin2827-stub-orb");
+        MagicSkillUseDto dto = Use(ObjectId, skillId);
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=" + skillId + " phase=cast"));
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + skillId + " "));
+        SkillCastSound.OnMagicSkillUse(_caster, dto);
+    }
+
+    int LaunchTaggedProjectile(int casterId, ulong generation, bool unparented = false)
+    {
+        var orb = new GameObject("fin2827-orb");
         _spawned.Add(orb);
         SkillCastVisualTag.Stamp(orb, casterId, generation);
+        if (!unparented)
+        {
+            var parent = new GameObject("fin2827-orb-parent");
+            _spawned.Add(parent);
+            orb.transform.SetParent(parent.transform, false);
+            orb.transform.SetParent(null, true);
+        }
         var target = new GameObject("fin2827-target").transform;
         _spawned.Add(target.gameObject);
-        _projectiles.LaunchProjectile(orb, Vector3.zero, target, new ProjectileData { castGeneration = generation });
-        return orb;
+        return _projectileManager.LaunchProjectile(orb, Vector3.zero, target);
     }
 
     static void ClearLiveVisualHandles()
@@ -351,7 +385,6 @@ public sealed class SkillCastMoved2827EditModeTests
         Assert.AreEqual(0, visual.EndCount, "still waiting for projectile launch");
         LaunchTaggedProjectile(ObjectId, 1UL);
         Assert.AreEqual(1, visual.EndCount);
-        Assert.AreEqual(1, _projectiles.LaunchCount);
 
         Rows(ObjectId, SkillA);
         Assert.AreEqual(0, _deliveredSkills.Count);
@@ -363,25 +396,27 @@ public sealed class SkillCastMoved2827EditModeTests
     [Test]
     public void Moved_before_release_then_cancel_stops_cast_audio_and_blocks_delayed_release()
     {
-        var stops = new List<int>();
-        var delayed = new List<(float, Action)>();
-        InterludeSfxBridge.PlayDelayed = (d, a) => delayed.Add((d, a));
-        SkillCastSound.ThrowVoiceStopSinkForTests = id => stops.Add(id);
-        SkillCastEndLedger.BindPipelineCast(ObjectId, 1UL, SkillA);
-        SkillCastEndLedger.BeginAudioCast(ObjectId, 1, SkillA);
+        var castStops = new List<int>();
+        var throwPlayed = new List<string>();
+        SkillCastSound.CastStopSinkForTests = id => castStops.Add(id);
+        SkillCastSound.ThrowVoicePlaySinkForTests = (id, kind) => throwPlayed.Add(kind);
 
+        BeginMagicSoundFromOnMagicSkillUse(SkillA);
+        SkillCastEndLedger.BindPipelineCast(ObjectId, 1UL, SkillA);
         SkillCastSession session = StartSession(ObjectId, 1, SkillA, TimelineServerImpact(SkillA), new NoopFacing(), new NoopVisual());
         Rows(ObjectId, SkillA);
         EndRunMoved(ObjectId, SkillA, 1);
         Assert.IsFalse(session.Ended);
+        Assert.Greater(_delayedReleaseTimers.Count, 0, "OnMagicSkillUse must schedule PlayAfter release");
 
         _pipeline.CancelCast(ObjectId, "moved-before-release-cancel");
-        Assert.Contains(ObjectId, stops);
+        CollectionAssert.AreEqual(new[] { ObjectId }, castStops);
         Assert.IsTrue(SkillCastEndLedger.CurrentOf(ObjectId).Ended);
 
-        PlayReleaseTimer(session);
-        foreach ((float _, Action action) in delayed)
-            action?.Invoke();
+        foreach (Action releaseTimer in _delayedReleaseTimers)
+            releaseTimer?.Invoke();
+
+        Assert.AreEqual(0, throwPlayed.Count, "cancelled cast must not play shot/throw after timer fires");
         Assert.AreEqual(0, _deliveredSkills.Count, "delayed release after cancel must not deliver hits");
     }
 
@@ -408,6 +443,39 @@ public sealed class SkillCastMoved2827EditModeTests
         Assert.AreEqual(1, LiveVisualHandleCount(), "caster B visual handle must survive");
         Assert.IsTrue(HasLiveVisualHandle(sessionB.CastId));
         Assert.IsFalse(sessionB.Ended);
+    }
+
+    [Test]
+    public void Moved_other_caster_unparented_launch_does_not_flush_local_same_generation()
+    {
+        var rootLocal = new GameObject("fin2827-root-local");
+        var rootOther = new GameObject("fin2827-root-other");
+        _spawned.Add(rootLocal);
+        _spawned.Add(rootOther);
+
+        var goB = new GameObject("fin2827-caster-b");
+        _spawned.Add(goB);
+        goB.AddComponent<PlayerEntity>().Identity = new EntityIdentity { Id = ObjectIdB };
+
+        SkillCastSession sessionLocal = StartSession(
+            ObjectId, 1, SkillA, TimelineServerImpact(SkillA, usesProjectile: true), new NoopFacing(),
+            new SkillCastProductionVisualDirector(null, null, null));
+        SkillCastSession sessionOther = StartSession(
+            ObjectIdB, 1, SkillB, TimelineServerImpact(SkillB, usesProjectile: true), new NoopFacing(),
+            new SkillCastProductionVisualDirector(null, null, null));
+        InstallLiveVisualHandle(rootLocal, sessionLocal.CastId);
+        InstallLiveVisualHandle(rootOther, sessionOther.CastId);
+
+        EndRunMoved(ObjectId, SkillA, 1);
+        PresentationRelease(sessionLocal);
+        EndRunMoved(ObjectIdB, SkillB, 1);
+        PresentationRelease(sessionOther);
+        Assert.AreEqual(2, LiveVisualHandleCount());
+
+        LaunchTaggedProjectile(ObjectIdB, 1UL, unparented: true);
+
+        Assert.IsTrue(HasLiveVisualHandle(sessionLocal.CastId), "local visual must wait for local launch, not other caster");
+        Assert.IsFalse(HasLiveVisualHandle(sessionOther.CastId), "other caster flush uses SkillCastVisualTag, not local player fallback");
     }
 
     static bool HasLiveVisualHandle(SkillCastId castId)
@@ -461,36 +529,5 @@ public sealed class SkillCastMoved2827EditModeTests
         public void BeginCast(SkillCastSession session) { }
         public void DetachAnimation(in SkillCastId castId) { }
         public void EndCast(in SkillCastId castId) { }
-    }
-
-    sealed class PipelineProjectileLaunchStub : IProjectileManager
-    {
-        public int LaunchCount;
-#pragma warning disable CS0067
-        public event Action<GameObject, Transform, Vector3, Vector3, int> OnHitMonster;
-        public event Action<GameObject, Transform, Vector3, Vector3, int> OnHitEffectProjectile;
-        public event Action<Transform, Transform, Vector3, Vector3> OnHitCollider;
-#pragma warning restore CS0067
-
-        public int LaunchProjectile(GameObject readyProjectile, Vector3 startPos, Transform target, ProjectileData settings = null, float offset = 0.3f)
-        {
-            LaunchCount++;
-            ulong castGen = settings != null && settings.castGeneration != 0
-                ? settings.castGeneration
-                : SkillCastVisualTag.GenerationOf(readyProjectile, 0);
-            int casterId = 0;
-            SkillCastVisualTag tag = readyProjectile != null
-                ? readyProjectile.GetComponent<SkillCastVisualTag>()
-                : null;
-            if (tag != null)
-                casterId = tag.CasterObjectId;
-            if (castGen != 0 && casterId > 0)
-                SkillCastPipelinePacketServices.Pipeline?.NotifyLocalProjectileLaunched(casterId, castGen);
-            return LaunchCount;
-        }
-
-        public void StopProjectile(int projectileId) { }
-        public void StopAllProjectilesForAttacker(int attackerEntityId) { }
-        public bool HasInboundToward(Entity target) => false;
     }
 }

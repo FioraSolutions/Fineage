@@ -90,7 +90,7 @@ public static partial class SkillCastSound
         if (pipelineCast != null && pipelineCast.PipelineGeneration != 0)
         {
             SkillCastPipeline pipeline = SkillCastPipelinePacketServices.Pipeline;
-            pipeline?.NotifyLocalCastReleased(casterId, pipelineCast.PipelineGeneration, Environment.TickCount);
+            pipeline?.NotifyLocalCastReleased(casterId, pipelineCast.PipelineGeneration);
         }
 
         TryFlushPendingExplode(casterId);

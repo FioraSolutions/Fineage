@@ -151,7 +151,7 @@ public sealed class SocialAfterCastChannelEditModeTests
         Assert.IsFalse(session.Ended, "delivery still pending: session stays open for the hit");
         Assert.IsTrue(_resources.IsHeld(session.CastId), "lease stays until local release when Moved precedes it");
         SkillCastEndLedger.BindPipelineCast(ObjectId, 1UL, SkillA);
-        _pipeline.NotifyLocalCastReleased(ObjectId, 1UL, Environment.TickCount);
+        _pipeline.NotifyLocalCastReleased(ObjectId, 1UL);
         Assert.IsFalse(_resources.IsHeld(session.CastId), "lease released after local release (#2827)");
         Assert.IsTrue(_pipeline.HasLiveCast(ObjectId));
 

@@ -230,7 +230,7 @@ public sealed class SkillCastPipeline
     /// Local presentation release signal (SFX timer or animation shot). Does not call
     /// <see cref="SkillCastSession.NotifyReleased"/> — that opens the damage gate.
     /// </summary>
-    public void NotifyLocalCastReleased(int casterObjectId, ulong castGeneration, int atMs)
+    public void NotifyLocalCastReleased(int casterObjectId, ulong castGeneration)
     {
         if (casterObjectId <= 0 || castGeneration == 0)
             return;

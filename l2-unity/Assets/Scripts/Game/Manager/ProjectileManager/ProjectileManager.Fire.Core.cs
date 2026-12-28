@@ -14,6 +14,9 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
             return -1;
         }
         HIT_OFFSET = offset;
+        SkillCastVisualTag tag = readyProjectile.GetComponentInParent<SkillCastVisualTag>(true);
+        int castCaster = tag != null ? tag.CasterObjectId : 0;
+        ulong castGen = tag != null ? tag.Generation : 0UL;
         int attackerEntityId = ResolveProjectileAttackerEntityId(readyProjectile);
         ClearParentObject(readyProjectile);
 
@@ -82,12 +85,11 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
  
         activeProjectiles[projectileId] = projectileData;
 
-        ulong castGen = projectileData.castGeneration;
-        if (castGen != 0 && attackerEntityId > 0)
+        if (castCaster > 0 && castGen != 0)
         {
             // Each skill shot calls LaunchProjectile once; presentation flush is idempotent after the first launch.
             SkillCastPipeline pipeline = SkillCastPipelinePacketServices.Pipeline;
-            pipeline?.NotifyLocalProjectileLaunched(attackerEntityId, castGen);
+            pipeline?.NotifyLocalProjectileLaunched(castCaster, castGen);
         }
 
         return projectileId;
