@@ -27,6 +27,10 @@ internal static class NpcOrPetInfoApplyIncomingPacketServices
         if (Domain != null && add != null)
             QueueDomain(domain => domain.ApplyKnownlistAdd(add));
         else
-            QueueWorld(apply => apply.UpdateNpc(packet));
+            QueueWorld(apply =>
+            {
+                apply.OnNpcInfoWireApplied(packet);
+                apply.UpdateNpc(packet);
+            });
     }
 }

@@ -44,9 +44,6 @@ public sealed partial class WorldPacketApply
         }
         if (entity == null)
         {
-            if (GameWorld.IsNpcSpawnPending(objectId))
-                ClearPendingNpcPackets(objectId);
-
             if (SpawnFrameBudget.ShouldSuppressSpawn(objectId, sessionGeneration))
                 return;
             if (!SpawnFrameBudget.TryConsumeSpawn())
@@ -73,8 +70,10 @@ public sealed partial class WorldPacketApply
             // from the knownlist instead so it stops being retried.
             if (unresolvable)
             {
+                SpawnFrameBudget.RefundSpawnStart();
                 StorageNpc.getInstance().RemoveNpc(objectId);
                 _spawnAttempts.Remove(objectId);
+                ClearExpectedSpawnState(objectId);
                 ClearPendingNpcPackets(objectId);
                 return;
             }
@@ -83,6 +82,7 @@ public sealed partial class WorldPacketApply
             {
                 // Spawner not wired yet, or the prefab lacked its NpcEntity. Retrying is right, but
                 // bounded: an unbounded retry is what turned a bad prefab into a permanent stall.
+                SpawnFrameBudget.RefundSpawnStart();
                 int attempts;
                 _spawnAttempts.TryGetValue(objectId, out attempts);
                 attempts++;
@@ -90,6 +90,7 @@ public sealed partial class WorldPacketApply
                 {
                     _spawnAttempts.Remove(objectId);
                     StorageNpc.getInstance().RemoveNpc(objectId);
+                    ClearExpectedSpawnState(objectId);
                     ClearPendingNpcPackets(objectId);
                     return;
                 }

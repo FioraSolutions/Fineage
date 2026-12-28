@@ -26,6 +26,8 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
     [Inject] private IEventQueue _eventQueue;
     [Inject] private Geodata _geodata;
     [Inject] private WorldCombat _worldCombat;
+
+    internal WorldCombat WorldCombatForApply => _worldCombat;
     [Inject] private ObjectPoolManager _objectPool;
     [Inject] private GravityNpc _gravityNpc;
     [Inject] private DeadManager _deadManager;

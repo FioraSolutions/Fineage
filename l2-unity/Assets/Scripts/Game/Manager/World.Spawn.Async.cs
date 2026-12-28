@@ -160,6 +160,7 @@ public partial class World
                 : request.ResolvedMesh;
             if (!string.IsNullOrEmpty(mesh) && _npcModelStore.IsKnownMiss(mesh))
             {
+                _worldApply?.ClearExpectedSpawnState(request.Identity.Id);
                 _worldApply?.ClearPendingNpcPackets(request.Identity.Id);
                 return;
             }

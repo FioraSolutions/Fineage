@@ -33,5 +33,17 @@ public sealed partial class NetSession : MonoBehaviour
             transport.PlayerInfo = new PlayerInfoInterlude();
 
         AppFlow.CancelActiveWorldEntry();
+
+        WorldApplyPacketServices.WorldApply?.ClearAllExpectedSpawnState();
+        ApplyServices.Status?.ClearAllSessionPending();
+        SpawnFrameBudget.ClearAllCancelled();
+        _mainThread.ResetDespawnBarriers();
+
+        World world = WorldApplyIncomingPacketServices.GameWorld;
+        if (world != null)
+        {
+            world.CancelPendingNpcSpawns();
+            world.CancelPendingEntityWaits();
+        }
     }
 }
