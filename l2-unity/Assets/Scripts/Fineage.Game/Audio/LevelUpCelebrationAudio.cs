@@ -26,7 +26,7 @@ public static class LevelUpCelebrationAudio
 
         if (isLocalHero)
         {
-            InterludeSfx.PlayCast(casterId, pos, isHero: true, clip, volume);
+            InterludeSfx.Play(clip, volume);
             return true;
         }
 

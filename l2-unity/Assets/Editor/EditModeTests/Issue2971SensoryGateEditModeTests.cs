@@ -1,11 +1,16 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>#2971: draw-tier FX vs hear-range audio; EffectManager choke; VisibilityManager cull reasons.</summary>
 public sealed class Issue2971SensoryGateEditModeTests
 {
+    const int NormalImpactEffectId = 99997;
+
     readonly Dictionary<int, CrowdDetailTier> _tiers = new Dictionary<int, CrowdDetailTier>();
     CrowdDetailTier _getTier(int id) =>
         _tiers.TryGetValue(id, out CrowdDetailTier tier) ? tier : CrowdDetailTier.T1Near;
@@ -46,6 +51,7 @@ public sealed class Issue2971SensoryGateEditModeTests
         _visGo = new GameObject("visibility-manager");
         _visibility = _visGo.AddComponent<VisibilityManager>();
         VisibilityPacketServices.Bind(_visibility);
+        VisibilityTierRegistry.Bind(_visibility.GetTier, _visibility.ShouldShowNameplate, () => _visibility.HistogramLine);
         return _visibility;
     }
 
@@ -112,27 +118,78 @@ public sealed class Issue2971SensoryGateEditModeTests
         Assert.IsFalse(WorldShortEffectVisibility.ShouldShowImpactOnTarget(culled));
         Assert.IsTrue(WorldShortEffectVisibility.ShouldShowImpactOnTarget(visible));
         Assert.IsFalse(WorldShortEffectVisibility.ShouldShowCastOrProjectile(culled, culled));
+        Assert.IsFalse(WorldShortEffectVisibility.ShouldShowCastOrProjectile(culled, 0));
         Assert.IsTrue(WorldShortEffectVisibility.ShouldShowCastOrProjectile(culled, visible));
     }
 
     [Test]
-    public void EffectManager_PlayerImpactEffect_does_not_spawn_proxy_when_target_draw_culled()
+    public void EffectManager_PlayerImpactEffect_spawns_only_when_target_draw_visible()
     {
         const int culledTarget = 2971006;
+        const int visibleTarget = 2971007;
         _tiers[culledTarget] = CrowdDetailTier.TCulled;
+        _tiers[visibleTarget] = CrowdDetailTier.T1Near;
 
-        var fxGo = new GameObject("effect-manager");
-        var manager = fxGo.AddComponent<EffectManager>();
-        int proxiesBefore = CountHitPointProxies();
+        var manager = CreateEffectManagerWithDatabase();
+        try
+        {
+            int proxiesBefore = CountHitPointProxies();
 
-        manager.PlayerImpactEffect(
-            id: 1,
-            point: Vector3.one,
-            impactDirection: Vector3.forward,
-            targetEntityId: culledTarget);
+            manager.PlayerImpactEffect(
+                id: NormalImpactEffectId,
+                point: Vector3.one,
+                impactDirection: Vector3.forward,
+                targetEntityId: culledTarget);
 
-        Assert.AreEqual(proxiesBefore, CountHitPointProxies());
-        Object.DestroyImmediate(fxGo);
+            Assert.AreEqual(proxiesBefore, CountHitPointProxies());
+
+            manager.PlayerImpactEffect(
+                id: NormalImpactEffectId,
+                point: Vector3.one * 2f,
+                impactDirection: Vector3.forward,
+                targetEntityId: visibleTarget);
+
+            Assert.AreEqual(proxiesBefore + 1, CountHitPointProxies());
+        }
+        finally
+        {
+            Object.DestroyImmediate(manager.gameObject);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator PlayResolvedVisual_hidden_caster_suppresses_and_schedules_destroy()
+    {
+        const int culledCaster = 2971008;
+        _tiers[culledCaster] = CrowdDetailTier.TCulled;
+
+        var casterGo = new GameObject("culled-caster");
+        var caster = casterGo.AddComponent<NpcEntity>();
+        caster.Identity = new EntityIdentity { Id = culledCaster };
+
+        var stubGo = new GameObject("stub-fx");
+        var instance = stubGo.AddComponent<SensoryGateStubEffect>();
+        var settings = ScriptableObject.CreateInstance<EffectParticle>();
+        settings.defaultLifeTime = 0.05f;
+        settings.hideTime = 0.05f;
+
+        var manager = CreateEffectManagerWithDatabase();
+        var castData = new MagicCastData { TargetObjectId = 0 };
+
+        manager.PlayResolvedVisual(instance, settings, castData, casterGo.transform);
+
+        Assert.IsFalse(instance.gameObject.activeSelf);
+        Assert.IsNotNull(instance);
+
+        float waitUntil = EditorApplication.timeSinceStartup + settings.defaultLifeTime + settings.hideTime + 0.25f;
+        while (EditorApplication.timeSinceStartup < waitUntil)
+            yield return null;
+
+        Assert.IsTrue(instance == null);
+
+        Object.DestroyImmediate(casterGo);
+        Object.DestroyImmediate(manager.gameObject);
+        Object.DestroyImmediate(settings);
     }
 
     [Test]
@@ -150,17 +207,33 @@ public sealed class Issue2971SensoryGateEditModeTests
 
         int rangedCalls = 0;
         var prevRanged = InterludeSfxBridge.PlayClipAtRanged;
+        var prevLoad = InterludeSfxBridge.LoadClip;
         InterludeSfxBridge.PlayClipAtRanged = (clip, pos, cat, vol, listener, rad) => rangedCalls++;
         InterludeSfxBridge.LoadClip = _ => AudioClip.Create("lvl", 100, 1, 1000, false);
 
         bool played = LevelUpCelebrationAudio.TryPlay(remote, isLocalHero: false);
+
         InterludeSfxBridge.PlayClipAtRanged = prevRanged;
+        InterludeSfxBridge.LoadClip = prevLoad;
 
         Assert.IsTrue(played);
         Assert.AreEqual(1, rangedCalls);
         Assert.AreEqual(LevelUpCelebrationAudio.LevelUpSoundRadiusUu, 250f, 0.01f);
 
         Object.DestroyImmediate(remoteGo);
+    }
+
+    static EffectManager CreateEffectManagerWithDatabase()
+    {
+        EffectDatabase database = AssetDatabase.LoadAssetAtPath<EffectDatabase>(EffectDatabase.GlobalEffectDatabasePath);
+        Assert.NotNull(database, "GlobalEffect.asset");
+
+        var fxGo = new GameObject("effect-manager");
+        fxGo.SetActive(false);
+        var manager = fxGo.AddComponent<EffectManager>();
+        manager.database = database;
+        fxGo.SetActive(true);
+        return manager;
     }
 
     static int CountHitPointProxies()
@@ -191,5 +264,12 @@ public sealed class Issue2971SensoryGateEditModeTests
             reasonMap[entityId] = reason;
         else
             reasonMap.Remove(entityId);
+    }
+
+    sealed class SensoryGateStubEffect : BaseEffect
+    {
+        public override void SetProgress(float normalizedTime) { }
+
+        public override void Play() { }
     }
 }

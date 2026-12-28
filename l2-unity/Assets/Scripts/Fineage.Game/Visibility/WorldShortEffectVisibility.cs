@@ -24,8 +24,13 @@ public static class WorldShortEffectVisibility
     public static bool ShouldShowOnCaster(int casterEntityId) => IsEntityDrawVisible(casterEntityId);
 
     /// <summary>Cast channel / flying skill art: show when either end of the interaction is drawn.</summary>
-    public static bool ShouldShowCastOrProjectile(int casterEntityId, int targetEntityId) =>
-        IsEntityDrawVisible(casterEntityId) || IsEntityDrawVisible(targetEntityId);
+    public static bool ShouldShowCastOrProjectile(int casterEntityId, int targetEntityId)
+    {
+        if (casterEntityId == 0 && targetEntityId == 0)
+            return true;
+        return (casterEntityId != 0 && IsEntityDrawVisible(casterEntityId))
+            || (targetEntityId != 0 && IsEntityDrawVisible(targetEntityId));
+    }
 
     /// <summary>Item drops and other anchor-only spawns with no entity id.</summary>
     public static bool ShouldShowAtWorldPosition(Vector3 worldPosition)
@@ -42,7 +47,7 @@ public static class WorldShortEffectVisibility
     /// <see cref="EffectManager.PlayEffect"/> callers (#2971 inventory): level-up, item bursts, weapon charge flashes.
     /// Everything else on PlayEffect is treated as ephemeral unless explicitly exempted later.
     /// </summary>
-    public static bool ShouldGateEphemeralPlayEffect(int effectId, Transform target)
+    public static bool ShouldShowEphemeralPlayEffect(int effectId, Transform target)
     {
         if (effectId == (int)SpecialSkillType.LevelUp)
             return ShouldShowOnCaster(ResolveEntityId(target));

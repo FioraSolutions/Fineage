@@ -23,13 +23,13 @@ public partial class EffectManager
         int targetId = castData != null ? castData.TargetObjectId : 0;
         if (!WorldShortEffectVisibility.ShouldShowCastOrProjectile(casterId, targetId))
         {
-            instance.gameObject.SetActive(false);
+            SuppressResolvedVisual(instance, settings);
             return;
         }
 
         if (!TryGateSkillFx(owner, castData))
         {
-            instance.gameObject.SetActive(false);
+            SuppressResolvedVisual(instance, settings);
             return;
         }
 
@@ -38,6 +38,13 @@ public partial class EffectManager
         instance.Setup(settings, castData, owner);
         instance.Play();
         TrackFxBudget(instance.gameObject, owner, castData);
+    }
+
+    static void SuppressResolvedVisual(BaseEffect instance, EffectSettings settings)
+    {
+        instance.gameObject.SetActive(false);
+        float delay = settings != null ? settings.defaultLifeTime + settings.hideTime : 4f;
+        Destroy(instance.gameObject, delay);
     }
 
     void InjectSpawned(BaseEffect instance)

@@ -32,6 +32,12 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     float _terrainAppliedMeters;
     bool _loggedMissingCamera;
     readonly Plane[] _frustumScratch = new Plane[VisibilitySphereFrustumCull.FrustumPlaneCount];
+    int[] _entityIdsScratch;
+    float[] _distSqScratch;
+    CrowdDetailTier[] _tierScratch;
+    CrowdDetailTier[] _beforeCapScratch;
+    CrowdDetailTier[] _beforeFrustumScratch;
+    VisibilityCullReason[] _reasonScratch;
 
     void Awake()
     {
@@ -178,11 +184,12 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         float pawnDrawSq = InterludeVisibilityOptions.PawnDrawDistanceSq;
 
         int count = _entries.Count;
+        EnsureStepScratch(count);
         NativeArray<float3> positions = new NativeArray<float3>(count, Allocator.TempJob);
         NativeArray<byte> tiers = new NativeArray<byte>(count, Allocator.TempJob);
-        var entityIds = new int[count];
-        var distSq = new float[count];
-        var tierScratch = new CrowdDetailTier[count];
+        int[] entityIds = _entityIdsScratch;
+        float[] distSq = _distSqScratch;
+        CrowdDetailTier[] tierScratch = _tierScratch;
 
         for (int i = 0; i < count; i++)
         {
@@ -210,17 +217,19 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         JobHandle handle = job.Schedule(count, 64);
         handle.Complete();
 
-        var reasonScratch = new VisibilityCullReason[count];
+        VisibilityCullReason[] reasonScratch = _reasonScratch;
         for (int i = 0; i < count; i++)
         {
             tierScratch[i] = (CrowdDetailTier)tiers[i];
+            reasonScratch[i] = VisibilityCullReason.None;
             if (tierScratch[i] == CrowdDetailTier.TCulled)
                 reasonScratch[i] = VisibilityCullReason.Distance;
         }
 
         int culledByRange = CountCulled(tierScratch);
 
-        var beforeCap = (CrowdDetailTier[])tierScratch.Clone();
+        CrowdDetailTier[] beforeCap = _beforeCapScratch;
+        System.Array.Copy(tierScratch, beforeCap, count);
         VisibilityDecisionPolicy.ApplyRenderCharacterCap(
             entityIds,
             distSq,
@@ -235,7 +244,8 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         }
 
         int culledByCap = CountCulled(tierScratch) - culledByRange;
-        var beforeFrustum = (CrowdDetailTier[])tierScratch.Clone();
+        CrowdDetailTier[] beforeFrustum = _beforeFrustumScratch;
+        System.Array.Copy(tierScratch, beforeFrustum, count);
         ApplyPawnFrustumCull(positions, tierScratch, pawnDrawSq);
         for (int i = 0; i < count; i++)
         {
@@ -290,6 +300,19 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         CombatTrace.Write("vis.cull", "tracked=" + tracked + " culled=" + culled + " prev=" + prev
             + " range=" + byRange + " cap=" + byCap + " frustum=" + (culled - byRange - byCap)
             + " observer=" + (int)observer.x + "," + (int)observer.y + "," + (int)observer.z);
+    }
+
+    void EnsureStepScratch(int count)
+    {
+        if (_entityIdsScratch == null || _entityIdsScratch.Length < count)
+        {
+            _entityIdsScratch = new int[count];
+            _distSqScratch = new float[count];
+            _tierScratch = new CrowdDetailTier[count];
+            _beforeCapScratch = new CrowdDetailTier[count];
+            _beforeFrustumScratch = new CrowdDetailTier[count];
+            _reasonScratch = new VisibilityCullReason[count];
+        }
     }
 
     static int CountCulled(CrowdDetailTier[] tiers)
