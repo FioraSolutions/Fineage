@@ -8,11 +8,8 @@ public static class LevelUpCelebrationAudio
     const float InterludeVolumeMax = 255f;
     const string ResourcesPath = "Data/Sounds/SkillSound/levelup";
 
-    public static bool TryPlay(Entity entity, bool isLocalHero)
+    public static bool TryPlay(Vector3 worldPosition, bool isLocalHero)
     {
-        if (entity == null || entity.transform == null)
-            return false;
-
         AudioClip clip = InterludeSfx.Load(ResourcesPath);
         if (clip == null)
         {
@@ -21,8 +18,6 @@ public static class LevelUpCelebrationAudio
         }
 
         float volume = Mathf.Clamp01(LevelUpTableVolume / InterludeVolumeMax);
-        Vector3 pos = entity.transform.position;
-        int casterId = entity.Identity != null ? entity.Identity.Id : 0;
 
         if (isLocalHero)
         {
@@ -30,10 +25,10 @@ public static class LevelUpCelebrationAudio
             return true;
         }
 
-        if (!WorldHearRangeGate.IsWithinHearRange(pos))
+        if (!WorldHearRangeGate.IsWithinHearRange(worldPosition))
             return false;
 
-        InterludeSfx.PlayAt(clip, pos, volume, listener: false, innerRadiusUu: LevelUpSoundRadiusUu);
+        InterludeSfx.PlayAt(clip, worldPosition, volume, listener: false, innerRadiusUu: LevelUpSoundRadiusUu);
         return true;
     }
 }

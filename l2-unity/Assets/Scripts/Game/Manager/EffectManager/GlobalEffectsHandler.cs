@@ -46,6 +46,6 @@ public class GlobalEffectsHandler : MonoBehaviour
         if (effects != null && WorldShortEffectVisibility.ShouldShowOnCaster(objectId))
             effects.PlayEffect((int)SpecialSkillType.LevelUp, entity.transform);
 
-        LevelUpCelebrationAudio.TryPlay(entity, isLocalHero);
+        LevelUpCelebrationAudio.TryPlay(entity.transform.position, isLocalHero);
     }
 }
