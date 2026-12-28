@@ -35,6 +35,8 @@ public static partial class NetGearSession
         if (IsJewelBody(row.BodySlot))
             return ItemCategory.Jewel;
         string kind = row.Kind ?? "";
+        if (kind.Length == 0 || kind == "etc")
+            return ItemCategory.Item;
         if (kind == "weapon")
             return ItemCategory.Weapon;
         if (kind == "armor")
@@ -42,6 +44,7 @@ public static partial class NetGearSession
         // Backend ProtocolKind sends "quest" for quest-flagged etc items (Interlude type2 03-questitem).
         if (string.Equals(kind, "quest", StringComparison.OrdinalIgnoreCase))
             return ItemCategory.Quest;
+        Debug.LogError("[Inventory] unknown Kind '" + kind + "' for itemId " + row.ItemId + " objectId " + row.ObjectId);
         return ItemCategory.Item;
     }
 

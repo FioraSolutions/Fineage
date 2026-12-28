@@ -20,6 +20,13 @@ public partial class InventoryTab : L2Tab
     public List<ItemCategory> GetFilterCategories {  get { return _filteredCategories; } }
     public bool MainTab { get; internal set; }
 
+    /// <summary>Quest bag tab (InventoryTab → QuestItem page), not the main Item tab.</summary>
+    public bool IsQuestBag =>
+        _filteredCategories != null && _filteredCategories.Contains(ItemCategory.Quest);
+
+    public int SlotCapacity =>
+        IsQuestBag ? InventoryWindow.QuestItemWindowMax : InventoryWindow.PLAYER_INVENTORY_SIZE;
+
     public override void Initialize(VisualElement chatWindowEle, VisualElement tabContainer, VisualElement tabHeader, bool initEmpty, bool isSwitchTab)
     {
         base.Initialize(chatWindowEle, tabContainer, tabHeader, initEmpty, isSwitchTab);

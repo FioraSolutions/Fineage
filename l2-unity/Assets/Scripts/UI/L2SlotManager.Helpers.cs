@@ -88,4 +88,14 @@ public partial class L2SlotManager : L2PopupWindow
         HideWindow();
         ResetSlots();
     }
+
+    /// <summary>Cancels an in-progress inventory cell drag (tab switch, etc.) without sending commands.</summary>
+    public void CancelInventoryDragIfAny()
+    {
+        if (_draggedSlot == null)
+            return;
+        if (_draggedSlot.Type != SlotType.Inventory && _draggedSlot.Type != SlotType.InventoryBis)
+            return;
+        CancelDrag();
+    }
 }
