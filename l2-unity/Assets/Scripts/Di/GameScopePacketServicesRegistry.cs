@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using VContainer;
+using VContainer.Unity;
 
 /// <summary>
 /// Explicit (Bind, Unbind) registry for game-scope static bridges (#2825).
