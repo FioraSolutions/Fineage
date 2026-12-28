@@ -1,9 +1,11 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>CL-6: AttackState wire frame → NetSession.ApplyAttackState → HitManager shot presentation.</summary>
 public sealed class AttackStateSplashEditModeTests
@@ -54,6 +56,9 @@ public sealed class AttackStateSplashEditModeTests
         _fx.HoldHp(_fx.User(SplashB), SplashB, 50);
         _fx.HoldHp(_fx.User(SplashC), SplashC, 40);
 
+        LogAssert.Expect(
+            LogType.Error,
+            new Regex("\\[SkillCastSound\\] missing clip .*skill=2039 phase=shot"));
         _fx.FireAttackShot(mob);
         Assert.AreEqual(1, AttackHitPresentation.ShotPlan(_fx.LastPacket).ShotCount);
         Assert.IsTrue(_fx.LastPacket.FirstHit.hasSoulshot());
@@ -393,6 +398,8 @@ public sealed class AttackStateSplashEditModeTests
             public bool Play(CombatSoundCue cue)
             {
                 Cues.Add(cue);
+                if (cue.Kind == CombatCueKind.Miss && cue.TargetId > 0)
+                    Reactions.Add(cue.TargetId + ":miss");
                 return true;
             }
 

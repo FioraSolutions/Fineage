@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
@@ -72,12 +73,29 @@ public sealed class AttackSkillShotPlanEditModeTests
         static readonly BindingFlags InstAny = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly Type RemoteMeleeHitType =
             typeof(HitManager).GetNestedType("RemoteMeleeHit", BindingFlags.Public | BindingFlags.NonPublic);
-        static readonly MethodInfo BookDeferredHpRows =
-            typeof(HitManager).GetMethod("BookDeferredHpRows", InstAny, binder: null, new[] { RemoteMeleeHitType }, modifiers: null);
+        static readonly MethodInfo SchedulePacketHits =
+            typeof(HitManager).GetMethod(
+                "SchedulePacketHits",
+                InstAny,
+                binder: null,
+                new[] { typeof(Entity), typeof(Entity), typeof(AttackDto) },
+                modifiers: null);
         static readonly MethodInfo PresentAllRows =
-            typeof(HitManager).GetMethod("PresentAllRows", InstAny, binder: null, new[] { RemoteMeleeHitType, typeof(string) }, modifiers: null);
+            typeof(HitManager).GetMethod(
+                "PresentAllRows",
+                InstAny,
+                binder: null,
+                new[] { RemoteMeleeHitType, typeof(string) },
+                modifiers: null);
         static readonly MethodInfo PresentSpellRows =
-            typeof(HitManager).GetMethod("PresentSpellRows", InstAny, binder: null, new[] { typeof(Entity), typeof(int), typeof(Hit[]) }, modifiers: null);
+            typeof(HitManager).GetMethod(
+                "PresentSpellRows",
+                InstAny,
+                binder: null,
+                new[] { typeof(Entity), typeof(int), typeof(Hit[]) },
+                modifiers: null);
+        static readonly FieldInfo RemoteHitsField =
+            typeof(HitManager).GetField("_remoteHits", InstAny);
 
         public readonly PlayerEntity Caster;
         public readonly Entity Target;
@@ -138,34 +156,21 @@ public sealed class AttackSkillShotPlanEditModeTests
 
             AttackDto packet = BuildSkillHitPacket(rows);
             LastPacket = packet;
-            CombatPipelineRuntime.OnAttackPacket(Caster, packet);
 
             SkillHitPresentation kind = SkillHitPresentationResolver.Resolve(Caster, skillId, 1, out _);
             if (kind == SkillHitPresentation.Spell)
             {
+                CombatPipelineRuntime.OnAttackPacket(Caster, packet);
                 PresentSpellRows.Invoke(Hits, new object[] { Caster, skillId, rows });
                 return;
             }
 
             Entity target = _entities.GetOrNull(rows[0].TargetId);
-            object swing = Activator.CreateInstance(
-                RemoteMeleeHitType,
-                InstAny,
-                binder: null,
-                args: new object[] { Hits },
-                culture: null);
-            RemoteMeleeHitType.GetField("AttackerId", InstAny).SetValue(swing, CasterId);
-            RemoteMeleeHitType.GetField("Attacker", InstAny).SetValue(swing, Caster);
-            RemoteMeleeHitType.GetField("Target", InstAny).SetValue(swing, target);
-            RemoteMeleeHitType.GetField("SkillId", InstAny).SetValue(swing, skillId);
-            RemoteMeleeHitType.GetField("BookedFrame", InstAny).SetValue(swing, Time.frameCount);
-            RemoteMeleeHitType.GetProperty("Packet", InstAny).SetValue(swing, packet);
-            RemoteMeleeHitType.GetField("HitCount", InstAny).SetValue(swing, rows.Length);
-            RemoteMeleeHitType.GetField("Ranged", InstAny)
-                .SetValue(swing, CombatStyleEntity.IsRanged(Caster));
-
-            BookDeferredHpRows.Invoke(Hits, new[] { swing });
+            SchedulePacketHits.Invoke(Hits, new object[] { Caster, target, packet });
             afterBookBeforePresent?.Invoke();
+            var remote = (IDictionary)RemoteHitsField.GetValue(Hits);
+            object swing = remote[CasterId];
+            RemoteMeleeHitType.GetField("SkillId", InstAny).SetValue(swing, skillId);
             PresentAllRows.Invoke(Hits, new object[] { swing, "cl6-shot-plan" });
         }
 
