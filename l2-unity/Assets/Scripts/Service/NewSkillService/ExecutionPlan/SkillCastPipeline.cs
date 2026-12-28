@@ -525,6 +525,8 @@ public sealed class SkillCastPipeline
         _canceledCasters.Remove(casterId);
         _liveByCaster[casterId] = live;
         _liveByGeneration[session.CastId] = live;
+        if (!session.Timeline.Delivery.UsesAnimationContact)
+            ScheduleServerImpactWall(live, session.Timeline);
     }
 
     void FailSafeFlushIfAuthorized(SkillCastLiveContext live)

@@ -64,6 +64,10 @@ public sealed class SkillCastMoved2827EditModeTests
         var pmGo = new GameObject("fin2827-projectile-manager");
         _spawned.Add(pmGo);
         _projectileManager = pmGo.AddComponent<ProjectileManager>();
+        _projectileManager.defaultSettings = new ProjectileData
+        {
+            speedCurve = ProjectileData.CreateDefaultSpeedCurve(),
+        };
         ProjectilePacketServices.Bind(projectiles: _projectileManager);
 
         _previousDelayed = InterludeSfxBridge.PlayDelayed;

@@ -180,7 +180,6 @@ public sealed class SkillCastImpactRoutingEditModeTests
 
     void BeginLocalCast(int skillId, int hitMs = 2500)
     {
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + skillId + " "));
         SkillCastSound.OnMagicSkillUse(_localCaster, Use(LocalCasterId, skillId, hitMs, TargetId));
     }
 
@@ -198,7 +197,6 @@ public sealed class SkillCastImpactRoutingEditModeTests
         }
 
         Assert.GreaterOrEqual(index, 0, label + " (expected delay " + expectedDelaySec.ToString("F3") + "s)");
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing "));
         _delayed[index].action.Invoke();
     }
 
@@ -422,7 +420,6 @@ public sealed class SkillCastImpactRoutingEditModeTests
     {
         Vector3 hit = new Vector3(-4f, 0f, 11f);
         var dto = Use(NpcCasterId, 1177, 2500, TargetId);
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=1177 "));
         SkillCastSound.OnMagicSkillUse(_npcCaster, dto);
 
         ComputeCastDelays(dto, _npcCaster, out float shotDelay, out _);
