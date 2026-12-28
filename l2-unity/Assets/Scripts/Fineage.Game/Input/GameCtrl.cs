@@ -13,9 +13,8 @@ public static class GameCtrl
     {
         get
         {
-            if (ApplicationFocusedForTests == false)
-                return false;
-            if (!Application.isFocused)
+            bool focused = ApplicationFocusedForTests ?? Application.isFocused;
+            if (!focused)
                 return false;
             Keyboard kb = Keyboard.current;
             if (kb == null)

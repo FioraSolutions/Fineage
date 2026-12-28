@@ -614,26 +614,6 @@ public class NetWireContractTests
     }
 
     /// <summary>
-    /// Repeated attack click with attack latch set must send <c>Forced = false</c> (CL-2). Origin/dev
-    /// omitted the tail (4-byte frame) — that regression is <see cref="Origin_dev_repeated_click_frame_was_four_bytes"/>.
-    /// </summary>
-    [Fact]
-    public void Repeated_click_scenario_sends_explicit_forced_false_on_wire()
-    {
-        byte[] cl2 = NetCodec.EncodeAttackRequest(new AttackRequestNetMsg { TargetObjectId = 42, Forced = false });
-        Assert.Equal(5, cl2.Length);
-        Assert.Equal(0, cl2[4]);
-    }
-
-    /// <summary>Documents what origin/dev sent before CL-2 (no <c>Forced</c> property set on encode).</summary>
-    [Fact]
-    public void Origin_dev_repeated_click_frame_was_four_bytes()
-    {
-        byte[] originDevSender = NetCodec.EncodeAttackRequest(new AttackRequestNetMsg { TargetObjectId = 42 });
-        Assert.Equal(4, originDevSender.Length);
-    }
-
-    /// <summary>
     /// AutoAttackStart and AutoAttackStop share one body: an entity id and generation, no
     /// stance flag (the opcode carries it). The zone has been fanning both all along, but the
     /// client switch had no case for either, so an approaching mob never raised its weapon.

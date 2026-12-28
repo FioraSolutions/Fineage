@@ -28,19 +28,18 @@ public sealed partial class NetCommandSender
             _nextSeq());
     }
 
-    /// <summary>EditMode: last encoded <c>AttackRequest</c> payload (opcode send path).</summary>
-    internal static System.Action<byte[]> EncodedAttackRequestObserverForTests;
+    internal static byte[] BuildAttackRequest(int targetObjectId, bool forced) =>
+        NetCodec.EncodeAttackRequest(new AttackRequestNetMsg
+        {
+            TargetObjectId = targetObjectId,
+            Forced = forced
+        });
 
     public Task SendAttackRequestAsync(int targetObjectId, bool forced)
     {
         if (CombatTrace.Enabled)
             CombatTrace.Write("tx.attack", "tgt=" + targetObjectId + " forced=" + forced);
-        byte[] payload = NetCodec.EncodeAttackRequest(new AttackRequestNetMsg
-        {
-            TargetObjectId = targetObjectId,
-            Forced = forced
-        });
-        EncodedAttackRequestObserverForTests?.Invoke(payload);
+        byte[] payload = BuildAttackRequest(targetObjectId, forced);
         if (!TryGetZone(out NetTransport zone))
             return Task.CompletedTask;
         return zone.SendAsync(NetOpcode.AttackRequest, payload, _nextSeq());
