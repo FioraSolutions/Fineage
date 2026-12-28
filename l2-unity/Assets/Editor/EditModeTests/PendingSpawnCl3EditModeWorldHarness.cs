@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using VContainer;
 
 /// <summary>Minimal World + gremlin spawn path for CL-3 (#2758) EditMode tests.</summary>
 public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
@@ -25,9 +26,14 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
     readonly NpcModelStore _store;
     readonly ObjectPoolManager _pool;
     readonly MonsterSpawner _monsterSpawner;
+    readonly IObjectResolver _savedGameContainer;
 
     public PendingSpawnCl3EditModeWorldHarness(bool bindGameWorld = true, IGameEventBus events = null)
     {
+        _savedGameContainer = App.GameContainer;
+        App.GameContainer = null;
+        WorldPacketApplyPendingNpcPacketsEditModeTests.DestroyGameLifetimeScope();
+        SpawnFrameBudget.ClearAllCancelled();
         StorageNpc.getInstance().ClearKnownlist();
         _savedNpcMeta = EditModeNpcMetaTablesBootstrap.CaptureBindings();
         _models = new ModelTable();
@@ -51,8 +57,8 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
         ObjectPoolPacketServices.Bind(_pool);
         GameObject gremlinPrefab = _models.TryGetLoadedNpcPrefab(GremlinMesh, out GameObject loaded) ? loaded : null;
         Assert.IsNotNull(gremlinPrefab, "gremlin prefab must be registered on ModelTable");
-        _pool.AddPrefabToPool(ObjectType.Monster, gremlinPrefab, 32);
-        _monsterSpawner = new MonsterSpawner(_pool, null, null);
+        _pool.AddPrefabToPool(ObjectType.Monster, gremlinPrefab, 256);
+        _monsterSpawner = new MonsterSpawner(null, new NpcDecoService(new NpcDecoCatalog()), null);
 
         Entities = new WorldEntityRegistry<Entity>();
         DeferredPump = new DeferredApplyPump();
@@ -64,7 +70,7 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
         Manager = mgrGo.AddComponent<GameManager>();
         Manager.WorldSpawnReady = true;
 
-        WorldPacketApplyPendingNpcPacketsEditModeTests.ExpectWorldMetaTableBootstrapLogs();
+        // EditModeNpcMetaTablesBootstrap + injected _npcGrps/_npcNames: World/DI must not hit NpcgrpTable.Instance fallback.
         var worldGo = new GameObject("cl3_world");
         _tearDown.Add(worldGo);
         var monstersContainer = new GameObject("monsters");
@@ -86,6 +92,8 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
         InjectWorld("_npcModelStore", _store);
         InjectWorld("_monsterSpawner", _monsterSpawner);
         InjectWorld("_worldApply", Apply);
+        InjectWorld("_gameManager", Manager);
+        InjectWorld("_animations", new AnimationManager());
         InjectWorld("_visibility", new NoopVisibilityRoster());
         InjectWorld("_monstersContainer", monstersContainer);
 
@@ -98,8 +106,28 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
 
     public NpcInfoDto MakeGremlinNpc(int objectId, int maxHp, int curHp)
     {
-        var identity = new EntityIdentity { Id = objectId, NpcId = GremlinNpcId, Name = "gremlin" };
-        var stats = new Stats { MaxHp = maxHp, MaxMp = 100 };
+        var identity = new EntityIdentity
+        {
+            Id = objectId,
+            NpcId = GremlinNpcId,
+            Name = "gremlin",
+            EntityType = EntityType.Monster,
+            IsRunning = true,
+        };
+        const int gremlinBaseWalkUu = 20;
+        const int gremlinBaseRunUu = 50;
+        const float moveMultiplier = 1f;
+        var stats = new Stats
+        {
+            MaxHp = maxHp,
+            MaxMp = 100,
+            Level = 1,
+            PAtkSpd = 253,
+            BaseWalkingSpeed = gremlinBaseWalkUu,
+            BaseRunSpeed = gremlinBaseRunUu,
+            WalkRealSpeed = gremlinBaseWalkUu * moveMultiplier,
+            RunRealSpeed = gremlinBaseRunUu * moveMultiplier,
+        };
         var status = new NpcStatusInterlude();
         status.SetHp(curHp);
         status.SetMp(50);
@@ -130,6 +158,8 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
         WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
         ControllerPacketServices.EditorClearGameWorldBinding();
         ObjectPoolPacketServices.Bind(pool: null);
+        WorldPacketApplyPendingNpcPacketsEditModeTests.DestroyGameLifetimeScope();
+        App.GameContainer = _savedGameContainer;
         StorageNpc.getInstance().ClearKnownlist();
         TablePacketServices.RestoreModelsBinding(_savedModels);
         EditModeNpcMetaTablesBootstrap.RestoreBindings(_savedNpcMeta);

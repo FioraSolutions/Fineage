@@ -120,6 +120,7 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
 
         Assert.IsNull(_harness.Entities.GetOrNull(id));
         SpawnFrameBudget.BeginFrame();
+        _harness.Apply.OnNpcInfoWireApplied(stale);
         _harness.Apply.UpdateNpc(stale);
         Assert.IsNotNull(_harness.Entities.GetOrNull(id), "deferred retry must complete spawn registration");
 

@@ -40,9 +40,10 @@ public sealed class PendingSpawnEntityCombatState
             MergeAttribute(PendingSpawnAttributeMerge.MaxHp, maxHp);
         if (curHp >= 0)
             MergeAttribute(PendingSpawnAttributeMerge.CurHp, curHp);
-        if (maxMp > 0)
+        // NpcInfo presence overlays HP every wire apply; MP/CP from a deferred StatusUpdate must not be stomped.
+        if (maxMp > 0 && !_attributes.ContainsKey(PendingSpawnAttributeMerge.MaxMp))
             MergeAttribute(PendingSpawnAttributeMerge.MaxMp, maxMp);
-        if (curMp >= 0)
+        if (curMp >= 0 && !_attributes.ContainsKey(PendingSpawnAttributeMerge.CurMp))
             MergeAttribute(PendingSpawnAttributeMerge.CurMp, curMp);
     }
 

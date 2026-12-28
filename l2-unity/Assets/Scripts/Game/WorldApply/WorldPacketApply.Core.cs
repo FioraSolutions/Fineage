@@ -70,6 +70,7 @@ public sealed partial class WorldPacketApply
             // from the knownlist instead so it stops being retried.
             if (unresolvable)
             {
+                SpawnFrameBudget.RefundSpawnStart();
                 StorageNpc.getInstance().RemoveNpc(objectId);
                 _spawnAttempts.Remove(objectId);
                 ClearExpectedSpawnState(objectId);
@@ -81,6 +82,7 @@ public sealed partial class WorldPacketApply
             {
                 // Spawner not wired yet, or the prefab lacked its NpcEntity. Retrying is right, but
                 // bounded: an unbounded retry is what turned a bad prefab into a permanent stall.
+                SpawnFrameBudget.RefundSpawnStart();
                 int attempts;
                 _spawnAttempts.TryGetValue(objectId, out attempts);
                 attempts++;
