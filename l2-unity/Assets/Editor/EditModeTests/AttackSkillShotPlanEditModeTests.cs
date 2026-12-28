@@ -188,19 +188,19 @@ public sealed class AttackSkillShotPlanEditModeTests
             CombatPipelineRuntime.ClearPipelineForEditModeTests();
             DeferredTargetHp.ClearAll();
             if (Caster != null)
-                Object.DestroyImmediate(Caster.gameObject);
+                UnityEngine.Object.DestroyImmediate(Caster.gameObject);
             if (Target != null)
-                Object.DestroyImmediate(Target.gameObject);
+                UnityEngine.Object.DestroyImmediate(Target.gameObject);
             if (Hits != null)
-                Object.DestroyImmediate(Hits.gameObject);
+                UnityEngine.Object.DestroyImmediate(Hits.gameObject);
             foreach (GameObject go in _spawned)
             {
                 if (go != null)
-                    Object.DestroyImmediate(go);
+                    UnityEngine.Object.DestroyImmediate(go);
             }
 
             if (_worldGo != null)
-                Object.DestroyImmediate(_worldGo);
+                UnityEngine.Object.DestroyImmediate(_worldGo);
         }
 
         internal sealed class SkillRec : ICombatSoundSink, ICombatReactionSink
