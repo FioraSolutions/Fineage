@@ -181,7 +181,7 @@ public sealed class Issue2971SensoryGateEditModeTests
         Assert.IsFalse(instance.gameObject.activeSelf);
         Assert.IsNotNull(instance);
 
-        float waitUntil = EditorApplication.timeSinceStartup + settings.defaultLifeTime + settings.hideTime + 0.25f;
+        double waitUntil = EditorApplication.timeSinceStartup + settings.defaultLifeTime + settings.hideTime + 0.25f;
         while (EditorApplication.timeSinceStartup < waitUntil)
             yield return null;
 

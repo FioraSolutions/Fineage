@@ -20,5 +20,5 @@ public static class LevelUpCelebrationCoalescing
         return true;
     }
 
-    internal static void ResetForEditModeTests() => LastUnscaledTimeByObjectId.Clear();
+    public static void ResetForEditModeTests() => LastUnscaledTimeByObjectId.Clear();
 }
