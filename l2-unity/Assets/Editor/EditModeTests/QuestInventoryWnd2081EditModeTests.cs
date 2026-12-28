@@ -106,6 +106,13 @@ public sealed class QuestInventoryWnd2081EditModeTests
         return slots?.Length ?? 0;
     }
 
+    static InventorySlot SlotAt(InventoryTab tab, int position)
+    {
+        FieldInfo field = typeof(InventoryTab).GetField("_inventorySlots", AnyInstance);
+        var slots = (InventorySlot[])field.GetValue(tab);
+        return slots[position];
+    }
+
     void InitTabSlots(InventoryTab tab)
     {
         _tabHostWindow = new GameObject("inv-window-2081");
@@ -161,9 +168,9 @@ public sealed class QuestInventoryWnd2081EditModeTests
         {
             NetGearSession.ToItemInstance(Row(5002, DarinsLetterId, "quest"), 0)
         });
-        Assert.False(quest.GetInventorySlotByPosition(0).IsEmpty);
+        Assert.False(SlotAt(quest, 0).IsEmpty);
         quest.SetItemList(new List<ItemInstance>());
-        Assert.IsTrue(quest.GetInventorySlotByPosition(0).IsEmpty);
+        Assert.IsTrue(SlotAt(quest, 0).IsEmpty);
     }
 
     [Test]
