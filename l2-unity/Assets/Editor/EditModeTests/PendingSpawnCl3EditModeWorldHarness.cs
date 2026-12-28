@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.TestTools;
 
 /// <summary>Minimal World + gremlin spawn path for CL-3 (#2758) EditMode tests.</summary>
 public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
@@ -47,7 +47,7 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
         _pool.InitializePoolDictionaries();
         ObjectPoolPacketServices.Bind(_pool);
         GameObject gremlinPrefab = _models.TryGetLoadedNpcPrefab(GremlinMesh, out GameObject loaded) ? loaded : null;
-        Assume.That(gremlinPrefab != null, "gremlin prefab must be registered on ModelTable");
+        Assert.IsNotNull(gremlinPrefab, "gremlin prefab must be registered on ModelTable");
         _pool.AddPrefabToPool(ObjectType.Monster, gremlinPrefab, 32);
         _monsterSpawner = new MonsterSpawner(_pool, null, null);
 
@@ -140,12 +140,15 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
 
     void AssumeGremlinIndexedAndLoadIntoModels()
     {
-        Assume.That(
+        Assert.That(
             NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out string resourcesPath),
+            Is.True,
             "gremlin must be indexed");
         GameObject prefab = Resources.Load<GameObject>(resourcesPath);
-        Assume.That(prefab != null, "gremlin prefab must load from Resources");
-        Assume.That(prefab.GetComponentInChildren<MonsterEntity>(true) != null, "gremlin prefab needs MonsterEntity");
+        Assert.IsNotNull(prefab, "gremlin prefab must load from Resources");
+        Assert.IsNotNull(
+            prefab.GetComponentInChildren<MonsterEntity>(true),
+            "gremlin prefab needs MonsterEntity");
         _models.RegisterNpcPrefab(GremlinMesh, prefab);
     }
 
