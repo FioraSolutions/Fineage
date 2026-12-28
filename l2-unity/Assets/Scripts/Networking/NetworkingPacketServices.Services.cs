@@ -5,10 +5,9 @@ public static partial class NetworkingPacketServices
 {
     static World ResolveWorld()
     {
-        World cached = UnityStaticRef.Alive(_world);
-        if (cached != null)
-            return cached;
-        return UnityStaticRef.Alive(PacketServicesGameResolve.Resolve<World>());
+        if (_world != null)
+            return _world;
+        return PacketServicesGameResolve.Resolve<World>();
     }
 
     static WorldPacketApply ResolveWorldApply()
@@ -20,9 +19,10 @@ public static partial class NetworkingPacketServices
 
     static IWorldDomainSink ResolveDomain()
     {
-        if (_domain != null)
-            return _domain;
-        return PacketServicesGameResolve.Resolve<IWorldDomainSink>();
+        IWorldDomainSink cached = UnityStaticRef.Alive(_domain);
+        if (cached != null)
+            return cached;
+        return UnityStaticRef.Alive(PacketServicesGameResolve.Resolve<IWorldDomainSink>());
     }
 
     static LoginWindow LegacyLoginWindowInstance() => LoginWindow.Instance;

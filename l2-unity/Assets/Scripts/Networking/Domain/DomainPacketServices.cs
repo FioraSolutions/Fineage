@@ -11,14 +11,6 @@ public static class DomainPacketServices
             _localPlayer = localPlayer;
     }
 
-    public static PlayerEntity LocalPlayer
-    {
-        get
-        {
-            PlayerEntity cached = UnityStaticRef.Alive(_localPlayer);
-            if (cached != null)
-                return cached;
-            return UnityStaticRef.Alive(PlayerEntity.Instance);
-        }
-    }
+    public static PlayerEntity LocalPlayer =>
+        _localPlayer != null ? _localPlayer : PlayerEntity.Instance;
 }

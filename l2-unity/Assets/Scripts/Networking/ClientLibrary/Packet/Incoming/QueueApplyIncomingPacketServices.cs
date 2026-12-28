@@ -17,8 +17,8 @@ public static class QueueApplyIncomingPacketServices
             _events = events;
     }
 
-    /// <summary>Clears game-scope queue wiring; pending applies are discarded separately (#2825).</summary>
-    public static void UnbindGameScope() => _applyQueue = null;
+    /// <summary>App <see cref="PacketApplyQueue"/> is not cleared on game-scope teardown (#2825).</summary>
+    public static void UnbindGameScope() { }
 
     public static void ApplyWorld(Action<WorldPacketApply> apply)
     {
@@ -57,6 +57,10 @@ public static class QueueApplyIncomingPacketServices
 
     public static void Queue(Action action)
     {
+        if (action == null)
+            return;
+
+        action = GameScopeApplyGeneration.WrapGameScopedApply(action);
         if (_applyQueue != null)
         {
             _applyQueue.Queue(action);

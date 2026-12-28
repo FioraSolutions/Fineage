@@ -37,30 +37,14 @@ public partial class EventProcessor : MonoBehaviour, IEventQueue
     }
 
     /// <summary>
-    /// Drops queued main-thread applies and clears game-scope <see cref="WorldPacketApply"/> wiring (#2825).
+    /// Clears game-scope <see cref="WorldPacketApply"/> wiring on app <see cref="EventProcessor"/> (#2825).
+    /// Does not drain the queue — stale game applies are dropped via <see cref="GameScopeApplyGeneration"/>.
     /// </summary>
-    public static void DiscardPendingGameApplies()
+    public static void ClearGameScopeWorldApplyWire()
     {
         EventProcessor processor = _instance;
-        if (processor == null)
-            return;
-
-        processor.DiscardPendingGameAppliesInstance();
-    }
-
-    void DiscardPendingGameAppliesInstance()
-    {
-        lock (_batchGate)
-        {
-            while (_batches[0].TryDequeue(out _))
-                System.Threading.Interlocked.Decrement(ref _pending);
-            while (_batches[1].TryDequeue(out _))
-                System.Threading.Interlocked.Decrement(ref _pending);
-            if (_pending < 0)
-                System.Threading.Interlocked.Exchange(ref _pending, 0);
-        }
-
-        _worldApply = null;
+        if (processor != null)
+            processor._worldApply = null;
     }
 
     private void Update()

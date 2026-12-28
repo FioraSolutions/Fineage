@@ -9,27 +9,12 @@ public static partial class CombatPacketServices
 
     public static void UnbindGameScope() => _statsConverter = null;
 
-    public static World GameWorld
-    {
-        get
-        {
-            World cached = UnityStaticRef.Alive(_gameWorld);
-            if (cached != null)
-                return cached;
-            return NetworkingPacketServices.GameWorld;
-        }
-    }
+    // _gameWorld / _targets are not written by GameLifetimeScope registry bind (statsConverter only); getters fall through.
+    public static World GameWorld =>
+        _gameWorld != null ? _gameWorld : NetworkingPacketServices.GameWorld;
 
-    public static TargetManager Targets
-    {
-        get
-        {
-            TargetManager cached = UnityStaticRef.Alive(_targets);
-            if (cached != null)
-                return cached;
-            return ControllerPacketServices.Targets;
-        }
-    }
+    public static TargetManager Targets =>
+        _targets != null ? _targets : ControllerPacketServices.Targets;
 
     public static CombatFacingService Facing =>
         _facing != null

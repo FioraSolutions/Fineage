@@ -36,10 +36,9 @@ public static partial class NetworkingPacketServices
     {
         get
         {
-            PlayerController cached = UnityStaticRef.Alive(_player);
-            if (cached != null)
-                return cached;
-            return UnityStaticRef.Alive(PacketServicesGameResolve.Resolve<PlayerController>());
+            if (_player != null)
+                return _player;
+            return PacketServicesGameResolve.Resolve<PlayerController>();
         }
     }
 

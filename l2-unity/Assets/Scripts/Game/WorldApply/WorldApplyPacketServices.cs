@@ -10,48 +10,23 @@ public static partial class WorldApplyPacketServices
     private static WorldPacketApply _worldApply;
 
 
-    public static PlayerController Player
-    {
-        get
-        {
-            PlayerController cached = UnityStaticRef.Alive(_player);
-            if (cached != null)
-                return cached;
-            return NetworkingPacketServices.Player;
-        }
-    }
+    public static PlayerController Player =>
+        _player != null ? _player : NetworkingPacketServices.Player;
 
-    public static EventBus Bus
-    {
-        get
-        {
-            EventBus cached = UnityStaticRef.Alive(_bus);
-            if (cached != null)
-                return cached;
-            return GamePacketServices.Bus;
-        }
-    }
+    public static EventBus Bus =>
+        _bus != null ? _bus : GamePacketServices.Bus;
 
-    public static World GameWorld
-    {
-        get
-        {
-            World cached = UnityStaticRef.Alive(_gameWorld);
-            if (cached != null)
-                return cached;
-            return NetworkingPacketServices.GameWorld;
-        }
-    }
+    public static World GameWorld =>
+        _gameWorld != null ? _gameWorld : NetworkingPacketServices.GameWorld;
 
     public static GameManager Manager
     {
         get
         {
-            GameManager cached = UnityStaticRef.Alive(_manager);
-            if (cached != null)
-                return cached;
+            if (_manager != null)
+                return _manager;
             if (NetGameHost.TryGet() is GameManager hosted)
-                return UnityStaticRef.Alive(hosted);
+                return hosted;
             return NetworkingPacketServices.Manager;
         }
     }

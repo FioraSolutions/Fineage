@@ -24,11 +24,11 @@ public static class GameScopeBindingOwner
     }
 
     /// <summary>
-    /// True when this scope finished its build callback and is still the active binding owner.
+    /// True when this scope is still the active binding owner (includes failed/partial builds).
     /// </summary>
     public static bool ShouldTeardown(GameLifetimeScope scope)
     {
-        if (scope == null || !scope.GameScopeBindingBuildCompleted)
+        if (scope == null || scope.GameScopeBindingId == 0)
             return false;
         return scope.GameScopeBindingId == Volatile.Read(ref _activeScopeId);
     }

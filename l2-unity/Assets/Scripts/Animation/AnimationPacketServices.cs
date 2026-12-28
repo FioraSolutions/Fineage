@@ -44,30 +44,17 @@ public static partial class AnimationPacketServices
         }
     }
 
-    public static PlayerAnimationController PlayerAnimation
-    {
-        get
-        {
-            PlayerAnimationController cached = UnityStaticRef.Alive(_playerAnimation);
-            if (cached != null)
-                return cached;
-            return UnityStaticRef.Alive(
-                PacketServicesGameResolve.ResolveIfRegistered<PlayerAnimationController>()
-                ?? LegacyPlayerAnimationInstance());
-        }
-    }
+    public static PlayerAnimationController PlayerAnimation =>
+        _playerAnimation != null
+            ? _playerAnimation
+            : PacketServicesGameResolve.ResolveIfRegistered<PlayerAnimationController>()
+              ?? LegacyPlayerAnimationInstance();
 
-    public static StriderRideService StriderRide
-    {
-        get
-        {
-            StriderRideService cached = UnityStaticRef.Alive(_striderRide);
-            if (cached != null)
-                return cached;
-            return PacketServicesGameResolve.ResolveIfRegistered<StriderRideService>()
-                   ?? LegacyStriderRideInstance();
-        }
-    }
+    public static StriderRideService StriderRide =>
+        _striderRide != null
+            ? _striderRide
+            : PacketServicesGameResolve.ResolveIfRegistered<StriderRideService>()
+              ?? LegacyStriderRideInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
 

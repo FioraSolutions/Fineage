@@ -24,18 +24,11 @@ public static class ServicePacketServices
             _statsConverter = statsConverter;
     }
 
+    /// <summary>Clears only statsConverter bound from game scope; _player/_animations/_effects are not game-scope-bound here.</summary>
     public static void UnbindGameScope() => _statsConverter = null;
 
-    public static PlayerController Player
-    {
-        get
-        {
-            PlayerController cached = UnityStaticRef.Alive(_player);
-            if (cached != null)
-                return cached;
-            return NetworkingPacketServices.Player;
-        }
-    }
+    public static PlayerController Player =>
+        _player != null ? _player : NetworkingPacketServices.Player;
 
     public static IAnimationManager Animations
     {
@@ -48,16 +41,8 @@ public static class ServicePacketServices
         }
     }
 
-    public static EffectManager Effects
-    {
-        get
-        {
-            EffectManager cached = UnityStaticRef.Alive(_effects);
-            if (cached != null)
-                return cached;
-            return ControllerPacketServices.Effects;
-        }
-    }
+    public static EffectManager Effects =>
+        _effects != null ? _effects : ControllerPacketServices.Effects;
 
     public static StatsConverter StatsConverter =>
         _statsConverter != null ? _statsConverter : StatsConverterPacketServices.Converter;

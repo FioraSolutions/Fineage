@@ -27,16 +27,8 @@ public static class ItemPacketServices
         _effects = null;
     }
 
-    public static World GameWorld
-    {
-        get
-        {
-            World cached = UnityStaticRef.Alive(_gameWorld);
-            if (cached != null)
-                return cached;
-            return NetworkingPacketServices.GameWorld;
-        }
-    }
+    public static World GameWorld =>
+        _gameWorld != null ? _gameWorld : NetworkingPacketServices.GameWorld;
 
     public static IAnimationManager Animations
     {
@@ -49,16 +41,8 @@ public static class ItemPacketServices
         }
     }
 
-    public static EffectManager Effects
-    {
-        get
-        {
-            EffectManager cached = UnityStaticRef.Alive(_effects);
-            if (cached != null)
-                return cached;
-            return ControllerPacketServices.Effects;
-        }
-    }
+    public static EffectManager Effects =>
+        _effects != null ? _effects : ControllerPacketServices.Effects;
 
     /// <summary>Fineage Net grant (opcode 13); server replies with InventoryUpdate.</summary>
     public static void SendZoneGrantItem(int itemId, int count = 1)

@@ -151,16 +151,8 @@ public static class LocatorApplyIncomingPacketServices
         }
     }
 
-    public static World GameWorld
-    {
-        get
-        {
-            World cached = UnityStaticRef.Alive(_gameWorld);
-            if (cached != null)
-                return cached;
-            return NetworkingPacketServices.GameWorld;
-        }
-    }
+    public static World GameWorld =>
+        _gameWorld != null ? _gameWorld : NetworkingPacketServices.GameWorld;
 
     public static WorldPacketApply WorldApply =>
         _worldApply != null ? _worldApply : NetworkingPacketServices.WorldApply;
@@ -168,30 +160,22 @@ public static class LocatorApplyIncomingPacketServices
     // Bound here first; avoid MessagePacketServices (it falls back to this locator).
     public static MessagePacketApply MessageApply => _messageApply;
 
-    public static IWorldDomainSink Domain =>
-        _domain != null ? _domain : NetworkingPacketServices.Domain;
-
-    public static PlayerInventory Inventory
+    public static IWorldDomainSink Domain
     {
         get
         {
-            PlayerInventory cached = UnityStaticRef.Alive(_inventory);
+            IWorldDomainSink cached = UnityStaticRef.Alive(_domain);
             if (cached != null)
                 return cached;
-            return InventoryPacketServices.Inventory;
+            return NetworkingPacketServices.Domain;
         }
     }
 
-    public static TargetManager Targets
-    {
-        get
-        {
-            TargetManager cached = UnityStaticRef.Alive(_targets);
-            if (cached != null)
-                return cached;
-            return ControllerPacketServices.Targets;
-        }
-    }
+    public static PlayerInventory Inventory =>
+        _inventory != null ? _inventory : InventoryPacketServices.Inventory;
+
+    public static TargetManager Targets =>
+        _targets != null ? _targets : ControllerPacketServices.Targets;
 
     public static PlayerShortcuts Shortcuts =>
         _shortcuts != null ? _shortcuts : ShortcutPacketServices.Shortcuts;
@@ -261,12 +245,9 @@ public static class LocatorApplyIncomingPacketServices
     public static BufferPanel Buffer =>
         _buffer != null ? _buffer : ControllerPacketServices.Buffer;
 
-    /// <summary>Clears all incoming-handler locator bindings from the last <see cref="GameLifetimeScope"/> build (#2825).</summary>
+    /// <summary>Clears game-scene locator bindings; preserves app/login fields (#2825).</summary>
     public static void UnbindGameScope()
     {
-        _game = null;
-        _login = null;
-        _manager = null;
         _gameWorld = null;
         _worldApply = null;
         _messageApply = null;
@@ -275,9 +256,6 @@ public static class LocatorApplyIncomingPacketServices
         _targets = null;
         _shortcuts = null;
         _positionValidation = null;
-        _loginWindow = null;
-        _charSelect = null;
-        _characters = null;
         _html = null;
         _dealer = null;
         _multiSell = null;
