@@ -36,6 +36,17 @@ public partial class EventProcessor : MonoBehaviour, IEventQueue
         }
     }
 
+    /// <summary>
+    /// Clears game-scope <see cref="WorldPacketApply"/> wiring on app <see cref="EventProcessor"/> (#2825).
+    /// Does not drain the queue — stale game applies are dropped via <see cref="GameScopeApplyGeneration"/>.
+    /// </summary>
+    public static void ClearGameScopeWorldApplyWire()
+    {
+        EventProcessor processor = _instance;
+        if (processor != null)
+            processor._worldApply = null;
+    }
+
     private void Update()
     {
         SpawnFrameBudget.BeginFrame();

@@ -131,6 +131,23 @@ def _method_defined_in_file(text: str, name: str) -> bool:
     )
 
 
+MEMBER_DECL = re.compile(
+    r"^\s*(?:public|private|protected|internal)\s+(?:static\s+)?[\w.?]+\s+(\w+)\s*(?:=>|\{|;)",
+    re.MULTILINE,
+)
+
+
+def _code_without_member_declarations(text: str, name: str) -> str:
+    """Drop lines that declare a member named `name` (avoids `int ProtocolVersion =>` false positives)."""
+    lines: list[str] = []
+    for line in text.splitlines():
+        m = MEMBER_DECL.match(line)
+        if m and m.group(1) == name:
+            continue
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def _uses_type_name(fragment: str, name: str) -> bool:
     # `Outer.Poly(` is the nested type, not Assembly-CSharp `Poly`.
     if not re.search(rf"(?<!\.)\b{re.escape(name)}\b", fragment):
@@ -231,7 +248,7 @@ def check_editmode_asmdef_types() -> list[str]:
             for name in _candidate_names(ac_types, code)
             if not _type_defined_in_file(text, name)
             and not _method_defined_in_file(code, name)
-            and _uses_type_name(code, name)
+            and _uses_type_name(_code_without_member_declarations(code, name), name)
         )
         if not used:
             continue

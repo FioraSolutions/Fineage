@@ -42,7 +42,7 @@ public static class PartyTargetAssistServices
         {
             var l2jpos = entity.Identity.GetL2jPos();
             ZoneCommands.Send(new ClickActionCommand(
-                entity.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0));
+                entity.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0, forceAttackWire: false));
         }
 
         return true;

@@ -30,6 +30,61 @@ public sealed class SkillCastVisualTag : MonoBehaviour
         s_startingGeneration = 0;
     }
 
+    /// <summary>While <see cref="BeginStarting"/> is active, the cast id parts spawned during visual playback should carry.</summary>
+    public static bool TryPeekStarting(out int casterObjectId, out ulong generation)
+    {
+        if (s_startingGeneration == 0)
+        {
+            casterObjectId = 0;
+            generation = 0;
+            return false;
+        }
+
+        casterObjectId = s_startingCaster;
+        generation = s_startingGeneration;
+        return true;
+    }
+
+    public static bool TryGetCast(GameObject go, out int casterObjectId, out ulong generation)
+    {
+        casterObjectId = 0;
+        generation = 0;
+        if (go == null)
+            return false;
+
+        SkillCastVisualTag tag = go.GetComponent<SkillCastVisualTag>();
+        if (tag == null)
+            tag = go.GetComponentInParent<SkillCastVisualTag>(true);
+        if (tag == null || tag.Generation == 0)
+            return false;
+
+        casterObjectId = tag.CasterObjectId;
+        generation = tag.Generation;
+        return true;
+    }
+
+    public static void ValidateCastConsistency(GameObject projectilePrefab, int callerCasterObjectId, ulong callerCastGeneration)
+    {
+        if (projectilePrefab == null)
+            return;
+        if (!TryGetCast(projectilePrefab, out int tagCaster, out ulong tagGeneration))
+            return;
+
+        if (callerCasterObjectId > 0 && tagCaster != callerCasterObjectId)
+        {
+            Debug.LogError(
+                "[ProjectileManager] SkillCastVisualTag caster mismatch prefab=" + projectilePrefab.name +
+                " callerCaster=" + callerCasterObjectId + " tagCaster=" + tagCaster);
+        }
+
+        if (callerCastGeneration != 0 && tagGeneration != callerCastGeneration)
+        {
+            Debug.LogError(
+                "[ProjectileManager] SkillCastVisualTag generation mismatch prefab=" + projectilePrefab.name +
+                " callerGen=" + callerCastGeneration + " tagGen=" + tagGeneration);
+        }
+    }
+
     public static void Stamp(GameObject go, int casterObjectId, ulong generation)
     {
         if (go == null || casterObjectId <= 0 || generation == 0)

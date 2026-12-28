@@ -35,7 +35,7 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
 
     static MagicCastData ResolveLaunchCastData(ProjectileData projectile)
     {
-        if (projectile != null && projectile.attackerEntityId != 0)
+        if (projectile != null && projectile.attackerEntityId > 0)
         {
             Entity caster = EntityActionSkill.ResolveEntity(projectile.attackerEntityId);
             if (caster != null)
@@ -46,7 +46,7 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
             }
         }
 
-        return DomainPacketServices.LocalPlayer != null ? DomainPacketServices.LocalPlayer.GetMagicCastData() : null;
+        return null;
     }
 
     public void StopProjectile(int projectileId)

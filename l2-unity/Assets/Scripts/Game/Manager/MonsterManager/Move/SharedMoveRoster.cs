@@ -22,6 +22,9 @@ public sealed class SharedMoveRoster : IMoveRoster
         _scene = scene;
     }
 
+    /// <summary>Clears the scene roster when <see cref="GameLifetimeScope"/> tears down (#2825).</summary>
+    public void ClearSceneBinding() => _scene = null;
+
     public bool IsMoving(int objId) => Scene().IsMoving(objId);
 
     public void Forget(int objId) => Scene().Forget(objId);

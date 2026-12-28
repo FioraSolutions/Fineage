@@ -13,6 +13,8 @@ public static class StatsConverterPacketServices
             _converter = converter;
     }
 
+    public static void UnbindGameScope() => _converter = null;
+
     public static StatsConverter Converter =>
         _converter != null
             ? _converter

@@ -13,7 +13,7 @@ public sealed class TargetSelectionRouteEditModeTests
     {
         public readonly List<string> Calls = new List<string>();
         public void OwnSelected(MyTargetSelectDto dto) => Calls.Add("own-selected:" + dto.ObjectId);
-        public void OwnCleared() => Calls.Add("own-cleared");
+        public void OwnCleared(int clearedTargetObjectId) => Calls.Add("own-cleared:" + clearedTargetObjectId);
         public void PeerSelected(int selectorObjectId, int targetObjectId) => Calls.Add("peer-selected:" + selectorObjectId + ">" + targetObjectId);
         public void PeerCleared(int selectorObjectId) => Calls.Add("peer-cleared:" + selectorObjectId);
     }
@@ -39,7 +39,7 @@ public sealed class TargetSelectionRouteEditModeTests
     {
         var sink = new Recorder();
         TargetSelectionRoute.Unselected(new TargetUnselectedNetMsg { TargetObjectId = 500, SelectorObjectId = 0 }, sink);
-        CollectionAssert.AreEqual(new[] { "own-cleared" }, sink.Calls);
+        CollectionAssert.AreEqual(new[] { "own-cleared:500" }, sink.Calls);
     }
 
     [Test]
