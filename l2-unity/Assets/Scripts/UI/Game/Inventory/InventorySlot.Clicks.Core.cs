@@ -25,7 +25,7 @@ public partial class InventorySlot
         if (_empty)
             return;
 
-        if (Time.time - _useClickAt < 0.3f)
+        if (CanUseItemOnClick() && Time.time - _useClickAt < 0.3f)
             UseItem();
         _useClickAt = Time.time;
     }

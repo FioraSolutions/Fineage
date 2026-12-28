@@ -16,6 +16,9 @@ public partial class InventorySlot
 
         _slotElement.RemoveFromClassList("empty");
 
+        if (item.ObjectId != _objectId)
+            ResetItemClickTiming();
+
         AddDataItem(item);
         _itemInstance = item;
         _count = item.Count;
@@ -41,6 +44,9 @@ public partial class InventorySlot
     public void AssignItem(ItemInstance item , float alpha)
     {
         _slotElement.RemoveFromClassList("empty");
+
+        if (item.ObjectId != _objectId)
+            ResetItemClickTiming();
 
         AddDataItem(item);
         _itemInstance = item;
