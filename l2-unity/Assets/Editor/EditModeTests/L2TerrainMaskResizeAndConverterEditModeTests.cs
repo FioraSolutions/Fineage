@@ -85,35 +85,49 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         Color32[] dst = L2TerrainMaskResizer.ResizeBilinearCornerAligned(src, srcW, srcH, dstW, dstH);
         Assert.AreEqual(dstW * dstH, dst.Length);
 
-        for (int dy = 0; dy < dstH; dy++)
+        for (int y = 0; y < srcH; y++)
         {
-            int expectSrcY = System.Math.Max(dy - (ky - 1), 0);
             for (int x = 0; x < srcW; x++)
             {
+                Color32 expected = src[y * srcW + x];
                 int dx = x * kx + (kx - 1);
-                Color32 expected = src[expectSrcY * srcW + x];
+                int dy = y * ky + (ky - 1);
                 Color32 actual = dst[dy * dstW + dx];
                 if (actual.r != expected.r || actual.g != expected.g || actual.b != expected.b || actual.a != expected.a)
                 {
                     Assert.Fail(
-                        $"Mismatch at dst({dx},{dy}) expects src row {expectSrcY} col {x} for {srcW}x{srcH}->{dstW}x{dstH}: "
+                        $"Mismatch at dst({dx},{dy}) expects src({x},{y}) for {srcW}x{srcH}->{dstW}x{dstH}: "
                         + $"expected ({expected.r},{expected.g},{expected.b},{expected.a}), "
                         + $"got ({actual.r},{actual.g},{actual.b},{actual.a})");
                 }
             }
         }
 
-        // Trailing clamped border must clamp to the last source row/column, never wrap from index 0.
-        Color32 topRightExpected = src[(srcH - 1) * srcW + (srcW - 1)];
         for (int dy = 0; dy < dstH; dy++)
         {
+            int srcY = Math.Min(dy / ky, srcH - 1);
+            Color32 colExpected = src[srcY * srcW + (srcW - 1)];
             for (int dx = (srcW - 1) * kx; dx < dstW; dx++)
             {
                 Color32 actual = dst[dy * dstW + dx];
-                Assert.AreEqual(topRightExpected.r, actual.r, $"Clamped top-right R at ({dx},{dy})");
-                Assert.AreEqual(topRightExpected.g, actual.g, $"Clamped top-right G at ({dx},{dy})");
-                Assert.AreEqual(topRightExpected.b, actual.b, $"Clamped top-right B at ({dx},{dy})");
-                Assert.AreEqual(topRightExpected.a, actual.a, $"Clamped top-right A at ({dx},{dy})");
+                Assert.AreEqual(colExpected.r, actual.r, $"Clamped right border R at ({dx},{dy})");
+                Assert.AreEqual(colExpected.g, actual.g, $"Clamped right border G at ({dx},{dy})");
+                Assert.AreEqual(colExpected.b, actual.b, $"Clamped right border B at ({dx},{dy})");
+                Assert.AreEqual(colExpected.a, actual.a, $"Clamped right border A at ({dx},{dy})");
+            }
+        }
+
+        for (int dy = 0; dy < ky; dy++)
+        {
+            for (int x = 0; x < srcW; x++)
+            {
+                int dx = x * kx + (kx - 1);
+                Color32 expected = src[x]; // src row 0
+                Color32 actual = dst[dy * dstW + dx];
+                Assert.AreEqual(expected.r, actual.r, $"Clamped bottom row R at ({dx},{dy})");
+                Assert.AreEqual(expected.g, actual.g, $"Clamped bottom row G at ({dx},{dy})");
+                Assert.AreEqual(expected.b, actual.b, $"Clamped bottom row B at ({dx},{dy})");
+                Assert.AreEqual(expected.a, actual.a, $"Clamped bottom row A at ({dx},{dy})");
             }
         }
     }

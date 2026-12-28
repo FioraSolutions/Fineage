@@ -1,16 +1,18 @@
 using System;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 public sealed class L2TerrainSplatUvLawEditModeTests
 {
     const string ProbeShaderPath = "Hidden/L2TerrainSplatUvProbe";
+    const string ProbeShaderAsset = "Assets/Editor/Shaders/L2TerrainSplatUvProbe.shader";
 
     static Vector2 SampleGpu(float meshU, float meshV, int sheet, int mask)
     {
-        Shader shader = Shader.Find(ProbeShaderPath);
-        Assert.IsNotNull(shader, ProbeShaderPath + " missing");
+        Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(ProbeShaderAsset) ?? Shader.Find(ProbeShaderPath);
+        Assert.IsNotNull(shader, ProbeShaderAsset + " missing");
         var mat = new Material(shader);
         mat.SetVector("_ProbeMeshUv", new Vector2(meshU, meshV));
         mat.SetVector("_ProbeSplatGrid", new Vector4(sheet, sheet, mask, mask));
@@ -64,8 +66,8 @@ public sealed class L2TerrainSplatUvLawEditModeTests
         const int mask = 256;
         TerrainSplatUvLaw.SplatUv(0.25f, 0.75f, sheet, sheet, mask, mask, out float uvX, out float uvY);
         Vector2 uv = new Vector2(uvX, uvY);
-        float gridX = 0.25f * (sheet - 1);
-        float gridY = 0.75f * (sheet - 1);
+        float gridX = 0.75f * (sheet - 1);
+        float gridY = 0.25f * (sheet - 1);
         float expectX = (Mathf.Min(gridX, mask - 1) + 0.5f) / mask;
         float flippedY = (mask - 1) - Mathf.Min(gridY, mask - 1);
         float expectY = (flippedY + 0.5f) / mask;
@@ -74,7 +76,7 @@ public sealed class L2TerrainSplatUvLawEditModeTests
     }
 
     [Test]
-    public void EnlargedMask_512To1024_ShiftsByTwoTexelsAlongV()
+    public void EnlargedMask_512To1024_ShiftsByOneTexelAlongV()
     {
         const int sheet = 256;
         TerrainSplatUvLaw.SplatUv(0.4f, 0.6f, sheet, sheet, 512, 512, out float u512, out float v512);
@@ -83,7 +85,7 @@ public sealed class L2TerrainSplatUvLawEditModeTests
         Vector2 uv1024 = new Vector2(u1024, v1024);
         float texel512 = uv512.y * 512 - 0.5f;
         float texel1024 = uv1024.y * 1024 - 0.5f;
-        Assert.That(texel1024, Is.EqualTo(texel512 * 2 + 2).Within(0.55f));
+        Assert.That(texel1024, Is.EqualTo(texel512 * 2 + 1).Within(0.001f));
     }
 
     [Test]
@@ -91,15 +93,13 @@ public sealed class L2TerrainSplatUvLawEditModeTests
     {
         const int sheet = 256;
         const int mask = 1024;
-        TerrainSplatUvLaw.SplatUv(0.5f, 0.0f, sheet, sheet, mask, mask, out float bu, out float bv);
-        TerrainSplatUvLaw.SplatUv(0.5f, 1.0f, sheet, sheet, mask, mask, out float tu, out float tv);
-        Vector2 bottom = new Vector2(bu, bv);
-        Vector2 top = new Vector2(tu, tv);
-        float bottomTexel = bottom.y * mask - 0.5f;
-        float topTexel = top.y * mask - 0.5f;
+        TerrainSplatUvLaw.SplatUv(0.0f, 0.5f, sheet, sheet, mask, mask, out float bu, out float bv);
+        TerrainSplatUvLaw.SplatUv(1.0f, 0.5f, sheet, sheet, mask, mask, out float tu, out float tv);
+        float bottomTexel = bv * mask - 0.5f;
+        float topTexel = tv * mask - 0.5f;
+        Assert.That(bottomTexel, Is.EqualTo(1023f).Within(0.01f));
+        Assert.That(topTexel, Is.EqualTo(3f).Within(0.01f));
         Assert.Greater(topTexel, bottomTexel);
-        Assert.GreaterOrEqual(bottomTexel, 0f);
-        Assert.LessOrEqual(topTexel, mask - 1);
     }
 
     [Test]
@@ -189,18 +189,39 @@ public sealed class L2TerrainSplatUvLawEditModeTests
     [Test]
     public void Resize_256To1024_ComposesWithSplatUvWithoutExtraShift()
     {
-        var src = new Color32[256 * 256];
-        for (int sy = 0; sy < 256; sy++)
-            for (int sx = 0; sx < 256; sx++)
-                src[sy * 256 + sx] = new Color32((byte)sx, 0, 0, 255);
-        Color32[] dst = L2TerrainMaskResizer.ResizeBilinearCornerAligned(src, 256, 256, 1024, 1024);
-        float meshU = 0.25f;
-        float meshV = 0.5f;
-        TerrainSplatUvLaw.SplatUv(meshU, meshV, 256, 256, 1024, 1024, out float uvX, out float uvY);
-        Vector2 uv = new Vector2(uvX, uvY);
-        int dstX = Mathf.Clamp(Mathf.FloorToInt(uv.x * 1024 - 0.5f), 0, 1023);
-        int dstY = Mathf.Clamp(Mathf.FloorToInt(uv.y * 1024 - 0.5f), 0, 1023);
-        int srcX = Mathf.Clamp(Mathf.FloorToInt(meshU * 255f * 256f / 256f), 0, 255);
-        Assert.AreEqual(src[srcX].r, dst[dstY * 1024 + dstX].r, "resized slice samples same column at mesh edge law");
+        const int srcW = 256;
+        const int srcH = 256;
+        const int dstW = 1024;
+        const int dstH = 1024;
+        const int sheet = 256;
+        var src = new Color32[srcW * srcH];
+        for (int sy = 0; sy < srcH; sy++)
+        {
+            for (int sx = 0; sx < srcW; sx++)
+                src[sy * srcW + sx] = new Color32((byte)sx, (byte)sy, 0, 255);
+        }
+
+        Color32[] dst = L2TerrainMaskResizer.ResizeBilinearCornerAligned(src, srcW, srcH, dstW, dstH);
+
+        for (int z = 0; z < sheet; z++)
+        {
+            for (int x = 0; x < sheet; x++)
+            {
+                float meshU = (float)x / (sheet - 1);
+                float meshV = (float)z / (sheet - 1);
+                TerrainSplatUvLaw.SplatUv(meshU, meshV, sheet, sheet, dstW, dstH, out float uvX, out float uvY);
+                int dstX = Mathf.Clamp(Mathf.FloorToInt(uvX * dstW - 0.5f), 0, dstW - 1);
+                int dstY = Mathf.Clamp(Mathf.FloorToInt(uvY * dstH - 0.5f), 0, dstH - 1);
+                Color32 enlarged = dst[dstY * dstW + dstX];
+
+                TerrainSplatUvLaw.SplatUv(meshU, meshV, sheet, sheet, srcW, srcH, out float srcUvX, out float srcUvY);
+                int srcX = Mathf.Clamp(Mathf.FloorToInt(srcUvX * srcW - 0.5f), 0, srcW - 1);
+                int srcY = Mathf.Clamp(Mathf.FloorToInt(srcUvY * srcH - 0.5f), 0, srcH - 1);
+                Color32 direct = src[srcY * srcW + srcX];
+
+                Assert.AreEqual(direct.r, enlarged.r, $"r at sheet vertex ({x},{z})");
+                Assert.AreEqual(direct.g, enlarged.g, $"g at sheet vertex ({x},{z})");
+            }
+        }
     }
 }

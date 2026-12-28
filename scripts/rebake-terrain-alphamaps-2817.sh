@@ -7,9 +7,21 @@ PROJECT="$REPO/l2-unity"
 LOG="$REPO/.work/fineage-2817-alphamap-rebake.log"
 mkdir -p "$REPO/.work"
 export FINEAGE_INTERLUDE_TILES="${FINEAGE_INTERLUDE_TILES:-}"
-python3 /tmp/fineage-unity-flock-runner.py \
-  -batchmode -quit \
-  -projectPath "$PROJECT" \
-  -executeMethod L2TerrainAlphamap2817Cli.RunRebakeCli \
+
+UNITY_ARGS=(
+  -batchmode -quit
+  -projectPath "$PROJECT"
+  -executeMethod L2TerrainAlphamap2817Cli.RunRebakeCli
   -logFile "$LOG"
+)
+
+if [[ -n "${FINEAGE_UNITY_FLOCK_RUNNER:-}" ]]; then
+  python3 "$FINEAGE_UNITY_FLOCK_RUNNER" "${UNITY_ARGS[@]}"
+else
+  if [[ ! -x "$UNITY" ]]; then
+    echo "error: Unity editor not found at $UNITY (set UNITY=/path/to/Unity)" >&2
+    exit 1
+  fi
+  "$UNITY" "${UNITY_ARGS[@]}"
+fi
 echo "log: $LOG"

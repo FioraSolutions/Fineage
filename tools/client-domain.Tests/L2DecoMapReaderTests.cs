@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using SixLabors.ImageSharp;
-using UnityEngine;
 using SixLabors.ImageSharp.PixelFormats;
 using Xunit;
 
@@ -85,6 +84,78 @@ public class L2DecoMapReaderTests
     }
 
     [Fact]
+    public void Tile18_14_offset_fix_reduces_road_overlap_best_shift_is_zero_texels()
+    {
+        string root = RepoRoot();
+        string unity = L2DecoMapReader.UnityProjectRootFromRepo(root);
+        string roadPng = Path.Combine(unity, "Assets/Resources/Data/Textures/T_18_14/18_14_r.png");
+        string bytesPath = Path.Combine(unity, "Assets/Resources/Data/Maps/18_14/18_14_Deco.bytes");
+        Assert.True(File.Exists(roadPng), roadPng);
+        Assert.True(File.Exists(bytesPath), bytesPath);
+
+        byte[] raw = File.ReadAllBytes(bytesPath);
+        Assert.True(L2DecoLayerArchive.TryRead(raw, out L2DecoTileFile tile, out string error), error);
+        byte[] road = ReadTerrainRoadMask(roadPng, "18_14_r");
+        int maskW = (int)Math.Sqrt(road.Length);
+
+        const int sheet = 256;
+        const int maskZw = 1024;
+
+        var instances = new System.Collections.Generic.List<L2DecoInstance>();
+        int sectors = (tile.QuadsX + tile.SectorQuads - 1) / tile.SectorQuads;
+        for (int sy = 0; sy < sectors; sy++)
+        {
+            for (int sx = 0; sx < sectors; sx++)
+                L2DecoGenerator.AppendSector(tile, 3, sx, sy, instances);
+        }
+
+        Assert.True(instances.Count > 0);
+
+        double OverlapAtShift(int texelShiftY)
+        {
+            int onRoad = 0;
+            foreach (L2DecoInstance inst in instances)
+            {
+                float ueX = inst.UnityZ * L2WorldUnits.UuPerMeter;
+                float ueY = inst.UnityX * L2WorldUnits.UuPerMeter;
+                float qx = (ueX - L2DecoGenerator.TileMinUe(tile.OriginX, tile.QuadsX, tile.ScaleX)) / tile.ScaleX;
+                float qy = (ueY - L2DecoGenerator.TileMinUe(tile.OriginY, tile.QuadsY, tile.ScaleY)) / tile.ScaleY;
+                float meshU = qx / tile.QuadsX;
+                float meshV = qy / tile.QuadsY;
+                TerrainSplatUvLaw.SplatUv(meshU, meshV, sheet, sheet, maskZw, maskZw, out float u, out float v);
+                float fy = v * maskW - 0.5f + texelShiftY;
+                float fx = u * maskW - 0.5f;
+                byte s = SampleRoadBilinear(road, maskW, maskW, fx, fy);
+                if (s > 127)
+                    onRoad++;
+            }
+
+            return instances.Count == 0 ? 0 : onRoad / (double)instances.Count;
+        }
+
+        double atZero = OverlapAtShift(0);
+
+        double best = atZero;
+        int bestShift = 0;
+        for (int shift = -6; shift <= 6; shift++)
+        {
+            double overlap = OverlapAtShift(shift);
+            if (overlap < best)
+            {
+                best = overlap;
+                bestShift = shift;
+            }
+        }
+
+        int onRoadAtZero = (int)Math.Round(atZero * instances.Count);
+        int onRoadAtBest = (int)Math.Round(best * instances.Count);
+        string sweep = $"instances={instances.Count} shift0={atZero:P4} ({onRoadAtZero} on road) bestShift={bestShift} best={best:P4} ({onRoadAtBest} on road)";
+        Assert.True(atZero < 0.01, $"shift 0 overlap {atZero:P4}; {sweep}");
+        Assert.Equal(0, bestShift);
+        Assert.True(best < 0.01, sweep);
+    }
+
+    [Fact]
     public void Tile18_14_full_tile_instances_rarely_land_on_orc_road_alphamap()
     {
         string root = RepoRoot();
@@ -122,6 +193,22 @@ public class L2DecoMapReaderTests
 
         double pct = onRoad * 100.0 / instances.Count;
         Assert.True(pct < 1.0, $"road overlap {pct:F4}% ({onRoad}/{instances.Count})");
+    }
+
+    static byte SampleRoadBilinear(byte[] road, int w, int h, float fx, float fy)
+    {
+        int x0 = Math.Clamp((int)Math.Floor(fx), 0, w - 1);
+        int y0 = Math.Clamp((int)Math.Floor(fy), 0, h - 1);
+        int x1 = Math.Clamp(x0 + 1, 0, w - 1);
+        int y1 = Math.Clamp(y0 + 1, 0, h - 1);
+        float tx = fx - x0;
+        float ty = fy - y0;
+        float s00 = road[y0 * w + x0];
+        float s10 = road[y0 * w + x1];
+        float s01 = road[y1 * w + x0];
+        float s11 = road[y1 * w + x1];
+        float s = (1 - tx) * (1 - ty) * s00 + tx * (1 - ty) * s10 + (1 - tx) * ty * s01 + tx * ty * s11;
+        return (byte)Math.Clamp((int)Math.Round(s), 0, 255);
     }
 
     static float SampleRoadAtInstance(L2DecoTileFile tile, byte[] road, int maskW, int maskH, float unityX, float unityZ)

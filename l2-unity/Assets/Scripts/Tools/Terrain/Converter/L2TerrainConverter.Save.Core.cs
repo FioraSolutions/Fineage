@@ -239,7 +239,13 @@ public partial class TerrainConverter
         L2TerrainInfo terrainInfo,
         Texture2DArrayGenerator generator = null)
     {
-        Texture2DArrayGenerator gen = generator ?? texture2DArrayGenerator ?? new Texture2DArrayGenerator();
+        Texture2DArrayGenerator gen = generator ?? texture2DArrayGenerator;
+        if (gen == null)
+        {
+            const string msg = "[TerrainConverter] BuildAlphamapArray requires a Texture2DArrayGenerator; pass one or run inside ConvertTerrainToMesh.";
+            Debug.LogError(msg);
+            throw new InvalidOperationException(msg);
+        }
         L2TerrainLayer[] slots = L2TerrainSourceSlotRule.PlaceBySourceSlot(mapToConvert, terrainInfo.uvLayers);
         int slotCount = slots.Length;
         Texture2D[] alphaMaps = new Texture2D[Math.Max(slotCount - 1, 0)];
@@ -317,7 +323,11 @@ public partial class TerrainConverter
             return null;
         Texture2DArrayGenerator gen = generator ?? texture2DArrayGenerator;
         if (gen == null)
-            return null;
+        {
+            const string msg = "[TerrainConverter] BuildAlphamapArray requires a Texture2DArrayGenerator.";
+            Debug.LogError(msg);
+            throw new InvalidOperationException(msg);
+        }
         string label = Path.Combine(saveFolder, mapToConvert + "_Alphamap.asset");
         bool prevMips = gen.generateMipmaps;
         TextureFormat prevFmt = gen.format;

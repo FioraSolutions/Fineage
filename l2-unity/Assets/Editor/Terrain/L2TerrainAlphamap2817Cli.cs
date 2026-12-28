@@ -34,23 +34,31 @@ public static class L2TerrainAlphamap2817Cli
         }
 
         Directory.CreateDirectory(backupRoot);
+        bool ok = true;
         foreach (string tile in ResolveTiles())
         {
-            DumpTileBaseline(tile.Trim(), backupRoot);
+            if (!DumpTileBaseline(tile.Trim(), backupRoot))
+                ok = false;
         }
 
-        EditorApplication.Exit(0);
+        EditorApplication.Exit(ok ? 0 : 1);
     }
 
-    static void DumpTileBaseline(string tile, string backupRoot)
+    static bool DumpTileBaseline(string tile, string backupRoot)
     {
         string path = $"Assets/Resources/Data/Maps/{tile}/{tile}_Alphamap.asset";
         var arr = AssetDatabase.LoadAssetAtPath<Texture2DArray>(path);
         if (arr == null)
-            return;
+        {
+            Debug.LogError("[2817 baseline] " + tile + ": missing alphamap at " + path);
+            return false;
+        }
         L2TerrainInfo info = L2TerrainInfoParser.ParseTerrainInfo0(tile);
         if (info == null)
-            return;
+        {
+            Debug.LogError("[2817 baseline] " + tile + ": no TerrainInfo0 metadata.");
+            return false;
+        }
         string dir = Path.Combine(backupRoot, tile);
         Directory.CreateDirectory(dir);
         L2TerrainLayer[] slots = L2TerrainSourceSlotRule.PlaceBySourceSlot(tile, info.uvLayers);
@@ -69,6 +77,8 @@ public static class L2TerrainAlphamap2817Cli
             File.WriteAllText(Path.Combine(dir, $"slice{slice}.sha256"), hex);
             slice++;
         }
+
+        return true;
     }
 
     public static void RunRebakeCli()
@@ -158,10 +168,20 @@ public static class L2TerrainAlphamap2817Cli
             if (!enlarged)
             {
                 bool identical = SliceMatchesResizeIdentity(slots[i].alphaMap, arr, slice);
-                if (identical && SliceMatchesBaseline(tile, slice, backupRoot, arr))
-                    status = "OK identical";
-                else if (identical)
-                    status = "OK resize identity";
+                string baselineFile = Path.Combine(backupRoot, tile, $"slice{slice}.sha256");
+                bool hasBaseline = File.Exists(baselineFile);
+                if (identical)
+                {
+                    if (!hasBaseline)
+                    {
+                        status = "FAIL missing baseline";
+                        tileOk = false;
+                    }
+                    else if (SliceMatchesBaseline(tile, slice, backupRoot, arr))
+                        status = "OK identical";
+                    else
+                        status = "OK resize identity";
+                }
                 else if (SliceMatchesBaseline(tile, slice, backupRoot, arr))
                     status = "OK baseline hash";
                 else
