@@ -301,7 +301,7 @@ public sealed class InventorySlotClickUseItem3022EditModeTests
 
     static void DispatchMouse(VisualElement target, EventType type, int button)
     {
-        var sys = new Event
+        var sys = new UnityEngine.Event
         {
             type = type,
             button = button,
