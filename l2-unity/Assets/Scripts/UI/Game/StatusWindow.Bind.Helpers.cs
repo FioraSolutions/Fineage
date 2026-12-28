@@ -23,7 +23,8 @@ public partial class StatusWindow
             (int)l2jpos.x,
             (int)l2jpos.y,
             (int)l2jpos.z,
-            0));
+            0,
+            forceAttackWire: false));
     }
 
     void FixedUpdate()

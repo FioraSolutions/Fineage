@@ -118,14 +118,17 @@ public sealed class ClickActionCommand : INetworkCommand
     public int OriginY;
     public int OriginZ;
     public int ActionId;
+    /// <summary>Ctrl captured at click/key press time for <c>AttackRequest.Forced</c> on the zone wire.</summary>
+    public bool ForceAttackWire;
 
-    public ClickActionCommand(int objectId, int originX, int originY, int originZ, int actionId)
+    public ClickActionCommand(int objectId, int originX, int originY, int originZ, int actionId, bool forceAttackWire)
     {
         ObjectId = objectId;
         OriginX = originX;
         OriginY = originY;
         OriginZ = originZ;
         ActionId = actionId;
+        ForceAttackWire = forceAttackWire;
     }
 }
 
