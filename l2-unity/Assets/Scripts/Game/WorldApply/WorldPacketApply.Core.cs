@@ -26,9 +26,7 @@ public sealed partial class WorldPacketApply
         Register<UserEntity>(userApply);
     }
 
-    public void UpdateNpc(NpcInfoDto npcInfo) => UpdateNpc(npcInfo, budgetRetry: false);
-
-    void UpdateNpc(NpcInfoDto npcInfo, bool budgetRetry)
+    public void UpdateNpc(NpcInfoDto npcInfo)
     {
         if (GameWorld == null || npcInfo == null || npcInfo.Identity == null)
             return;
@@ -45,12 +43,11 @@ public sealed partial class WorldPacketApply
         }
         if (entity == null)
         {
-            ApplyDeferredSpawnPresenceFromNpc(npcInfo, budgetRetry);
             if (SpawnFrameBudget.IsCancelled(objectId))
                 return;
             if (!SpawnFrameBudget.TryConsumeSpawn())
             {
-                QueueWorldNextFrame(apply => apply.UpdateNpc(npcInfo, budgetRetry: true));
+                QueueWorldNextFrame(apply => apply.UpdateNpc(npcInfo));
                 return;
             }
             GameWorld.SpawnNpc(
@@ -91,7 +88,7 @@ public sealed partial class WorldPacketApply
                 }
 
                 _spawnAttempts[objectId] = attempts;
-                QueueWorldNextFrame(apply => apply.UpdateNpc(npcInfo, budgetRetry: true));
+                QueueWorldNextFrame(apply => apply.UpdateNpc(npcInfo));
                 return;
             }
 

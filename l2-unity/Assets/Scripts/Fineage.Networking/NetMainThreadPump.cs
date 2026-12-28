@@ -142,7 +142,7 @@ public sealed class NetMainThreadPump
         lock (_coalesceSync)
         {
             _entityDespawnBarrierEpoch.Clear();
-            _globalDespawnBarrierEpoch = 0;
+            _globalDespawnBarrierEpoch++;
         }
     }
 

@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Fineage.Net.Contract;
@@ -26,6 +25,7 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
     [SetUp]
     public void SetUp()
     {
+        StorageNpc.getInstance().ClearKnownlist();
         _entities = new WorldEntityRegistry<Entity>();
         _mgrGo = new GameObject("gm");
         _manager = _mgrGo.AddComponent<GameManager>();
@@ -60,28 +60,39 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
         EntityActionPacketServices.Bind(actions: null);
         WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
         ControllerPacketServices.EditorClearGameWorldBinding();
+        StorageNpc.getInstance().ClearKnownlist();
         if (_entity != null)
-            Object.DestroyImmediate(_entity.gameObject);
-        Object.DestroyImmediate(_worldGo);
-        Object.DestroyImmediate(_mgrGo);
+            UnityEngine.Object.DestroyImmediate(_entity.gameObject);
+        UnityEngine.Object.DestroyImmediate(_worldGo);
+        UnityEngine.Object.DestroyImmediate(_mgrGo);
     }
 
     [Test]
-    public void Crowd_200_latest_hp_after_budget_deferred_UpdateNpc_retry_and_newer_StatusUpdate()
+    public void Knownlist_200_in_StorageNpc_flush_budget_defer_newer_StatusUpdate_and_real_spawn_starts()
     {
         const int count = 200;
         const int baseId = 50_000;
         const int staleHp = 400;
+        const int maxHp = 2000;
         var finalHp = new Dictionary<int, int>(count);
+        StorageNpc storage = StorageNpc.getInstance();
 
-        SpawnFrameBudget.BeginFrame();
         for (int i = 0; i < count; i++)
         {
             int id = baseId + i;
-            _apply.UpdateNpc(BuildNpcInfo(id, maxHp: 1000, curHp: staleHp));
+            NpcInfoDto npc = BuildNpcInfo(id, maxHp, staleHp);
+            storage.AddNpcInfo(npc);
+            _apply.OnNpcInfoWireApplied(npc);
         }
 
-        Assert.Greater(_deferredPump.PendingCount, 0, "spawn budget must defer UpdateNpc retries");
+        for (int i = 0; i < count; i++)
+        {
+            Assert.IsTrue(_apply.IsExpectedSpawn(baseId + i), "knownlist row must mark expected before flush");
+        }
+
+        SpawnFrameBudget.BeginFrame();
+        _apply.FlushKnownlist();
+        Assert.AreEqual(SpawnFrameBudget.MaxSpawnsPerFrame, SpawnFrameBudget.Spawned, "flush must start only budgeted spawns");
 
         for (int i = 0; i < count; i++)
         {
@@ -94,28 +105,28 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
             }, hpIsSkillCost: false);
         }
 
+        int totalSpawnStarts = SpawnFrameBudget.Spawned;
         int frame = 0;
-        int registered = 0;
-        while (registered < count && frame < 500)
+        while (totalSpawnStarts < count && frame < 500)
         {
             _deferredPump.Drain();
             SpawnFrameBudget.BeginFrame();
-            for (int b = 0; b < SpawnFrameBudget.MaxSpawnsPerFrame && registered < count; b++)
-            {
-                int id = baseId + registered;
-                if (_entities.GetOrNull(id) == null)
-                {
-                    _entities.RegisterNpc(id, MakeMob(id));
-                    _apply.OnEntityRegistered(id);
-                }
-
-                registered++;
-            }
-
+            _deferredPump.Drain();
+            totalSpawnStarts += SpawnFrameBudget.Spawned;
             frame++;
         }
 
-        Assert.AreEqual(count, registered);
+        Assert.AreEqual(count, totalSpawnStarts, "every knownlist mob must get an UpdateNpc spawn start");
+
+        for (int i = 0; i < count; i++)
+        {
+            int id = baseId + i;
+            if (_entities.GetOrNull(id) == null)
+            {
+                _entities.RegisterNpc(id, MakeMob(id));
+                _apply.OnEntityRegistered(id);
+            }
+        }
 
         for (int i = 0; i < count; i++)
         {
@@ -127,14 +138,15 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
     }
 
     [Test]
-    public void UpdateNpc_budget_retry_does_not_remerge_stale_npc_presence()
+    public void UpdateNpc_retry_does_not_remerge_stale_npc_presence_after_wire_apply()
     {
         const int id = 50_001;
-        NpcInfoDto stale = BuildNpcInfo(id, maxHp: 1000, curHp: 400);
+        NpcInfoDto stale = BuildNpcInfo(id, maxHp: 2000, curHp: 400);
+        _apply.OnNpcInfoWireApplied(stale);
 
         SpawnFrameBudget.BeginFrame();
         for (int i = 0; i < SpawnFrameBudget.MaxSpawnsPerFrame; i++)
-            _apply.UpdateNpc(BuildNpcInfo(baseId: 60_000 + i, maxHp: 1000, curHp: 100));
+            _apply.UpdateNpc(BuildNpcInfo(60_000 + i, maxHp: 2000, curHp: 100));
 
         _apply.UpdateNpc(stale);
         Assert.Greater(_deferredPump.PendingCount, 0);
@@ -261,6 +273,35 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
     }
 
     [Test]
+    public void Pump_stale_StatusUpdate_stays_dropped_after_ResetDespawnBarriers()
+    {
+        const ulong entity = 11;
+        var pump = new NetMainThreadPump();
+        int appliedHp = -1;
+
+        var staleHp = new StatusUpdateNetMsg
+        {
+            EntityValue = entity,
+            AttributeIds = new[] { CurHp },
+            Values = new[] { 22 },
+        };
+        var staleAnchor = new ZoneApplyPacket { Opcode = NetOpcode.StatusUpdate, Body = staleHp };
+        pump.Post(
+            () => { appliedHp = ((StatusUpdateNetMsg)staleAnchor.Body).Values[0]; },
+            NetOpcode.StatusUpdate,
+            staleHp,
+            staleAnchor);
+
+        pump.Post(() => { }, NetOpcode.EntityDespawn, new EntityDespawnMsg { EntityValue = entity });
+        pump.ResetDespawnBarriers();
+
+        while (pump.Depth > 0)
+            pump.DrainFrame();
+
+        Assert.AreEqual(-1, appliedHp);
+    }
+
+    [Test]
     public void Pump_StatusUpdate_survives_AttackState_preserve_barrier()
     {
         const ulong target = 7;
@@ -313,12 +354,9 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
         return mob;
     }
 
-    static NpcInfoDto BuildNpcInfo(int id, int maxHp, int curHp) =>
-        BuildNpcInfo(baseId: id, maxHp: maxHp, curHp: curHp);
-
-    static NpcInfoDto BuildNpcInfo(int baseId, int maxHp, int curHp)
+    static NpcInfoDto BuildNpcInfo(int id, int maxHp, int curHp)
     {
-        var identity = new EntityIdentity { Id = baseId };
+        var identity = new EntityIdentity { Id = id };
         var stats = new Stats { MaxHp = maxHp, MaxMp = 100 };
         var status = new NpcStatusInterlude();
         status.SetHp(curHp);
@@ -334,16 +372,16 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
 
     sealed class InlineEventQueue : IEventQueue
     {
-        public void QueueEvent(Action action) => action();
+        public void QueueEvent(System.Action action) => action();
     }
 
     sealed class DeferredApplyPump : IMainThreadApplyPump
     {
-        readonly List<Action> _pending = new List<Action>();
+        readonly List<System.Action> _pending = new List<System.Action>();
 
         public int PendingCount => _pending.Count;
 
-        public void QueueOnMainThread(Action action)
+        public void QueueOnMainThread(System.Action action)
         {
             if (action != null)
                 _pending.Add(action);
@@ -354,7 +392,7 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
             if (_pending.Count == 0)
                 return;
 
-            Action[] batch = _pending.ToArray();
+            System.Action[] batch = _pending.ToArray();
             _pending.Clear();
             for (int i = 0; i < batch.Length; i++)
                 batch[i]();

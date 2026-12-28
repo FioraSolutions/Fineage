@@ -16,12 +16,11 @@ public sealed partial class WorldPacketApply
     }
 
     /// <summary>
-    /// Marks an absent entity as spawn-expected and overlays NpcInfo presence vitals into pending combat state.
-    /// Skipped for budget/spawn retries (<paramref name="budgetRetry"/>) so stale packet rows do not clobber newer StatusUpdate rows.
+    /// Main-thread packet ingress for NpcInfo: mark expected spawn and overlay presence vitals once per wire apply (before budget-deferred <see cref="UpdateNpc"/>).
     /// </summary>
-    void ApplyDeferredSpawnPresenceFromNpc(NpcInfoDto npcInfo, bool budgetRetry)
+    public void OnNpcInfoWireApplied(NpcInfoDto npcInfo)
     {
-        if (budgetRetry || npcInfo?.Identity == null || GameWorld == null)
+        if (npcInfo?.Identity == null || GameWorld == null)
             return;
 
         int id = npcInfo.Identity.Id;
@@ -33,9 +32,12 @@ public sealed partial class WorldPacketApply
         MergePendingPresenceFromNpc(npcInfo);
     }
 
-    void ApplyDeferredSpawnPresenceFromChar(CharInfoDto info, bool budgetRetry)
+    /// <summary>
+    /// Main-thread packet ingress for CharInfo (same ordering contract as <see cref="OnNpcInfoWireApplied"/>).
+    /// </summary>
+    public void OnCharInfoWireApplied(CharInfoDto info)
     {
-        if (budgetRetry || info?.Identity == null || GameWorld == null)
+        if (info?.Identity == null || GameWorld == null)
             return;
 
         int id = info.Identity.Id;

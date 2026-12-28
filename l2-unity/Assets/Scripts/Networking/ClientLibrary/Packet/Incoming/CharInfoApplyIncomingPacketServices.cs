@@ -33,6 +33,10 @@ public static class CharInfoApplyIncomingPacketServices
         if (Domain != null && add != null)
             QueueDomain(domain => domain.ApplyKnownlistAdd(add));
         else
-            QueueWorld(apply => apply.UpdateUser(packet));
+            QueueWorld(apply =>
+            {
+                apply.OnCharInfoWireApplied(packet);
+                apply.UpdateUser(packet);
+            });
     }
 }
