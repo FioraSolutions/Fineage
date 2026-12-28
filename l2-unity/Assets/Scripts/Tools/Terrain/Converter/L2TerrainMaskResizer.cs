@@ -12,7 +12,7 @@ using UnityEngine;
 ///   with repeating/wrapped edges when enlarging, and exact box/area averaging when shrinking so
 ///   1-pixel details are preserved instead of dropped.</item>
 /// </list>
-/// Both modes operate in Unity's bottom-up pixel row order with no extra flip.
+/// Mask resize matches <c>L2_TerrainSplatUv</c> texel-space V-flip (scale then flip Y) in Unity bottom-up row order.
 /// </summary>
 public static class L2TerrainMaskResizer
 {
@@ -39,7 +39,9 @@ public static class L2TerrainMaskResizer
 
         for (int y = 0; y < dstH; y++)
         {
-            double sy = (double)y * srcH / dstH;
+            double sy = (srcH - 1) - (double)(dstH - 1 - y) * srcH / dstH;
+            if (sy < 0.0) sy = 0.0;
+            else if (sy > maxSrcY) sy = maxSrcY;
             int y0, y1;
             double fy;
             if (sy >= maxSrcY)

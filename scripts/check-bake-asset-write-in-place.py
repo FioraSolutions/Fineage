@@ -32,10 +32,7 @@ ASSET_KIND = re.compile(r"mesh|mat(?:s\b|erial)?|mat\b|terrainMat", re.IGNORECAS
 WINDOW = 10
 
 # path (relative to l2-unity/Assets) -> reason it still deletes and recreates.
-LEGACY = {
-    "Scripts/Tools/Terrain/Texture2DArrayGenerator.cs":
-        "Texture2DArray bake product; the owning material is rewritten in the same bake and takes the new guid",
-}
+LEGACY: dict[str, str] = {}
 
 
 def code(line: str) -> str:

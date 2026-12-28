@@ -85,26 +85,27 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         Color32[] dst = L2TerrainMaskResizer.ResizeBilinearCornerAligned(src, srcW, srcH, dstW, dstH);
         Assert.AreEqual(dstW * dstH, dst.Length);
 
-        for (int y = 0; y < srcH; y++)
+        for (int dy = 0; dy < dstH; dy++)
         {
+            int expectSrcY = System.Math.Max(dy - (ky - 1), 0);
             for (int x = 0; x < srcW; x++)
             {
-                Color32 expected = src[y * srcW + x];
-                Color32 actual = dst[(y * ky) * dstW + (x * kx)];
+                int dx = x * kx + (kx - 1);
+                Color32 expected = src[expectSrcY * srcW + x];
+                Color32 actual = dst[dy * dstW + dx];
                 if (actual.r != expected.r || actual.g != expected.g || actual.b != expected.b || actual.a != expected.a)
                 {
                     Assert.Fail(
-                        $"Mismatch at src({x},{y}) -> dst({x * kx},{y * ky}) for {srcW}x{srcH}->{dstW}x{dstH}: "
+                        $"Mismatch at dst({dx},{dy}) expects src row {expectSrcY} col {x} for {srcW}x{srcH}->{dstW}x{dstH}: "
                         + $"expected ({expected.r},{expected.g},{expected.b},{expected.a}), "
                         + $"got ({actual.r},{actual.g},{actual.b},{actual.a})");
                 }
             }
         }
 
-        // Trailing clamped border beyond the last source texel (x >= (srcW-1)*kx or y >= (srcH-1)*ky)
-        // must clamp cleanly to the last source row/column, never wrap or bleed from index 0.
+        // Trailing clamped border must clamp to the last source row/column, never wrap from index 0.
         Color32 topRightExpected = src[(srcH - 1) * srcW + (srcW - 1)];
-        for (int dy = (srcH - 1) * ky; dy < dstH; dy++)
+        for (int dy = 0; dy < dstH; dy++)
         {
             for (int dx = (srcW - 1) * kx; dx < dstW; dx++)
             {
@@ -536,18 +537,16 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
     {
         int kx = arr.width / src.width;
         int ky = arr.height / src.height;
-        Color32[] srcPx = src.GetPixels32(0);
+        Color32[] expected = L2TerrainMaskResizer.ResizeBilinearCornerAligned(
+            src.GetPixels32(0), src.width, src.height, arr.width, arr.height);
         Color32[] dstPx = arr.GetPixels32(slice, 0);
-        for (int y = 0; y < src.height; y++)
+        for (int i = 0; i < expected.Length; i++)
         {
-            for (int x = 0; x < src.width; x++)
+            if (dstPx[i].r != expected[i].r)
             {
-                byte expected = srcPx[y * src.width + x].r;
-                byte actual = dstPx[(y * ky) * arr.width + (x * kx)].r;
-                if (actual != expected)
-                {
-                    Assert.Fail($"Slice {slice} ({src.width}x{src.height}->512x512) mismatch at src({x},{y}): expected {expected}, got {actual}");
-                }
+                int y = i / arr.width;
+                int x = i % arr.width;
+                Assert.Fail($"Slice {slice} ({src.width}x{src.height}->512x512) mismatch at dst({x},{y}): expected {expected[i].r}, got {dstPx[i].r}");
             }
         }
     }

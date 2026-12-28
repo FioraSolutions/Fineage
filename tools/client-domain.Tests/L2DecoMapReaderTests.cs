@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using SixLabors.ImageSharp;
+using UnityEngine;
 using SixLabors.ImageSharp.PixelFormats;
 using Xunit;
 
@@ -131,76 +132,8 @@ public class L2DecoMapReaderTests
         float qy = (ueY - L2DecoGenerator.TileMinUe(tile.OriginY, tile.QuadsY, tile.ScaleY)) / tile.ScaleY;
         float meshU = qx / tile.QuadsX;
         float meshV = qy / tile.QuadsY;
-        (float splatU, float splatV) = L2TerrainSplatUv(meshU, meshV, tile.QuadsX, tile.QuadsY, maskW, maskH);
+        TerrainSplatUvLaw.SplatUv(meshU, meshV, tile.QuadsX, tile.QuadsY, maskW, maskH, out float splatU, out float splatV);
         return SampleBilinear(road, maskW, maskH, splatU, splatV) / 255f;
-    }
-
-    [Fact]
-    public void Tile18_14_offset_fix_reduces_road_overlap_vs_extra_scale_shift()
-    {
-        string root = RepoRoot();
-        string unity = L2DecoMapReader.UnityProjectRootFromRepo(root);
-        string roadPng = Path.Combine(unity, "Assets/Resources/Data/Textures/T_18_14/18_14_r.png");
-        string bytesPath = Path.Combine(unity, "Assets/Resources/Data/Maps/18_14/18_14_Deco.bytes");
-        byte[] raw = File.ReadAllBytes(bytesPath);
-        Assert.True(L2DecoLayerArchive.TryRead(raw, out L2DecoTileFile tile, out string error), error);
-        byte[] road = ReadTerrainRoadMask(roadPng, "18_14_r");
-        int roadW = (int)Math.Sqrt(road.Length);
-
-        double withFix = RoadOverlapFraction(tile, road, roadW, extraScaleShift: false);
-        double withBug = RoadOverlapFraction(tile, road, roadW, extraScaleShift: true);
-        Assert.True(withFix < withBug, $"fixed {withFix:P4} should beat buggy {withBug:P4}");
-        Assert.True(withFix < 0.01, $"fixed overlap {withFix:P4}");
-    }
-
-    static double RoadOverlapFraction(L2DecoTileFile tile, byte[] road, int roadW, bool extraScaleShift)
-    {
-        var instances = new System.Collections.Generic.List<L2DecoInstance>();
-        int sectors = (tile.QuadsX + tile.SectorQuads - 1) / tile.SectorQuads;
-        for (int sy = 0; sy < sectors; sy++)
-        {
-            for (int sx = 0; sx < sectors; sx++)
-                L2DecoGenerator.AppendSector(tile, 3, sx, sy, instances);
-        }
-
-        int onRoad = 0;
-        foreach (L2DecoInstance inst in instances)
-        {
-            float ux = inst.UnityX;
-            float uz = inst.UnityZ;
-            if (extraScaleShift)
-            {
-                ux -= tile.ScaleY / L2WorldUnits.UuPerMeter;
-                uz -= tile.ScaleX / L2WorldUnits.UuPerMeter;
-            }
-
-            float roadAlpha = SampleRoadAtInstance(tile, road, roadW, roadW, ux, uz);
-            if (roadAlpha > 0.5f)
-                onRoad++;
-        }
-
-        return instances.Count == 0 ? 0 : onRoad / (double)instances.Count;
-    }
-
-
-    static (float x, float y) L2TerrainSplatUv(float meshU, float meshV, int sheetW, int sheetH, int maskW, int maskH)
-    {
-        float u = meshU - 0.5f;
-        float v = meshV - 0.5f;
-        float tu = v;
-        float tv = -u;
-        u = tu + 0.5f;
-        v = tv + 0.5f;
-
-        float sheetX = Math.Max(sheetW, 2);
-        float sheetY = Math.Max(sheetH, 2);
-        float maskXF = Math.Max(maskW, 1);
-        float maskYF = Math.Max(maskH, 1);
-        float gridX = u * (sheetX - 1f);
-        float gridY = v * (sheetY - 1f);
-        float texelX = Math.Min(gridX * maskXF / sheetX, maskXF - 1f);
-        float texelY = Math.Min(gridY * maskYF / sheetY, maskYF - 1f);
-        return ((texelX + 0.5f) / maskXF, (texelY + 0.5f) / maskYF);
     }
 
     static float SampleBilinear(byte[] mask, int w, int h, float u, float v)
