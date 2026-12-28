@@ -287,16 +287,16 @@ public sealed class QuestInventoryWnd2081EditModeTests
         InventoryTab quest = NewQuestTab();
         InitTabSlots(quest);
         quest.SetItemList(new List<ItemInstance>());
-        Assert.IsTrue(quest.GetInventorySlotByPosition(0).IsEmpty);
+        Assert.IsTrue(SlotAt(quest, 0).IsEmpty);
 
         quest.SetItemList(new List<ItemInstance>
         {
             NetGearSession.ToItemInstance(Row(5002, DarinsLetterId, "quest"), 0)
         });
-        Assert.AreEqual(DarinsLetterId, quest.GetInventorySlotByPosition(0).ItemId);
+        Assert.AreEqual(DarinsLetterId, SlotAt(quest, 0).ItemId);
 
         quest.SetItemList(new List<ItemInstance>());
-        Assert.IsTrue(quest.GetInventorySlotByPosition(0).IsEmpty);
+        Assert.IsTrue(SlotAt(quest, 0).IsEmpty);
     }
 
     static void SetField(object target, string name, object value)
