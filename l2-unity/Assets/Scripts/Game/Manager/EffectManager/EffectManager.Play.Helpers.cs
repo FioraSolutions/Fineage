@@ -44,7 +44,7 @@ public partial class EffectManager
     {
         instance.gameObject.SetActive(false);
         float delay = settings != null ? settings.defaultLifeTime + settings.hideTime : 4f;
-        Destroy(instance.gameObject, delay);
+        FineageObjectDestroy.Destroy(instance.gameObject, delay);
     }
 
     void InjectSpawned(BaseEffect instance)
