@@ -64,13 +64,11 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
     }
 
     [Test]
-    public void Interface_typed_animation_manager_getter_returns_csharp_null_after_destroy()
+    public void Animation_packet_services_clear_via_unbind_not_fake_null()
     {
-        var go = new GameObject("anim");
-        var manager = go.AddComponent<AnimationManager>();
-        AnimationPacketServices.Bind(animations: manager);
-
-        UnityEngine.Object.DestroyImmediate(go);
+        AnimationPacketServices.Bind(animations: new AnimationManager());
+        Assert.IsNotNull(AnimationPacketServices.Animations);
+        AnimationPacketServices.UnbindGameScope();
         Assert.IsTrue(ReferenceEquals((object)AnimationPacketServices.Animations, null));
     }
 
@@ -78,9 +76,8 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
     public void Interface_typed_domain_sink_getter_returns_csharp_null_after_destroy()
     {
         var go = new GameObject("domain");
-        var sink = go.AddComponent<WorldDomainSink>();
-        IWorldDomainSink iface = sink;
-        NetworkingPacketServices.Bind(domain: iface);
+        IWorldDomainSink sink = go.AddComponent<TestWorldDomainSinkHost>();
+        NetworkingPacketServices.Bind(domain: sink);
 
         UnityEngine.Object.DestroyImmediate(go);
         Assert.IsTrue(ReferenceEquals((object)NetworkingPacketServices.Domain, null));
@@ -126,7 +123,7 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         var worldGo = new GameObject("w");
         World world = worldGo.AddComponent<World>();
         NetworkingPacketServices.Bind(world: world);
-        IWorldDomainSink domain = worldGo.AddComponent<WorldDomainSink>();
+        IWorldDomainSink domain = CreateDomainSink(world);
         NetworkingPacketServices.Bind(domain: domain);
 
         GameScopePacketServicesRegistry.TeardownIfOwner(scope);
@@ -382,15 +379,15 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
     {
         s_auditWorldGo = new GameObject("audit-world");
         World world = s_auditWorldGo.AddComponent<World>();
-        var domain = s_auditWorldGo.AddComponent<WorldDomainSink>();
-        var anim = s_auditWorldGo.AddComponent<AnimationManager>();
+        IWorldDomainSink domain = CreateDomainSink(world);
+        AnimationManager anim = new AnimationManager();
         var player = s_auditWorldGo.AddComponent<PlayerController>();
         var targets = s_auditWorldGo.AddComponent<TargetManager>();
         var effects = s_auditWorldGo.AddComponent<EffectManager>();
         var inventory = s_auditWorldGo.AddComponent<PlayerInventory>();
         var shortcuts = s_auditWorldGo.AddComponent<PlayerShortcuts>();
         var position = s_auditWorldGo.AddComponent<PositionValidationController>();
-        var stats = s_auditWorldGo.AddComponent<StatsConverter>();
+        StatsConverter stats = new StatsConverter();
         var html = s_auditWorldGo.AddComponent<HtmlWindow>();
         var trade = s_auditWorldGo.AddComponent<TradeWindow>();
         var clan = s_auditWorldGo.AddComponent<ClanWindow>();
@@ -413,10 +410,13 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         ServicePacketServices.Bind(statsConverter: stats);
         StatsConverterPacketServices.Bind(converter: stats);
         ActionAvailabilityPacketServices.Bind(availability: InterludeActionAvailabilityService.Instance);
-        ApplyServices.Bind(
-            inventory: new InventoryApplyService(),
-            status: new StatusApplyService());
     }
+
+    static IWorldDomainSink CreateDomainSink(World world) =>
+        new WorldDomainSink(
+            new WorldPacketApply(null, null, null, null, null, null, null, null, null),
+            world,
+            null);
 
     static void DestroyAuditWorld()
     {
