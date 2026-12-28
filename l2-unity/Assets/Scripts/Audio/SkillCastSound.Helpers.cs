@@ -190,6 +190,42 @@ public static partial class SkillCastSound
         return caster != null ? caster.Target : null;
     }
 
+    static Entity ResolveImpactTargetEntity(Entity caster, int targetId, Transform targetTf)
+    {
+        if (targetId > 0)
+        {
+            World world = WorldApplyPacketServices.GameWorld ?? GamePacketServices.GameWorld;
+            Entity target = world != null ? world.GetEntityNoLockSync(targetId) : null;
+            if (target != null)
+                return target;
+        }
+        if (targetTf != null)
+        {
+            Entity fromTf = targetTf.GetComponent<Entity>();
+            if (fromTf != null)
+                return fromTf;
+        }
+        return null;
+    }
+
+    static Vector3 ResolveImpactWorldPosition(in PendingCast pending)
+    {
+        if (pending.ImpactTargetEntity != null && pending.ImpactTargetId > 0)
+        {
+            World world = WorldApplyPacketServices.GameWorld ?? GamePacketServices.GameWorld;
+            if (world != null)
+            {
+                Entity current = world.GetEntityNoLockSync(pending.ImpactTargetId);
+                if (current != null && current == pending.ImpactTargetEntity && current.transform != null)
+                    return current.transform.position;
+            }
+        }
+        return pending.ImpactFallbackPos;
+    }
+
+    static float EffectiveImpactRadius(in SkillSoundCue cue) =>
+        cue.Rad > 0f ? cue.Rad : Ue2SoundAudibility.TransientSoundRadiusUu;
+
     static void PlayCastSfx(string clipName, float volume)
     {
         PlayCue(CueFromStem(clipName), "cast", 0, Vector3.zero, true, asCast: true, overrideVolume: volume);
@@ -234,10 +270,12 @@ public static partial class SkillCastSound
         float volume = overrideVolume >= 0f ? overrideVolume : VolumeFromTable(cue.Vol);
         if (asCast)
             InterludeSfx.PlayCast(clip, volume);
+        else if (phase == "exp")
+            InterludeSfx.PlayAt(clip, pos, volume, false, EffectiveImpactRadius(cue));
         else if (listener)
             InterludeSfx.Play(clip, volume);
         else
-            InterludeSfx.PlayAt(clip, pos, volume, false, cue.Rad);
+            InterludeSfx.PlayAt(clip, pos, volume, listener, cue.Rad > 0f ? cue.Rad : float.NaN);
         return true;
     }
 

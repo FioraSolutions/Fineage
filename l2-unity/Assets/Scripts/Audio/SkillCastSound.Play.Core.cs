@@ -79,6 +79,12 @@ public static partial class SkillCastSound
             explodeDelay = Mathf.Max(shotDelay + 0.05f, dto.HitTime / 1000f);
         float hitSec = dto.HitTime / 1000f;
 
+        Entity impactTargetEntity = ResolveImpactTargetEntity(caster, dto.TargetId, targetTf);
+        int impactTargetId = impactTargetEntity != null && impactTargetEntity.Identity != null
+            ? impactTargetEntity.Identity.Id
+            : dto.TargetId > 0 ? dto.TargetId : 0;
+        Vector3 impactFallback = targetTf != null ? targetTf.position : pos;
+
         Debug.Log(
             "[CastSync] PIPELINE.start skill=" + dto.SkillId +
             " lv=" + dto.SkillLvl +
@@ -123,6 +129,9 @@ public static partial class SkillCastSound
             ShotDelaySec = shotDelay,
             SkillId = dto.SkillId,
             ScheduleGeneration = scheduleGeneration,
+            ImpactTargetId = impactTargetId,
+            ImpactTargetEntity = impactTargetEntity,
+            ImpactFallbackPos = impactFallback,
         };
         if (caster == DomainPacketServices.LocalPlayer)
             _localReleaseCasterId = casterId;
@@ -143,12 +152,14 @@ public static partial class SkillCastSound
         // Explode backup if projectile callback missed (impact ≈ HitTime in Fineage timing).
         if (HasAnyCue(explodeCue, expEffects) || !string.IsNullOrEmpty(explodeClip))
         {
-            Vector3 hitPos = targetTf != null ? targetTf.position : pos;
             int explodeGen = scheduleGeneration;
             InterludeSfx.PlayAfter(explodeDelay, () =>
             {
                 if (!IsScheduleCurrent(casterId, explodeGen))
                     return;
+                Vector3 hitPos = impactFallback;
+                if (_pending.TryGetValue(casterId, out PendingCast explodePending))
+                    hitPos = ResolveImpactWorldPosition(explodePending);
                 TryPlayExplode(casterId, hitPos, "timer");
             });
         }
@@ -304,5 +315,38 @@ public static partial class SkillCastSound
         pendingExplode = pending.PendingExplode;
         explodePlayed = pending.ExplodePlayed;
         return true;
+    }
+
+    internal static bool TryGetPendingImpactAnchorForTests(
+        int casterId,
+        out int targetId,
+        out Entity targetEntity,
+        out Vector3 fallback)
+    {
+        targetId = 0;
+        targetEntity = null;
+        fallback = default;
+        if (!_pending.TryGetValue(casterId, out PendingCast pending))
+            return false;
+        targetId = pending.ImpactTargetId;
+        targetEntity = pending.ImpactTargetEntity;
+        fallback = pending.ImpactFallbackPos;
+        return true;
+    }
+
+    internal static Vector3 ResolveImpactWorldPositionForTests(int targetId, Entity targetEntity, Vector3 fallback) =>
+        ResolveImpactWorldPosition(new PendingCast
+        {
+            ImpactTargetId = targetId,
+            ImpactTargetEntity = targetEntity,
+            ImpactFallbackPos = fallback,
+        });
+
+    internal static float ExplodeCueRadiusForTests(int skillId)
+    {
+        EnsureGrpLoaded();
+        if (_bySkill != null && _bySkill.TryGetValue(skillId, out SkillSoundRow row))
+            return EffectiveImpactRadius(row.ExplodeCue);
+        return Ue2SoundAudibility.TransientSoundRadiusUu;
     }
 }
