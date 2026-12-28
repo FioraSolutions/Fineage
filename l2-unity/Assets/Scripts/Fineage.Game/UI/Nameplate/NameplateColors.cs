@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Interlude nameplate colours: white default, purple while PvP-flagged (Mobius <c>pvpFlag</c> 1),
-/// alternating purple/white while expiring (<c>pvpFlag</c> 2), red while karma &gt; 0.
+/// alternating purple/white while expiring (<c>pvpFlag</c> 2), PK gradient while karma &gt; 0.
 /// Karma wins over flag (Mobius CharInfo name colour). Blink phase follows server flag state only.
 /// Entity-bound overload lives on <c>NameplateColorsEntity</c> in Assembly-CSharp.
 /// </summary>
@@ -16,15 +16,41 @@ public static class NameplateColors
     public const float PvpFlagBlinkPeriodSeconds = 0.5f;
 
     public static readonly Color PurpleFlag = new Color(0.78f, 0.45f, 1f, 1f);
-    public static readonly Color PkRed = new Color(1f, 0.25f, 0.25f, 1f);
+
+    /// <summary>
+    /// Interlude <c>DetailStatusWnd.uc</c> criminal-rate name tint (PK karma), using wire <c>karma</c> as
+    /// <c>CriminalRate</c>: clamp to 255, then <c>crim = crim * (100 + crim / 16) / 255</c> (integer math),
+    /// RGB <c>(255, 255 - crim, 255 - crim)</c>. Retail overhead must not stay white for <c>karma &gt;= 1</c>
+    /// when that scaling yields <c>crim == 0</c>; we floor <c>crim</c> to 1 in that case only.
+    /// </summary>
+    public static bool TryResolveKarmaRgb(int karma, out byte r, out byte g, out byte b)
+    {
+        if (karma <= 0)
+        {
+            r = 0;
+            g = 0;
+            b = 0;
+            return false;
+        }
+
+        int crimRate = karma;
+        if (crimRate > 255)
+            crimRate = 255;
+        if (crimRate > 0)
+            crimRate = (crimRate * (100 + crimRate / 16)) / 255;
+        if (karma >= 1 && crimRate == 0)
+            crimRate = 1;
+
+        r = 255;
+        g = (byte)(255 - crimRate);
+        b = (byte)(255 - crimRate);
+        return true;
+    }
 
     public static Color Resolve(Color defaultColor, int karma, long pvpFlag, double unscaledTimeSeconds)
     {
-        if (karma > 0)
-        {
-            float t = Mathf.Clamp01(karma / 1000f);
-            return Color.Lerp(Color.white, PkRed, Mathf.Max(0.55f, t));
-        }
+        if (karma > 0 && TryResolveKarmaRgb(karma, out byte r, out byte g, out byte b))
+            return new Color32(r, g, b, 255);
 
         if (pvpFlag == PvpFlagOff)
             return defaultColor;
