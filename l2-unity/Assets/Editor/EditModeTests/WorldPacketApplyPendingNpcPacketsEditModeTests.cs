@@ -13,6 +13,13 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         "_moves",
         BindingFlags.Static | BindingFlags.NonPublic);
 
+    sealed class NoopVisibilityRoster : IVisibilityRoster
+    {
+        public void Register(int entityId, Transform root, bool isLocalPlayer = false) { }
+
+        public void Unregister(int entityId) { }
+    }
+
     sealed class RecordingMoves : IMoveAllCharacters
     {
         public int AddCount;
@@ -64,18 +71,19 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         var manager = _mgrGo.AddComponent<GameManager>();
         manager.WorldSpawnReady = true;
 
-        ExpectWorldMetaTableBootstrapLogs();
         _worldGo = new GameObject("world");
         _world = _worldGo.AddComponent<World>();
-        InjectWorldField("_entities", _entities);
-        InjectWorldField("_worldApply", _apply);
         MarkNpcSpawnPending(_world, ObjectId);
 
         _actions = new EntityActionMachine(null, null, null, null, null);
+        ControllerMovesField.SetValue(null, _recordingMoves);
         ControllerPacketServices.Bind(gameWorld: _world);
         EntityActionPacketServices.Bind(actions: _actions);
         var monsterApply = new MonsterWorldApply(_actions);
         _apply = new WorldPacketApply(null, null, null, null, monsterApply, null, manager, null, null);
+        InjectWorldField("_entities", _entities);
+        InjectWorldField("_visibility", new NoopVisibilityRoster());
+        InjectWorldField("_worldApply", _apply);
         WorldApplyPacketServices.Bind(gameWorld: _world, manager: manager, worldApply: _apply);
 
         var mobGo = new GameObject("mob");
@@ -116,6 +124,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         _entity.transform.position = current;
         _entity.Identity.Position = current;
         ClearNpcSpawnPending(_world, ObjectId);
+        _apply.NoteExpectedSpawn(ObjectId);
         _world.RegisterNpc(_entity);
         _apply.CompleteAsyncNpcSpawn(ObjectId);
 
@@ -133,6 +142,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         _apply.Die(dto);
         Assert.AreEqual(1, GetPendingPacketCount(ObjectId));
 
+        RegisterEntity();
         ClearNpcSpawnPending(_world, ObjectId);
         _apply.NoteExpectedSpawn(ObjectId);
         _world.RegisterNpc(_entity);
@@ -169,7 +179,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         if (_entity.Stats == null)
             _entity.Stats = new Stats();
         _entity.SetDead(false);
-        _entities.RegisterNpc(ObjectId, _entity);
+        _entity.Status.SetHp(100);
     }
 
     void InjectWorldField(string name, object value)

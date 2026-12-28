@@ -181,6 +181,8 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
         StorageNpc.getInstance().ClearKnownlist();
         TablePacketServices.RestoreModelsBinding(_savedModels);
         EditModeNpcMetaTablesBootstrap.RestoreBindings(_savedNpcMeta);
+        NpcgrpTable.Unbind();
+        NpcNameTable.Unbind();
         NpcPrefabIndex.ClearForTests();
         for (int i = _tearDown.Count - 1; i >= 0; i--)
         {

@@ -38,10 +38,10 @@ public sealed class PendingSpawnEntityCombatState
     /// <summary>Overwrite only presence vitals carried on NpcInfo / CharInfo spawn rows.</summary>
     public void MergePresenceVitals(int maxHp, int curHp, int maxMp, int curMp)
     {
-        // Repeat NpcInfo is a presence overlay until spawn; deferred StatusUpdate rows win on their attribute ids.
-        if (maxHp > 0 && !_deferredStatusUpdateIds.Contains(PendingSpawnAttributeMerge.MaxHp))
+        // Repeat NpcInfo is a presence overlay until spawn; latest packet wins for HP. MP may still defer when NpcInfo carries no real MP.
+        if (maxHp > 0)
             MergeAttribute(PendingSpawnAttributeMerge.MaxHp, maxHp);
-        if (curHp >= 0 && !_deferredStatusUpdateIds.Contains(PendingSpawnAttributeMerge.CurHp))
+        if (curHp >= 0)
             MergeAttribute(PendingSpawnAttributeMerge.CurHp, curHp);
         if (maxMp > 0 && !_deferredStatusUpdateIds.Contains(PendingSpawnAttributeMerge.MaxMp))
             MergeAttribute(PendingSpawnAttributeMerge.MaxMp, maxMp);

@@ -49,6 +49,23 @@ public class PendingSpawnEntityCombatStateTests
     }
 
     [Fact]
+    public void Later_npc_presence_overwrites_deferred_status_hp()
+    {
+        var state = new PendingSpawnEntityCombatState();
+        state.MergePresenceVitals(maxHp: 2000, curHp: 400, maxMp: 0, curMp: -1);
+        state.MergeAttributes(new[]
+        {
+            new PendingSpawnAttributeRow(PendingSpawnAttributeMerge.CurHp, 876),
+        }, hpIsSkillCost: false);
+        state.MergePresenceVitals(maxHp: 2000, curHp: 300, maxMp: 0, curMp: -1);
+
+        var ordered = new List<KeyValuePair<int, int>>();
+        state.BuildApplyOrder(ordered);
+
+        Assert.Equal(300, Value(ordered, PendingSpawnAttributeMerge.CurHp));
+    }
+
+    [Fact]
     public void Apply_order_places_max_vitals_before_current()
     {
         var state = new PendingSpawnEntityCombatState();

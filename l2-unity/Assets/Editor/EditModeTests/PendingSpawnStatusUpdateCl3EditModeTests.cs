@@ -79,6 +79,8 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
         }
 
         Assert.AreEqual(count, totalSpawnStarts);
+        Assert.AreEqual(count, _harness.Events.EntitySpawnedIds.Count);
+        CollectionAssert.AllItemsAreUnique(_harness.Events.EntitySpawnedIds);
 
         int registered = _harness.CountSpawnedEntities(baseId, count);
         Assert.AreEqual(count, registered, "every mob must register via UpdateNpc spawn, not manual RegisterNpc");
@@ -91,6 +93,90 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
             Assert.AreEqual(finalHp[id], (int)e.Status.GetHp(), "id=" + id);
         }
 
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [Test]
+    public void Knownlist_200_flush_first_then_status_defer_budget_and_unique_spawns()
+    {
+        LogAssert.NoUnexpectedReceived();
+
+        const int count = 200;
+        const int baseId = 55_000;
+        const int maxHp = 2000;
+        var finalHp = new Dictionary<int, int>(count);
+
+        for (int i = 0; i < count; i++)
+            _harness.StageKnownlistNpc(_harness.MakeGremlinNpc(baseId + i, maxHp, curHp: 400));
+
+        SpawnFrameBudget.ForceResetFrameCountersForEditModeTests();
+        SpawnFrameBudget.BeginFrame();
+        _harness.Apply.FlushKnownlist();
+
+        int deferred = 0;
+        for (int i = 0; i < count; i++)
+        {
+            int id = baseId + i;
+            int hp = 1000 + i;
+            finalHp[id] = hp;
+            var attrs = new List<StatusUpdate.Attribute> { new StatusUpdate.Attribute(CurHp, hp) };
+            if (_harness.Apply.TryDeferStatusUntilSpawned(id, attrs, hpIsSkillCost: false))
+                deferred++;
+            else
+                _harness.World.StatusUpdate(id, attrs);
+        }
+
+        Assert.AreEqual(count - SpawnFrameBudget.MaxSpawnsPerFrame, deferred);
+
+        int totalSpawnStarts = SpawnFrameBudget.Spawned;
+        int frame = 0;
+        while (totalSpawnStarts < count && frame < 500)
+        {
+            SpawnFrameBudget.ForceResetFrameCountersForEditModeTests();
+            _harness.DeferredPump.Drain();
+            totalSpawnStarts += SpawnFrameBudget.Spawned;
+            frame++;
+        }
+
+        Assert.AreEqual(count, totalSpawnStarts);
+        Assert.AreEqual(count, _harness.Events.EntitySpawnedIds.Count);
+        CollectionAssert.AllItemsAreUnique(_harness.Events.EntitySpawnedIds);
+
+        for (int i = 0; i < count; i++)
+        {
+            int id = baseId + i;
+            Entity e = _harness.Entities.GetOrNull(id);
+            Assert.NotNull(e, "id=" + id);
+            Assert.AreEqual(finalHp[id], (int)e.Status.GetHp(), "id=" + id);
+        }
+
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [Test]
+    public void NpcInfo_then_StatusUpdate_then_newer_NpcInfo_presence_wins_at_spawn()
+    {
+        LogAssert.NoUnexpectedReceived();
+
+        const int id = 50_010;
+        const int maxHp = 2000;
+        NpcInfoDto first = _harness.MakeGremlinNpc(id, maxHp, curHp: 400);
+        _harness.Apply.OnNpcInfoWireApplied(first);
+        _harness.Apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
+        {
+            new StatusUpdate.Attribute(CurHp, 876),
+        }, hpIsSkillCost: false);
+        NpcInfoDto newerPresence = _harness.MakeGremlinNpc(id, maxHp, curHp: 300);
+        _harness.Apply.OnNpcInfoWireApplied(newerPresence);
+
+        SpawnFrameBudget.ForceResetFrameCountersForEditModeTests();
+        SpawnFrameBudget.BeginFrame();
+        _harness.Apply.UpdateNpc(newerPresence);
+        _harness.PumpDeferredApplyAndSpawnBudgetFrames();
+
+        Entity spawned = _harness.Entities.GetOrNull(id);
+        Assert.NotNull(spawned);
+        Assert.AreEqual(300, (int)spawned.Status.GetHp());
         LogAssert.NoUnexpectedReceived();
     }
 
@@ -122,12 +208,11 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
         Assert.IsNull(_harness.Entities.GetOrNull(id));
         SpawnFrameBudget.ForceResetFrameCountersForEditModeTests();
         SpawnFrameBudget.BeginFrame();
-        _harness.Apply.OnNpcInfoWireApplied(stale);
-        _harness.Apply.UpdateNpc(stale);
         _harness.PumpDeferredApplyAndSpawnBudgetFrames();
-        Assert.IsNotNull(_harness.Entities.GetOrNull(id), "deferred retry must complete spawn registration");
+        Entity retried = _harness.Entities.GetOrNull(id);
+        Assert.IsNotNull(retried, "deferred retry must complete spawn registration");
 
-        Assert.AreEqual(newerHp, (int)_harness.Entities.GetOrNull(id).Status.GetHp());
+        Assert.AreEqual(newerHp, (int)retried.Status.GetHp());
         LogAssert.NoUnexpectedReceived();
     }
 
