@@ -10,4 +10,23 @@ public partial class InputManager : MonoBehaviour
     {
         UpdateInputs();
     }
+
+    void OnDisable()
+    {
+        ClearRightClickPointerCapture();
+    }
+
+    void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus)
+            ClearRightClickPointerCapture();
+    }
+
+    void ClearRightClickPointerCapture()
+    {
+        _rightClickStartedOverUi = false;
+        _rightClickOrbitDrag = false;
+        TurnCamera = false;
+        SystemUIPacketServices.Ui?.EnableMouse();
+    }
 }

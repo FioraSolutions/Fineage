@@ -28,13 +28,17 @@ public partial class InputManager : MonoBehaviour
         Validate = _validateAction.WasPerformedThisFrame();
 
         L2GameUI gameUi = SystemUIPacketServices.Ui;
-        bool mouseOverUi = gameUi != null && gameUi.MouseOverUI;
+        bool blocksWorldPointer = gameUi != null && gameUi.BlocksWorldPointerInput();
 
-        if (!mouseOverUi)
+        if (RightClickDown)
         {
-            if (RightClickDown)
+            _rightClickStartedOverUi = blocksWorldPointer;
+            if (!_rightClickStartedOverUi)
                 _rightClickOrbitDrag = false;
+        }
 
+        if (!_rightClickStartedOverUi)
+        {
             if (RightClickHeld && CameraMoving)
             {
                 _rightClickOrbitDrag = true;
@@ -44,14 +48,14 @@ public partial class InputManager : MonoBehaviour
         }
 
         float rawScroll = _zoomAxisAction.ReadValue<float>();
-        ZoomAxis = InterludeCameraZoom.ResolveZoomAxis(rawScroll, mouseOverUi);
+        ZoomAxis = InterludeCameraZoom.ResolveZoomAxis(rawScroll, blocksWorldPointer);
 
         if (RightClickUp)
         {
             TurnCamera = false;
             gameUi?.EnableMouse();
 
-            if (!mouseOverUi && !_rightClickOrbitDrag)
+            if (!_rightClickStartedOverUi && !_rightClickOrbitDrag)
             {
                 CameraController camera = CameraPacketServices.Controller;
                 if (camera == null)
@@ -60,7 +64,7 @@ public partial class InputManager : MonoBehaviour
                 camera.InitializePovToCharacterFacing();
             }
 
-            _rightClickOrbitDrag = false;
+            ClearRightClickPointerCapture();
         }
 
         ChatWindow chat = MessagePacketServices.Chat;
