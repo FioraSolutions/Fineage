@@ -159,7 +159,7 @@ public sealed partial class WorldPacketApply
         combatSystem.StatusUpdate(entity, attributes, objectId, combat.HpIsSkillCost, suppressCombatPresentation);
     }
 
-    static List<PendingSpawnAttributeRow> ToPendingRows(List<StatusUpdate.Attribute> attributes)
+    static IReadOnlyList<PendingSpawnAttributeRow> ToPendingRows(List<StatusUpdate.Attribute> attributes)
     {
         if (attributes == null || attributes.Count == 0)
             return System.Array.Empty<PendingSpawnAttributeRow>();
