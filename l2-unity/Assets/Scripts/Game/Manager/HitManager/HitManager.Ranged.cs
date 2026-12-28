@@ -115,7 +115,8 @@ public partial class HitManager
         // ArrowStick flight = ANProjectile accel (dirMul 3000 uu/s², fly = sqrt(2·d/3000)), computed in LaunchProjectile.
         ProjectileData settings = new ProjectileData(arrow, aim, startPos, aim);
         settings.impactType = ProjectileImpactType.ArrowStick;
-        int projectileId = projectiles.LaunchProjectile(arrow, startPos, aim, settings);
+        int attackerId = attacker.Identity != null ? attacker.Identity.Id : 0;
+        int projectileId = projectiles.LaunchProjectile(attackerId, 0UL, arrow, startPos, aim, settings);
         if (projectileId < 0)
         {
             LogArrowError(attacker, 0, "ProjectileManager refused the arrow");

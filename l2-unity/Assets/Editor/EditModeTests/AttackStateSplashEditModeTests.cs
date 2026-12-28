@@ -326,7 +326,7 @@ public sealed class AttackStateSplashEditModeTests
         public void Dispose()
         {
             LocatorApplyIncomingPacketServices.Bind(gameWorld: null, worldApply: null);
-            WorldApplyPacketServices.Bind(gameWorld: null);
+            WorldApplyPacketServices.Bind(gameWorld: null, worldApply: null);
             HitPacketServices.Bind(hits: null);
             CombatPipelineRuntime.ClearPipelineForEditModeTests();
             DeferredTargetHp.ClearAll();
