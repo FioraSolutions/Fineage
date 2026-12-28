@@ -21,6 +21,9 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
             return -1;
         }
         HIT_OFFSET = offset;
+        SkillCastVisualTag tag = readyProjectile.GetComponentInParent<SkillCastVisualTag>(true);
+        int castCaster = tag != null ? tag.CasterObjectId : 0;
+        ulong castGen = tag != null ? tag.Generation : 0UL;
         SkillCastVisualTag.ValidateCastConsistency(readyProjectile, casterObjectId, castGeneration);
 
         int attackerEntityId = casterObjectId;
@@ -95,6 +98,16 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
         SetRotation(readyProjectile, rotation);
  
         activeProjectiles[projectileId] = projectileData;
+
+        int notifyCaster = castCaster > 0 ? castCaster : casterObjectId;
+        ulong notifyGen = castGen != 0 ? castGen : castGeneration;
+        if (notifyCaster > 0 && notifyGen != 0)
+        {
+            // Each skill shot calls LaunchProjectile once; presentation flush is idempotent after the first launch.
+            SkillCastPipeline pipeline = SkillCastPipelinePacketServices.Pipeline;
+            pipeline?.NotifyLocalProjectileLaunched(notifyCaster, notifyGen);
+        }
+
         return projectileId;
     }
 }

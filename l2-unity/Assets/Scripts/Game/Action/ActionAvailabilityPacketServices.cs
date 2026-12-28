@@ -16,4 +16,6 @@ public static class ActionAvailabilityPacketServices
   }
 
   public static void Unbind() => _availability = null;
+
+  public static void UnbindGameScope() => Unbind();
 }

@@ -72,6 +72,15 @@ public static partial class NetworkingPacketServices
             _session = null;
     }
 
+    /// <summary>Clears scene-owned bindings from <see cref="GameLifetimeScope"/> (#2825). Preserves App / DDOL fields.</summary>
+    public static void UnbindGameScope()
+    {
+        _world = null;
+        _worldApply = null;
+        _domain = null;
+        _player = null;
+    }
+
     public static void ApplyWorld(Action<WorldPacketApply> apply)
     {
         WorldPacketApply worldApply = WorldApply;
