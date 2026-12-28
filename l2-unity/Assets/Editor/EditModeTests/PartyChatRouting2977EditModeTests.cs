@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Fineage.Net.Contract;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -25,6 +26,9 @@ public sealed class PartyChatRouting2977EditModeTests
     MessagePacketApply _previousApply;
     ChatWindow _previousChat;
     LocalizationCatalog _previousCatalog;
+    IPanel _panel;
+    PanelSettings _panelSettings;
+    VisualElement _hudRoot;
 
     sealed class InlinePump : IMainThreadApplyPump
     {
@@ -79,6 +83,14 @@ public sealed class PartyChatRouting2977EditModeTests
         });
         L10nRuntime.Catalog = _previousCatalog;
 
+        if (_hudRoot != null)
+            _hudRoot.RemoveFromHierarchy();
+        if (_panelSettings != null)
+            UnityEngine.Object.DestroyImmediate(_panelSettings);
+        _panel = null;
+        _panelSettings = null;
+        _hudRoot = null;
+
         foreach (GameObject go in _objects)
         {
             if (go != null)
@@ -91,22 +103,25 @@ public sealed class PartyChatRouting2977EditModeTests
     {
         var rootGo = new GameObject("Party2977HudRoot");
         _objects.Add(rootGo);
-        var root = new VisualElement { name = "HudRoot" };
-        root.style.width = 400;
-        root.style.height = 400;
+        _hudRoot = new VisualElement { name = "HudRoot" };
+        _hudRoot.style.width = 400;
+        _hudRoot.style.height = 400;
+        AttachHudRoot(_hudRoot);
 
         _system = SystemMsgWindow.Ensure();
         _objects.Add(_system.gameObject);
-        InitL2Window(_system, root);
+        InitL2Window(_system, _hudRoot);
         var sysEle = GetField(_system, "_windowEle") as VisualElement;
         Assert.IsNotNull(sysEle);
+        var sysContent = sysEle.Q<VisualElement>("SystemMsgContent");
+        Assert.IsNotNull(sysContent, "SystemMsgContent is required for SystemMsgWnd lines.");
         SetField(_system, "_list", sysEle.Q<ScrollView>("SystemMsgList"));
-        SetField(_system, "_content", sysEle.Q<VisualElement>("SystemMsgContent"));
+        SetField(_system, "_content", sysContent);
         SetField(_system, "_ready", true);
 
         _chat = rootGo.AddComponent<ChatWindow>();
         _chat._tabs = BuildTabs();
-        InitL2Window(_chat, root);
+        InitL2Window(_chat, _hudRoot);
         typeof(ChatWindow).GetMethod("CreateTabs", Priv).Invoke(_chat, null);
         typeof(ChatWindow).GetProperty("Ready", Priv).SetValue(_chat, true);
 
@@ -117,6 +132,45 @@ public sealed class PartyChatRouting2977EditModeTests
             TablePacketServices.SystemMessages,
             TablePacketServices.SkillNames);
         MessagePacketServices.Bind(messageApply: apply, chat: _chat);
+    }
+
+    void AttachHudRoot(VisualElement root)
+    {
+        if (_panel == null)
+        {
+            Type panelType = typeof(IPanel).Assembly.GetType("UnityEngine.UIElements.Panel");
+            Assert.IsNotNull(panelType, "UI Toolkit Panel type not found.");
+            MethodInfo createEditorPanel = panelType.GetMethod(
+                "CreateEditorPanel",
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            Assert.IsNotNull(createEditorPanel, "Panel.CreateEditorPanel not found.");
+            _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+            ThemeStyleSheet theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(
+                "Assets/Resources/Unity/UI Toolkit/UnityDefaultRuntimeTheme.tss");
+            Assert.IsNotNull(theme, "UnityDefaultRuntimeTheme.tss must load.");
+            _panelSettings.themeStyleSheet = theme;
+            _panel = (IPanel)createEditorPanel.Invoke(null, new object[] { _panelSettings });
+            _panel.visualTree.style.width = 640;
+            _panel.visualTree.style.height = 480;
+            StyleSheet sheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(
+                "Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss");
+            if (sheet != null && !_panel.visualTree.styleSheets.Contains(sheet))
+                _panel.visualTree.styleSheets.Add(sheet);
+        }
+
+        _panel.visualTree.Add(root);
+        ForcePanelLayout();
+    }
+
+    void ForcePanelLayout()
+    {
+        if (_panel == null)
+            return;
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        MethodInfo applyStyles = _panel.GetType().GetMethod("ApplyStyles", flags);
+        MethodInfo validateLayout = _panel.GetType().GetMethod("ValidateLayout", flags);
+        applyStyles?.Invoke(_panel, new object[] { true });
+        validateLayout?.Invoke(_panel, new object[] { true });
     }
 
     static void InitL2Window(L2Window window, VisualElement root)
@@ -172,16 +226,18 @@ public sealed class PartyChatRouting2977EditModeTests
         return n;
     }
 
-    SystemMsgWindow SystemWindow => _system != null ? _system : SystemMsgWindow.Ensure();
+    static SystemMsgWindow SystemWindow => SystemMsgWindow.Ensure();
 
     int SystemLineCount()
     {
+        FlushSystemWindowPending();
         var lines = GetField(SystemWindow, "_lines") as List<Label>;
         return lines?.Count ?? 0;
     }
 
     string LastSystemLineText()
     {
+        FlushSystemWindowPending();
         var lines = GetField(SystemWindow, "_lines") as List<Label>;
         Assert.IsNotNull(lines);
         Assert.Greater(lines.Count, 0);
@@ -248,7 +304,29 @@ public sealed class PartyChatRouting2977EditModeTests
         ApplyMemberListViaSession(list);
     }
 
-    static void DrainQueue() => NetChatFeed.Flush();
+    static void DrainQueue()
+    {
+        NetChatFeed.Flush();
+        FlushSystemWindowPending();
+    }
+
+    static void FlushSystemWindowPending()
+    {
+        SystemMsgWindow window = SystemWindow;
+        var pending = GetField(window, "_pending") as List<string>;
+        if (pending == null || pending.Count == 0)
+            return;
+        bool ready = (bool)GetField(window, "_ready");
+        var content = GetField(window, "_content") as VisualElement;
+        if (!ready || content == null)
+            return;
+        MethodInfo appendNow = typeof(SystemMsgWindow).GetMethod("AppendLineNow", Priv);
+        Assert.IsNotNull(appendNow, "SystemMsgWindow.AppendLineNow");
+        var batch = pending.ToArray();
+        pending.Clear();
+        foreach (string line in batch)
+            appendNow.Invoke(window, new object[] { line });
+    }
 
     void ApplyServerSystemMessage(int id, string playerName)
     {
