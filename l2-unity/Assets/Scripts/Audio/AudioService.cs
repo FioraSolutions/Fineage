@@ -38,6 +38,7 @@ public partial class AudioService : MonoBehaviour
     AudioEmitterPool _pool;
     Transform _clipRoot;
     AudioSource _oneShot2D;
+    AudioSource _voice2D;
     CasterAudioChannels _casterChannels;
 
     readonly System.Collections.Generic.List<WorldEmitter> _worldEmitters =
@@ -127,6 +128,7 @@ public partial class AudioService : MonoBehaviour
         }
 
         _oneShot2D = EnsureChildSource("OneShot2D", true);
+        _voice2D = EnsureChildSource("Voice", true);
         if (_casterChannels == null)
             _casterChannels = new CasterAudioChannels(_clipRoot);
     }

@@ -71,7 +71,14 @@ public static class PlayerIdleAnimationBootstrap
         // Spawn idle enters wait_<weapon> / atkwait_<weapon> immediately: a CrossFade from the default wait_hand
         // (after Rebind) showed the unarmed pose with the weapon raised on the first rendered frame.
         animations.SnapAnimation(objectId, animationRequest);
-        controller.OnSpawnActivated();
+        // Local hero: bind the motion graph at spawn so the first frame is weapon wait, not the graph default.
+        // Remote users keep lazy graph bind (first Update / first cast) like pre–motion-snapshot spawn order.
+        if (entity is PlayerEntity)
+        {
+            if (!MotionGraphAvatar.HasRecordedRig(animator))
+                MotionGraphAvatar.Ensure(animator);
+            controller.OnSpawnActivated();
+        }
     }
 
     static string ResolveStandingAnimationRequest(Entity entity)

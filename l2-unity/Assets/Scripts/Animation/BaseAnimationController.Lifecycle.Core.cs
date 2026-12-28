@@ -115,6 +115,19 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
             return;
         _castPlayable ??= new CastClipPlayable();
         _castPlayable.Bind(this, _animator);
+        if (!_animator.IsInTransition(0))
+        {
+            AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
+            if (state.fullPathHash != 0)
+                _castPlayable.SnapToState(state.fullPathHash, state.normalizedTime);
+        }
+    }
+
+    void EnsureCastPlayable()
+    {
+        if (_castPlayable != null)
+            return;
+        BindCastPlayableWhenActive();
     }
 
     void Update()
@@ -122,6 +135,7 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         // The graph self-evaluates in GameTime mode; this is the playable's per-frame step (phase
         // done, event dispatch). A caller that drives the graph by hand gets both through
         // CastClipPlayable.Evaluate, which is the same production step.
+        EnsureCastPlayable();
         LogMissingCastGraphOnceWhenSpawnedActive();
         _castPlayable?.Tick();
         StepGestureReturn();

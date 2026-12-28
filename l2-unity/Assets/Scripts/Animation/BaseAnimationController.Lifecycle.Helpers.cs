@@ -16,6 +16,13 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     public bool TryPlayOneShot(AnimationClip clip)
     {
+        if (_castPlayable == null)
+        {
+            if (TryGetAnimator() && (_animator.avatar == null || !_animator.avatar.isValid))
+                MotionGraphAvatar.Ensure(_animator);
+            BindCastPlayableWhenActive();
+        }
+
         return _castPlayable != null && _castPlayable.PlayOneShot(clip);
     }
 

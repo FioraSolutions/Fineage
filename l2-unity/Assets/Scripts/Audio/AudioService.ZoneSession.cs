@@ -12,6 +12,7 @@ public partial class AudioService : IZoneSessionClipAudio
     {
         _zoneClipSessionEpoch++;
         _casterChannels?.StopAll();
+        if (_voice2D != null) _voice2D.Stop();
         if (_oneShot2D != null) _oneShot2D.Stop();
     }
 }

@@ -125,6 +125,7 @@ public sealed class ZoneSessionAudioEditModeTests
             AudioService svc = go.AddComponent<AudioService>();
             svc.EnsureClipHierarchy();
             Assert.IsNotNull(go.transform.Find("ClipChannels/OneShot2D"));
+            Assert.IsNotNull(go.transform.Find("ClipChannels/Voice"));
         }
         finally
         {
