@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -30,8 +32,7 @@ public sealed class AttackSkillShotPlanEditModeTests
     public void Weapon_skill_one_target_presents_once_and_releases_held_hp()
     {
         Hit[] rows = { new Hit(TargetA, 33, 0) };
-        _fx.HoldHp(_fx.Target, TargetA, 55);
-        _fx.PresentWeaponRows(PowerStrike, rows);
+        _fx.PresentWeaponRows(PowerStrike, rows, () => _fx.HoldHp(_fx.Target, TargetA, 55));
         Assert.AreEqual(1, AttackHitPresentation.ShotPlan(_fx.LastPacket).ShotCount);
         Assert.AreEqual(1, _fx.Rec.Reactions.Count);
         Assert.AreEqual(55, _fx.Target.Status.GetHp());
@@ -46,9 +47,11 @@ public sealed class AttackSkillShotPlanEditModeTests
             new Hit(TargetA, 10, 0),
             new Hit(TargetB, 20, 0)
         };
-        _fx.HoldHp(_fx.Target, TargetA, 70);
-        _fx.HoldHp(second, TargetB, 50);
-        _fx.PresentWeaponRows(PowerStrike, rows);
+        _fx.PresentWeaponRows(PowerStrike, rows, () =>
+        {
+            _fx.HoldHp(_fx.Target, TargetA, 70);
+            _fx.HoldHp(second, TargetB, 50);
+        });
         Assert.AreEqual(1, AttackHitPresentation.ShotPlan(_fx.LastPacket).ShotCount);
         Assert.AreEqual(2, _fx.Rec.Reactions.Count);
         Assert.AreEqual(70, _fx.Target.Status.GetHp());
@@ -64,8 +67,18 @@ public sealed class AttackSkillShotPlanEditModeTests
         Assert.AreEqual(1, _fx.Rec.Reactions.Count);
     }
 
-    sealed class SkillSwingFixture : System.IDisposable
+    sealed class SkillSwingFixture : IDisposable
     {
+        static readonly BindingFlags Inst = BindingFlags.Instance | BindingFlags.NonPublic;
+        static readonly Type RemoteMeleeHitType =
+            typeof(HitManager).GetNestedType("RemoteMeleeHit", BindingFlags.NonPublic);
+        static readonly MethodInfo BookDeferredHpRows =
+            typeof(HitManager).GetMethod("BookDeferredHpRows", Inst);
+        static readonly MethodInfo PresentAllRows =
+            typeof(HitManager).GetMethod("PresentAllRows", Inst);
+        static readonly MethodInfo PresentSpellRows =
+            typeof(HitManager).GetMethod("PresentSpellRows", Inst);
+
         public readonly PlayerEntity Caster;
         public readonly Entity Target;
         public readonly HitManager Hits;
@@ -113,25 +126,58 @@ public sealed class AttackSkillShotPlanEditModeTests
             return entity;
         }
 
-        public void PresentWeaponRows(int skillId, Hit[] rows)
+        /// <summary>
+        /// Books weapon skill rows like <see cref="HitManager.PresentSkillHitRows"/>, runs
+        /// <paramref name="afterBookBeforePresent"/> (e.g. deferred HP holds), then presents.
+        /// </summary>
+        public void PresentWeaponRows(int skillId, Hit[] rows, Action afterBookBeforePresent = null)
         {
             DeferredTargetHp.ClearAll();
             Rec.Reactions.Clear();
             Rec.Cues.Clear();
-            Hits.PresentSkillHitRows(Caster, skillId, 1, rows, "cl6-shot-plan");
-            var packet = new AttackDto();
-            packet.InitFromNet(CasterId, rows[0].TargetId, rows[0].Damage, rows[0].Flags, 0, 0, 0, 0, 0, 0);
-            packet.SetHitList(rows);
+
+            AttackDto packet = BuildSkillHitPacket(rows);
             LastPacket = packet;
+            CombatPipelineRuntime.OnAttackPacket(Caster, packet);
+
+            SkillHitPresentation kind = SkillHitPresentationResolver.Resolve(Caster, skillId, 1, out _);
+            if (kind == SkillHitPresentation.Spell)
+            {
+                PresentSpellRows.Invoke(Hits, new object[] { Caster, skillId, rows });
+                return;
+            }
+
+            Entity target = _entities.GetOrNull(rows[0].TargetId);
+            object swing = Activator.CreateInstance(RemoteMeleeHitType, true);
+            RemoteMeleeHitType.GetField("AttackerId", Inst).SetValue(swing, CasterId);
+            RemoteMeleeHitType.GetField("Attacker", Inst).SetValue(swing, Caster);
+            RemoteMeleeHitType.GetField("Target", Inst).SetValue(swing, target);
+            RemoteMeleeHitType.GetField("SkillId", Inst).SetValue(swing, skillId);
+            RemoteMeleeHitType.GetField("BookedFrame", Inst).SetValue(swing, Time.frameCount);
+            RemoteMeleeHitType.GetProperty("Packet", Inst).SetValue(swing, packet);
+            RemoteMeleeHitType.GetField("HitCount", Inst).SetValue(swing, rows.Length);
+            RemoteMeleeHitType.GetField("Ranged", Inst)
+                .SetValue(swing, CombatStyleEntity.IsRanged(Caster));
+
+            BookDeferredHpRows.Invoke(Hits, new[] { swing });
+            afterBookBeforePresent?.Invoke();
+            PresentAllRows.Invoke(Hits, new object[] { swing, "cl6-shot-plan" });
+        }
+
+        static AttackDto BuildSkillHitPacket(Hit[] rows)
+        {
+            var packet = new AttackDto();
+            Hit first = rows[0];
+            packet.InitFromNet(CasterId, first.TargetId, first.Damage, first.Flags, 0, 0, 0, 0, 0, 0);
+            packet.SetHitList(rows);
+            return packet;
         }
 
         void SetWorldField(string name, object value) =>
-            typeof(World).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                .SetValue(_world, value);
+            typeof(World).GetField(name, Inst).SetValue(_world, value);
 
         void SetHitsField(string name, object value) =>
-            typeof(HitManager).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                .SetValue(Hits, value);
+            typeof(HitManager).GetField(name, Inst).SetValue(Hits, value);
 
         public void HoldHp(Entity entity, int id, int hpAfterHit) =>
             DeferredTargetHp.TryHoldHpDrop(entity, id, hpAfterHit, 0f);

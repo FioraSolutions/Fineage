@@ -228,6 +228,7 @@ public sealed class AttackStateSplashEditModeTests
             var worldApply = new WorldPacketApply(
                 null, null, playerApply, null, monsterApply, userApply, null, null, null);
             WorldApplyPacketServices.Bind(gameWorld: _world, worldApply: worldApply);
+            ControllerPacketServices.Bind(gameWorld: _world);
 
             LocalPlayer = SpawnPlayer(AttackerId);
             Target = RegisterUser(PrimaryId);
@@ -349,6 +350,7 @@ public sealed class AttackStateSplashEditModeTests
 
         public void Dispose()
         {
+            ControllerPacketServices.EditorClearGameWorldBinding();
             LocatorApplyIncomingPacketServices.Bind(gameWorld: null, worldApply: null);
             WorldApplyPacketServices.Bind(gameWorld: null, worldApply: null);
             HitPacketServices.Bind(hits: null);
