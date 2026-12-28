@@ -46,7 +46,6 @@ OWN_STATE = {
     "Scripts/UI/Game/Nameplate/Rendering/L2NameplateScreenBatch.Core.cs": (1, "nameplate batch"),
     "Scripts/UI/Game/Nameplate/Rendering/L2NameplateScreenBatch.Upload.Core.cs": (1, "nameplate batch"),
     "Scripts/Fineage.Game/Rendering/Terrain/L2TerrainLayerStack.cs": (1, "terrain layer stack material"),
-    "Scripts/Fineage.Game/Rendering/L2WeaponShieldMaterial.cs": (4, "weapon/shield attachment material clone"),
 }
 TO_ROUTE = {
     "Editor/Terrain/L2InterludeMaterialBinder.cs": (17, "bake binder writes cull/clip/blend/ZWrite from props itself "

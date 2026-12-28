@@ -72,8 +72,21 @@ public partial class World
                 // $"(returned={returned} stillVisible={stillVisible})");
         }
 
-        Destroy(go);
+        DestroyEntityBodyGameObject(go);
         // Debug.Log($"[DeleteObject] RemoveObject DESTROY id={id} name={goName}");
+    }
+
+    static void DestroyEntityBodyGameObject(GameObject go)
+    {
+        if (go == null)
+            return;
+
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+            UnityEngine.Object.DestroyImmediate(go);
+        else
+#endif
+            UnityEngine.Object.Destroy(go);
     }
 
     void UnregisterObject(int id, Entity entity)

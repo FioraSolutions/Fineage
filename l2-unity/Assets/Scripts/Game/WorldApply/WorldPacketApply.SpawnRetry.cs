@@ -58,6 +58,7 @@ public sealed partial class WorldPacketApply
             return;
 
         _npcAsyncRetryQueued.Add(objectId);
+        uint sessionGeneration = WorldSessionGeneration.Current;
         NpcInfoDto npcInfo = NpcInfoDto.FromKnownlist(
             request.Identity,
             request.Status,
@@ -66,6 +67,8 @@ public sealed partial class WorldPacketApply
         QueueWorldNextFrame(apply =>
         {
             if (!_npcAsyncRetryQueued.Remove(objectId))
+                return;
+            if (SpawnFrameBudget.ShouldSuppressSpawn(objectId, sessionGeneration))
                 return;
             apply.UpdateNpc(npcInfo);
         });
