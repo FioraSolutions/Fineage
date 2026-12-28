@@ -76,6 +76,7 @@ public sealed class SkillCastMoved2827EditModeTests
         CastLease.Clear();
         AnimChannel.Clear();
         SkillCastEndLedger.ClearAll();
+        SkillCastSound.ClearCastAudioChannelClaims();
     }
 
     [TearDown]

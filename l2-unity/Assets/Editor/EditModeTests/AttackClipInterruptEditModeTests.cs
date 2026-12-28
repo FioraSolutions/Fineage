@@ -159,7 +159,7 @@ public sealed class AttackClipInterruptEditModeTests
 
     void BookHit(Entity attacker, Entity target)
     {
-        Hit[] rows = AttackHitPresentation.BuildHitList(target.Identity.Id, 12, 0, null, null);
+        Hit[] rows = { new Hit(target.Identity.Id, 12, 0) };
         var dto = new AttackDto();
         dto.SetHitList(rows);
         _hits.ArmRemoteMeleeHit(attacker, target, dto);

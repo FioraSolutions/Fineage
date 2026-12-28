@@ -44,6 +44,7 @@ public sealed class CastCancelEndEditModeTests
         SkillCastSound.ThrowVoicePlaySinkForTests = null;
         SkillCastSound.EndCast(Caster);
         SkillCastSound.EndCast(Other);
+        SkillCastSound.ClearCastAudioChannelClaims();
         SkillCastEndLedger.ClearAll();
         if (_root != null)
             Object.DestroyImmediate(_root);
