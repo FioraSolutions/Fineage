@@ -244,7 +244,7 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
     {
         var identity = new EntityIdentity { Id = id };
         var stats = new Stats { MaxHp = maxHp, MaxMp = 100 };
-        var status = new Status();
+        var status = new NpcStatusInterlude();
         status.SetHp(curHp);
         status.SetMp(50);
         return NpcInfoDto.FromKnownlist(identity, status, stats, appearance: null);
