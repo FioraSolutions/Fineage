@@ -19,6 +19,7 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
     static readonly BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static;
 
     GameObject _inputGo;
+    PlayerInput _playerInput;
     InputManager _input;
     Mouse _mouse;
     L2GameUI _ui;
@@ -50,15 +51,19 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
         typeof(L2GameUI).GetMethod("Awake", F)?.Invoke(_ui, null);
         WireUiRoot(_ui, _panel);
 
-        _inputGo = new GameObject("3019-input");
-        PlayerInput playerInput = _inputGo.AddComponent<PlayerInput>();
         InputActionAsset asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Scripts/Input/Inputs.inputactions");
         Assert.IsNotNull(asset, "Inputs.inputactions");
-        playerInput.actions = asset;
-        playerInput.defaultActionMap = "InGame";
+
+        // PlayerInput.OnEnable switches to defaultActionMap; that requires an activated user first.
+        _inputGo = new GameObject("3019-input");
+        _inputGo.SetActive(false);
+        _playerInput = _inputGo.AddComponent<PlayerInput>();
+        _playerInput.actions = asset;
+        _playerInput.defaultActionMap = "InGame";
+        _playerInput.ActivateInput();
         _input = _inputGo.AddComponent<InputManager>();
         ControllerPacketServices.Bind(input: _input);
-        playerInput.ActivateInput();
+        _inputGo.SetActive(true);
     }
 
     [TearDown]
@@ -68,6 +73,12 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
         typeof(ControllerPacketServices).GetField("_input", F)?.SetValue(null, null);
         typeof(CameraPacketServices).GetField("_camera", F)?.SetValue(null, null);
         typeof(SystemUIPacketServices).GetField("_ui", F)?.SetValue(null, null);
+
+        if (_playerInput != null)
+        {
+            _playerInput.DeactivateInput();
+            _playerInput = null;
+        }
 
         if (_inputGo != null)
             UnityEngine.Object.DestroyImmediate(_inputGo);
