@@ -103,16 +103,7 @@ public partial class World
         if (entity == null)
             return;
 
-        GameObject body = entity.gameObject;
-        if (body == null)
-            return;
-
-#if UNITY_EDITOR
-        if (!Application.isPlaying)
-            UnityEngine.Object.DestroyImmediate(body);
-        else
-#endif
-            UnityEngine.Object.Destroy(body);
+        DestroyEntityBodyGameObject(entity.gameObject);
     }
 
     void CleanupEntitySessionStateById(int objectId, Entity entity)

@@ -155,13 +155,28 @@ public sealed class Issue2719RelogEditModeTests
             Id = objectId,
             NpcId = GremlinNpcId,
             Name = "gremlin",
-            EntityType = EntityType.Monster
+            EntityType = EntityType.Monster,
+            IsRunning = true
         };
         identity.Position = position;
+        // Interlude gremlin (npc 20001) template speeds — same bases NpcInfo sends before moveMultiplier.
+        const int gremlinBaseWalkUu = 20;
+        const int gremlinBaseRunUu = 50;
+        const float moveMultiplier = 1f;
+        var stats = new Stats
+        {
+            MaxHp = 100,
+            Level = 1,
+            PAtkSpd = 253,
+            BaseWalkingSpeed = gremlinBaseWalkUu,
+            BaseRunSpeed = gremlinBaseRunUu,
+            WalkRealSpeed = gremlinBaseWalkUu * moveMultiplier,
+            RunRealSpeed = gremlinBaseRunUu * moveMultiplier
+        };
         return NpcInfoDto.FromKnownlist(
             identity,
             new NpcStatusInterlude(),
-            new Stats { MaxHp = 100, Level = 1 },
+            stats,
             null);
     }
 
