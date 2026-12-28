@@ -64,6 +64,7 @@ public sealed class SkillCastMoved2827EditModeTests
         var pmGo = new GameObject("fin2827-projectile-manager");
         _spawned.Add(pmGo);
         _projectileManager = pmGo.AddComponent<ProjectileManager>();
+        ProjectilePacketServices.Bind(projectiles: _projectileManager);
 
         _previousDelayed = InterludeSfxBridge.PlayDelayed;
         InterludeSfxBridge.PlayDelayed = (d, a) => _delayedReleaseTimers.Add(a);
@@ -142,6 +143,7 @@ public sealed class SkillCastMoved2827EditModeTests
             visual,
             use,
             Environment.TickCount);
+        SkillCastEndLedger.BindPipelineCast(casterId, generation, skillId);
         return session;
     }
 
@@ -163,16 +165,31 @@ public sealed class SkillCastMoved2827EditModeTests
 
     void PlayReleaseTimer(SkillCastSession session)
     {
-        SkillCastEndLedger.BindPipelineCast(session.CastId.CasterObjectId, session.CastId.Generation, session.Timeline.SkillId);
+        int casterId = session.CastId.CasterObjectId;
+        SkillCastEndLedger.BindPipelineCast(casterId, session.CastId.Generation, session.Timeline.SkillId);
+        SeedMinimalPendingCast(casterId, session.Timeline.SkillId);
         LogAssert.ignoreFailingMessages = true;
         try
         {
-            SkillCastSound.PlayReleaseForTests(session.CastId.CasterObjectId, _caster, "", "", "timer");
+            SkillCastSound.PlayReleaseForTests(casterId, _caster, "", "", "timer");
         }
         finally
         {
             LogAssert.ignoreFailingMessages = false;
         }
+    }
+
+    static void SeedMinimalPendingCast(int casterId, int skillId)
+    {
+        FieldInfo pendingField = typeof(SkillCastSound).GetField("_pending", BindingFlags.Static | BindingFlags.NonPublic);
+        Type pendingType = typeof(SkillCastSound).GetNestedType("PendingCast", BindingFlags.NonPublic);
+        object pending = Activator.CreateInstance(pendingType);
+        pendingType.GetField("SkillId").SetValue(pending, skillId);
+        pendingType.GetField("ShotPlayed").SetValue(pending, false);
+        pendingType.GetField("HitTimeMs").SetValue(pending, (float)HitMs);
+        pendingType.GetField("ShotDelaySec").SetValue(pending, 0f);
+        object dict = pendingField.GetValue(null);
+        dict.GetType().GetMethod("set_Item").Invoke(dict, new object[] { casterId, pending });
     }
 
     void BeginMagicSoundFromOnMagicSkillUse(int skillId)
@@ -402,7 +419,6 @@ public sealed class SkillCastMoved2827EditModeTests
         SkillCastSound.ThrowVoicePlaySinkForTests = (id, kind) => throwPlayed.Add(kind);
 
         BeginMagicSoundFromOnMagicSkillUse(SkillA);
-        SkillCastEndLedger.BindPipelineCast(ObjectId, 1UL, SkillA);
         SkillCastSession session = StartSession(ObjectId, 1, SkillA, TimelineServerImpact(SkillA), new NoopFacing(), new NoopVisual());
         Rows(ObjectId, SkillA);
         EndRunMoved(ObjectId, SkillA, 1);

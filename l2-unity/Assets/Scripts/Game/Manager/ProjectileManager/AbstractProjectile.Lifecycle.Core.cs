@@ -45,6 +45,18 @@ public partial class AbstractProjectile : MonoBehaviour
             readyProjectile.transform.SetParent(null);
     }
 
+    protected static void DestroyProjectileObject(GameObject projectileObject)
+    {
+        if (projectileObject == null)
+            return;
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+            UnityEngine.Object.DestroyImmediate(projectileObject);
+        else
+#endif
+            UnityEngine.Object.Destroy(projectileObject);
+    }
+
     protected void CheckProjectileCollision(ProjectileData projectile, Vector3 currentPosition, Vector3 lastPosition)
     {
         if (projectile.targetTransform == null || projectile.hitPointCollider != Vector3.zero)

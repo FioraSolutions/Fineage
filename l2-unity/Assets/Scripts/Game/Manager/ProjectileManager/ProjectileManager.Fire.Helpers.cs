@@ -86,7 +86,7 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
         {
             CompositeProjectileLaunchHelper.SetPartVisualsVisible(projectile.prefab.transform, false);
             if (projectile.impactType == ProjectileImpactType.EffectOnly)
-                Destroy(projectile.prefab);
+                DestroyProjectileObject(projectile.prefab);
         }
 
         activeProjectiles.Remove(projectileId);

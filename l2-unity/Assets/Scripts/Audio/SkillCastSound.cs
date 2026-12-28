@@ -99,6 +99,12 @@ public static partial class SkillCastSound
             ClaimCastSfxChannel(casterId);
     }
 
+    internal static void ClearCastAudioChannelClaims()
+    {
+        _castSfxChannelCasterId = 0;
+        _castVoiceChannelCasterId = 0;
+    }
+
     struct SkillSoundCue
     {
         public string Token;
