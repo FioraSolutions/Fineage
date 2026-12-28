@@ -87,14 +87,32 @@ public partial class World
         catch (Exception ex)
         {
             Debug.LogError(
-                "[World] TeardownActiveWorldEntities RemoveObject failed objectId="
+                "[World] TeardownActiveWorldEntities failed objectId="
                 + objectId
                 + " reason="
                 + reason
-                + ": "
+                + " during RemoveObject: "
                 + ex);
             CleanupEntitySessionStateById(objectId, entity);
+            DestroyTeardownOrphanBody(entity);
         }
+    }
+
+    static void DestroyTeardownOrphanBody(Entity entity)
+    {
+        if (entity == null)
+            return;
+
+        GameObject body = entity.gameObject;
+        if (body == null)
+            return;
+
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+            UnityEngine.Object.DestroyImmediate(body);
+        else
+#endif
+            UnityEngine.Object.Destroy(body);
     }
 
     void CleanupEntitySessionStateById(int objectId, Entity entity)
