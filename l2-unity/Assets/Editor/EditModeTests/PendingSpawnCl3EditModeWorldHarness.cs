@@ -34,6 +34,9 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
         _savedModels = TablePacketServices.Models;
         TablePacketServices.Bind(models: _models);
         EditModeNpcMetaTablesBootstrap.BindFreshAndInitialize();
+        AnimTweenTable.Instance.Initialize();
+        InterludeAnimResourceTakeTable.EnsureLoaded();
+        _models.InitializeCharacterSpawnTables();
         _models.BuildNpcMaterialCatalog();
         _store = new NpcModelStore(_models);
 
