@@ -34,6 +34,26 @@ public sealed class CasterAudioChannelsEditModeTests
     }
 
     [Test]
+    public void StopAll_destroys_caster_audio_child_objects()
+    {
+        var root = new GameObject("caster-audio-stop-all").transform;
+        try
+        {
+            var pool = new CasterAudioChannels(root);
+            var clip = AudioClip.Create("cast", 800, 1, 8000, false);
+            pool.PlayCast(5, Vector3.zero, true, clip, 1f, 1f);
+            Assert.AreEqual(2, root.childCount, "cast + voice children per caster");
+
+            pool.StopAll();
+            Assert.AreEqual(0, root.childCount, "StopAll must destroy AudioSource GameObjects");
+        }
+        finally
+        {
+            Object.DestroyImmediate(root.gameObject);
+        }
+    }
+
+    [Test]
     public void Stop_cast_only_touches_requested_caster()
     {
         var camGo = new GameObject("MainCamera");

@@ -110,10 +110,10 @@ public static partial class SkillCastSound
             return;
         if (dropPendingVoice)
             cast.VoiceDropped = true;
-        if (died && cast.VoiceStarted && _castVoiceChannelCasterId == casterId)
+        if (died && cast.VoiceStarted)
         {
             cast.VoiceStarted = false;
-            _castVoiceChannelCasterId = 0;
+            _castVoiceCasters.Remove(casterId);
             ThrowVoiceStopSinkForTests?.Invoke(casterId);
             if (ThrowVoiceStopSinkForTests == null)
                 InterludeSfx.StopCastVoice(casterId);

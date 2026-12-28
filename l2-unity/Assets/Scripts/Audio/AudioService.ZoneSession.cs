@@ -11,6 +11,7 @@ public partial class AudioService : IZoneSessionClipAudio
     public void EndZoneSession()
     {
         _zoneClipSessionEpoch++;
+        SkillCastSound.ClearCastAudioChannelClaims();
         _casterChannels?.StopAll();
         if (_voice2D != null) _voice2D.Stop();
         if (_oneShot2D != null) _oneShot2D.Stop();

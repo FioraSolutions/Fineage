@@ -57,57 +57,48 @@ public static partial class SkillCastSound
     /// <summary>Per-caster schedule generation: incremented on every new cast and on cancel so PlayAfter callbacks from a superseded cast no-op.</summary>
     static readonly Dictionary<int, int> _scheduleGeneration = new Dictionary<int, int>();
     static int _localReleaseCasterId;
-    /// <summary>Which caster last started *_cast SFX / throw voice on the shared pools (per-caster channels in prod).</summary>
-    static int _castSfxChannelCasterId;
-    static int _castVoiceChannelCasterId;
+    /// <summary>Casters with active *_cast SFX / cast voice claims (per-caster channels in prod).</summary>
+    static readonly HashSet<int> _castSfxCasters = new HashSet<int>();
+    static readonly HashSet<int> _castVoiceCasters = new HashSet<int>();
     static bool _grpTried;
 
     static void ClaimCastSfxChannel(int casterId)
     {
         if (casterId > 0)
-            _castSfxChannelCasterId = casterId;
+            _castSfxCasters.Add(casterId);
     }
 
     static void ClaimCastVoiceChannel(int casterId)
     {
         if (casterId > 0)
-            _castVoiceChannelCasterId = casterId;
+            _castVoiceCasters.Add(casterId);
     }
 
-    static bool TryStopOwnedCastSfxChannel(int casterId)
-    {
-        if (casterId <= 0)
-            return false;
-        // Another caster still owns the shared cast slot — do not stop their *_cast.
-        if (_castSfxChannelCasterId != 0 && _castSfxChannelCasterId != casterId)
-            return false;
-        _castSfxChannelCasterId = 0;
-        return true;
-    }
+    static bool TryStopOwnedCastSfxChannel(int casterId) =>
+        casterId > 0 && _castSfxCasters.Remove(casterId);
 
-    static bool TryStopOwnedCastVoiceChannel(int casterId)
-    {
-        if (casterId <= 0)
-            return false;
-        if (_castVoiceChannelCasterId != 0 && _castVoiceChannelCasterId != casterId)
-            return false;
-        _castVoiceChannelCasterId = 0;
-        return true;
-    }
+    static bool TryStopOwnedCastVoiceChannel(int casterId) =>
+        casterId > 0 && _castVoiceCasters.Remove(casterId);
 
-    /// <summary>Ledger started a cast audio session; claim *_cast only when no other caster holds the channel.</summary>
-    internal static void OnLedgerAudioCastBegan(int casterId)
+    static void ReleaseCastAudioChannelClaims(int casterId)
     {
         if (casterId <= 0)
             return;
-        if (_castSfxChannelCasterId == 0 || _castSfxChannelCasterId == casterId)
-            ClaimCastSfxChannel(casterId);
+        _castSfxCasters.Remove(casterId);
+        _castVoiceCasters.Remove(casterId);
+    }
+
+    /// <summary>Ledger started a cast audio session; register this caster for *_cast ownership.</summary>
+    internal static void OnLedgerAudioCastBegan(int casterId)
+    {
+        if (casterId > 0)
+            _castSfxCasters.Add(casterId);
     }
 
     internal static void ClearCastAudioChannelClaims()
     {
-        _castSfxChannelCasterId = 0;
-        _castVoiceChannelCasterId = 0;
+        _castSfxCasters.Clear();
+        _castVoiceCasters.Clear();
     }
 
     struct SkillSoundCue

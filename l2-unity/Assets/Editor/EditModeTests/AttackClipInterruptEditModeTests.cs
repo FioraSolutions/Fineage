@@ -164,6 +164,21 @@ public sealed class AttackClipInterruptEditModeTests
         dto.SetHitList(rows);
         _hits.ArmRemoteMeleeHit(attacker, target, dto);
         Assert.AreEqual(1, RemoteHitCount());
+        // Interrupt paths ignore swings booked on the clip-release frame (BookedFrame >= bookedBeforeFrame).
+        SetPendingBookedFrame(attacker, Time.frameCount - 1);
+    }
+
+    void SetPendingBookedFrame(Entity attacker, int frame)
+    {
+        FieldInfo field = typeof(HitManager).GetField("_remoteHits", BindingFlags.Instance | BindingFlags.NonPublic);
+        var map = (System.Collections.IDictionary)field.GetValue(_hits);
+        object pending = map[attacker.Identity.Id];
+        if (pending == null)
+            return;
+        FieldInfo booked = pending.GetType().GetField(
+            "BookedFrame",
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        booked?.SetValue(pending, frame);
     }
 
     static void InvokeReleaseAttackClip(

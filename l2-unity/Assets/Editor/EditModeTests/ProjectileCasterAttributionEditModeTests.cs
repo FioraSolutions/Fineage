@@ -39,7 +39,6 @@ public sealed class ProjectileCasterAttributionEditModeTests
         _deliveredSkills.Clear();
         _targetHitEvents = 0;
         _spawned.Clear();
-        SkillCastSound.ClearCastAudioChannelClaims();
 
         _previousLocal = DomainPacketServices.LocalPlayer;
         var localGo = new GameObject("local-caster");

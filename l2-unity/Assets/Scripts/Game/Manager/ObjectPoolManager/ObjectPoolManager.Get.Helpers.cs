@@ -27,6 +27,7 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
             if (pooledEntity != null)
             {
                 pooledEntity.ClearAbnormalState();
+                pooledEntity.ClearViewerRelation();
                 EntityPawnAttachedSkillEffectCleanup.ClearUnderPawn(pooledEntity.transform);
             }
 

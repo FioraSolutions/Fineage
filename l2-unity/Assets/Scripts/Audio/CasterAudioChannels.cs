@@ -30,7 +30,7 @@ public sealed class CasterAudioChannels
     {
         for (int i = 0; i < _slots.Count; i++)
         {
-            StopSources(_slots[i]);
+            DestroySlotSources(_slots[i]);
         }
 
         _slots.Clear();
@@ -176,13 +176,9 @@ public sealed class CasterAudioChannels
             return;
 
         Slot removed = _slots[victim];
-        StopSources(removed);
+        DestroySlotSources(removed);
         _byCaster.Remove(removed.CasterId);
         _slots.RemoveAt(victim);
-        if (removed.Cast != null)
-            AnimatorOverrideControllerRuntime.DestroyRuntimeObject(removed.Cast.gameObject);
-        if (removed.Voice != null)
-            AnimatorOverrideControllerRuntime.DestroyRuntimeObject(removed.Voice.gameObject);
     }
 
     AudioSource CreateChildSource(string name)
@@ -217,6 +213,15 @@ public sealed class CasterAudioChannels
             slot.Cast.Stop();
         if (slot.Voice != null && slot.Voice.isPlaying)
             slot.Voice.Stop();
+    }
+
+    static void DestroySlotSources(Slot slot)
+    {
+        StopSources(slot);
+        if (slot.Cast != null)
+            AnimatorOverrideControllerRuntime.DestroyRuntimeObject(slot.Cast.gameObject);
+        if (slot.Voice != null)
+            AnimatorOverrideControllerRuntime.DestroyRuntimeObject(slot.Voice.gameObject);
     }
 
     static float DistanceToListener(Vector3 worldPos) =>

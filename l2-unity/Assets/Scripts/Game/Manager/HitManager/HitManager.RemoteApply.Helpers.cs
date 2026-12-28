@@ -79,7 +79,7 @@ public partial class HitManager
             return;
         }
 
-        if (pending.BookedFrame > bookedBeforeFrame)
+        if (pending.BookedFrame >= bookedBeforeFrame)
             return;
 
         if (CombatTrace.Enabled)
@@ -110,7 +110,7 @@ public partial class HitManager
         int attackerId = attacker.Identity.Id;
         RemoteMeleeHit pending;
         // A swing booked after the clip changed belongs to the NEW clip, not the one that just ended.
-        if (!_remoteHits.TryGetValue(attackerId, out pending) || pending == null || pending.BookedFrame > bookedBeforeFrame)
+        if (!_remoteHits.TryGetValue(attackerId, out pending) || pending == null || pending.BookedFrame >= bookedBeforeFrame)
             return;
         if (clipHasNoShotRow && pending.Packet == null && pending.SkillId > 0)
         {
@@ -133,7 +133,7 @@ public partial class HitManager
             return;
         int attackerId = attacker.Identity.Id;
         RemoteMeleeHit pending;
-        if (!_remoteHits.TryGetValue(attackerId, out pending) || pending == null || pending.BookedFrame > bookedBeforeFrame)
+        if (!_remoteHits.TryGetValue(attackerId, out pending) || pending == null || pending.BookedFrame >= bookedBeforeFrame)
             return;
         PresentRemainingHits(attackerId, "clip-ended", null);
     }

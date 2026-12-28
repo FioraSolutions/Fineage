@@ -490,10 +490,9 @@ public sealed class SkillCastPipeline
         }
         finally
         {
-            // Run already ended (Moved): delivery is the last pipeline event, close now.
-            // Cast still in its animation run (no Moved yet): delivery still closes the session; only a Moved cast
-            // with presentation still pending keeps the context bound until the run ends.
-            if (live.RunEnded || !live.ReleasePresentationPending)
+            // Active run without a local release: keep the session open until run end even after delivery.
+            // Released or run-ended casts close on delivery; Moved with presentation still pending waits for flush.
+            if (live.RunEnded || (live.LocalReleased && !live.ReleasePresentationPending))
                 EndLive(live, SkillCastEndReason.Completed);
         }
     }

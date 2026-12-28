@@ -6,6 +6,7 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 {
     public CastClipTryPlayResult TryPlayCastPhase(string overrideAnimName, string phaseTriggerName)
     {
+        EnsureCastPlayable();
         if (_castPlayable == null)
         {
             return CastClipTryPlayResult.NoGraph;
@@ -34,6 +35,7 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     public bool TryPlaySpAtkCombat(AnimationClip clip, string phaseStateName)
     {
+        EnsureCastPlayable();
         return _castPlayable != null && _castPlayable.TryPlaySpAtkCombat(clip, phaseStateName);
     }
 

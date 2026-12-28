@@ -182,6 +182,7 @@ public static partial class SkillCastSound
             _pending.Remove(casterId);
             if (_localReleaseCasterId == casterId)
                 _localReleaseCasterId = 0;
+            ReleaseCastAudioChannelClaims(casterId);
             return;
         }
         EndCastWithReason(casterId, SkillCastEndLedger.ReasonFromText(reason), reason);
@@ -255,6 +256,7 @@ public static partial class SkillCastSound
         }
 
         SkillCastEndLedger.OnCastAudioEnded(casterId);
+        ReleaseCastAudioChannelClaims(casterId);
 
         Debug.Log(
             "[CastSync] CAST.end caster=" + casterId +
