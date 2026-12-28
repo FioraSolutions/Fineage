@@ -15,6 +15,38 @@ public sealed partial class WorldPacketApply
         _expectedSpawns.Add(objectId);
     }
 
+    /// <summary>
+    /// Marks an absent entity as spawn-expected and overlays NpcInfo presence vitals into pending combat state.
+    /// Skipped for budget/spawn retries (<paramref name="budgetRetry"/>) so stale packet rows do not clobber newer StatusUpdate rows.
+    /// </summary>
+    void ApplyDeferredSpawnPresenceFromNpc(NpcInfoDto npcInfo, bool budgetRetry)
+    {
+        if (budgetRetry || npcInfo?.Identity == null || GameWorld == null)
+            return;
+
+        int id = npcInfo.Identity.Id;
+        if (GameWorld.GetEntityNoLockSync(id) != null)
+            return;
+
+        if (!_expectedSpawns.Contains(id))
+            NoteExpectedSpawn(id);
+        MergePendingPresenceFromNpc(npcInfo);
+    }
+
+    void ApplyDeferredSpawnPresenceFromChar(CharInfoDto info, bool budgetRetry)
+    {
+        if (budgetRetry || info?.Identity == null || GameWorld == null)
+            return;
+
+        int id = info.Identity.Id;
+        if (GameWorld.GetEntityNoLockSync(id) != null)
+            return;
+
+        if (!_expectedSpawns.Contains(id))
+            NoteExpectedSpawn(id);
+        MergePendingPresenceFromChar(info);
+    }
+
     public bool IsExpectedSpawn(int objectId) => objectId > 0 && _expectedSpawns.Contains(objectId);
 
     public void ClearExpectedSpawnState(int objectId)

@@ -29,7 +29,6 @@ public static class CharInfoApplyIncomingPacketServices
         MoveCostLog.NoteCharInfo();
         SpawnFrameBudget.ClearCancel(packet.Identity.Id);
         StorageNpc.getInstance().AddCharInfo(packet);
-        WorldApplyPacketServices.WorldApply?.NoteExpectedSpawn(packet.Identity.Id);
         DomainKnownlistAdd add = InterludeDomainMap.Char(packet);
         if (Domain != null && add != null)
             QueueDomain(domain => domain.ApplyKnownlistAdd(add));

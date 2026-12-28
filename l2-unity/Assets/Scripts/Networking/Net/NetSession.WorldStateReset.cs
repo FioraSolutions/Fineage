@@ -36,6 +36,7 @@ public sealed partial class NetSession : MonoBehaviour
         WorldApplyPacketServices.WorldApply?.ClearAllExpectedSpawnState();
         ApplyServices.Status?.ClearAllSessionPending();
         SpawnFrameBudget.ResetCancelled();
+        _mainThread.ResetDespawnBarriers();
 
         World world = WorldApplyIncomingPacketServices.GameWorld;
         if (world != null)

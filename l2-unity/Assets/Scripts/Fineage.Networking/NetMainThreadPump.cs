@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Stopwatch = System.Diagnostics.Stopwatch;
 using System.Threading;
+using Fineage.Net.Contract;
 using UnityEngine;
 
 /// <summary>
@@ -40,10 +41,14 @@ public sealed class NetMainThreadPump
 
     readonly object _coalesceSync = new object();
     readonly Dictionary<ulong, long> _entityBarrierEpoch = new Dictionary<ulong, long>();
+    readonly Dictionary<ulong, long> _entityDespawnBarrierEpoch = new Dictionary<ulong, long>();
     readonly Dictionary<ulong, CoalesceSlot> _movementTailByEntity = new Dictionary<ulong, CoalesceSlot>();
 
     /// <summary>Global preserve barrier for entity-less packets and opcode-specific global lanes.</summary>
     long _globalBarrierEpoch;
+
+    /// <summary>Invalidates coalesced applies only after entity despawn or session reset (not every preserve packet).</summary>
+    long _globalDespawnBarrierEpoch;
 
     /// <summary>Main-thread only: one coalesce item deferred when the frame budget is exhausted (never re-queued to _applyOrder).</summary>
     ApplyOrderItem _deferredApplyItem;
@@ -123,9 +128,22 @@ public sealed class NetMainThreadPump
     void EnqueuePreserve(NetQueuedWork work)
     {
         lock (_coalesceSync)
+        {
             BumpBarrierForPreserve(work);
+            if (work.Opcode == NetOpcode.EntityDespawn)
+                BumpDespawnBarrierForPreserve(work);
+        }
         _applyOrder.Enqueue(ApplyOrderItem.Preserve(work));
         TrackPreserveQueued(Interlocked.Increment(ref _preserveQueued));
+    }
+
+    public void ResetDespawnBarriers()
+    {
+        lock (_coalesceSync)
+        {
+            _entityDespawnBarrierEpoch.Clear();
+            _globalDespawnBarrierEpoch = 0;
+        }
     }
 
     void BumpBarrierForPreserve(NetQueuedWork work)
@@ -143,6 +161,24 @@ public sealed class NetMainThreadPump
             ulong entityId = entityIds[i];
             _entityBarrierEpoch.TryGetValue(entityId, out long prior);
             _entityBarrierEpoch[entityId] = prior + 1;
+        }
+    }
+
+    void BumpDespawnBarrierForPreserve(NetQueuedWork work)
+    {
+        var entityIds = new List<ulong>(4);
+        NetPacketApplyPolicy.CollectBarrierEntityIds(work.Opcode, work.CoalesceBody, entityIds);
+        if (entityIds.Count == 0)
+        {
+            _globalDespawnBarrierEpoch++;
+            return;
+        }
+
+        for (int i = 0; i < entityIds.Count; i++)
+        {
+            ulong entityId = entityIds[i];
+            _entityDespawnBarrierEpoch.TryGetValue(entityId, out long prior);
+            _entityDespawnBarrierEpoch[entityId] = prior + 1;
         }
     }
 
@@ -187,7 +223,14 @@ public sealed class NetMainThreadPump
                 return;
             }
 
-            var slot = new CoalesceSlot(key, barrierAtPost.GlobalEpoch, barrierAtPost.EntityEpoch, work);
+            BarrierSnapshot despawnAtPost = ReadDespawnBarrierSnapshotForKey(key);
+            var slot = new CoalesceSlot(
+                key,
+                barrierAtPost.GlobalEpoch,
+                barrierAtPost.EntityEpoch,
+                despawnAtPost.GlobalEpoch,
+                despawnAtPost.EntityEpoch,
+                work);
             _coalescePending[key] = slot;
             if (movementGroup && entityId != 0)
                 _movementTailByEntity[entityId] = slot;
@@ -208,6 +251,19 @@ public sealed class NetMainThreadPump
             return new BarrierSnapshot(globalEpoch, 0);
 
         long entityEpoch = _entityBarrierEpoch.TryGetValue(entityId, out long epoch) ? epoch : 0;
+        return new BarrierSnapshot(globalEpoch, entityEpoch);
+    }
+
+    BarrierSnapshot ReadDespawnBarrierSnapshotForKey(long key)
+    {
+        long globalEpoch = _globalDespawnBarrierEpoch;
+        if (!NetPacketApplyPolicy.TryUnpackCoalesceKey(key, out ushort opcode, out ulong entityId))
+            return new BarrierSnapshot(globalEpoch, 0);
+
+        if (NetPacketApplyPolicy.UsesGlobalBarrierEpoch(opcode) || entityId == 0)
+            return new BarrierSnapshot(globalEpoch, 0);
+
+        long entityEpoch = _entityDespawnBarrierEpoch.TryGetValue(entityId, out long epoch) ? epoch : 0;
         return new BarrierSnapshot(globalEpoch, entityEpoch);
     }
 
@@ -277,7 +333,6 @@ public sealed class NetMainThreadPump
         NetQueuedWork work;
         lock (_coalesceSync)
         {
-            BarrierSnapshot barrierNow = ReadBarrierSnapshotForKey(slot.Key);
             if (_coalescePending.TryGetValue(slot.Key, out CoalesceSlot pending) && ReferenceEquals(pending, slot))
             {
                 _coalescePending.TryRemove(slot.Key, out _);
@@ -291,7 +346,7 @@ public sealed class NetMainThreadPump
                 }
             }
 
-            if (!slot.MatchesBarrier(barrierNow))
+            if (!slot.MatchesDespawnBarrier(ReadDespawnBarrierSnapshotForKey(slot.Key)))
                 return;
 
             work = new NetQueuedWork(slot.Apply, slot.Opcode, slot.Anchor?.Body, slot.Anchor);
@@ -446,16 +501,26 @@ public sealed class NetMainThreadPump
         public readonly long Key;
         public readonly long GlobalBarrierEpoch;
         public readonly long EntityBarrierEpoch;
+        public readonly long GlobalDespawnBarrierEpoch;
+        public readonly long EntityDespawnBarrierEpoch;
         public Action Apply;
         public ushort Opcode;
         public ZoneApplyPacket Anchor;
         public int CoalescedBodies;
 
-        public CoalesceSlot(long key, long globalBarrierEpoch, long entityBarrierEpoch, NetQueuedWork work)
+        public CoalesceSlot(
+            long key,
+            long globalBarrierEpoch,
+            long entityBarrierEpoch,
+            long globalDespawnBarrierEpoch,
+            long entityDespawnBarrierEpoch,
+            NetQueuedWork work)
         {
             Key = key;
             GlobalBarrierEpoch = globalBarrierEpoch;
             EntityBarrierEpoch = entityBarrierEpoch;
+            GlobalDespawnBarrierEpoch = globalDespawnBarrierEpoch;
+            EntityDespawnBarrierEpoch = entityDespawnBarrierEpoch;
             Apply = work.Apply;
             Opcode = work.Opcode;
             Anchor = work.MergeAnchor;
@@ -463,6 +528,9 @@ public sealed class NetMainThreadPump
 
         public bool MatchesBarrier(BarrierSnapshot snapshot) =>
             GlobalBarrierEpoch == snapshot.GlobalEpoch && EntityBarrierEpoch == snapshot.EntityEpoch;
+
+        public bool MatchesDespawnBarrier(BarrierSnapshot snapshot) =>
+            GlobalDespawnBarrierEpoch == snapshot.GlobalEpoch && EntityDespawnBarrierEpoch == snapshot.EntityEpoch;
     }
 
     internal readonly struct NetQueuedWork

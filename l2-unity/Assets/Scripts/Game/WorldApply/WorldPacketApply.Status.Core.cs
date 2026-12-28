@@ -4,15 +4,17 @@ using UnityEngine;
 
 public sealed partial class WorldPacketApply
 {
-    public void UpdateUser(CharInfoDto info)
+    public void UpdateUser(CharInfoDto info) => UpdateUser(info, budgetRetry: false);
+
+    void UpdateUser(CharInfoDto info, bool budgetRetry)
     {
         if (GameWorld == null || info == null || info.Identity == null)
         {
             // GearFlowLog.Warn("UpdateUser abort world/info null");
             return;
         }
-        NoteExpectedSpawn(info.Identity.Id);
-        MergePendingPresenceFromChar(info);
+
+        ApplyDeferredSpawnPresenceFromChar(info, budgetRetry);
         if (!IsWorldSpawnReady())
         {
             // GearFlowLog.Warn("UpdateUser abort world not ready id=" + info.Identity.Id +
@@ -34,7 +36,7 @@ public sealed partial class WorldPacketApply
                 return;
             if (!SpawnFrameBudget.TryConsumeSpawn())
             {
-                QueueWorldNextFrame(apply => apply.UpdateUser(info));
+                QueueWorldNextFrame(apply => apply.UpdateUser(info, budgetRetry: true));
                 return;
             }
             GameWorld.SpawnUser(info);
