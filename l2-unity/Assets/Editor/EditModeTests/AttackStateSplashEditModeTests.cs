@@ -104,6 +104,9 @@ public sealed class AttackStateSplashEditModeTests
         WeaponChargePresentation.TestMeleeSoulshotConsumeCount = 0;
         _fx.ApplyAttackState(swing);
         _fx.HoldHp(_fx.User(SplashB), SplashB, 60);
+        LogAssert.Expect(
+            LogType.Error,
+            new Regex("\\[SkillCastSound\\] missing clip .*skill=2039 phase=shot"));
         _fx.FireAttackShot(mob);
         Assert.AreEqual(1, WeaponChargePresentation.TestMeleeSoulshotConsumeCount);
         Assert.AreEqual(2, _fx.Rec.Reactions.Count);
