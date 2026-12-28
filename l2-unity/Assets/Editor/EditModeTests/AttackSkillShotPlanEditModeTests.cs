@@ -69,15 +69,15 @@ public sealed class AttackSkillShotPlanEditModeTests
 
     sealed class SkillSwingFixture : IDisposable
     {
-        static readonly BindingFlags Inst = BindingFlags.Instance | BindingFlags.NonPublic;
+        static readonly BindingFlags InstAny = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly Type RemoteMeleeHitType =
-            typeof(HitManager).GetNestedType("RemoteMeleeHit", BindingFlags.NonPublic);
+            typeof(HitManager).GetNestedType("RemoteMeleeHit", BindingFlags.Public | BindingFlags.NonPublic);
         static readonly MethodInfo BookDeferredHpRows =
-            typeof(HitManager).GetMethod("BookDeferredHpRows", Inst);
+            typeof(HitManager).GetMethod("BookDeferredHpRows", InstAny, binder: null, new[] { RemoteMeleeHitType }, modifiers: null);
         static readonly MethodInfo PresentAllRows =
-            typeof(HitManager).GetMethod("PresentAllRows", Inst);
+            typeof(HitManager).GetMethod("PresentAllRows", InstAny, binder: null, new[] { RemoteMeleeHitType, typeof(string) }, modifiers: null);
         static readonly MethodInfo PresentSpellRows =
-            typeof(HitManager).GetMethod("PresentSpellRows", Inst);
+            typeof(HitManager).GetMethod("PresentSpellRows", InstAny, binder: null, new[] { typeof(Entity), typeof(int), typeof(Hit[]) }, modifiers: null);
 
         public readonly PlayerEntity Caster;
         public readonly Entity Target;
@@ -148,15 +148,20 @@ public sealed class AttackSkillShotPlanEditModeTests
             }
 
             Entity target = _entities.GetOrNull(rows[0].TargetId);
-            object swing = Activator.CreateInstance(RemoteMeleeHitType, true);
-            RemoteMeleeHitType.GetField("AttackerId", Inst).SetValue(swing, CasterId);
-            RemoteMeleeHitType.GetField("Attacker", Inst).SetValue(swing, Caster);
-            RemoteMeleeHitType.GetField("Target", Inst).SetValue(swing, target);
-            RemoteMeleeHitType.GetField("SkillId", Inst).SetValue(swing, skillId);
-            RemoteMeleeHitType.GetField("BookedFrame", Inst).SetValue(swing, Time.frameCount);
-            RemoteMeleeHitType.GetProperty("Packet", Inst).SetValue(swing, packet);
-            RemoteMeleeHitType.GetField("HitCount", Inst).SetValue(swing, rows.Length);
-            RemoteMeleeHitType.GetField("Ranged", Inst)
+            object swing = Activator.CreateInstance(
+                RemoteMeleeHitType,
+                InstAny,
+                binder: null,
+                args: new object[] { Hits },
+                culture: null);
+            RemoteMeleeHitType.GetField("AttackerId", InstAny).SetValue(swing, CasterId);
+            RemoteMeleeHitType.GetField("Attacker", InstAny).SetValue(swing, Caster);
+            RemoteMeleeHitType.GetField("Target", InstAny).SetValue(swing, target);
+            RemoteMeleeHitType.GetField("SkillId", InstAny).SetValue(swing, skillId);
+            RemoteMeleeHitType.GetField("BookedFrame", InstAny).SetValue(swing, Time.frameCount);
+            RemoteMeleeHitType.GetProperty("Packet", InstAny).SetValue(swing, packet);
+            RemoteMeleeHitType.GetField("HitCount", InstAny).SetValue(swing, rows.Length);
+            RemoteMeleeHitType.GetField("Ranged", InstAny)
                 .SetValue(swing, CombatStyleEntity.IsRanged(Caster));
 
             BookDeferredHpRows.Invoke(Hits, new[] { swing });
@@ -174,10 +179,10 @@ public sealed class AttackSkillShotPlanEditModeTests
         }
 
         void SetWorldField(string name, object value) =>
-            typeof(World).GetField(name, Inst).SetValue(_world, value);
+            typeof(World).GetField(name, InstAny).SetValue(_world, value);
 
         void SetHitsField(string name, object value) =>
-            typeof(HitManager).GetField(name, Inst).SetValue(Hits, value);
+            typeof(HitManager).GetField(name, InstAny).SetValue(Hits, value);
 
         public void HoldHp(Entity entity, int id, int hpAfterHit) =>
             DeferredTargetHp.TryHoldHpDrop(entity, id, hpAfterHit, 0f);

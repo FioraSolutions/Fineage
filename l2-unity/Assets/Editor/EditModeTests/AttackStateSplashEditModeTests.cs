@@ -212,11 +212,22 @@ public sealed class AttackStateSplashEditModeTests
         readonly WorldEntityRegistry<Entity> _entities = new WorldEntityRegistry<Entity>();
         readonly NetSession _session;
         readonly List<GameObject> _spawned = new List<GameObject>();
+        readonly CombatFacingService _previousFacing;
+        readonly PlayerEntity _previousLocal;
+        readonly GameObject _facingGo;
 
         public SplashFixture()
         {
+            _previousFacing = CombatPacketServices.Facing;
+            _previousLocal = DomainPacketServices.LocalPlayer;
+
             CombatPipelineRuntime.BindPipelineForEditModeTests(
                 new CombatEventPipeline(Rec, Rec, () => Rec.Now));
+
+            _facingGo = new GameObject("splash-facing");
+            CombatFacingService facing = _facingGo.AddComponent<CombatFacingService>();
+            typeof(CombatFacingService).GetField("_pawnYaw", Inst)?.SetValue(facing, new L2PawnYaw());
+            CombatPacketServices.Bind(facing: facing);
 
             _worldGo = new GameObject("splash-world");
             _world = _worldGo.AddComponent<World>();
@@ -232,6 +243,7 @@ public sealed class AttackStateSplashEditModeTests
 
             LocalPlayer = SpawnPlayer(AttackerId);
             Target = RegisterUser(PrimaryId);
+            DomainPacketServices.Bind(localPlayer: LocalPlayer);
 
             var hitsGo = new GameObject("hits");
             Hits = hitsGo.AddComponent<HitManager>();
@@ -350,12 +362,16 @@ public sealed class AttackStateSplashEditModeTests
 
         public void Dispose()
         {
+            CombatPacketServices.Bind(facing: _previousFacing);
+            DomainPacketServices.Bind(localPlayer: _previousLocal);
             ControllerPacketServices.EditorClearGameWorldBinding();
             LocatorApplyIncomingPacketServices.Bind(gameWorld: null, worldApply: null);
             WorldApplyPacketServices.Bind(gameWorld: null, worldApply: null);
             HitPacketServices.Bind(hits: null);
             CombatPipelineRuntime.ClearPipelineForEditModeTests();
             DeferredTargetHp.ClearAll();
+            if (_facingGo != null)
+                Object.DestroyImmediate(_facingGo);
             Object.DestroyImmediate(_session.gameObject);
             Object.DestroyImmediate(Hits.gameObject);
             Object.DestroyImmediate(LocalPlayer.gameObject);
