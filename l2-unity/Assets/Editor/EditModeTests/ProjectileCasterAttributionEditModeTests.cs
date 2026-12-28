@@ -338,8 +338,8 @@ public sealed class ProjectileCasterAttributionEditModeTests
 
     sealed class NoopFacing : ISkillFacingDriver
     {
-        public void BeginCast(Entity caster, Entity target) { }
-        public void EndCast(Entity caster) { }
+        public void BeginCast(in SkillCastSnapshot snapshot) { }
+        public void EndCast(in SkillCastId castId) { }
     }
 
     sealed class NoopVisual : ISkillVisualDirector
