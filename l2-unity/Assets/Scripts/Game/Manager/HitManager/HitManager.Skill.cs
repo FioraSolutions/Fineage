@@ -66,7 +66,7 @@ public partial class HitManager
 
         Entity target = ResolveEntityFromWorld(rows[0].TargetId);
         if (target == null)
-            target = ResolveAttackHitTarget(null, rows[0]);
+            target = ResolveAttackHitTarget(null, rows[0], rows[0].TargetId);
         var swing = new RemoteMeleeHit
         {
             AttackerId = caster.Identity.Id,

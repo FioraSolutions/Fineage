@@ -6,10 +6,15 @@ using UnityEngine;
 /// </summary>
 public static class WeaponChargePresentation
 {
+    /// <summary>EditMode-only: times <see cref="PlayMeleeSoulshotConsume"/> ran (soulshot flash / consume sound).</summary>
+    internal static int TestMeleeSoulshotConsumeCount;
+
     public static void PlayMeleeSoulshotConsume(Entity entity)
     {
         if (entity == null)
             throw new ArgumentNullException(nameof(entity), "[WeaponCharge] melee soulshot consume without an attacker");
+
+        TestMeleeSoulshotConsumeCount++;
 
         int skillId = ResolveEquippedSoulshotSkill(entity);
         if (skillId <= 0)
