@@ -26,6 +26,7 @@ public sealed class PartyChatRouting2977EditModeTests
     MessagePacketApply _previousApply;
     ChatWindow _previousChat;
     LocalizationCatalog _previousCatalog;
+    MessagePacketApply _messageApply;
     IPanel _panel;
     PanelSettings _panelSettings;
     VisualElement _hudRoot;
@@ -65,6 +66,9 @@ public sealed class PartyChatRouting2977EditModeTests
 
         _partyApply = new PartyApplyService(null);
         SetField(_session, "_party", _partyApply);
+
+        EnsureChatReadyForNetFeed();
+        MessagePacketServices.Bind(messageApply: _messageApply, chat: _chat);
     }
 
     [TearDown]
@@ -110,14 +114,8 @@ public sealed class PartyChatRouting2977EditModeTests
 
         _system = SystemMsgWindow.Ensure();
         _objects.Add(_system.gameObject);
-        InitL2Window(_system, _hudRoot);
-        var sysEle = GetField(_system, "_windowEle") as VisualElement;
-        Assert.IsNotNull(sysEle);
-        var sysContent = sysEle.Q<VisualElement>("SystemMsgContent");
-        Assert.IsNotNull(sysContent, "SystemMsgContent is required for SystemMsgWnd lines.");
-        SetField(_system, "_list", sysEle.Q<ScrollView>("SystemMsgList"));
-        SetField(_system, "_content", sysContent);
-        SetField(_system, "_ready", true);
+        RunSystemMsgBuildWindow(_hudRoot);
+        PinSystemMsgSingleton();
 
         _chat = rootGo.AddComponent<ChatWindow>();
         _chat._tabs = BuildTabs();
@@ -125,13 +123,47 @@ public sealed class PartyChatRouting2977EditModeTests
         typeof(ChatWindow).GetMethod("CreateTabs", Priv).Invoke(_chat, null);
         typeof(ChatWindow).GetProperty("Ready", Priv).SetValue(_chat, true);
 
-        var apply = new MessagePacketApply(
+        _messageApply = new MessagePacketApply(
             _chat,
             systemMessageUi: null,
             new PacketApplyQueue(new InlinePump()),
             TablePacketServices.SystemMessages,
             TablePacketServices.SkillNames);
-        MessagePacketServices.Bind(messageApply: apply, chat: _chat);
+        MessagePacketServices.Bind(messageApply: _messageApply, chat: _chat);
+        EnsureChatReadyForNetFeed();
+    }
+
+    void RunSystemMsgBuildWindow(VisualElement root)
+    {
+        typeof(L2Window).GetMethod("EnsureAssetsLoaded", Priv | BindingFlags.Public)?.Invoke(_system, null);
+        MethodInfo build = typeof(SystemMsgWindow).GetMethod("BuildWindow", Priv);
+        Assert.IsNotNull(build, "SystemMsgWindow.BuildWindow");
+        var routine = (IEnumerator)build.Invoke(_system, new object[] { root });
+        while (routine != null && routine.MoveNext())
+        {
+        }
+
+        Assert.IsTrue((bool)GetField(_system, "_ready"), "SystemMsgWindow must be ready after BuildWindow.");
+        Assert.IsNotNull(GetField(_system, "_content"), "SystemMsgContent must be wired after BuildWindow.");
+    }
+
+    void PinSystemMsgSingleton()
+    {
+        FieldInfo instanceField = typeof(SystemMsgWindow).GetField("_instance", Static);
+        Assert.IsNotNull(instanceField, "SystemMsgWindow._instance");
+        instanceField.SetValue(null, _system);
+        Assert.AreSame(_system, SystemMsgWindow.Ensure());
+    }
+
+    void EnsureChatReadyForNetFeed()
+    {
+        Assert.IsNotNull(_chat, "ChatWindow harness must exist before NetChatFeed.Flush.");
+        PropertyInfo ready = typeof(ChatWindow).GetProperty("Ready", Priv);
+        Assert.IsNotNull(ready, "ChatWindow.Ready");
+        ready.SetValue(_chat, true);
+        Assert.IsTrue(_chat.Ready, "ChatWindow.Ready must be true for zone system lines to leave NetChatFeed.");
+        Assert.AreSame(_chat, MessagePacketServices.Chat,
+            "NetChatFeed.Flush must target the harness ChatWindow, not a stale singleton.");
     }
 
     void AttachHudRoot(VisualElement root)
@@ -229,19 +261,17 @@ public sealed class PartyChatRouting2977EditModeTests
         return n;
     }
 
-    static SystemMsgWindow SystemWindow => SystemMsgWindow.Ensure();
-
     int SystemLineCount()
     {
-        FlushSystemWindowPending();
-        var lines = GetField(SystemWindow, "_lines") as List<Label>;
+        DrainSystemMsgPanel();
+        var lines = GetField(_system, "_lines") as List<Label>;
         return lines?.Count ?? 0;
     }
 
     string LastSystemLineText()
     {
-        FlushSystemWindowPending();
-        var lines = GetField(SystemWindow, "_lines") as List<Label>;
+        DrainSystemMsgPanel();
+        var lines = GetField(_system, "_lines") as List<Label>;
         Assert.IsNotNull(lines);
         Assert.Greater(lines.Count, 0);
         return lines[lines.Count - 1].text;
@@ -307,28 +337,40 @@ public sealed class PartyChatRouting2977EditModeTests
         ApplyMemberListViaSession(list);
     }
 
-    static void DrainQueue()
+    void DrainQueue()
     {
+        EnsureChatReadyForNetFeed();
         NetChatFeed.Flush();
-        FlushSystemWindowPending();
+        AssertNetChatFeedDrained();
+        DrainSystemMsgPanel();
     }
 
-    static void FlushSystemWindowPending()
+    static void AssertNetChatFeedDrained()
     {
-        SystemMsgWindow window = SystemWindow;
-        var pending = GetField(window, "_pending") as List<string>;
+        FieldInfo pendingField = typeof(NetChatFeed).GetField("Pending", Static);
+        Assert.IsNotNull(pendingField, "NetChatFeed.Pending");
+        var pending = pendingField.GetValue(null) as System.Collections.IList;
+        Assert.IsNotNull(pending);
+        Assert.AreEqual(0, pending.Count,
+            "NetChatFeed.Flush did not deliver buffered lines — check ChatWindow.Ready and MessagePacketServices.Chat binding.");
+    }
+
+    void DrainSystemMsgPanel()
+    {
+        PinSystemMsgSingleton();
+        var pending = GetField(_system, "_pending") as List<string>;
         if (pending == null || pending.Count == 0)
             return;
-        bool ready = (bool)GetField(window, "_ready");
-        var content = GetField(window, "_content") as VisualElement;
-        if (!ready || content == null)
-            return;
+        bool ready = (bool)GetField(_system, "_ready");
+        var content = GetField(_system, "_content") as VisualElement;
+        Assert.IsTrue(ready, "SystemMsgWindow must stay ready while draining pending lines.");
+        Assert.IsNotNull(content, "SystemMsgContent must stay wired while draining pending lines.");
         MethodInfo appendNow = typeof(SystemMsgWindow).GetMethod("AppendLineNow", Priv);
         Assert.IsNotNull(appendNow, "SystemMsgWindow.AppendLineNow");
         var batch = pending.ToArray();
         pending.Clear();
         foreach (string line in batch)
-            appendNow.Invoke(window, new object[] { line });
+            appendNow.Invoke(_system, new object[] { line });
     }
 
     void ApplyServerSystemMessage(int id, string playerName)
@@ -337,7 +379,6 @@ public sealed class PartyChatRouting2977EditModeTests
         typeof(NetSession).GetMethod("ApplySystemMessage", Priv).Invoke(_session,
             new object[] { new SystemMessageNetMsg { Id = id, Text = line } });
         DrainQueue();
-        NetChatFeed.Flush();
     }
 
     void ReceivePartyChatLine(string speaker, string text)
