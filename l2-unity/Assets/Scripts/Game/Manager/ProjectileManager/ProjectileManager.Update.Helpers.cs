@@ -53,11 +53,14 @@ public partial class ProjectileManager
             LogProjectileImpactTiming(projectile);
 
             // skillsoundgrp *_explotion when the orb reaches the target (not MagicSkillLaunched/release).
-            try
+            if (projectile.attackerEntityId > 0)
             {
-                SkillCastSound.OnProjectileImpact(projectile.attackerEntityId, projectile.hitPoint);
+                try
+                {
+                    SkillCastSound.OnProjectileImpact(projectile.attackerEntityId, projectile.hitPoint);
+                }
+                catch (Exception) { }
             }
-            catch (Exception) { }
 
             if (projectile.impactType == ProjectileImpactType.EffectOnly)
             {
@@ -88,11 +91,13 @@ public partial class ProjectileManager
                     projectile.hitDirection,
                     projectile.attackerEntityId);
 
-                if (projectile.attackerEntityId != 0)
+                if (HasValidCastAttribution(projectile.attackerEntityId, projectile.castGeneration))
+                {
                     SkillCastPipelinePacketServices.Pipeline.NotifyProjectileImpact(
                         projectile.attackerEntityId,
                         projectile.castGeneration,
                         Environment.TickCount);
+                }
             }
             else
             {
