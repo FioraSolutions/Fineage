@@ -95,8 +95,9 @@ def self_test() -> int:
     assert not run({"Scripts/Tools/Terrain/A.cs": ok_writer}), "the shared writer call must pass"
     assert not run({"Scripts/Tools/Terrain/A.cs": other}), "a non-mesh, non-material create alone is allowed"
     assert run({"Scripts/Tools/Terrain/A.cs": "AssetDatabase.CreateAsset(mats[i], p);\n"}), "bare material create must fail"
-    stale = {next(iter(LEGACY)): ok_writer}
-    assert run(stale), "a stale LEGACY entry must fail"
+    if LEGACY:
+        stale = {next(iter(LEGACY)): ok_writer}
+        assert run(stale), "a stale LEGACY entry must fail"
     print("check-bake-asset-write-in-place: self-test OK")
     return 0
 
