@@ -12,7 +12,7 @@ namespace Fineage.Net.Contract
         public ulong Value { get; }
         public uint Generation { get; }
 
-        public static EntityId FromObjectId(int objectId, uint generation) =>
+        public static EntityId FromObjectId(int objectId, uint generation = 1) =>
             new((ulong)(uint)objectId, generation);
 
         public int ToObjectId() => (int)Value;
