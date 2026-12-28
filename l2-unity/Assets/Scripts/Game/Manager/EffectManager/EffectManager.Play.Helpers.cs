@@ -19,9 +19,17 @@ public partial class EffectManager
             return;
         }
 
+        int casterId = ResolveCasterEntityId(owner);
+        int targetId = castData != null ? castData.TargetObjectId : 0;
+        if (!WorldShortEffectVisibility.ShouldShowCastOrProjectile(casterId, targetId))
+        {
+            instance.gameObject.SetActive(false);
+            return;
+        }
+
         if (!TryGateSkillFx(owner, castData))
         {
-            Destroy(instance.gameObject);
+            instance.gameObject.SetActive(false);
             return;
         }
 

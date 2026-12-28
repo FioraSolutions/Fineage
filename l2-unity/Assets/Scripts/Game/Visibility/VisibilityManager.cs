@@ -24,6 +24,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     readonly List<Entry> _entries = new List<Entry>(256);
     readonly Dictionary<int, int> _indexById = new Dictionary<int, int>(256);
     readonly Dictionary<int, CrowdDetailTier> _tierById = new Dictionary<int, CrowdDetailTier>(256);
+    readonly Dictionary<int, VisibilityCullReason> _cullReasonById = new Dictionary<int, VisibilityCullReason>(256);
     readonly int[] _histogram = new int[5];
 
     CrowdLodProfile _profile;
@@ -81,6 +82,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             return;
 
         _tierById.Remove(entityId);
+        _cullReasonById.Remove(entityId);
         NpcVoicePlaybackGate.End(entityId);
 
         if (!_indexById.TryGetValue(entityId, out int removeIndex))
@@ -107,29 +109,30 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         return CrowdDetailTier.T1Near;
     }
 
+    public VisibilityCullReason GetCullReason(int entityId)
+    {
+        if (entityId == 0 || GetTier(entityId) != CrowdDetailTier.TCulled)
+            return VisibilityCullReason.None;
+        return _cullReasonById.TryGetValue(entityId, out VisibilityCullReason reason)
+            ? reason
+            : VisibilityCullReason.None;
+    }
+
     public bool ShouldShowNameplate(int entityId) =>
         _profile != null && _profile.ShouldShowNameplate(GetTier(entityId));
 
     public bool ShouldPlayWorldAudio(int entityId, Vector3 worldPosition)
     {
-        if (entityId != 0 && GetTier(entityId) == CrowdDetailTier.TCulled)
-            return false;
-
-        if (!AudioWorldGate.TryGetListenerPosition(out Vector3 listener))
+        if (!AudioWorldGate.TryGetListenerPosition(out _))
             return entityId == 0;
 
-        Vector3 d = worldPosition - listener;
-        d.y = 0f;
-        float hear = InterludeVisibilityOptions.WorldHearDistanceMeters;
-        return d.sqrMagnitude <= hear * hear;
+        return AudioWorldGate.IsWithinHearRange(worldPosition);
     }
 
     public bool ShouldPlayNpcVoice(int entityId, NpcVoicePriority priority)
     {
         if (entityId == 0)
             return true;
-        if (GetTier(entityId) == CrowdDetailTier.TCulled)
-            return false;
         return NpcVoicePlaybackGate.TryBegin(entityId, priority);
     }
 
@@ -207,10 +210,17 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         JobHandle handle = job.Schedule(count, 64);
         handle.Complete();
 
+        var reasonScratch = new VisibilityCullReason[count];
         for (int i = 0; i < count; i++)
+        {
             tierScratch[i] = (CrowdDetailTier)tiers[i];
+            if (tierScratch[i] == CrowdDetailTier.TCulled)
+                reasonScratch[i] = VisibilityCullReason.Distance;
+        }
+
         int culledByRange = CountCulled(tierScratch);
 
+        var beforeCap = (CrowdDetailTier[])tierScratch.Clone();
         VisibilityDecisionPolicy.ApplyRenderCharacterCap(
             entityIds,
             distSq,
@@ -218,8 +228,20 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             InterludeVisibilityOptions.RenderCharacterCount,
             localPlayerIndex: -1);
 
+        for (int i = 0; i < count; i++)
+        {
+            if (tierScratch[i] == CrowdDetailTier.TCulled && beforeCap[i] != CrowdDetailTier.TCulled)
+                reasonScratch[i] = VisibilityCullReason.CharacterCap;
+        }
+
         int culledByCap = CountCulled(tierScratch) - culledByRange;
+        var beforeFrustum = (CrowdDetailTier[])tierScratch.Clone();
         ApplyPawnFrustumCull(positions, tierScratch, pawnDrawSq);
+        for (int i = 0; i < count; i++)
+        {
+            if (tierScratch[i] == CrowdDetailTier.TCulled && beforeFrustum[i] != CrowdDetailTier.TCulled)
+                reasonScratch[i] = VisibilityCullReason.Camera;
+        }
 
         int culledNow = 0;
         for (int i = 0; i < count; i++)
@@ -227,7 +249,13 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             int id = entityIds[i];
             var tier = tierScratch[i];
             if (tier == CrowdDetailTier.TCulled)
+            {
                 culledNow++;
+                _cullReasonById[id] = reasonScratch[i];
+            }
+            else
+                _cullReasonById.Remove(id);
+
             _tierById[id] = tier;
             Transform root = _entries[i].Root;
             if (root != null)

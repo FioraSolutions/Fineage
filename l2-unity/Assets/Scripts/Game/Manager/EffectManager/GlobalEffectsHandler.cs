@@ -33,11 +33,19 @@ public class GlobalEffectsHandler : MonoBehaviour
 
     private void HandleLevelUp(Entity entity, int newLevel)
     {
+        if (entity == null)
+            return;
+
+        int objectId = entity.Identity != null ? entity.Identity.Id : 0;
+        if (!LevelUpCelebrationCoalescing.TryConsume(objectId))
+            return;
+
+        bool isLocalHero = DomainPacketServices.LocalPlayer != null && entity == DomainPacketServices.LocalPlayer;
+
         EffectManager effects = GlobalEffectsPacketServices.Effects;
-        if (effects != null)
+        if (effects != null && WorldShortEffectVisibility.ShouldShowOnCaster(objectId))
             effects.PlayEffect((int)SpecialSkillType.LevelUp, entity.transform);
 
-        // Interlude skillsound levelup.ogg — same 2D hub as skills / MonSound.
-        InterludeSfx.Play("Data/Sounds/SkillSound/levelup", 0.85f);
+        LevelUpCelebrationAudio.TryPlay(entity, isLocalHero);
     }
 }

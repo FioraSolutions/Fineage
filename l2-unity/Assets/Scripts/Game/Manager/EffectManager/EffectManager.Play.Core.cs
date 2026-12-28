@@ -31,6 +31,9 @@ public partial class EffectManager
             return;
         }
 
+        if (!WorldShortEffectVisibility.ShouldGateEphemeralPlayEffect(id, target))
+            return;
+
         if (!TryGateSkillFx(target, castData))
             return;
 
