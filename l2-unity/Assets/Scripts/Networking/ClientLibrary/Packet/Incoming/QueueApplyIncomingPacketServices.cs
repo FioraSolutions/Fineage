@@ -17,6 +17,9 @@ public static class QueueApplyIncomingPacketServices
             _events = events;
     }
 
+    /// <summary>Clears game-scope queue wiring; pending applies are discarded separately (#2825).</summary>
+    public static void UnbindGameScope() => _applyQueue = null;
+
     public static void ApplyWorld(Action<WorldPacketApply> apply)
     {
         WorldPacketApply worldApply = LocatorApplyIncomingPacketServices.WorldApply;

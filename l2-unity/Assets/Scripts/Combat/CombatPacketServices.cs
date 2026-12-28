@@ -7,11 +7,29 @@ public static partial class CombatPacketServices
     private static StatsConverter _statsConverter;
 
 
-    public static World GameWorld =>
-        _gameWorld != null ? _gameWorld : NetworkingPacketServices.GameWorld;
+    public static void UnbindGameScope() => _statsConverter = null;
 
-    public static TargetManager Targets =>
-        _targets != null ? _targets : ControllerPacketServices.Targets;
+    public static World GameWorld
+    {
+        get
+        {
+            World cached = UnityStaticRef.Alive(_gameWorld);
+            if (cached != null)
+                return cached;
+            return NetworkingPacketServices.GameWorld;
+        }
+    }
+
+    public static TargetManager Targets
+    {
+        get
+        {
+            TargetManager cached = UnityStaticRef.Alive(_targets);
+            if (cached != null)
+                return cached;
+            return ControllerPacketServices.Targets;
+        }
+    }
 
     public static CombatFacingService Facing =>
         _facing != null

@@ -10,29 +10,62 @@ public static partial class WorldApplyPacketServices
     private static WorldPacketApply _worldApply;
 
 
-    public static PlayerController Player =>
-        _player != null ? _player : NetworkingPacketServices.Player;
+    public static PlayerController Player
+    {
+        get
+        {
+            PlayerController cached = UnityStaticRef.Alive(_player);
+            if (cached != null)
+                return cached;
+            return NetworkingPacketServices.Player;
+        }
+    }
 
-    public static EventBus Bus =>
-        _bus != null ? _bus : GamePacketServices.Bus;
+    public static EventBus Bus
+    {
+        get
+        {
+            EventBus cached = UnityStaticRef.Alive(_bus);
+            if (cached != null)
+                return cached;
+            return GamePacketServices.Bus;
+        }
+    }
 
-    public static World GameWorld =>
-        _gameWorld != null ? _gameWorld : NetworkingPacketServices.GameWorld;
+    public static World GameWorld
+    {
+        get
+        {
+            World cached = UnityStaticRef.Alive(_gameWorld);
+            if (cached != null)
+                return cached;
+            return NetworkingPacketServices.GameWorld;
+        }
+    }
 
     public static GameManager Manager
     {
         get
         {
-            if (_manager != null)
-                return _manager;
+            GameManager cached = UnityStaticRef.Alive(_manager);
+            if (cached != null)
+                return cached;
             if (NetGameHost.TryGet() is GameManager hosted)
-                return hosted;
+                return UnityStaticRef.Alive(hosted);
             return NetworkingPacketServices.Manager;
         }
     }
 
-    public static IWorldDomainSink Domain =>
-        _domain != null ? _domain : NetworkingPacketServices.Domain;
+    public static IWorldDomainSink Domain
+    {
+        get
+        {
+            IWorldDomainSink cached = UnityStaticRef.Alive(_domain);
+            if (cached != null)
+                return cached;
+            return NetworkingPacketServices.Domain;
+        }
+    }
 
     public static WorldPacketApply WorldApply =>
         _worldApply != null ? _worldApply : NetworkingPacketServices.WorldApply;

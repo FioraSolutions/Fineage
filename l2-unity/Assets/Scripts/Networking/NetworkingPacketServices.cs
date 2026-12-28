@@ -32,8 +32,16 @@ public static partial class NetworkingPacketServices
     public static EventProcessor Events =>
         _events != null ? _events : ResolveFromApp<EventProcessor>();
 
-    public static PlayerController Player =>
-        _player != null ? _player : PacketServicesGameResolve.Resolve<PlayerController>();
+    public static PlayerController Player
+    {
+        get
+        {
+            PlayerController cached = UnityStaticRef.Alive(_player);
+            if (cached != null)
+                return cached;
+            return UnityStaticRef.Alive(PacketServicesGameResolve.Resolve<PlayerController>());
+        }
+    }
 
     public static World GameWorld => ResolveWorld();
 

@@ -69,59 +69,147 @@ public static class ControllerPacketServices
     public static void EditorClearMovesBinding() => _moves = null;
 #endif
 
-    public static World GameWorld =>
-        _gameWorld != null ? _gameWorld : NetworkingPacketServices.GameWorld;
+    public static World GameWorld
+    {
+        get
+        {
+            World cached = UnityStaticRef.Alive(_gameWorld);
+            if (cached != null)
+                return cached;
+            return NetworkingPacketServices.GameWorld;
+        }
+    }
 
-    public static PlayerController Player =>
-        _player != null ? _player : NetworkingPacketServices.Player;
+    public static PlayerController Player
+    {
+        get
+        {
+            PlayerController cached = UnityStaticRef.Alive(_player);
+            if (cached != null)
+                return cached;
+            return NetworkingPacketServices.Player;
+        }
+    }
 
-    public static TargetManager Targets =>
-        _targets != null
-            ? _targets
-            : PacketServicesGameResolve.ResolveIfRegistered<TargetManager>() ?? TargetPacketServices.Targets;
+    public static TargetManager Targets
+    {
+        get
+        {
+            TargetManager cached = UnityStaticRef.Alive(_targets);
+            if (cached != null)
+                return cached;
+            return UnityStaticRef.Alive(PacketServicesGameResolve.ResolveIfRegistered<TargetManager>())
+                   ?? TargetPacketServices.Targets;
+        }
+    }
 
-    public static InputManager Input =>
-        _input != null
-            ? _input
-            : PacketServicesGameResolve.ResolveIfRegistered<InputManager>() ?? LegacyInputManagerInstance();
+    public static InputManager Input
+    {
+        get
+        {
+            InputManager cached = UnityStaticRef.Alive(_input);
+            if (cached != null)
+                return cached;
+            return UnityStaticRef.Alive(PacketServicesGameResolve.ResolveIfRegistered<InputManager>())
+                   ?? LegacyInputManagerInstance();
+        }
+    }
 
     /// <summary>The manager <see cref="Bind"/> stored. No container or <c>Instance</c> fallback.</summary>
     public static IClickMasks BoundClicks => _clicks;
 
-    public static ClickManager Clicks =>
-        _clicks != null
-            ? _clicks
-            : PacketServicesGameResolve.ResolveIfRegistered<ClickManager>() ?? LegacyClickManagerInstance();
+    public static ClickManager Clicks
+    {
+        get
+        {
+            ClickManager cached = UnityStaticRef.Alive(_clicks);
+            if (cached != null)
+                return cached;
+            return UnityStaticRef.Alive(PacketServicesGameResolve.ResolveIfRegistered<ClickManager>())
+                   ?? LegacyClickManagerInstance();
+        }
+    }
 
-    public static IAnimationManager Animations =>
-        _animations != null ? _animations : GamePacketServices.Animations;
+    public static IAnimationManager Animations
+    {
+        get
+        {
+            IAnimationManager cached = UnityStaticRef.Alive(_animations);
+            if (cached != null)
+                return cached;
+            return GamePacketServices.Animations;
+        }
+    }
 
-    public static IMoveAllCharacters Moves =>
-        _moves != null
-            ? _moves
-            : PacketServicesGameResolve.ResolveIfRegistered<IMoveAllCharacters>() ?? LegacyMoveAllCharactersInstance();
+    public static IMoveAllCharacters Moves
+    {
+        get
+        {
+            IMoveAllCharacters cached = UnityStaticRef.Alive(_moves);
+            if (cached != null)
+                return cached;
+            return UnityStaticRef.Alive(PacketServicesGameResolve.ResolveIfRegistered<IMoveAllCharacters>())
+                   ?? LegacyMoveAllCharactersInstance();
+        }
+    }
 
-    public static EffectManager Effects =>
-        _effects != null ? _effects : GlobalEffectsPacketServices.Effects;
+    public static EffectManager Effects
+    {
+        get
+        {
+            EffectManager cached = UnityStaticRef.Alive(_effects);
+            if (cached != null)
+                return cached;
+            return GlobalEffectsPacketServices.Effects;
+        }
+    }
 
-    public static BufferPanel Buffer =>
-        _buffer != null
-            ? _buffer
-            : PacketServicesGameResolve.ResolveIfRegistered<BufferPanel>() ?? LegacyBufferPanelInstance();
+    public static BufferPanel Buffer
+    {
+        get
+        {
+            BufferPanel cached = UnityStaticRef.Alive(_buffer);
+            if (cached != null)
+                return cached;
+            return UnityStaticRef.Alive(PacketServicesGameResolve.ResolveIfRegistered<BufferPanel>())
+                   ?? LegacyBufferPanelInstance();
+        }
+    }
 
-    public static DeadWindow Dead =>
-        _dead != null
-            ? _dead
-            : PacketServicesGameResolve.ResolveIfRegistered<DeadWindow>() ?? GameWindowPacketServices.Dead;
+    public static DeadWindow Dead
+    {
+        get
+        {
+            DeadWindow cached = UnityStaticRef.Alive(_dead);
+            if (cached != null)
+                return cached;
+            return UnityStaticRef.Alive(PacketServicesGameResolve.ResolveIfRegistered<DeadWindow>())
+                   ?? GameWindowPacketServices.Dead;
+        }
+    }
 
-    public static EventBus Bus =>
-        _bus != null ? _bus : GamePacketServices.Bus;
+    public static EventBus Bus
+    {
+        get
+        {
+            EventBus cached = UnityStaticRef.Alive(_bus);
+            if (cached != null)
+                return cached;
+            return GamePacketServices.Bus;
+        }
+    }
 
-    public static PositionValidationController PositionValidation =>
-        _positionValidation != null
-            ? _positionValidation
-            : PacketServicesGameResolve.ResolveIfRegistered<PositionValidationController>()
-              ?? LegacyPositionValidationInstance();
+    public static PositionValidationController PositionValidation
+    {
+        get
+        {
+            PositionValidationController cached = UnityStaticRef.Alive(_positionValidation);
+            if (cached != null)
+                return cached;
+            return UnityStaticRef.Alive(PacketServicesGameResolve.ResolveIfRegistered<PositionValidationController>())
+                   ?? LegacyPositionValidationInstance();
+        }
+    }
 
     public static void Queue(Action action) => NetworkingPacketServices.Queue(action);
 

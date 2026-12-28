@@ -5,9 +5,10 @@ public static partial class NetworkingPacketServices
 {
     static World ResolveWorld()
     {
-        if (_world != null)
-            return _world;
-        return PacketServicesGameResolve.Resolve<World>();
+        World cached = UnityStaticRef.Alive(_world);
+        if (cached != null)
+            return cached;
+        return UnityStaticRef.Alive(PacketServicesGameResolve.Resolve<World>());
     }
 
     static WorldPacketApply ResolveWorldApply()

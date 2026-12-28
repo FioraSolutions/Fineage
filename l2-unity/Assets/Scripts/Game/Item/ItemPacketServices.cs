@@ -20,14 +20,45 @@ public static class ItemPacketServices
             _effects = effects;
     }
 
-    public static World GameWorld =>
-        _gameWorld != null ? _gameWorld : NetworkingPacketServices.GameWorld;
+    public static void UnbindGameScope()
+    {
+        _gameWorld = null;
+        _animations = null;
+        _effects = null;
+    }
 
-    public static IAnimationManager Animations =>
-        _animations != null ? _animations : GamePacketServices.Animations;
+    public static World GameWorld
+    {
+        get
+        {
+            World cached = UnityStaticRef.Alive(_gameWorld);
+            if (cached != null)
+                return cached;
+            return NetworkingPacketServices.GameWorld;
+        }
+    }
 
-    public static EffectManager Effects =>
-        _effects != null ? _effects : ControllerPacketServices.Effects;
+    public static IAnimationManager Animations
+    {
+        get
+        {
+            IAnimationManager cached = UnityStaticRef.Alive(_animations);
+            if (cached != null)
+                return cached;
+            return GamePacketServices.Animations;
+        }
+    }
+
+    public static EffectManager Effects
+    {
+        get
+        {
+            EffectManager cached = UnityStaticRef.Alive(_effects);
+            if (cached != null)
+                return cached;
+            return ControllerPacketServices.Effects;
+        }
+    }
 
     /// <summary>Fineage Net grant (opcode 13); server replies with InventoryUpdate.</summary>
     public static void SendZoneGrantItem(int itemId, int count = 1)

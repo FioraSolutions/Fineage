@@ -24,14 +24,40 @@ public static class ServicePacketServices
             _statsConverter = statsConverter;
     }
 
-    public static PlayerController Player =>
-        _player != null ? _player : NetworkingPacketServices.Player;
+    public static void UnbindGameScope() => _statsConverter = null;
 
-    public static IAnimationManager Animations =>
-        _animations != null ? _animations : GamePacketServices.Animations;
+    public static PlayerController Player
+    {
+        get
+        {
+            PlayerController cached = UnityStaticRef.Alive(_player);
+            if (cached != null)
+                return cached;
+            return NetworkingPacketServices.Player;
+        }
+    }
 
-    public static EffectManager Effects =>
-        _effects != null ? _effects : ControllerPacketServices.Effects;
+    public static IAnimationManager Animations
+    {
+        get
+        {
+            IAnimationManager cached = UnityStaticRef.Alive(_animations);
+            if (cached != null)
+                return cached;
+            return GamePacketServices.Animations;
+        }
+    }
+
+    public static EffectManager Effects
+    {
+        get
+        {
+            EffectManager cached = UnityStaticRef.Alive(_effects);
+            if (cached != null)
+                return cached;
+            return ControllerPacketServices.Effects;
+        }
+    }
 
     public static StatsConverter StatsConverter =>
         _statsConverter != null ? _statsConverter : StatsConverterPacketServices.Converter;

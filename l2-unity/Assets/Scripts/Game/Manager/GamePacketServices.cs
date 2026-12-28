@@ -8,20 +8,29 @@ public static partial class GamePacketServices
     private static IAnimationManager _animations;
 
 
-    public static World GameWorld =>
-        _gameWorld != null ? _gameWorld : NetworkingPacketServices.GameWorld;
+    public static World GameWorld
+    {
+        get
+        {
+            World cached = UnityStaticRef.Alive(_gameWorld);
+            if (cached != null)
+                return cached;
+            return NetworkingPacketServices.GameWorld;
+        }
+    }
 
     public static EventBus Bus
     {
         get
         {
-            if (_bus != null)
-                return _bus;
-            EventBus resolved = PacketServicesGameResolve.Resolve<EventBus>();
+            EventBus cached = UnityStaticRef.Alive(_bus);
+            if (cached != null)
+                return cached;
+            EventBus resolved = UnityStaticRef.Alive(PacketServicesGameResolve.Resolve<EventBus>());
             if (resolved != null)
                 return resolved;
 #pragma warning disable CS0618 // Locator fallback until drain completes
-            return EventBus.Instance;
+            return UnityStaticRef.Alive(EventBus.Instance);
 #pragma warning restore CS0618
         }
     }
@@ -30,14 +39,23 @@ public static partial class GamePacketServices
     {
         get
         {
-            if (_manager != null)
-                return _manager;
+            GameManager cached = UnityStaticRef.Alive(_manager);
+            if (cached != null)
+                return cached;
             if (NetGameHost.TryGet() is GameManager hosted)
-                return hosted;
+                return UnityStaticRef.Alive(hosted);
             return NetworkingPacketServices.Manager;
         }
     }
 
-    public static IAnimationManager Animations =>
-        _animations != null ? _animations : ResolveAnimationsFallback();
+    public static IAnimationManager Animations
+    {
+        get
+        {
+            IAnimationManager cached = UnityStaticRef.Alive(_animations);
+            if (cached != null)
+                return cached;
+            return ResolveAnimationsFallback();
+        }
+    }
 }

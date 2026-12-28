@@ -151,8 +151,16 @@ public static class LocatorApplyIncomingPacketServices
         }
     }
 
-    public static World GameWorld =>
-        _gameWorld != null ? _gameWorld : NetworkingPacketServices.GameWorld;
+    public static World GameWorld
+    {
+        get
+        {
+            World cached = UnityStaticRef.Alive(_gameWorld);
+            if (cached != null)
+                return cached;
+            return NetworkingPacketServices.GameWorld;
+        }
+    }
 
     public static WorldPacketApply WorldApply =>
         _worldApply != null ? _worldApply : NetworkingPacketServices.WorldApply;
@@ -163,11 +171,27 @@ public static class LocatorApplyIncomingPacketServices
     public static IWorldDomainSink Domain =>
         _domain != null ? _domain : NetworkingPacketServices.Domain;
 
-    public static PlayerInventory Inventory =>
-        _inventory != null ? _inventory : InventoryPacketServices.Inventory;
+    public static PlayerInventory Inventory
+    {
+        get
+        {
+            PlayerInventory cached = UnityStaticRef.Alive(_inventory);
+            if (cached != null)
+                return cached;
+            return InventoryPacketServices.Inventory;
+        }
+    }
 
-    public static TargetManager Targets =>
-        _targets != null ? _targets : ControllerPacketServices.Targets;
+    public static TargetManager Targets
+    {
+        get
+        {
+            TargetManager cached = UnityStaticRef.Alive(_targets);
+            if (cached != null)
+                return cached;
+            return ControllerPacketServices.Targets;
+        }
+    }
 
     public static PlayerShortcuts Shortcuts =>
         _shortcuts != null ? _shortcuts : ShortcutPacketServices.Shortcuts;
@@ -236,4 +260,40 @@ public static class LocatorApplyIncomingPacketServices
 
     public static BufferPanel Buffer =>
         _buffer != null ? _buffer : ControllerPacketServices.Buffer;
+
+    /// <summary>Clears all incoming-handler locator bindings from the last <see cref="GameLifetimeScope"/> build (#2825).</summary>
+    public static void UnbindGameScope()
+    {
+        _game = null;
+        _login = null;
+        _manager = null;
+        _gameWorld = null;
+        _worldApply = null;
+        _messageApply = null;
+        _domain = null;
+        _inventory = null;
+        _targets = null;
+        _shortcuts = null;
+        _positionValidation = null;
+        _loginWindow = null;
+        _charSelect = null;
+        _characters = null;
+        _html = null;
+        _dealer = null;
+        _multiSell = null;
+        _trade = null;
+        _tradeRequest = null;
+        _partyInvite = null;
+        _enchant = null;
+        _recipeBook = null;
+        _crafting = null;
+        _skillLearn = null;
+        _skillDesc = null;
+        _skillList = null;
+        _clan = null;
+        _showList = null;
+        _seedInfo = null;
+        _sellCrop = null;
+        _buffer = null;
+    }
 }

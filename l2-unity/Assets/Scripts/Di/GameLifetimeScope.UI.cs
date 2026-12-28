@@ -85,6 +85,7 @@ public sealed partial class GameLifetimeScope
 
         builder.RegisterBuildCallback(container =>
         {
+            int bindingScopeId = GameScopeBindingOwner.BeginScope(this);
             RequireSpawnedEntities(container);
             RequireVisibilityRoster(container);
             RequireEntityActionRoster(container);
@@ -163,6 +164,8 @@ public sealed partial class GameLifetimeScope
 
                 if (App.Container != null)
                     WireAppScopeLobbyFlow(container, domain, worldApply, runtime);
+
+                GameScopeBindingOwner.MarkBuildCompleted(this, bindingScopeId);
             }
             catch (Exception ex)
             {
