@@ -13,7 +13,7 @@ public sealed partial class ParticleGroupV2 : EffectPart, IParticleEmitterV2
     [SerializeField] Renderer[] _particles;
     [Header("Spawning (UC)")]
     [SerializeField] float _startDelay;
-    [SerializeField] int _countPerSecond = 15;
+    [SerializeField] float _countPerSecond = 15f;
     [SerializeField] int _maxCount = 1;
     [Tooltip("UE2 AutomaticInitialSpawning; when false, emission window uses MaxParticles / InitialParticlesPerSecond.")]
     [SerializeField] bool _automaticInitialSpawning = true;

@@ -548,7 +548,14 @@ public static class L2EffectGeneratorPrefabBuilder
             "_stretchParticleLifeToWindow",
             useCastWindow && emitter.MaxParticles <= 1 && !emitter.RespawnDeadParticles);
 
-        bool burst = emitter.HasInitialParticlesPerSecond && emitter.InitialParticlesPerSecond >= 100;
+        bool automaticInitialSpawning = L2EffectUcSpawningBake.ResolveAutomaticInitialSpawning(
+            emitter.HasAutomaticInitialSpawning,
+            emitter.HasAutomaticInitialSpawning ? emitter.AutomaticInitialSpawning : true);
+        emitter.ResolveLifetimeRange(out _, out float lifetimeMax);
+        bool burst = L2EffectUcSpawningBake.ResolveIsBurstSpawning(
+            emitter.HasInitialParticlesPerSecond,
+            emitter.InitialParticlesPerSecond,
+            automaticInitialSpawning);
         SetBoolIfPresent(serializedPart, "_isBurstSpawning", burst);
 
         if (emitter.HasRelativeWarmupTime)
@@ -568,15 +575,18 @@ public static class L2EffectGeneratorPrefabBuilder
             SetFloatIfPresent(serializedPart, "_startDelay", emitter.InitialDelayMax);
         }
 
-        if (emitter.HasInitialParticlesPerSecond)
+        float bakedRate = L2EffectUcSpawningBake.ResolveBakedCountPerSecond(
+            emitter.HasInitialParticlesPerSecond,
+            emitter.InitialParticlesPerSecond,
+            automaticInitialSpawning,
+            maxCount,
+            lifetimeMax);
+        if (bakedRate > 0f)
         {
-            SetIntIfPresent(serializedPart, "_countPerSecond", emitter.InitialParticlesPerSecond);
+            SetFloatIfPresent(serializedPart, "_countPerSecond", bakedRate);
         }
 
-        SetBoolIfPresent(
-            serializedPart,
-            "_automaticInitialSpawning",
-            emitter.HasAutomaticInitialSpawning ? emitter.AutomaticInitialSpawning : true);
+        SetBoolIfPresent(serializedPart, "_automaticInitialSpawning", automaticInitialSpawning);
 
         if (emitter.HasLifetimeRange || emitter.HasInferredLifetimeFromFades())
         {

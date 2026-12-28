@@ -16,9 +16,9 @@ public struct SpawnScheduler
         BurstFinished = false;
     }
 
-    public int ConsumeRate(float deltaTime, int countPerSecond, int remaining)
+    public int ConsumeRate(float deltaTime, float countPerSecond, int remaining)
     {
-        if (countPerSecond <= 0 || remaining <= 0 || deltaTime <= 0f)
+        if (countPerSecond <= 0f || remaining <= 0 || deltaTime <= 0f)
         {
             return 0;
         }

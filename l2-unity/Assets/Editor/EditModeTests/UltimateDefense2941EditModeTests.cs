@@ -468,7 +468,7 @@ public sealed class UltimateDefense2941EditModeTests
         serialized.FindProperty("_particles").arraySize = 1;
         serialized.FindProperty("_particles").GetArrayElementAtIndex(0).objectReferenceValue = renderer;
         serialized.FindProperty("_maxCount").intValue = maxCount;
-        serialized.FindProperty("_countPerSecond").intValue = countPerSecond;
+        serialized.FindProperty("_countPerSecond").floatValue = countPerSecond;
         serialized.FindProperty("_automaticInitialSpawning").boolValue = automaticInitialSpawning;
         serialized.FindProperty("_respawnDeadParticles").boolValue = respawnDeadParticles;
         serialized.FindProperty("_cloneParticlesToMaxCount").boolValue = true;

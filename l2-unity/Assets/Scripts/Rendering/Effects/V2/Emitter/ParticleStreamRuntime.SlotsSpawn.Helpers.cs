@@ -70,10 +70,24 @@ public sealed partial class ParticleStreamRuntime
         if (_authoring.respawnDeadParticles && _spawnTimes != null && slot < _spawnTimes.Length && _particleLifetime > 0f)
         {
             float previousBirth = _spawnTimes[slot];
-            float death = previousBirth + _particleLifetime;
-            if (previousBirth > 0f && death <= now && death > _lastTick - 1e-4f)
+            if (previousBirth > 0f)
             {
-                slotBirth = previousBirth + _particleLifetime * Mathf.Floor((now - previousBirth) / _particleLifetime);
+                float death = previousBirth + _particleLifetime;
+                bool diedSinceLastTick = death <= now && death > _lastTick - 1e-4f;
+                float dtSinceLast = _lastTick > 0f ? now - _lastTick : 0f;
+                bool hostLoopStep = _authoring.hostOwnedEmission &&
+                                    !_authoring.hasFixedDuration &&
+                                    dtSinceLast >= _particleLifetime - 1e-4f &&
+                                    now >= death - 1e-4f;
+                if (hostLoopStep)
+                {
+                    slotBirth = previousBirth + _particleLifetime;
+                }
+                else if (diedSinceLastTick)
+                {
+                    slotBirth = previousBirth +
+                                _particleLifetime * Mathf.Floor((now - previousBirth) / _particleLifetime);
+                }
             }
         }
 

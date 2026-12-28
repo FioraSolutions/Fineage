@@ -50,7 +50,7 @@ public struct ParticleGroupAuthoring
 {
     public Renderer[] particles;
     public float startDelay;
-    public int countPerSecond;
+    public float countPerSecond;
     public int maxCount;
     public bool cloneToMaxCount;
     public int cloneLimit;
