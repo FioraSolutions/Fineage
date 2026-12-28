@@ -167,10 +167,13 @@ public sealed class PartyChatRouting2977EditModeTests
         if (_panel == null)
             return;
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        MethodInfo applyStyles = _panel.GetType().GetMethod("ApplyStyles", flags);
-        MethodInfo validateLayout = _panel.GetType().GetMethod("ValidateLayout", flags);
-        applyStyles?.Invoke(_panel, new object[] { true });
-        validateLayout?.Invoke(_panel, new object[] { true });
+        Type panelType = _panel.GetType();
+        MethodInfo applyStyles = panelType.GetMethod("ApplyStyles", flags, null, Type.EmptyTypes, null);
+        MethodInfo validateLayout = panelType.GetMethod("ValidateLayout", flags, null, Type.EmptyTypes, null);
+        if (applyStyles != null)
+            applyStyles.Invoke(_panel, null);
+        if (validateLayout != null)
+            validateLayout.Invoke(_panel, null);
     }
 
     static void InitL2Window(L2Window window, VisualElement root)
