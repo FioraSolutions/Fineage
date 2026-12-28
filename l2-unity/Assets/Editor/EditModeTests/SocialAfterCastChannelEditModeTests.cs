@@ -149,6 +149,7 @@ public sealed class SocialAfterCastChannelEditModeTests
         _pipeline.OnCastRunEnded(ObjectId, 1UL, SkillA, SkillRunEnd.Moved);
         AssertSocialAllowed();
         Assert.IsFalse(session.Ended, "delivery still pending: session stays open for the hit");
+        Assert.IsFalse(_resources.IsHeld(session.CastId), "presentation lease released at Moved (#2827)");
         Assert.IsTrue(_pipeline.HasLiveCast(ObjectId));
 
         Rows(SkillA);

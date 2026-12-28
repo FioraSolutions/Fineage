@@ -142,8 +142,7 @@ public sealed class SkillCastPipeline
                     session.Preempt();
                 }
                 // The run released its animation hold at its exit: socials are allowed from here, before delivery too.
-                if (live.Delivered)
-                    EndLive(live, SkillCastEndReason.Completed);
+                ReleaseAfterMoved(live);
                 break;
             case SkillRunEnd.Preempted:
                 if (!session.Ended)
@@ -190,6 +189,23 @@ public sealed class SkillCastPipeline
         if (live == null || live.Closed || !live.RunEnded)
             return;
         if (live.Delivered || !live.RowsReceived)
+        {
+            EndLive(live, SkillCastEndReason.Completed);
+            return;
+        }
+        if (live.Session != null && !live.Session.Ended)
+            live.Session.ReleasePresentationKeepingDelivery();
+    }
+
+    /// <summary>
+    /// Run ended as <see cref="SkillRunEnd.Moved"/>: release presentation when hits are still pending, but do not use
+    /// <see cref="CloseAfterRunEnded"/> (that would EndLive when no rows arrived yet and break late-row delivery).
+    /// </summary>
+    void ReleaseAfterMoved(SkillCastLiveContext live)
+    {
+        if (live == null || live.Closed)
+            return;
+        if (live.Delivered)
         {
             EndLive(live, SkillCastEndReason.Completed);
             return;
