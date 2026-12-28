@@ -84,6 +84,29 @@ public sealed class AttackStateSplashEditModeTests
     }
 
     [Test]
+    public void Primary_miss_splash_hit_with_soulshot_plays_one_consume_flash()
+    {
+        _fx.RegisterUser(SplashB);
+        MonsterEntity mob = _fx.SpawnMonster(AttackerId + 15);
+        var swing = SplashSwing();
+        swing.AttackerValue = (ulong)mob.Identity.Id;
+        swing.Damage = 0;
+        swing.Flags = FlagMiss;
+        swing.ExtraHits = new[]
+        {
+            new AttackHitNet { TargetObjectId = SplashB, Damage = 18, Flags = FlagSoulshot }
+        };
+        WeaponChargePresentation.TestMeleeSoulshotConsumeCount = 0;
+        _fx.ApplyAttackState(swing);
+        _fx.HoldHp(_fx.User(SplashB), SplashB, 60);
+        _fx.FireAttackShot(mob);
+        Assert.AreEqual(1, WeaponChargePresentation.TestMeleeSoulshotConsumeCount);
+        Assert.AreEqual(2, _fx.Rec.Reactions.Count);
+        Assert.AreEqual(1, _fx.Rec.Count(CombatCueKind.Miss));
+        Assert.AreEqual(60, _fx.User(SplashB).Status.GetHp());
+    }
+
+    [Test]
     public void Mixed_rows_hit_crit_miss_on_distinct_victims()
     {
         _fx.RegisterUser(SplashB);
@@ -302,11 +325,12 @@ public sealed class AttackStateSplashEditModeTests
         {
             FieldInfo remote = typeof(HitManager).GetField("_remoteHits", Inst);
             var dict = (IDictionary)remote.GetValue(Hits);
+            PropertyInfo packetProp = null;
             foreach (DictionaryEntry entry in dict)
             {
                 object val = entry.Value;
-                FieldInfo packet = val.GetType().GetField("Packet", Inst);
-                return (AttackDto)packet.GetValue(val);
+                packetProp ??= val.GetType().GetProperty("Packet", BindingFlags.Instance | BindingFlags.Public);
+                return (AttackDto)packetProp.GetValue(val);
             }
 
             return null;

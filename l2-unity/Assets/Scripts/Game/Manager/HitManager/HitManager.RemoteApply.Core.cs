@@ -103,7 +103,7 @@ public partial class HitManager
         AttackHitShotPlan plan = pending.ShotPlan;
         int shot = pending.NextShotIndex;
         int hitCount = AttackHitPresentation.CountHits(packet);
-        int leadRow = plan.FirstRowIndexForShot(shot);
+        int leadRow = AttackHitPresentation.LeadRowIndexForAttackerEffects(plan, packet, shot);
         if (leadRow < 0)
         {
             pending.NextShotIndex++;

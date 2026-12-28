@@ -80,7 +80,8 @@ public partial class HitManager
     /// </summary>
     bool ReleaseBookedArrow(RemoteMeleeHit pending)
     {
-        int rowIndex = pending.ShotPlan.FirstRowIndexForShot(pending.NextShotIndex);
+        int rowIndex = AttackHitPresentation.LeadRowIndexForAttackerEffects(
+            pending.ShotPlan, pending.Packet, pending.NextShotIndex);
         if (rowIndex < 0)
             rowIndex = 0;
         Hit row = AttackHitPresentation.ResolveHit(pending.Packet, rowIndex);
@@ -129,7 +130,8 @@ public partial class HitManager
             CombatTrace.Write("hit.arrow.release",
                 "atk=" + (attacker.Identity != null ? attacker.Identity.Id : 0) +
                 " tgt=" + (target.Identity != null ? target.Identity.Id : 0) + " projectile=" + projectileId +
-                " rows=" + (carries == null ? "none" : carries.Packet == null ? "awaiting" : (carries.HitCount - carries.NextShotIndex).ToString()));
+                " rows=" + (carries == null ? "none" : carries.Packet == null ? "awaiting"
+                    : (carries.ShotPlan.ShotCount > 0 ? carries.ShotPlan.ShotCount : 1) - carries.NextShotIndex).ToString()));
         return true;
     }
 

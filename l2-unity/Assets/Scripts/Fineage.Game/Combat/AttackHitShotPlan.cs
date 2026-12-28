@@ -47,7 +47,7 @@ public readonly struct AttackHitShotPlan
 
     public int FirstRowIndexForShot(int shotIndex)
     {
-        if (shotIndex < 0)
+        if (shotIndex < 0 || RowShotIndex == null)
             return -1;
         for (int i = 0; i < RowShotIndex.Length; i++)
         {
@@ -56,5 +56,25 @@ public readonly struct AttackHitShotPlan
         }
 
         return -1;
+    }
+
+    /// <summary>First non-miss row of the shot for attacker FX; all-miss shots use the first row.</summary>
+    public int LeadRowIndexForAttackerEffects(Hit[] rows, int shotIndex)
+    {
+        if (rows == null || shotIndex < 0 || RowShotIndex == null)
+            return -1;
+        int firstInShot = -1;
+        for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++)
+        {
+            if (rowIndex >= RowShotIndex.Length || RowShotIndex[rowIndex] != shotIndex)
+                continue;
+            if (firstInShot < 0)
+                firstInShot = rowIndex;
+            Hit row = rows[rowIndex];
+            if (row != null && !row.isMiss())
+                return rowIndex;
+        }
+
+        return firstInShot >= 0 ? firstInShot : FirstRowIndexForShot(shotIndex);
     }
 }

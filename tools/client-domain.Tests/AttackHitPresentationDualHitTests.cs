@@ -38,6 +38,35 @@ public sealed class AttackHitPresentationDualHitTests
     }
 
     [Fact]
+    public void Lead_row_for_attacker_effects_skips_leading_miss_on_splash_shot()
+    {
+        const byte FlagMissLocal = 0x80;
+        Hit[] rows = AttackHitListBuild.FromAttackState(
+            1,
+            0,
+            FlagMissLocal,
+            new[]
+            {
+                new AttackHitNet { TargetObjectId = 2, Damage = 5, Flags = 0x10 }
+            });
+        AttackHitShotPlan plan = AttackHitShotPlan.FromHits(rows);
+        Assert.Equal(1, plan.LeadRowIndexForAttackerEffects(rows, 0));
+    }
+
+    [Fact]
+    public void Lead_row_for_attacker_effects_uses_first_row_when_all_miss()
+    {
+        const byte FlagMissLocal = 0x80;
+        Hit[] rows = AttackHitListBuild.FromAttackState(
+            1,
+            0,
+            FlagMissLocal,
+            new[] { new AttackHitNet { TargetObjectId = 2, Damage = 0, Flags = FlagMissLocal } });
+        AttackHitShotPlan plan = AttackHitShotPlan.FromHits(rows);
+        Assert.Equal(0, plan.LeadRowIndexForAttackerEffects(rows, 0));
+    }
+
+    [Fact]
     public void Dual_attack_second_hit_crit_is_its_own_row()
     {
         Hit[] rows = AttackHitListBuild.FromAttackState(

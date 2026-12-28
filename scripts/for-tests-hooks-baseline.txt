@@ -1,19 +1,8 @@
-# Frozen *ForTests hooks in production scripts (ratchet; may only shrink).
-# Regenerated to match origin/dev working tree — CI guard baseline.
-l2-unity/Assets/Scripts/Audio/SkillCastSound.Play.Core.cs|CastStopSinkForTests
-l2-unity/Assets/Scripts/Audio/SkillCastSound.Play.Core.cs|ScheduleGenerationForTests
-l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|PlayReleaseForTests
-l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|ThrowVoiceBeginForTests
-l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|ThrowVoiceDroppedForTests
-l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|ThrowVoiceEndForTests
-l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|ThrowVoicePlaySinkForTests
-l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|ThrowVoicePlayedForTests
-l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|ThrowVoiceReleaseForTests
-l2-unity/Assets/Scripts/Audio/SkillCastSound.ThrowVoice.cs|ThrowVoiceStopSinkForTests
-l2-unity/Assets/Scripts/Controller/StateMachine/AnimationSystem/InterludeAnimationClipResolver.cs|ResetMissingLogForTests
+# Frozen *ForTests hooks in production scripts (origin/dev at #2152 Part 3). May only shrink.
+l2-unity/Assets/Scripts/Audio/AnimNotifySoundResolver.cs|ClearForTests
+l2-unity/Assets/Scripts/Audio/AnimNotifyTable.cs|ClearForTests
+l2-unity/Assets/Scripts/Controller/StateMachine/AnimationSystem/SkillAnimationDatabase.RaceOverrideCatalog.cs|ClearRaceOverrideClipCacheForTests
 l2-unity/Assets/Scripts/Effects/OfficialWorldEmitterPlayback.cs|ResetMissingPrefabLogForTests
-l2-unity/Assets/Scripts/Fineage.Controller/Anim/InterludeAnimResourceTakeTable.cs|ReloadForTests
-l2-unity/Assets/Scripts/Fineage.Controller/Anim/InterludeSkeletalMeshAnimationTable.cs|ReloadForTests
 l2-unity/Assets/Scripts/Fineage.Domain/Anim/LocomotionGait.Clips.cs|ClearMissingClipLogForTests
 l2-unity/Assets/Scripts/Fineage.Game/Action/InterludeMountablePetCatalog.cs|ResetForTests
 l2-unity/Assets/Scripts/Fineage.Game/Anim/LocomotionStrideCatalog.cs|ClearForTests
@@ -28,8 +17,8 @@ l2-unity/Assets/Scripts/Fineage.Game/Audio/OfficialMusicInfo.cs|ClearForTests
 l2-unity/Assets/Scripts/Fineage.Game/Audio/OfficialMusicVolumeTable.cs|ClearForTests
 l2-unity/Assets/Scripts/Fineage.Game/Audio/OfficialWaveTable.cs|ClearForTests
 l2-unity/Assets/Scripts/Fineage.Game/Database/ImportedMeshFolders.cs|ClearForTests
-l2-unity/Assets/Scripts/Fineage.Game/Database/Model/ArmorMaterialSlots.cs|ResetReportedForTests
 l2-unity/Assets/Scripts/Fineage.Game/Database/NpcPrefabIndex.cs|ClearForTests
+l2-unity/Assets/Scripts/Fineage.Game/Database/Model/ArmorMaterialSlots.cs|ResetReportedForTests
 l2-unity/Assets/Scripts/Fineage.Game/Effects/OfficialWorldEmitterTable.cs|ClearForTests
 l2-unity/Assets/Scripts/Fineage.Game/Item/Enums/Interlude/InterludeEtcItemType.cs|ResetForTests
 l2-unity/Assets/Scripts/Fineage.Game/Move/PawnYawDriveRegistry.cs|ActiveCountForTests
@@ -38,15 +27,6 @@ l2-unity/Assets/Scripts/Fineage.Game/Rendering/LobbyAccountRenderSettings.cs|Las
 l2-unity/Assets/Scripts/Fineage.Game/Rendering/LobbyAccountRenderSettings.cs|LastAppliedAmbientModeForTests
 l2-unity/Assets/Scripts/Fineage.Game/Settings/GraphicsQualityApplier.cs|ResetCatalogForTests
 l2-unity/Assets/Scripts/Fineage.Game/World/PawnPlacement.cs|ResetForTests
-l2-unity/Assets/Scripts/Networking/Net/ConnectionHealth.cs|DisconnectBannerLatchedForTests
-l2-unity/Assets/Scripts/Networking/Net/ConnectionHealth.cs|MonitorForTests
-l2-unity/Assets/Scripts/Networking/Net/ConnectionHealth.cs|ResetForTests
-l2-unity/Assets/Scripts/Networking/Net/ConnectionHealth.cs|ZoneLobbyActiveForTests
-l2-unity/Assets/Scripts/Networking/Net/NetSession.Commands.Core.cs|OutboundObserverForTests
-l2-unity/Assets/Scripts/Networking/Net/NetSession.ZoneLobby.cs|LobbyTransportForTests
-l2-unity/Assets/Scripts/Networking/Net/NetSession.ZoneLobby.cs|MoveStateApplyCountForTests
-l2-unity/Assets/Scripts/Rendering/Effects/EffectBoneAliasResolver.cs|ClearForTests
-l2-unity/Assets/Scripts/Service/SkillBarService/CooldownAnimationService.Core.cs|ResetForTests
 l2-unity/Assets/Scripts/UI/Game/Party/PartyMemberListWindow.Core.cs|BuildForTests
 l2-unity/Assets/Scripts/UI/Game/SkillLearn/SkillLearnPacketServices.cs|EditModeClearForTests
 l2-unity/Assets/Scripts/UI/Game/SkillLearn/SkillListWindow.Core.cs|EditModeAdoptSingletonForTests
