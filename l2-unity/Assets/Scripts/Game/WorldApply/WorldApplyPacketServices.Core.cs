@@ -30,4 +30,14 @@ public static partial class WorldApplyPacketServices
         if (worldApply != null && apply != null)
             apply(worldApply);
     }
+
+    public static void UnbindGameScope()
+    {
+        _player = null;
+        _bus = null;
+        _gameWorld = null;
+        _manager = null;
+        _domain = null;
+        _worldApply = null;
+    }
 }

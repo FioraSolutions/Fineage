@@ -20,11 +20,26 @@ public static class ItemPacketServices
             _effects = effects;
     }
 
+    public static void UnbindGameScope()
+    {
+        _gameWorld = null;
+        _animations = null;
+        _effects = null;
+    }
+
     public static World GameWorld =>
         _gameWorld != null ? _gameWorld : NetworkingPacketServices.GameWorld;
 
-    public static IAnimationManager Animations =>
-        _animations != null ? _animations : GamePacketServices.Animations;
+    public static IAnimationManager Animations
+    {
+        get
+        {
+            IAnimationManager cached = UnityStaticRef.Alive(_animations);
+            if (cached != null)
+                return cached;
+            return GamePacketServices.Animations;
+        }
+    }
 
     public static EffectManager Effects =>
         _effects != null ? _effects : ControllerPacketServices.Effects;
