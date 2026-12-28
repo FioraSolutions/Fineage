@@ -43,41 +43,7 @@ public sealed class PartyApplyService
             invite.ShowWindow();
         });
 
-    public void ApplyPartyJoinResult(int response)
-    {
-        string text = response == 1
-            ? "Your party invitation was accepted."
-            : "Your party invitation was declined.";
-        UnityEngine.Debug.Log("[Party] " + text);
-        ChatTypeData data = ChatTypes.GetById(0);
-        if (data == null)
-            return;
-        CreatureMessage message = new CreatureMessage("Party", text, data);
-        ChatApplyIncomingPacketServices.ApplyMessage(apply => apply.CreatureSay(message));
-    }
+    public void ApplyPartyJoinResult(int response) => PartyIncomingApply.ApplyJoinResult(response);
 
-    public void ApplyPartyMemberList(NetPartyMemberList list) =>
-        QueueApplyIncomingPacketServices.Queue(() =>
-        {
-            PartyPacketServices.ApplyMemberList(list);
-            string summary = FormatPartyMemberList(list);
-            UnityEngine.Debug.Log("[Party] " + summary);
-            ChatTypeData data = ChatTypes.GetById(0);
-            if (data != null)
-            {
-                CreatureMessage message = new CreatureMessage("Party", summary, data);
-                ChatApplyIncomingPacketServices.ApplyMessage(apply => apply.CreatureSay(message));
-            }
-        });
-
-    /// <summary>One-line party roster summary for chat feedback. Display only — no wire codec.</summary>
-    internal static string FormatPartyMemberList(in NetPartyMemberList list)
-    {
-        if (list.Members == null || list.Members.Length == 0)
-            return "Party: (none)";
-        var names = new string[list.Members.Length];
-        for (int i = 0; i < list.Members.Length; i++)
-            names[i] = list.Members[i].Name ?? "?";
-        return "Party (" + list.Members.Length + "): " + string.Join(", ", names);
-    }
+    public void ApplyPartyMemberList(NetPartyMemberList list) => PartyIncomingApply.ApplyMemberList(list);
 }
