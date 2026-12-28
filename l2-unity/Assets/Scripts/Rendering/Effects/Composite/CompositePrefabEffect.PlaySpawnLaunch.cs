@@ -18,7 +18,14 @@ public partial class CompositePrefabEffect
             return;
         }
 
-        if (CompositeProjectileLaunchHelper.TryLaunch(part, spawned, _context.TargetTransform, _playStartedAt, DebugPrefix))
+        if (CompositeProjectileLaunchHelper.TryLaunch(
+                part,
+                spawned,
+                _context.TargetTransform,
+                _context.CasterUserId,
+                _context.CastGeneration,
+                _playStartedAt,
+                DebugPrefix))
         {
             _launchedProjectileParts.Add(part);
         }

@@ -12,8 +12,6 @@ public sealed class SkillVisualL21090VampiricEditModeTests
     const int VampiricClaw = 1234;
     const int WindStrike = 1177;
     const int TargetNpcId = 88002;
-    const float Uu = L2WorldUnits.UuPerMeter;
-
     readonly List<GameObject> _objects = new List<GameObject>();
     static readonly DefaultEffectAttachmentResolver Resolver = new DefaultEffectAttachmentResolver();
 
@@ -52,9 +50,9 @@ public sealed class SkillVisualL21090VampiricEditModeTests
     MonsterEntity TargetNpc(Vector3 worldPos, float halfHeightM = -1f, float radiusM = -1f)
     {
         if (halfHeightM < 0f)
-            halfHeightM = 23f / Uu;
+            halfHeightM = 23f / L2WorldUnits.UuPerMeter;
         if (radiusM < 0f)
-            radiusM = 9f / Uu;
+            radiusM = 9f / L2WorldUnits.UuPerMeter;
         GameObject go = NewObject("target-mob");
         go.transform.position = worldPos;
         MonsterEntity npc = go.AddComponent<MonsterEntity>();
@@ -171,7 +169,7 @@ public sealed class SkillVisualL21090VampiricEditModeTests
     public void M_u003_c_spawns_on_target_nameplate_not_caster()
     {
         PlayerEntity caster = LocalCaster("caster");
-        float halfHeightM = 23f / Uu;
+        float halfHeightM = 23f / L2WorldUnits.UuPerMeter;
         MonsterEntity target = TargetNpc(new Vector3(8f, 0f, 0f), halfHeightM);
         AddVisibleMesh(target, halfHeightM);
         GameObject worldGo = NewObject("world");
@@ -198,8 +196,8 @@ public sealed class SkillVisualL21090VampiricEditModeTests
     [Test]
     public void M_u003_b_home_orb_world_spawn_at_target_overhead_small_and_large_mobs()
     {
-        AssertHomeOrbStartsAtOverhead(halfHeightM: 23f / Uu, "small");
-        AssertHomeOrbStartsAtOverhead(halfHeightM: 65f / Uu, "large");
+        AssertHomeOrbStartsAtOverhead(halfHeightM: 23f / L2WorldUnits.UuPerMeter, "small");
+        AssertHomeOrbStartsAtOverhead(halfHeightM: 65f / L2WorldUnits.UuPerMeter, "large");
     }
 
     void AssertHomeOrbStartsAtOverhead(float halfHeightM, string label)
@@ -257,7 +255,7 @@ public sealed class SkillVisualL21090VampiricEditModeTests
     {
         PlayerEntity caster = LocalCaster("caster");
         MonsterEntity target = TargetNpc(new Vector3(5f, 0f, 0f));
-        float halfHeightM = 23f / Uu;
+        float halfHeightM = 23f / L2WorldUnits.UuPerMeter;
         AddVisibleMesh(target, halfHeightM);
         GameObject worldGo = NewObject("world-despawn");
         World world = worldGo.AddComponent<World>();
