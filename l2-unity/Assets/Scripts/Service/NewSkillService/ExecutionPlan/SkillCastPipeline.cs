@@ -149,6 +149,8 @@ public sealed class SkillCastPipeline
                     session.Preempt();
                 if (live.Delivered)
                     EndLive(live, SkillCastEndReason.Completed);
+                else if (!live.RowsReceived)
+                    ArmNoRowsCloseDeadline(live);
                 break;
             case SkillRunEnd.Cancelled:
                 EndLive(live, SkillCastEndReason.Cancelled);
@@ -210,8 +212,77 @@ public sealed class SkillCastPipeline
             EndLive(live, SkillCastEndReason.Completed);
             return;
         }
-        if (live.Session != null && !live.Session.Ended)
-            live.Session.ReleasePresentationKeepingDelivery();
+
+        SkillCastSession session = live.Session;
+        if (session == null || session.Ended)
+            return;
+
+        if (!session.HasReleased)
+        {
+            live.ReleasePresentationPending = true;
+            ArmNoRowsCloseDeadline(live);
+            return;
+        }
+
+        if (session.Timeline.Delivery.UsesProjectile && !live.LocalProjectileLaunched)
+        {
+            live.ReleasePresentationPending = true;
+            return;
+        }
+
+        session.ReleasePresentationKeepingDelivery();
+    }
+
+    /// <summary>Local composite launch finished (not server MagicSkillLaunched).</summary>
+    /// <summary>Local cast release (animation shot notify), not server <c>MagicSkillLaunched</c>.</summary>
+    public void NotifyLocalCastReleased(int casterObjectId, ulong castGeneration, int atMs)
+    {
+        if (casterObjectId <= 0 || castGeneration == 0)
+            return;
+        if (!_liveByGeneration.TryGetValue(new SkillCastId(casterObjectId, castGeneration), out SkillCastLiveContext live) ||
+            live == null || live.Closed)
+            return;
+        live.CachedCaster = EntityActionSkill.ResolveEntity(casterObjectId);
+        live.Session.NotifyReleased(atMs);
+        TryFlushPendingMovedPresentation(live);
+    }
+
+    public void NotifyLocalProjectileLaunched(int casterObjectId, ulong castGeneration)
+    {
+        if (casterObjectId <= 0 || castGeneration == 0)
+            return;
+        if (!_liveByGeneration.TryGetValue(new SkillCastId(casterObjectId, castGeneration), out SkillCastLiveContext live) ||
+            live == null || live.Closed)
+            return;
+        live.LocalProjectileLaunched = true;
+        TryFlushPendingMovedPresentation(live);
+    }
+
+    void TryFlushPendingMovedPresentation(SkillCastLiveContext live)
+    {
+        if (live == null || live.Closed || !live.ReleasePresentationPending)
+            return;
+        SkillCastSession session = live.Session;
+        if (session == null || session.Ended || live.Delivered)
+            return;
+        if (!session.HasReleased)
+            return;
+        if (session.Timeline.Delivery.UsesProjectile && !live.LocalProjectileLaunched)
+            return;
+        live.ReleasePresentationPending = false;
+        session.ReleasePresentationKeepingDelivery();
+    }
+
+    void ArmNoRowsCloseDeadline(SkillCastLiveContext live)
+    {
+        if (live == null || live.RowsReceived || live.Delivered)
+            return;
+        SkillTimelinePlan timeline = live.Timeline;
+        if (timeline == null)
+            return;
+        if (live.NoRowsCloseDeadlineMs > 0)
+            return;
+        live.NoRowsCloseDeadlineMs = live.StartedAtMs + timeline.Release.ImpactGateMs + timeline.Timeout.RowsAfterImpactMs;
     }
 
     public void OnSkillHitRows(Entity attacker, int skillId, int skillLevel, Hit[] rows)
@@ -243,8 +314,7 @@ public sealed class SkillCastPipeline
         if (!_liveByCaster.TryGetValue(attacker.Identity.Id, out SkillCastLiveContext live) || live == null)
             return false;
 
-        live.CachedCaster = attacker;
-        live.Session.NotifyReleased(atMs);
+        NotifyLocalCastReleased(attacker.Identity.Id, live.Session.CastId.Generation, atMs);
         return live.Session.Timeline.Delivery.UsesAnimationContact;
     }
 
@@ -336,6 +406,13 @@ public sealed class SkillCastPipeline
                 // Delivery before run end: keep the context bound until the run ends, then close.
                 if (live.RunEnded)
                     EndLive(live, SkillCastEndReason.Completed);
+                continue;
+            }
+
+            if (live.RunEnded && !live.RowsReceived &&
+                live.NoRowsCloseDeadlineMs > 0 && nowMs >= live.NoRowsCloseDeadlineMs)
+            {
+                EndLive(live, SkillCastEndReason.Cancelled);
                 continue;
             }
 
@@ -443,6 +520,7 @@ public sealed class SkillCastPipeline
             return;
         var live = new SkillCastLiveContext(session, magic, null, startedAtMs);
         int casterId = session.CastId.CasterObjectId;
+        live.PawnWasRegistered = IsPawnRegistered(casterId);
         if (_liveByCaster.TryGetValue(casterId, out SkillCastLiveContext previous) && previous != null && previous != live)
         {
             _liveByCaster.Remove(casterId);
@@ -634,6 +712,11 @@ public sealed class SkillCastPipeline
         public bool Closed;
         public bool PawnWasRegistered;
         public int PendingServerImpactMs;
+        /// <summary>Moved ended the run before local release: tear down presentation after release + projectile launch.</summary>
+        public bool ReleasePresentationPending;
+        public bool LocalProjectileLaunched;
+        /// <summary>Run ended with no hit rows: close the bound context after impact wall + skill timeout.</summary>
+        public int NoRowsCloseDeadlineMs;
 
         public SkillTimelinePlan Timeline => Session != null ? Session.Timeline : null;
 
