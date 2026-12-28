@@ -85,6 +85,7 @@ public sealed partial class GameLifetimeScope
 
         builder.RegisterBuildCallback(container =>
         {
+            int bindingScopeId = GameScopeBindingOwner.BeginScope(this);
             RequireSpawnedEntities(container);
             RequireVisibilityRoster(container);
             RequireEntityActionRoster(container);
@@ -107,62 +108,17 @@ public sealed partial class GameLifetimeScope
                 WorldPacketApply worldApply = container.Resolve<WorldPacketApply>();
                 MessagePacketApply messageApply = container.Resolve<MessagePacketApply>();
                 IWorldDomainSink domain = container.Resolve<IWorldDomainSink>();
-                runtime.BindApply(worldApply, messageApply);
-                GameRuntimeBindApplyIncomingPacketServices.BindIncoming(
-                    runtime: runtime,
-                    worldApply: worldApply,
-                    messageApply: messageApply,
-                    domain: domain);
                 World world = container.Resolve<World>();
-                NetworkingPacketServices.Bind(
-                    world: world,
-                    worldApply: worldApply,
-                    domain: domain,
-                    manager: runtime.Manager,
-                    player: runtime.Player,
-                    events: runtime.Events);
-                WorldApplyPacketServices.Bind(
-                    player: runtime.Player,
-                    bus: runtime.Bus,
-                    gameWorld: world,
-                    manager: runtime.Manager,
-                    domain: domain,
-                    worldApply: worldApply);
-                ItemPacketServices.Bind(
-                    gameWorld: world,
-                    animations: runtime.Animations,
-                    effects: runtime.Effects);
-                AnimationPacketServices.Bind(
-                    animations: runtime.Animations,
-                    applyQueue: container.Resolve<PacketApplyQueue>(),
-                    striderRide: container.Resolve<StriderRideService>());
-                ActionAvailabilityPacketServices.Bind(
-                    availability: container.Resolve<InterludeActionAvailabilityService>());
-                StatsConverter statsConverter = container.Resolve<StatsConverter>();
-                StatsConverterPacketServices.Bind(converter: statsConverter);
-                CombatPacketServices.Bind(statsConverter: statsConverter);
-                ServicePacketServices.Bind(statsConverter: statsConverter);
-                MoveCostLog.Wire(world);
+                var bindContext = new GameScopeBindContext(
+                    container,
+                    runtime,
+                    world,
+                    worldApply,
+                    messageApply,
+                    domain);
+                GameScopePacketServicesRegistry.BindGameScope(bindContext);
 
-                // #142 slice 3: hand NetSession the container-built applies via [Inject].
-                // NetSession lives outside the scope, so it must be injected explicitly.
-                NetSession netSession = NetworkingPacketServices.Session;
-                if (netSession == null)
-                {
-                    throw new InvalidOperationException(
-                        "[GameLifetimeScope] NetSession not bound — AppLifetimeScope must create the DDOL session host before the game scope builds.");
-                }
-
-                NetworkingPacketServices.Bind(session: netSession);
-                container.InjectGameObject(netSession.gameObject);
-                ApplyServices.Bind(
-                    inventory: container.Resolve<InventoryApplyService>(),
-                    status: container.Resolve<StatusApplyService>());
-                if (App.Container != null)
-                    WireAppScopeEventProcessor(worldApply);
-
-                if (App.Container != null)
-                    WireAppScopeLobbyFlow(container, domain, worldApply, runtime);
+                GameScopeBindingOwner.MarkBuildCompleted(this, bindingScopeId);
             }
             catch (Exception ex)
             {
@@ -188,52 +144,6 @@ public sealed partial class GameLifetimeScope
         }
 
         builder.RegisterComponent(found).AsSelf().As<ICharacterInfoValues>();
-    }
-
-    static void WireAppScopeEventProcessor(WorldPacketApply worldApply)
-    {
-        try
-        {
-            EventProcessor events = App.Container.Resolve<EventProcessor>();
-            events.WireGameApply(worldApply);
-        }
-        catch (VContainerException ex)
-        {
-            Debug.LogError(
-                "[GameLifetimeScope] EventProcessor missing from App scope — WireGameApply did not run. " + ex.Message);
-            throw;
-        }
-    }
-
-    static void WireAppScopeLobbyFlow(
-        IObjectResolver gameContainer,
-        IWorldDomainSink domain,
-        WorldPacketApply worldApply,
-        GameRuntime runtime)
-    {
-        try
-        {
-            LobbyFlowController lobby = App.Container.Resolve<LobbyFlowController>();
-            lobby.WireGame(
-                gameContainer.Resolve<World>(),
-                domain,
-                worldApply,
-                gameContainer.Resolve<PacketApplyQueue>(),
-                runtime.Ui);
-            GameManager manager = App.Container.Resolve<GameManager>();
-            if (runtime.Ui != null)
-                manager.WireGameUi(runtime.Ui);
-            else
-                Debug.LogError(
-                    "[GameLifetimeScope] L2GameUI missing — GameRuntime.Ui was not registered, so GameManager has no game loading UI.");
-        }
-        catch (VContainerException ex)
-        {
-            Debug.LogError(
-                "[GameLifetimeScope] App-scope lobby/game wiring failed — LobbyFlowController or GameManager was not resolved. "
-                + ex.Message);
-            throw;
-        }
     }
 
     static void RequireCharacterInfo(IObjectResolver container)

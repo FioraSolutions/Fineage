@@ -145,7 +145,7 @@ public partial class ChatWindow
 
         var l2jpos = found.Identity.GetL2jPos();
         ZoneCommands.Send(new ClickActionCommand(
-            found.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0));
+            found.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0, forceAttackWire: false));
     }
 
     static void ExecuteTargetNext()
@@ -163,7 +163,7 @@ public partial class ChatWindow
 
         PlayerActions actions = ShortcutPacketServices.Actions;
         if (actions != null)
-            actions.UseAction(ActionType.Attack);
+            actions.UseAttackAction(force);
     }
 
     static void ExecutePickupNearestItem()
@@ -195,7 +195,7 @@ public partial class ChatWindow
 
         var l2jpos = nearestItem.Identity.GetL2jPos();
         ZoneCommands.Send(new ClickActionCommand(
-            nearestItem.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0));
+            nearestItem.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0, forceAttackWire: false));
     }
 
     static void ExecuteAssist(string name)
@@ -217,7 +217,7 @@ public partial class ChatWindow
         {
             var l2jpos = targetEntity.Identity.GetL2jPos();
             ZoneCommands.Send(new ClickActionCommand(
-                targetEntity.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0));
+                targetEntity.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0, forceAttackWire: false));
         }
     }
 

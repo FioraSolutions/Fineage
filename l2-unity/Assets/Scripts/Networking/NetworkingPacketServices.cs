@@ -32,8 +32,15 @@ public static partial class NetworkingPacketServices
     public static EventProcessor Events =>
         _events != null ? _events : ResolveFromApp<EventProcessor>();
 
-    public static PlayerController Player =>
-        _player != null ? _player : PacketServicesGameResolve.Resolve<PlayerController>();
+    public static PlayerController Player
+    {
+        get
+        {
+            if (_player != null)
+                return _player;
+            return PacketServicesGameResolve.Resolve<PlayerController>();
+        }
+    }
 
     public static World GameWorld => ResolveWorld();
 
