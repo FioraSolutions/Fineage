@@ -4,10 +4,11 @@ using System.Reflection;
 using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// #2758 CL-1: local target disappearance must not echo RequestTargetCanceld; zone TargetUnselected
-/// must match the cleared id and the selection serial captured when the packet was received.
+/// must match the cleared object id when the apply queue runs.
 /// </summary>
 public sealed class TargetSelectionCancel2758EditModeTests
 {
@@ -206,13 +207,32 @@ public sealed class TargetSelectionCancel2758EditModeTests
     }
 
     [Test]
-    public void Zone_clear_for_A_while_B_selected_is_ignored_after_queue_drains()
+    public void Zone_queue_selected_A_then_unselected_A_clears_target()
     {
-        DeferredPump pump = new DeferredPump();
-        QueueApplyIncomingPacketServices.Bind(applyQueue: new PacketApplyQueue(pump));
-        var lateBound = new LateBoundTargets { Value = _targets };
-        var apply = new CombatTargetApplyService(lateBound);
+        (DeferredPump pump, CombatTargetApplyService apply) = BindDeferredApply();
 
+        apply.ApplyMyTargetSelected(MyTargetSelectDto.FromNet(MobA, 0));
+        apply.ClearTargetFromZone(MobA);
+        pump.Flush();
+
+        Assert.AreEqual(-1, _targets.CurrentTargetObjectId);
+    }
+
+    [Test]
+    public void Zone_queue_unselected_A_then_selected_A_keeps_A()
+    {
+        (DeferredPump pump, CombatTargetApplyService apply) = BindDeferredApply();
+
+        apply.ClearTargetFromZone(MobA);
+        apply.ApplyMyTargetSelected(MyTargetSelectDto.FromNet(MobA, 0));
+        pump.Flush();
+
+        Assert.AreEqual(MobA, _targets.CurrentTargetObjectId);
+    }
+
+    [Test]
+    public void Zone_queue_clear_A_while_B_selected_keeps_B()
+    {
         GameObject mobBGo = new GameObject("MobB2758");
         try
         {
@@ -220,13 +240,10 @@ public sealed class TargetSelectionCancel2758EditModeTests
             mobB.Identity = new EntityIdentity { Id = MobB, Name = "Wolf" };
             _spawned.Register(mobB);
 
-            _targets.SetTarget(new ObjectData(_mobGo), "#ffffff");
-            int serialAtReceive = _targets.TargetSelectionSerial;
-            apply.ClearTargetFromZone(MobA, serialAtReceive);
+            (DeferredPump pump, CombatTargetApplyService apply) = BindDeferredApply();
 
-            _targets.SetTarget(new ObjectData(mobBGo), "#ffffff");
-            Assert.AreEqual(MobB, _targets.CurrentTargetObjectId);
-
+            apply.ApplyMyTargetSelected(MyTargetSelectDto.FromNet(MobB, 0));
+            apply.ClearTargetFromZone(MobA);
             pump.Flush();
 
             Assert.AreEqual(MobB, _targets.CurrentTargetObjectId);
@@ -238,32 +255,25 @@ public sealed class TargetSelectionCancel2758EditModeTests
     }
 
     [Test]
-    public void Zone_clear_for_A_after_reselecting_A_keeps_selection()
+    public void TargetUnselected_zero_id_is_ignored_silently()
     {
-        DeferredPump pump = new DeferredPump();
-        QueueApplyIncomingPacketServices.Bind(applyQueue: new PacketApplyQueue(pump));
-        var lateBound = new LateBoundTargets { Value = _targets };
-        var apply = new CombatTargetApplyService(lateBound);
-
         _targets.SetTarget(new ObjectData(_mobGo), "#ffffff");
-        int serialAtReceive = _targets.TargetSelectionSerial;
-        apply.ClearTargetFromZone(MobA, serialAtReceive);
 
-        _targets.SetTarget(new ObjectData(_mobGo), "#ffffff");
-        Assert.AreEqual(MobA, _targets.CurrentTargetObjectId);
+        bool cleared = _targets.TryClearTargetSilentlyIfMatches(0);
 
-        pump.Flush();
-
+        Assert.IsFalse(cleared);
         Assert.AreEqual(MobA, _targets.CurrentTargetObjectId);
     }
 
     [Test]
-    public void TargetUnselected_zero_id_is_ignored()
+    public void TargetUnselected_negative_id_logs_error_and_is_ignored()
     {
         _targets.SetTarget(new ObjectData(_mobGo), "#ffffff");
-        int serial = _targets.TargetSelectionSerial;
 
-        bool cleared = _targets.TryClearTargetSilentlyIfMatches(0, serial);
+        LogAssert.Expect(LogType.Error,
+            "[TargetManager] TargetUnselected ignored: cleared target object id -7 is invalid.");
+
+        bool cleared = _targets.TryClearTargetSilentlyIfMatches(-7);
 
         Assert.IsFalse(cleared);
         Assert.AreEqual(MobA, _targets.CurrentTargetObjectId);
@@ -298,6 +308,15 @@ public sealed class TargetSelectionCancel2758EditModeTests
             SystemUIPacketServices.Bind(ui: null);
             UnityEngine.Object.DestroyImmediate(uiGo);
         }
+    }
+
+    (DeferredPump pump, CombatTargetApplyService apply) BindDeferredApply()
+    {
+        DeferredPump pump = new DeferredPump();
+        QueueApplyIncomingPacketServices.Bind(applyQueue: new PacketApplyQueue(pump));
+        var lateBound = new LateBoundTargets { Value = _targets };
+        var apply = new CombatTargetApplyService(lateBound);
+        return (pump, apply);
     }
 
     void InvokeUpdate() =>

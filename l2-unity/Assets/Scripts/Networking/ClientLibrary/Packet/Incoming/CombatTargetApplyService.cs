@@ -42,11 +42,11 @@ public sealed class CombatTargetApplyService
     /// The zone dropped the selection (Mobius <c>TargetUnselected</c>). Clear locally without sending
     /// another <c>RequestTargetCanceld</c>: this packet is the answer to that request.
     /// </summary>
-    public void ClearTargetFromZone(int clearedTargetObjectId, int selectionSerialAtReceive) =>
+    public void ClearTargetFromZone(int clearedTargetObjectId) =>
         QueueApplyIncomingPacketServices.Queue(() =>
         {
             TargetManager targets = _targets != null ? _targets.Value : null;
             if (targets != null)
-                targets.TryClearTargetSilentlyIfMatches(clearedTargetObjectId, selectionSerialAtReceive);
+                targets.TryClearTargetSilentlyIfMatches(clearedTargetObjectId);
         });
 }

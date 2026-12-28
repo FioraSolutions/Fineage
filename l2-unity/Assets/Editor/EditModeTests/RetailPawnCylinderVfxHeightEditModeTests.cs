@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 /// </summary>
 public sealed class RetailPawnCylinderVfxHeightEditModeTests
 {
-    const float Uu = L2WorldUnits.UuPerMeter;
+    const float Uu = 52.5f;
     const int FlameStrike = 1159;
     const int DoorTargetId = 88001;
     readonly System.Collections.Generic.List<GameObject> _objects = new System.Collections.Generic.List<GameObject>();

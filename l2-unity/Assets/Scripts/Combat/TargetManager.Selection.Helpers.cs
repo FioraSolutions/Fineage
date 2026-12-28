@@ -4,11 +4,6 @@ using VContainer;
 
 public partial class TargetManager
 {
-    int _targetSelectionSerial;
-
-    /// <summary>Bumped on every local selection change; stale <c>TargetUnselected</c> acks compare against this.</summary>
-    public int TargetSelectionSerial => _targetSelectionSerial;
-
     public int CurrentTargetObjectId
     {
         get
@@ -50,7 +45,6 @@ public partial class TargetManager
 
         _target = null;
         _attackTarget = null;
-        BumpTargetSelectionSerial();
     }
 
     public void ClearTargetSilently()
@@ -63,25 +57,24 @@ public partial class TargetManager
 
         _target = null;
         _attackTarget = null;
-        BumpTargetSelectionSerial();
     }
 
     /// <summary>
     /// Applies a zone <c>TargetUnselected</c> ack without echoing <c>RequestTargetCanceld</c>.
     /// </summary>
-    public bool TryClearTargetSilentlyIfMatches(int clearedTargetObjectId, int selectionSerialAtReceive)
+    public bool TryClearTargetSilentlyIfMatches(int clearedTargetObjectId)
     {
-        if (clearedTargetObjectId <= 0)
+        if (clearedTargetObjectId == 0)
+            return false;
+
+        if (clearedTargetObjectId < 0)
         {
             Debug.LogError(
                 "[TargetManager] TargetUnselected ignored: cleared target object id "
                 + clearedTargetObjectId
-                + " is not a live selection (server sends 0 when nothing was selected).");
+                + " is invalid.");
             return false;
         }
-
-        if (_targetSelectionSerial != selectionSerialAtReceive)
-            return false;
 
         int current = CurrentTargetObjectId;
         if (current > 0 && current != clearedTargetObjectId)
@@ -89,13 +82,5 @@ public partial class TargetManager
 
         ClearTargetSilently();
         return true;
-    }
-
-    void BumpTargetSelectionSerial()
-    {
-        unchecked
-        {
-            _targetSelectionSerial++;
-        }
     }
 }

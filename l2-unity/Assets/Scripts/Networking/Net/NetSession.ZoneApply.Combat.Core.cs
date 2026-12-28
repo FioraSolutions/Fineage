@@ -29,16 +29,14 @@ public sealed partial class NetSession
 
         public void OwnCleared(int clearedTargetObjectId)
         {
-            TargetManager targetsAtReceive = TargetPacketServices.Targets;
-            int serialAtReceive = targetsAtReceive != null ? targetsAtReceive.TargetSelectionSerial : 0;
             if (_session._combatTarget != null)
-                _session._combatTarget.ClearTargetFromZone(clearedTargetObjectId, serialAtReceive);
+                _session._combatTarget.ClearTargetFromZone(clearedTargetObjectId);
             else
             {
                 QueueApplyIncomingPacketServices.Queue(() =>
                 {
                     TargetManager targets = TargetPacketServices.Targets;
-                    targets?.TryClearTargetSilentlyIfMatches(clearedTargetObjectId, serialAtReceive);
+                    targets?.TryClearTargetSilentlyIfMatches(clearedTargetObjectId);
                 });
             }
         }

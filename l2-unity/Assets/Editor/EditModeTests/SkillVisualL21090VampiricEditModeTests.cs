@@ -12,7 +12,7 @@ public sealed class SkillVisualL21090VampiricEditModeTests
     const int VampiricClaw = 1234;
     const int WindStrike = 1177;
     const int TargetNpcId = 88002;
-    const float Uu = L2WorldUnits.UuPerMeter;
+    const float Uu = 52.5f;
 
     readonly List<GameObject> _objects = new List<GameObject>();
     static readonly DefaultEffectAttachmentResolver Resolver = new DefaultEffectAttachmentResolver();
