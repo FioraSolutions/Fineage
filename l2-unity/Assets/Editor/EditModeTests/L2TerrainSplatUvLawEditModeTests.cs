@@ -52,6 +52,9 @@ public sealed class L2TerrainSplatUvLawEditModeTests
     [TestCase(1024)]
     public void GpuShader_MatchesTerrainSplatUvLaw(int maskSize)
     {
+        if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+            Assert.Ignore("Skipped under -nographics (no GPU device).");
+
         const int sheet = 256;
         AssertGpuMatchesCpu(0.0f, 0.0f, sheet, maskSize);
         AssertGpuMatchesCpu(0.25f, 0.75f, sheet, maskSize);
@@ -98,8 +101,8 @@ public sealed class L2TerrainSplatUvLawEditModeTests
         float bottomTexel = bv * mask - 0.5f;
         float topTexel = tv * mask - 0.5f;
         Assert.That(bottomTexel, Is.EqualTo(1023f).Within(0.01f));
-        Assert.That(topTexel, Is.EqualTo(3f).Within(0.01f));
-        Assert.Greater(topTexel, bottomTexel);
+        Assert.That(topTexel, Is.EqualTo(513f).Within(0.01f));
+        Assert.Less(topTexel, bottomTexel, "flipped V: opposite mesh-U edges must not share a mask row");
     }
 
     [Test]
@@ -107,13 +110,10 @@ public sealed class L2TerrainSplatUvLawEditModeTests
     {
         string roadPath = "Assets/Resources/Data/Textures/T_18_14/18_14_r.png";
         string bytesPath = "Assets/Resources/Data/Maps/18_14/18_14_Deco.bytes";
-        var roadTex = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(roadPath);
-        Assert.IsNotNull(roadTex);
+        Assert.IsTrue(System.IO.File.Exists(roadPath), roadPath);
+        byte[] roadMask = LoadTerrainRoadMaskTopDown(roadPath, out int maskW, out int maskH);
         byte[] raw = System.IO.File.ReadAllBytes(bytesPath);
         Assert.IsTrue(L2DecoLayerArchive.TryRead(raw, out L2DecoTileFile tile, out string err), err);
-
-        int maskW = roadTex.width;
-        int maskH = roadTex.height;
         const int sheet = 256;
         const int maskZw = 1024;
 
@@ -137,9 +137,9 @@ public sealed class L2TerrainSplatUvLawEditModeTests
                 float meshU = qx / tile.QuadsX;
                 float meshV = qy / tile.QuadsY;
                 TerrainSplatUvLaw.SplatUv(meshU, meshV, sheet, sheet, maskZw, maskZw, out float u, out float v);
-                float fy = v * maskH - 0.5f + texelShiftY;
-                float fx = u * maskW - 0.5f;
-                byte s = SampleRoadBilinear(roadTex, fx, fy);
+                float vShifted = v + texelShiftY / (float)maskH;
+                float sample = L2DecoMapReader.SampleTerrainRoadMaskBilinear(roadMask, maskW, maskH, u, vShifted);
+                byte s = (byte)Mathf.Clamp(Mathf.RoundToInt(sample), 0, 255);
                 if (s > 127)
                     onRoad++;
             }
@@ -168,22 +168,27 @@ public sealed class L2TerrainSplatUvLawEditModeTests
         Assert.AreEqual(0, bestShift, $"best shift {bestShift} overlap {best:P4} vs zero {atZero:P4}");
     }
 
-    static byte SampleRoadBilinear(Texture2D road, float fx, float fy)
+    static byte[] LoadTerrainRoadMaskTopDown(string assetPath, out int width, out int height)
     {
-        int w = road.width;
-        int h = road.height;
-        int x0 = Mathf.Clamp(Mathf.FloorToInt(fx), 0, w - 1);
-        int y0 = Mathf.Clamp(Mathf.FloorToInt(fy), 0, h - 1);
-        int x1 = Mathf.Clamp(x0 + 1, 0, w - 1);
-        int y1 = Mathf.Clamp(y0 + 1, 0, h - 1);
-        float tx = fx - x0;
-        float ty = fy - y0;
-        float s00 = road.GetPixel(x0, y0).r;
-        float s10 = road.GetPixel(x1, y0).r;
-        float s01 = road.GetPixel(x0, y1).r;
-        float s11 = road.GetPixel(x1, y1).r;
-        float s = (1 - tx) * (1 - ty) * s00 + tx * (1 - ty) * s10 + (1 - tx) * ty * s01 + tx * ty * s11;
-        return (byte)Mathf.RoundToInt(s * 255f);
+        byte[] png = System.IO.File.ReadAllBytes(assetPath);
+        var image = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+        Assert.IsTrue(image.LoadImage(png), "LoadImage failed for " + assetPath);
+        width = image.width;
+        height = image.height;
+        Color32[] rgba = image.GetPixels32();
+        UnityEngine.Object.DestroyImmediate(image);
+        var flat = new byte[rgba.Length * 4];
+        for (int i = 0; i < rgba.Length; i++)
+        {
+            int o = i * 4;
+            flat[o] = rgba[i].r;
+            flat[o + 1] = rgba[i].g;
+            flat[o + 2] = rgba[i].b;
+            flat[o + 3] = rgba[i].a;
+        }
+
+        // Unity GetPixels32 is bottom-up; FlipPack converts to top-down like ImageSharp decode.
+        return L2DecoMapReader.FlipPackGrayscaleMask(width, height, flat, 0, assetPath);
     }
 
     [Test]

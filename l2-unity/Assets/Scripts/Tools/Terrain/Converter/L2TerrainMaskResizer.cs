@@ -7,7 +7,8 @@ using UnityEngine;
 /// Pure-CPU linear resizers for terrain <see cref="Texture2DArray"/> slices (no GPU/sRGB Graphics.Blit).
 /// <list type="bullet">
 /// <item><see cref="ResizeMode.MaskCornerAlignedClamped"/> (for <c>_Splatmaps</c>): corner-aligned
-///   bilinear with clamped edges matching <c>L2_TerrainSplatUv</c> (<c>srcX = x * srcW / dstW</c>).</item>
+///   bilinear with clamped edges matching <c>L2_TerrainSplatUv</c>
+///   (<c>srcX = (x + 1) * srcW / dstW - 1</c>, V-flip Y).</item>
 /// <item><see cref="ResizeMode.DiffuseCenterAlignedWrapped"/> (for <c>_Layers</c>): center-aligned
 ///   with repeating/wrapped edges when enlarging, and exact box/area averaging when shrinking so
 ///   1-pixel details are preserved instead of dropped.</item>
@@ -63,7 +64,10 @@ public static class L2TerrainMaskResizer
 
             for (int x = 0; x < dstW; x++)
             {
-                double sx = (double)x * srcW / dstW;
+                // Corner-aligned with L2_TerrainSplatUv: dst column (kx-1) samples src column 0 exactly.
+                double sx = (x + 1.0) * srcW / dstW - 1.0;
+                if (sx < 0.0) sx = 0.0;
+                else if (sx > maxSrcX) sx = maxSrcX;
                 int x0, x1;
                 double fx;
                 if (sx >= maxSrcX)

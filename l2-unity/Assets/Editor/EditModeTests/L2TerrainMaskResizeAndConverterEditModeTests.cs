@@ -145,9 +145,9 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         Assert.AreEqual(15, dst.Length);
 
         Assert.AreEqual(0, dst[0].r);
-        Assert.AreEqual(60, dst[1].r);
-        Assert.AreEqual(120, dst[2].r);
-        Assert.AreEqual(180, dst[3].r);
+        Assert.AreEqual(20, dst[1].r);
+        Assert.AreEqual(80, dst[2].r);
+        Assert.AreEqual(140, dst[3].r);
         Assert.AreEqual(200, dst[4].r);
 
         Assert.AreEqual(40, dst[2 * 5 + 0].r);
