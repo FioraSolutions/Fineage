@@ -68,6 +68,8 @@ public partial class TargetManager
                 return entity is NpcEntity;
             case KindCreature:
                 return entity is MonsterEntity;
+            case KindAttackable:
+                return TargetRelation.IsHostileTarget(DomainPacketServices.LocalPlayer, entity);
             case KindEnemy:
             case KindFriend:
             case KindParty:

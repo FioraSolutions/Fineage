@@ -72,8 +72,7 @@ public static class L2PlayerSocial01Controller
         if (controller == null)
             throw new Exception("missing " + BaseControllerPath);
 
-        AnimatorState state = EnsureState(controller, baseClip, log);
-        EnsureSocialBehaviour(state, log);
+        EnsureState(controller, baseClip, log);
         EditorUtility.SetDirty(controller);
         AssetDatabase.SaveAssets();
 
@@ -137,22 +136,6 @@ public static class L2PlayerSocial01Controller
         state.speedParameterActive = false;
         EditorUtility.SetDirty(state);
         return state;
-    }
-
-    static void EnsureSocialBehaviour(AnimatorState state, List<string> log)
-    {
-        PlayerStateSocial behaviour = state.behaviours.OfType<PlayerStateSocial>().FirstOrDefault();
-        if (behaviour == null)
-        {
-            behaviour = state.AddStateMachineBehaviour<PlayerStateSocial>();
-            log.Add("behaviour added");
-        }
-        else
-        {
-            log.Add("behaviour exists");
-        }
-        EditorUtility.SetDirty(behaviour);
-        EditorUtility.SetDirty(state);
     }
 
     static AnimationClip FindClip(string stem)

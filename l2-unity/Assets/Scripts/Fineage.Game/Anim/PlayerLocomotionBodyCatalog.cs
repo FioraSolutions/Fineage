@@ -170,47 +170,6 @@ public static class PlayerLocomotionBodyCatalog
         return clip;
     }
 
-    /// <summary>
-    /// Confirm idle state uses the catalog wait_Hand clip (not Stand / empty slot).
-    /// </summary>
-    public static void ValidateWaitHandOverride(CharacterRaceAnimation profile, Animator animator, int entityId)
-    {
-        if (animator == null || !TryGet(profile, out Row row))
-            return;
-
-        AnimationClip expected = LoadWaitClip(profile);
-        if (expected == null)
-            return;
-
-        AnimationClip bound = LocomotionGait.FindClip(animator, "wait_hand");
-        if (bound == null)
-        {
-            LogIdleOnce(profile, entityId, "animator has no wait_hand state clip");
-            return;
-        }
-
-        if (!ClipMatchesIdle(expected, bound))
-        {
-            LogIdleOnce(
-                profile,
-                entityId,
-                "wait_hand override=\"" + bound.name + "\" expected catalog=\"" + expected.name
-                + "\" Resources=\"" + row.WaitHandClipResources + "\"");
-        }
-    }
-
-    static bool ClipMatchesIdle(AnimationClip expected, AnimationClip bound)
-    {
-        if (bound == null || expected == null)
-            return false;
-        if (string.Equals(bound.name, expected.name, StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        string e = expected.name.ToLowerInvariant();
-        string b = bound.name.ToLowerInvariant();
-        return b.Contains("wait_hand") && !b.Contains("stand") && e.Contains("wait") && !e.Contains("stand");
-    }
-
     static void LogMissingProfile(CharacterRaceAnimation profile, string field)
     {
         string key = profile + "@" + field;
@@ -231,14 +190,4 @@ public static class PlayerLocomotionBodyCatalog
         FineageLog.Error(FineageLogCategory.World, LogTag + " profile=" + profile + " " + detail);
     }
 
-    static void LogIdleOnce(CharacterRaceAnimation profile, int entityId, string detail)
-    {
-        string key = profile + "@idle@" + entityId + "@" + detail;
-        if (!Logged.Add(key))
-            return;
-
-        FineageLog.Error(
-            FineageLogCategory.World,
-            LogTag + " idle wait_hand entityId=" + entityId + " profile=" + profile + " " + detail);
-    }
 }

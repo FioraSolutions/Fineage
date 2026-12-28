@@ -53,6 +53,47 @@ public partial class HitManager
     }
 
     /// <summary>
+    /// The attack clip changed before its AnimNotify_AttackShot (run, death, or another swing): show or drop the booked
+    /// rows without treating it as a data error.
+    /// </summary>
+    public void OnAttackClipInterrupted(
+        Entity attacker,
+        string clipId,
+        string nextClipName,
+        float lastNormalized,
+        float shotNormalized,
+        int bookedBeforeFrame,
+        bool attackerDead,
+        bool attackerMoving)
+    {
+        if (attacker == null || attacker.Identity == null)
+            return;
+        int attackerId = attacker.Identity.Id;
+        RemoteMeleeHit pending;
+        if (!_remoteHits.TryGetValue(attackerId, out pending) || pending == null)
+            return;
+
+        if (attacker.IsDead())
+        {
+            DropRemoteMeleeHit(attackerId);
+            return;
+        }
+
+        if (pending.BookedFrame >= bookedBeforeFrame)
+            return;
+
+        if (CombatTrace.Enabled)
+        {
+            CombatTrace.Write(
+                "hit.interrupted",
+                "atk=" + attackerId + " clip=" + clipId + " next=\"" + nextClipName + "\" norm=" + lastNormalized.ToString("G4")
+                + " shot=" + shotNormalized.ToString("G4") + " dead=" + attackerDead + " moving=" + attackerMoving);
+        }
+
+        PresentRemainingHits(attackerId, "interrupted", clipId);
+    }
+
+    /// <summary>
     /// [agent 1] The playing attack clip has NO AnimNotify_AttackShot row, or it ended without firing one: the
     /// booked rows are shown now and the clip id is logged as an error (data to fix), not hidden behind a timer.
     /// </summary>
@@ -68,7 +109,7 @@ public partial class HitManager
             return;
         int attackerId = attacker.Identity.Id;
         RemoteMeleeHit pending;
-        // A swing booked in the frame the clip changed belongs to the NEW clip, not the one that just ended.
+        // A swing booked after the clip changed belongs to the NEW clip, not the one that just ended.
         if (!_remoteHits.TryGetValue(attackerId, out pending) || pending == null || pending.BookedFrame >= bookedBeforeFrame)
             return;
         if (clipHasNoShotRow && pending.Packet == null && pending.SkillId > 0)

@@ -12,6 +12,8 @@ public partial class TargetManager : MonoBehaviour
     public const int KindParty = 4;
     public const int KindNpc = 5;
     public const int KindCreature = 6;
+    /// <summary>Nearest attackable pawn (Mobius next-target: monsters and hostile players only).</summary>
+    public const int KindAttackable = 7;
 
     [Inject] ISpawnedEntities _spawned;
 

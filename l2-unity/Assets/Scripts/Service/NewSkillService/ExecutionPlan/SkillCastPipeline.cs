@@ -296,8 +296,8 @@ public sealed class SkillCastPipeline
         live.RowsReceived = true;
         live.PendingRows = rows;
         live.CachedCaster = attacker;
-        live.Session.NotifyRows(Environment.TickCount);
         TryServerImpactAtRowArrival(live);
+        live.Session.NotifyRows(Environment.TickCount);
     }
 
     public bool TryNotifyAnimationRelease(Entity attacker, int atMs)
@@ -379,6 +379,7 @@ public sealed class SkillCastPipeline
             SkillCastLiveContext live = _contextScratch[i];
             if (live.Closed)
                 continue;
+            TryAdvanceServerImpactWall(live, nowMs);
             ISkillDamageGate gate = live.Session.DamageGate;
             gate.TickTimeout(nowMs);
             if (live.Closed)
@@ -489,8 +490,9 @@ public sealed class SkillCastPipeline
         }
         finally
         {
-            // Run already ended (Moved / Preempted / completed early): this delivery is the last event, close now.
-            if (live.RunEnded)
+            // Animation still running and not locally released: keep the cast open until run end (or cancel/death/despawn).
+            // Once locally released or the run has ended, delivery closes the cast.
+            if (live.RunEnded || live.LocalReleased)
                 EndLive(live, SkillCastEndReason.Completed);
         }
     }
@@ -525,6 +527,8 @@ public sealed class SkillCastPipeline
         _canceledCasters.Remove(casterId);
         _liveByCaster[casterId] = live;
         _liveByGeneration[session.CastId] = live;
+        if (!session.Timeline.Delivery.UsesAnimationContact)
+            ScheduleServerImpactWall(live, session.Timeline);
     }
 
     void FailSafeFlushIfAuthorized(SkillCastLiveContext live)
@@ -554,11 +558,21 @@ public sealed class SkillCastPipeline
 
     void TryServerImpactAtRowArrival(SkillCastLiveContext live)
     {
+        TryAdvanceServerImpactWall(live, Environment.TickCount);
+    }
+
+    void TryAdvanceServerImpactWall(SkillCastLiveContext live, int nowMs)
+    {
+        if (live == null || live.Closed || live.Session == null || live.Session.Ended)
+            return;
         if (live.PendingServerImpactMs <= 0)
             return;
-        int elapsed = Environment.TickCount - live.StartedAtMs;
+        int elapsed = unchecked(nowMs - live.StartedAtMs);
         if (elapsed >= live.PendingServerImpactMs)
-            live.Session.NotifyImpact(Environment.TickCount);
+        {
+            live.PendingServerImpactMs = 0;
+            live.Session.NotifyImpact(nowMs);
+        }
     }
 
     /// <summary>

@@ -69,7 +69,7 @@ public partial class AnimationManager
             // frame/rate disagrees with retail posture length and plays sit/stand too fast.
             if (PostureClipTiming.TryStateSpeed(animator, stateName, out float stateRate, out float stateSeconds))
             {
-                AnimPlayback.SetAnimatorSpeed(animator, stateRate);
+                controller.SetAnimatorSpeed(stateRate);
                 playSeconds = stateSeconds;
             }
             else
@@ -83,10 +83,17 @@ public partial class AnimationManager
             }
         }
 
-        if (snapToEnd && animator != null)
+        bool isGesture = isPickup
+            || string.Equals(stateName, InterludeSocialAnimationCatalog.SocialAnimatorStateName, StringComparison.OrdinalIgnoreCase);
+
+        if (snapToEnd)
         {
-            animator.Play(stateName, 0, 1f);
-            animator.Update(0f);
+            int hash = Animator.StringToHash(stateName);
+            controller.SnapToState(hash, 1f);
+        }
+        else if (controller is BaseAnimationController motionBody && isGesture)
+        {
+            motionBody.PlayGesture(stateName);
         }
         else
         {

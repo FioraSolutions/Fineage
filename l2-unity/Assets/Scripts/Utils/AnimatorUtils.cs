@@ -8,6 +8,13 @@ public class AnimatorUtils
     {
         if (animator == null)
             return 0;
+
+        BaseAnimationController body = animator.GetComponent<BaseAnimationController>();
+        if (body == null)
+            body = animator.GetComponentInParent<BaseAnimationController>();
+        if (body != null && body.ObjectId != 0)
+            return body.ObjectId;
+
         return animator.GetInteger(OBJECT_ID);
     }
 
@@ -30,7 +37,6 @@ public class AnimatorUtils
 
         if (DomainPacketServices.LocalPlayer.Identity == null)
             return false;
-        return animator.GetInteger(OBJECT_ID) == DomainPacketServices.LocalPlayer.Identity.Id;
+        return GetObjectId(animator) == DomainPacketServices.LocalPlayer.Identity.Id;
     }
-
 }

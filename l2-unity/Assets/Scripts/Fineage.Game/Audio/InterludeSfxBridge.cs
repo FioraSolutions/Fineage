@@ -9,12 +9,11 @@ public static class InterludeSfxBridge
     public static Action<AudioClip, AudioCategory, float> PlayClip2D;
     public static Action<AudioClip, Vector3, AudioCategory, float, bool> PlayClipAt;
     public static Action<AudioClip, Vector3, AudioCategory, float, bool, float> PlayClipAtRanged;
-    public static Action<AudioClip, float> PlayCastClip;
-    public static Action StopCast;
-    public static Action<AudioClip, float> PlayVoiceClip;
-    public static Action StopVoice;
-    public static Action<Vector3, bool> PlaceCasterChannels;
+    public static Action<int, Vector3, bool, AudioClip, float> PlayCastForCaster;
+    public static Action<int> StopCastForCaster;
+    public static Action<int, Vector3, bool, AudioClip, float> PlayVoiceForCaster;
+    public static Action<int> StopVoiceForCaster;
+    public static Func<int, bool> IsCastPlayingForCaster;
+    public static Func<int, float> CastRemainingSecForCaster;
     public static Action<float, Action> PlayDelayed;
-    public static Func<bool> IsCastPlaying;
-    public static Func<float> CastRemainingSec;
 }

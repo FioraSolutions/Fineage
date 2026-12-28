@@ -6,7 +6,7 @@ public partial class TargetManager
 {
     public void NextTarget()
     {
-        NextTarget(KindAllPawns);
+        NextTarget(KindAttackable);
     }
 
     public void NextTarget(int kind)

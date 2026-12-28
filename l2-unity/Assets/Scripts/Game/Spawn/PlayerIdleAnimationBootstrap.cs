@@ -30,6 +30,7 @@ public static class PlayerIdleAnimationBootstrap
 
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         animator.enabled = true;
+        EntitySpawnShared.RequireCharacterAnimationAudioHandler(animator);
         AnimPlayback.RestoreAnimatorSpeed(animator);
         AnimPlayback.RestoreAnimatorSpeed(controller);
 
@@ -45,7 +46,10 @@ public static class PlayerIdleAnimationBootstrap
         // RegisterAnimation wrote objectId before this bootstrap; every Rebind in Initialize (and cast
         // graph bind) resets animator parameters. Skill runs read objectId from the animator; zero leaves
         // casts unbound so the pawn stays in wait with no cast/SpAtk clip (#2522).
-        controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
+        if (controller is BaseAnimationController spawnBody)
+            spawnBody.SetObjectId(objectId);
+        else
+            controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
         AnimPlayback.RestoreAnimatorSpeed(controller);
         controller.SetPAtkSpeed(1f);
 
@@ -67,6 +71,14 @@ public static class PlayerIdleAnimationBootstrap
         // Spawn idle enters wait_<weapon> / atkwait_<weapon> immediately: a CrossFade from the default wait_hand
         // (after Rebind) showed the unarmed pose with the weapon raised on the first rendered frame.
         animations.SnapAnimation(objectId, animationRequest);
+        // Local hero: bind the motion graph at spawn so the first frame is weapon wait, not the graph default.
+        // Remote users keep lazy graph bind (first Update / first cast) like pre–motion-snapshot spawn order.
+        if (entity is PlayerEntity)
+        {
+            if (!MotionGraphAvatar.HasRecordedRig(animator))
+                MotionGraphAvatar.Ensure(animator);
+            controller.OnSpawnActivated();
+        }
     }
 
     static string ResolveStandingAnimationRequest(Entity entity)

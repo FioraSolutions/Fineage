@@ -33,23 +33,21 @@ public static partial class SkillCastSound
             _pending[casterId] = pending;
         }
 
-        bool castWasPlaying = InterludeSfx.IsCastPlaying;
-        float castLeft = InterludeSfx.CastRemainingSec;
-        InterludeSfx.StopCast();
-        SkillCastEndLedger.ClearCastChannelOwner();
+        bool castWasPlaying = InterludeSfx.IsCastPlaying(casterId);
+        float castLeft = InterludeSfx.CastRemainingSec(casterId);
+        InterludeSfx.StopCast(casterId);
 
         Vector3 pos = caster != null ? caster.transform.position : Vector3.zero;
-        InterludeSfx.PlaceAtCaster(pos, caster == DomainPacketServices.LocalPlayer);
         bool listener = caster == DomainPacketServices.LocalPlayer;
         bool shotOk = false;
         if (pending.SkillId != 0 || pending.ShotCue.HasClip || (pending.ShotEffects != null && pending.ShotEffects.Length > 0))
         {
-            shotOk = PlayCue(pending.ShotCue, "shot", pending.SkillId, pos, listener, asCast: false);
-            shotOk = PlayCueList(pending.ShotEffects, "shot", pending.SkillId, pos, listener) || shotOk;
+            shotOk = PlayCue(pending.ShotCue, "shot", pending.SkillId, casterId, pos, listener, asCast: false);
+            shotOk = PlayCueList(pending.ShotEffects, "shot", pending.SkillId, casterId, pos, listener) || shotOk;
         }
         else if (!string.IsNullOrEmpty(shotClip))
         {
-            shotOk = PlayCue(CueFromStem(shotClip), "shot", skillId, pos, listener, asCast: false);
+            shotOk = PlayCue(CueFromStem(shotClip), "shot", skillId, casterId, pos, listener, asCast: false);
         }
 
         PlayThrowVoiceAtRelease(casterId, throwVoiceKind, t, planned);
@@ -137,10 +135,13 @@ public static partial class SkillCastSound
         pending.ExplodePlayed = true;
         _pending[casterId] = pending;
         float t = Time.realtimeSinceStartup - pending.StartTime;
-        bool ok = PlayImpactCue(pending.ExplodeCue, pending.SkillId, pos);
-        ok = PlayImpactCueList(pending.ExpEffects, pending.SkillId, pos) || ok;
+        Vector3 impactPos = string.Equals(reason, "projectile", StringComparison.Ordinal)
+            ? pos
+            : ResolveImpactWorldPosition(pending);
+        bool ok = PlayImpactCue(pending.ExplodeCue, pending.SkillId, impactPos);
+        ok = PlayImpactCueList(pending.ExpEffects, pending.SkillId, impactPos) || ok;
         if (!ok && !pending.ExplodeCue.HasClip && !string.IsNullOrEmpty(pending.ExplodeClip))
-            ok = PlayImpactCue(CueFromStem(pending.ExplodeClip), pending.SkillId, pos);
+            ok = PlayImpactCue(CueFromStem(pending.ExplodeClip), pending.SkillId, impactPos);
         float barRem = CastBarOverlay.Remaining01;
         Debug.Log(
             "[CastSync] PIPELINE.hit EXPLODE reason=" + reason +
@@ -232,18 +233,31 @@ public static partial class SkillCastSound
     static float EffectiveImpactRadius(in SkillSoundCue cue) =>
         cue.Rad > 0f ? cue.Rad : Ue2SoundAudibility.TransientSoundRadiusUu;
 
-    static void PlayCastSfx(string clipName, float volume)
+    static int LocalHeroCasterId()
     {
-        PlayCue(CueFromStem(clipName), "cast", 0, Vector3.zero, true, asCast: true, overrideVolume: volume);
+        Entity hero = DomainPacketServices.LocalPlayer;
+        return hero != null && hero.Identity != null ? hero.Identity.Id : 0;
     }
 
-    static bool PlayCueList(SkillSoundCue[] cues, string phase, int skillId, Vector3 pos, bool listener)
+    static void PlayCastSfx(string clipName, float volume)
+    {
+        int casterId = LocalHeroCasterId();
+        PlayCue(CueFromStem(clipName), "cast", 0, casterId, Vector3.zero, true, asCast: true, overrideVolume: volume);
+    }
+
+    static bool PlayCueList(
+        SkillSoundCue[] cues,
+        string phase,
+        int skillId,
+        int casterId,
+        Vector3 pos,
+        bool listener)
     {
         if (cues == null || cues.Length == 0)
             return false;
         bool any = false;
         for (int i = 0; i < cues.Length; i++)
-            any = PlayCue(cues[i], phase, skillId, pos, listener, asCast: false) || any;
+            any = PlayCue(cues[i], phase, skillId, casterId, pos, listener, asCast: false) || any;
         return any;
     }
 
@@ -285,6 +299,7 @@ public static partial class SkillCastSound
         SkillSoundCue cue,
         string phase,
         int skillId,
+        int casterId,
         Vector3 pos,
         bool listener,
         bool asCast,
@@ -309,7 +324,16 @@ public static partial class SkillCastSound
 
         float volume = overrideVolume >= 0f ? overrideVolume : VolumeFromTable(cue.Vol);
         if (asCast)
-            InterludeSfx.PlayCast(clip, volume);
+        {
+            if (casterId <= 0)
+            {
+                Debug.LogError("[SkillCastSound] cast cue requires casterId skill=" + skillId + " phase=" + phase);
+                return false;
+            }
+
+            ClaimCastSfxChannel(casterId);
+            InterludeSfx.PlayCast(casterId, pos, listener, clip, volume);
+        }
         else if (listener)
             InterludeSfx.Play(clip, volume);
         else

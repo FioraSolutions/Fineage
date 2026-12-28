@@ -8,7 +8,7 @@ public class MonsterStateSpWait : StateMachineBehaviour
     public string parameterName;
 
     override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex) {
-        Animations.StopMonsterCurrentAnimation(animator.GetInteger(AnimatorUtils.OBJECT_ID), parameterName);
+        Animations.StopMonsterCurrentAnimation(AnimatorUtils.GetObjectId(animator), parameterName);
     }
 
     override public void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex) {

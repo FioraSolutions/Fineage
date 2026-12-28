@@ -87,23 +87,26 @@ public partial class AnimationManager
         // Subscribe before anything plays (TryPlayCastPhase can finish at once).
         EnsureAwaitSubscribed(run.Entity, model);
         BaseAnimationController castBody = model.GetController() as BaseAnimationController;
-        bool playedOnGraph = false;
+        CastClipTryPlayResult playResult = CastClipTryPlayResult.NoGraph;
         if (castBody != null)
         {
             using (MagicSkillUseTrace.Measure("anim.playable"))
-                playedOnGraph = castBody.TryPlayCastPhase(overrideAnimationName, triggerName);
+                playResult = castBody.TryPlayCastPhase(overrideAnimationName, triggerName);
         }
 
         // The cast graph is the one playback of an override phase. A body without it (no animator/graph) cannot play the take,
         // and no other body's clip (the old FDarkElf root-animator swap) is played in its place.
-        if (!playedOnGraph)
+        if (playResult != CastClipTryPlayResult.Played)
         {
             string body = model.GetController() != null ? model.GetController().GetAnimatorName() : null;
+            string raceHint = castBody != null && castBody.TryGetCharacterRace(out CharacterRaceAnimation race)
+                ? race.ToString()
+                : body;
             throw new InvalidOperationException(
                 "[SkillRun] override phase cannot be played objectId=" + objectId + " phase=" + phaseId +
                 " trigger=" + triggerName + " slot=" + overrideAnimationName + " body=" + (body ?? "<none>") +
-                " expected=" + SkillAnimationResolver.ExpectedOverridePath(overrideAnimationName, body) +
-                " (no cast graph on this body)");
+                " expected=" + SkillAnimationResolver.ExpectedOverridePath(overrideAnimationName, raceHint) +
+                " tryPlay=" + playResult);
         }
 
         // Debug.Log(

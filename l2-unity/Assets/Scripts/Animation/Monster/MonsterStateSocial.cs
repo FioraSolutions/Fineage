@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Monster_Basic <c>social01</c> has no graph exit: when the random-idle social clip ends, return to wait
-/// through the shared animation manager (same hand-off as <see cref="PlayerStateSocial"/>).
+/// through the shared animation manager (same hand-off as <see cref="BaseAnimationController.PlayGesture"/> on players).
 /// </summary>
 public class MonsterStateSocial : StateMachineBehaviour
 {

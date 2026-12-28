@@ -91,6 +91,8 @@ public partial class BaseAnimationController
 
     void DriveInt(string paramName, int value)
     {
+        if (paramName == AnimatorUtils.OBJECT_ID)
+            _objectId = value;
         _animator.SetInteger(paramName, value);
         _castPlayable?.SetInteger(paramName, value);
     }

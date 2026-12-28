@@ -28,6 +28,7 @@ public partial class UserGear : Gear
         }
 
         _armorDresser.ApplyFullBody(armor, goChest, goLegs);
+        InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 
     void ApplySingleArmor(ArmorVisual visual)
@@ -64,6 +65,7 @@ public partial class UserGear : Gear
             armorMesh,
             nakedArmor,
             nakedMeshes);
+        InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 
     void ApplyAccessoryArmor(ArmorVisual visual)
@@ -85,6 +87,7 @@ public partial class UserGear : Gear
         }
 
         _armorDresser.ApplyAccessory(visual.Armor, visual.Slot, accessoryMesh);
+        InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 
     void LogMissingAccessoryVisual(Armor armor, ItemSlot slot, string reason)
@@ -108,5 +111,6 @@ public partial class UserGear : Gear
             out GameObject[] listArmorPiece,
             (int)_raceId);
         _armorDresser.ApplyNaked(slotArmor, defaultArmor, listArmorPiece);
+        InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 }

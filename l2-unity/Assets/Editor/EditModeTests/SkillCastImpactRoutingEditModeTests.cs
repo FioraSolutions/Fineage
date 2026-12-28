@@ -31,7 +31,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
     Action<float, Action> _prevDelayed;
     Action<AudioClip, Vector3, AudioCategory, float, bool, float> _prevRanged;
     Action<AudioClip, AudioCategory, float> _prev2D;
-    Action<AudioClip, float> _prevCast;
+    Action<int, Vector3, bool, AudioClip, float> _prevCast;
     Func<string, AudioClip> _prevLoad;
     PlayerEntity _prevLocal;
     World _prevWorldApply;
@@ -59,7 +59,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
         _prevDelayed = InterludeSfxBridge.PlayDelayed;
         _prevRanged = InterludeSfxBridge.PlayClipAtRanged;
         _prev2D = InterludeSfxBridge.PlayClip2D;
-        _prevCast = InterludeSfxBridge.PlayCastClip;
+        _prevCast = InterludeSfxBridge.PlayCastForCaster;
         _prevLoad = InterludeSfxBridge.LoadClip;
         _prevLocal = DomainPacketServices.LocalPlayer;
         _prevWorldApply = WorldApplyPacketServices.GameWorld;
@@ -70,7 +70,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
             _ranged.Add(new RangedPlay { Pos = pos, Listener = listener, InnerRadiusUu = innerRadiusUu });
         };
         InterludeSfxBridge.PlayClip2D = (clip, category, vol) => _plays2D.Add(clip);
-        InterludeSfxBridge.PlayCastClip = (clip, volume) => _playCast.Add(clip);
+        InterludeSfxBridge.PlayCastForCaster = (casterId, pos, isHero, clip, volume) => _playCast.Add(clip);
         InterludeSfxBridge.LoadClip = _ => StubClip;
 
         _entities = new WorldEntityRegistry<Entity>();
@@ -105,7 +105,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
         InterludeSfxBridge.PlayDelayed = _prevDelayed;
         InterludeSfxBridge.PlayClipAtRanged = _prevRanged;
         InterludeSfxBridge.PlayClip2D = _prev2D;
-        InterludeSfxBridge.PlayCastClip = _prevCast;
+        InterludeSfxBridge.PlayCastForCaster = _prevCast;
         InterludeSfxBridge.LoadClip = _prevLoad;
         SkillCastSound.EndCast(LocalCasterId);
         SkillCastSound.EndCast(NpcCasterId);
@@ -180,7 +180,6 @@ public sealed class SkillCastImpactRoutingEditModeTests
 
     void BeginLocalCast(int skillId, int hitMs = 2500)
     {
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + skillId + " "));
         SkillCastSound.OnMagicSkillUse(_localCaster, Use(LocalCasterId, skillId, hitMs, TargetId));
     }
 
@@ -198,7 +197,6 @@ public sealed class SkillCastImpactRoutingEditModeTests
         }
 
         Assert.GreaterOrEqual(index, 0, label + " (expected delay " + expectedDelaySec.ToString("F3") + "s)");
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing "));
         _delayed[index].action.Invoke();
     }
 
@@ -422,7 +420,6 @@ public sealed class SkillCastImpactRoutingEditModeTests
     {
         Vector3 hit = new Vector3(-4f, 0f, 11f);
         var dto = Use(NpcCasterId, 1177, 2500, TargetId);
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=1177 "));
         SkillCastSound.OnMagicSkillUse(_npcCaster, dto);
 
         ComputeCastDelays(dto, _npcCaster, out float shotDelay, out _);

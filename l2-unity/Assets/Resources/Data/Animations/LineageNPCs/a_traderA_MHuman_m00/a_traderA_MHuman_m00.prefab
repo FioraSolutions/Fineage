@@ -126,6 +126,22 @@ PrefabInstance:
       propertyPath: m_RenderingLayerMask
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: -8207269981983608818, guid: 6c3b7801a50671945af3d36284ebecb3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 41ccc7a70801341e39a96e36223fbd75, type: 2}
+    - target: {fileID: -8207269981983608818, guid: 6c3b7801a50671945af3d36284ebecb3, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 6fe904d805a254948a0e87c31b5dc942, type: 2}
+    - target: {fileID: -8207269981983608818, guid: 6c3b7801a50671945af3d36284ebecb3, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c157297d72ad7453487c4f262c1044e5, type: 2}
+    - target: {fileID: -8207269981983608818, guid: 6c3b7801a50671945af3d36284ebecb3, type: 3}
+      propertyPath: 'm_Materials.Array.data[3]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a0c72984a11db4720894571fe3e446ad, type: 2}
     - target: {fileID: -8164561276502211144, guid: 6c3b7801a50671945af3d36284ebecb3, type: 3}
       propertyPath: m_Layer
       value: 6
@@ -658,13 +674,10 @@ MonoBehaviour:
   _runStepRatios:
   - 0.25
   - 0.75
-  _swishRatio: 0.25
-  _atkRatio: 0
-  _atkWaitRatio: 0
-  _deathRatio: 0
   _fallRatio: 0.7
   _waitSoundChance: 5
   _runBreathChance: 5
+  _chrSoundBank: 
   _race: 14
   _surfaceDetector: {fileID: 0}
 --- !u!114 &9146086282573706977

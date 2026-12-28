@@ -5,15 +5,6 @@ public partial class MonsterStateDeath : MonsterStateBase
     override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         LoadComponents(animator);
-        if (InHoldReentry)
-        {
-            // Our own Play(HoldNorm) re-entered this state: stay frozen on the last frame. Resetting the speed here
-            // let the clip run 0.999 -> past the 0.0078 AnimNotify of the next loop, which re-fired the death
-            // sound on every hold (corpse "gremlin_death" 2.7-6.9 s after the death, up to 5 times).
-            _holdReentry = false;
-            SetSpeed(animator, 0f);
-            return;
-        }
         StopAnimationTrigger(animator, parameterName);
         // Unstick after a frozen atk (patkspd=0 from missing Zone PAtk).
         if (_networkAnimationController != null)
@@ -30,10 +21,6 @@ public partial class MonsterStateDeath : MonsterStateBase
     {
         if (animator == null || animator.IsInTransition(layerIndex))
             return;
-
-        // Play() may not re-enter the state at all: never leave the flag armed for a later real Enter/Exit.
-        if (_holdReentry && !InHoldReentry)
-            _holdReentry = false;
 
         if (IsPoseHeld())
         {
@@ -63,27 +50,20 @@ public partial class MonsterStateDeath : MonsterStateBase
             return;
         }
 
-        if (_entity != null && _entity.ActionSlot != null)
-            _entity.ActionSlot.DeathPoseHeld = true;
-        // [agent 1] One trace line at hold start, not every frame the pose is re-held (playtest 19:18-19:24
-        // spammed anim.death-hold while the corpse sat).
         if (CombatTrace.Enabled && !_holdTraced)
         {
             _holdTraced = true;
             CombatTrace.Write("anim.death-hold", "id=" + (_entity != null && _entity.Identity != null ? _entity.Identity.Id : 0) +
                 " norm=" + stateInfo.normalizedTime.ToString("F3"));
         }
-        _holdReentry = true;
-        _holdFrame = Time.frameCount;
-        animator.Play(stateInfo.fullPathHash, layerIndex, HoldNorm);
-        SetSpeed(animator, 0f);
+        if (_networkAnimationController != null)
+            _networkAnimationController.RequestHoldDeathPose();
+        else
+            RequestHoldDeathPoseFallback(animator, stateInfo);
     }
 
     override public void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        // Exit caused by our own hold Play(): keep the held pose and the frozen speed.
-        if (InHoldReentry)
-            return;
         bool backToDeath = animator != null
             && animator.IsInTransition(layerIndex)
             && animator.GetNextAnimatorStateInfo(layerIndex).IsName(MonsterAnim.Death);
@@ -93,7 +73,5 @@ public partial class MonsterStateDeath : MonsterStateBase
         SetSpeed(animator, 1f);
         _loggedStale = false;
         _holdTraced = false;
-        if (_entity != null && _entity.ActionSlot != null)
-            _entity.ActionSlot.DeathPoseHeld = false;
     }
 }

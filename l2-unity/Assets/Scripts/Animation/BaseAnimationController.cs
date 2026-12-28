@@ -35,7 +35,7 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 #endif
 
     public bool IsMotionGraphBound => _castPlayable != null && _castPlayable.IsGraphAlive;
-    private bool _castIdleSkip;
+
     private bool _hasObjectIdParameter;
     private int _objectIdParameterHash;
 

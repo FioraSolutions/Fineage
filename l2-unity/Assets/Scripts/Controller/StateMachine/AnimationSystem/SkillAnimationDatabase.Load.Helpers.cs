@@ -5,6 +5,11 @@ using UnityEngine;
 
 public partial class SkillAnimationDatabase
 {
+    public static void LoadRaceAnimations(CharacterRaceAnimation race)
+    {
+        LoadRaceAnimations(race.ToString());
+    }
+
     public static void LoadRaceAnimations(string raceName)
     {
         Dictionary<string, SkillClips> cache = CacheFor(raceName);
@@ -20,6 +25,11 @@ public partial class SkillAnimationDatabase
     /// override catalog. A body with no take throws (skill, body, slot, expected path); no other slot or race's clip is played
     /// in its place.
     /// </summary>
+    public static AnimationClip GetOverrideClip(string overrideAnimName, CharacterRaceAnimation race)
+    {
+        return GetOverrideClip(overrideAnimName, race.ToString());
+    }
+
     public static AnimationClip GetOverrideClip(string overrideAnimName, string raceName)
     {
         if (string.IsNullOrEmpty(overrideAnimName))

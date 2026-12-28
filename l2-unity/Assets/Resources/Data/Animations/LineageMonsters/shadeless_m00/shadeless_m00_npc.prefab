@@ -350,7 +350,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 28031803d040a44ab8e7563ed4f4e15d, type: 3}
       propertyPath: m_Name
-      value: shadeless_m00
+      value: shadeless_m00_npc
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 28031803d040a44ab8e7563ed4f4e15d, type: 3}
       propertyPath: m_Layer
@@ -712,10 +712,6 @@ MonoBehaviour:
   _runStepRatios:
   - 0.25
   - 0.75
-  _swishRatio: 0.25
-  _atkRatio: 0
-  _atkWaitRatio: 0
-  _deathRatio: 0
   _fallRatio: 0.5
   _waitSoundChance: 5
   _runBreathChance: 5

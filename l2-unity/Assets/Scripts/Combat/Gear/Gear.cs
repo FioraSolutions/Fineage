@@ -119,4 +119,9 @@ public partial class Gear : AbstractMeshManager
         float yaw = Vector3.SignedAngle(normalFlat, forward, Vector3.up);
         shield.Rotate(Vector3.up, yaw * weight, Space.World);
     }
+
+    protected void InvalidateAnimNotifyRendererCacheAfterGearChange()
+    {
+        EntitySpawnShared.InvalidateAnimNotifyRendererCacheForGearChange(gameObject);
+    }
 }

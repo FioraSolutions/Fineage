@@ -15,8 +15,26 @@ public static class InterludeSocialAnimationCatalog
 
     public const string PlaceholderClipNameFragment = "ao_social01";
 
+    /// <summary>Override-slot key on Player_Basic template motion for wire SocialAction gestures.</summary>
+    public const string PlayerSocialPlaceholderClipName = "Player_Basic.ao_social01_placeholder";
+
     /// <summary>Override-slot key on Monster_Basic template motion for random-idle social.</summary>
     public const string MonsterSocialPlaceholderClipName = "Monster_Basic.ao_social01_placeholder";
+
+    /// <summary>
+    /// Exact template motion keys swappable for animator state <paramref name="socialAnimatorStateName"/> (Player_Basic / Monster_Basic).
+    /// </summary>
+    public static bool IsSocialOverrideTemplateClip(AnimationClip originalKey, string socialAnimatorStateName)
+    {
+        if (originalKey == null || string.IsNullOrEmpty(socialAnimatorStateName))
+            return false;
+        if (!string.Equals(socialAnimatorStateName, SocialAnimatorStateName, StringComparison.Ordinal))
+            return false;
+
+        string name = originalKey.name;
+        return string.Equals(name, PlayerSocialPlaceholderClipName, StringComparison.Ordinal)
+            || string.Equals(name, MonsterSocialPlaceholderClipName, StringComparison.Ordinal);
+    }
 
     /// <summary>Wire SocialAction id → clip stem, in wire-id order.</summary>
     static readonly (int WireId, string ClipStem)[] Rows =

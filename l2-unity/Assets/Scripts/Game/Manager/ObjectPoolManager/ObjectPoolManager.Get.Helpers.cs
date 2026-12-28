@@ -15,6 +15,7 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
         PooledInstance pooled = objectToReturn.GetComponent<PooledInstance>();
         if (PooledNpcAnimatorLifecycle.AppliesTo(tag))
         {
+            PooledNpcAnimatorLifecycle.DisposeMotionGraphs(objectToReturn);
             Entity pooledEntity = objectToReturn.GetComponent<Entity>();
             if (pooledEntity == null)
             {
@@ -26,6 +27,7 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
             if (pooledEntity != null)
             {
                 pooledEntity.ClearAbnormalState();
+                pooledEntity.ClearViewerRelation();
                 EntityPawnAttachedSkillEffectCleanup.ClearUnderPawn(pooledEntity.transform);
             }
 

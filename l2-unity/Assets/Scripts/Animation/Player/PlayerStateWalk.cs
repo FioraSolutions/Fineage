@@ -8,6 +8,6 @@ public class PlayerStateWalk : StateMachineBehaviour
 
     override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        Animations.StopCurrentAnimation(animator.GetInteger(AnimatorUtils.OBJECT_ID), parameterName);
+        Animations.StopCurrentAnimation(AnimatorUtils.GetObjectId(animator), parameterName);
     }
 }

@@ -54,6 +54,7 @@ public partial class Gear
         }
 
         _lastShieldHandType = type;
+        InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 
     public virtual void EquipWeapon(int weaponId, bool leftSlot) {
@@ -109,7 +110,7 @@ public partial class Gear
         }
 
         _lastRightHandType = type;
-
+        InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 
     public void EquipArrowEtcItem(int etcId, bool leftSlot)
@@ -136,7 +137,7 @@ public partial class Gear
         _etcItemReleased = false;
 
         ActivateArrow(go, etcItem.EtcItemgrp.Model, refreshAllBone);
-
+        InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 
     /// <summary>
@@ -215,5 +216,6 @@ public partial class Gear
 
         _lastRightHandType = type;
         //_lastShieldHandType = type;
+        InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 }

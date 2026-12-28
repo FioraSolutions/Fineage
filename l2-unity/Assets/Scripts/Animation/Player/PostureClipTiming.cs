@@ -110,14 +110,30 @@ public static class PostureClipTiming
             {
                 // Outgoing posture state: the incoming one owns the speed unless it is not a posture state.
                 if (!IsNextPosture(animator, layerIndex))
-                    AnimPlayback.RestoreAnimatorSpeed(animator);
+                    RestoreRootAnimatorSpeed(animator);
                 return;
             }
         }
 
         string stateName = StateNameOf(stateInfo);
         if (stateName != null && TryStateSpeed(animator, stateName, out float speed, out _))
+            ApplyRootAnimatorSpeed(animator, speed);
+    }
+
+    static void ApplyRootAnimatorSpeed(Animator animator, float speed)
+    {
+        BaseAnimationController body = animator != null ? animator.GetComponent<BaseAnimationController>() : null;
+        if (body == null && animator != null)
+            body = animator.GetComponentInParent<BaseAnimationController>();
+        if (body != null)
+            body.SetAnimatorSpeed(speed);
+        else
             AnimPlayback.SetAnimatorSpeed(animator, speed);
+    }
+
+    static void RestoreRootAnimatorSpeed(Animator animator)
+    {
+        ApplyRootAnimatorSpeed(animator, AnimPlayback.GestureRate);
     }
 
     static readonly int SitHash = Animator.StringToHash("sit");
@@ -162,6 +178,6 @@ public static class PostureClipTiming
                 return;
         }
 
-        AnimPlayback.RestoreAnimatorSpeed(animator);
+        RestoreRootAnimatorSpeed(animator);
     }
 }

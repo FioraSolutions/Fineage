@@ -37,6 +37,44 @@ public sealed partial class UserSpawner
         if (go == null)
             return null;
 
+        try
+        {
+            return SpawnUserAfterBareGoCreated(
+                go,
+                info,
+                world,
+                identity,
+                appearance,
+                race,
+                raceId);
+        }
+        catch
+        {
+            if (go != null)
+            {
+                UserEntity partial = go.GetComponent<UserEntity>();
+                if (world is World concreteWorld)
+                    concreteWorld.DestroyAbortedUserSpawn(identity.Id, partial, go);
+                else
+                {
+                    go.SetActive(false);
+                    UnityEngine.Object.Destroy(go);
+                }
+            }
+
+            throw;
+        }
+    }
+
+    UserEntity SpawnUserAfterBareGoCreated(
+        GameObject go,
+        CharInfoDto info,
+        IWorldSpawnRegistration world,
+        EntityIdentity identity,
+        PlayerAppearance appearance,
+        CharacterRace race,
+        CharacterRaceAnimation raceId)
+    {
         // Root only: server XYZ onto the walk mesh. Nothing here depends on gear or the animator, so the order of
         // visual init below cannot move the pawn (the old feet settle read bounds of a body that had no meshes yet).
         EntitySpawnShared.AdoptPawn(go, world.UsersContainer, identity.Name);
@@ -97,6 +135,7 @@ public sealed partial class UserSpawner
             "UserSpawner", "user objectId=" + identity.Id + " name=" + identity.Name + " raceId=" + raceId, go);
 
         user.Initialize();
+        EntitySpawnShared.InvalidateAnimNotifyRendererCacheForGearChange(go);
         // Fade swaps in material instances. Snapshot must include armor/weapons equipped above,
         // otherwise a pooled body comes back with those pieces still at alpha 0.
         PooledInstance pooled = go.GetComponent<PooledInstance>();
@@ -128,4 +167,5 @@ public sealed partial class UserSpawner
         CrowdAnimTest.Apply(user);
         return user;
     }
+
 }

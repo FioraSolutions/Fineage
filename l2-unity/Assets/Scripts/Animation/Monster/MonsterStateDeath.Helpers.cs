@@ -15,6 +15,14 @@ public partial class MonsterStateDeath : MonsterStateBase
             AnimPlayback.SetAnimatorSpeed(animator, speed);
     }
 
+    void RequestHoldDeathPoseFallback(Animator animator, AnimatorStateInfo stateInfo)
+    {
+        animator.Play(stateInfo.fullPathHash, 0, HoldNorm);
+        SetSpeed(animator, 0f);
+        if (_entity != null && _entity.ActionSlot != null)
+            _entity.ActionSlot.DeathPoseHeld = true;
+    }
+
     private void StopAnimationTrigger(Animator animator, string parameterName)
     {
         if (string.IsNullOrEmpty(parameterName))
@@ -26,6 +34,6 @@ public partial class MonsterStateDeath : MonsterStateBase
             return;
         if (Animations != null)
             Animations.StopMonsterCurrentAnimation(
-                animator.GetInteger(AnimatorUtils.OBJECT_ID), parameterName);
+                AnimatorUtils.GetObjectId(animator), parameterName);
     }
 }

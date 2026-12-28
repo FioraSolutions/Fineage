@@ -38,12 +38,18 @@ public partial class MovementData
 
         CharacterMove(_entity, direction, speed);
 
-        CheckLocomotionAnimation();
+        CheckLocomotionAnimation(_isMove);
         LookAlong(GetTransform(), lookDir);
     }
 
-    private void CheckLocomotionAnimation()
+    private void CheckLocomotionAnimation(bool isMoving)
     {
+        if (L2PawnWalkEntity.IsCharInfoPawn(_entity) && !isMoving)
+        {
+            ReconcileStoppedAnimation();
+            return;
+        }
+
         if (_locomotionChecked || Time.time < _locomotionCheckAt)
             return;
         if (!(_entity is MonsterEntity) && !(_entity is NpcEntity))

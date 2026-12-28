@@ -30,11 +30,7 @@ public static class MonsterCrossFade
         float duration = fixedDuration ?? LocomotionCrossFadeSettings.ResolveDuration(stateName, controller);
         if (duration <= 0f)
         {
-            Animator animator = controller.GetAnimator();
-            if (animator == null)
-                return false;
-            animator.Play(stateName, 0, 0f);
-            animator.Update(0f);
+            controller.SnapToState(Animator.StringToHash(stateName), 0f);
             return true;
         }
 

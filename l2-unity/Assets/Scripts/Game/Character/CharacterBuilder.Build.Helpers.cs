@@ -10,6 +10,7 @@ public partial class CharacterBuilder : MonoBehaviour
         if (prototype == null)
             throw new ArgumentNullException(nameof(prototype));
         GameObject entity = Instantiate(prototype);
+        MotionGraphAvatar.EnsureForBarePawn(entity);
         SkinnedMeshSync.CaptureAnimRestOnFreshContainer(entity);
         return entity;
     }
@@ -19,6 +20,7 @@ public partial class CharacterBuilder : MonoBehaviour
         if (prototype == null)
             throw new ArgumentNullException(nameof(prototype));
         GameObject entity = Instantiate(prototype, parent);
+        MotionGraphAvatar.EnsureForBarePawn(entity);
         SkinnedMeshSync.CaptureAnimRestOnFreshContainer(entity);
         return entity;
     }

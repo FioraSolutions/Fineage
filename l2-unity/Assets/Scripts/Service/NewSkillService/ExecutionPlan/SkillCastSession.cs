@@ -210,8 +210,10 @@ public sealed class SkillCastSession
         // newer cast started must never end the newer cast's audio.
         // record == null means ClearLive already unbound this session's pipeline cast (it ended earlier): a late
         // Superseded end from PruneStale must not end the audio of the caster's newer cast.
+        SkillCastEndLedger.CastEndRecord current = SkillCastEndLedger.CurrentOf(CastId.CasterObjectId);
         if (EndReason != SkillCastEndReason.Completed &&
-            record == SkillCastEndLedger.CurrentOf(CastId.CasterObjectId))
+            record != null &&
+            ReferenceEquals(record, current))
             SkillCastSound.EndCastWithReason(CastId.CasterObjectId, EndReason, "session-end");
         if (record != null && !record.Ended)
         {

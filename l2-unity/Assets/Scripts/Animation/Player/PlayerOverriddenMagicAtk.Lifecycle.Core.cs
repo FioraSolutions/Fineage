@@ -22,7 +22,7 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
 
     override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        _objectId = animator.GetInteger(AnimatorUtils.OBJECT_ID);
+        _objectId = AnimatorUtils.GetObjectId(animator);
         ResetPerEnterFields();
         _graphOwnedVisit = MagicCastMotionOwnership.CastGraphOwnsPhases(_objectId);
         if (_graphOwnedVisit)

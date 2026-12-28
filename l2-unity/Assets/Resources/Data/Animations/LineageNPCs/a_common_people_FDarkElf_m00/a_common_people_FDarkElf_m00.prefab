@@ -110,19 +110,19 @@ PrefabInstance:
     - target: {fileID: 4141540989095141615, guid: c8bae3a0495204d7e8ead9eba63aba53, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: ddf320914fdeb49aeb12f96cd26182d7, type: 2}
+      objectReference: {fileID: 2100000, guid: a26b0baff023d4dee963bdf197bef77a, type: 2}
     - target: {fileID: 4141540989095141615, guid: c8bae3a0495204d7e8ead9eba63aba53, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
-      objectReference: {fileID: 2100000, guid: 63c782330e1e644cf98ce78834d7f47a, type: 2}
+      objectReference: {fileID: 2100000, guid: 30fd121c292ad4cd89acdb083b499aac, type: 2}
     - target: {fileID: 4141540989095141615, guid: c8bae3a0495204d7e8ead9eba63aba53, type: 3}
       propertyPath: 'm_Materials.Array.data[2]'
       value: 
-      objectReference: {fileID: 2100000, guid: d545a56dd1a614f399c92dcb9c572c45, type: 2}
+      objectReference: {fileID: 2100000, guid: a884eca39dd7d41ecb140ef49c5a4e3f, type: 2}
     - target: {fileID: 4141540989095141615, guid: c8bae3a0495204d7e8ead9eba63aba53, type: 3}
       propertyPath: 'm_Materials.Array.data[3]'
       value: 
-      objectReference: {fileID: 2100000, guid: 7740164f69eb54f4fb85202d9120de7f, type: 2}
+      objectReference: {fileID: 2100000, guid: 533aafaba85b44049843c5990c79f0fe, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -240,13 +240,10 @@ MonoBehaviour:
   _runStepRatios:
   - 0.25
   - 0.75
-  _swishRatio: 0.25
-  _atkRatio: 0
-  _atkWaitRatio: 0
-  _deathRatio: 0
   _fallRatio: 0.5
   _waitSoundChance: 5
   _runBreathChance: 5
+  _chrSoundBank: 
   _race: 0
   _surfaceDetector: {fileID: 0}
 --- !u!114 &8287621310863751601

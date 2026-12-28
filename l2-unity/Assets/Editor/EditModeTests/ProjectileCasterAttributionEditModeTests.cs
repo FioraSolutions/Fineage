@@ -23,6 +23,16 @@ public sealed class ProjectileCasterAttributionEditModeTests
     readonly List<int> _deliveredSkills = new List<int>();
     int _targetHitEvents;
 
+    [OneTimeSetUp]
+    public void BindTables()
+    {
+        EditModeSkillgrp.Bind();
+        MethodInfo ensureGrp = typeof(SkillCastSound).GetMethod(
+            "EnsureGrpLoaded",
+            BindingFlags.Static | BindingFlags.NonPublic);
+        ensureGrp?.Invoke(null, null);
+    }
+
     [SetUp]
     public void SetUp()
     {
@@ -35,6 +45,7 @@ public sealed class ProjectileCasterAttributionEditModeTests
         _spawned.Add(localGo);
         _local = localGo.AddComponent<PlayerEntity>();
         _local.Identity = new EntityIdentity { Id = LocalId };
+        typeof(Entity).GetField("_castData", Inst)?.SetValue(_local, null);
         DomainPacketServices.Bind(localPlayer: _local);
 
         var pmGo = new GameObject("projectile-mgr");
@@ -108,6 +119,9 @@ public sealed class ProjectileCasterAttributionEditModeTests
     {
         StartLocalImpactGatedCast(4UL);
         int id = LaunchOrbViaV2(LocalId, 4UL);
+        LogAssert.Expect(
+            LogType.Error,
+            new System.Text.RegularExpressions.Regex("\\[SkillCastSound\\] missing clip "));
         ForceImpact(id);
         CollectionAssert.AreEqual(new[] { SkillWind }, _deliveredSkills);
     }
@@ -118,6 +132,9 @@ public sealed class ProjectileCasterAttributionEditModeTests
         StartLocalImpactGatedCast(5UL);
         int oldOrb = LaunchOrbViaV2(LocalId, 5UL);
         StartLocalImpactGatedCast(6UL);
+        LogAssert.Expect(
+            LogType.Error,
+            new System.Text.RegularExpressions.Regex("\\[SkillCastSound\\] missing clip "));
         ForceImpact(oldOrb);
         Assert.IsEmpty(_deliveredSkills, "generation 5 must not deliver generation 6");
     }
@@ -127,6 +144,9 @@ public sealed class ProjectileCasterAttributionEditModeTests
     {
         StartLocalImpactGatedCast(7UL);
         int id = LaunchOrbViaV2(LocalId, 0UL);
+        LogAssert.Expect(
+            LogType.Error,
+            new System.Text.RegularExpressions.Regex("\\[SkillCastSound\\] missing clip "));
         ForceImpact(id);
         Assert.IsEmpty(_deliveredSkills);
     }
@@ -201,7 +221,8 @@ public sealed class ProjectileCasterAttributionEditModeTests
         var hits = hitsGo.AddComponent<HitManager>();
         var arrow = new GameObject("arrow");
         _spawned.Add(arrow);
-        Gear gear = attacker.GetComponent<Gear>() ?? attacker.gameObject.AddComponent<Gear>();
+        Gear gear = attacker.gameObject.AddComponent<Gear>();
+        typeof(Entity).GetField("_gear", Inst).SetValue(attacker, gear);
         typeof(Gear).GetField("_goCurrentEtcItem", Inst).SetValue(gear, arrow);
 
         MethodInfo release = typeof(HitManager).GetMethod("ReleaseArrow", Inst);
@@ -268,7 +289,7 @@ public sealed class ProjectileCasterAttributionEditModeTests
             use,
             Environment.TickCount);
         _pipeline.OnSkillHitRows(_local, SkillWind, 1, new[] { new Hit(TargetId, 10, 0) });
-        RegisterSkillCastSoundPending(LocalId, SkillWind);
+        RegisterSkillCastSoundPendingFromGrp(LocalId, SkillWind, 1500);
     }
 
     Transform CreateTarget()
@@ -308,17 +329,31 @@ public sealed class ProjectileCasterAttributionEditModeTests
         throw new InvalidOperationException("no projectile");
     }
 
-    static void RegisterSkillCastSoundPending(int casterId, int skillId)
+    static void RegisterSkillCastSoundPendingFromGrp(int casterId, int skillId, int hitTimeMs)
     {
         FieldInfo pendingField = typeof(SkillCastSound).GetField("_pending", BindingFlags.Static | BindingFlags.NonPublic);
         Type pendingType = typeof(SkillCastSound).GetNestedType("PendingCast", BindingFlags.NonPublic);
         object pending = Activator.CreateInstance(pendingType);
-        pendingType.GetField("ExplodeClip").SetValue(pending, "wind_strike");
         pendingType.GetField("ShotPlayed").SetValue(pending, true);
         pendingType.GetField("ExplodePlayed").SetValue(pending, false);
         pendingType.GetField("SkillId").SetValue(pending, skillId);
-        pendingType.GetField("HitTimeMs").SetValue(pending, 1500f);
+        pendingType.GetField("HitTimeMs").SetValue(pending, (float)hitTimeMs);
         pendingType.GetField("ShotDelaySec").SetValue(pending, 0f);
+        MethodInfo tryRow = typeof(SkillCastSound).GetMethod(
+            "TryGetRow",
+            BindingFlags.Static | BindingFlags.NonPublic);
+        object[] rowArgs = { skillId, 1, null };
+        if (tryRow != null && (bool)tryRow.Invoke(null, rowArgs) && rowArgs[2] != null)
+        {
+            Type rowType = rowArgs[2].GetType();
+            pendingType.GetField("ExplodeCue").SetValue(pending, rowType.GetField("ExplodeCue").GetValue(rowArgs[2]));
+            pendingType.GetField("ExplodeClip").SetValue(pending, rowType.GetField("Explode").GetValue(rowArgs[2]));
+        }
+        else
+        {
+            pendingType.GetField("ExplodeClip").SetValue(pending, "wind_strike");
+        }
+
         object dict = pendingField.GetValue(null);
         dict.GetType().GetMethod("set_Item").Invoke(dict, new object[] { casterId, pending });
     }

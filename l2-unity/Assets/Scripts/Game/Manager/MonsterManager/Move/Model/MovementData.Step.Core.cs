@@ -23,7 +23,14 @@ public partial class MovementData
             return true;
 
         AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
-        bool staleLocomotion = state.IsName("walk") || state.IsName("run");
+        bool staleLocomotion = LocomotionStateCatalog.StateIsLocomotionGait(_entity, state);
+        if (animator.IsInTransition(0))
+        {
+            AnimatorStateInfo next = animator.GetNextAnimatorStateInfo(0);
+            staleLocomotion = staleLocomotion ||
+                              LocomotionStateCatalog.StateIsLocomotionGait(_entity, next);
+        }
+
         if (!staleLocomotion)
         {
             EntitySpawnShared.LogStriderGait("reconcile-keep", _entity, "reason=not-run-or-walk");
@@ -76,6 +83,6 @@ public partial class MovementData
         else if (rotated)
             t.rotation = rot;
 
-        CheckLocomotionAnimation();
+        CheckLocomotionAnimation(moved);
     }
 }

@@ -36,6 +36,7 @@ public static partial class SkillCastSound
     {
         if (casterId <= 0)
             return;
+        ClaimCastVoiceChannel(casterId);
         _throwVoice[casterId] = new ThrowVoiceCast
         {
             Generation = generation,
@@ -78,6 +79,7 @@ public static partial class SkillCastSound
             " planned=" + planned.ToString("F3") +
             " kind=" + kind);
         cast.VoiceStarted = true;
+        ClaimCastVoiceChannel(casterId);
         if (ThrowVoicePlaySinkForTests != null)
         {
             ThrowVoicePlaySinkForTests(casterId, kind);
@@ -86,7 +88,6 @@ public static partial class SkillCastSound
         Entity caster = cast.Caster;
         if (caster == null)
             return;
-        InterludeSfx.PlaceAtCaster(caster.transform.position, caster == DomainPacketServices.LocalPlayer);
         PlayVoiceKind(caster, kind, cast.SkillId);
     }
 
@@ -112,12 +113,10 @@ public static partial class SkillCastSound
         if (died && cast.VoiceStarted)
         {
             cast.VoiceStarted = false;
-            SkillCastEndLedger.CastEndRecord record = SkillCastEndLedger.CurrentOf(casterId);
-            bool mayStopSharedVoice = record == null || SkillCastEndLedger.VoiceChannelOwnedBy(record);
-            if (mayStopSharedVoice)
-                ThrowVoiceStopSinkForTests?.Invoke(casterId);
-            if (ThrowVoiceStopSinkForTests == null && mayStopSharedVoice)
-                InterludeSfx.StopVoice();
+            _castVoiceCasters.Remove(casterId);
+            ThrowVoiceStopSinkForTests?.Invoke(casterId);
+            if (ThrowVoiceStopSinkForTests == null)
+                InterludeSfx.StopCastVoice(casterId);
         }
     }
 
@@ -125,6 +124,7 @@ public static partial class SkillCastSound
     internal static void ThrowVoiceBeginForTests(int casterId, Entity caster, int skillId, string kind, float releaseSec)
     {
         int gen = BumpScheduleGeneration(casterId);
+        ClaimCastSfxChannel(casterId);
         BeginThrowVoiceCast(casterId, gen, caster, skillId, kind, releaseSec);
         _pending[casterId] = new PendingCast
         {
