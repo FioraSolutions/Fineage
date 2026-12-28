@@ -30,7 +30,7 @@ public static class LevelUpCelebrationAudio
             return true;
         }
 
-        if (!AudioWorldGate.IsWithinHearRange(pos))
+        if (!WorldHearRangeGate.IsWithinHearRange(pos))
             return false;
 
         InterludeSfx.PlayAt(clip, pos, volume, listener: false, innerRadiusUu: LevelUpSoundRadiusUu);

@@ -35,7 +35,7 @@ public static class WorldShortEffectVisibility
     /// <summary>Item drops and other anchor-only spawns with no entity id.</summary>
     public static bool ShouldShowAtWorldPosition(Vector3 worldPosition)
     {
-        if (!AudioWorldGate.TryGetListenerPosition(out Vector3 listener))
+        if (!VisibilityDistanceOrigin.TryGetDrawDistanceOrigin(out Vector3 listener))
             return true;
         Vector3 d = worldPosition - listener;
         d.y = 0f;

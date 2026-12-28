@@ -44,6 +44,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         _profile = CrowdLodProfileCatalog.LoadActive();
         VisibilityPacketServices.Bind(this);
         VisibilityTierRegistry.Bind(GetTier, ShouldShowNameplate, () => _histogramLine);
+        WorldHearRangeGate.Bind(AudioWorldGate.IsWithinHearRange);
         FineageVisibilityPawnCountRegistry.Bind(() => _entries.Count);
         VisibilityTerrainRegistry.PublishTerrainDecoDrawMeters(InterludeVisibilityOptions.TerrainDrawDistanceMeters);
     }
@@ -54,6 +55,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         {
             VisibilityPacketServices.Bind(null);
             VisibilityTierRegistry.Clear();
+            WorldHearRangeGate.Clear();
             FineageVisibilityPawnCountRegistry.Clear();
             VisibilityTerrainRegistry.Clear();
         }
