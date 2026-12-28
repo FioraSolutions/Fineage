@@ -32,7 +32,6 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
     [SetUp]
     public void SetUp()
     {
-        InputSystem.ResetDevices();
         _mouse = InputSystem.AddDevice<Mouse>();
 
         _camGo = new GameObject("3019-cam");
@@ -87,8 +86,8 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
         if (_panelSettings != null)
             UnityEngine.Object.DestroyImmediate(_panelSettings);
 
-        InputSystem.RemoveDevice(_mouse);
-        InputSystem.ResetDevices();
+        if (_mouse != null)
+            InputSystem.RemoveDevice(_mouse);
     }
 
     [Test]
