@@ -9,16 +9,16 @@ public sealed class ProjectileLaunchCastSnapshot : MonoBehaviour
     public int CasterObjectId;
     public ulong CastGeneration;
 
-    public static void Capture(GameObject go, EffectResolveContext context)
+    public static void Capture(GameObject go, int casterObjectId, ulong castGeneration)
     {
-        if (go == null || context == null)
+        if (go == null)
             return;
 
         ProjectileLaunchCastSnapshot snap = go.GetComponent<ProjectileLaunchCastSnapshot>();
         if (snap == null)
             snap = go.AddComponent<ProjectileLaunchCastSnapshot>();
-        snap.CasterObjectId = context.CasterUserId;
-        snap.CastGeneration = context.CastGeneration;
+        snap.CasterObjectId = casterObjectId;
+        snap.CastGeneration = castGeneration;
     }
 
     public static bool TryRead(GameObject go, out int casterObjectId, out ulong castGeneration)

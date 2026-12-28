@@ -36,7 +36,8 @@ public partial class CompositePrefabEffect
         }
         SkillCastVisualTag.CopyToSpawned(this, instance.gameObject);
         if (CompositeProjectileLaunchHelper.IsProjectilePart(part))
-            ProjectileLaunchCastSnapshot.Capture(instance.gameObject, _context);
+            ProjectileLaunchCastSnapshot.Capture(
+                instance.gameObject, _context.CasterUserId, _context.CastGeneration);
 
         if (!TryResolvePartSettings(part, out EffectSettings partSettings))
         {

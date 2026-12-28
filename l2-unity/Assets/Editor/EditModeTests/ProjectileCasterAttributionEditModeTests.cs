@@ -234,7 +234,7 @@ public sealed class ProjectileCasterAttributionEditModeTests
             CasterTransform = casterObjectId == LocalId ? _local.transform : null,
             TargetTransform = target
         };
-        ProjectileLaunchCastSnapshot.Capture(orbGo, ctx);
+        ProjectileLaunchCastSnapshot.Capture(orbGo, ctx.CasterUserId, ctx.CastGeneration);
         Assert.IsTrue(shot.TryLaunch(orb, ctx));
         return SoleProjectile().id;
     }
