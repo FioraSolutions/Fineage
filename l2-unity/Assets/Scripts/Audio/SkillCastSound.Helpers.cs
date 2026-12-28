@@ -130,11 +130,10 @@ public static partial class SkillCastSound
         pending.ExplodePlayed = true;
         _pending[casterId] = pending;
         float t = Time.realtimeSinceStartup - pending.StartTime;
-        bool listener = IsLocalCaster(casterId);
-        bool ok = PlayCue(pending.ExplodeCue, "exp", pending.SkillId, pos, listener, asCast: false);
-        ok = PlayCueList(pending.ExpEffects, "exp", pending.SkillId, pos, listener) || ok;
+        bool ok = PlayImpactCue(pending.ExplodeCue, pending.SkillId, pos);
+        ok = PlayImpactCueList(pending.ExpEffects, pending.SkillId, pos) || ok;
         if (!ok && !pending.ExplodeCue.HasClip && !string.IsNullOrEmpty(pending.ExplodeClip))
-            ok = PlayCue(CueFromStem(pending.ExplodeClip), "exp", pending.SkillId, pos, listener, asCast: false);
+            ok = PlayImpactCue(CueFromStem(pending.ExplodeClip), pending.SkillId, pos);
         float barRem = CastBarOverlay.Remaining01;
         Debug.Log(
             "[CastSync] PIPELINE.hit EXPLODE reason=" + reason +
@@ -190,6 +189,42 @@ public static partial class SkillCastSound
         return caster != null ? caster.Target : null;
     }
 
+    static Entity ResolveImpactTargetEntity(Entity caster, int targetId, Transform targetTf)
+    {
+        if (targetId > 0)
+        {
+            World world = WorldApplyPacketServices.GameWorld ?? GamePacketServices.GameWorld;
+            Entity target = world != null ? world.GetEntityNoLockSync(targetId) : null;
+            if (target != null)
+                return target;
+        }
+        if (targetTf != null)
+        {
+            Entity fromTf = targetTf.GetComponent<Entity>();
+            if (fromTf != null)
+                return fromTf;
+        }
+        return null;
+    }
+
+    static Vector3 ResolveImpactWorldPosition(in PendingCast pending)
+    {
+        if (pending.ImpactTargetEntity != null && pending.ImpactTargetId > 0)
+        {
+            World world = WorldApplyPacketServices.GameWorld ?? GamePacketServices.GameWorld;
+            if (world != null)
+            {
+                Entity current = world.GetEntityNoLockSync(pending.ImpactTargetId);
+                if (current != null && current == pending.ImpactTargetEntity && current.transform != null)
+                    return current.transform.position;
+            }
+        }
+        return pending.ImpactFallbackPos;
+    }
+
+    static float EffectiveImpactRadius(in SkillSoundCue cue) =>
+        cue.Rad > 0f ? cue.Rad : Ue2SoundAudibility.TransientSoundRadiusUu;
+
     static void PlayCastSfx(string clipName, float volume)
     {
         PlayCue(CueFromStem(clipName), "cast", 0, Vector3.zero, true, asCast: true, overrideVolume: volume);
@@ -203,6 +238,40 @@ public static partial class SkillCastSound
         for (int i = 0; i < cues.Length; i++)
             any = PlayCue(cues[i], phase, skillId, pos, listener, asCast: false) || any;
         return any;
+    }
+
+    static bool PlayImpactCueList(SkillSoundCue[] cues, int skillId, Vector3 pos)
+    {
+        if (cues == null || cues.Length == 0)
+            return false;
+        bool any = false;
+        for (int i = 0; i < cues.Length; i++)
+            any = PlayImpactCue(cues[i], skillId, pos) || any;
+        return any;
+    }
+
+    static bool PlayImpactCue(SkillSoundCue cue, int skillId, Vector3 pos, float overrideVolume = -1f)
+    {
+        if (!cue.HasClip)
+            return false;
+
+        AudioClip clip = LoadCueClip(cue);
+        if (clip == null)
+        {
+            string package = string.IsNullOrEmpty(cue.Package) ? "?" : cue.Package;
+            string name = string.IsNullOrEmpty(cue.Name) ? cue.Clip : cue.Name;
+            Debug.LogError(
+                "[SkillCastSound] missing clip package=" + package +
+                " name=" + name +
+                " token=" + (cue.Token ?? "") +
+                " skill=" + skillId +
+                " phase=exp");
+            return false;
+        }
+
+        float volume = overrideVolume >= 0f ? overrideVolume : VolumeFromTable(cue.Vol);
+        InterludeSfx.PlayAt(clip, pos, volume, false, EffectiveImpactRadius(cue));
+        return true;
     }
 
     static bool PlayCue(
@@ -237,7 +306,7 @@ public static partial class SkillCastSound
         else if (listener)
             InterludeSfx.Play(clip, volume);
         else
-            InterludeSfx.PlayAt(clip, pos, volume, false, cue.Rad);
+            InterludeSfx.PlayAt(clip, pos, volume, listener, cue.Rad > 0f ? cue.Rad : float.NaN);
         return true;
     }
 
