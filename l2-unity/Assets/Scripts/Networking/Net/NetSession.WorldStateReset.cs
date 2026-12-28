@@ -8,6 +8,7 @@ public sealed partial class NetSession : MonoBehaviour
     /// </summary>
     internal void ResetActiveWorldClientState()
     {
+        ActiveWorldClientTeardown.Run("reset-active-world-client-state");
         SessionObjectId = 0;
         MagicSkillPresentation.EndSession();
         SkillActivationGate.Reset();
@@ -35,7 +36,7 @@ public sealed partial class NetSession : MonoBehaviour
 
         WorldApplyPacketServices.WorldApply?.ClearAllExpectedSpawnState();
         ApplyServices.Status?.ClearAllSessionPending();
-        SpawnFrameBudget.ResetCancelled();
+        SpawnFrameBudget.ClearAllCancelled();
         _mainThread.ResetDespawnBarriers();
 
         World world = WorldApplyIncomingPacketServices.GameWorld;

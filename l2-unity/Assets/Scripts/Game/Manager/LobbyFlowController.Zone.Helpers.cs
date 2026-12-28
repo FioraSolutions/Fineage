@@ -38,7 +38,7 @@ public sealed partial class LobbyFlowController
 
         WorldApplyPacketServices.WorldApply?.ClearAllExpectedSpawnState();
         ApplyServices.Status?.ClearAllSessionPending();
-        SpawnFrameBudget.ResetCancelled();
+        SpawnFrameBudget.ClearAllCancelled();
 
         LoginCamera.SwitchCamera("Login");
 
@@ -66,7 +66,7 @@ public sealed partial class LobbyFlowController
 
         WorldApplyPacketServices.WorldApply?.ClearAllExpectedSpawnState();
         ApplyServices.Status?.ClearAllSessionPending();
-        SpawnFrameBudget.ResetCancelled();
+        SpawnFrameBudget.ClearAllCancelled();
 
         if (wasWorldEntryInProgress)
         {

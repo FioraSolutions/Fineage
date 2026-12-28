@@ -34,6 +34,7 @@ public sealed partial class WorldPacketApply
             return;
 
         int objectId = npcInfo.Identity.Id;
+        uint sessionGeneration = WorldSessionGeneration.Current;
         Entity entity = GameWorld.GetEntityNoLockSync(objectId);
         if (entity != null && NpcBodyLeftPacket(entity, npcInfo))
         {
@@ -43,11 +44,16 @@ public sealed partial class WorldPacketApply
         }
         if (entity == null)
         {
-            if (SpawnFrameBudget.IsCancelled(objectId))
+            if (SpawnFrameBudget.ShouldSuppressSpawn(objectId, sessionGeneration))
                 return;
             if (!SpawnFrameBudget.TryConsumeSpawn())
             {
-                QueueWorldNextFrame(apply => apply.UpdateNpc(npcInfo));
+                QueueWorldNextFrame(apply =>
+                {
+                    if (SpawnFrameBudget.ShouldSuppressSpawn(objectId, sessionGeneration))
+                        return;
+                    apply.UpdateNpc(npcInfo);
+                });
                 return;
             }
             GameWorld.SpawnNpc(
@@ -88,7 +94,12 @@ public sealed partial class WorldPacketApply
                 }
 
                 _spawnAttempts[objectId] = attempts;
-                QueueWorldNextFrame(apply => apply.UpdateNpc(npcInfo));
+                QueueWorldNextFrame(apply =>
+                {
+                    if (SpawnFrameBudget.ShouldSuppressSpawn(objectId, sessionGeneration))
+                        return;
+                    apply.UpdateNpc(npcInfo);
+                });
                 return;
             }
 

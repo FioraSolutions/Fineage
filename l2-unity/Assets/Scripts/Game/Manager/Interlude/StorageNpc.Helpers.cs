@@ -15,7 +15,7 @@ public partial class StorageNpc
 
         WorldApplyPacketServices.WorldApply?.ClearAllExpectedSpawnState();
         ApplyServices.Status?.ClearAllSessionPending();
-        SpawnFrameBudget.ResetCancelled();
+        SpawnFrameBudget.ClearAllCancelled();
     }
 
     public NpcInfoDto[] CopyNpcs()

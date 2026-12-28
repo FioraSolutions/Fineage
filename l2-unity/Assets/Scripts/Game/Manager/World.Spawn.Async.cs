@@ -73,11 +73,14 @@ public partial class World
 
     IEnumerator SpawnNpcWhenModelReady(int objectId)
     {
+        uint sessionGeneration = WorldSessionGeneration.Current;
         try
         {
             string loadedMeshKey = null;
             while (_latestPendingNpcRequests.TryGetValue(objectId, out NpcSpawnRequest request))
             {
+                if (!WorldSessionGeneration.Matches(sessionGeneration))
+                    yield break;
                 string mesh = string.IsNullOrEmpty(request.ResolvedMesh)
                     ? request.Npcgrp.Mesh
                     : request.ResolvedMesh;
@@ -111,6 +114,9 @@ public partial class World
                 if (GetEntityNoLockSync(objectId) != null)
                     yield break;
 
+                if (!WorldSessionGeneration.Matches(sessionGeneration))
+                    yield break;
+
                 if (!SpawnNpcWithRequest(request))
                 {
                     ReportAsyncNpcSpawnFailure(request, "spawner returned no entity (spawner missing or invalid prefab)");
@@ -125,9 +131,12 @@ public partial class World
         }
         finally
         {
-            _asyncNpcSpawnCoroutines.Remove(objectId);
-            _pendingAsyncNpcSpawns.Remove(objectId);
-            _latestPendingNpcRequests.Remove(objectId);
+            if (WorldSessionGeneration.Matches(sessionGeneration))
+            {
+                _asyncNpcSpawnCoroutines.Remove(objectId);
+                _pendingAsyncNpcSpawns.Remove(objectId);
+                _latestPendingNpcRequests.Remove(objectId);
+            }
         }
     }
 
