@@ -86,6 +86,13 @@ public static partial class SkillCastSound
         else
             MagicSkillOrbLaunch.ForceAtRelease(caster, skillId);
 
+        SkillCastEndLedger.CastEndRecord pipelineCast = SkillCastEndLedger.CurrentOf(casterId);
+        if (pipelineCast != null && pipelineCast.PipelineGeneration != 0)
+        {
+            SkillCastPipeline pipeline = SkillCastPipelinePacketServices.Pipeline;
+            pipeline?.NotifyLocalCastReleased(casterId, pipelineCast.PipelineGeneration, Environment.TickCount);
+        }
+
         TryFlushPendingExplode(casterId);
     }
 

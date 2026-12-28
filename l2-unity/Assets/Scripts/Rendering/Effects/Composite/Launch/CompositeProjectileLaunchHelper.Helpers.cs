@@ -44,18 +44,6 @@ public static partial class CompositeProjectileLaunchHelper
             targetTransform,
             settings);
 
-        if (castGeneration != 0)
-        {
-            SkillCastVisualTag tag = spawned.GetComponent<SkillCastVisualTag>();
-            if (tag == null)
-                tag = spawned.GetComponentInParent<SkillCastVisualTag>(true);
-            if (tag != null && tag.CasterObjectId > 0 && tag.Generation == castGeneration)
-            {
-                SkillCastPipeline pipeline = SkillCastPipelinePacketServices.Pipeline;
-                pipeline?.NotifyLocalProjectileLaunched(tag.CasterObjectId, castGeneration);
-            }
-        }
-
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         float now = Time.time;
         float elapsed = playStartedAt > 0f ? now - playStartedAt : -1f;

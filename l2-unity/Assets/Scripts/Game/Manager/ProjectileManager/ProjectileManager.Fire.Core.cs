@@ -81,6 +81,15 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
         SetRotation(readyProjectile, rotation);
  
         activeProjectiles[projectileId] = projectileData;
+
+        ulong castGen = projectileData.castGeneration;
+        if (castGen != 0 && attackerEntityId > 0)
+        {
+            // Each skill shot calls LaunchProjectile once; presentation flush is idempotent after the first launch.
+            SkillCastPipeline pipeline = SkillCastPipelinePacketServices.Pipeline;
+            pipeline?.NotifyLocalProjectileLaunched(attackerEntityId, castGen);
+        }
+
         return projectileId;
     }
 }
