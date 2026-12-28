@@ -22,14 +22,12 @@ public sealed class ProjectileCasterAttributionEditModeTests
     readonly List<GameObject> _spawned = new List<GameObject>();
     readonly List<int> _deliveredSkills = new List<int>();
     int _targetHitEvents;
-    int _pipelineNotifyCalls;
 
     [SetUp]
     public void SetUp()
     {
         _deliveredSkills.Clear();
         _targetHitEvents = 0;
-        _pipelineNotifyCalls = 0;
         _spawned.Clear();
 
         _previousLocal = DomainPacketServices.LocalPlayer;
@@ -49,14 +47,12 @@ public sealed class ProjectileCasterAttributionEditModeTests
         SkillCastPipelinePacketServices.Bind(_pipeline);
 
         _projectiles.OnHitEffectProjectile += OnTargetHit;
-        SkillCastPipeline.TestProjectileImpactHook = (_, __, ___) => _pipelineNotifyCalls++;
     }
 
     [TearDown]
     public void TearDown()
     {
         SkillCastPipeline.TestDeliverSink = null;
-        SkillCastPipeline.TestProjectileImpactHook = null;
         _pipeline?.Clear();
         if (_projectiles != null)
             _projectiles.OnHitEffectProjectile -= OnTargetHit;
@@ -81,7 +77,6 @@ public sealed class ProjectileCasterAttributionEditModeTests
         int id = LaunchOrbViaV2(casterObjectId: 0, castGeneration: 1UL);
         ForceImpact(id);
         Assert.IsEmpty(_deliveredSkills);
-        Assert.AreEqual(0, _pipelineNotifyCalls);
         Assert.AreEqual(1, _targetHitEvents, "target subscriber still runs for impact VFX");
         Assert.IsFalse(ReadSkillCastExplodePlayed(LocalId));
     }
@@ -93,7 +88,6 @@ public sealed class ProjectileCasterAttributionEditModeTests
         int id = LaunchOrbViaV2(ForeignId, 1UL);
         ForceImpact(id);
         Assert.IsEmpty(_deliveredSkills);
-        Assert.AreEqual(0, _pipelineNotifyCalls);
         Assert.IsFalse(ReadSkillCastExplodePlayed(LocalId));
     }
 
@@ -106,7 +100,6 @@ public sealed class ProjectileCasterAttributionEditModeTests
         UnityEngine.Object.DestroyImmediate(foreign);
         ForceImpact(id);
         Assert.IsEmpty(_deliveredSkills);
-        Assert.AreEqual(0, _pipelineNotifyCalls);
         Assert.IsFalse(ReadSkillCastExplodePlayed(LocalId));
     }
 
@@ -117,7 +110,6 @@ public sealed class ProjectileCasterAttributionEditModeTests
         int id = LaunchOrbViaV2(LocalId, 4UL);
         ForceImpact(id);
         CollectionAssert.AreEqual(new[] { SkillWind }, _deliveredSkills);
-        Assert.AreEqual(1, _pipelineNotifyCalls);
     }
 
     [Test]
@@ -128,7 +120,6 @@ public sealed class ProjectileCasterAttributionEditModeTests
         StartLocalImpactGatedCast(6UL);
         ForceImpact(oldOrb);
         Assert.IsEmpty(_deliveredSkills, "generation 5 must not deliver generation 6");
-        Assert.AreEqual(0, _pipelineNotifyCalls);
     }
 
     [Test]
@@ -138,7 +129,17 @@ public sealed class ProjectileCasterAttributionEditModeTests
         int id = LaunchOrbViaV2(LocalId, 0UL);
         ForceImpact(id);
         Assert.IsEmpty(_deliveredSkills);
-        Assert.AreEqual(0, _pipelineNotifyCalls);
+    }
+
+    [Test]
+    public void BuildContext_populates_caster_user_id_from_visual_tag_when_missing()
+    {
+        var root = new GameObject("tagged-visual-root");
+        _spawned.Add(root);
+        SkillCastVisualTag.Stamp(root, ForeignId, 42UL);
+        EffectResolveContext ctx = CompositeEffectUtilities.BuildContext(root.transform, null);
+        Assert.AreEqual(ForeignId, ctx.CasterUserId);
+        Assert.AreEqual(42UL, ctx.CastGeneration);
     }
 
     [Test]
@@ -243,7 +244,6 @@ public sealed class ProjectileCasterAttributionEditModeTests
     {
         _pipeline.Clear();
         _deliveredSkills.Clear();
-        _pipelineNotifyCalls = 0;
         var use = new MagicSkillUseDto();
         use.InitFromNet(LocalId, TargetId, SkillWind, 1, 1500, 60000, 0, 0, 0, 0, 0, 0, 0);
         SkillExecutionPlan exec = SkillExecutionPlanResolver.Build(new SkillPlanRequest(

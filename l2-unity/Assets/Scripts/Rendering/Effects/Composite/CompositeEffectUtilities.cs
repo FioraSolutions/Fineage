@@ -114,12 +114,16 @@ public static class CompositeEffectUtilities
         if (SkillCastVisualTag.TryPeekStarting(out int startingCaster, out ulong startingGeneration) &&
             (context.CasterUserId <= 0 || context.CasterUserId == startingCaster))
         {
+            if (context.CasterUserId <= 0)
+                context.CasterUserId = startingCaster;
             context.CastGeneration = startingGeneration;
         }
         else if (owner != null &&
                  SkillCastVisualTag.TryGetCast(owner.gameObject, out int tagCaster, out ulong tagGeneration) &&
                  (context.CasterUserId <= 0 || context.CasterUserId == tagCaster))
         {
+            if (context.CasterUserId <= 0)
+                context.CasterUserId = tagCaster;
             context.CastGeneration = tagGeneration;
         }
 

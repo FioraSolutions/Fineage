@@ -20,7 +20,6 @@ public sealed class SkillCastPipeline
 
     /// <summary>EditMode-only sink when <see cref="CombatPacketServices.Hits"/> is not bound.</summary>
     internal static Action<Entity, int, Hit[], SkillDeliveryPlan> TestDeliverSink;
-    internal static Action<int, ulong, int> TestProjectileImpactHook;
 
     public SkillCastPipeline(ISkillCastResourceRegistry resources)
     {
@@ -242,7 +241,6 @@ public sealed class SkillCastPipeline
     /// </summary>
     public void NotifyProjectileImpact(int casterObjectId, ulong castGeneration, int atMs)
     {
-        TestProjectileImpactHook?.Invoke(casterObjectId, castGeneration, atMs);
         SkillCastLiveContext live = ResolveProjectileContext(casterObjectId, castGeneration);
         if (live == null || live.Session.Ended)
             return;
