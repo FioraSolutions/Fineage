@@ -256,6 +256,11 @@ public sealed class Issue2719RelogEditModeTests
         public void Remove(IWorldEntity entity) { }
     }
 
+    sealed class NoOpUiLoading : IUiLoading
+    {
+        public void StartLoading() { }
+    }
+
     sealed class NoOpLobbySession : ILobbySession
     {
         public void Attach(IGameManager game) { }
@@ -355,12 +360,15 @@ public sealed class Issue2719RelogEditModeTests
             ModelTable savedModelsBinding = TablePacketServices.Models;
             TablePacketServices.Bind(models: models);
             EditModeNpcMetaTablesBootstrap.BindFreshAndInitialize();
+            AnimTweenTable.Instance.Initialize();
+            InterludeAnimResourceTakeTable.EnsureLoaded();
             models.BuildNpcMaterialCatalog();
             NpcModelStore store = new NpcModelStore(models);
 
             GameObject managerGo = new GameObject("gm-2719");
             GameManager manager = managerGo.AddComponent<GameManager>();
             manager.WorldSpawnReady = true;
+            manager.WireGameUi(new NoOpUiLoading());
             var lobby = new NoOpLobbySession();
             lobby.Attach(manager);
             Inject(manager, "_lobbyFlow", lobby);
@@ -451,6 +459,7 @@ public sealed class Issue2719RelogEditModeTests
             SceneLoader loader = loaderGo.AddComponent<SceneLoader>();
             Inject(loader, "_menuScene", SceneManager.GetActiveScene().name);
             Inject(loader, "_lobbyScene", SceneManager.GetActiveScene().name);
+            Inject(loader, "_gameManager", ManagerGo.GetComponent<GameManager>());
             return loader;
         }
 
