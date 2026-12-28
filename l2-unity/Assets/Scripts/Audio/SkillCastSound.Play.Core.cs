@@ -25,7 +25,9 @@ public static partial class SkillCastSound
             return;
         // A charge plays its own activation sound; an Interlude toggle has no skillsoundgrp row and no hero voice at all —
         // the original client only flips the toggle marker (a "war_cry" here was the invented grunt on Vicious Stance).
-        if (dto.Kind == MagicSkillUseKind.Charge || dto.Kind == MagicSkillUseKind.Toggle)
+        if (dto.Kind == MagicSkillUseKind.Charge
+            || dto.Kind == MagicSkillUseKind.Toggle
+            || dto.Kind == MagicSkillUseKind.Presentation)
             return;
 
         EnsureGrpLoaded();

@@ -11,11 +11,25 @@ public partial class EffectManager
         PlayerImpactEffect(id, point, Vector3.zero, castData);
     }
 
-    public void PlayerImpactEffect(int id, Vector3 point, Vector3 impactDirection, MagicCastData castData = null)
+    public void PlayerImpactEffect(int id, Vector3 point, Vector3 impactDirection, MagicCastData castData = null) =>
+        PlayerImpactEffect(id, point, impactDirection, targetEntityId: 0, castData);
+
+    public void PlayerImpactEffect(
+        int id,
+        Vector3 point,
+        Vector3 impactDirection,
+        int targetEntityId,
+        MagicCastData castData = null)
     {
-        // Debug.Log(
-            // $"[HIT_FX] 7.EffectManager.PlayerImpactEffect ENTER frame={Time.frameCount} t={Time.time:F3} " +
-            // $"effectId={id} point={point} dir={impactDirection}");
+        if (targetEntityId != 0)
+        {
+            if (!WorldShortEffectVisibility.ShouldShowImpactOnTarget(targetEntityId))
+                return;
+        }
+        else if (!WorldShortEffectVisibility.ShouldShowAtWorldPosition(point))
+        {
+            return;
+        }
 
         if (!TryGetRuntime(id, out RuntimeEffect entry) || entry.Prefab == null)
         {
