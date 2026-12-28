@@ -131,7 +131,7 @@ public partial class HitManager
                 "atk=" + (attacker.Identity != null ? attacker.Identity.Id : 0) +
                 " tgt=" + (target.Identity != null ? target.Identity.Id : 0) + " projectile=" + projectileId +
                 " rows=" + (carries == null ? "none" : carries.Packet == null ? "awaiting"
-                    : (carries.ShotPlan.ShotCount > 0 ? carries.ShotPlan.ShotCount : 1) - carries.NextShotIndex).ToString()));
+                    : ((carries.ShotPlan.ShotCount > 0 ? carries.ShotPlan.ShotCount : 1) - carries.NextShotIndex).ToString()));
         return true;
     }
 
