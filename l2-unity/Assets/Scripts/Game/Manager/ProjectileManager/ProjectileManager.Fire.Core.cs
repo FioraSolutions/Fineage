@@ -6,7 +6,14 @@ using VContainer;
 
 public partial class ProjectileManager : AbstractProjectile, IProjectileManager
 {
-    public int LaunchProjectile(GameObject readyProjectile, Vector3 startPos, Transform target, ProjectileData settings = null, float offset = 0.3f)
+    public int LaunchProjectile(
+        int casterObjectId,
+        ulong castGeneration,
+        GameObject readyProjectile,
+        Vector3 startPos,
+        Transform target,
+        ProjectileData settings = null,
+        float offset = 0.3f)
     {
         if (readyProjectile == null)
         {
@@ -14,7 +21,17 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
             return -1;
         }
         HIT_OFFSET = offset;
-        int attackerEntityId = ResolveProjectileAttackerEntityId(readyProjectile);
+        SkillCastVisualTag.ValidateCastConsistency(readyProjectile, casterObjectId, castGeneration);
+
+        int attackerEntityId = casterObjectId;
+        if (attackerEntityId <= 0)
+        {
+            string impactLabel = settings != null ? settings.impactType.ToString() : "null";
+            Debug.LogError(
+                "[ProjectileManager] LaunchProjectile ownerless projectile prefab=" + readyProjectile.name +
+                " impactType=" + impactLabel + " reason=callerCasterObjectId<=0");
+        }
+
         ClearParentObject(readyProjectile);
 
         Vector3 adjustedTarget = VectorWorldUtils.GetCollision(startPos, target);
@@ -64,10 +81,7 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
         ProjectileData projectileData = CreateData(projectileId, distance, readyProjectile, startPos, target,
             adjustedTarget, requiredSpeed, settings, defaultSettings);
         projectileData.attackerEntityId = attackerEntityId;
-        projectileData.castGeneration = settings != null && settings.castGeneration != 0
-            ? settings.castGeneration
-            : SkillCastVisualTag.GenerationOf(readyProjectile, attackerEntityId);
-
+        projectileData.castGeneration = castGeneration;
 
         AttachCastTimingSnapshot(projectileData);
 

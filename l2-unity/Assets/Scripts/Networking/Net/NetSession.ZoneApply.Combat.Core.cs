@@ -27,10 +27,18 @@ public sealed partial class NetSession
             else MyTargetSelectedApplyIncomingPacketServices.ApplyMyTargetSelected(dto);
         }
 
-        public void OwnCleared()
+        public void OwnCleared(int clearedTargetObjectId)
         {
-            if (_session._combatTarget != null) _session._combatTarget.ClearTargetFromZone();
-            else TargetPacketServices.Targets?.ClearTargetSilently();
+            if (_session._combatTarget != null)
+                _session._combatTarget.ClearTargetFromZone(clearedTargetObjectId);
+            else
+            {
+                QueueApplyIncomingPacketServices.Queue(() =>
+                {
+                    TargetManager targets = TargetPacketServices.Targets;
+                    targets?.TryClearTargetSilentlyIfMatches(clearedTargetObjectId);
+                });
+            }
         }
 
         public void PeerSelected(int selectorObjectId, int targetObjectId) =>

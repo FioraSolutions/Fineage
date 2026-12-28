@@ -60,13 +60,7 @@ public partial class LobbyNameplatesManager
 
     private Color ResolveNameColor(int karma)
     {
-        if (karma <= 0)
-        {
-            return _defaultNameColor;
-        }
-
-        float t = Mathf.Clamp01(karma / 1000f);
-        return Color.Lerp(Color.white, new Color(1f, 0.25f, 0.25f, 1f), t);
+        return NameplateColors.Resolve(_defaultNameColor, karma, NameplateColors.PvpFlagOff, 0d);
     }
 
     private bool IsNameplateVisible(Camera cam, Transform target)
