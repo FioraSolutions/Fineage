@@ -197,6 +197,15 @@ public static class NetPacketApplyPolicy
 
         AddUniqueBarrierEntity(into, msg.AttackerValue);
         AddUniqueBarrierEntity(into, msg.TargetValue);
+        AttackHitNet[] extra = msg.ExtraHits;
+        if (extra == null)
+            return;
+        for (int i = 0; i < extra.Length; i++)
+        {
+            AttackHitNet hit = extra[i];
+            if (hit != null && hit.TargetObjectId > 0)
+                AddUniqueBarrierEntity(into, (ulong)(uint)hit.TargetObjectId);
+        }
     }
 
     static void CollectMagicSkillUseBarrierEntities(object body, List<ulong> into)

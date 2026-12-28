@@ -842,7 +842,7 @@ public sealed class RestartZoneLobby2915EditModeTests
     sealed class RecordingGameManager : IGameManager
     {
         public int OnReloginCalls;
-        public int ProtocolVersion => 0;
+        int IGameManager.ProtocolVersion => 0;
         public bool IsSwitchingServer { get; set; }
         public bool WorldSpawnReady { get; set; }
         public GameState GameState { get; set; }

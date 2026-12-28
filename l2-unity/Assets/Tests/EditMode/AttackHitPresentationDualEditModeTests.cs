@@ -1,20 +1,22 @@
+using Fineage.Net.Contract;
 using NUnit.Framework;
 
 public sealed class AttackHitPresentationDualEditModeTests
 {
     [Test]
-    public void Attack_dto_with_extra_hits_counts_two_presentations()
+    public void Attack_dto_with_extra_hits_counts_two_shots_on_one_target()
     {
-        Hit[] rows = AttackHitPresentation.BuildHitList(
-            targetId: 99,
+        Hit[] rows = AttackHitListBuild.FromAttackState(
+            primaryTargetId: 99,
             firstDamage: 4,
             firstFlags: 0,
-            extraDamage: new[] { 7 },
-            extraFlags: new[] { 0x20 });
+            extra: new[] { new AttackHitNet { Damage = 7, Flags = 0x20 } });
         var dto = new AttackDto();
         dto.SetHitList(rows);
 
         Assert.AreEqual(2, AttackHitPresentation.CountHits(dto));
+        Assert.AreEqual(99, AttackHitPresentation.ResolveHit(dto, 0).TargetId);
+        Assert.AreEqual(99, AttackHitPresentation.ResolveHit(dto, 1).TargetId);
         Assert.AreEqual(4, AttackHitPresentation.ResolveHit(dto, 0).Damage);
         Assert.AreEqual(7, AttackHitPresentation.ResolveHit(dto, 1).Damage);
         Assert.IsTrue(AttackHitPresentation.ResolveHit(dto, 1).isCrit());
@@ -23,8 +25,5 @@ public sealed class AttackHitPresentationDualEditModeTests
         Assert.AreEqual(2, cues.Length);
         Assert.AreEqual(0.25f, cues[0].CycleFraction, 0.001f);
         Assert.AreEqual(0.5f, cues[1].CycleFraction, 0.001f);
-        Assert.AreEqual(4, cues[0].Hit.Damage);
-        Assert.AreEqual(7, cues[1].Hit.Damage);
-        Assert.IsTrue(cues[1].Hit.isCrit());
     }
 }

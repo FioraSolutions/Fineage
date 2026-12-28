@@ -724,6 +724,26 @@ public sealed class NetReceiveEditModeTests
     }
 
     [Test]
+    public void Policy_AttackState_barrier_includes_splash_target_object_ids()
+    {
+        var ids = new List<ulong>();
+        NetPacketApplyPolicy.CollectBarrierEntityIds(
+            NetOpcode.AttackState,
+            new AttackStateMsg
+            {
+                AttackerValue = 8,
+                TargetValue = 7,
+                ExtraHits = new[]
+                {
+                    new AttackHitNet { TargetObjectId = 0, Damage = 1, Flags = 0 },
+                    new AttackHitNet { TargetObjectId = 200, Damage = 2, Flags = 0 }
+                }
+            },
+            ids);
+        CollectionAssert.AreEquivalent(new ulong[] { 8, 7, 200 }, ids);
+    }
+
+    [Test]
     public void Drain_StatusUpdate_AttackState_StatusUpdate_on_target_preserves_order()
     {
         var pump = new NetMainThreadPump();
