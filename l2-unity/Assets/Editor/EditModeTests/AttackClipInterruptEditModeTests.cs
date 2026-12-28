@@ -115,6 +115,22 @@ public sealed class AttackClipInterruptEditModeTests
             shotFired: false);
     }
 
+    [TestCase(0.12f, false)]                    // interrupted before the shot
+    [TestCase(GremlinAtk01Shot + 0.05f, false)] // past the shot, not fired
+    [TestCase(GremlinAtk01Shot + 0.05f, true)]  // shot already fired
+    public void Swing_booked_on_release_frame_stays_for_the_new_clip(float last, bool fired)
+    {
+        MonsterEntity attacker = SpawnGremlin();
+        BookHit(attacker, SpawnTarget());
+        SetPendingBookedFrame(attacker, Time.frameCount);
+
+        InvokeReleaseAttackClip(attacker.GetComponent<AnimNotifyPlayback>(),
+            "atk02", last, GremlinAtk01Shot, fired);
+
+        Assert.AreEqual(1, RemoteHitCount());
+        Assert.AreEqual(0, _rec.Count(CombatCueKind.Impact));
+    }
+
     [Test]
     public void Attack_shot_presents_one_hit_without_error()
     {
@@ -173,12 +189,12 @@ public sealed class AttackClipInterruptEditModeTests
         FieldInfo field = typeof(HitManager).GetField("_remoteHits", BindingFlags.Instance | BindingFlags.NonPublic);
         var map = (System.Collections.IDictionary)field.GetValue(_hits);
         object pending = map[attacker.Identity.Id];
-        if (pending == null)
-            return;
+        Assert.IsNotNull(pending, "expected remote melee hit for attacker " + attacker.Identity.Id);
         FieldInfo booked = pending.GetType().GetField(
             "BookedFrame",
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-        booked?.SetValue(pending, frame);
+        Assert.IsNotNull(booked, "RemoteMeleeHit.BookedFrame");
+        booked.SetValue(pending, frame);
     }
 
     static void InvokeReleaseAttackClip(

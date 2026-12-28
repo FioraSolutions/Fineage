@@ -58,7 +58,7 @@ public sealed class UnifiedSkillCastPipelineCombatEditModeTests
     public void Pipeline_rows_before_release_delivers_once_at_animation_contact()
     {
         MagicSkillUseDto use = Use(PowerStrike, 1500, OtherTarget);
-        _pipeline.TestStartSession(
+        SkillCastSession session = _pipeline.TestStartSession(
             SkillCastSnapshot.Capture(
                 new SkillCastId(ObjectId, 1),
                 use,
@@ -72,8 +72,15 @@ public sealed class UnifiedSkillCastPipelineCombatEditModeTests
 
         _pipeline.OnSkillHitRows(_caster, PowerStrike, 1, StubRows());
         Assert.AreEqual(0, _deliverCount);
+        Assert.IsFalse(session.Ended);
+        Assert.IsTrue(_pipeline.HasLiveCast(ObjectId));
+
         _pipeline.TryNotifyAnimationRelease(_caster, 400);
         Assert.AreEqual(1, _deliverCount);
+        Assert.IsTrue(session.Ended, "local release + delivery ends the cast while the run is still active");
+        Assert.IsFalse(_pipeline.HasLiveCast(ObjectId));
+        Assert.AreEqual(0, _pipeline.BoundContextCount);
+
         _pipeline.TryNotifyAnimationRelease(_caster, 900);
         Assert.AreEqual(1, _deliverCount);
     }

@@ -490,9 +490,9 @@ public sealed class SkillCastPipeline
         }
         finally
         {
-            // Active run without a local release: keep the session open until run end even after delivery.
-            // Released or run-ended casts close on delivery; Moved with presentation still pending waits for flush.
-            if (live.RunEnded || (live.LocalReleased && !live.ReleasePresentationPending))
+            // Animation still running and not locally released: keep the cast open until run end (or cancel/death/despawn).
+            // Once locally released or the run has ended, delivery closes the cast.
+            if (live.RunEnded || live.LocalReleased)
                 EndLive(live, SkillCastEndReason.Completed);
         }
     }
