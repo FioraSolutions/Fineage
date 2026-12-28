@@ -166,6 +166,9 @@ public partial class World
             }
         }
 
+        // Budget was consumed when the async load was first queued; a failed load must not
+        // count as a second spawn start on the wire retry.
+        SpawnFrameBudget.RefundSpawnStart();
         _worldApply?.ScheduleNpcSpawnRetry(request);
     }
 }

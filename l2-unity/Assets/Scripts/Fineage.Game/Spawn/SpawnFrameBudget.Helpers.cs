@@ -40,4 +40,16 @@ public static partial class SpawnFrameBudget
         if (_frame != Time.frameCount)
             BeginFrame();
     }
+
+#if UNITY_EDITOR
+    /// <summary>EditMode tests may share one Unity frame across fixtures; reset budget so each harness starts fresh.</summary>
+    public static void ForceResetFrameCountersForEditModeTests()
+    {
+        _frame = -1;
+        _used = 0;
+        _spawned = 0;
+        _deferred = 0;
+        _reused = 0;
+    }
+#endif
 }

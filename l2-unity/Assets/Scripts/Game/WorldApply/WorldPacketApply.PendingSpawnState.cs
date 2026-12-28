@@ -27,6 +27,10 @@ public sealed partial class WorldPacketApply
         if (GameWorld != null && GameWorld.GetEntityNoLockSync(id) != null)
             return;
 
+        // A new NpcInfo snapshot restarts bounded client spawn retries for this objectId.
+        _spawnAttempts.Remove(id);
+        _npcAsyncRetryQueued.Remove(id);
+
         if (!_expectedSpawns.Contains(id))
             NoteExpectedSpawn(id);
         MergePendingPresenceFromNpc(npcInfo);

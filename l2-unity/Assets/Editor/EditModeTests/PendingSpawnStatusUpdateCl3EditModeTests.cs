@@ -51,27 +51,28 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
         for (int i = 0; i < count; i++)
             Assert.IsTrue(_harness.Apply.IsExpectedSpawn(baseId + i));
 
-        SpawnFrameBudget.BeginFrame();
-        _harness.Apply.FlushKnownlist();
-        Assert.AreEqual(SpawnFrameBudget.MaxSpawnsPerFrame, SpawnFrameBudget.Spawned);
-
         for (int i = 0; i < count; i++)
         {
             int id = baseId + i;
             int hp = 1000 + i;
             finalHp[id] = hp;
-            _harness.Apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
+            Assert.IsTrue(_harness.Apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
             {
                 new StatusUpdate.Attribute(CurHp, hp),
-            }, hpIsSkillCost: false);
+            }, hpIsSkillCost: false));
         }
+
+        SpawnFrameBudget.ForceResetFrameCountersForEditModeTests();
+        SpawnFrameBudget.BeginFrame();
+        _harness.Apply.FlushKnownlist();
+        Assert.AreEqual(SpawnFrameBudget.MaxSpawnsPerFrame, SpawnFrameBudget.Spawned);
 
         int totalSpawnStarts = SpawnFrameBudget.Spawned;
         int frame = 0;
         while (totalSpawnStarts < count && frame < 500)
         {
-            _harness.DeferredPump.Drain();
-            SpawnFrameBudget.BeginFrame();
+            // EditMode often keeps one Unity frame across pump batches; reset budget between logical frames.
+            SpawnFrameBudget.ForceResetFrameCountersForEditModeTests();
             _harness.DeferredPump.Drain();
             totalSpawnStarts += SpawnFrameBudget.Spawned;
             frame++;
@@ -119,9 +120,11 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
         _harness.DeferredPump.Drain();
 
         Assert.IsNull(_harness.Entities.GetOrNull(id));
+        SpawnFrameBudget.ForceResetFrameCountersForEditModeTests();
         SpawnFrameBudget.BeginFrame();
         _harness.Apply.OnNpcInfoWireApplied(stale);
         _harness.Apply.UpdateNpc(stale);
+        _harness.PumpDeferredApplyAndSpawnBudgetFrames();
         Assert.IsNotNull(_harness.Entities.GetOrNull(id), "deferred retry must complete spawn registration");
 
         Assert.AreEqual(newerHp, (int)_harness.Entities.GetOrNull(id).Status.GetHp());
@@ -191,11 +194,12 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
             new StatusUpdate.Attribute(CurHp, newerHp),
         }, hpIsSkillCost: false);
 
-        WorldApplyPacketServices.Bind(gameWorld: _harness.World, manager: _harness.Manager, worldApply: _harness.Apply);
-        ControllerPacketServices.Bind(gameWorld: _harness.World);
+        _harness.BindGameWorldServices();
 
+        SpawnFrameBudget.ForceResetFrameCountersForEditModeTests();
         SpawnFrameBudget.BeginFrame();
         _harness.Apply.UpdateNpc(npc);
+        _harness.PumpDeferredApplyAndSpawnBudgetFrames();
 
         Entity spawned = _harness.Entities.GetOrNull(id);
         Assert.NotNull(spawned);

@@ -6,6 +6,7 @@ using System.Collections.Generic;
 public sealed class PendingSpawnEntityCombatState
 {
     readonly Dictionary<int, int> _attributes = new Dictionary<int, int>();
+    readonly HashSet<int> _deferredStatusUpdateIds = new HashSet<int>();
     bool _hpIsSkillCost;
 
     public bool IsEmpty => _attributes.Count == 0 && !_hpIsSkillCost;
@@ -27,6 +28,7 @@ public sealed class PendingSpawnEntityCombatState
         {
             PendingSpawnAttributeRow row = attributes[i];
             MergeAttribute(row.Id, row.Value);
+            _deferredStatusUpdateIds.Add(row.Id);
             touchedIds.Add(row.Id);
         }
 
@@ -36,14 +38,14 @@ public sealed class PendingSpawnEntityCombatState
     /// <summary>Overwrite only presence vitals carried on NpcInfo / CharInfo spawn rows.</summary>
     public void MergePresenceVitals(int maxHp, int curHp, int maxMp, int curMp)
     {
-        if (maxHp > 0)
+        // Repeat NpcInfo is a presence overlay until spawn; deferred StatusUpdate rows win on their attribute ids.
+        if (maxHp > 0 && !_deferredStatusUpdateIds.Contains(PendingSpawnAttributeMerge.MaxHp))
             MergeAttribute(PendingSpawnAttributeMerge.MaxHp, maxHp);
-        if (curHp >= 0)
+        if (curHp >= 0 && !_deferredStatusUpdateIds.Contains(PendingSpawnAttributeMerge.CurHp))
             MergeAttribute(PendingSpawnAttributeMerge.CurHp, curHp);
-        // NpcInfo presence overlays HP every wire apply; MP/CP from a deferred StatusUpdate must not be stomped.
-        if (maxMp > 0 && !_attributes.ContainsKey(PendingSpawnAttributeMerge.MaxMp))
+        if (maxMp > 0 && !_deferredStatusUpdateIds.Contains(PendingSpawnAttributeMerge.MaxMp))
             MergeAttribute(PendingSpawnAttributeMerge.MaxMp, maxMp);
-        if (curMp >= 0 && !_attributes.ContainsKey(PendingSpawnAttributeMerge.CurMp))
+        if (curMp >= 0 && !_deferredStatusUpdateIds.Contains(PendingSpawnAttributeMerge.CurMp))
             MergeAttribute(PendingSpawnAttributeMerge.CurMp, curMp);
     }
 

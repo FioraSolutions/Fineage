@@ -34,7 +34,9 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
         App.GameContainer = null;
         WorldPacketApplyPendingNpcPacketsEditModeTests.DestroyGameLifetimeScope();
         SpawnFrameBudget.ClearAllCancelled();
+        SpawnFrameBudget.ForceResetFrameCountersForEditModeTests();
         StorageNpc.getInstance().ClearKnownlist();
+        NetworkingPacketServices.UnbindGameScope();
         _savedNpcMeta = EditModeNpcMetaTablesBootstrap.CaptureBindings();
         _models = new ModelTable();
         _savedModels = TablePacketServices.Models;
@@ -95,13 +97,27 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
         InjectWorld("_gameManager", Manager);
         InjectWorld("_animations", new AnimationManager());
         InjectWorld("_visibility", new NoopVisibilityRoster());
+        InjectWorld("_animationRoster", new NoopAnimationRoster());
+        InjectWorld("_moveRoster", new NoopMoveRoster());
+        InjectWorld("_entityActions", new NoopEntityActionRoster());
         InjectWorld("_monstersContainer", monstersContainer);
 
         if (bindGameWorld)
-        {
-            WorldApplyPacketServices.Bind(gameWorld: World, manager: Manager, worldApply: Apply);
-            ControllerPacketServices.Bind(gameWorld: World);
-        }
+            BindGameWorldServices();
+    }
+
+    public void BindGameWorldServices()
+    {
+        WorldApplyPacketServices.Bind(gameWorld: World, manager: Manager, worldApply: Apply);
+        ControllerPacketServices.Bind(gameWorld: World);
+        GamePacketServices.Bind(gameWorld: World, manager: Manager, animations: World.Animations as AnimationManager);
+    }
+
+    public void PumpDeferredApplyAndSpawnBudgetFrames()
+    {
+        DeferredPump.Drain();
+        SpawnFrameBudget.BeginFrame();
+        DeferredPump.Drain();
     }
 
     public NpcInfoDto MakeGremlinNpc(int objectId, int maxHp, int curHp)
@@ -155,7 +171,9 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
     public void Dispose()
     {
         EntityActionPacketServices.Bind(actions: null);
-        WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
+        WorldApplyPacketServices.UnbindGameScope();
+        NetworkingPacketServices.UnbindGameScope();
+        GamePacketServices.Bind(gameWorld: null, manager: null, animations: null);
         ControllerPacketServices.EditorClearGameWorldBinding();
         ObjectPoolPacketServices.Bind(pool: null);
         WorldPacketApplyPendingNpcPacketsEditModeTests.DestroyGameLifetimeScope();
@@ -177,7 +195,7 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
             NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out string resourcesPath),
             Is.True,
             "gremlin must be indexed");
-        GameObject prefab = Resources.Load<GameObject>(resourcesPath);
+        GameObject prefab = NpcPrefabResources.LoadGameObject(resourcesPath);
         Assert.IsNotNull(prefab, "gremlin prefab must load from Resources");
         Assert.IsNotNull(
             prefab.GetComponentInChildren<MonsterEntity>(true),
@@ -203,6 +221,24 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
     {
         public void Register(int entityId, Transform root, bool isLocalPlayer = false) { }
         public void Unregister(int entityId) { }
+    }
+
+    sealed class NoopAnimationRoster : IAnimationRoster
+    {
+        public void UnregisterController(EntityHandle expected) { }
+        public void RetireUnanimated(int objectId) { }
+    }
+
+    sealed class NoopMoveRoster : IMoveRoster
+    {
+        public bool IsMoving(int objId) => false;
+        public void Forget(int objId) { }
+        public void ReplayUserGait(int objId) { }
+    }
+
+    sealed class NoopEntityActionRoster : IEntityActionRoster
+    {
+        public void Remove(IWorldEntity entity) { }
     }
 
     public sealed class InlineEventQueue : IEventQueue
