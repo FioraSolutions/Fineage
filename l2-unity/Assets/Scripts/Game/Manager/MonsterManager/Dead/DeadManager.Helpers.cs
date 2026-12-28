@@ -25,6 +25,16 @@ public partial class DeadManager : MonoBehaviour, IDead
         remove.Clear();
     }
 
+    /// <summary>Stops corpse fade timers without invoking <see cref="OnReadyToRemove"/> (world session is ending).</summary>
+    public void HaltCorpseTimersForWorldTeardown()
+    {
+        if (_dict == null || _dict.Count == 0)
+            return;
+
+        _dict.Clear();
+        _remove.Clear();
+    }
+
     private void WireManagerInteractionPacketServices()
     {
         ManagerInteractionPacketServices.Bind(actorFade: _actorFade);

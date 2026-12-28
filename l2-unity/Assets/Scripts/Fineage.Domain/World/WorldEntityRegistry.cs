@@ -81,6 +81,15 @@ public sealed class WorldEntityRegistry<T> where T : class
         _npcs.Clear();
     }
 
+    public void CollectAllIds(List<int> sink)
+    {
+        if (sink == null)
+            return;
+
+        foreach (KeyValuePair<int, T> pair in _all)
+            sink.Add(pair.Key);
+    }
+
     public void ForEach(Action<T> action)
     {
         if (action == null)

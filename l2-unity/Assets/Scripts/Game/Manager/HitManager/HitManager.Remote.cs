@@ -15,12 +15,23 @@ public partial class HitManager
     /// </summary>
     sealed class RemoteMeleeHit
     {
+        AttackDto _packet;
+
         public int AttackerId;
         public Entity Attacker;
         public Entity Target;
-        public int NextHitIndex;
+        public int NextShotIndex;
         public int HitCount;
-        public AttackDto Packet;
+        public AttackHitShotPlan ShotPlan { get; private set; }
+        public AttackDto Packet
+        {
+            get => _packet;
+            set
+            {
+                _packet = value;
+                ShotPlan = value != null ? AttackHitPresentation.ShotPlan(value) : default;
+            }
+        }
         public int BookedFrame;
         public AnimNotifyPlayback Playback;
         public bool PlaybackLookedUp;

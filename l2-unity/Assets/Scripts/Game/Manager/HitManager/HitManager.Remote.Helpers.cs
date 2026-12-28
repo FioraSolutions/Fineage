@@ -43,13 +43,14 @@ public partial class HitManager
         if (CombatTrace.Enabled)
             CombatTrace.Write("hit.scheduled",
                 "atk=" + attackerId + " tgt=" + packet.TargetId + " hits=" + hitCount +
+                " shots=" + AttackHitPresentation.ShotPlan(packet).ShotCount +
                 " clock=" + (ranged ? "AttackShot+arrow" : "AttackShot"));
         _remoteHits[attackerId] = new RemoteMeleeHit
         {
             AttackerId = attackerId,
             Attacker = attacker,
             Target = target,
-            NextHitIndex = 0,
+            NextShotIndex = 0,
             HitCount = hitCount,
             Packet = packet,
             BookedFrame = Time.frameCount,
