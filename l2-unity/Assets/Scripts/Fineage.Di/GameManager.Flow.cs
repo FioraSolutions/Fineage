@@ -52,6 +52,12 @@ public partial class GameManager : MonoBehaviour, IGameManager
             _gameUi = gameUi;
     }
 
+    /// <summary>Clears the last <see cref="WireGameUi"/> reference from <see cref="GameLifetimeScope"/> (#2825).</summary>
+    public void UnwireGameUi()
+    {
+        _gameUi = null;
+    }
+
     public void StartLoading()
     {
         if (_loadingCamera != null)

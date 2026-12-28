@@ -13,6 +13,9 @@ public class EffectResolveContext
 
     public MagicCastData CastData;
 
+    /// <summary>Pipeline cast generation for skill visuals started through <see cref="SkillCastVisualTag"/> (#2870 / #2758).</summary>
+    public ulong CastGeneration;
+
     public bool HasHitPoint;
     public Vector3 HitPoint;
     public bool HasHitDirection;

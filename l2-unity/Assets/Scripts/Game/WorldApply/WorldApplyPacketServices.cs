@@ -31,8 +31,16 @@ public static partial class WorldApplyPacketServices
         }
     }
 
-    public static IWorldDomainSink Domain =>
-        _domain != null ? _domain : NetworkingPacketServices.Domain;
+    public static IWorldDomainSink Domain
+    {
+        get
+        {
+            IWorldDomainSink cached = UnityStaticRef.Alive(_domain);
+            if (cached != null)
+                return cached;
+            return NetworkingPacketServices.Domain;
+        }
+    }
 
     public static WorldPacketApply WorldApply =>
         _worldApply != null ? _worldApply : NetworkingPacketServices.WorldApply;

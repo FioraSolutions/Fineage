@@ -6,27 +6,6 @@ using VContainer;
 
 public partial class ProjectileManager
 {
-    private int ResolveProjectileAttackerEntityId(GameObject projectilePrefab)
-    {
-        if (projectilePrefab == null)
-        {
-            return 0;
-        }
-
-        Entity ownerEntity = projectilePrefab.GetComponentInParent<Entity>();
-        if (ownerEntity != null && ownerEntity.Identity != null)
-        {
-            return ownerEntity.Identity.Id;
-        }
-
-        if (DomainPacketServices.LocalPlayer != null && DomainPacketServices.LocalPlayer.Identity != null)
-        {
-            return DomainPacketServices.LocalPlayer.Identity.Id;
-        }
-
-        return 0;
-    }
-
     private void RefreshHitPositionFromAnchor(ProjectileData projectile)
     {
         if (projectile == null)
@@ -67,4 +46,7 @@ public partial class ProjectileManager
             // $"configuredFly={projectile.flytime:F3}s elapsedSinceLaunch={projectileElapsed:F3}s.");
 #endif
     }
+
+    internal static bool HasValidCastAttribution(int casterObjectId, ulong castGeneration) =>
+        casterObjectId > 0 && castGeneration != 0;
 }

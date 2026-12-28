@@ -68,9 +68,10 @@ public partial class ClickManager
         if (PetWindowPacketServices.IsTalkToOwnSummon(clickTarget.Identity.Owned, sameSelected, GameCtrl.IsHeld))
             PetWindowPacketServices.ShowForTalk();
 
+        bool forceAttackWire = GameCtrl.IsHeld;
         var l2jpos = clickTarget.Identity.GetL2jPos();
         ZoneCommands.Send(new ClickActionCommand(
-            clickTarget.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0));
+            clickTarget.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0, forceAttackWire));
     }
 
 }
