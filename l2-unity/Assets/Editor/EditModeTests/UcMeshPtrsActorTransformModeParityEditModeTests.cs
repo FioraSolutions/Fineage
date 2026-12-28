@@ -32,9 +32,11 @@ public sealed class UcMeshPtrsActorTransformModeParityEditModeTests
         IReadOnlyDictionary<string, string> ucToEffectFolder = BuildUcToEffectAssetFolderMap();
         var mismatches = new List<string>();
         var missingMaterials = new List<string>();
+        var ptrsWrongShader = new List<string>();
         var unparseable = new List<string>();
         var staleUnparseableAllowlist = new List<string>(UnparseableUcAllowlist);
         int testedMeshEmitters = 0;
+        int testedPtrsActorMeshEmitters = 0;
 
         string effectsRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "Resources/Data/Effects"));
         string[] ucFiles = Directory.GetFiles(effectsRoot, "*.uc", SearchOption.AllDirectories);
@@ -89,10 +91,20 @@ public sealed class UcMeshPtrsActorTransformModeParityEditModeTests
 
                     if (mat.shader == null || mat.shader.name != MeshShaderName)
                     {
+                        if (expectsPtrs)
+                        {
+                            string shaderName = mat.shader != null ? mat.shader.name : "<null>";
+                            ptrsWrongShader.Add(
+                                ucAssetPath + " / " + emitter.EmitterName + " -> " + matAssetPath +
+                                ": expects " + MeshShaderName + " but got " + shaderName);
+                        }
+
                         continue;
                     }
 
                     testedMeshEmitters++;
+                    if (expectsPtrs)
+                        testedPtrsActorMeshEmitters++;
                     float mode = mat.GetFloat("_TransformMode");
                     if (Mathf.Abs(mode - expectedMode) > 1e-5f)
                     {
@@ -106,6 +118,10 @@ public sealed class UcMeshPtrsActorTransformModeParityEditModeTests
         }
 
         Assert.Greater(testedMeshEmitters, 0, "No mesh emitter materials were checked under Assets/Resources/Data/Effects.");
+        Assert.Greater(testedPtrsActorMeshEmitters, 0,
+            "No PTRS_Actor mesh emitter materials were checked under Assets/Resources/Data/Effects.");
+        Assert.IsEmpty(ptrsWrongShader,
+            "PTRS_Actor mesh emitters must use " + MeshShaderName + ":\n" + string.Join("\n", ptrsWrongShader));
         Assert.IsEmpty(missingMaterials,
             "Missing materials for mesh emitters:\n" + string.Join("\n", missingMaterials));
         Assert.IsEmpty(mismatches,
