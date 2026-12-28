@@ -14,6 +14,9 @@ public sealed class AttackRequestForcedWireEditModeTests
 {
     const BindingFlags Priv = BindingFlags.Instance | BindingFlags.NonPublic;
     const BindingFlags StaticPriv = BindingFlags.Static | BindingFlags.NonPublic;
+    static readonly FieldInfo GameCtrlApplicationFocusedField = typeof(GameCtrl).GetField(
+        "ApplicationFocusedForTests",
+        BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
     const int TargetId = 42_001;
     const int PartyMemberId = 42_002;
 
@@ -30,6 +33,7 @@ public sealed class AttackRequestForcedWireEditModeTests
     IZoneTransport _previousZoneTransport;
     World _world;
     WorldEntityRegistry<Entity> _registry;
+    PlayerEntity _previousLocalPlayer;
     bool? _previousFocusOverride;
     InputSettings.BackgroundBehavior _previousBackgroundBehavior;
     Keyboard _testKeyboard;
@@ -38,9 +42,10 @@ public sealed class AttackRequestForcedWireEditModeTests
     public void SetUp()
     {
         _testKeyboard = InputSystem.AddDevice<Keyboard>();
-        _previousFocusOverride = GameCtrl.ApplicationFocusedForTests;
-        GameCtrl.ApplicationFocusedForTests = true;
+        _previousFocusOverride = GetGameCtrlApplicationFocusedForTests();
+        SetGameCtrlApplicationFocusedForTests(true);
         _previousBackgroundBehavior = InputSystem.settings.backgroundBehavior;
+        _previousLocalPlayer = DomainPacketServices.LocalPlayer;
 
         _previousSession = NetworkingPacketServices.BoundSession;
         _previousTargets = ControllerPacketServices.Targets;
@@ -88,10 +93,10 @@ public sealed class AttackRequestForcedWireEditModeTests
     [TearDown]
     public void TearDown()
     {
-        GameCtrl.ApplicationFocusedForTests = _previousFocusOverride;
+        SetGameCtrlApplicationFocusedForTests(_previousFocusOverride);
         InputSystem.settings.backgroundBehavior = _previousBackgroundBehavior;
 
-        DomainPacketServices.LocalPlayer = null;
+        DomainPacketServices.Bind(localPlayer: _previousLocalPlayer);
         ZoneCommands.Unbind();
         if (_previousZoneTransport != null)
             ZoneCommands.Bind(_previousZoneTransport);
@@ -130,6 +135,17 @@ public sealed class AttackRequestForcedWireEditModeTests
         InputSystem.Update();
     }
 
+    static bool? GetGameCtrlApplicationFocusedForTests() =>
+        GameCtrlApplicationFocusedField == null
+            ? null
+            : (bool?)GameCtrlApplicationFocusedField.GetValue(null);
+
+    static void SetGameCtrlApplicationFocusedForTests(bool? value)
+    {
+        Assert.IsNotNull(GameCtrlApplicationFocusedField, "GameCtrl.ApplicationFocusedForTests");
+        GameCtrlApplicationFocusedField.SetValue(null, value);
+    }
+
     static void SetField(object target, string name, object value)
     {
         FieldInfo field = target.GetType().GetField(name, Priv);
@@ -149,15 +165,14 @@ public sealed class AttackRequestForcedWireEditModeTests
         var selfGo = NewObject("LocalPlayer");
         var self = selfGo.AddComponent<PlayerEntity>();
         self.TargetId = targetId;
-        DomainPacketServices.LocalPlayer = self;
+        DomainPacketServices.Bind(localPlayer: self);
     }
 
     GameObject SpawnAttackableMonster(int objectId)
     {
         var go = NewObject("Monster_" + objectId);
-        var identity = go.AddComponent<EntityIdentity>();
-        identity.Id = objectId;
-        go.AddComponent<MonsterEntity>();
+        var monster = go.AddComponent<MonsterEntity>();
+        monster.Identity = new EntityIdentity { Id = objectId };
         Entity entity = go.GetComponent<Entity>();
         _registry.TryRegisterUser(objectId, entity);
         return go;
@@ -201,7 +216,11 @@ public sealed class AttackRequestForcedWireEditModeTests
 
     static void AssertForcedTail(AttackRequestNetMsg atk, byte expected)
     {
-        byte[] wire = NetCommandSender.BuildAttackRequest(atk.TargetObjectId, atk.Forced ?? false);
+        byte[] wire = NetCodec.EncodeAttackRequest(new AttackRequestNetMsg
+        {
+            TargetObjectId = atk.TargetObjectId,
+            Forced = atk.Forced ?? false
+        });
         Assert.AreEqual(5, wire.Length);
         Assert.AreEqual(expected, wire[4]);
     }
@@ -295,9 +314,8 @@ public sealed class AttackRequestForcedWireEditModeTests
     public void Party_assist_style_select_sends_forced_zero_on_wire()
     {
         GameObject memberGo = NewObject("PartyMember");
-        var memberIdentity = memberGo.AddComponent<EntityIdentity>();
-        memberIdentity.Id = PartyMemberId;
         var member = memberGo.AddComponent<PlayerEntity>();
+        member.Identity = new EntityIdentity { Id = PartyMemberId };
         member.TargetId = TargetId;
         _registry.TryRegisterUser(PartyMemberId, memberGo.GetComponent<Entity>());
 
@@ -316,11 +334,11 @@ public sealed class AttackRequestForcedWireEditModeTests
         WireLocalPlayerAlreadyOnTarget(TargetId);
 
         PressLeftCtrl();
-        GameCtrl.ApplicationFocusedForTests = false;
+        SetGameCtrlApplicationFocusedForTests(false);
         ReleaseLeftCtrl();
         Assert.IsFalse(GameCtrl.IsHeld);
 
-        GameCtrl.ApplicationFocusedForTests = true;
+        SetGameCtrlApplicationFocusedForTests(true);
 
         var click = NewObject("ClickManagerAfterFocus").AddComponent<ClickManager>();
         SetField(click, "_targetObjectData", new ObjectData(monster));
@@ -342,7 +360,7 @@ public sealed class AttackRequestForcedWireEditModeTests
     {
         var playerGo = NewObject("LocalPlayerNoPredict");
         var player = playerGo.AddComponent<PlayerEntity>();
-        DomainPacketServices.LocalPlayer = player;
+        DomainPacketServices.Bind(localPlayer: player);
         player.IsAttack = false;
 
         var attack = new AttackAction();
