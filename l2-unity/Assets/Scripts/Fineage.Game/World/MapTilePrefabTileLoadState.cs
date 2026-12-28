@@ -45,6 +45,14 @@ public sealed class MapTilePrefabTileLoadState
             CurrentPhase = Phase.Failed;
     }
 
+    /// <summary>Marks a listed tile failed even when no instantiate pass was started.</summary>
+    public void ForceFailed()
+    {
+        if (CurrentPhase == Phase.Complete)
+            return;
+        CurrentPhase = Phase.Failed;
+    }
+
     public void Reset()
     {
         CurrentPhase = Phase.Idle;

@@ -40,13 +40,13 @@ public partial class SceneLoader
             _lastMissingStandingTile = null;
         }
 
+        ResetFailedOutsideWantedIfChanged(wanted);
+
         for (int i = 0; i < wanted.Count; i++)
         {
             string tile = wanted[i];
-            if (_loadedTiles.Contains(tile))
-                continue;
-
-            if (!CanLoadTile(tile))
+            MapTilePrefabTileLoadState.Phase phase = _tileLoads.GetState(tile).CurrentPhase;
+            if (!MapTileStreamingAvailability.ShouldScheduleLoad(tile, _loadedTiles, CanLoadTile, phase))
                 continue;
 
             StartCoroutine(EventLoadSWMap(tile));

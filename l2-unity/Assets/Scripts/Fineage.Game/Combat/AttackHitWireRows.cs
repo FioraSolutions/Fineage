@@ -1,33 +1,16 @@
-/// <summary>How one Attack-packet hit is drawn (number, crit, miss, shield).</summary>
-public enum AttackHitLabelKind
-{
-    Damage = 0,
-    Critical = 1,
-    Miss = 2,
-    Shield = 3
-}
-
-/// <summary>
-/// One presentation of an Attack hit list row. <see cref="CycleFraction"/> is Mobius
-/// <c>calculateTimeToHit</c> (non-bow = timeAtk/2) then hit <c>i</c> of <c>N</c> at
-/// <c>sAtk * (i+1) / N</c> — dual/fist land at timeAtk/4 and timeAtk/2.
-/// </summary>
+/// <summary>Timing and row data for one Attack-packet hit (Mobius half-cycle stacking).</summary>
 public readonly struct AttackHitCue
 {
-    public AttackHitCue(int index, float cycleFraction, Hit hit, string label, AttackHitLabelKind kind)
+    public AttackHitCue(int index, float cycleFraction, Hit hit)
     {
         Index = index;
         CycleFraction = cycleFraction;
         Hit = hit;
-        Label = label ?? "";
-        Kind = kind;
     }
 
     public int Index { get; }
     public float CycleFraction { get; }
     public Hit Hit { get; }
-    public string Label { get; }
-    public AttackHitLabelKind Kind { get; }
     public bool Soulshot => Hit != null && Hit.hasSoulshot();
 }
 
@@ -41,38 +24,8 @@ public static class AttackHitWireRows
         return 0.5f * (hitIndex + 1) / hitCount;
     }
 
-    public static AttackHitCue CueFor(Hit hit, int index, int hitCount)
-    {
-        AttackHitLabelKind kind;
-        string label;
-        if (hit == null)
-        {
-            kind = AttackHitLabelKind.Damage;
-            label = "";
-        }
-        else if (hit.isMiss())
-        {
-            kind = AttackHitLabelKind.Miss;
-            label = "Miss";
-        }
-        else if (hit.isCrit())
-        {
-            kind = AttackHitLabelKind.Critical;
-            label = hit.Damage.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        }
-        else if (hit.isShielded())
-        {
-            kind = AttackHitLabelKind.Shield;
-            label = hit.Damage.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        }
-        else
-        {
-            kind = AttackHitLabelKind.Damage;
-            label = hit.Damage.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        }
-
-        return new AttackHitCue(index, HitCycleFraction(index, hitCount), hit, label, kind);
-    }
+    public static AttackHitCue CueFor(Hit hit, int index, int hitCount) =>
+        new AttackHitCue(index, HitCycleFraction(index, hitCount), hit);
 
     public static AttackHitCue[] PlanCues(
         int targetId,

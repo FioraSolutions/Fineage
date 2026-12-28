@@ -74,8 +74,6 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
         lobby.Attach(manager);
         GamePacketServices.Bind(manager: manager);
 
-        SetField(_loader, "_lastTilePresent", true);
-
         _openedGameScene = EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Additive);
         Assert.IsTrue(_openedGameScene.IsValid() && _openedGameScene.isLoaded, "Game scene must open in EditMode");
         Assert.IsTrue(SceneManager.SetActiveScene(_openedGameScene));
@@ -89,7 +87,7 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
         NestedCoroutineRunner.RunToEndSynchronously(routine);
 
         Assert.IsTrue(GetBool(_loader, "_worldStreaming"));
-        Assert.IsFalse(GetBool(_loader, "_lastTilePresent"));
+        Assert.IsFalse(GetLoadedTiles().Contains(MissingTile));
         Assert.IsFalse(WorldTransitionOverlay.IsVisible);
 
         _pawnGo = new GameObject("SceneLoaderMissingLogin2718Pawn");

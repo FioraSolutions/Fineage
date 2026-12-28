@@ -70,7 +70,8 @@ public partial class SceneLoader : MonoBehaviour
     {
         WorldTransitionOverlay.Show();
         Manager.StartLoading();
-        yield return LoadSceneAdditiveIfNeeded(_lobbyScene);
+        var lobbyLoadResult = new MapTileLoadAttemptResult[1] { MapTileLoadAttemptResult.None };
+        yield return LoadSceneAdditiveIfNeeded(_lobbyScene, MapTileLoadInvocation.WorldEntry, lobbyLoadResult);
         BindTileScene(L2InterludeWorldTileCatalog.LobbyTileId, SceneManager.GetSceneByName(_lobbyScene));
         // Lobby.unr emitters (login moths, character-select torches) belong to the
         // scene, not to the login vista.

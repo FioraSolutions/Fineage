@@ -1,3 +1,4 @@
+using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>Single-instance open/close for the native OptionWnd.</summary>
@@ -6,11 +7,11 @@ public static class OptionWndToggle
     static OptionWndController _open;
     static int _escapeClosedFrame = -1;
 
-    public static bool EscapeClosedThisFrame => _escapeClosedFrame == UnityEngine.Time.frameCount;
+    public static bool EscapeClosedThisFrame => _escapeClosedFrame == Time.frameCount;
 
     public static void MarkEscapeClosed()
     {
-        _escapeClosedFrame = UnityEngine.Time.frameCount;
+        _escapeClosedFrame = Time.frameCount;
     }
 
     public static OptionWndController OpenWindow => _open != null && _open.parent != null ? _open : null;
