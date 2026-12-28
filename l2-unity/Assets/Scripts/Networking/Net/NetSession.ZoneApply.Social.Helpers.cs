@@ -8,8 +8,10 @@ public sealed partial class NetSession
 {
     internal void ApplyPartyJoinResult(PartyJoinResultNetMsg result)
     {
-        if (_party != null) _party.ApplyPartyJoinResult(result.Response);
-        else PartyJoinResultApplyIncomingPacketServices.ApplyPartyJoinResult(result.Response);
+        if (_party != null)
+            _party.ApplyPartyJoinResult(result.Response);
+        else
+            PartyIncomingApply.ApplyJoinResult(result.Response);
     }
 
     internal void ApplyPartyMemberList(PartyMemberListNetMsg list)
@@ -40,8 +42,10 @@ public sealed partial class NetSession
             PartyId = list.PartyId,
             Members = rows
         };
-        if (_party != null) _party.ApplyPartyMemberList(roster);
-        else PartyMemberListApplyIncomingPacketServices.ApplyPartyMemberList(roster);
+        if (_party != null)
+            _party.ApplyPartyMemberList(roster);
+        else
+            PartyIncomingApply.ApplyMemberList(roster);
     }
 
     /// <summary>Interlude <c>PartySmallWindowUpdate</c>: one member's bars / level / class.</summary>
