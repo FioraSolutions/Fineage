@@ -594,6 +594,45 @@ public class NetWireContractTests
         Assert.True(got.ChatBlocked);
     }
 
+    /// <summary>CL-2 (#2758): explicit forced tail; absent tail is legacy (server treats as forced).</summary>
+    [Fact]
+    public void AttackRequest_forced_tail_is_one_byte_after_target_object_id()
+    {
+        byte[] legacy = NetCodec.EncodeAttackRequest(new AttackRequestNetMsg { TargetObjectId = 7 });
+        Assert.Equal(4, legacy.Length);
+        Assert.Null(NetCodec.DecodeAttackRequest(legacy).Forced);
+
+        byte[] plain = NetCodec.EncodeAttackRequest(new AttackRequestNetMsg { TargetObjectId = 7, Forced = false });
+        Assert.Equal(5, plain.Length);
+        Assert.False(NetCodec.DecodeAttackRequest(plain).Forced);
+        Assert.Equal(0, plain[4]);
+
+        byte[] forced = NetCodec.EncodeAttackRequest(new AttackRequestNetMsg { TargetObjectId = 7, Forced = true });
+        Assert.Equal(5, forced.Length);
+        Assert.True(NetCodec.DecodeAttackRequest(forced).Forced);
+        Assert.Equal(1, forced[4]);
+    }
+
+    /// <summary>
+    /// Repeated attack click with attack latch set must send <c>Forced = false</c> (CL-2). Origin/dev
+    /// omitted the tail (4-byte frame) — that regression is <see cref="Origin_dev_repeated_click_frame_was_four_bytes"/>.
+    /// </summary>
+    [Fact]
+    public void Repeated_click_scenario_sends_explicit_forced_false_on_wire()
+    {
+        byte[] cl2 = NetCodec.EncodeAttackRequest(new AttackRequestNetMsg { TargetObjectId = 42, Forced = false });
+        Assert.Equal(5, cl2.Length);
+        Assert.Equal(0, cl2[4]);
+    }
+
+    /// <summary>Documents what origin/dev sent before CL-2 (no <c>Forced</c> property set on encode).</summary>
+    [Fact]
+    public void Origin_dev_repeated_click_frame_was_four_bytes()
+    {
+        byte[] originDevSender = NetCodec.EncodeAttackRequest(new AttackRequestNetMsg { TargetObjectId = 42 });
+        Assert.Equal(4, originDevSender.Length);
+    }
+
     /// <summary>
     /// AutoAttackStart and AutoAttackStop share one body: an entity id and generation, no
     /// stance flag (the opcode carries it). The zone has been fanning both all along, but the

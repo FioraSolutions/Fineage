@@ -28,16 +28,22 @@ public sealed partial class NetCommandSender
             _nextSeq());
     }
 
-    public Task SendAttackRequestAsync(int targetObjectId)
+    /// <summary>EditMode: last encoded <c>AttackRequest</c> payload (opcode send path).</summary>
+    internal static System.Action<byte[]> EncodedAttackRequestObserverForTests;
+
+    public Task SendAttackRequestAsync(int targetObjectId, bool forced)
     {
         if (CombatTrace.Enabled)
-            CombatTrace.Write("tx.attack", "tgt=" + targetObjectId);
+            CombatTrace.Write("tx.attack", "tgt=" + targetObjectId + " forced=" + forced);
+        byte[] payload = NetCodec.EncodeAttackRequest(new AttackRequestNetMsg
+        {
+            TargetObjectId = targetObjectId,
+            Forced = forced
+        });
+        EncodedAttackRequestObserverForTests?.Invoke(payload);
         if (!TryGetZone(out NetTransport zone))
             return Task.CompletedTask;
-        return zone.SendAsync(
-            NetOpcode.AttackRequest,
-            NetCodec.EncodeAttackRequest(new AttackRequestNetMsg { TargetObjectId = targetObjectId }),
-            _nextSeq());
+        return zone.SendAsync(NetOpcode.AttackRequest, payload, _nextSeq());
     }
 
     public Task SendUseSkillAsync(int skillId, int targetObjectId, bool ctrlPressed)
