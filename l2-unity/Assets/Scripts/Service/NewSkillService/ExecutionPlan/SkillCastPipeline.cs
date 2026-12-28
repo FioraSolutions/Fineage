@@ -379,6 +379,7 @@ public sealed class SkillCastPipeline
             SkillCastLiveContext live = _contextScratch[i];
             if (live.Closed)
                 continue;
+            TryAdvanceServerImpactWall(live, nowMs);
             ISkillDamageGate gate = live.Session.DamageGate;
             gate.TickTimeout(nowMs);
             if (live.Closed)
@@ -489,8 +490,10 @@ public sealed class SkillCastPipeline
         }
         finally
         {
-            // Run already ended (Moved / Preempted / completed early): this delivery is the last event, close now.
-            if (live.RunEnded)
+            // Run already ended (Moved): delivery is the last pipeline event, close now.
+            // Cast still in its animation run (no Moved yet): delivery still closes the session; only a Moved cast
+            // with presentation still pending keeps the context bound until the run ends.
+            if (live.RunEnded || !live.ReleasePresentationPending)
                 EndLive(live, SkillCastEndReason.Completed);
         }
     }
@@ -556,13 +559,20 @@ public sealed class SkillCastPipeline
 
     void TryServerImpactAtRowArrival(SkillCastLiveContext live)
     {
+        TryAdvanceServerImpactWall(live, Environment.TickCount);
+    }
+
+    void TryAdvanceServerImpactWall(SkillCastLiveContext live, int nowMs)
+    {
+        if (live == null || live.Closed || live.Session == null || live.Session.Ended)
+            return;
         if (live.PendingServerImpactMs <= 0)
             return;
-        int elapsed = Environment.TickCount - live.StartedAtMs;
+        int elapsed = unchecked(nowMs - live.StartedAtMs);
         if (elapsed >= live.PendingServerImpactMs)
         {
             live.PendingServerImpactMs = 0;
-            live.Session.NotifyImpact(Environment.TickCount);
+            live.Session.NotifyImpact(nowMs);
         }
     }
 

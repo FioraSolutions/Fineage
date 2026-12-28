@@ -212,8 +212,8 @@ public sealed class SkillCastSession
         // Superseded end from PruneStale must not end the audio of the caster's newer cast.
         SkillCastEndLedger.CastEndRecord current = SkillCastEndLedger.CurrentOf(CastId.CasterObjectId);
         if (EndReason != SkillCastEndReason.Completed &&
-            current != null &&
-            (current.PipelineGeneration == 0UL || current.PipelineGeneration == CastId.Generation))
+            record != null &&
+            ReferenceEquals(record, current))
             SkillCastSound.EndCastWithReason(CastId.CasterObjectId, EndReason, "session-end");
         if (record != null && !record.Ended)
         {

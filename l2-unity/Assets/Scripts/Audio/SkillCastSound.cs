@@ -76,7 +76,10 @@ public static partial class SkillCastSound
 
     static bool TryStopOwnedCastSfxChannel(int casterId)
     {
-        if (casterId <= 0 || _castSfxChannelCasterId != casterId)
+        if (casterId <= 0)
+            return false;
+        // Another caster still owns the shared cast slot — do not stop their *_cast.
+        if (_castSfxChannelCasterId != 0 && _castSfxChannelCasterId != casterId)
             return false;
         _castSfxChannelCasterId = 0;
         return true;
@@ -84,7 +87,9 @@ public static partial class SkillCastSound
 
     static bool TryStopOwnedCastVoiceChannel(int casterId)
     {
-        if (casterId <= 0 || _castVoiceChannelCasterId != casterId)
+        if (casterId <= 0)
+            return false;
+        if (_castVoiceChannelCasterId != 0 && _castVoiceChannelCasterId != casterId)
             return false;
         _castVoiceChannelCasterId = 0;
         return true;
