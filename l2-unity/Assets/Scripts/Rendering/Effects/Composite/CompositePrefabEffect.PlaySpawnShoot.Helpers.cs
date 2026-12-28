@@ -43,6 +43,8 @@ public partial class CompositePrefabEffect
             _spawnedPartInstances,
             _launchedProjectileParts,
             _context.TargetTransform,
+            _context.CasterUserId,
+            _context.CastGeneration,
             _playStartedAt,
             DebugPrefix);
 

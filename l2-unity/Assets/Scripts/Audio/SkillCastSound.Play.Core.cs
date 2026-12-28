@@ -79,6 +79,12 @@ public static partial class SkillCastSound
             explodeDelay = Mathf.Max(shotDelay + 0.05f, dto.HitTime / 1000f);
         float hitSec = dto.HitTime / 1000f;
 
+        Entity impactTargetEntity = ResolveImpactTargetEntity(caster, dto.TargetId, targetTf);
+        int impactTargetId = impactTargetEntity != null && impactTargetEntity.Identity != null
+            ? impactTargetEntity.Identity.Id
+            : dto.TargetId > 0 ? dto.TargetId : 0;
+        Vector3 impactFallback = targetTf != null ? targetTf.position : pos;
+
         Debug.Log(
             "[CastSync] PIPELINE.start skill=" + dto.SkillId +
             " lv=" + dto.SkillLvl +
@@ -123,6 +129,9 @@ public static partial class SkillCastSound
             ShotDelaySec = shotDelay,
             SkillId = dto.SkillId,
             ScheduleGeneration = scheduleGeneration,
+            ImpactTargetId = impactTargetId,
+            ImpactTargetEntity = impactTargetEntity,
+            ImpactFallbackPos = impactFallback,
         };
         if (caster == DomainPacketServices.LocalPlayer)
             _localReleaseCasterId = casterId;
@@ -143,12 +152,14 @@ public static partial class SkillCastSound
         // Explode backup if projectile callback missed (impact ≈ HitTime in Fineage timing).
         if (HasAnyCue(explodeCue, expEffects) || !string.IsNullOrEmpty(explodeClip))
         {
-            Vector3 hitPos = targetTf != null ? targetTf.position : pos;
             int explodeGen = scheduleGeneration;
             InterludeSfx.PlayAfter(explodeDelay, () =>
             {
                 if (!IsScheduleCurrent(casterId, explodeGen))
                     return;
+                Vector3 hitPos = impactFallback;
+                if (_pending.TryGetValue(casterId, out PendingCast explodePending))
+                    hitPos = ResolveImpactWorldPosition(explodePending);
                 TryPlayExplode(casterId, hitPos, "timer");
             });
         }

@@ -197,7 +197,7 @@ public sealed class SkillCastMoved2827EditModeTests
         }
         var target = new GameObject("fin2827-target").transform;
         _spawned.Add(target.gameObject);
-        return _projectileManager.LaunchProjectile(orb, Vector3.zero, target);
+        return _projectileManager.LaunchProjectile(casterId, generation, orb, Vector3.zero, target);
     }
 
     static void ClearLiveVisualHandles()
