@@ -103,6 +103,9 @@ public static partial class SkillCastSound
         public float ShotDelaySec;
         public int SkillId;
         public int ScheduleGeneration;
+        public int ImpactTargetId;
+        public Entity ImpactTargetEntity;
+        public Vector3 ImpactFallbackPos;
     }
 
     [Serializable]

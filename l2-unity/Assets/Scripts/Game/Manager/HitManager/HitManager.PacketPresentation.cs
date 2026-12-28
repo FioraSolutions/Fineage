@@ -3,7 +3,7 @@ using UnityEngine;
 public partial class HitManager
 {
     /// <summary>
-    /// One row of the Attack hit list: label, soulshot, audio, optional impact FX, target reaction.
+    /// One row of the Attack hit list: soulshot, audio, optional impact FX, target reaction.
     /// Every row of the packet uses this path, at that row's hit time.
     /// </summary>
     bool TryPresentMeleeHitFromAttackPacket(
@@ -34,27 +34,18 @@ public partial class HitManager
             target = ResolveEntityFromWorld(packet.TargetId);
 
         int hitCount = AttackHitPresentation.CountHits(packet);
-        AttackHitCue cue = AttackHitWireRows.CueFor(hit, hitIndex, hitCount > 0 ? hitCount : 1);
         CombatDiagHooks.OnHitShown(attacker, target, hit, hitIndex, hitCount, "attackshot");
         if (CombatTrace.Enabled)
             CombatTrace.Write("hit.shown",
                 "atk=" + (attacker.Identity != null ? attacker.Identity.Id : 0) +
                 " tgt=" + (target != null && target.Identity != null ? target.Identity.Id : hit.TargetId) +
                 " index=" + hitIndex + "/" + hitCount + " dmg=" + hit.Damage + " miss=" + hit.isMiss() +
-                " crit=" + hit.isCrit() + " label=" + cue.Label + " via=attackshot" +
+                " crit=" + hit.isCrit() + " via=attackshot" +
                 " local=" + (attacker is PlayerEntity));
-        if (string.IsNullOrEmpty(cue.Label))
+        if (target == null)
         {
             Debug.LogError(
-                "[Attack] missing hit label index=" + hitIndex +
-                " attackerId=" + (attacker.Identity != null ? attacker.Identity.Id.ToString() : "0"));
-        }
-        else if (target != null)
-            AttackHitLabel.Show(target, cue);
-        else
-        {
-            Debug.LogError(
-                "[Attack] hit text missing target id=" + hit.TargetId +
+                "[Attack] hit presentation missing target id=" + hit.TargetId +
                 " index=" + hitIndex);
         }
 

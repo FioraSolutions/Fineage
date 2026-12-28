@@ -27,6 +27,16 @@ namespace Fineage.Net.Contract
         public int TargetObjectId { get; set; }
     }
 
+    /// <summary>
+    /// Client → zone: Mobius <c>RequestTargetCanceld</c>. Optional tail distinguishes automatic target clear
+    /// (<see cref="Unselect"/> = true, Mobius <c>_unselect != 0</c>) from Escape (<c>false</c>, Mobius <c>_unselect == 0</c>).
+    /// An empty payload (legacy clients) decodes as Escape.
+    /// </summary>
+    public sealed class TargetCancelRequestNetMsg
+    {
+        public bool Unselect { get; set; }
+    }
+
     public sealed class AttackRequestNetMsg
     {
         public int TargetObjectId { get; set; }
@@ -81,14 +91,18 @@ namespace Fineage.Net.Contract
         public int TargetZ { get; set; }
 
         /// <summary>
-        /// Further hits of the same swing (Interlude Attack packet hit list: dual / fist second hit). Optional wire
-        /// tail: <c>int32 count</c> + rows <c>int32 damage, byte flags</c>. Absent ⇒ single hit.
+        /// Further hits of the same swing. Optional wire tail after the fixed header (see <see cref="AttackWire"/>):
+        /// positive <c>int32 count</c> ⇒ legacy rows <c>int32 damage, byte flags</c> (dual / fist; no target id);
+        /// negative <c>int32 -count</c> ⇒ extended rows <c>int32 targetObjectId, int32 damage, byte flags</c> (polearm
+        /// splash). Absent ⇒ single hit.
         /// </summary>
         public AttackHitNet[] ExtraHits { get; set; } = System.Array.Empty<AttackHitNet>();
     }
 
     public sealed class AttackHitNet
     {
+        /// <summary>Zero on legacy dual / fist second-hit rows (target is the swing's primary target).</summary>
+        public int TargetObjectId { get; set; }
         public int Damage { get; set; }
         public byte Flags { get; set; }
     }

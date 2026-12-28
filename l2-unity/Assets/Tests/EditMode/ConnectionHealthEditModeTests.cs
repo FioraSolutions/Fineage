@@ -69,7 +69,7 @@ public class ConnectionHealthEditModeTests
         switch (name)
         {
             case "MoveToCommand": return new object[] { Vector3.zero, Vector3.one };
-            case "ClickActionCommand": return new object[] { 1, 0, 0, 0, 0 };
+            case "ClickActionCommand": return new object[] { 1, 0, 0, 0, 0, false };
             case "ZonePickupRequestCommand": return new object[] { 1 };
             default: return new object[] { 1, 0, (byte)0 };
         }
@@ -364,6 +364,7 @@ public class ConnectionHealthEditModeTests
                 var args = meth == "SendMove" ? new object[] { 1, 2, 3 }
                     : meth == "SendUseSkill" ? new object[] { 1, 2, false }
                     : meth == "SendActionUse" ? new object[] { 2, false, false }
+                    : meth == "SendAttackRequest" ? new object[] { 2, false }
                     : new object[] { 2 };
                 mi.Invoke(session, args);
             }

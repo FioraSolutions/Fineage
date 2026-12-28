@@ -160,8 +160,16 @@ public static class LocatorApplyIncomingPacketServices
     // Bound here first; avoid MessagePacketServices (it falls back to this locator).
     public static MessagePacketApply MessageApply => _messageApply;
 
-    public static IWorldDomainSink Domain =>
-        _domain != null ? _domain : NetworkingPacketServices.Domain;
+    public static IWorldDomainSink Domain
+    {
+        get
+        {
+            IWorldDomainSink cached = UnityStaticRef.Alive(_domain);
+            if (cached != null)
+                return cached;
+            return NetworkingPacketServices.Domain;
+        }
+    }
 
     public static PlayerInventory Inventory =>
         _inventory != null ? _inventory : InventoryPacketServices.Inventory;
@@ -236,4 +244,34 @@ public static class LocatorApplyIncomingPacketServices
 
     public static BufferPanel Buffer =>
         _buffer != null ? _buffer : ControllerPacketServices.Buffer;
+
+    /// <summary>Clears game-scene locator bindings; preserves app/login fields (#2825).</summary>
+    public static void UnbindGameScope()
+    {
+        _gameWorld = null;
+        _worldApply = null;
+        _messageApply = null;
+        _domain = null;
+        _inventory = null;
+        _targets = null;
+        _shortcuts = null;
+        _positionValidation = null;
+        _html = null;
+        _dealer = null;
+        _multiSell = null;
+        _trade = null;
+        _tradeRequest = null;
+        _partyInvite = null;
+        _enchant = null;
+        _recipeBook = null;
+        _crafting = null;
+        _skillLearn = null;
+        _skillDesc = null;
+        _skillList = null;
+        _clan = null;
+        _showList = null;
+        _seedInfo = null;
+        _sellCrop = null;
+        _buffer = null;
+    }
 }

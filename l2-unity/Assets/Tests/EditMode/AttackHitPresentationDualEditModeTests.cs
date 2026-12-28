@@ -23,8 +23,8 @@ public sealed class AttackHitPresentationDualEditModeTests
         Assert.AreEqual(2, cues.Length);
         Assert.AreEqual(0.25f, cues[0].CycleFraction, 0.001f);
         Assert.AreEqual(0.5f, cues[1].CycleFraction, 0.001f);
-        Assert.AreEqual("4", cues[0].Label);
-        Assert.AreEqual("7", cues[1].Label);
-        Assert.AreEqual(AttackHitLabelKind.Critical, cues[1].Kind);
+        Assert.AreEqual(4, cues[0].Hit.Damage);
+        Assert.AreEqual(7, cues[1].Hit.Damage);
+        Assert.IsTrue(cues[1].Hit.isCrit());
     }
 }

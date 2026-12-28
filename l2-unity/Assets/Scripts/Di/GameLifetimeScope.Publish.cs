@@ -7,6 +7,15 @@ public sealed partial class GameLifetimeScope
 {
     IObjectResolver _published;
     bool _tornDown;
+    int _gameScopeBindingId;
+    bool _gameScopeTeardownRan;
+
+    internal int GameScopeBindingId => _gameScopeBindingId;
+    internal bool GameScopeTeardownRan => _gameScopeTeardownRan;
+
+    internal void SetGameScopeBindingId(int scopeId) => _gameScopeBindingId = scopeId;
+
+    internal void MarkGameScopeTeardownRan() => _gameScopeTeardownRan = true;
 
     /// <summary>
     /// Publishes the built game container to <see cref="App.GameContainer"/> when this scope is live.
@@ -82,6 +91,7 @@ public sealed partial class GameLifetimeScope
     {
         _tornDown = true;
         ClearPublishedFromInstance();
+        GameScopePacketServicesRegistry.TeardownIfOwner(this);
         base.OnDestroy();
     }
 }

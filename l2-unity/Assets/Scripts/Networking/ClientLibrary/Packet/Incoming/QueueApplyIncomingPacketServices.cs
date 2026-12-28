@@ -17,6 +17,9 @@ public static class QueueApplyIncomingPacketServices
             _events = events;
     }
 
+    /// <summary>App <see cref="PacketApplyQueue"/> is not cleared on game-scope teardown (#2825).</summary>
+    public static void UnbindGameScope() { }
+
     public static void ApplyWorld(Action<WorldPacketApply> apply)
     {
         WorldPacketApply worldApply = LocatorApplyIncomingPacketServices.WorldApply;
@@ -52,8 +55,20 @@ public static class QueueApplyIncomingPacketServices
             apply(messageApply);
     }
 
-    public static void Queue(Action action)
+    /// <summary>Game-scoped deferred apply (invalidated on <see cref="GameLifetimeScope"/> teardown).</summary>
+    public static void Queue(Action action) => Enqueue(action, gameScoped: true);
+
+    /// <summary>Lobby/login deferred apply (not gated by game-scope generation).</summary>
+    public static void QueueLobby(Action action) => Enqueue(action, gameScoped: false);
+
+    static void Enqueue(Action action, bool gameScoped)
     {
+        if (action == null)
+            return;
+
+        if (gameScoped)
+            action = GameScopeApplyGeneration.WrapGameScopedApply(action);
+
         if (_applyQueue != null)
         {
             _applyQueue.Queue(action);

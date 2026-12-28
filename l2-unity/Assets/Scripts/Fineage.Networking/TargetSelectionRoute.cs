@@ -8,7 +8,7 @@ public interface ITargetSelectionSink
     /// <summary>Own selection (Mobius <c>MyTargetSelected</c>): target window + nameplate colour.</summary>
     void OwnSelected(MyTargetSelectDto dto);
     /// <summary>Own selection dropped by the zone (Mobius <c>TargetUnselected</c> to self).</summary>
-    void OwnCleared();
+    void OwnCleared(int clearedTargetObjectId);
     /// <summary>Another player aimed at <paramref name="targetObjectId"/> (Mobius <c>TargetSelected</c>).</summary>
     void PeerSelected(int selectorObjectId, int targetObjectId);
     /// <summary>Another player dropped their aim (Mobius <c>TargetUnselected</c> broadcast).</summary>
@@ -35,7 +35,7 @@ public static class TargetSelectionRoute
     public static void Unselected(TargetUnselectedNetMsg msg, ITargetSelectionSink sink)
     {
         if (msg.SelectorObjectId == 0)
-            sink.OwnCleared();
+            sink.OwnCleared(msg.TargetObjectId);
         else
             sink.PeerCleared(msg.SelectorObjectId);
     }

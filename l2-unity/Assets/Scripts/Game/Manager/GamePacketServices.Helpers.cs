@@ -2,6 +2,11 @@ using VContainer;
 
 public static partial class GamePacketServices
 {
-    static IAnimationManager ResolveAnimationsFallback() =>
-        PacketServicesGameResolve.Resolve<IAnimationManager>() ?? AnimationPacketServices.LegacyAnimationManagerInstance();
+    static IAnimationManager ResolveAnimationsFallback()
+    {
+        IAnimationManager resolved = UnityStaticRef.Alive(PacketServicesGameResolve.Resolve<IAnimationManager>());
+        if (resolved != null)
+            return resolved;
+        return UnityStaticRef.Alive(AnimationPacketServices.LegacyAnimationManagerInstance());
+    }
 }

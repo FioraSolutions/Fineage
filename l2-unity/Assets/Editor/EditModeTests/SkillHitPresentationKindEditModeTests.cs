@@ -382,7 +382,6 @@ public sealed class SkillHitPresentationKindEditModeTests
             CombatPipelineRuntime.BindPipelineForEditModeTests(
                 new CombatEventPipeline(Rec, Rec, () => Rec.Now));
 
-            InstallEditModeHitLabelCanvas();
             _worldGo = new GameObject("skill-hit-world");
             _world = _worldGo.AddComponent<World>();
             SetWorldField("_entities", _entities);
@@ -520,39 +519,6 @@ public sealed class SkillHitPresentationKindEditModeTests
             return dict.Contains(attackerId) ? 1 : 0;
         }
 
-        GameObject _labelCanvasGo;
-        FieldInfo _labelCanvasField;
-        FieldInfo _labelFontField;
-        Font _labelFontBefore;
-
-        /// <summary>
-        /// AttackHitLabel.EnsureCanvas calls DontDestroyOnLoad, which throws in EditMode. Pre-install the canvas and font
-        /// so the production label path runs without creating its persistent canvas.
-        /// </summary>
-        void InstallEditModeHitLabelCanvas()
-        {
-            const BindingFlags Static = BindingFlags.Static | BindingFlags.NonPublic;
-            _labelCanvasField = typeof(AttackHitLabel).GetField("_canvas", Static);
-            _labelFontField = typeof(AttackHitLabel).GetField("_font", Static);
-            _labelFontBefore = (Font)_labelFontField.GetValue(null);
-            if (_labelCanvasField.GetValue(null) as Canvas != null)
-                return;
-            _labelCanvasGo = new GameObject("editmode-hit-label-canvas");
-            _labelCanvasField.SetValue(null, _labelCanvasGo.AddComponent<Canvas>());
-            if (_labelFontBefore == null)
-                _labelFontField.SetValue(null, Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
-        }
-
-        void RestoreEditModeHitLabelCanvas()
-        {
-            if (_labelCanvasGo == null)
-                return;
-            _labelCanvasField.SetValue(null, null);
-            _labelFontField.SetValue(null, _labelFontBefore);
-            UnityEngine.Object.DestroyImmediate(_labelCanvasGo);
-            _labelCanvasGo = null;
-        }
-
         void SetWorldField(string name, object value)
         {
             FieldInfo field = typeof(World).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
@@ -587,7 +553,6 @@ public sealed class SkillHitPresentationKindEditModeTests
             }
 
             _spawned.Clear();
-            RestoreEditModeHitLabelCanvas();
         }
 
         internal sealed class CombatPipelineRecorder : ICombatSoundSink, ICombatReactionSink
