@@ -13,8 +13,10 @@ public static partial class SkillCastSound
         if (clip == null)
             return false;
         bool isHero = caster == DomainPacketServices.LocalPlayer;
+        int casterId = caster.Identity.Id;
+        ClaimCastVoiceChannel(casterId);
         InterludeSfx.PlayCastVoice(
-            caster.Identity.Id,
+            casterId,
             caster.transform.position,
             isHero,
             clip,

@@ -57,7 +57,47 @@ public static partial class SkillCastSound
     /// <summary>Per-caster schedule generation: incremented on every new cast and on cancel so PlayAfter callbacks from a superseded cast no-op.</summary>
     static readonly Dictionary<int, int> _scheduleGeneration = new Dictionary<int, int>();
     static int _localReleaseCasterId;
+    /// <summary>Which caster last started *_cast SFX / throw voice on the shared pools (per-caster channels in prod).</summary>
+    static int _castSfxChannelCasterId;
+    static int _castVoiceChannelCasterId;
     static bool _grpTried;
+
+    static void ClaimCastSfxChannel(int casterId)
+    {
+        if (casterId > 0)
+            _castSfxChannelCasterId = casterId;
+    }
+
+    static void ClaimCastVoiceChannel(int casterId)
+    {
+        if (casterId > 0)
+            _castVoiceChannelCasterId = casterId;
+    }
+
+    static bool TryStopOwnedCastSfxChannel(int casterId)
+    {
+        if (casterId <= 0 || _castSfxChannelCasterId != casterId)
+            return false;
+        _castSfxChannelCasterId = 0;
+        return true;
+    }
+
+    static bool TryStopOwnedCastVoiceChannel(int casterId)
+    {
+        if (casterId <= 0 || _castVoiceChannelCasterId != casterId)
+            return false;
+        _castVoiceChannelCasterId = 0;
+        return true;
+    }
+
+    /// <summary>Ledger started a cast audio session; claim *_cast only when no other caster holds the channel.</summary>
+    internal static void OnLedgerAudioCastBegan(int casterId)
+    {
+        if (casterId <= 0)
+            return;
+        if (_castSfxChannelCasterId == 0 || _castSfxChannelCasterId == casterId)
+            ClaimCastSfxChannel(casterId);
+    }
 
     struct SkillSoundCue
     {

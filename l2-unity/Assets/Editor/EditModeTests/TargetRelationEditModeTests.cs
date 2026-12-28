@@ -51,7 +51,9 @@ public sealed class TargetRelationEditModeTests
         var go = new GameObject("player-" + id);
         var entity = go.AddComponent<PlayerEntity>();
         entity.Identity = new EntityIdentity { Id = id, ClanId = clanId };
-        entity.Status = new PlayerStatus();
+        var status = new PlayerStatus();
+        status.SetHp(100);
+        entity.Status = status;
         entity.Stats = new PlayerStats();
         return entity;
     }

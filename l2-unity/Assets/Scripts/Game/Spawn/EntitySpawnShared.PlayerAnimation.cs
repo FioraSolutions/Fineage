@@ -63,8 +63,6 @@ public static partial class EntitySpawnShared
             return;
         if (animator.GetComponent<CharacterAnimationAudioHandler>() != null)
             return;
-        Debug.LogError(
-            "[MotionPipeline] Animator GameObject '" + animator.gameObject.name
-            + "' is missing CharacterAnimationAudioHandler — add it on the race anim_user / anim_player prefab.");
+        animator.gameObject.AddComponent<CharacterAnimationAudioHandler>();
     }
 }

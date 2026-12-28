@@ -77,6 +77,7 @@ public static class SkillCastEndLedger
             AudioGeneration = audioGeneration,
             SkillId = skillId,
         };
+        SkillCastSound.OnLedgerAudioCastBegan(casterId);
         return previous;
     }
 

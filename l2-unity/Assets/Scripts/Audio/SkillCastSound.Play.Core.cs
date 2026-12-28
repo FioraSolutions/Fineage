@@ -226,16 +226,23 @@ public static partial class SkillCastSound
             _pending.Remove(casterId);
             if (_localReleaseCasterId == casterId)
                 _localReleaseCasterId = 0;
-            stoppedCast = true;
-            if (CastStopSinkForTests != null)
-                CastStopSinkForTests(casterId);
-            else
-                InterludeSfx.StopCast(casterId);
-            stoppedVoice = true;
-            if (ThrowVoiceStopSinkForTests != null)
-                ThrowVoiceStopSinkForTests(casterId);
-            else
-                InterludeSfx.StopCastVoice(casterId);
+            stoppedCast = TryStopOwnedCastSfxChannel(casterId);
+            if (stoppedCast)
+            {
+                if (CastStopSinkForTests != null)
+                    CastStopSinkForTests(casterId);
+                else
+                    InterludeSfx.StopCast(casterId);
+            }
+
+            stoppedVoice = TryStopOwnedCastVoiceChannel(casterId);
+            if (stoppedVoice)
+            {
+                if (ThrowVoiceStopSinkForTests != null)
+                    ThrowVoiceStopSinkForTests(casterId);
+                else
+                    InterludeSfx.StopCastVoice(casterId);
+            }
         }
         else
         {

@@ -331,6 +331,7 @@ public static partial class SkillCastSound
                 return false;
             }
 
+            ClaimCastSfxChannel(casterId);
             InterludeSfx.PlayCast(casterId, pos, listener, clip, volume);
         }
         else if (listener)

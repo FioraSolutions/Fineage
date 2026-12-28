@@ -36,6 +36,7 @@ public static partial class SkillCastSound
     {
         if (casterId <= 0)
             return;
+        ClaimCastVoiceChannel(casterId);
         _throwVoice[casterId] = new ThrowVoiceCast
         {
             Generation = generation,
@@ -78,6 +79,7 @@ public static partial class SkillCastSound
             " planned=" + planned.ToString("F3") +
             " kind=" + kind);
         cast.VoiceStarted = true;
+        ClaimCastVoiceChannel(casterId);
         if (ThrowVoicePlaySinkForTests != null)
         {
             ThrowVoicePlaySinkForTests(casterId, kind);
@@ -108,9 +110,10 @@ public static partial class SkillCastSound
             return;
         if (dropPendingVoice)
             cast.VoiceDropped = true;
-        if (died && cast.VoiceStarted)
+        if (died && cast.VoiceStarted && _castVoiceChannelCasterId == casterId)
         {
             cast.VoiceStarted = false;
+            _castVoiceChannelCasterId = 0;
             ThrowVoiceStopSinkForTests?.Invoke(casterId);
             if (ThrowVoiceStopSinkForTests == null)
                 InterludeSfx.StopCastVoice(casterId);
@@ -121,6 +124,7 @@ public static partial class SkillCastSound
     internal static void ThrowVoiceBeginForTests(int casterId, Entity caster, int skillId, string kind, float releaseSec)
     {
         int gen = BumpScheduleGeneration(casterId);
+        ClaimCastSfxChannel(casterId);
         BeginThrowVoiceCast(casterId, gen, caster, skillId, kind, releaseSec);
         _pending[casterId] = new PendingCast
         {
