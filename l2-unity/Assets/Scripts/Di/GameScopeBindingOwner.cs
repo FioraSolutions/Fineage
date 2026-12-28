@@ -11,7 +11,7 @@ public static class GameScopeBindingOwner
     public static int BeginScope(GameLifetimeScope scope)
     {
         int id = Interlocked.Increment(ref _nextScopeId);
-        scope.SetGameScopeBindingId(id, buildCompleted: false);
+        scope.SetGameScopeBindingId(id);
         Interlocked.Exchange(ref _activeScopeId, id);
         return id;
     }
@@ -20,7 +20,6 @@ public static class GameScopeBindingOwner
     {
         if (scope == null || scope.GameScopeBindingId != scopeId)
             return;
-        scope.SetGameScopeBindingId(scopeId, buildCompleted: true);
     }
 
     /// <summary>

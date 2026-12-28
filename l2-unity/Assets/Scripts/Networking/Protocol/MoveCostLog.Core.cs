@@ -12,6 +12,9 @@ public static partial class MoveCostLog
             NetworkingPacketServices.Bind(world: world);
     }
 
+    /// <summary>No-op: <see cref="NetworkingPacketServices.UnbindGameScope"/> clears the world host (#2825).</summary>
+    public static void Unwire() { }
+
     public static void NoteCharInfo()
     {
         if (!Enabled)

@@ -2,6 +2,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -9,6 +12,8 @@ using UnityEngine.TestTools;
 /// <summary>#2825: game-scope static *PacketServices teardown and Unity-safe interface getters.</summary>
 public sealed class GameScopePacketServicesTeardown2825EditModeTests
 {
+    static GameObject s_auditWorldGo;
+
     static readonly (Type Type, string[] PreservedStaticFields)[] AuditTypes =
     {
         (
@@ -33,7 +38,7 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
     [TearDown]
     public void TearDownAll()
     {
-        GameScopePacketServicesRegistry.FaultInjectionUnbindStepIndex = -1;
+        DestroyAuditWorld();
         NetworkingPacketServices.UnbindGameScope();
         WorldApplyPacketServices.UnbindGameScope();
         ItemPacketServices.UnbindGameScope();
@@ -87,6 +92,7 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         GameLifetimeScope scope = CreateScope("teardown-audit");
         int id = GameScopeBindingOwner.BeginScope(scope);
         PopulateAllAuditedStaticFields();
+        AssertAllAuditedStaticFieldsPopulated();
         GameScopeBindingOwner.MarkBuildCompleted(scope, id);
 
         GameScopePacketServicesRegistry.TeardownIfOwner(scope);
@@ -94,7 +100,22 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         AssertNoGameScopeStaticFields(scope);
         Assert.IsNull(ApplyServices.Inventory);
         Assert.IsNull(ApplyServices.Status);
+        DestroyAuditWorld();
         UnityEngine.Object.DestroyImmediate(scope.gameObject);
+    }
+
+    [Test]
+    public void Destroying_game_lifetime_scope_clears_static_fields_without_manual_teardown()
+    {
+        GameLifetimeScope scope = CreateScope("destroy-path");
+        GameScopeBindingOwner.BeginScope(scope);
+        PopulateAllAuditedStaticFields();
+        AssertAllAuditedStaticFieldsPopulated();
+
+        UnityEngine.Object.DestroyImmediate(scope.gameObject);
+
+        AssertNoGameScopeStaticFields(scope);
+        DestroyAuditWorld();
     }
 
     [Test]
@@ -223,8 +244,17 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         LocatorApplyIncomingPacketServices.Bind(gameWorld: world);
         GameScopeBindingOwner.MarkBuildCompleted(scope, id);
 
-        GameScopePacketServicesRegistry.FaultInjectionUnbindStepIndex = 1;
-        Assert.DoesNotThrow(() => GameScopePacketServicesRegistry.TeardownIfOwner(scope));
+        LogAssert.Expect(LogType.Exception, new Regex("fault-test"));
+        LogAssert.Expect(LogType.Error, new Regex("Teardown completed with 1 failing step"));
+
+        GameScopePacketServicesRegistry.TeardownIfOwner(
+            scope,
+            (stepIndex, stepName, unbind) =>
+            {
+                if (stepName == "GameRuntimeBindApplyIncomingPacketServices")
+                    throw new InvalidOperationException("fault-test");
+                unbind();
+            });
         Assert.IsTrue(ReferenceEquals(GetStaticField(typeof(NetworkingPacketServices), "_world"), null));
 
         UnityEngine.Object.DestroyImmediate(scope.gameObject);
@@ -246,7 +276,7 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         bool gameRan = false;
         bool lobbyRan = false;
         QueueApplyIncomingPacketServices.Queue(() => gameRan = true);
-        events.QueueEvent(() => lobbyRan = true);
+        QueueApplyIncomingPacketServices.QueueLobby(() => lobbyRan = true);
 
         GameLifetimeScope scope = CreateScope("queue-play");
         int id = GameScopeBindingOwner.BeginScope(scope);
@@ -291,22 +321,42 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         GameScopeBindingOwner.MarkBuildCompleted(scopeA, idA);
         Assert.IsTrue(ReferenceEquals((object)NetworkingPacketServices.GameWorld, worldA));
 
-        GameScopePacketServicesRegistry.TeardownIfOwner(scopeA);
         UnityEngine.Object.Destroy(scopeA.gameObject);
         yield return null;
 
         Assert.IsTrue(ReferenceEquals(GetStaticField(typeof(LocatorApplyIncomingPacketServices), "_charSelect"), charSelect));
         Assert.IsTrue(ReferenceEquals(GetStaticField(typeof(NetworkingPacketServices), "_world"), null));
 
-        bool charListApplied = false;
-        events.QueueEvent(() => charListApplied = true);
-        for (int i = 0; i < 3 && !charListApplied; i++)
+        var roster = new CharacterRosterMsg
+        {
+            Characters = new[]
+            {
+                new CharacterSummaryNet
+                {
+                    CharacterId = 42,
+                    Name = "Round2Test",
+                    ClassId = 0,
+                    Level = 1,
+                },
+            },
+        };
+        NetLobbyFlow lobbyFlow = CreateLobbyFlow();
+        QueueApplyIncomingPacketServices.QueueLobby(() => lobbyFlow.ApplyCharacterRoster(roster));
+
+        GameLifetimeScope scopeBump = CreateScope("queue-roster-bump");
+        int bumpId = GameScopeBindingOwner.BeginScope(scopeBump);
+        GameScopeBindingOwner.MarkBuildCompleted(scopeBump, bumpId);
+        GameScopePacketServicesRegistry.TeardownIfOwner(scopeBump);
+
+        for (int i = 0; i < 4; i++)
         {
             events.SendMessage("Update");
             yield return null;
         }
 
-        Assert.IsTrue(charListApplied);
+        Assert.AreEqual(1, GetLobbyCharacterCount(charSelect));
+
+        UnityEngine.Object.Destroy(scopeBump.gameObject);
 
         GameLifetimeScope scopeB = CreateScope("cycle-b");
         int idB = GameScopeBindingOwner.BeginScope(scopeB);
@@ -318,8 +368,8 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
 
         Assert.IsTrue(ReferenceEquals((object)NetworkingPacketServices.GameWorld, worldB));
 
-        GameScopePacketServicesRegistry.TeardownIfOwner(scopeB);
         UnityEngine.Object.Destroy(scopeB.gameObject);
+        yield return null;
         UnityEngine.Object.Destroy(eventsGo);
         UnityEngine.Object.Destroy(charGo);
         UnityEngine.Object.Destroy(selectorGo);
@@ -330,17 +380,20 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
 
     static void PopulateAllAuditedStaticFields()
     {
-        var worldGo = new GameObject("audit-world");
-        World world = worldGo.AddComponent<World>();
-        var domain = worldGo.AddComponent<WorldDomainSink>();
-        var anim = worldGo.AddComponent<AnimationManager>();
-        var player = worldGo.AddComponent<PlayerController>();
-        var targets = worldGo.AddComponent<TargetManager>();
-        var effects = worldGo.AddComponent<EffectManager>();
-        var inventory = worldGo.AddComponent<PlayerInventory>();
-        var shortcuts = worldGo.AddComponent<PlayerShortcuts>();
-        var position = worldGo.AddComponent<PositionValidationController>();
-        var stats = worldGo.AddComponent<StatsConverter>();
+        s_auditWorldGo = new GameObject("audit-world");
+        World world = s_auditWorldGo.AddComponent<World>();
+        var domain = s_auditWorldGo.AddComponent<WorldDomainSink>();
+        var anim = s_auditWorldGo.AddComponent<AnimationManager>();
+        var player = s_auditWorldGo.AddComponent<PlayerController>();
+        var targets = s_auditWorldGo.AddComponent<TargetManager>();
+        var effects = s_auditWorldGo.AddComponent<EffectManager>();
+        var inventory = s_auditWorldGo.AddComponent<PlayerInventory>();
+        var shortcuts = s_auditWorldGo.AddComponent<PlayerShortcuts>();
+        var position = s_auditWorldGo.AddComponent<PositionValidationController>();
+        var stats = s_auditWorldGo.AddComponent<StatsConverter>();
+        var html = s_auditWorldGo.AddComponent<HtmlWindow>();
+        var trade = s_auditWorldGo.AddComponent<TradeWindow>();
+        var clan = s_auditWorldGo.AddComponent<ClanWindow>();
 
         NetworkingPacketServices.Bind(world: world, domain: domain, player: player);
         WorldApplyPacketServices.Bind(gameWorld: world, domain: domain, player: player);
@@ -353,7 +406,9 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
             targets: targets,
             shortcuts: shortcuts,
             positionValidation: position,
-            );
+            html: html,
+            trade: trade,
+            clan: clan);
         CombatPacketServices.Bind(statsConverter: stats);
         ServicePacketServices.Bind(statsConverter: stats);
         StatsConverterPacketServices.Bind(converter: stats);
@@ -361,6 +416,58 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         ApplyServices.Bind(
             inventory: new InventoryApplyService(),
             status: new StatusApplyService());
+    }
+
+    static void DestroyAuditWorld()
+    {
+        if (s_auditWorldGo != null)
+            UnityEngine.Object.DestroyImmediate(s_auditWorldGo);
+        s_auditWorldGo = null;
+    }
+
+    static void AssertAllAuditedStaticFieldsPopulated()
+    {
+        foreach ((Type type, string[] preserved) in AuditTypes)
+        {
+            FieldInfo[] fields = type.GetFields(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            var preservedSet = new HashSet<string>(preserved, StringComparer.Ordinal);
+            foreach (FieldInfo field in fields)
+            {
+                if (preservedSet.Contains(field.Name))
+                    continue;
+                if (!field.FieldType.IsClass && !field.FieldType.IsInterface)
+                    continue;
+                object value = field.GetValue(null);
+                Assert.IsNotNull(value, type.Name + "." + field.Name + " must be populated before teardown audit");
+            }
+        }
+    }
+
+    static NetLobbyFlow CreateLobbyFlow() =>
+        new NetLobbyFlow(
+            () => 0,
+            _ => { },
+            () => { },
+            _ => { },
+            () => { },
+            _ => Task.CompletedTask,
+            () => null,
+            () => false,
+            () => false,
+            null,
+            null,
+            null,
+            null);
+
+    static int GetLobbyCharacterCount(CharSelectWindow window)
+    {
+        FieldInfo field = typeof(CharSelectWindow).GetField(
+            "_lobbyCharacters",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(field);
+        if (field.GetValue(window) is IList list)
+            return list.Count;
+        return 0;
     }
 
     static object GetStaticField(Type type, string name)

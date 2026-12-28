@@ -109,17 +109,13 @@ public sealed partial class GameLifetimeScope
                 MessagePacketApply messageApply = container.Resolve<MessagePacketApply>();
                 IWorldDomainSink domain = container.Resolve<IWorldDomainSink>();
                 World world = container.Resolve<World>();
-                var bindContext = new GameScopeBindContext
-                {
-                    Scope = this,
-                    Container = container,
-                    BindingScopeId = bindingScopeId,
-                    Runtime = runtime,
-                    World = world,
-                    WorldApply = worldApply,
-                    MessageApply = messageApply,
-                    Domain = domain,
-                };
+                var bindContext = new GameScopeBindContext(
+                    container,
+                    runtime,
+                    world,
+                    worldApply,
+                    messageApply,
+                    domain);
                 GameScopePacketServicesRegistry.BindGameScope(bindContext);
 
                 GameScopeBindingOwner.MarkBuildCompleted(this, bindingScopeId);

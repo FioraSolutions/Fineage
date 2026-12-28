@@ -8,18 +8,12 @@ public sealed partial class GameLifetimeScope
     IObjectResolver _published;
     bool _tornDown;
     int _gameScopeBindingId;
-    bool _gameScopeBindingBuildCompleted;
     bool _gameScopeTeardownRan;
 
     internal int GameScopeBindingId => _gameScopeBindingId;
-    internal bool GameScopeBindingBuildCompleted => _gameScopeBindingBuildCompleted;
     internal bool GameScopeTeardownRan => _gameScopeTeardownRan;
 
-    internal void SetGameScopeBindingId(int scopeId, bool buildCompleted)
-    {
-        _gameScopeBindingId = scopeId;
-        _gameScopeBindingBuildCompleted = buildCompleted;
-    }
+    internal void SetGameScopeBindingId(int scopeId) => _gameScopeBindingId = scopeId;
 
     internal void MarkGameScopeTeardownRan() => _gameScopeTeardownRan = true;
 

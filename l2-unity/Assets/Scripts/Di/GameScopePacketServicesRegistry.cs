@@ -9,15 +9,11 @@ using VContainer;
 /// </summary>
 public static class GameScopePacketServicesRegistry
 {
-    /// <summary>Assembly-CSharp-Editor fault injection for teardown isolation tests.</summary>
-    internal static int FaultInjectionUnbindStepIndex = -1;
+    internal delegate void UnbindStepRunner(int stepIndex, string stepName, Action unbind);
 
     static readonly (string Name, Action<GameScopeBindContext> Bind, Action Unbind)[] Steps =
     {
-        (
-            "GameScopeApplyGeneration+EventProcessor.WorldApply",
-            null,
-            InvalidateGameScopedQueuedApplies),
+        ("GameScopeApplyGeneration.Bump", null, BumpGameScopedGeneration),
         (
             "GameRuntimeBindApplyIncomingPacketServices",
             BindGameRuntimeIncoming,
@@ -30,14 +26,14 @@ public static class GameScopePacketServicesRegistry
         ("StatsConverterPacketServices", BindStatsConverter, StatsConverterPacketServices.UnbindGameScope),
         ("CombatPacketServices", BindCombat, CombatPacketServices.UnbindGameScope),
         ("ServicePacketServices", BindService, ServicePacketServices.UnbindGameScope),
-        ("MoveCostLog", ctx => MoveCostLog.Wire(ctx.World), null),
+        ("MoveCostLog", ctx => MoveCostLog.Wire(ctx.World), MoveCostLog.Unwire),
         ("NetSession.Inject", BindNetSessionInject, null),
         ("ApplyServices", BindApplyServices, ApplyServices.Reset),
-        ("WireAppScopeEventProcessor+LobbyFlow", WireAppScopeEventProcessor, null),
+        ("EventProcessor.WireGameApply", BindAppEventProcessorWire, EventProcessor.ClearGameScopeWorldApplyWire),
+        ("LobbyFlowController.WireGame", BindLobbyFlowWire, UnwireLobbyFlow),
+        ("GameManager.WireGameUi", BindGameManagerGameUiWire, UnwireGameManagerGameUi),
         ("SharedMoveRoster.ClearSceneBinding", null, ClearSharedMoveScene),
     };
-
-    public static IReadOnlyList<(string Name, Action Unbind)> RegisteredUnbindSteps => BuildUnbindList();
 
     public static void BindGameScope(GameScopeBindContext context)
     {
@@ -47,13 +43,15 @@ public static class GameScopePacketServicesRegistry
         for (int i = 0; i < Steps.Length; i++)
         {
             Action<GameScopeBindContext> bind = Steps[i].Bind;
-            if (bind == null)
-                continue;
-            bind(context);
+            if (bind != null)
+                bind(context);
         }
     }
 
-    public static void TeardownIfOwner(GameLifetimeScope scope)
+    public static void TeardownIfOwner(GameLifetimeScope scope) =>
+        TeardownIfOwner(scope, stepRunner: null);
+
+    internal static void TeardownIfOwner(GameLifetimeScope scope, UnbindStepRunner stepRunner)
     {
         if (!GameScopeBindingOwner.ShouldTeardown(scope))
             return;
@@ -62,7 +60,11 @@ public static class GameScopePacketServicesRegistry
             return;
 
         scope.MarkGameScopeTeardownRan();
+        RunUnbindSteps(stepRunner);
+    }
 
+    static void RunUnbindSteps(UnbindStepRunner stepRunner)
+    {
         var failures = new List<Exception>();
         for (int i = 0; i < Steps.Length; i++)
         {
@@ -72,11 +74,10 @@ public static class GameScopePacketServicesRegistry
 
             try
             {
-                if (i == FaultInjectionUnbindStepIndex)
-                    throw new InvalidOperationException(
-                        "[GameScopePacketServicesRegistry] FaultInjectionUnbindStepIndex=" + i);
-
-                unbind();
+                if (stepRunner != null)
+                    stepRunner(i, name, unbind);
+                else
+                    unbind();
             }
             catch (Exception ex)
             {
@@ -92,19 +93,6 @@ public static class GameScopePacketServicesRegistry
                 + failures.Count
                 + " failing step(s). See logged exceptions above.");
         }
-    }
-
-    static List<(string Name, Action Unbind)> BuildUnbindList()
-    {
-        var list = new List<(string, Action)>();
-        for (int i = 0; i < Steps.Length; i++)
-        {
-            Action unbind = Steps[i].Unbind;
-            if (unbind != null)
-                list.Add((Steps[i].Name, unbind));
-        }
-
-        return list;
     }
 
     static void BindGameRuntimeIncoming(GameScopeBindContext ctx)
@@ -194,7 +182,7 @@ public static class GameScopePacketServicesRegistry
             status: ctx.Container.Resolve<StatusApplyService>());
     }
 
-    static void WireAppScopeEventProcessor(GameScopeBindContext ctx)
+    static void BindAppEventProcessorWire(GameScopeBindContext ctx)
     {
         if (App.Container == null)
             return;
@@ -210,16 +198,38 @@ public static class GameScopePacketServicesRegistry
                 "[GameLifetimeScope] EventProcessor missing from App scope — WireGameApply did not run. " + ex.Message);
             throw;
         }
+    }
+
+    static void BindLobbyFlowWire(GameScopeBindContext ctx)
+    {
+        if (App.Container == null)
+            return;
 
         try
         {
             LobbyFlowController lobby = App.Container.Resolve<LobbyFlowController>();
             lobby.WireGame(
-                ctx.Container.Resolve<World>(),
+                ctx.World,
                 ctx.Domain,
                 ctx.WorldApply,
                 ctx.Container.Resolve<PacketApplyQueue>(),
                 ctx.Runtime.Ui);
+        }
+        catch (VContainerException ex)
+        {
+            Debug.LogError(
+                "[GameLifetimeScope] LobbyFlowController missing from App scope — WireGame did not run. " + ex.Message);
+            throw;
+        }
+    }
+
+    static void BindGameManagerGameUiWire(GameScopeBindContext ctx)
+    {
+        if (App.Container == null)
+            return;
+
+        try
+        {
             GameManager manager = App.Container.Resolve<GameManager>();
             if (ctx.Runtime.Ui != null)
                 manager.WireGameUi(ctx.Runtime.Ui);
@@ -230,17 +240,47 @@ public static class GameScopePacketServicesRegistry
         catch (VContainerException ex)
         {
             Debug.LogError(
-                "[GameLifetimeScope] App-scope lobby/game wiring failed — LobbyFlowController or GameManager was not resolved. "
-                + ex.Message);
+                "[GameLifetimeScope] GameManager missing from App scope — WireGameUi did not run. " + ex.Message);
             throw;
         }
     }
 
-    static void InvalidateGameScopedQueuedApplies()
+    static void UnwireLobbyFlow()
     {
-        GameScopeApplyGeneration.BumpForGameScopeTeardown();
-        EventProcessor.ClearGameScopeWorldApplyWire();
+        if (App.Container == null)
+            return;
+
+        try
+        {
+            LobbyFlowController lobby = App.Container.Resolve<LobbyFlowController>();
+            lobby.UnwireGame();
+        }
+        catch (VContainerException ex)
+        {
+            Debug.LogError(
+                "[GameScopePacketServicesRegistry] LobbyFlowController missing during UnwireGame. " + ex.Message);
+        }
     }
+
+    static void UnwireGameManagerGameUi()
+    {
+        if (App.Container == null)
+            return;
+
+        try
+        {
+            GameManager manager = App.Container.Resolve<GameManager>();
+            manager.UnwireGameUi();
+        }
+        catch (VContainerException ex)
+        {
+            Debug.LogError(
+                "[GameScopePacketServicesRegistry] GameManager missing during UnwireGameUi. " + ex.Message);
+        }
+    }
+
+    static void BumpGameScopedGeneration() =>
+        GameScopeApplyGeneration.BumpForGameScopeTeardown();
 
     static void ClearSharedMoveScene()
     {
