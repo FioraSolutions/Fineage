@@ -9,6 +9,15 @@ using UnityEngine.UIElements.Experimental;
 
 public partial class World
 {
+    internal void RefreshLocalPlayerStatusUiAfterDeferredSpawnFlush(Entity entity)
+    {
+        if (entity is not PlayerEntity)
+            return;
+        if (_localPlayer == null || !_localPlayer.IsLocal(entity))
+            return;
+        _characterInfo?.UpdateValues();
+    }
+
     public void RegisterPlayer(IWorldEntity player)
     {
         PlayerEntity entity = player as PlayerEntity;

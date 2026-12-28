@@ -1,0 +1,213 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+/// <summary>Minimal World + gremlin spawn path for CL-3 (#2758) EditMode tests.</summary>
+public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
+{
+    public const int GremlinNpcId = 20001;
+    public const string GremlinMesh = "LineageMonsters.gremlin_m00";
+
+    public World World { get; private set; }
+    public WorldPacketApply Apply { get; private set; }
+    public WorldEntityRegistry<Entity> Entities { get; private set; }
+    public GameManager Manager { get; private set; }
+    public DeferredApplyPump DeferredPump { get; private set; }
+    public PacketApplyQueue ApplyQueue { get; private set; }
+    public RecordingGameEventBus Events { get; private set; }
+
+    readonly List<GameObject> _tearDown = new List<GameObject>();
+    readonly ModelTable _savedModels;
+    readonly EditModeNpcMetaTablesBootstrap.SavedBindings _savedNpcMeta;
+    readonly ModelTable _models;
+    readonly NpcModelStore _store;
+    readonly ObjectPoolManager _pool;
+    readonly MonsterSpawner _monsterSpawner;
+
+    public PendingSpawnCl3EditModeWorldHarness(bool bindGameWorld = true, IGameEventBus events = null)
+    {
+        StorageNpc.getInstance().ClearKnownlist();
+        _savedNpcMeta = EditModeNpcMetaTablesBootstrap.CaptureBindings();
+        _models = new ModelTable();
+        _savedModels = TablePacketServices.Models;
+        TablePacketServices.Bind(models: _models);
+        EditModeNpcMetaTablesBootstrap.BindFreshAndInitialize();
+        _models.BuildNpcMaterialCatalog();
+        _store = new NpcModelStore(_models);
+
+        AssumeGremlinIndexedAndLoadIntoModels();
+
+        var poolHost = new GameObject("cl3_pool");
+        _tearDown.Add(poolHost);
+        _pool = poolHost.AddComponent<ObjectPoolManager>();
+        _pool.pools = new List<ObjectPoolManager.Pool>();
+        AssignPoolParent(_pool, poolHost.transform);
+        _pool.InitializePoolDictionaries();
+        ObjectPoolPacketServices.Bind(_pool);
+        GameObject gremlinPrefab = _models.TryGetLoadedNpcPrefab(GremlinMesh, out GameObject loaded) ? loaded : null;
+        Assume.That(gremlinPrefab != null, "gremlin prefab must be registered on ModelTable");
+        _pool.AddPrefabToPool(ObjectType.Monster, gremlinPrefab, 32);
+        _monsterSpawner = new MonsterSpawner(_pool, null, null);
+
+        Entities = new WorldEntityRegistry<Entity>();
+        DeferredPump = new DeferredApplyPump();
+        ApplyQueue = new PacketApplyQueue(DeferredPump);
+        Events = events as RecordingGameEventBus ?? new RecordingGameEventBus();
+
+        var mgrGo = new GameObject("cl3_gm");
+        _tearDown.Add(mgrGo);
+        Manager = mgrGo.AddComponent<GameManager>();
+        Manager.WorldSpawnReady = true;
+
+        WorldPacketApplyPendingNpcPacketsEditModeTests.ExpectWorldMetaTableBootstrapLogs();
+        var worldGo = new GameObject("cl3_world");
+        _tearDown.Add(worldGo);
+        var monstersContainer = new GameObject("monsters");
+        monstersContainer.transform.SetParent(worldGo.transform, false);
+        _tearDown.Add(monstersContainer);
+
+        World = worldGo.AddComponent<World>();
+        var combat = worldGo.AddComponent<WorldCombat>();
+        EntityActionMachine actions = new EntityActionMachine(null, null, null, null, null);
+        EntityActionPacketServices.Bind(actions: actions);
+        Apply = new WorldPacketApply(null, null, null, null, new MonsterWorldApply(actions), null, Manager, ApplyQueue, Events);
+
+        InjectWorld("_entities", Entities);
+        InjectWorld("_worldCombat", combat);
+        InjectWorld("_eventQueue", new InlineEventQueue());
+        InjectWorld("_models", _models);
+        InjectWorld("_npcGrps", TablePacketServices.NpcGrps);
+        InjectWorld("_npcNames", TablePacketServices.NpcNames);
+        InjectWorld("_npcModelStore", _store);
+        InjectWorld("_monsterSpawner", _monsterSpawner);
+        InjectWorld("_worldApply", Apply);
+        InjectWorld("_visibility", new NoopVisibilityRoster());
+        InjectWorld("_monstersContainer", monstersContainer);
+
+        if (bindGameWorld)
+        {
+            WorldApplyPacketServices.Bind(gameWorld: World, manager: Manager, worldApply: Apply);
+            ControllerPacketServices.Bind(gameWorld: World);
+        }
+    }
+
+    public NpcInfoDto MakeGremlinNpc(int objectId, int maxHp, int curHp)
+    {
+        var identity = new EntityIdentity { Id = objectId, NpcId = GremlinNpcId, Name = "gremlin" };
+        var stats = new Stats { MaxHp = maxHp, MaxMp = 100 };
+        var status = new NpcStatusInterlude();
+        status.SetHp(curHp);
+        status.SetMp(50);
+        return NpcInfoDto.FromKnownlist(identity, status, stats, appearance: null);
+    }
+
+    public void StageKnownlistNpc(NpcInfoDto npc)
+    {
+        StorageNpc.getInstance().AddNpcInfo(npc);
+        Apply.OnNpcInfoWireApplied(npc);
+    }
+
+    public int CountSpawnedEntities(int baseId, int count)
+    {
+        int found = 0;
+        for (int i = 0; i < count; i++)
+        {
+            if (Entities.GetOrNull(baseId + i) != null)
+                found++;
+        }
+
+        return found;
+    }
+
+    public void Dispose()
+    {
+        EntityActionPacketServices.Bind(actions: null);
+        WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
+        ControllerPacketServices.EditorClearGameWorldBinding();
+        ObjectPoolPacketServices.Bind(pool: null);
+        StorageNpc.getInstance().ClearKnownlist();
+        TablePacketServices.RestoreModelsBinding(_savedModels);
+        EditModeNpcMetaTablesBootstrap.RestoreBindings(_savedNpcMeta);
+        NpcPrefabIndex.ClearForTests();
+        for (int i = _tearDown.Count - 1; i >= 0; i--)
+        {
+            if (_tearDown[i] != null)
+                UnityEngine.Object.DestroyImmediate(_tearDown[i]);
+        }
+    }
+
+    void AssumeGremlinIndexedAndLoadIntoModels()
+    {
+        Assume.That(
+            NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out string resourcesPath),
+            "gremlin must be indexed");
+        GameObject prefab = Resources.Load<GameObject>(resourcesPath);
+        Assume.That(prefab != null, "gremlin prefab must load from Resources");
+        Assume.That(prefab.GetComponentInChildren<MonsterEntity>(true) != null, "gremlin prefab needs MonsterEntity");
+        _models.RegisterNpcPrefab(GremlinMesh, prefab);
+    }
+
+    void InjectWorld(string fieldName, object value)
+    {
+        FieldInfo field = typeof(World).GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
+        field.SetValue(World, value);
+    }
+
+    static void AssignPoolParent(ObjectPoolManager pool, Transform parent)
+    {
+        FieldInfo poolParent = typeof(ObjectPoolManager).GetField(
+            "poolParent",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        poolParent?.SetValue(pool, parent);
+    }
+
+    sealed class NoopVisibilityRoster : IVisibilityRoster
+    {
+        public void Register(int entityId, Transform root, bool isLocalPlayer = false) { }
+        public void Unregister(int entityId) { }
+    }
+
+    public sealed class InlineEventQueue : IEventQueue
+    {
+        public void QueueEvent(Action action) => action();
+    }
+
+    public sealed class DeferredApplyPump : IMainThreadApplyPump
+    {
+        readonly List<Action> _pending = new List<Action>();
+
+        public int PendingCount => _pending.Count;
+
+        public void QueueOnMainThread(Action action)
+        {
+            if (action != null)
+                _pending.Add(action);
+        }
+
+        public void Drain()
+        {
+            if (_pending.Count == 0)
+                return;
+
+            Action[] batch = _pending.ToArray();
+            _pending.Clear();
+            for (int i = 0; i < batch.Length; i++)
+                batch[i]();
+        }
+    }
+
+    public sealed class RecordingGameEventBus : IGameEventBus
+    {
+        public List<int> EntitySpawnedIds { get; } = new List<int>();
+
+        public void Publish<T>(in T gameEvent) where T : struct
+        {
+            if (gameEvent is EntitySpawnedEvent spawned)
+                EntitySpawnedIds.Add(spawned.ObjectId);
+        }
+
+        public IDisposable Subscribe<T>(Action<T> handler) where T : struct => null;
+    }
+}

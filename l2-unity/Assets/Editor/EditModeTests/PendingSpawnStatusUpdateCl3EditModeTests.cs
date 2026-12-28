@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using System.Reflection;
 using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>CL-3 (#2758): StatusUpdate while spawn is budget- or async-deferred.</summary>
 public sealed class PendingSpawnStatusUpdateCl3EditModeTests
@@ -11,95 +11,56 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
     const int MaxHp = (int)StatusUpdate.AttributeType.MAX_HP;
     const int CurMp = (int)StatusUpdate.AttributeType.CUR_MP;
 
-    GameObject _worldGo;
-    GameObject _mgrGo;
-    World _world;
-    WorldEntityRegistry<Entity> _entities;
-    WorldCombat _combat;
-    WorldPacketApply _apply;
+    PendingSpawnCl3EditModeWorldHarness _harness;
     MonsterEntity _entity;
-    GameManager _manager;
-    DeferredApplyPump _deferredPump;
-    PacketApplyQueue _applyQueue;
 
     [SetUp]
     public void SetUp()
     {
-        StorageNpc.getInstance().ClearKnownlist();
-        _entities = new WorldEntityRegistry<Entity>();
-        _mgrGo = new GameObject("gm");
-        _manager = _mgrGo.AddComponent<GameManager>();
-        _manager.WorldSpawnReady = true;
-
-        _worldGo = new GameObject("world");
-        _world = _worldGo.AddComponent<World>();
-        _combat = _worldGo.AddComponent<WorldCombat>();
-        Inject(_world, "_entities", _entities);
-        Inject(_world, "_worldCombat", _combat);
-        Inject(_world, "_eventQueue", new InlineEventQueue());
-
-        var mobGo = new GameObject("mob");
+        _harness = new PendingSpawnCl3EditModeWorldHarness();
+        var mobGo = new GameObject("mob_fixture");
         _entity = mobGo.AddComponent<MonsterEntity>();
         _entity.Identity = new EntityIdentity { Id = 42, Name = "mob" };
         _entity.Status = new Status();
         _entity.Stats = new Stats();
-
-        EntityActionMachine actions = new EntityActionMachine(null, null, null, null, null);
-        EntityActionPacketServices.Bind(actions: actions);
-        _deferredPump = new DeferredApplyPump();
-        _applyQueue = new PacketApplyQueue(_deferredPump);
-        _apply = new WorldPacketApply(null, null, null, null, new MonsterWorldApply(actions), null, _manager, _applyQueue, null);
-        Inject(_world, "_worldApply", _apply);
-        WorldApplyPacketServices.Bind(gameWorld: _world, manager: _manager, worldApply: _apply);
-        ControllerPacketServices.Bind(gameWorld: _world);
     }
 
     [TearDown]
     public void TearDown()
     {
-        EntityActionPacketServices.Bind(actions: null);
-        WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
-        ControllerPacketServices.EditorClearGameWorldBinding();
-        StorageNpc.getInstance().ClearKnownlist();
         if (_entity != null)
             UnityEngine.Object.DestroyImmediate(_entity.gameObject);
-        UnityEngine.Object.DestroyImmediate(_worldGo);
-        UnityEngine.Object.DestroyImmediate(_mgrGo);
+        _harness?.Dispose();
+        _harness = null;
     }
 
     [Test]
     public void Knownlist_200_in_StorageNpc_flush_budget_defer_newer_StatusUpdate_and_real_spawn_starts()
     {
+        LogAssert.NoUnexpectedReceived();
+
         const int count = 200;
         const int baseId = 50_000;
         const int staleHp = 400;
         const int maxHp = 2000;
         var finalHp = new Dictionary<int, int>(count);
-        StorageNpc storage = StorageNpc.getInstance();
 
         for (int i = 0; i < count; i++)
-        {
-            int id = baseId + i;
-            NpcInfoDto npc = BuildNpcInfo(id, maxHp, staleHp);
-            storage.AddNpcInfo(npc);
-            _apply.OnNpcInfoWireApplied(npc);
-        }
+            _harness.StageKnownlistNpc(_harness.MakeGremlinNpc(baseId + i, maxHp, staleHp));
 
         for (int i = 0; i < count; i++)
-        {
-            Assert.IsTrue(_apply.IsExpectedSpawn(baseId + i), "knownlist row must mark expected before flush");
-        }
+            Assert.IsTrue(_harness.Apply.IsExpectedSpawn(baseId + i));
 
         SpawnFrameBudget.BeginFrame();
-        _apply.FlushKnownlist();
-        Assert.AreEqual(SpawnFrameBudget.MaxSpawnsPerFrame, SpawnFrameBudget.Spawned, "flush must start only budgeted spawns");
+        _harness.Apply.FlushKnownlist();
+        Assert.AreEqual(SpawnFrameBudget.MaxSpawnsPerFrame, SpawnFrameBudget.Spawned);
 
         for (int i = 0; i < count; i++)
         {
             int id = baseId + i;
             int hp = 1000 + i;
             finalHp[id] = hp;
-            _apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
+            _harness.Apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
             {
                 new StatusUpdate.Attribute(CurHp, hp),
             }, hpIsSkillCost: false);
@@ -109,80 +70,155 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
         int frame = 0;
         while (totalSpawnStarts < count && frame < 500)
         {
-            _deferredPump.Drain();
+            _harness.DeferredPump.Drain();
             SpawnFrameBudget.BeginFrame();
-            _deferredPump.Drain();
+            _harness.DeferredPump.Drain();
             totalSpawnStarts += SpawnFrameBudget.Spawned;
             frame++;
         }
 
-        Assert.AreEqual(count, totalSpawnStarts, "every knownlist mob must get an UpdateNpc spawn start");
+        Assert.AreEqual(count, totalSpawnStarts);
+
+        int registered = _harness.CountSpawnedEntities(baseId, count);
+        Assert.AreEqual(count, registered, "every mob must register via UpdateNpc spawn, not manual RegisterNpc");
 
         for (int i = 0; i < count; i++)
         {
             int id = baseId + i;
-            if (_entities.GetOrNull(id) == null)
-            {
-                _entities.RegisterNpc(id, MakeMob(id));
-                _apply.OnEntityRegistered(id);
-            }
-        }
-
-        for (int i = 0; i < count; i++)
-        {
-            int id = baseId + i;
-            Entity e = _entities.GetOrNull(id);
+            Entity e = _harness.Entities.GetOrNull(id);
             Assert.NotNull(e, "id=" + id);
             Assert.AreEqual(finalHp[id], (int)e.Status.GetHp(), "id=" + id);
         }
+
+        LogAssert.NoUnexpectedReceived();
     }
 
     [Test]
     public void UpdateNpc_retry_does_not_remerge_stale_npc_presence_after_wire_apply()
     {
+        LogAssert.NoUnexpectedReceived();
+
         const int id = 50_001;
-        NpcInfoDto stale = BuildNpcInfo(id, maxHp: 2000, curHp: 400);
-        _apply.OnNpcInfoWireApplied(stale);
+        NpcInfoDto stale = _harness.MakeGremlinNpc(id, maxHp: 2000, curHp: 400);
+        _harness.Apply.OnNpcInfoWireApplied(stale);
 
         SpawnFrameBudget.BeginFrame();
         for (int i = 0; i < SpawnFrameBudget.MaxSpawnsPerFrame; i++)
-            _apply.UpdateNpc(BuildNpcInfo(60_000 + i, maxHp: 2000, curHp: 100));
+            _harness.Apply.UpdateNpc(_harness.MakeGremlinNpc(60_000 + i, maxHp: 2000, curHp: 100));
 
-        _apply.UpdateNpc(stale);
-        Assert.Greater(_deferredPump.PendingCount, 0);
+        _harness.Apply.UpdateNpc(stale);
+        Assert.Greater(_harness.DeferredPump.PendingCount, 0);
 
         const int newerHp = 876;
-        _apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
+        _harness.Apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
         {
             new StatusUpdate.Attribute(CurHp, newerHp),
         }, hpIsSkillCost: false);
 
         SpawnFrameBudget.BeginFrame();
-        _deferredPump.Drain();
+        _harness.DeferredPump.Drain();
 
-        _entities.RegisterNpc(id, MakeMob(id));
-        _apply.OnEntityRegistered(id);
-        Assert.AreEqual(newerHp, (int)_entities.GetOrNull(id).Status.GetHp());
+        Assert.IsNull(_harness.Entities.GetOrNull(id));
+        SpawnFrameBudget.BeginFrame();
+        _harness.Apply.UpdateNpc(stale);
+        Assert.IsNotNull(_harness.Entities.GetOrNull(id), "deferred retry must complete spawn registration");
+
+        Assert.AreEqual(newerHp, (int)_harness.Entities.GetOrNull(id).Status.GetHp());
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [Test]
+    public void Immediate_gremlin_spawn_publishes_EntitySpawnedEvent_once()
+    {
+        LogAssert.NoUnexpectedReceived();
+
+        const int id = 91_001;
+        NpcInfoDto npc = _harness.MakeGremlinNpc(id, maxHp: 500, curHp: 400);
+        _harness.Apply.OnNpcInfoWireApplied(npc);
+
+        SpawnFrameBudget.BeginFrame();
+        _harness.Apply.UpdateNpc(npc);
+
+        Assert.IsNotNull(_harness.Entities.GetOrNull(id));
+        Assert.AreEqual(1, _harness.Events.EntitySpawnedIds.Count);
+        Assert.AreEqual(id, _harness.Events.EntitySpawnedIds[0]);
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [Test]
+    public void CharInfo_untrusted_hp_does_not_clobber_deferred_StatusUpdate()
+    {
+        const int id = 92_002;
+        var status = new PlayerStatus();
+        status.SetHp(0);
+        status.SetMp(10);
+        var info = CharInfoDto.FromKnownlist(
+            new EntityIdentity { Id = id, Name = "player" },
+            status,
+            new PlayerStats { MaxHp = 1000, MaxMp = 200 },
+            new PlayerAppearance(),
+            alikeDead: false,
+            curHpAuthoritative: false);
+        _harness.Apply.OnCharInfoWireApplied(info);
+        _harness.Apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
+        {
+            new StatusUpdate.Attribute(CurHp, 700),
+        }, hpIsSkillCost: false);
+
+        var userGo = new GameObject("user");
+        var user = userGo.AddComponent<UserEntity>();
+        user.Identity = new EntityIdentity { Id = id };
+        user.Status = new Status();
+        user.Stats = new Stats();
+        _harness.World.RegisterUser(user);
+
+        Assert.AreEqual(700, (int)user.Status.GetHp());
+        UnityEngine.Object.DestroyImmediate(userGo);
+    }
+
+    [Test]
+    public void NpcInfo_and_StatusUpdate_before_GameWorld_bind_then_spawn_shows_new_hp()
+    {
+        const int id = 93_003;
+        const int newerHp = 812;
+        _harness.Dispose();
+        _harness = new PendingSpawnCl3EditModeWorldHarness(bindGameWorld: false);
+        NpcInfoDto npc = _harness.MakeGremlinNpc(id, maxHp: 2000, curHp: 400);
+        _harness.Apply.OnNpcInfoWireApplied(npc);
+        _harness.Apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
+        {
+            new StatusUpdate.Attribute(CurHp, newerHp),
+        }, hpIsSkillCost: false);
+
+        WorldApplyPacketServices.Bind(gameWorld: _harness.World, manager: _harness.Manager, worldApply: _harness.Apply);
+        ControllerPacketServices.Bind(gameWorld: _harness.World);
+
+        SpawnFrameBudget.BeginFrame();
+        _harness.Apply.UpdateNpc(npc);
+
+        Entity spawned = _harness.Entities.GetOrNull(id);
+        Assert.NotNull(spawned);
+        Assert.AreEqual(newerHp, (int)spawned.Status.GetHp());
     }
 
     [Test]
     public void Repeated_NpcInfo_updates_presence_hp_without_dropping_other_attributes()
     {
         int id = 77;
-        _apply.NoteExpectedSpawn(id);
-        _apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
+        _harness.Apply.NoteExpectedSpawn(id);
+        _harness.Apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
         {
             new StatusUpdate.Attribute(CurMp, 333),
         }, hpIsSkillCost: false);
 
-        var first = BuildNpcInfo(id, maxHp: 500, curHp: 400);
-        var second = BuildNpcInfo(id, maxHp: 600, curHp: 450);
-        _apply.MergePendingPresenceFromNpc(first);
-        _apply.MergePendingPresenceFromNpc(second);
+        var first = _harness.MakeGremlinNpc(id, maxHp: 500, curHp: 400);
+        var second = _harness.MakeGremlinNpc(id, maxHp: 600, curHp: 450);
+        _harness.Apply.MergePendingPresenceFromNpc(first);
+        _harness.Apply.MergePendingPresenceFromNpc(second);
 
         _entity.Identity.Id = id;
-        _entities.RegisterNpc(id, _entity);
-        _apply.OnEntityRegistered(id);
+        _harness.Entities.RegisterNpc(id, _entity);
+        _harness.Apply.OnEntityRegistered(id);
 
         Assert.AreEqual(450, (int)_entity.Status.GetHp());
         Assert.AreEqual(600, _entity.Stats.MaxHp);
@@ -193,15 +229,15 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
     public void Hp_zero_then_Die_before_spawn_leaves_mob_dead_after_flush()
     {
         int id = 88;
-        _apply.NoteExpectedSpawn(id);
-        _apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
+        _harness.Apply.NoteExpectedSpawn(id);
+        _harness.Apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
         {
             new StatusUpdate.Attribute(CurHp, 0),
         }, hpIsSkillCost: false);
-        _apply.Die(DieDto.FromZoneWire(id));
+        _harness.Apply.Die(DieDto.FromZoneWire(id));
 
         _entity.Identity.Id = id;
-        _world.RegisterNpc(_entity);
+        _harness.World.RegisterNpc(_entity);
 
         Assert.IsTrue(_entity.GetDead());
         Assert.AreEqual(0, (int)_entity.Status.GetHp());
@@ -211,15 +247,15 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
     public void Max_hp_rises_before_cur_hp_on_flush()
     {
         int id = 99;
-        _apply.NoteExpectedSpawn(id);
-        _apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
+        _harness.Apply.NoteExpectedSpawn(id);
+        _harness.Apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
         {
             new StatusUpdate.Attribute(CurHp, 900),
             new StatusUpdate.Attribute(MaxHp, 1000),
         }, hpIsSkillCost: false);
 
         _entity.Identity.Id = id;
-        _world.RegisterNpc(_entity);
+        _harness.World.RegisterNpc(_entity);
 
         Assert.AreEqual(900, (int)_entity.Status.GetHp());
         Assert.AreEqual(1000, _entity.Stats.MaxHp);
@@ -268,7 +304,7 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
         while (pump.Depth > 0)
             pump.DrainFrame();
 
-        Assert.AreEqual(-1, appliedHp, "pre-despawn coalesce must not apply after despawn barrier");
+        Assert.AreEqual(-1, appliedHp);
         Assert.AreEqual(99, newApplied);
     }
 
@@ -335,67 +371,12 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
     public void Failed_expected_spawn_clears_table()
     {
         int id = 1234;
-        _apply.NoteExpectedSpawn(id);
-        _apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
+        _harness.Apply.NoteExpectedSpawn(id);
+        _harness.Apply.TryDeferStatusUntilSpawned(id, new List<StatusUpdate.Attribute>
         {
             new StatusUpdate.Attribute(CurHp, 50),
         }, hpIsSkillCost: false);
-        _apply.CancelNpcSpawnRetry(id);
-        Assert.IsFalse(_apply.IsExpectedSpawn(id));
-    }
-
-    static MonsterEntity MakeMob(int id)
-    {
-        var go = new GameObject("mob_" + id);
-        var mob = go.AddComponent<MonsterEntity>();
-        mob.Identity = new EntityIdentity { Id = id };
-        mob.Status = new Status();
-        mob.Stats = new Stats();
-        return mob;
-    }
-
-    static NpcInfoDto BuildNpcInfo(int id, int maxHp, int curHp)
-    {
-        var identity = new EntityIdentity { Id = id };
-        var stats = new Stats { MaxHp = maxHp, MaxMp = 100 };
-        var status = new NpcStatusInterlude();
-        status.SetHp(curHp);
-        status.SetMp(50);
-        return NpcInfoDto.FromKnownlist(identity, status, stats, appearance: null);
-    }
-
-    static void Inject(object target, string fieldName, object value)
-    {
-        FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
-        field.SetValue(target, value);
-    }
-
-    sealed class InlineEventQueue : IEventQueue
-    {
-        public void QueueEvent(System.Action action) => action();
-    }
-
-    sealed class DeferredApplyPump : IMainThreadApplyPump
-    {
-        readonly List<System.Action> _pending = new List<System.Action>();
-
-        public int PendingCount => _pending.Count;
-
-        public void QueueOnMainThread(System.Action action)
-        {
-            if (action != null)
-                _pending.Add(action);
-        }
-
-        public void Drain()
-        {
-            if (_pending.Count == 0)
-                return;
-
-            System.Action[] batch = _pending.ToArray();
-            _pending.Clear();
-            for (int i = 0; i < batch.Length; i++)
-                batch[i]();
-        }
+        _harness.Apply.CancelNpcSpawnRetry(id);
+        Assert.IsFalse(_harness.Apply.IsExpectedSpawn(id));
     }
 }

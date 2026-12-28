@@ -93,7 +93,7 @@ public sealed partial class WorldPacketApply
             }
 
             if (GameWorld.GetEntityNoLockSync(objectId) != null)
-                _spawnAttempts.Remove(objectId);
+                CompleteAsyncNpcSpawn(objectId);
         }
         else
             GameWorld.UpdateNpc(entity, npcInfo);

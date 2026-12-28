@@ -20,11 +20,11 @@ public sealed partial class WorldPacketApply
     /// </summary>
     public void OnNpcInfoWireApplied(NpcInfoDto npcInfo)
     {
-        if (npcInfo?.Identity == null || GameWorld == null)
+        if (npcInfo?.Identity == null)
             return;
 
         int id = npcInfo.Identity.Id;
-        if (GameWorld.GetEntityNoLockSync(id) != null)
+        if (GameWorld != null && GameWorld.GetEntityNoLockSync(id) != null)
             return;
 
         if (!_expectedSpawns.Contains(id))
@@ -37,11 +37,11 @@ public sealed partial class WorldPacketApply
     /// </summary>
     public void OnCharInfoWireApplied(CharInfoDto info)
     {
-        if (info?.Identity == null || GameWorld == null)
+        if (info?.Identity == null)
             return;
 
         int id = info.Identity.Id;
-        if (GameWorld.GetEntityNoLockSync(id) != null)
+        if (GameWorld != null && GameWorld.GetEntityNoLockSync(id) != null)
             return;
 
         if (!_expectedSpawns.Contains(id))
@@ -101,7 +101,9 @@ public sealed partial class WorldPacketApply
         Debug.LogWarning(
             "[World] StatusUpdate for objectId="
             + objectId
-            + " with no entity and no expected spawn — dropped.");
+            + " with no entity and no expected spawn — not deferred; entity wait still applies (up to "
+            + (int)World.EntityWaitTimeout.TotalMilliseconds
+            + " ms).");
     }
 
     PendingSpawnEntityCombatState GetOrCreatePendingCombat(int objectId)
@@ -138,11 +140,13 @@ public sealed partial class WorldPacketApply
             return;
 
         PendingSpawnEntityCombatState state = GetOrCreatePendingCombat(id);
+        int curHp = info.CurHpAuthoritative ? (int)info.Status.GetHp() : -1;
+        int curMp = info.CurHpAuthoritative ? (int)info.Status.GetMp() : -1;
         state.MergePresenceVitals(
             info.Stats.MaxHp,
-            (int)info.Status.GetHp(),
+            curHp,
             info.Stats.MaxMp,
-            (int)info.Status.GetMp());
+            curMp);
     }
 
     /// <summary>
@@ -162,6 +166,8 @@ public sealed partial class WorldPacketApply
 
         if (_pendingSpawnCombat.Remove(objectId, out PendingSpawnEntityCombatState combat) && !combat.IsEmpty)
             ApplyPendingCombatToEntity(entity, objectId, combat, suppressCombatPresentation: true);
+
+        world.RefreshLocalPlayerStatusUiAfterDeferredSpawnFlush(entity);
 
         AbnormalStatusUpdateApplyIncomingPacketServices.FlushPendingPeerAbnormals(objectId);
         ReplayPendingNpcPackets(objectId);
