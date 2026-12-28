@@ -7,6 +7,9 @@ public static partial class CombatPacketServices
     private static StatsConverter _statsConverter;
 
 
+    public static void UnbindGameScope() => _statsConverter = null;
+
+    // _gameWorld / _targets are not written by GameLifetimeScope registry bind (statsConverter only); getters fall through.
     public static World GameWorld =>
         _gameWorld != null ? _gameWorld : NetworkingPacketServices.GameWorld;
 

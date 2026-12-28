@@ -38,6 +38,14 @@ public static partial class GamePacketServices
         }
     }
 
-    public static IAnimationManager Animations =>
-        _animations != null ? _animations : ResolveAnimationsFallback();
+    public static IAnimationManager Animations
+    {
+        get
+        {
+            IAnimationManager cached = UnityStaticRef.Alive(_animations);
+            if (cached != null)
+                return cached;
+            return ResolveAnimationsFallback();
+        }
+    }
 }

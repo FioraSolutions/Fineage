@@ -16,7 +16,9 @@ public class AttackAction : L2Action
 
     public AttackAction() : base() { }
 
-    public override void UseAction()
+    public override void UseAction() => UseAction(wireForceAttack: GameCtrl.IsHeld);
+
+    public void UseAction(bool wireForceAttack)
     {
         // Mobius: no swing while a cast is being presented (the cast owns the animator and the rooted window).
         if (MagicSkillPresentation.IsLocalCastLocked)
@@ -48,6 +50,6 @@ public class AttackAction : L2Action
         var l2jpos = target.Identity.GetL2jPos();
         if (ZoneCommands.Transport != null)
             ZoneCommands.Send(new ClickActionCommand(
-                target.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0));
+                target.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0, wireForceAttack));
     }
 }

@@ -142,14 +142,15 @@ public sealed class SkillCastPipeline
                     session.Preempt();
                 }
                 // The run released its animation hold at its exit: socials are allowed from here, before delivery too.
-                if (live.Delivered)
-                    EndLive(live, SkillCastEndReason.Completed);
+                ReleaseAfterMoved(live);
                 break;
             case SkillRunEnd.Preempted:
                 if (!session.Ended)
                     session.Preempt();
                 if (live.Delivered)
                     EndLive(live, SkillCastEndReason.Completed);
+                else if (!live.RowsReceived)
+                    ArmNoRowsCloseDeadline(live);
                 break;
             case SkillRunEnd.Cancelled:
                 EndLive(live, SkillCastEndReason.Cancelled);
@@ -198,6 +199,85 @@ public sealed class SkillCastPipeline
             live.Session.ReleasePresentationKeepingDelivery();
     }
 
+    /// <summary>
+    /// Run ended as <see cref="SkillRunEnd.Moved"/>: release presentation when hits are still pending, but do not use
+    /// <see cref="CloseAfterRunEnded"/> (that would EndLive when no rows arrived yet and break late-row delivery).
+    /// </summary>
+    void ReleaseAfterMoved(SkillCastLiveContext live)
+    {
+        if (live == null || live.Closed)
+            return;
+        if (live.Delivered)
+        {
+            EndLive(live, SkillCastEndReason.Completed);
+            return;
+        }
+
+        ArmNoRowsCloseDeadline(live);
+
+        SkillCastSession session = live.Session;
+        if (session == null || session.Ended)
+            return;
+
+        live.ReleasePresentationPending = true;
+        if (!live.LocalReleased && !session.HasReleased)
+            return;
+
+        TryFlushPendingMovedPresentation(live);
+    }
+
+    /// <summary>
+    /// Local presentation release signal (SFX timer or animation shot). Does not call
+    /// <see cref="SkillCastSession.NotifyReleased"/> — that opens the damage gate.
+    /// </summary>
+    public void NotifyLocalCastReleased(int casterObjectId, ulong castGeneration)
+    {
+        if (casterObjectId <= 0 || castGeneration == 0)
+            return;
+        if (!_liveByGeneration.TryGetValue(new SkillCastId(casterObjectId, castGeneration), out SkillCastLiveContext live) ||
+            live == null || live.Closed)
+            return;
+        live.LocalReleased = true;
+        TryFlushPendingMovedPresentation(live);
+    }
+
+    public void NotifyLocalProjectileLaunched(int casterObjectId, ulong castGeneration)
+    {
+        if (casterObjectId <= 0 || castGeneration == 0)
+            return;
+        if (!_liveByGeneration.TryGetValue(new SkillCastId(casterObjectId, castGeneration), out SkillCastLiveContext live) ||
+            live == null || live.Closed)
+            return;
+        live.LocalProjectileLaunched = true;
+        TryFlushPendingMovedPresentation(live);
+    }
+
+    void TryFlushPendingMovedPresentation(SkillCastLiveContext live)
+    {
+        if (live == null || live.Closed || !live.ReleasePresentationPending)
+            return;
+        SkillCastSession session = live.Session;
+        if (session == null || session.Ended || live.Delivered)
+            return;
+        if (!live.LocalReleased && !session.HasReleased)
+            return;
+        if (session.Timeline.Delivery.UsesProjectile && !live.LocalProjectileLaunched)
+            return;
+        live.ReleasePresentationPending = false;
+        session.ReleasePresentationKeepingDelivery();
+    }
+
+    void ArmNoRowsCloseDeadline(SkillCastLiveContext live)
+    {
+        if (live == null || live.RowsReceived || live.Delivered || live.HasNoRowsCloseDeadline)
+            return;
+        SkillTimelinePlan timeline = live.Timeline;
+        if (timeline == null)
+            return;
+        live.HasNoRowsCloseDeadline = true;
+        live.NoRowsCloseDeadlineMs = live.StartedAtMs + timeline.Release.ImpactGateMs + timeline.Timeout.RowsAfterImpactMs;
+    }
+
     public void OnSkillHitRows(Entity attacker, int skillId, int skillLevel, Hit[] rows)
     {
         if (attacker == null || attacker.Identity == null || rows == null || rows.Length == 0)
@@ -228,7 +308,9 @@ public sealed class SkillCastPipeline
             return false;
 
         live.CachedCaster = attacker;
+        live.LocalReleased = true;
         live.Session.NotifyReleased(atMs);
+        TryFlushPendingMovedPresentation(live);
         return live.Session.Timeline.Delivery.UsesAnimationContact;
     }
 
@@ -320,6 +402,13 @@ public sealed class SkillCastPipeline
                 // Delivery before run end: keep the context bound until the run ends, then close.
                 if (live.RunEnded)
                     EndLive(live, SkillCastEndReason.Completed);
+                continue;
+            }
+
+            if (live.RunEnded && !live.RowsReceived && !live.Delivered && live.HasNoRowsCloseDeadline &&
+                unchecked(nowMs - live.NoRowsCloseDeadlineMs) >= 0)
+            {
+                EndLive(live, SkillCastEndReason.Cancelled);
                 continue;
             }
 
@@ -427,6 +516,7 @@ public sealed class SkillCastPipeline
             return;
         var live = new SkillCastLiveContext(session, magic, null, startedAtMs);
         int casterId = session.CastId.CasterObjectId;
+        live.PawnWasRegistered = IsPawnRegistered(casterId);
         if (_liveByCaster.TryGetValue(casterId, out SkillCastLiveContext previous) && previous != null && previous != live)
         {
             _liveByCaster.Remove(casterId);
@@ -618,6 +708,14 @@ public sealed class SkillCastPipeline
         public bool Closed;
         public bool PawnWasRegistered;
         public int PendingServerImpactMs;
+        /// <summary>Moved ended the run before local release: tear down presentation after release + projectile launch.</summary>
+        public bool ReleasePresentationPending;
+        public bool LocalProjectileLaunched;
+        /// <summary>SFX timer / presentation path saw local release without opening the damage gate.</summary>
+        public bool LocalReleased;
+        /// <summary>Run ended with no hit rows: close the bound context after impact wall + skill timeout.</summary>
+        public bool HasNoRowsCloseDeadline;
+        public int NoRowsCloseDeadlineMs;
 
         public SkillTimelinePlan Timeline => Session != null ? Session.Timeline : null;
 

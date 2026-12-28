@@ -11,17 +11,22 @@ public partial class TargetManager
 
     void Update()
     {
-        if (DomainPacketServices.LocalPlayer == null || !HasTarget())
+        if (DomainPacketServices.LocalPlayer == null)
         {
             return;
         }
 
         // Target gone from the world (destroyed, pooled after corpse removal,
-        // or hidden like a ride pet): drop the selection immediately so the
-        // TargetWindow/nameplate bubble do not keep a dead/removed entity.
-        if (IsTargetGone())
+        // or hidden like a ride pet): drop the selection locally only — do not
+        // tell the zone (Mobius never sent RequestTargetCanceld for despawn).
+        if (_target != null && IsTargetGone())
         {
-            ClearTarget();
+            ClearTargetSilently();
+            return;
+        }
+
+        if (!HasTarget())
+        {
             return;
         }
 
