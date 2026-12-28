@@ -316,37 +316,4 @@ public static partial class SkillCastSound
         explodePlayed = pending.ExplodePlayed;
         return true;
     }
-
-    internal static bool TryGetPendingImpactAnchorForTests(
-        int casterId,
-        out int targetId,
-        out Entity targetEntity,
-        out Vector3 fallback)
-    {
-        targetId = 0;
-        targetEntity = null;
-        fallback = default;
-        if (!_pending.TryGetValue(casterId, out PendingCast pending))
-            return false;
-        targetId = pending.ImpactTargetId;
-        targetEntity = pending.ImpactTargetEntity;
-        fallback = pending.ImpactFallbackPos;
-        return true;
-    }
-
-    internal static Vector3 ResolveImpactWorldPositionForTests(int targetId, Entity targetEntity, Vector3 fallback) =>
-        ResolveImpactWorldPosition(new PendingCast
-        {
-            ImpactTargetId = targetId,
-            ImpactTargetEntity = targetEntity,
-            ImpactFallbackPos = fallback,
-        });
-
-    internal static float ExplodeCueRadiusForTests(int skillId)
-    {
-        EnsureGrpLoaded();
-        if (_bySkill != null && _bySkill.TryGetValue(skillId, out SkillSoundRow row))
-            return EffectiveImpactRadius(row.ExplodeCue);
-        return Ue2SoundAudibility.TransientSoundRadiusUu;
-    }
 }

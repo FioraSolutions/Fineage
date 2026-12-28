@@ -130,11 +130,10 @@ public static partial class SkillCastSound
         pending.ExplodePlayed = true;
         _pending[casterId] = pending;
         float t = Time.realtimeSinceStartup - pending.StartTime;
-        bool listener = IsLocalCaster(casterId);
-        bool ok = PlayCue(pending.ExplodeCue, "exp", pending.SkillId, pos, listener, asCast: false);
-        ok = PlayCueList(pending.ExpEffects, "exp", pending.SkillId, pos, listener) || ok;
+        bool ok = PlayImpactCue(pending.ExplodeCue, pending.SkillId, pos);
+        ok = PlayImpactCueList(pending.ExpEffects, pending.SkillId, pos) || ok;
         if (!ok && !pending.ExplodeCue.HasClip && !string.IsNullOrEmpty(pending.ExplodeClip))
-            ok = PlayCue(CueFromStem(pending.ExplodeClip), "exp", pending.SkillId, pos, listener, asCast: false);
+            ok = PlayImpactCue(CueFromStem(pending.ExplodeClip), pending.SkillId, pos);
         float barRem = CastBarOverlay.Remaining01;
         Debug.Log(
             "[CastSync] PIPELINE.hit EXPLODE reason=" + reason +
@@ -241,6 +240,40 @@ public static partial class SkillCastSound
         return any;
     }
 
+    static bool PlayImpactCueList(SkillSoundCue[] cues, int skillId, Vector3 pos)
+    {
+        if (cues == null || cues.Length == 0)
+            return false;
+        bool any = false;
+        for (int i = 0; i < cues.Length; i++)
+            any = PlayImpactCue(cues[i], skillId, pos) || any;
+        return any;
+    }
+
+    static bool PlayImpactCue(SkillSoundCue cue, int skillId, Vector3 pos, float overrideVolume = -1f)
+    {
+        if (!cue.HasClip)
+            return false;
+
+        AudioClip clip = LoadCueClip(cue);
+        if (clip == null)
+        {
+            string package = string.IsNullOrEmpty(cue.Package) ? "?" : cue.Package;
+            string name = string.IsNullOrEmpty(cue.Name) ? cue.Clip : cue.Name;
+            Debug.LogError(
+                "[SkillCastSound] missing clip package=" + package +
+                " name=" + name +
+                " token=" + (cue.Token ?? "") +
+                " skill=" + skillId +
+                " phase=exp");
+            return false;
+        }
+
+        float volume = overrideVolume >= 0f ? overrideVolume : VolumeFromTable(cue.Vol);
+        InterludeSfx.PlayAt(clip, pos, volume, false, EffectiveImpactRadius(cue));
+        return true;
+    }
+
     static bool PlayCue(
         SkillSoundCue cue,
         string phase,
@@ -270,8 +303,6 @@ public static partial class SkillCastSound
         float volume = overrideVolume >= 0f ? overrideVolume : VolumeFromTable(cue.Vol);
         if (asCast)
             InterludeSfx.PlayCast(clip, volume);
-        else if (phase == "exp")
-            InterludeSfx.PlayAt(clip, pos, volume, false, EffectiveImpactRadius(cue));
         else if (listener)
             InterludeSfx.Play(clip, volume);
         else

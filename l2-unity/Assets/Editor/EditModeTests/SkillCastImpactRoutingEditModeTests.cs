@@ -14,6 +14,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
     const int LocalCasterId = 2862001;
     const int NpcCasterId = 2862002;
     const int TargetId = 2862003;
+    const string GrpResource = "Data/SkillSoundGrp";
 
     struct RangedPlay
     {
@@ -69,7 +70,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
             _ranged.Add(new RangedPlay { Pos = pos, Listener = listener, InnerRadiusUu = innerRadiusUu });
         };
         InterludeSfxBridge.PlayClip2D = (clip, category, vol) => _plays2D.Add(clip);
-        InterludeSfxBridge.PlayCastClip = clip => _playCast.Add(clip);
+        InterludeSfxBridge.PlayCastClip = (clip, volume) => _playCast.Add(clip);
         InterludeSfxBridge.LoadClip = _ => StubClip;
 
         _entities = new WorldEntityRegistry<Entity>();
@@ -131,11 +132,50 @@ public sealed class SkillCastImpactRoutingEditModeTests
         field.SetValue(world, entities);
     }
 
-    static MagicSkillUseDto Use(int casterId, int skillId, int hitMs, int targetId)
+    static MagicSkillUseDto Use(int casterId, int skillId, int hitMs, int targetId, int skillLevel = 1)
     {
         var dto = new MagicSkillUseDto();
-        dto.InitFromNet(casterId, targetId, skillId, 1, hitMs, hitMs, 0, 0, 0, 0, 0, 0, 0);
+        dto.InitFromNet(casterId, targetId, skillId, skillLevel, hitMs, hitMs, 0, 0, 0, 0, 0, 0, 0);
         return dto;
+    }
+
+    static float EffectiveImpactRadiusFromGrpExplodeRad(float authoredRad) =>
+        authoredRad > 0f ? authoredRad : Ue2SoundAudibility.TransientSoundRadiusUu;
+
+    static float ExplodeRadiusFromSkillSoundGrp(int skillId)
+    {
+        TextAsset asset = Resources.Load<TextAsset>(GrpResource);
+        Assert.IsNotNull(asset, GrpResource);
+        GrpRoot root = JsonUtility.FromJson<GrpRoot>(asset.text);
+        Assert.IsNotNull(root?.entries);
+        for (int i = 0; i < root.entries.Length; i++)
+        {
+            GrpEntry e = root.entries[i];
+            if (e != null && e.skillId == skillId)
+                return EffectiveImpactRadiusFromGrpExplodeRad(e.explodeCue != null ? e.explodeCue.rad : 0f);
+        }
+
+        Assert.Fail("no skillsoundgrp row for skill " + skillId);
+        return Ue2SoundAudibility.TransientSoundRadiusUu;
+    }
+
+    static void ComputeCastDelays(MagicSkillUseDto dto, Entity caster, out float shotDelaySec, out float explodeDelaySec)
+    {
+        Transform targetTf = null;
+        if (dto.TargetId > 0)
+        {
+            World world = WorldApplyPacketServices.GameWorld ?? GamePacketServices.GameWorld;
+            Entity target = world != null ? world.GetEntityNoLockSync(dto.TargetId) : null;
+            if (target != null)
+                targetTf = target.transform;
+        }
+        if (targetTf == null && caster != null)
+            targetTf = caster.Target;
+
+        bool selfCast = SkillCastSound.IsSelfCastTarget(caster, dto.TargetId, targetTf);
+        float flightMs = SetupDurationHelper.ResolveMagicFlightTimeMs(dto.SkillId, dto.SkillLvl, selfCast);
+        shotDelaySec = Mathf.Max(0f, (dto.HitTime - flightMs) / 1000f);
+        explodeDelaySec = Mathf.Max(shotDelaySec + 0.05f, dto.HitTime / 1000f);
     }
 
     void BeginLocalCast(int skillId, int hitMs = 2500)
@@ -144,11 +184,34 @@ public sealed class SkillCastImpactRoutingEditModeTests
         SkillCastSound.OnMagicSkillUse(_localCaster, Use(LocalCasterId, skillId, hitMs, TargetId));
     }
 
-    void RunReleaseTimer()
+    void InvokeDelayedAction(float expectedDelaySec, string label)
     {
-        Assert.GreaterOrEqual(_delayed.Count, 1, "RELEASE timer");
+        const float epsilon = 0.02f;
+        int index = -1;
+        for (int i = 0; i < _delayed.Count; i++)
+        {
+            if (Mathf.Abs(_delayed[i].delay - expectedDelaySec) <= epsilon)
+            {
+                index = i;
+                break;
+            }
+        }
+
+        Assert.GreaterOrEqual(index, 0, label + " (expected delay " + expectedDelaySec.ToString("F3") + "s)");
         LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing "));
-        _delayed[0].action.Invoke();
+        _delayed[index].action.Invoke();
+    }
+
+    void RunReleaseTimer(MagicSkillUseDto dto)
+    {
+        ComputeCastDelays(dto, _localCaster, out float shotDelay, out _);
+        InvokeDelayedAction(shotDelay, "release timer");
+    }
+
+    void RunExplodeTimer(MagicSkillUseDto dto)
+    {
+        ComputeCastDelays(dto, _localCaster, out _, out float explodeDelay);
+        InvokeDelayedAction(explodeDelay, "explode backup timer");
     }
 
     static void AssertRangedAt(RangedPlay play, Vector3 expected, float expectedRad, string label)
@@ -160,21 +223,43 @@ public sealed class SkillCastImpactRoutingEditModeTests
         Assert.That(play.Pos.z, Is.EqualTo(expected.z).Within(0.05f), label + " Z");
     }
 
+    static void SetPendingExplodeCueRad(int casterId, float rad)
+    {
+        FieldInfo pendingField = typeof(SkillCastSound).GetField("_pending", BindingFlags.Static | BindingFlags.NonPublic);
+        Assert.IsNotNull(pendingField, "_pending field");
+        object dict = pendingField.GetValue(null);
+        Assert.IsNotNull(dict);
+        MethodInfo tryGet = dict.GetType().GetMethod("TryGetValue");
+        Assert.IsNotNull(tryGet);
+        object[] args = { casterId, null };
+        Assert.IsTrue((bool)tryGet.Invoke(dict, args), "pending cast");
+        object pending = args[1];
+        Type pendingType = pending.GetType();
+        FieldInfo explodeCueField = pendingType.GetField("ExplodeCue", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        object cue = explodeCueField.GetValue(pending);
+        cue.GetType().GetField("Rad", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            ?.SetValue(cue, rad);
+        explodeCueField.SetValue(pending, cue);
+        dict.GetType().GetProperty("Item").SetValue(dict, pending, new object[] { casterId });
+    }
+
     [Test]
     public void Local_orb_impact_plays_explode_in_3D_at_hit_with_table_radius()
     {
-        float expectedRad = SkillCastSound.ExplodeCueRadiusForTests(1175);
-        Assert.AreEqual(80f, expectedRad, "skill 1175 explode rad from skillsoundgrp");
+        float expectedRad = ExplodeRadiusFromSkillSoundGrp(1175);
+        Assert.AreEqual(80f, expectedRad);
 
+        var dto = Use(LocalCasterId, 1175, 2500, TargetId);
         Vector3 hit = new Vector3(12f, 0f, 40f);
         BeginLocalCast(1175);
-        RunReleaseTimer();
+        Assert.Greater(_playCast.Count, 0, "cast plays at cast start");
+        RunReleaseTimer(dto);
 
         _ranged.Clear();
         LogAssert.Expect(LogType.Log, new Regex("\\[CastSync\\] PIPELINE.hit EXPLODE "));
         SkillCastSound.OnProjectileImpact(LocalCasterId, hit);
 
-        Assert.GreaterOrEqual(_ranged.Count, 1, "explode routed through PlayClipAtRanged");
+        Assert.GreaterOrEqual(_ranged.Count, 1);
         AssertRangedAt(_ranged[0], hit, expectedRad, "local explode");
     }
 
@@ -185,23 +270,17 @@ public sealed class SkillCastImpactRoutingEditModeTests
         Vector3 moved = new Vector3(50f, 0f, -8f);
         _targetGo.transform.position = start;
 
+        var dto = Use(LocalCasterId, 1177, 2500, TargetId);
         BeginLocalCast(1177);
-        Assert.IsTrue(
-            SkillCastSound.TryGetPendingImpactAnchorForTests(LocalCasterId, out _, out Entity anchored, out Vector3 fallback),
-            "impact anchor stored");
-        Assert.AreEqual(_target, anchored);
-        Assert.That(fallback.x, Is.EqualTo(start.x).Within(0.01f));
-
         _targetGo.transform.position = moved;
-        RunReleaseTimer();
+        RunReleaseTimer(dto);
 
         _ranged.Clear();
         LogAssert.Expect(LogType.Log, new Regex("\\[CastSync\\] PIPELINE.hit EXPLODE "));
-        Action explodeTimer = _delayed[1].action;
-        explodeTimer.Invoke();
+        RunExplodeTimer(dto);
 
+        float rad = ExplodeRadiusFromSkillSoundGrp(1177);
         Assert.GreaterOrEqual(_ranged.Count, 1);
-        float rad = SkillCastSound.ExplodeCueRadiusForTests(1177);
         AssertRangedAt(_ranged[0], moved, rad, "timer after move");
     }
 
@@ -212,12 +291,13 @@ public sealed class SkillCastImpactRoutingEditModeTests
         Vector3 reusedMobPos = new Vector3(99f, 0f, -40f);
         _targetGo.transform.position = fallbackPos;
 
+        var dto = Use(LocalCasterId, 1175, 2500, TargetId);
         BeginLocalCast(1175);
-        Assert.IsTrue(SkillCastSound.TryGetPendingImpactAnchorForTests(LocalCasterId, out _, out Entity original, out _));
-        Assert.AreEqual(_target, original);
 
         _entities.Unregister(TargetId);
         UnityEngine.Object.DestroyImmediate(_targetGo);
+        _targetGo = null;
+        _target = null;
 
         var reusedGo = new GameObject("reused-id-mob");
         var reused = reusedGo.AddComponent<NpcEntity>();
@@ -225,13 +305,13 @@ public sealed class SkillCastImpactRoutingEditModeTests
         reusedGo.transform.position = reusedMobPos;
         _entities.RegisterNpc(TargetId, reused);
 
-        RunReleaseTimer();
+        RunReleaseTimer(dto);
         _ranged.Clear();
         LogAssert.Expect(LogType.Log, new Regex("\\[CastSync\\] PIPELINE.hit EXPLODE "));
-        _delayed[1].action.Invoke();
+        RunExplodeTimer(dto);
 
+        float rad = ExplodeRadiusFromSkillSoundGrp(1175);
         Assert.GreaterOrEqual(_ranged.Count, 1);
-        float rad = SkillCastSound.ExplodeCueRadiusForTests(1175);
         AssertRangedAt(_ranged[0], fallbackPos, rad, "reused id must not chase new mob");
         Assert.That(_ranged[0].Pos.x, Is.Not.EqualTo(reusedMobPos.x).Within(0.05f));
 
@@ -239,12 +319,91 @@ public sealed class SkillCastImpactRoutingEditModeTests
     }
 
     [Test]
+    public void Backup_timer_falls_back_when_target_gameobject_reused_with_new_entity_id()
+    {
+        Vector3 fallbackPos = new Vector3(5f, 0f, 9f);
+        Vector3 pooledMobPos = new Vector3(200f, 0f, -15f);
+        _targetGo.transform.position = fallbackPos;
+
+        var dto = Use(LocalCasterId, 1175, 2500, TargetId);
+        BeginLocalCast(1175);
+
+        _entities.Unregister(TargetId);
+        UnityEngine.Object.DestroyImmediate(_target);
+        _target = null;
+
+        var pooled = _targetGo.AddComponent<NpcEntity>();
+        const int newEntityId = TargetId + 500;
+        pooled.Identity = new EntityIdentity { Id = newEntityId };
+        _targetGo.transform.position = pooledMobPos;
+        _entities.RegisterNpc(newEntityId, pooled);
+
+        RunReleaseTimer(dto);
+        _ranged.Clear();
+        LogAssert.Expect(LogType.Log, new Regex("\\[CastSync\\] PIPELINE.hit EXPLODE "));
+        RunExplodeTimer(dto);
+
+        float rad = ExplodeRadiusFromSkillSoundGrp(1175);
+        Assert.GreaterOrEqual(_ranged.Count, 1);
+        AssertRangedAt(_ranged[0], fallbackPos, rad, "pooled GO new id must use fallback");
+        Assert.That(_ranged[0].Pos.x, Is.Not.EqualTo(pooledMobPos.x).Within(0.05f));
+    }
+
+    [Test]
+    public void Backup_timer_ignores_caster_target_switch()
+    {
+        Vector3 anchorPos = new Vector3(11f, 0f, 13f);
+        Vector3 otherPos = new Vector3(70f, 0f, 70f);
+        _targetGo.transform.position = anchorPos;
+
+        var dto = Use(LocalCasterId, 1175, 2500, TargetId);
+        BeginLocalCast(1175);
+
+        var otherGo = new GameObject("other-target");
+        var other = otherGo.AddComponent<NpcEntity>();
+        other.Identity = new EntityIdentity { Id = TargetId + 1 };
+        otherGo.transform.position = otherPos;
+        _entities.RegisterNpc(other.Identity.Id, other);
+        _localCaster.ActionSlot.Target = other;
+
+        RunReleaseTimer(dto);
+        _ranged.Clear();
+        LogAssert.Expect(LogType.Log, new Regex("\\[CastSync\\] PIPELINE.hit EXPLODE "));
+        RunExplodeTimer(dto);
+
+        float rad = ExplodeRadiusFromSkillSoundGrp(1175);
+        Assert.GreaterOrEqual(_ranged.Count, 1);
+        AssertRangedAt(_ranged[0], anchorPos, rad, "must not follow caster.Target after switch");
+
+        UnityEngine.Object.DestroyImmediate(otherGo);
+    }
+
+    [Test]
+    public void Zero_table_explode_radius_uses_transient_default_not_silent()
+    {
+        const float expected = Ue2SoundAudibility.TransientSoundRadiusUu;
+        var dto = Use(LocalCasterId, 1175, 2500, TargetId);
+        BeginLocalCast(1175);
+        SetPendingExplodeCueRad(LocalCasterId, 0f);
+        RunReleaseTimer(dto);
+
+        _ranged.Clear();
+        LogAssert.Expect(LogType.Log, new Regex("\\[CastSync\\] PIPELINE.hit EXPLODE "));
+        RunExplodeTimer(dto);
+
+        Assert.GreaterOrEqual(_ranged.Count, 1);
+        Assert.AreEqual(expected, _ranged[0].InnerRadiusUu, 0.01f, "rad<=0 must map to TransientSoundRadiusUu");
+        Assert.IsFalse(_ranged[0].Listener);
+    }
+
+    [Test]
     public void Exp_effects_on_impact_use_3D_routing()
     {
         const int skillId = 5015;
         Vector3 hit = new Vector3(8f, 0f, 22f);
+        var dto = Use(LocalCasterId, skillId, 3000, TargetId);
         BeginLocalCast(skillId, hitMs: 3000);
-        RunReleaseTimer();
+        RunReleaseTimer(dto);
 
         _ranged.Clear();
         LogAssert.Expect(LogType.Log, new Regex("\\[CastSync\\] PIPELINE.hit EXPLODE "));
@@ -262,53 +421,54 @@ public sealed class SkillCastImpactRoutingEditModeTests
     public void Npc_caster_impact_still_uses_3D_routing()
     {
         Vector3 hit = new Vector3(-4f, 0f, 11f);
+        var dto = Use(NpcCasterId, 1177, 2500, TargetId);
         LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=1177 "));
-        SkillCastSound.OnMagicSkillUse(_npcCaster, Use(NpcCasterId, 1177, 2500, TargetId));
+        SkillCastSound.OnMagicSkillUse(_npcCaster, dto);
 
-        RunReleaseTimer();
+        ComputeCastDelays(dto, _npcCaster, out float shotDelay, out _);
+        InvokeDelayedAction(shotDelay, "npc release");
+
         _ranged.Clear();
         LogAssert.Expect(LogType.Log, new Regex("\\[CastSync\\] PIPELINE.hit EXPLODE "));
         SkillCastSound.OnProjectileImpact(NpcCasterId, hit);
 
+        float rad = ExplodeRadiusFromSkillSoundGrp(1177);
         Assert.GreaterOrEqual(_ranged.Count, 1);
-        float rad = SkillCastSound.ExplodeCueRadiusForTests(1177);
         AssertRangedAt(_ranged[0], hit, rad, "npc explode");
     }
 
     [Test]
     public void Local_cast_and_shot_remain_2D_on_release()
     {
+        var dto = Use(LocalCasterId, 1175, 2500, TargetId);
         BeginLocalCast(1175);
+        Assert.Greater(_playCast.Count, 0, "cast uses PlayCast at cast start");
+
         _plays2D.Clear();
         _playCast.Clear();
-        RunReleaseTimer();
+        RunReleaseTimer(dto);
 
-        Assert.Greater(_playCast.Count, 0, "cast uses PlayCast (2D channel)");
-        Assert.Greater(_plays2D.Count, 0, "local shot uses PlayClip2D");
+        Assert.AreEqual(0, _playCast.Count, "cast must not replay on release");
+        Assert.Greater(_plays2D.Count, 0, "local shot uses PlayClip2D on release");
         Assert.AreEqual(0, _ranged.Count, "release must not play ranged shot for local caster");
     }
 
-    [Test]
-    public void ResolveImpactWorldPosition_uses_entity_anchor_not_caster_target_switch()
+    [Serializable]
+    class GrpRoot
     {
-        Vector3 anchorPos = new Vector3(11f, 0f, 13f);
-        Vector3 otherPos = new Vector3(70f, 0f, 70f);
-        _targetGo.transform.position = anchorPos;
+        public GrpEntry[] entries;
+    }
 
-        BeginLocalCast(1175);
-        Assert.IsTrue(SkillCastSound.TryGetPendingImpactAnchorForTests(LocalCasterId, out int id, out Entity entity, out Vector3 fallback));
-        Assert.AreEqual(TargetId, id);
-        Assert.AreEqual(_target, entity);
+    [Serializable]
+    class GrpEntry
+    {
+        public int skillId;
+        public GrpCue explodeCue;
+    }
 
-        var otherGo = new GameObject("other-target");
-        var other = otherGo.AddComponent<NpcEntity>();
-        other.Identity = new EntityIdentity { Id = TargetId + 1 };
-        otherGo.transform.position = otherPos;
-        _localCaster.ActionSlot.Target = other;
-
-        Vector3 resolved = SkillCastSound.ResolveImpactWorldPositionForTests(id, entity, fallback);
-        Assert.That(resolved.x, Is.EqualTo(anchorPos.x).Within(0.01f), "must not follow caster.Target after switch");
-
-        UnityEngine.Object.DestroyImmediate(otherGo);
+    [Serializable]
+    class GrpCue
+    {
+        public float rad;
     }
 }
