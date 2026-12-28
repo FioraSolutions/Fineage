@@ -70,8 +70,15 @@ public sealed partial class ShotProjectilePart : CompositePart
             return false;
         }
 
+        int casterObjectId = context.CasterUserId;
+        ulong castGeneration = context.CastGeneration;
+        if (ProjectileLaunchCastSnapshot.TryRead(instance.gameObject, out int snapCaster, out ulong snapGeneration))
+        {
+            casterObjectId = snapCaster;
+            castGeneration = snapGeneration;
+        }
+
         Transform projectileTransform = instance.transform;
-        ulong castGeneration = SkillCastVisualTag.GenerationOf(instance.gameObject, 0);
         projectileTransform.SetParent(null, true);
         Vector3 startPos = projectileTransform.position;
         ProjectileData settings = new ProjectileData
@@ -81,7 +88,6 @@ public sealed partial class ShotProjectilePart : CompositePart
             startPosition = startPos,
             targetTransform = target,
             impactType = impactType,
-            castGeneration = castGeneration,
             speed = speed > 0.01f ? speed : 10f,
             acceleration = acceleration,
             authoredFlyingTimeSec = authoredFlyingTimeSec,
@@ -94,6 +100,8 @@ public sealed partial class ShotProjectilePart : CompositePart
             " start=" + startPos +
             " target=" + target.name);
         projectiles.LaunchProjectile(
+            casterObjectId,
+            castGeneration,
             instance.gameObject,
             startPos,
             target,

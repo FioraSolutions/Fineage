@@ -36,7 +36,7 @@ public sealed partial class FineageZoneTransport
                     return true;
 
                 TargetManager attackTargets = ControllerPacketServices.Targets;
-                bool forceAttack = GameCtrl.IsHeld ||
+                bool forceAttack = netAction.ForceAttackWire ||
                     (attackTargets != null && attackTargets.IsAttackTargetSet());
                 if (EntityInteraction.ShouldTalkOnClick(clicked, forceAttack))
                 {
@@ -45,7 +45,7 @@ public sealed partial class FineageZoneTransport
                 }
 
                 if (forceAttack || EntityInteraction.IsAttackable(clicked))
-                    Session.SendAttackRequest(netAction.ObjectId);
+                    Session.SendAttackRequest(netAction.ObjectId, netAction.ForceAttackWire);
                 return true;
             }
 

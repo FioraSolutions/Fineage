@@ -30,6 +30,16 @@ public sealed partial class LobbyFlowController
         _gameUi = gameUi;
     }
 
+    /// <summary>Clears game-scene refs; app <see cref="PacketApplyQueue"/> instance is left registered on the app side (#2825).</summary>
+    public void UnwireGame()
+    {
+        _world = null;
+        _domain = null;
+        _worldApply = null;
+        _applyQueue = null;
+        _gameUi = null;
+    }
+
     public void LogIn()
     {
     }

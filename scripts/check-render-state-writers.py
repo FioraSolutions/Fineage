@@ -37,11 +37,16 @@ OWN_STATE = {
     "Scripts/Game/Manager/MonsterManager/DeadMonster.Core.cs": (1, "death fade of a live actor"),
     "Scripts/Game/Item/DropVisual/ItemDropMaterialService.Apply.Helpers.cs": (2, "drop-item tint material"),
     "Scripts/Fineage.Game/Combat/WeaponAttachMirrorMaterials.cs": (1, "mirrored weapon material clone"),
+    "Scripts/Fineage.Game/Rendering/L2WeaponShieldMaterial.cs": (
+        4,
+        "shared weapon/shield slot material helper (#2844): alpha clip, cutoff, ZWrite from ue2-weapon-shield-cutout.tsv",
+    ),
     "Scripts/Rendering/L2FxCompositor/L2NameplateOverlayQueue.Core.cs": (1, "nameplate overlay queue"),
     "Scripts/Rendering/L2FxCompositor/L2NameplateOverlayQueue.Helpers.cs": (1, "nameplate overlay queue"),
     "Scripts/UI/Game/Nameplate/Rendering/L2NameplateScreenBatch.Core.cs": (1, "nameplate batch"),
     "Scripts/UI/Game/Nameplate/Rendering/L2NameplateScreenBatch.Upload.Core.cs": (1, "nameplate batch"),
     "Scripts/Fineage.Game/Rendering/Terrain/L2TerrainLayerStack.cs": (1, "terrain layer stack material"),
+    "Scripts/Fineage.Game/Rendering/L2WeaponShieldMaterial.cs": (4, "weapon/shield attachment material clone"),
 }
 TO_ROUTE = {
     "Editor/Terrain/L2InterludeMaterialBinder.cs": (17, "bake binder writes cull/clip/blend/ZWrite from props itself "
@@ -51,7 +56,7 @@ TO_ROUTE = {
     "Editor/L2ActorRaceMaterials.cs": (1, "actor race materials"),
     "Editor/L2OrcNpcPrefabBuilder.cs": (2, "orc prefab builder"),
     "Editor/L2OrcRacePrefabBuilder.cs": (2, "orc prefab builder"),
-    "Editor/L2WeaponPrefabBuilder.cs": (5, "weapon prefab builder"),
+    "Editor/L2WeaponPrefabBuilder.cs": (2, "weapon prefab builder"),
     "Editor/L2World/L2FloorModulate2XMenus.cs": (1, "floor modulate menu"),
     "Editor/L2World/L2StaticMeshModulate2XMenus.cs": (3, "static-mesh modulate menu"),
 }

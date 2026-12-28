@@ -149,6 +149,10 @@ public sealed class SocialAfterCastChannelEditModeTests
         _pipeline.OnCastRunEnded(ObjectId, 1UL, SkillA, SkillRunEnd.Moved);
         AssertSocialAllowed();
         Assert.IsFalse(session.Ended, "delivery still pending: session stays open for the hit");
+        Assert.IsTrue(_resources.IsHeld(session.CastId), "lease stays until local release when Moved precedes it");
+        SkillCastEndLedger.BindPipelineCast(ObjectId, 1UL, SkillA);
+        _pipeline.NotifyLocalCastReleased(ObjectId, 1UL);
+        Assert.IsFalse(_resources.IsHeld(session.CastId), "lease released after local release (#2827)");
         Assert.IsTrue(_pipeline.HasLiveCast(ObjectId));
 
         Rows(SkillA);
@@ -551,7 +555,7 @@ public sealed class SocialAfterCastChannelEditModeTests
 
         var director = new SkillCastProductionVisualDirector(null, null, null);
         var live = typeof(SkillCastProductionVisualDirector).GetField(
-            "LiveByGeneration", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            "LiveByCastId", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
         object dict = live.GetValue(null);
         System.Type handleType = typeof(SkillCastProductionVisualDirector).GetNestedType(
             "SkillCastVisualHandle", System.Reflection.BindingFlags.NonPublic);
@@ -560,7 +564,7 @@ public sealed class SocialAfterCastChannelEditModeTests
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic,
             null, new object[] { new SkillCastId(ObjectId, 1UL) }, null);
         handleType.GetField("VisualRoot").SetValue(handle, root);
-        dict.GetType().GetMethod("set_Item").Invoke(dict, new object[] { 1UL, handle });
+        dict.GetType().GetMethod("set_Item").Invoke(dict, new object[] { new SkillCastId(ObjectId, 1UL), handle });
 
         // Cast B starts: A's session is superseded and its real visual driver ends A's cast visuals.
         MagicSkillUseDto useA = Use(SkillA);
