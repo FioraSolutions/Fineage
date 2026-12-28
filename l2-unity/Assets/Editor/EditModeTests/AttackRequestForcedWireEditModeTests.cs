@@ -7,10 +7,10 @@ using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.TestFramework;
+using UnityEngine.InputSystem.LowLevel;
 
 /// <summary>CL-2 (#2758): AttackRequest <c>Forced</c> from Ctrl capture; latch does not force the wire byte.</summary>
-public sealed class AttackRequestForcedWireEditModeTests : InputTestFixture
+public sealed class AttackRequestForcedWireEditModeTests
 {
     const BindingFlags Priv = BindingFlags.Instance | BindingFlags.NonPublic;
     const BindingFlags StaticPriv = BindingFlags.Static | BindingFlags.NonPublic;
@@ -31,12 +31,13 @@ public sealed class AttackRequestForcedWireEditModeTests : InputTestFixture
     World _world;
     WorldEntityRegistry<Entity> _registry;
     bool? _previousFocusOverride;
-    BackgroundBehavior _previousBackgroundBehavior;
+    InputSettings.BackgroundBehavior _previousBackgroundBehavior;
+    Keyboard _testKeyboard;
 
     [SetUp]
-    public override void SetUp()
+    public void SetUp()
     {
-        base.SetUp();
+        _testKeyboard = InputSystem.AddDevice<Keyboard>();
         _previousFocusOverride = GameCtrl.ApplicationFocusedForTests;
         GameCtrl.ApplicationFocusedForTests = true;
         _previousBackgroundBehavior = InputSystem.settings.backgroundBehavior;
@@ -85,7 +86,7 @@ public sealed class AttackRequestForcedWireEditModeTests : InputTestFixture
     }
 
     [TearDown]
-    public override void TearDown()
+    public void TearDown()
     {
         GameCtrl.ApplicationFocusedForTests = _previousFocusOverride;
         InputSystem.settings.backgroundBehavior = _previousBackgroundBehavior;
@@ -108,7 +109,25 @@ public sealed class AttackRequestForcedWireEditModeTests : InputTestFixture
         }
         _objects.Clear();
 
-        base.TearDown();
+        if (_testKeyboard != null)
+        {
+            InputSystem.RemoveDevice(_testKeyboard);
+            _testKeyboard = null;
+        }
+    }
+
+    void PressLeftCtrl()
+    {
+        Assert.IsNotNull(_testKeyboard);
+        InputSystem.QueueStateEvent(_testKeyboard, new KeyboardState(Key.LeftCtrl));
+        InputSystem.Update();
+    }
+
+    void ReleaseLeftCtrl()
+    {
+        Assert.IsNotNull(_testKeyboard);
+        InputSystem.QueueStateEvent(_testKeyboard, new KeyboardState());
+        InputSystem.Update();
     }
 
     static void SetField(object target, string name, object value)
@@ -195,7 +214,7 @@ public sealed class AttackRequestForcedWireEditModeTests : InputTestFixture
         _targets.SetAttackTarget();
 
         if (holdCtrl)
-            Press(Key.LeftCtrl);
+            PressLeftCtrl();
 
         var click = NewObject("ClickManager").AddComponent<ClickManager>();
         SetField(click, "_targetObjectData", new ObjectData(monster));
@@ -226,9 +245,9 @@ public sealed class AttackRequestForcedWireEditModeTests : InputTestFixture
         SpawnAttackableMonster(TargetId);
         WireLocalPlayerAlreadyOnTarget(TargetId);
 
-        Press(Key.LeftCtrl);
+        PressLeftCtrl();
         bool forcedAtClick = GameCtrl.IsHeld;
-        Release(Key.LeftCtrl);
+        ReleaseLeftCtrl();
         Assert.IsFalse(GameCtrl.IsHeld);
 
         var cmd = new ClickActionCommand(TargetId, 0, 0, 0, 0, forceAttackWire: forcedAtClick);
@@ -248,7 +267,7 @@ public sealed class AttackRequestForcedWireEditModeTests : InputTestFixture
         BindAttackOnActions(actions);
         _targets.SetTarget(new ObjectData(monster), "#ffffff");
 
-        Press(Key.LeftCtrl);
+        PressLeftCtrl();
         InvokeExecuteAttack(force: false);
 
         AttackRequestNetMsg atk = ReadAttackRequest();
@@ -296,9 +315,9 @@ public sealed class AttackRequestForcedWireEditModeTests : InputTestFixture
         GameObject monster = SpawnAttackableMonster(TargetId);
         WireLocalPlayerAlreadyOnTarget(TargetId);
 
-        Press(Key.LeftCtrl);
+        PressLeftCtrl();
         GameCtrl.ApplicationFocusedForTests = false;
-        Release(Key.LeftCtrl);
+        ReleaseLeftCtrl();
         Assert.IsFalse(GameCtrl.IsHeld);
 
         GameCtrl.ApplicationFocusedForTests = true;
