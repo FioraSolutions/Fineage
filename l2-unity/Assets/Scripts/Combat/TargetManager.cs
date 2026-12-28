@@ -24,6 +24,7 @@ public partial class TargetManager : MonoBehaviour
     [SerializeField] private float _maximumTargetDistance = 15f;
     [SerializeField] private LayerMask _entityMask;
     private string defaultHexColor = "#ffffff";
+    private int _targetServerColorHint = TargetNameColorResolver.NoServerColorHint;
 
     private int _cycleKind = int.MinValue;
     private float _cycleLastDistance;
@@ -40,6 +41,16 @@ public partial class TargetManager : MonoBehaviour
 
     public TargetData Target { get { return _target; } }
     public TargetData AttackTarget { get { return _attackTarget; } }
+    /// <summary>Mobius <c>MyTargetSelected</c> colour hint when the current target came from the server.</summary>
+    public int TargetServerColorHint { get { return _targetServerColorHint; } }
+
+    /// <summary>Resolved UserName colour for <see cref="TargetWindow"/> (includes live level-diff when hinted).</summary>
+    public string ResolveTargetDisplayNameHex()
+    {
+        if (_target == null)
+            return defaultHexColor;
+        return TargetNameColorResolver.ResolveHex(_target, _targetServerColorHint, _target.HexColor);
+    }
 
     private static TargetManager _instance;
     [System.Obsolete("Use [Inject] instead")]

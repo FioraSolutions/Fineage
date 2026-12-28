@@ -6,6 +6,27 @@ public partial class TargetManager
 {
     public void SetTarget(ObjectData target , string hexColor)
     {
+        SetTargetInternal(target, hexColor, TargetNameColorResolver.NoServerColorHint);
+    }
+
+    /// <summary>Own-target selection from zone with Interlude level-diff hint.</summary>
+    public void SetTargetWithServerColorHint(ObjectData target, int serverColorHint)
+    {
+        SetTargetInternal(
+            target,
+            ColorFromHintOrDefault(serverColorHint),
+            serverColorHint);
+    }
+
+    static string ColorFromHintOrDefault(int serverColorHint)
+    {
+        if (serverColorHint == TargetNameColorResolver.NoServerColorHint)
+            return "#ffffff";
+        return MyTargetSelectDto.ColorFromInterludeHint(serverColorHint);
+    }
+
+    void SetTargetInternal(ObjectData target, string hexColor, int serverColorHint)
+    {
         if (target == null)
         {
             ClearTarget();
@@ -31,6 +52,7 @@ public partial class TargetManager
         }
 
         _target = new TargetData(target);
+        _targetServerColorHint = serverColorHint;
         _target.SetColor(hexColor);
 
         DomainPacketServices.LocalPlayer.TargetId = _target.Identity.Id;

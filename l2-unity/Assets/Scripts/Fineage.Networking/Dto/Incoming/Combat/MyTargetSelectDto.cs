@@ -1,61 +1,43 @@
-using UnityEngine;
-
 public class MyTargetSelectDto : IWireDto
 {
     private int _objectId;
+    private int _colorHint;
     private string _color;
-  
+
 
     public int ObjectId { get => _objectId; }
+    /// <summary>Raw Mobius / zone hint: level diff (player − target) when attackable; 0 when not.</summary>
+    public int ColorHint { get => _colorHint; }
+    /// <summary>Legacy resolved hex for callers that have not wired <see cref="ColorHint"/> yet.</summary>
     public string Color { get => _color; }
-    
+
 
     /// <summary>Fineage Net <c>MyTargetSelected</c> (1008) color hint.</summary>
     public static MyTargetSelectDto FromNet(int objectId, int colorHint)
     {
         var dto = new MyTargetSelectDto();
         dto._objectId = objectId;
+        dto._colorHint = colorHint;
         dto._color = ColorFromInterludeHint(colorHint);
         return dto;
     }
 
     /// <summary>
-    /// Mobius <c>MyTargetSelected</c> hints the <em>level difference</em> (player level − target level) for anything
-    /// the player can auto-attack, and 0 for everything else (own pawn, merchants, guides). Retail shades the
-    /// nameplate by that difference: 0 = white, weaker target = blue, stronger target = red.
+    /// Non-zero hints are player level − target level for attackable targets. Zero means no level-diff tint
+    /// (self, merchants, guides) — resolved display still uses <see cref="TargetNameColorResolver"/> with entity context.
     /// </summary>
-    static string ColorFromInterludeHint(int color)
+    public static string ColorFromInterludeHint(int colorHint)
     {
-        if (color == 0)
-            return "#ffffff";
-        if (color == 11)
-            return "#1410b7";
-        if (color == 5)
-            return "#a2fbab";
-        if (color == 7)
-            return "#a2a5fc";
-
-        // colour = playerLevel − targetLevel: positive means the target is weaker (blue ramp),
-        // negative means it is stronger (red ramp). The magnitude picks the shade.
-        bool weaker = color > 0;
-        int steps = weaker ? color : -color;
-        return steps switch
-        {
-            1 => weaker ? "#a2a5fc" : "#f5a2a2",
-            2 => weaker ? "#7f86f4" : "#ef8383",
-            3 => weaker ? "#5f68ea" : "#e86a6a",
-            _ => weaker ? "#3d47cf" : "#d94f4f"
-        };
+        if (colorHint == 0)
+            return InterludeTargetNameColor.DefaultWhite;
+        return InterludeTargetNameColor.GetHexFromLevelDiff(colorHint);
     }
 
     public void ReadFrom(PacketReader reader)
     {
         _objectId = reader.ReadI();
-        _color = ParceColor(reader.ReadSh());
+        _colorHint = reader.ReadSh();
+        _color = ColorFromInterludeHint(_colorHint);
         reader.ReadI();
     }
-
-    private string ParceColor(int color) => ColorFromInterludeHint(color);
-
-
 }

@@ -85,4 +85,22 @@ public partial class TargetManager
 
         SetTarget(new ObjectData(found.gameObject), hexColor);
     }
+
+    public void NextTargetById(int id, int serverColorHint)
+    {
+        RequireSpawned();
+        Entity found = _spawned.Find(id);
+        if (found == null &&
+            DomainPacketServices.LocalPlayer != null &&
+            DomainPacketServices.LocalPlayer.Identity != null &&
+            DomainPacketServices.LocalPlayer.Identity.Id == id)
+        {
+            found = DomainPacketServices.LocalPlayer;
+        }
+
+        if (found == null)
+            return;
+
+        SetTargetWithServerColorHint(new ObjectData(found.gameObject), serverColorHint);
+    }
 }

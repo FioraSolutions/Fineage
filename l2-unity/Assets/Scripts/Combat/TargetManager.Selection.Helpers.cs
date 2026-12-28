@@ -45,6 +45,7 @@ public partial class TargetManager
 
         _target = null;
         _attackTarget = null;
+        _targetServerColorHint = TargetNameColorResolver.NoServerColorHint;
     }
 
     public void ClearTargetSilently()
@@ -57,6 +58,7 @@ public partial class TargetManager
 
         _target = null;
         _attackTarget = null;
+        _targetServerColorHint = TargetNameColorResolver.NoServerColorHint;
     }
 
     /// <summary>
