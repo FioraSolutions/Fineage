@@ -82,6 +82,28 @@ public sealed class ShortcutWndNativeUiEditModeTests
     }
 
     [Test]
+    public void Rows_2_and_3_hide_F_key_label_textures_row_1_keeps_them()
+    {
+        _window.BuildForEditModeTests(_hostRoot);
+
+        for (int row = 0; row < 3; row++)
+        {
+            VisualElement root = _window.Skillbars[row].RootElement;
+            for (int i = 1; i <= 12; i++)
+            {
+                VisualElement fTex = root.Q("F" + i + "Tex");
+                Assert.IsNotNull(fTex, "row " + row + " F" + i + "Tex");
+                if (row == 0)
+                    Assert.AreNotEqual(DisplayStyle.None, fTex.style.display.value,
+                        "row 1 must show F" + i + " label");
+                else
+                    Assert.AreEqual(DisplayStyle.None, fTex.style.display.value,
+                        "row " + (row + 1) + " must hide F" + i + " label");
+            }
+        }
+    }
+
+    [Test]
     public void Slot_numbers_are_siblings_above_anchors_visible_on_empty_slots_and_survive_reset()
     {
         _window.BuildForEditModeTests(_hostRoot);

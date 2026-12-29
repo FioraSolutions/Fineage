@@ -24,11 +24,12 @@ public sealed class ZoneTitleFadeState
     }
 
     /// <summary>Advances by <paramref name="dt"/> seconds; returns current alpha 0..1.</summary>
-    public float Advance(float dt)
+    public float Advance(float dt, bool pauseClock = false)
     {
         if (Current == ZoneTitlePhase.Hidden)
             return 0f;
-        Elapsed += dt < 0f ? 0f : dt;
+        if (!pauseClock)
+            Elapsed += dt < 0f ? 0f : dt;
         while (Current != ZoneTitlePhase.Hidden && Elapsed >= Duration(Current))
         {
             Elapsed -= Duration(Current);

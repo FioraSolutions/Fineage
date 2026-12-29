@@ -2,9 +2,9 @@
 public static class ZoneTransitionPacketServices
 {
     static ZoneTransitionService _service;
-    static ZoneNameBannerOverlay _banner;
+    static IZoneTitleBanner _banner;
 
-    public static void Bind(ZoneTransitionService service = null, ZoneNameBannerOverlay banner = null)
+    public static void Bind(ZoneTransitionService service = null, IZoneTitleBanner banner = null)
     {
         if (service != null)
             _service = service;
@@ -13,5 +13,5 @@ public static class ZoneTransitionPacketServices
     }
 
     public static ZoneTransitionService Service => _service;
-    public static ZoneNameBannerOverlay Banner => _banner;
+    public static IZoneTitleBanner Banner => _banner;
 }

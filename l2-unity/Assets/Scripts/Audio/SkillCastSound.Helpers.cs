@@ -290,6 +290,9 @@ public static partial class SkillCastSound
             return false;
         }
 
+        if (!AudioWorldGate.IsWithinHearRange(pos))
+            return false;
+
         float volume = overrideVolume >= 0f ? overrideVolume : VolumeFromTable(cue.Vol);
         InterludeSfx.PlayAt(clip, pos, volume, false, EffectiveImpactRadius(cue));
         return true;
@@ -331,13 +334,21 @@ public static partial class SkillCastSound
                 return false;
             }
 
+            if (!listener && !AudioWorldGate.IsWithinHearRange(pos))
+                return false;
+
             ClaimCastSfxChannel(casterId);
             InterludeSfx.PlayCast(casterId, pos, listener, clip, volume);
         }
         else if (listener)
             InterludeSfx.Play(clip, volume);
         else
+        {
+            if (!AudioWorldGate.IsWithinHearRange(pos))
+                return false;
             InterludeSfx.PlayAt(clip, pos, volume, listener, cue.Rad > 0f ? cue.Rad : float.NaN);
+        }
+
         return true;
     }
 
