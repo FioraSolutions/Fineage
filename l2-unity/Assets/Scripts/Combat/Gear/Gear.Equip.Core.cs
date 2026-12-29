@@ -39,7 +39,6 @@ public partial class Gear
         GameObject go = CreateCopy(weaponPrefab, shieldNameId, ObjectType.Weapon);
         _lastWeaponAnim = _weaponAnim;
         ActivateGameObject(go, weapon.Weapongrp, WeaponAttachEquipMode.Shield, refreshAllBone);
-        _equippedShieldVisual = go.transform;
 
         var rightLayout = WeaponAttachLayoutResolver.Resolve(_rightHandWeapon?.Weapongrp);
         if (_rightHandType != _lastRightHandType | type != _lastShieldHandType

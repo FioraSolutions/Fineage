@@ -107,8 +107,7 @@ public sealed class Issue2844ShieldMaterialEditModeTests
         GameObject shield = UnityEngine.Object.Instantiate(prefab);
         try
         {
-            WeaponAttachApplicator.Apply(shield, socket, profile.Mounts[0]);
-            shield.transform.localRotation = Quaternion.identity;
+            WeaponAttachApplicator.Apply(shield, socket, profile.Mounts[0], 1f, CharacterRaceAnimation.MFighter);
 
             float expectCull = L2TwoSidedMaterials.CullFor(expectTwoSided);
             Renderer[] renderers = shield.GetComponentsInChildren<Renderer>(true);
