@@ -10,10 +10,23 @@ using UnityEngine;
 public static class NpcPickVolumeBounds
 {
     public const int DefaultWaitSamples = 8;
+    public const int DefaultDeathSamples = 4;
+
+    /// <summary>Minimum corpse pick height (meters) so flat bodies stay clickable (#3048).</summary>
+    public const float CorpsePickMinHeightMeters = 0.35f;
+
+    static readonly Vector3 HiddenMeasurePosition = new Vector3(0f, -5000f, 0f);
 
     static readonly Dictionary<string, Bounds> WaitBodyBoundsCache = new Dictionary<string, Bounds>(StringComparer.Ordinal);
+    static readonly Dictionary<string, Bounds> DeathBodyBoundsCache = new Dictionary<string, Bounds>(StringComparer.Ordinal);
+    static readonly HashSet<string> DeathClipMissingLogged = new HashSet<string>(StringComparer.Ordinal);
 
-    public static void ClearForTests() => WaitBodyBoundsCache.Clear();
+    public static void ClearForTests()
+    {
+        WaitBodyBoundsCache.Clear();
+        DeathBodyBoundsCache.Clear();
+        DeathClipMissingLogged.Clear();
+    }
 
     public static string BuildCacheKey(GameObject pawnRoot, Npcgrp npcgrp)
     {
@@ -52,6 +65,165 @@ public static class NpcPickVolumeBounds
         }
 
         return pick;
+    }
+
+    /// <summary>Corpse pick bounds in pawn-root local space (#3048): death-pose body on a hidden probe, min height, XZ footprint.</summary>
+    public static Bounds ComputeCorpsePickBoundsLocal(
+        GameObject pawnRoot,
+        int npcId,
+        Npcgrp npcgrp,
+        float radiusMeters,
+        float halfHeightMeters,
+        out bool usedDeathBody)
+    {
+        usedDeathBody = false;
+        Bounds corpse;
+        if (TryGetDeathPoseBodyBoundsLocal(pawnRoot, npcId, npcgrp, out Bounds deathBody))
+        {
+            corpse = deathBody;
+            usedDeathBody = true;
+        }
+        else
+            corpse = RetailCorpseFallbackBoundsLocal(radiusMeters);
+
+        EnsureCorpseClickability(ref corpse, radiusMeters);
+        return corpse;
+    }
+
+    static Bounds RetailCorpseFallbackBoundsLocal(float radiusMeters)
+    {
+        float h = CorpsePickMinHeightMeters;
+        return new Bounds(
+            new Vector3(0f, h * 0.5f, 0f),
+            new Vector3(radiusMeters * 2f, h, radiusMeters * 2f));
+    }
+
+    static void EnsureCorpseClickability(ref Bounds local, float radiusMeters)
+    {
+        Vector3 min = local.min;
+        Vector3 max = local.max;
+        min.y = Mathf.Min(min.y, 0f);
+        max.y = Mathf.Max(max.y, CorpsePickMinHeightMeters);
+
+        float minXZ = radiusMeters * 2f;
+        float sizeX = max.x - min.x;
+        float sizeZ = max.z - min.z;
+        if (sizeX < minXZ)
+        {
+            float pad = (minXZ - sizeX) * 0.5f;
+            min.x -= pad;
+            max.x += pad;
+        }
+
+        if (sizeZ < minXZ)
+        {
+            float pad = (minXZ - sizeZ) * 0.5f;
+            min.z -= pad;
+            max.z += pad;
+        }
+
+        local.SetMinMax(min, max);
+    }
+
+    public static string BuildDeathCacheKey(GameObject pawnRoot, Npcgrp npcgrp, string deathClipName)
+    {
+        return BuildCacheKey(pawnRoot, npcgrp) + "|death=" + (string.IsNullOrEmpty(deathClipName) ? "<none>" : deathClipName);
+    }
+
+    public static bool TryGetDeathPoseBodyBoundsLocal(
+        GameObject pawnRoot,
+        int npcId,
+        Npcgrp npcgrp,
+        out Bounds localBounds)
+    {
+        localBounds = default;
+        if (pawnRoot == null)
+            return false;
+
+        Animator animator = pawnRoot.GetComponentInChildren<Animator>(true);
+        AnimationClip death = LocomotionGait.FindClip(animator, MonsterAnim.Death, creatureSlotFamily: true);
+        string clipName = death != null ? death.name : null;
+        string key = BuildDeathCacheKey(pawnRoot, npcgrp, clipName);
+        if (DeathBodyBoundsCache.TryGetValue(key, out localBounds))
+            return true;
+
+        if (death == null)
+        {
+            LogDeathClipMissingOnce(key, npcId, pawnRoot.name);
+            return false;
+        }
+
+        if (!TryMeasureDeathPoseBodyBoundsOnHiddenCopy(pawnRoot, npcId, death, DefaultDeathSamples, out localBounds))
+            return false;
+
+        DeathBodyBoundsCache[key] = localBounds;
+        return true;
+    }
+
+    static void LogDeathClipMissingOnce(string cacheKey, int npcId, string modelName)
+    {
+        if (!DeathClipMissingLogged.Add(cacheKey))
+            return;
+        Debug.LogError(
+            "[NpcPickVolume] npc id=" + npcId + " model=" + modelName
+            + ": no Death animation clip, using corpse pick fallback");
+    }
+
+    /// <summary>Never samples the visible pawn — uses a disposable hidden instance.</summary>
+    public static bool TryMeasureDeathPoseBodyBoundsOnHiddenCopy(
+        GameObject visiblePawnRoot,
+        int npcId,
+        AnimationClip deathClip,
+        int deathSamples,
+        out Bounds localBounds)
+    {
+        localBounds = default;
+        if (visiblePawnRoot == null || deathClip == null)
+            return false;
+
+        GameObject probe = UnityEngine.Object.Instantiate(visiblePawnRoot, HiddenMeasurePosition, Quaternion.identity);
+        probe.name = visiblePawnRoot.name + "_pick_probe";
+        probe.SetActive(true);
+        try
+        {
+            Renderer[] bodyRenderers = CollectBodyRenderers(probe);
+            if (bodyRenderers.Length == 0)
+            {
+                Debug.LogError(
+                    "[NpcPickVolume] npc id=" + npcId + " model=" + visiblePawnRoot.name
+                    + ": no body mesh renderer for Death pick bounds, using corpse pick fallback");
+                return false;
+            }
+
+            Transform root = probe.transform;
+            bool any = false;
+            int samples = Mathf.Max(1, deathSamples);
+            float holdT = deathClip.length * MonsterStateDeath.HoldNorm;
+            for (int i = 0; i <= samples; i++)
+            {
+                float t = i == samples
+                    ? holdT
+                    : Mathf.Lerp(deathClip.length * MonsterStateDeath.HoldFrom, holdT, i / (float)samples);
+                deathClip.SampleAnimation(probe, t);
+                Physics.SyncTransforms();
+                for (int r = 0; r < bodyRenderers.Length; r++)
+                {
+                    Renderer renderer = bodyRenderers[r];
+                    if (renderer == null || !renderer.enabled)
+                        continue;
+                    if (renderer is SkinnedMeshRenderer skinned)
+                        EncapsulateSkinnedMeshInRootLocal(ref localBounds, skinned, root, ref any);
+                    else
+                        EncapsulateWorldBoundsInRootLocal(ref localBounds, renderer.bounds, root, ref any);
+                }
+            }
+
+            return any;
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(probe);
+        }
     }
 
     public static bool TryGetWaitPoseBodyBoundsLocal(
