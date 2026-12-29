@@ -11,13 +11,33 @@ public partial class TerrainConverter
         // Save material
         string materialPath = Path.Combine(saveFolder, mapToConvert + "_Mat.mat");
 
+        terrainMat.name = mapToConvert + "_Mat";
         // Save the material as an asset; bind the returned asset (same guid), not the ephemeral instance.
         Material persisted = L2BakedAssetWriter.WriteInPlace(terrainMat, materialPath);
         AssetDatabase.Refresh();
         if (persisted == null)
             throw new InvalidOperationException(
                 "[Interlude terrain] " + mapToConvert + ": failed to persist terrain material at " + materialPath);
+        ValidatePersistedTerrainMaterialArrays(persisted, materialPath);
         return persisted;
+    }
+
+    internal static void ValidatePersistedTerrainMaterialArrays(Material mat, string materialPath)
+    {
+        if (mat == null || mat.shader == null)
+            throw new InvalidOperationException(
+                "[Interlude terrain] " + mapToConvert + ": terrain material missing after bake at " + materialPath);
+
+        var layers = mat.HasProperty("_Layers") ? mat.GetTexture("_Layers") as Texture2DArray : null;
+        var splats = mat.HasProperty("_Splatmaps") ? mat.GetTexture("_Splatmaps") as Texture2DArray : null;
+        bool hadAlphamap = File.Exists(Path.Combine(Path.GetDirectoryName(materialPath) ?? "", mapToConvert + "_Alphamap.asset"));
+        if (hadAlphamap && (layers == null || splats == null))
+        {
+            throw new InvalidOperationException(
+                "[Interlude terrain] " + mapToConvert + ": baked material at " + materialPath
+                + " lost _Layers or _Splatmaps (got layers=" + (layers != null) + ", splats=" + (splats != null)
+                + "). Rebake must bind committed Texture2DArray assets, not in-memory copies.");
+        }
     }
 
     private static void SaveTerrain(string saveFolder, GameObject destObject) {
