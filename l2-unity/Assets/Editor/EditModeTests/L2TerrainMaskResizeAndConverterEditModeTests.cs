@@ -807,16 +807,21 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         _tempHeightmapPath = hmPath;
         File.WriteAllBytes(hmPath, BuildMinimalBmp(8, 8));
 
-        string baseTexPath = _tempMapFolder + "/Base.png";
-        string maskTexPath = _tempMapFolder + "/Mask.png";
+        string texFolder = "Assets/Resources/Data/Textures/T_" + TempTileName;
+        if (!AssetDatabase.IsValidFolder(texFolder))
+            AssetDatabase.CreateFolder("Assets/Resources/Data/Textures", "T_" + TempTileName);
+        string baseTexPath = texFolder + "/Base.png";
+        string maskTexPath = texFolder + "/Mask.png";
         var baseTex = new Texture2D(8, 8, TextureFormat.RGBA32, false);
         var maskTex = new Texture2D(8, 8, TextureFormat.RGBA32, false);
         baseTex.SetPixels32(EnumerableRepeat(new Color32(40, 80, 120, 255), 64));
         maskTex.SetPixels32(EnumerableRepeat(new Color32(200, 0, 0, 255), 64));
-        baseTex.Apply(false, true);
-        maskTex.Apply(false, true);
+        baseTex.Apply(false, false);
+        maskTex.Apply(false, false);
         File.WriteAllBytes(baseTexPath, baseTex.EncodeToPNG());
         File.WriteAllBytes(maskTexPath, maskTex.EncodeToPNG());
+        UnityEngine.Object.DestroyImmediate(baseTex);
+        UnityEngine.Object.DestroyImmediate(maskTex);
         AssetDatabase.ImportAsset(baseTexPath);
         AssetDatabase.ImportAsset(maskTexPath);
         SetTextureReadable(baseTexPath);
@@ -835,8 +840,8 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         UnityEngine.Object.DestroyImmediate(go);
 
         ConfigureTerrainConverterStaticState();
-        string baseRef = "Texture'" + TempTileName + ".Base'";
-        string maskRef = "Texture'" + TempTileName + ".Mask'";
+        string baseRef = "Texture'T_" + TempTileName + ".Base'";
+        string maskRef = "Texture'T_" + TempTileName + ".Mask'";
         var info = new L2TerrainInfo
         {
             mapName = TempTileName,
@@ -890,6 +895,8 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         }
         finally
         {
+            if (AssetDatabase.IsValidFolder(texFolder))
+                AssetDatabase.DeleteAsset(texFolder);
             AssertNoConvertSceneLeak("Material_full_bake_twice");
         }
     }

@@ -55,8 +55,13 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
             WriteUniqueHeightBmp(hm, 8, 8);
             WriteTerrainInfo(folder + "/Meta/TerrainInfo0.txt", hm, "91_90", "90_91", "91_91");
 
-            L2TerrainInfo center = L2TerrainInfoParser.ParseTerrainInfo0Geometry(tile);
-            center.mapName = tile;
+            var center = new L2TerrainInfo
+            {
+                mapName = tile,
+                terrainMapPath = hm,
+                terrainScale = new Vector3(128f, 128f, 128f),
+                location = Vector3.zero,
+            };
 
             var grid = TerrainRetailVertexGrid.FromHeightmap(new TerrainGridSpec(8, 8));
             float[] heights = TerrainRetailSheetHeightBuilder.BuildLocalHeights(tile, center, grid, out _);
@@ -107,8 +112,13 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
             File.WriteAllText(nFolder + "/Meta/TerrainInfo0.txt",
                 "TerrainMap=Missing/height.bmp\nTerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
 
-            L2TerrainInfo center = L2TerrainInfoParser.ParseTerrainInfo0Geometry(tile);
-            center.mapName = tile;
+            var center = new L2TerrainInfo
+            {
+                mapName = tile,
+                terrainMapPath = hm,
+                terrainScale = new Vector3(128f, 128f, 128f),
+                location = Vector3.zero,
+            };
             var grid = TerrainRetailVertexGrid.FromHeightmap(new TerrainGridSpec(4, 4));
             Assert.Throws<InvalidOperationException>(() =>
                 TerrainRetailSheetHeightBuilder.BuildLocalHeights(tile, center, grid, out _));
