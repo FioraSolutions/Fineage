@@ -14,6 +14,7 @@ public sealed class InventorySlotClickUseItem3022EditModeTests
 {
     const int TestBagObjectId = 88022;
     const BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+    const BindingFlags StaticPrivate = BindingFlags.Static | BindingFlags.NonPublic;
     sealed class RecordingZoneTransport : IZoneTransport
     {
         public readonly List<INetworkCommand> Commands = new();
@@ -59,6 +60,9 @@ public sealed class InventorySlotClickUseItem3022EditModeTests
 
     RecordingZoneTransport _transport;
     IZoneTransport _previousTransport;
+    GameObject _dispatcherGo;
+    UnityMainThreadDispatcher _dispatcher;
+    UnityMainThreadDispatcher _savedDispatcher;
     GameObject _uiHostGo;
     PanelSettings _panelSettings;
     GameObject _inventoryGo;
@@ -72,6 +76,13 @@ public sealed class InventorySlotClickUseItem3022EditModeTests
         _previousTransport = ZoneCommands.Transport;
         _transport = new RecordingZoneTransport();
         ZoneCommands.Bind(_transport);
+
+        _savedDispatcher = (UnityMainThreadDispatcher)typeof(DispatcherPacketServices)
+            .GetField("_dispatcher", StaticPrivate)
+            .GetValue(null);
+        _dispatcherGo = new GameObject("dispatcher-3022");
+        _dispatcher = _dispatcherGo.AddComponent<UnityMainThreadDispatcher>();
+        DispatcherPacketServices.Bind(dispatcher: _dispatcher);
 
         _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
         _uiHostGo = new GameObject("ui-host");
@@ -103,6 +114,14 @@ public sealed class InventorySlotClickUseItem3022EditModeTests
             UnityEngine.Object.DestroyImmediate(_uiHostGo);
         if (_panelSettings != null)
             UnityEngine.Object.DestroyImmediate(_panelSettings);
+
+        typeof(DispatcherPacketServices)
+            .GetField("_dispatcher", StaticPrivate)
+            .SetValue(null, _savedDispatcher);
+        if (_dispatcherGo != null)
+            UnityEngine.Object.DestroyImmediate(_dispatcherGo);
+        _dispatcherGo = null;
+        _dispatcher = null;
 
         ZoneCommands.Unbind();
         if (_previousTransport != null)
@@ -251,6 +270,7 @@ public sealed class InventorySlotClickUseItem3022EditModeTests
             }
         };
         _inventory.ReplaceFromServer(rows, 1);
+        DrainMainThreadDispatcher(_dispatcher);
         MethodInfo rebuild = typeof(PlayerInventory).GetMethod("RebuildViews", AnyInstance);
         Assert.IsNotNull(rebuild);
         rebuild.Invoke(_inventory, null);
@@ -330,5 +350,15 @@ public sealed class InventorySlotClickUseItem3022EditModeTests
                 count++;
         }
         return count;
+    }
+
+    /// <summary>EditMode does not tick <see cref="UnityMainThreadDispatcher.Update"/>; drain after <see cref="PlayerInventory.ReplaceFromServer"/>.</summary>
+    static void DrainMainThreadDispatcher(UnityMainThreadDispatcher dispatcher)
+    {
+        MethodInfo update = typeof(UnityMainThreadDispatcher).GetMethod(
+            "Update",
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        Assert.IsNotNull(update);
+        update.Invoke(dispatcher, null);
     }
 }
