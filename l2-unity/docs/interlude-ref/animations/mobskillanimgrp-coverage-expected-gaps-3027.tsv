@@ -1,0 +1,226 @@
+# MobSkillAnimgrp coverage expected gaps (#3027 PR2).
+# Each row is proven absent from retail Interlude UKX npcgrp or MeshAnimation sequences.
+# Evidence: tools/interlude-extract anim-sequences.tsv + docs/interlude-ref/dats/npcgrp.tsv
+# Regenerate: python3 scripts/mobskillanimgrp-coverage-gap-audit.py --write-expected
+npc_id	skill_id	seq_name	gap_kind	detail
+16021	4074	social02	retail_animtween_and_ukx_absent	baby_tiger_m00	baby_tiger_anim	social02
+16022	5186	social02	retail_animtween_and_ukx_absent	baby_tiger_m00	baby_tiger_anim	social02
+16022	5189	social02	retail_animtween_and_ukx_absent	baby_tiger_m00	baby_tiger_anim	social02
+16022	5191	social02	retail_animtween_and_ukx_absent	baby_tiger_m00	baby_tiger_anim	social02
+16022	5195	social02	retail_animtween_and_ukx_absent	baby_tiger_m00	baby_tiger_anim	social02
+16022	5196	social02	retail_animtween_and_ukx_absent	baby_tiger_m00	baby_tiger_anim	social02
+18009	4078	spatk01	retail_animtween_and_ukx_absent	orc_fighter_m00	orc_fighter_anim	spatk01
+18028	4073	spatk02	retail_animtween_and_ukx_absent	batur_orc_overlord_m00	batur_orc_overlord_anim	spatk02
+18039	4078	spatk02	retail_animtween_and_ukx_absent	batur_orc_warrior_m00	batur_orc_warrior_anim	spatk02
+18059	4078	spatk01	retail_animtween_and_ukx_absent	orc_fighter_m00	orc_fighter_anim	spatk01
+18299	4614	atk01	retail_animtween_and_ukx_absent	big_boom_m00	Big_Boom_anim	atk01
+18301	4614	atk01	retail_animtween_and_ukx_absent	big_boom_m00	Big_Boom_anim	atk01
+18303	4614	atk01	retail_animtween_and_ukx_absent	big_boom_m00	Big_Boom_anim	atk01
+18305	4614	atk01	retail_animtween_and_ukx_absent	big_boom_m00	Big_Boom_anim	atk01
+18307	4614	atk01	retail_animtween_and_ukx_absent	big_boom_m00	Big_Boom_anim	atk01
+18309	4614	atk01	retail_animtween_and_ukx_absent	big_boom_m00	Big_Boom_anim	atk01
+18311	4614	atk01	retail_animtween_and_ukx_absent	big_boom_m00	Big_Boom_anim	atk01
+18313	4614	atk01	retail_animtween_and_ukx_absent	big_boom_m00	Big_Boom_anim	atk01
+18315	4614	atk01	retail_animtween_and_ukx_absent	big_boom_m00	Big_Boom_anim	atk01
+18317	4614	atk01	retail_animtween_and_ukx_absent	big_boom_m00	Big_Boom_anim	atk01
+18336	4028	spatk04	retail_animtween_and_ukx_absent	death_blader_m00	death_blader_anim	spatk04
+20033	4076	spatk01	retail_animtween_and_ukx_absent	dark_horror_m00	dark_horror_anim	spatk01
+20036	4076	spatk01	retail_animtween_and_ukx_absent	sylph_m00	sylph_anim	spatk01
+20056	4002	spatk01	retail_animtween_and_ukx_absent	dre_vanul_m00	dre_vanul_anim	spatk01
+20067	4076	spatk01	retail_animtween_and_ukx_absent	monster_eye_m00	monster_eye_anim	spatk01
+20068	4076	spwait01	retail_animtween_and_ukx_absent	monster_eye_m00	monster_eye_anim	spwait01
+20117	4001	spatk01	retail_animtween_and_ukx_absent	dre_vanul_m00	dre_vanul_anim	spatk01
+20118	4002	spatk01	retail_animtween_and_ukx_absent	dre_vanul_m00	dre_vanul_anim	spatk01
+20136	4072	spatk01	retail_animtween_and_ukx_absent	death_knight_m00	death_knight_anim	spatk01
+20145	4076	spatk01	retail_animtween_and_ukx_absent	harpy_m00	harpy_anim	spatk01
+20154	4002	spatk01	retail_animtween_and_ukx_absent	manadragora_m00	mandragora_anim	spatk01
+20160	4001	spatk01	retail_animtween_and_ukx_absent	neer_crawler_m00	neer_crawler_anim	spatk01
+20160	4002	spatk01	retail_animtween_and_ukx_absent	neer_crawler_m00	neer_crawler_anim	spatk01
+20177	4002	spatk01	retail_animtween_and_ukx_absent	zombie_m00	zombie_anim	spatk01
+20198	4002	spatk01	retail_animtween_and_ukx_absent	neer_crawler_m00	neer_crawler_anim	spatk01
+20199	4073	spatk01	retail_animtween_and_ukx_absent	lesser_basilisk_m00	lesser_basilisk_anim	spatk01
+20202	4002	spatk01	retail_animtween_and_ukx_absent	vampire_bat_m00	vampire_bat_anim	spatk01
+20202	4076	spatk01	retail_animtween_and_ukx_absent	vampire_bat_m00	vampire_bat_anim	spatk01
+20216	4076	spatk01	retail_animtween_and_ukx_absent	monster_eye_m00	monster_eye_anim	spatk01
+20218	4073	spatk01	retail_animtween_and_ukx_absent	troll_m00	troll_anim	spatk01
+20221	4073	spatk01	retail_animtween_and_ukx_absent	iron_golem_m00	iron_golem_anim	spatk01
+20222	4002	spatk01	retail_animtween_and_ukx_absent	grave_m00	grave_anim	spatk01
+20223	4002	spatk01	retail_animtween_and_ukx_absent	manadragora_m00	mandragora_anim	spatk01
+20227	4002	social01	retail_animtween_and_ukx_absent	dark_horror_m00	dark_horror_anim	social01
+20235	4002	social01	retail_animtween_and_ukx_absent	hungry_spirit_m00	hungry_spirit_anim	social01
+20241	4073	spatk01	retail_animtween_and_ukx_absent	hunter_gargoyle_m00	hunter_gargolye_anim	spatk01
+20242	4073	spatk01	retail_animtween_and_ukx_absent	hunter_gargoyle_m00	hunter_gargolye_anim	spatk01
+20266	4076	spatk01	retail_animtween_and_ukx_absent	monster_eye_m00	monster_eye_anim	spatk01
+20277	4002	spatk02	retail_animtween_and_ukx_absent	serpent_slave_m00	serpent_slave_anim	spatk02
+20279	4002	spatk02	retail_animtween_and_ukx_absent	hungry_spirit_m00	hungry_spirit_anim	spatk02
+20354	4002	spatk02	retail_animtween_and_ukx_absent	dwarf_ghost_m00	dwarf_ghost_anim	spatk02
+20411	4002	spatk02	retail_animtween_and_ukx_absent	vampire_bat_m00	vampire_bat_anim	spatk02
+20416	4001	spatk01	retail_animtween_and_ukx_absent	salamander_m00	salamander_anim	spatk01
+20505	4001	spatk01	retail_animtween_and_ukx_absent	vampire_bat_m00	vampire_bat_anim	spatk01
+20505	4002	spatk01	retail_animtween_and_ukx_absent	vampire_bat_m00	vampire_bat_anim	spatk01
+20552	4074	social01	retail_animtween_and_ukx_absent	binding_m00	binding_anim	social01
+20555	4076	spatk01	retail_animtween_and_ukx_absent	walking_fungus_m00	walking_fungus_anim	spatk01
+20558	4076	spatk01	retail_animtween_and_ukx_absent	hanged_man_ripper_m00	hanged_man_ripper_anim	spatk01
+20563	4073	spatk01	retail_animtween_and_ukx_absent	gargoyle_m00	gargoyle_anim	spatk01
+20564	4076	spatk01	retail_animtween_and_ukx_absent	monster_eye_m00	monster_eye_anim	spatk01
+20567	4073	spatk01	retail_animtween_and_ukx_absent	gargoyle_m00	gargoyle_anim	spatk01
+20586	4074	spatk02	retail_animtween_and_ukx_absent	batur_orc_warrior_m00	batur_orc_warrior_anim	spatk02
+20587	4076	atk02	retail_animtween_and_ukx_absent	batur_orc_shaman_a_m00	batur_orc_shaman_anim	atk02
+20600	4073	spatk01	retail_animtween_and_ukx_absent	bugbear_m00	bugbear_anim	spatk01
+20605	4078	spatk01	retail_animtween_and_ukx_absent	drake_m00	drake_anim	spatk01
+20607	4073	spatk01	retail_animtween_and_ukx_absent	kobold_m00	kobold_anim	spatk01
+20610	4002	spatk01	retail_animtween_and_ukx_absent	monster_eye_m00	monster_eye_anim	spatk01
+20611	4002	spatk01	retail_animtween_and_ukx_absent	dre_vanul_m00	dre_vanul_anim	spatk01
+20668	4078	spatk01	retail_animtween_and_ukx_absent	gargoyle_m00	gargoyle_anim	spatk01
+20678	4078	spatk01	retail_animtween_and_ukx_absent	hungry_spirit_m00	hungry_spirit_anim	spatk01
+20684	4073	spatk01	retail_animtween_and_ukx_absent	heltor_silenos_warrior_m00	heltor_silenos_warrior_anim	spatk01
+20794	4074	social01	retail_animtween_and_ukx_absent	blade_stakato_m00	Blade_Stakato_anim	social01
+20834	4074	spatk02	retail_animtween_and_ukx_absent	giant_spider_m00	giant_spider_anim	spatk02
+20840	4074	spatk02	retail_animtween_and_ukx_absent	dark_horror_m00	dark_horror_anim	spatk02
+20848	4076	spatk02	retail_animtween_and_ukx_absent	light_bringer_m00	Light_bringer_anim	spatk02
+20933	4073	spatk01	retail_animtween_and_ukx_absent	giant_wild_hog_m00	giant_wild_hog_anim	spatk01
+20952	4077	spatk01	retail_animtween_and_ukx_absent	mandragora_b_m00	mandragora_b_anim	spatk01
+20966	4072	spatk01	retail_animtween_and_ukx_absent	drake_m00	drake_anim	spatk01
+20974	4073	spatk01	retail_animtween_and_ukx_absent	skeleton_royal_guard_m00	skeleton_royal_guard_anim	spatk01
+21025	4001	spatk01	retail_animtween_and_ukx_absent	sylph_m00	sylph_anim	spatk01
+21026	4001	spatk02	retail_animtween_and_ukx_absent	sylph_m00	sylph_anim	spatk02
+21079	4077	spatk01	retail_animtween_and_ukx_absent	serpent_slave_m00	serpent_slave_anim	spatk01
+21147	4072	spatk01	retail_animtween_and_ukx_absent	gargoyle_m00	gargoyle_anim	spatk01
+21159	4072	spatk01	retail_animtween_and_ukx_absent	gargoyle_m00	gargoyle_anim	spatk01
+21191	4078	spatk02	retail_animtween_and_ukx_absent	tomb_savant_a_m00	Tomb_Savant_anim	spatk02
+21194	4078	spatk02	retail_animtween_and_ukx_absent	tomb_savant_a_m00	Tomb_Savant_anim	spatk02
+21411	4077	social01	retail_animtween_and_ukx_absent	scarab_m00	scarab_anim	social01
+21553	4001	spatk01	retail_animtween_and_ukx_absent	zombie_m00	zombie_anim	spatk01
+22049	4072	spatk01	retail_animtween_and_ukx_absent	succubus_m00	succubus_anim	spatk01
+22112	4072	spatk02	retail_animtween_and_ukx_absent	spike_stakato_worker_m00	spike_stakato_worker_anim	spatk02
+27294	4073	atk01_1HS	retail_animtween_and_ukx_absent	ketra_orc_chieftain_m00	Ketra_orc_cheiftain_anim	atk01_1hs
+29012	4001	spatk01	retail_animtween_and_ukx_absent	iron_golem_m00	iron_golem_anim	spatk01
+16019	4074	social02	retail_mesh_animation_sequence_absent	baby_buffalo_m00	baby_buffalo_anim	social02
+16020	5186	social02	retail_mesh_animation_sequence_absent	baby_buffalo_m00	baby_buffalo_anim	social02
+16020	5189	social02	retail_mesh_animation_sequence_absent	baby_buffalo_m00	baby_buffalo_anim	social02
+16020	5191	social02	retail_mesh_animation_sequence_absent	baby_buffalo_m00	baby_buffalo_anim	social02
+16020	5195	social02	retail_mesh_animation_sequence_absent	baby_buffalo_m00	baby_buffalo_anim	social02
+16020	5196	social02	retail_mesh_animation_sequence_absent	baby_buffalo_m00	baby_buffalo_anim	social02
+20215	4077	spatk01	retail_mesh_animation_sequence_absent	onyx_beast_m00	onyx_beast_anim	spatk01
+20751	4073	spatk01	retail_mesh_animation_sequence_absent	onyx_beast_m00	onyx_beast_anim	spatk01
+25509	4182	spatk01	retail_mesh_animation_sequence_absent	batur_orc_shaman_a_m00	batur_orc_shaman_anim	spatk01
+25509	4186	spatk01	retail_mesh_animation_sequence_absent	batur_orc_shaman_a_m00	batur_orc_shaman_anim	spatk01
+25509	4195	spatk01	retail_mesh_animation_sequence_absent	batur_orc_shaman_a_m00	batur_orc_shaman_anim	spatk01
+13031	5206	spatk01	retail_npcgrp_absent	
+13031	5207	spatk01	retail_npcgrp_absent	
+13031	5218	spatk01	retail_npcgrp_absent	
+13034	5206	spatk01	retail_npcgrp_absent	
+13034	5207	spatk01	retail_npcgrp_absent	
+13034	5218	spatk01	retail_npcgrp_absent	
+13034	5219	spatk01	retail_npcgrp_absent	
+13034	5220	spatk01	retail_npcgrp_absent	
+13035	5206	spatk01	retail_npcgrp_absent	
+13035	5207	spatk01	retail_npcgrp_absent	
+13035	5218	spatk01	retail_npcgrp_absent	
+14261	4699	social01	retail_npcgrp_absent	
+14261	4700	social01	retail_npcgrp_absent	
+14261	4701	social02	retail_npcgrp_absent	
+14262	4699	social01	retail_npcgrp_absent	
+14262	4700	social01	retail_npcgrp_absent	
+14262	4701	social02	retail_npcgrp_absent	
+14263	4699	social01	retail_npcgrp_absent	
+14263	4700	social01	retail_npcgrp_absent	
+14263	4701	social02	retail_npcgrp_absent	
+14264	4699	social01	retail_npcgrp_absent	
+14264	4700	social01	retail_npcgrp_absent	
+14264	4701	social02	retail_npcgrp_absent	
+14445	4702	spatk01	retail_npcgrp_absent	
+14445	4703	spatk01	retail_npcgrp_absent	
+14445	4704	spatk01	retail_npcgrp_absent	
+14446	4702	spatk01	retail_npcgrp_absent	
+14446	4703	spatk01	retail_npcgrp_absent	
+14446	4704	spatk01	retail_npcgrp_absent	
+14447	4702	spatk01	retail_npcgrp_absent	
+14447	4703	spatk01	retail_npcgrp_absent	
+14447	4704	spatk01	retail_npcgrp_absent	
+14448	4702	spatk01	retail_npcgrp_absent	
+14448	4703	spatk01	retail_npcgrp_absent	
+14448	4704	spatk01	retail_npcgrp_absent	
+14629	4705	spatk02	retail_npcgrp_absent	
+14629	4706	spatk02	retail_npcgrp_absent	
+14629	4707	social01	retail_npcgrp_absent	
+14630	4705	spatk02	retail_npcgrp_absent	
+14630	4706	spatk02	retail_npcgrp_absent	
+14630	4707	social01	retail_npcgrp_absent	
+14631	4705	spatk02	retail_npcgrp_absent	
+14631	4706	spatk02	retail_npcgrp_absent	
+14631	4707	social01	retail_npcgrp_absent	
+14632	4705	spatk02	retail_npcgrp_absent	
+14632	4706	spatk02	retail_npcgrp_absent	
+14632	4707	social01	retail_npcgrp_absent	
+22206	5101	atk01	retail_npcgrp_absent	
+22206	5104	atk01	retail_npcgrp_absent	
+22206	5106	atk01	retail_npcgrp_absent	
+22207	4244	atk01	retail_npcgrp_absent	
+22207	5105	atk01	retail_npcgrp_absent	
+22207	5105	atk01	retail_npcgrp_absent	
+22228	5102	atk01	retail_npcgrp_absent	
+22228	5103	atk01	retail_npcgrp_absent	
+22228	5106	atk01	retail_npcgrp_absent	
+22229	5102	atk01	retail_npcgrp_absent	
+22229	5103	atk01	retail_npcgrp_absent	
+22229	5106	atk01	retail_npcgrp_absent	
+22230	5102	atk01	retail_npcgrp_absent	
+22230	5103	atk01	retail_npcgrp_absent	
+22230	5106	atk01	retail_npcgrp_absent	
+22231	5102	atk01	retail_npcgrp_absent	
+22231	5103	atk01	retail_npcgrp_absent	
+22231	5106	atk01	retail_npcgrp_absent	
+22232	5102	atk01	retail_npcgrp_absent	
+22232	5103	atk01	retail_npcgrp_absent	
+22232	5106	atk01	retail_npcgrp_absent	
+22233	5102	atk01	retail_npcgrp_absent	
+22233	5103	atk01	retail_npcgrp_absent	
+22233	5106	atk01	retail_npcgrp_absent	
+22234	5107	atk01	retail_npcgrp_absent	
+22235	5108	atk01	retail_npcgrp_absent	
+22236	4072	atk01	retail_npcgrp_absent	
+22236	5102	atk01	retail_npcgrp_absent	
+22236	5103	atk01	retail_npcgrp_absent	
+22237	5105	atk01	retail_npcgrp_absent	
+22238	4072	atk01	retail_npcgrp_absent	
+22238	5102	atk01	retail_npcgrp_absent	
+22238	5103	atk01	retail_npcgrp_absent	
+22239	4072	atk01	retail_npcgrp_absent	
+22239	5102	atk01	retail_npcgrp_absent	
+22239	5103	atk01	retail_npcgrp_absent	
+22240	4072	atk01	retail_npcgrp_absent	
+22240	5102	atk01	retail_npcgrp_absent	
+22240	5103	atk01	retail_npcgrp_absent	
+22241	4072	atk01	retail_npcgrp_absent	
+22241	5102	atk01	retail_npcgrp_absent	
+22241	5103	atk01	retail_npcgrp_absent	
+22242	4067	atk01	retail_npcgrp_absent	
+22242	4232	atk01	retail_npcgrp_absent	
+22242	5102	atk01	retail_npcgrp_absent	
+22243	4067	atk01	retail_npcgrp_absent	
+22244	4067	atk01	retail_npcgrp_absent	
+22244	4232	atk01	retail_npcgrp_absent	
+22244	5102	atk01	retail_npcgrp_absent	
+22245	4067	atk01	retail_npcgrp_absent	
+22245	4232	atk01	retail_npcgrp_absent	
+22245	5102	atk01	retail_npcgrp_absent	
+22246	4067	atk01	retail_npcgrp_absent	
+22246	4232	atk01	retail_npcgrp_absent	
+22246	5102	atk01	retail_npcgrp_absent	
+22247	4067	atk01	retail_npcgrp_absent	
+22247	4232	atk01	retail_npcgrp_absent	
+22247	5102	atk01	retail_npcgrp_absent	
+22248	4151	atk01	retail_npcgrp_absent	
+22248	4160	atk01	retail_npcgrp_absent	
+22248	4486	atk01	retail_npcgrp_absent	
+25164	4208	atk01	retail_npcgrp_absent	
+32131	5208	wait_1HS	retail_npcgrp_absent	
+32131	5209	wait_1HS	retail_npcgrp_absent	
+32131	5210	wait_1HS	retail_npcgrp_absent	
+32131	5212	wait_1HS	retail_npcgrp_absent	
+32131	5213	wait_1HS	retail_npcgrp_absent	
+32131	5214	wait_1HS	retail_npcgrp_absent	
+32131	5215	wait_1HS	retail_npcgrp_absent	
+32131	5216	wait_1HS	retail_npcgrp_absent	
+32131	5217	wait_1HS	retail_npcgrp_absent	
