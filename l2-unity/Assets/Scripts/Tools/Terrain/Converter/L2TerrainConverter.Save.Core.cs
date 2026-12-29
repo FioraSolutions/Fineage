@@ -16,7 +16,9 @@ public partial class TerrainConverter
         string saveMeshPath = Path.Combine(saveFolder, filename).Replace("\\", "/");
         // Overwritten in place so the mesh keeps its guid across rebakes; the prefab, MeshFilter and
         // MeshCollider reference it by guid.
-        return MeshSaverEditor.SaveMeshToPath(convertedTerrainMesh, saveMeshPath, false, true);
+        // Retail 257×257 sheets keep every lattice vertex; MeshUtility.Optimize drops unused verts.
+        bool optimizeOnSave = optimizeMesh && convertedTerrainMesh.vertexCount <= 0xFFFF;
+        return MeshSaverEditor.SaveMeshToPath(convertedTerrainMesh, saveMeshPath, false, optimizeOnSave);
     }
 
     private static Material GenerateMaterial(string saveFolder, L2TerrainInfo terrainInfo) {
@@ -174,8 +176,12 @@ public partial class TerrainConverter
         string saveAlphamapPath = Path.Combine(saveFolder, mapToConvert + "_Alphamap.asset");
 
         if (builtLayerArray != null) {
-            Texture2DArrayGenerator.SaveTexture2DArray(builtLayerArray, saveLayerPath);
-            terrainMat.SetTexture("_Layers", builtLayerArray);
+            Texture2DArray persistedLayers = Texture2DArrayGenerator.SaveTexture2DArray(builtLayerArray, saveLayerPath);
+            if (persistedLayers == null) {
+                throw new InvalidOperationException(
+                    "[TerrainUv] " + mapToConvert + ": failed to persist _Layer.asset at " + saveLayerPath);
+            }
+            terrainMat.SetTexture("_Layers", persistedLayers);
             if (terrainMat.GetTexture("_Layers") == null) {
                 Debug.LogError(
                     "[TerrainUv] " + mapToConvert
@@ -185,8 +191,12 @@ public partial class TerrainConverter
         }
 
         if (builtAlphamapArray != null) {
-            Texture2DArrayGenerator.SaveTexture2DArray(builtAlphamapArray, saveAlphamapPath);
-            terrainMat.SetTexture("_Splatmaps", builtAlphamapArray);
+            Texture2DArray persistedSplatmaps = Texture2DArrayGenerator.SaveTexture2DArray(builtAlphamapArray, saveAlphamapPath);
+            if (persistedSplatmaps == null) {
+                throw new InvalidOperationException(
+                    "[TerrainUv] " + mapToConvert + ": failed to persist _Alphamap.asset at " + saveAlphamapPath);
+            }
+            terrainMat.SetTexture("_Splatmaps", persistedSplatmaps);
             maskWidth = builtAlphamapArray.width;
             maskHeight = builtAlphamapArray.height;
         }

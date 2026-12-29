@@ -166,6 +166,12 @@ public readonly struct TerrainGridSpec
     /// </summary>
     static string ResolveExistingPath(string assetRelativePath)
     {
+        return ResolveExistingPathForRead(assetRelativePath);
+    }
+
+    /// <summary>Absolute filesystem path for a committed heightmap, or null.</summary>
+    public static string ResolveExistingPathForRead(string assetRelativePath)
+    {
         string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
         string resolved = L2AssetPathCase.ResolveExisting(root, assetRelativePath);
         return resolved == null ? null : Path.GetFullPath(Path.Combine(root, resolved));

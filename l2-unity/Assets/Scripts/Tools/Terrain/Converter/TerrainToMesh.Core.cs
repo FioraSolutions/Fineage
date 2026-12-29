@@ -1,6 +1,7 @@
 ﻿#if (UNITY_EDITOR) 
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public partial class TerrainToMesh : MonoBehaviour
 {
@@ -13,6 +14,10 @@ public partial class TerrainToMesh : MonoBehaviour
     /// derived from it.
     /// </summary>
     public TerrainGridSpec grid;
+    /// <summary>When heights are supplied, the mesh uses a 257×257 retail vertex grid.</summary>
+    public TerrainRetailVertexGrid retailGrid;
+    public bool useRetailVertexGrid;
+    public float[] retailLocalHeights;
     public int[] quadVisibilityBitmap;
     public bool applyQuadVisibilityHoles;
 
@@ -20,12 +25,17 @@ public partial class TerrainToMesh : MonoBehaviour
 
     public void BuildMeshBase() {
         Mesh planeMesh = new Mesh();
-        // Unity defaults a new mesh to 16-bit indices. A 256x256 sheet addresses
-        // vertex 65,535, so the format has to be set before any vertex or index lands.
-        planeMesh.indexFormat = grid.IndexFormat;
-        SetVertices(planeMesh, grid);
-        SetTriangles(planeMesh, grid);
-        SetUVs(planeMesh, grid);
+        IndexFormat indexFormat = useRetailVertexGrid ? retailGrid.IndexFormat : grid.IndexFormat;
+        planeMesh.indexFormat = indexFormat;
+        if (useRetailVertexGrid) {
+            SetVerticesRetail(planeMesh, retailGrid);
+            SetTriangles(planeMesh, retailGrid);
+            SetUVsRetail(planeMesh, retailGrid);
+        } else {
+            SetVertices(planeMesh, grid);
+            SetTriangles(planeMesh, grid);
+            SetUVs(planeMesh, grid);
+        }
 
         var meshFilter = dest.AddComponent<MeshFilter>();
         meshFilter.sharedMesh = planeMesh;
@@ -53,6 +63,32 @@ public partial class TerrainToMesh : MonoBehaviour
             }
         }
         mesh.vertices = vertices;
+    }
+
+    private void SetVerticesRetail(Mesh mesh, TerrainRetailVertexGrid spec) {
+        Vector3[] vertices = new Vector3[spec.VertexCount];
+        float stepX = 1f / spec.QuadsX;
+        float stepZ = 1f / spec.QuadsY;
+        int i = 0;
+        for (int z = 0; z < spec.VertexHeight; z++) {
+            for (int x = 0; x < spec.VertexWidth; x++) {
+                vertices[i] = new Vector3(x * stepX, 0, z * stepZ);
+                i++;
+            }
+        }
+        mesh.vertices = vertices;
+    }
+
+    private void SetUVsRetail(Mesh mesh, TerrainRetailVertexGrid spec) {
+        Vector2[] uvs = new Vector2[spec.VertexCount];
+        int i = 0;
+        for (int z = 0; z < spec.VertexHeight; z++) {
+            for (int x = 0; x < spec.VertexWidth; x++) {
+                uvs[i] = spec.MeshUv(x, z);
+                i++;
+            }
+        }
+        mesh.uv = uvs;
     }
 }
 #endif
