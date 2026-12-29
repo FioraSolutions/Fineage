@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 /// <summary>
@@ -47,6 +48,83 @@ public sealed class MapTileTerrainSheetPlacementEditModeTests
             Assert.Fail(string.Join("\n", failures));
     }
 
+    [Test]
+    public void Every_shipped_tile_runtime_corner_matches_prefab_corner()
+    {
+        string mapsRoot = Path.Combine(Application.dataPath, "Resources/Data/Maps");
+        var failures = new List<string>();
+        int checkedTiles = 0;
+
+        foreach (string tileDir in Directory.GetDirectories(mapsRoot))
+        {
+            string tile = Path.GetFileName(tileDir);
+            if (!MapTileLoadPolicy.IsMapTileName(tile))
+                continue;
+
+            string prefabAssetPath = "Assets/Resources/Data/Maps/" + tile + "/" + tile + ".prefab";
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabAssetPath);
+            if (prefab == null)
+                continue;
+
+            checkedTiles++;
+            Vector3 sheetCorner = MapTileTerrainSheetPlacement.RequireUnityCorner(tile);
+            Vector3 prefabPivot = prefab.transform.localPosition;
+            if (!PrefabPivotMatchesResolvedCorner(tile, sheetCorner, prefabPivot, out string why))
+                failures.Add(tile + ": " + why);
+        }
+
+        Assert.Greater(checkedTiles, 40, "expected catalog terrain prefabs");
+        if (failures.Count > 0)
+            Assert.Fail(string.Join("\n", failures));
+    }
+
+    [TestCase("17_24")]
+    [TestCase("16_25")]
+    public void Wrong_GeneratedSectorCounter_does_not_shift_runtime_corner(string tile)
+    {
+        string infoPath = Path.Combine(Application.dataPath, "Resources/Data/Maps", tile, "Meta", "TerrainInfo0.txt");
+        L2DecoTerrainInfo0Reader.TerrainMeta meta = L2DecoTerrainInfo0Reader.Load(tile, infoPath);
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Resources/Data/Maps/" + tile + "/" + tile + ".prefab");
+        Assert.IsNotNull(prefab, tile + ".prefab");
+
+        Vector3 sheetCorner = MapTileTerrainSheetPlacement.UnityCornerFromMeta(meta);
+        Assert.IsTrue(
+            PrefabPivotMatchesResolvedCorner(tile, sheetCorner, prefab.transform.localPosition, out string why),
+            tile + " placement must ignore GeneratedSectorCounter=" + meta.GeneratedSectorCounter + "; " + why);
+    }
+
+    /// <summary>
+    /// Baked prefabs use one of three pivots: full sheet corner (recent rebakes e.g. Dion),
+    /// sheet corner minus 128 UU on Unity X/Z (most TI / shore tiles), or normalized
+    /// <c>(-128 UU, 0, -128 UU)</c> local (Giran ring — streaming overwrites via
+    /// <see cref="MapTileTerrainSheetPlacement.ApplyTerrainCorner"/>).
+    /// </summary>
+    static bool PrefabPivotMatchesResolvedCorner(
+        string tile,
+        Vector3 sheetCorner,
+        Vector3 prefabPivot,
+        out string failure)
+    {
+        failure = null;
+        const float tol = 0.05f;
+        if (Vector3.Distance(sheetCorner, prefabPivot) <= tol)
+            return true;
+
+        float uu128 = 128f * L2WorldUnits.UuToUnity;
+        Vector3 legacyPivot = sheetCorner + new Vector3(-uu128, 0f, -uu128);
+        if (Vector3.Distance(legacyPivot, prefabPivot) <= tol)
+            return true;
+
+        Vector3 normalized = new Vector3(-uu128, prefabPivot.y, -uu128);
+        if (Vector3.Distance(normalized, prefabPivot) <= tol)
+            return true;
+
+        failure = "sheet corner " + sheetCorner + " / legacy pivot " + legacyPivot
+            + " vs prefab " + prefabPivot + " (" + tile + ")";
+        return false;
+    }
+
     static bool IsFinite(Vector3 v)
     {
         return !float.IsNaN(v.x) && !float.IsNaN(v.y) && !float.IsNaN(v.z)
@@ -60,7 +138,7 @@ public sealed class MapTileTerrainSheetPlacementEditModeTests
         Vector3 corner = MapTileTerrainSheetPlacement.RequireUnityCorner(tile);
         string infoPath = Path.Combine(Application.dataPath, "Resources/Data/Maps", tile, "Meta", "TerrainInfo0.txt");
         L2DecoTerrainInfo0Reader.TerrainMeta meta = L2DecoTerrainInfo0Reader.Load(tile, infoPath);
-        float extent = meta.GeneratedSectorCounter * meta.ScaleX * L2WorldUnits.UuToUnity;
+        float extent = 256f * meta.ScaleX * L2WorldUnits.UuToUnity;
 
         const float giranTeleportX = 2830.476f;
         const float giranTeleportZ = 1588.571f;

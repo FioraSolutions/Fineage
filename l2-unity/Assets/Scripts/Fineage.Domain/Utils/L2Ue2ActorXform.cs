@@ -149,15 +149,25 @@ public static class L2Ue2Terrain
             locationUu.x - sheetSizeUu.x * 0.5f) * VectorUtils.L2UuToUnity;
     }
 
+    /// <summary>
+    /// Legacy overload kept for dump fixtures that still pass a sector count. Placement never
+    /// multiplies <paramref name="sectors"/> into extent or height — the sheet is always the
+    /// heightmap vertex grid (see <see cref="ShippedTilePlacementGrid"/>).
+    /// </summary>
     public static Vector3 UnityCorner(Vector3 locationUu, Vector3 terrainScaleUu, int sectors)
     {
-        float tx = sectors * terrainScaleUu.y;
-        float ty = sectors * terrainScaleUu.z;
-        float tz = sectors * terrainScaleUu.x;
-        return new Vector3(
-            locationUu.y - tx * 0.5f,
-            locationUu.z - ty * 0.5f,
-            locationUu.x - tz * 0.5f) * VectorUtils.L2UuToUnity;
+        _ = sectors;
+        return UnityCorner(locationUu, ShippedTilePlacementGrid(null).SheetSizeUu(terrainScaleUu));
+    }
+
+    /// <summary>
+    /// Interlude shipped tiles use a 256×256 heightmap. <c>GeneratedSectorCounter</c> is a
+    /// regenerate tag, not this grid size.
+    /// </summary>
+    public static TerrainGridSpec ShippedTilePlacementGrid(string tileId)
+    {
+        _ = tileId;
+        return new TerrainGridSpec(256, 256);
     }
 
     public static bool TryHeightAt(
