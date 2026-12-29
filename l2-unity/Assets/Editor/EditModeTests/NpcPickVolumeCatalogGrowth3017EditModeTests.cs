@@ -124,7 +124,9 @@ public sealed class NpcPickVolumeCatalogGrowth3017EditModeTests
             if (map.ContainsKey(mesh))
                 continue;
             var grp = new Npcgrp { Mesh = mesh };
-            TryParseCollision(line, out grp.CollisionRadius, out grp.CollisionHeight);
+            TryParseCollision(line, out float radius, out float height);
+            grp.CollisionRadius = radius;
+            grp.CollisionHeight = height;
             map[mesh] = grp;
         }
 

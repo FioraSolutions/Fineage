@@ -183,10 +183,10 @@ public sealed class QuadrupedPickVolume3017EditModeTests
         BoxCollider box0 = PickBox(SpawnWithPickVolume(WolfPrefab, grp, Quaternion.identity));
         BoxCollider box45 = PickBox(SpawnWithPickVolume(WolfPrefab, grp, Quaternion.Euler(0f, 45f, 0f)));
         BoxCollider box90 = PickBox(SpawnWithPickVolume(WolfPrefab, grp, Quaternion.Euler(0f, 90f, 0f)));
-        Assert.AreEqual(box0.center, box45.center, 1e-3f);
-        Assert.AreEqual(box0.size, box45.size, 1e-3f);
-        Assert.AreEqual(box0.center, box90.center, 1e-3f);
-        Assert.AreEqual(box0.size, box90.size, 1e-3f);
+        AssertVector3Near(box0.center, box45.center, 1e-3f);
+        AssertVector3Near(box0.size, box45.size, 1e-3f);
+        AssertVector3Near(box0.center, box90.center, 1e-3f);
+        AssertVector3Near(box0.size, box90.size, 1e-3f);
     }
 
     [Test]
@@ -257,8 +257,8 @@ public sealed class QuadrupedPickVolume3017EditModeTests
         fx.AddComponent<ParticleSystemRenderer>();
         NpcPickVolumeBounds.ClearForTests();
         Assert.IsTrue(NpcPickVolumeBounds.TryGetWaitPoseBodyBoundsLocal(wolf, WolfNpcId, grp, out Bounds after));
-        Assert.AreEqual(before.center, after.center, 1e-3f);
-        Assert.AreEqual(before.size, after.size, 1e-3f);
+        AssertVector3Near(before.center, after.center, 1e-3f);
+        AssertVector3Near(before.size, after.size, 1e-3f);
     }
 
     [Test]
@@ -346,6 +346,13 @@ public sealed class QuadrupedPickVolume3017EditModeTests
         }
 
         TestContext.WriteLine(Path.GetFileNameWithoutExtension(clipPath) + " max body-center miss outside pick box: " + maxMiss.ToString("F3", CultureInfo.InvariantCulture) + "m");
+    }
+
+    static void AssertVector3Near(Vector3 expected, Vector3 actual, float tolerance)
+    {
+        Assert.AreEqual(expected.x, actual.x, tolerance);
+        Assert.AreEqual(expected.y, actual.y, tolerance);
+        Assert.AreEqual(expected.z, actual.z, tolerance);
     }
 
     static string FormatVec(Vector3 v) =>
