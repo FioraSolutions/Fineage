@@ -101,6 +101,8 @@ python3 scripts/check-terrain-alphamap-asset-names.py --self-test
 python3 scripts/check-terrain-alphamap-asset-names.py
 python3 scripts/check-bake-asset-write-in-place.py --self-test
 python3 scripts/check-bake-asset-write-in-place.py
+python3 scripts/audit-char-create-hair-prefabs.py --self-test
+python3 scripts/audit-char-create-hair-prefabs.py
 python3 scripts/audit-actor-alpha-materials.py
 python3 scripts/check-paperdoll-armor-shader.py
 python3 scripts/check-armor-material-coverage.py --self-test
