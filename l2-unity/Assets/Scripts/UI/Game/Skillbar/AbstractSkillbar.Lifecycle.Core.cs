@@ -68,7 +68,21 @@ public abstract partial class AbstractSkillbar
 
         UpdatePageLabel();
         UpdateVisuals();
+        ApplyHotkeyLabelVisibility();
         ResetShortcuts();
+    }
+
+    void ApplyHotkeyLabelVisibility()
+    {
+        if (_skillbarIndex == 0)
+            return;
+
+        for (int i = 1; i <= PlayerShortcuts.MAXIMUM_SHORTCUTS_PER_BAR; i++)
+        {
+            VisualElement fTex = _windowEle.Q("F" + i + "Tex");
+            if (fTex != null)
+                fTex.style.display = DisplayStyle.None;
+        }
     }
 
     public void StepPage(int delta)
