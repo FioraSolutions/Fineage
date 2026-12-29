@@ -23,13 +23,12 @@ public class MyTargetSelectDto : IWireDto
     }
 
     /// <summary>
-    /// Non-zero hints are player level − target level for attackable targets. Zero means no level-diff tint
-    /// (self, merchants, guides) — resolved display still uses <see cref="TargetNameColorResolver"/> with entity context.
+    /// Maps server colour hints (player level − target level when attackable; 0 when equal or not level-tinted)
+    /// through the retail seven-band table. Peaceful targets with hint 0 still render white via
+    /// <see cref="TargetNameColorResolver.ResolveHex"/>.
     /// </summary>
     public static string ColorFromInterludeHint(int colorHint)
     {
-        if (colorHint == 0)
-            return InterludeTargetNameColor.DefaultWhite;
         return InterludeTargetNameColor.GetHexFromLevelDiff(colorHint);
     }
 

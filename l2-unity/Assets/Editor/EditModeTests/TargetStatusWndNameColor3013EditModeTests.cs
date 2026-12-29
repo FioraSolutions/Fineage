@@ -41,7 +41,10 @@ public sealed class TargetStatusWndNameColor3013EditModeTests
     [Test]
     public void ColorHint_zero_is_default_white_without_attackable_context()
     {
-        Assert.AreEqual(InterludeTargetNameColor.DefaultWhite, MyTargetSelectDto.ColorFromInterludeHint(0));
+        Assert.AreEqual(InterludeTargetNameColor.NeutralBand, MyTargetSelectDto.ColorFromInterludeHint(0));
+        Assert.AreEqual(
+            InterludeTargetNameColor.DefaultWhite,
+            TargetNameColorResolver.ResolveHex(TargetDataForNpcMerchant(), 0, null));
     }
 
     [Test]
