@@ -32,7 +32,12 @@ public static class WeaponAttachApplicator
         }
     }
 
-    public static void Apply(GameObject weaponRoot, Transform socket, in WeaponAttachMount mount, float weaponScale = 1f)
+    public static void Apply(
+        GameObject weaponRoot,
+        Transform socket,
+        in WeaponAttachMount mount,
+        float weaponScale = 1f,
+        CharacterRaceAnimation? playerBody = null)
     {
         if (weaponRoot == null || socket == null)
         {

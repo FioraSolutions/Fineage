@@ -3,22 +3,37 @@ using VContainer;
 
 public partial class AbstractMeshManager : MonoBehaviour
 {
-    protected void SetTypeOtherGo(GameObject go, WeaponAttachMount mount, Transform[] allBone, float weaponScale = 1f)
+    protected void SetTypeOtherGo(
+        GameObject go,
+        WeaponAttachMount mount,
+        Transform[] allBone,
+        float weaponScale = 1f,
+        CharacterRaceAnimation? playerBody = null)
     {
-        ApplyWeaponMount(go, mount, allBone, weaponScale);
+        ApplyWeaponMount(go, mount, allBone, weaponScale, playerBody);
     }
 
-    protected void SetType(WeaponAttachEquipMode mode, Weapongrp grp, Transform[] allBone, float weaponScale = 1f)
+    protected void SetType(
+        WeaponAttachEquipMode mode,
+        Weapongrp grp,
+        Transform[] allBone,
+        float weaponScale = 1f,
+        CharacterRaceAnimation? playerBody = null)
     {
         if (_go == null || grp == null)
             return;
         WeaponAttachProfile profile = WeaponAttachProfileResolver.Resolve(grp, mode);
         if (profile.Mounts.Count == 0)
             return;
-        ApplyWeaponMount(_go, profile.Mounts[0], allBone, weaponScale);
+        ApplyWeaponMount(_go, profile.Mounts[0], allBone, weaponScale, playerBody);
     }
 
-    public static void ApplyWeaponMount(GameObject go, WeaponAttachMount mount, Transform[] allBone, float weaponScale = 1f)
+    public static void ApplyWeaponMount(
+        GameObject go,
+        WeaponAttachMount mount,
+        Transform[] allBone,
+        float weaponScale = 1f,
+        CharacterRaceAnimation? playerBody = null)
     {
         if (go == null)
         {
@@ -52,11 +67,15 @@ public partial class AbstractMeshManager : MonoBehaviour
             return;
         }
 
-        WeaponAttachApplicator.Apply(go, socket, mount, weaponScale);
+        WeaponAttachApplicator.Apply(go, socket, mount, weaponScale, playerBody);
     }
 
-    protected void SetTypeFromMount(WeaponAttachMount mount, Transform[] allBone, float weaponScale = 1f)
+    protected void SetTypeFromMount(
+        WeaponAttachMount mount,
+        Transform[] allBone,
+        float weaponScale = 1f,
+        CharacterRaceAnimation? playerBody = null)
     {
-        ApplyWeaponMount(_go, mount, allBone, weaponScale);
+        ApplyWeaponMount(_go, mount, allBone, weaponScale, playerBody);
     }
 }
