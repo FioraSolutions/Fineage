@@ -1,68 +1,41 @@
 /// <summary>
-/// ZoneTitleWnd lifecycle: fade-in → hold (Interlude <c>TIMER_DELAY = 4000</c> ms) → fade-out → hidden.
+/// ZoneTitleWnd lifecycle: show at full opacity, <see cref="VisibleSeconds"/> ms (Interlude <c>TIMER_DELAY</c>), then hidden.
+/// No fade — retail <c>ZoneTitleWnd.uc</c> only sets a 4000 ms UI timer before <c>HideWindow</c>.
 /// </summary>
 public sealed class ZoneTitleFadeState
 {
-    public const float FadeInSeconds = 0.5f;
-    public const float HoldSeconds = 4f;
-    public const float FadeOutSeconds = 1f;
+    public const float VisibleSeconds = 4f;
 
-    public ZoneTitlePhase Current { get; private set; } = ZoneTitlePhase.Hidden;
+    public bool Visible { get; private set; }
     public float Elapsed { get; private set; }
-    public bool Visible => Current != ZoneTitlePhase.Hidden;
 
     public void Begin()
     {
-        Current = ZoneTitlePhase.FadeIn;
+        Visible = true;
         Elapsed = 0f;
     }
 
     public void Hide()
     {
-        Current = ZoneTitlePhase.Hidden;
+        Visible = false;
         Elapsed = 0f;
     }
 
-    /// <summary>Advances by <paramref name="dt"/> seconds; returns current alpha 0..1.</summary>
+    /// <summary>Advances by <paramref name="dt"/> seconds; returns alpha 0 or 1.</summary>
     public float Advance(float dt, bool pauseClock = false)
     {
-        if (Current == ZoneTitlePhase.Hidden)
+        if (!Visible)
             return 0f;
         if (!pauseClock)
             Elapsed += dt < 0f ? 0f : dt;
-        while (Current != ZoneTitlePhase.Hidden && Elapsed >= Duration(Current))
+        if (Elapsed >= VisibleSeconds)
         {
-            Elapsed -= Duration(Current);
-            Current = Current == ZoneTitlePhase.FadeIn ? ZoneTitlePhase.Hold : Current == ZoneTitlePhase.Hold ? ZoneTitlePhase.FadeOut : ZoneTitlePhase.Hidden;
+            Hide();
+            return 0f;
         }
 
-        return Alpha;
+        return 1f;
     }
 
-    public float Alpha
-    {
-        get
-        {
-            switch (Current)
-            {
-                case ZoneTitlePhase.FadeIn: return Clamp01(Elapsed / FadeInSeconds);
-                case ZoneTitlePhase.Hold: return 1f;
-                case ZoneTitlePhase.FadeOut: return 1f - Clamp01(Elapsed / FadeOutSeconds);
-                default: return 0f;
-            }
-        }
-    }
-
-    static float Duration(ZoneTitlePhase p) =>
-        p == ZoneTitlePhase.FadeIn ? FadeInSeconds : p == ZoneTitlePhase.Hold ? HoldSeconds : FadeOutSeconds;
-
-    static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
-}
-
-public enum ZoneTitlePhase
-{
-    Hidden,
-    FadeIn,
-    Hold,
-    FadeOut,
+    public float Alpha => Visible ? 1f : 0f;
 }
