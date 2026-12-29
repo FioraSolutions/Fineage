@@ -6,6 +6,41 @@ public partial class TargetManager
 {
     public void SetTarget(ObjectData target , string hexColor)
     {
+        SetTargetInternal(target, hexColor, TargetNameColorResolver.NoServerColorHint);
+    }
+
+    /// <summary>Own-target selection from zone with Interlude level-diff hint.</summary>
+    public void SetTargetWithServerColorHint(ObjectData target, int serverColorHint)
+    {
+        SetTargetInternal(
+            target,
+            ColorFromHintOrDefault(serverColorHint),
+            serverColorHint);
+    }
+
+    static string ColorFromHintOrDefault(int serverColorHint)
+    {
+        if (serverColorHint == TargetNameColorResolver.NoServerColorHint)
+            return "#ffffff";
+        return MyTargetSelectDto.ColorFromInterludeHint(serverColorHint);
+    }
+
+    void RememberLevelDiffSnapshotAtSelection(Entity entity, int serverColorHint)
+    {
+        if (serverColorHint == TargetNameColorResolver.NoServerColorHint)
+        {
+            _targetPlayerLevelAtSelection = 0;
+            _targetLevelAtSelection = 0;
+            return;
+        }
+
+        PlayerEntity player = DomainPacketServices.LocalPlayer;
+        _targetPlayerLevelAtSelection = player?.Stats != null ? player.Stats.Level : 0;
+        _targetLevelAtSelection = entity?.Stats != null ? entity.Stats.Level : 0;
+    }
+
+    void SetTargetInternal(ObjectData target, string hexColor, int serverColorHint)
+    {
         if (target == null)
         {
             ClearTarget();
@@ -31,6 +66,8 @@ public partial class TargetManager
         }
 
         _target = new TargetData(target);
+        _targetServerColorHint = serverColorHint;
+        RememberLevelDiffSnapshotAtSelection(newEntity, serverColorHint);
         _target.SetColor(hexColor);
 
         DomainPacketServices.LocalPlayer.TargetId = _target.Identity.Id;
