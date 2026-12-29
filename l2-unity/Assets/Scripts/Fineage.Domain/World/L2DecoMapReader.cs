@@ -59,27 +59,6 @@ public static class L2DecoMapReader
     /// Bilinear sample of a terrain <c>_r.png</c> mask packed top-down (ImageSharp row 0 = PNG top) at
     /// <see cref="TerrainSplatUvLaw"/> UV, matching Unity <c>Texture2D.GetPixelBilinear</c> on import.
     /// </summary>
-    /// <summary>
-    /// Nearest-texel sample at <see cref="TerrainSplatUvLaw"/> UV (for overlap guards; avoids bilinear bleed on 1px roads).
-    /// </summary>
-    public static float SampleTerrainRoadMaskNearest(
-        byte[] maskTopDown, int width, int height, float splatU, float splatV)
-    {
-        if (maskTopDown == null)
-            throw new ArgumentNullException(nameof(maskTopDown));
-        if (width <= 0 || height <= 0)
-            throw new ArgumentOutOfRangeException(nameof(width));
-        if (maskTopDown.Length < width * height)
-            throw new ArgumentException("maskTopDown too short", nameof(maskTopDown));
-
-        float fx = splatU * width - 0.5f;
-        float fyUnity = splatV * height - 0.5f;
-        float fyTopDown = (height - 1f) - fyUnity;
-        int x = ClampTexelIndex((int)Math.Round(fx), width);
-        int y = ClampTexelIndex((int)Math.Round(fyTopDown), height);
-        return maskTopDown[y * width + x];
-    }
-
     public static float SampleTerrainRoadMaskBilinear(
         byte[] maskTopDown, int width, int height, float splatU, float splatV)
     {

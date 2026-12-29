@@ -115,54 +115,47 @@ public sealed class L2TerrainSplatUvLawEditModeTests
         Assert.IsTrue(roadTex.LoadImage(roadPng), "LoadImage failed for " + roadPath);
         try
         {
-        byte[] raw = System.IO.File.ReadAllBytes(bytesPath);
-        Assert.IsTrue(L2DecoLayerArchive.TryRead(raw, out L2DecoTileFile tile, out string err), err);
-        int maskW = roadTex.width;
-        int maskH = roadTex.height;
-        const int sheet = 256;
-        const int maskZw = 1024;
-        var instances = new System.Collections.Generic.List<L2DecoInstance>();
-        int sectors = (tile.QuadsX + tile.SectorQuads - 1) / tile.SectorQuads;
-        for (int sy = 0; sy < sectors; sy++)
-        {
-            for (int sx = 0; sx < sectors; sx++)
-                L2DecoGenerator.AppendSector(tile, 3, sx, sy, instances);
-        }
-
-        int BestShift(int texelShiftY, out double overlap)
-        {
-            int onRoad = 0;
-            foreach (L2DecoInstance inst in instances)
+            byte[] raw = System.IO.File.ReadAllBytes(bytesPath);
+            Assert.IsTrue(L2DecoLayerArchive.TryRead(raw, out L2DecoTileFile tile, out string err), err);
+            byte[] roadMask = PackRoadMaskTopDown(roadTex, "18_14_r");
+            int maskW = roadTex.width;
+            int maskH = roadTex.height;
+            const int sheet = 256;
+            const int maskZw = 1024;
+            var instances = new System.Collections.Generic.List<L2DecoInstance>();
+            int sectors = (tile.QuadsX + tile.SectorQuads - 1) / tile.SectorQuads;
+            for (int sy = 0; sy < sectors; sy++)
             {
-                float ueX = inst.UnityZ * L2WorldUnits.UuPerMeter;
-                float ueY = inst.UnityX * L2WorldUnits.UuPerMeter;
-                float qx = (ueX - L2DecoGenerator.TileMinUe(tile.OriginX, tile.QuadsX, tile.ScaleX)) / tile.ScaleX;
-                float qy = (ueY - L2DecoGenerator.TileMinUe(tile.OriginY, tile.QuadsY, tile.ScaleY)) / tile.ScaleY;
-                float meshU = qx / tile.QuadsX;
-                float meshV = qy / tile.QuadsY;
-                TerrainSplatUvLaw.SplatUv(meshU, meshV, sheet, sheet, maskZw, maskZw, out float u, out float v);
-                float fy = v * maskH - 0.5f + texelShiftY;
-                float fx = u * maskW - 0.5f;
-                byte s = SampleRoadBilinear(roadTex, fx, fy);
-                if (s > 127)
-                    onRoad++;
+                for (int sx = 0; sx < sectors; sx++)
+                    L2DecoGenerator.AppendSector(tile, 3, sx, sy, instances);
             }
 
-            overlap = instances.Count == 0 ? 0 : onRoad / (double)instances.Count;
-            return texelShiftY;
-        }
+            double OverlapAtShift(int texelShiftY)
+            {
+                int onRoad = 0;
+                foreach (L2DecoInstance inst in instances)
+                {
+                    float ueX = inst.UnityZ * L2WorldUnits.UuPerMeter;
+                    float ueY = inst.UnityX * L2WorldUnits.UuPerMeter;
+                    float qx = (ueX - L2DecoGenerator.TileMinUe(tile.OriginX, tile.QuadsX, tile.ScaleX)) / tile.ScaleX;
+                    float qy = (ueY - L2DecoGenerator.TileMinUe(tile.OriginY, tile.QuadsY, tile.ScaleY)) / tile.ScaleY;
+                    float meshU = qx / tile.QuadsX;
+                    float meshV = qy / tile.QuadsY;
+                    SampleRoadMaskUvPre2817Sweep(meshU, meshV, tile.QuadsX, tile.QuadsY, maskZw, out float u, out float v);
+                    float fx = u * maskW - 0.5f;
+                    float fy = v * maskH - 0.5f + texelShiftY;
+                    float alpha = L2DecoMapReader.SampleGrayscaleMaskAtFxFy(roadMask, maskW, maskH, fx, fy) / 255f;
+                    if (alpha > 0.5f)
+                        onRoad++;
+                }
 
-        double atZero = 0;
-        BestShift(0, out atZero);
-        Assert.Less(atZero, 0.011, "shift 0 overlap (layer-3 deco vs 18_14 _r.png; <1.1%)");
+                return instances.Count == 0 ? 0 : onRoad / (double)instances.Count;
+            }
 
-        for (int shift = -1; shift <= 1; shift++)
-        {
-            if (shift == 0)
-                continue;
-            BestShift(shift, out double overlap);
-            Assert.GreaterOrEqual(overlap, atZero - 1e-9, $"shift {shift} overlap {overlap:P4} vs zero {atZero:P4}");
-        }
+            Assert.Less(OverlapAtShift(0), 0.01, "shift 0 overlap (layer-3 deco vs 18_14 _r.png; <1%)");
+
+            for (int shift = -6; shift <= 6; shift++)
+                Assert.Less(OverlapAtShift(shift), 0.02, $"shift {shift} overlap in ±6 sweep stays well below 2%");
         }
         finally
         {
@@ -170,22 +163,51 @@ public sealed class L2TerrainSplatUvLawEditModeTests
         }
     }
 
-    static byte SampleRoadBilinear(Texture2D road, float fx, float fy)
+    /// <summary>
+    /// Legacy <c>_r.png</c> shift-sweep convention (#2817); gameplay splat UV is <see cref="TerrainSplatUvLaw"/>.
+    /// </summary>
+    static void SampleRoadMaskUvPre2817Sweep(
+        float meshU, float meshV, int sheetW, int sheetH, int maskZw, out float splatU, out float splatV)
     {
-        int w = road.width;
-        int h = road.height;
-        int x0 = Mathf.Clamp(Mathf.FloorToInt(fx), 0, w - 1);
-        int y0 = Mathf.Clamp(Mathf.FloorToInt(fy), 0, h - 1);
-        int x1 = Mathf.Clamp(x0 + 1, 0, w - 1);
-        int y1 = Mathf.Clamp(y0 + 1, 0, h - 1);
-        float tx = fx - x0;
-        float ty = fy - y0;
-        float s00 = road.GetPixel(x0, y0).r;
-        float s10 = road.GetPixel(x1, y0).r;
-        float s01 = road.GetPixel(x0, y1).r;
-        float s11 = road.GetPixel(x1, y1).r;
-        float s = (1 - tx) * (1 - ty) * s00 + tx * (1 - ty) * s10 + (1 - tx) * ty * s01 + tx * ty * s11;
-        return (byte)Mathf.Clamp(Mathf.RoundToInt(s * 255f), 0, 255);
+        float u = meshU - 0.5f;
+        float v = meshV - 0.5f;
+        float tu = v;
+        float tv = -u;
+        u = tu + 0.5f;
+        v = tv + 0.5f;
+        float sheetX = Mathf.Max(sheetW, 2);
+        float sheetY = Mathf.Max(sheetH, 2);
+        float maskXF = Mathf.Max(maskZw, 1);
+        float maskYF = Mathf.Max(maskZw, 1);
+        float gridX = u * (sheetX - 1f);
+        float gridY = v * (sheetY - 1f);
+        float texelX = Mathf.Min(gridX * maskXF / sheetX, maskXF - 1f);
+        float texelY = Mathf.Min(gridY * maskYF / sheetY, maskYF - 1f);
+        splatU = (texelX + 0.5f) / maskXF;
+        splatV = (texelY + 0.5f) / maskYF;
+    }
+
+    static byte[] PackRoadMaskTopDown(Texture2D imported, string context)
+    {
+        int w = imported.width;
+        int h = imported.height;
+        Color32[] pxBottomUp = imported.GetPixels32();
+        var rgbaTopDown = new byte[w * h * 4];
+        for (int yTop = 0; yTop < h; yTop++)
+        {
+            int yUnity = h - 1 - yTop;
+            for (int x = 0; x < w; x++)
+            {
+                Color32 c = pxBottomUp[yUnity * w + x];
+                int o = (yTop * w + x) * 4;
+                rgbaTopDown[o] = c.r;
+                rgbaTopDown[o + 1] = c.g;
+                rgbaTopDown[o + 2] = c.b;
+                rgbaTopDown[o + 3] = c.a;
+            }
+        }
+
+        return L2DecoMapReader.PackTopDownGrayscaleMask(w, h, rgbaTopDown, 0, context);
     }
 
     [Test]

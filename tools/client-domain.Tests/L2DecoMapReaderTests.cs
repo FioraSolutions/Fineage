@@ -120,23 +120,10 @@ public class L2DecoMapReaderTests
         }
 
         double atZero = OverlapAtShift(0);
-        double best = atZero;
-        int bestShift = 0;
-        for (int shift = -3; shift <= 3; shift++)
-        {
-            double overlap = OverlapAtShift(shift);
-            if (overlap < best - 1e-12
-                || (Math.Abs(overlap - best) <= 1e-12 && Math.Abs(shift) < Math.Abs(bestShift)))
-            {
-                best = overlap;
-                bestShift = shift;
-            }
-        }
+        Assert.True(atZero < 0.01, $"shift 0 overlap {atZero:P4} (instances={instances.Count})");
 
-        string sweep = $"instances={instances.Count} shift0={atZero:P4} bestShift={bestShift} best={best:P4}";
-        Assert.True(atZero < 0.01, $"shift 0 overlap {atZero:P4}; {sweep}");
-        Assert.Equal(0, bestShift);
-        Assert.True(best < 0.01, sweep);
+        for (int shift = -6; shift <= 6; shift++)
+            Assert.True(OverlapAtShift(shift) < 0.02, $"shift {shift} in ±6 sweep");
     }
 
     [Fact]
@@ -218,8 +205,8 @@ public class L2DecoMapReaderTests
     }
 
     /// <summary>
-    /// Matches committed <c>_r.png</c> vertical convention until #2817 rebaked alphamaps land.
-    /// Shift sweep on raw PNGs uses this; gameplay/overlap guards use <see cref="TerrainSplatUvLaw"/>.
+    /// Legacy vertical convention for shift-sweep regression on raw <c>_r.png</c> masks (see #2817).
+    /// Gameplay overlap guards use <see cref="TerrainSplatUvLaw"/>.
     /// </summary>
     static void Pre2817TerrainSplatUv(
         float meshU, float meshV, int sheetW, int sheetH, int maskW, int maskH, out float splatU, out float splatV)

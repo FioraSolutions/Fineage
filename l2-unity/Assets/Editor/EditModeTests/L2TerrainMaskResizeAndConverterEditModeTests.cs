@@ -103,34 +103,6 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
                 }
             }
         }
-
-        for (int dy = 0; dy < dstH; dy++)
-        {
-            int srcY = Math.Min(dy / ky, srcH - 1);
-            Color32 colExpected = src[srcY * srcW + (srcW - 1)];
-            for (int dx = (srcW - 1) * kx; dx < dstW; dx++)
-            {
-                Color32 actual = dst[dy * dstW + dx];
-                Assert.AreEqual(colExpected.r, actual.r, $"Clamped right border R at ({dx},{dy})");
-                Assert.AreEqual(colExpected.g, actual.g, $"Clamped right border G at ({dx},{dy})");
-                Assert.AreEqual(colExpected.b, actual.b, $"Clamped right border B at ({dx},{dy})");
-                Assert.AreEqual(colExpected.a, actual.a, $"Clamped right border A at ({dx},{dy})");
-            }
-        }
-
-        for (int dy = 0; dy < ky; dy++)
-        {
-            for (int x = 0; x < srcW; x++)
-            {
-                int dx = x * kx;
-                Color32 expected = src[x]; // src row 0
-                Color32 actual = dst[dy * dstW + dx];
-                Assert.AreEqual(expected.r, actual.r, $"Clamped bottom row R at ({dx},{dy})");
-                Assert.AreEqual(expected.g, actual.g, $"Clamped bottom row G at ({dx},{dy})");
-                Assert.AreEqual(expected.b, actual.b, $"Clamped bottom row B at ({dx},{dy})");
-                Assert.AreEqual(expected.a, actual.a, $"Clamped bottom row A at ({dx},{dy})");
-            }
-        }
     }
 
     [Test]

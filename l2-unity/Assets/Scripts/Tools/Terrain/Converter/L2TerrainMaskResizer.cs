@@ -37,10 +37,6 @@ public static class L2TerrainMaskResizer
         var dst = new Color32[dstW * dstH];
         int maxSrcX = srcW - 1;
         int maxSrcY = srcH - 1;
-        bool wholeRatioX = dstW >= srcW && dstW % srcW == 0;
-        bool wholeRatioY = dstH >= srcH && dstH % srcH == 0;
-        int kx = wholeRatioX ? dstW / srcW : 0;
-        int ky = wholeRatioY ? dstH / srcH : 0;
 
         for (int y = 0; y < dstH; y++)
         {
@@ -67,20 +63,6 @@ public static class L2TerrainMaskResizer
 
             for (int x = 0; x < dstW; x++)
             {
-                if (wholeRatioX && wholeRatioY && x >= (srcW - 1) * kx)
-                {
-                    int padSrcY = Math.Min(y / ky, maxSrcY);
-                    dst[dstRow + x] = src[padSrcY * srcW + maxSrcX];
-                    continue;
-                }
-
-                if (wholeRatioY && y < ky)
-                {
-                    int padSrcX = wholeRatioX ? Math.Min(x / kx, maxSrcX) : maxSrcX;
-                    dst[dstRow + x] = src[padSrcX];
-                    continue;
-                }
-
                 // Grid-aligned with L2_TerrainSplatUv: texel dst = grid * maskDst / sheet => src = dst * srcW / dstW.
                 double sx = Math.Min(Math.Max((double)x * srcW / dstW, 0.0), maxSrcX);
                 int x0, x1;
