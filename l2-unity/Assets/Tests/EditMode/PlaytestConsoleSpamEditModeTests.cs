@@ -8,11 +8,6 @@ public sealed class PlaytestConsoleSpamEditModeTests
         Assert.AreEqual(1.8f, NpcSkinnedBoundsPolicy.ExpectedBodyHeightMeters(collisionHeightMeters: null));
         Assert.AreEqual(1.0f, NpcSkinnedBoundsPolicy.ExpectedBodyHeightMeters(1.0f));
         Assert.AreEqual(3.35f, NpcSkinnedBoundsPolicy.MaxSkinnedBoundsHeightMeters(1.0f), 0.001f);
-        Assert.AreEqual(3.35f, NpcSkinnedBoundsPolicy.MaxSkinnedBoundsDiameterMeters(0.5f), 0.001f);
-        var plausible = new Bounds(new Vector3(0f, 1f, 0f), new Vector3(1f, 2f, 1f));
-        Assert.IsTrue(NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(plausible, 0.5f, 1f));
-        var tall = new Bounds(new Vector3(0f, 60f, 0f), new Vector3(1f, 120f, 1f));
-        Assert.IsFalse(NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(tall, 0.5f, 1f));
     }
 
     [Test]

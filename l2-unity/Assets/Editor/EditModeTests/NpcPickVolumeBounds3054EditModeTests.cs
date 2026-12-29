@@ -130,8 +130,23 @@ public sealed class NpcPickVolumeBounds3054EditModeTests
         BoxCollider fitted = PickBox(withFit);
         Physics.SyncTransforms();
 
-        Assert.AreEqual(applied.center, fitted.center, 1e-3f);
-        Assert.AreEqual(applied.size, fitted.size, 1e-3f);
+        const float epsilon = 1e-3f;
+        Assert.AreEqual(applied.center.x, fitted.center.x, epsilon);
+        Assert.AreEqual(applied.center.y, fitted.center.y, epsilon);
+        Assert.AreEqual(applied.center.z, fitted.center.z, epsilon);
+        Assert.AreEqual(applied.size.x, fitted.size.x, epsilon);
+        Assert.AreEqual(applied.size.y, fitted.size.y, epsilon);
+        Assert.AreEqual(applied.size.z, fitted.size.z, epsilon);
+    }
+
+    [Test]
+    public void NpcSkinnedBoundsPolicy_plausible_vs_implausible_bounds()
+    {
+        Assert.AreEqual(3.35f, NpcSkinnedBoundsPolicy.MaxSkinnedBoundsDiameterMeters(0.5f), 0.001f);
+        var plausible = new Bounds(new Vector3(0f, 1f, 0f), new Vector3(1f, 2f, 1f));
+        Assert.IsTrue(NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(plausible, 0.5f, 1f));
+        var tall = new Bounds(new Vector3(0f, 60f, 0f), new Vector3(1f, 120f, 1f));
+        Assert.IsFalse(NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(tall, 0.5f, 1f));
     }
 
     [Test]
