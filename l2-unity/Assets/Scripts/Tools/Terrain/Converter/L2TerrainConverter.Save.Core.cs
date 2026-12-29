@@ -16,7 +16,9 @@ public partial class TerrainConverter
         string saveMeshPath = Path.Combine(saveFolder, filename).Replace("\\", "/");
         // Overwritten in place so the mesh keeps its guid across rebakes; the prefab, MeshFilter and
         // MeshCollider reference it by guid.
-        return MeshSaverEditor.SaveMeshToPath(convertedTerrainMesh, saveMeshPath, false, true);
+        // Retail 257×257 sheets keep every lattice vertex; MeshUtility.Optimize drops unused verts.
+        bool optimizeOnSave = optimizeMesh && convertedTerrainMesh.vertexCount <= 0xFFFF;
+        return MeshSaverEditor.SaveMeshToPath(convertedTerrainMesh, saveMeshPath, false, optimizeOnSave);
     }
 
     private static Material GenerateMaterial(string saveFolder, L2TerrainInfo terrainInfo) {

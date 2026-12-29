@@ -19,8 +19,14 @@ public partial class TerrainConverter
         // The sheet size is the tile heightmap size, resolved once per bake. A tile whose
         // heightmap is unreadable fails here by name; no constant stands in for it.
         grid = TerrainGridSpec.ReadHeightmap(terrainInfo.terrainMapPath, mapToConvert);
-        terrainToMesh = new TerrainToMesh();
-        texture2DArrayGenerator = new Texture2DArrayGenerator();
+        if (converterBakeHost != null)
+            UnityEngine.Object.DestroyImmediate(converterBakeHost);
+        converterBakeHost = new GameObject("_TerrainConverterBake_" + mapToConvert)
+        {
+            hideFlags = HideFlags.HideAndDontSave,
+        };
+        terrainToMesh = converterBakeHost.AddComponent<TerrainToMesh>();
+        texture2DArrayGenerator = converterBakeHost.AddComponent<Texture2DArrayGenerator>();
 
         string saveFolder = Path.Combine("Assets", "Resources", "Data", "Maps", mapToConvert);
         if(saveAssets) {
@@ -101,6 +107,14 @@ public partial class TerrainConverter
                 UnityEngine.Object.DestroyImmediate(terrainPrefabClone);
             terrainToConvert = null;
             throw;
+        } finally {
+            terrainToMesh = null;
+            texture2DArrayGenerator = null;
+            if (converterBakeHost != null)
+            {
+                UnityEngine.Object.DestroyImmediate(converterBakeHost);
+                converterBakeHost = null;
+            }
         }
     }
 }

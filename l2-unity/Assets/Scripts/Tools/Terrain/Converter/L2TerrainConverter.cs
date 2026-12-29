@@ -19,6 +19,7 @@ public partial class TerrainConverter : MonoBehaviour {
     private static bool convertDecoLayer = true;
     private static bool createMapSafenet = true;
 
+    private static GameObject converterBakeHost;
     private static TerrainToMesh terrainToMesh;
     private static Texture2DArrayGenerator texture2DArrayGenerator;
     private static Terrain terrainToConvert;

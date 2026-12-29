@@ -155,7 +155,7 @@ public static class TerrainRetailSheetHeightBuilder
             return false;
         }
 
-        L2TerrainInfo info = L2TerrainInfoParser.ParseTerrainInfo0(neighborId);
+        L2TerrainInfo info = L2T3DInfoParser.LoadMetadata(neighborId);
         if (info == null || string.IsNullOrEmpty(info.terrainMapPath))
         {
             entry = null;
