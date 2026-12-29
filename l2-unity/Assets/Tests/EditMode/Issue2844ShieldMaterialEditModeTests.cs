@@ -83,6 +83,54 @@ public sealed class Issue2844ShieldMaterialEditModeTests
     }
 
     [Test]
+    public void Shield_attach_uses_twosided_tsv_not_profile_force_double_sided()
+    {
+        AssertShieldAttachCullMatchesTable("leather_shield_m00_sh", expectTwoSided: false);
+        AssertShieldAttachCullMatchesTable("dark_crystal_shield_m00_sh", expectTwoSided: true);
+    }
+
+    static void AssertShieldAttachCullMatchesTable(string meshKey, bool expectTwoSided)
+    {
+        var grp = new Weapongrp
+        {
+            Model = "LineageWeapons." + meshKey,
+            WeaponType = WeaponType.shield,
+        };
+        var profile = WeaponAttachProfileResolver.Resolve(grp, WeaponAttachEquipMode.Shield);
+        Assert.AreEqual(1, profile.Mounts.Count);
+        Assert.IsFalse(profile.Mounts[0].DoubleSidedMaterials, meshKey + " must not force DoubleSidedMaterials on mount");
+
+        GameObject prefab = Resources.Load<GameObject>("Data/Animations/LineageWeapons/" + meshKey);
+        Assert.IsNotNull(prefab, "Missing shield prefab " + meshKey);
+
+        Transform socket = new GameObject("Shield_L_Bone").transform;
+        GameObject shield = UnityEngine.Object.Instantiate(prefab);
+        try
+        {
+            WeaponAttachApplicator.Apply(shield, socket, profile.Mounts[0]);
+            shield.transform.localRotation = Quaternion.identity;
+
+            float expectCull = L2TwoSidedMaterials.CullFor(expectTwoSided);
+            Renderer[] renderers = shield.GetComponentsInChildren<Renderer>(true);
+            Assert.IsNotEmpty(renderers, meshKey + " has no renderers after attach");
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Material mat = renderers[i].sharedMaterial;
+                Assert.IsNotNull(mat, meshKey + " renderer " + i);
+                Assert.IsFalse(mat.shader == null || mat.shader.name.IndexOf("Hidden", StringComparison.Ordinal) >= 0,
+                    meshKey + " broken shader on " + mat.name);
+                Assert.AreEqual(expectCull, mat.GetFloat("_Cull"), 0.01f,
+                    meshKey + " " + mat.name + " _Cull (twoSided=" + expectTwoSided + ")");
+            }
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(shield);
+            UnityEngine.Object.DestroyImmediate(socket.gameObject);
+        }
+    }
+
+    [Test]
     public void All_committed_shield_materials_match_twosided_and_cutout_tables()
     {
         string[] guids = AssetDatabase.FindAssets("t:Material", new[] { MatFolder });
