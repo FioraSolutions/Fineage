@@ -68,13 +68,19 @@ public class ZoneTitleBannerEditModeTests
     public void Same_zone_does_not_retrigger_new_zone_does()
     {
         var tracker = new ZoneTitleTransitionTracker();
-        Assert.IsTrue(tracker.Enter(43));
-        Assert.IsFalse(tracker.Enter(43));
-        Assert.IsFalse(tracker.Enter(43));
-        Assert.IsTrue(tracker.Enter(48));
-        Assert.IsTrue(tracker.Enter(43));
+        tracker.OnSample(43, true, out bool try43);
+        Assert.IsTrue(try43);
+        tracker.MarkPresented(43);
+        tracker.OnSample(43, true, out bool tryAgain);
+        Assert.IsFalse(tryAgain);
+        tracker.OnSample(48, true, out bool try48);
+        Assert.IsTrue(try48);
+        tracker.MarkPresented(48);
+        tracker.OnSample(43, true, out bool tryBack);
+        Assert.IsTrue(tryBack);
         tracker.Reset();
-        Assert.IsTrue(tracker.Enter(43));
+        tracker.OnSample(43, true, out bool afterReset);
+        Assert.IsTrue(afterReset);
     }
 
     [Test]
