@@ -88,6 +88,9 @@ public static partial class EntitySpawnShared
 
     static void FitClickCollider(GameObject owner, GameObject clickGo)
     {
+        if (TryFitNpcPickCollider(owner, clickGo))
+            return;
+
         Bounds bounds;
         if (!TryWorldBounds(owner, out bounds))
         {
@@ -98,20 +101,112 @@ public static partial class EntitySpawnShared
             return;
         }
 
-        Vector3 localCenter = owner.transform.InverseTransformPoint(bounds.center);
-        Vector3 worldSize = bounds.size;
-        Vector3 lossy = owner.transform.lossyScale;
-        Vector3 localSize = new Vector3(
-            SafeDiv(worldSize.x, lossy.x),
-            SafeDiv(worldSize.y, lossy.y),
-            SafeDiv(worldSize.z, lossy.z));
-        localSize.x = Mathf.Max(localSize.x, 0.4f);
-        localSize.y = Mathf.Max(localSize.y, 0.4f);
-        localSize.z = Mathf.Max(localSize.z, 0.4f);
+        float radius;
+        float halfHeight;
+        if (TryNpcCollisionHalfExtents(owner, out radius, out halfHeight))
+        {
+            Bounds local = WorldBoundsToOwnerLocal(owner, bounds);
+            if (!NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(local, radius, halfHeight))
+            {
+                Bounds pick = NpcPickVolumeBounds.RetailCylinderBoundsLocal(radius, halfHeight);
+                ApplyPickBoxCollider(clickGo, pick);
+                return;
+            }
+        }
 
+        Bounds localBounds = WorldBoundsToOwnerLocal(owner, bounds);
+        localBounds.size = new Vector3(
+            Mathf.Max(localBounds.size.x, 0.4f),
+            Mathf.Max(localBounds.size.y, 0.4f),
+            Mathf.Max(localBounds.size.z, 0.4f));
+
+        ApplyPickBoxCollider(clickGo, localBounds);
+    }
+
+    static bool TryFitNpcPickCollider(GameObject owner, GameObject clickGo)
+    {
+        Entity entity = owner != null ? owner.GetComponentInChildren<Entity>(true) : null;
+        Npcgrp grp = ResolveNpcgrpForPickFit(entity);
+        if (entity == null || grp == null || grp.CollisionRadius <= 0f || grp.CollisionHeight <= 0f)
+            return false;
+
+        int npcId = entity.Identity != null ? entity.Identity.NpcId : grp.NpcId;
+        Bounds pickLocal = NpcPickVolumeBounds.ComputePickBoundsLocal(
+            owner, npcId, grp, grp.CollisionRadius, grp.CollisionHeight, out _);
+        ApplyPickBoxCollider(clickGo, pickLocal);
+        return true;
+    }
+
+    static Npcgrp ResolveNpcgrpForPickFit(Entity entity)
+    {
+        if (entity is MonsterEntity monster
+            && monster.NpcData != null
+            && monster.NpcData.Npcgrp != null)
+            return monster.NpcData.Npcgrp;
+
+        if (entity is NpcEntity npc
+            && npc.NpcData != null
+            && npc.NpcData.Npcgrp != null)
+            return npc.NpcData.Npcgrp;
+
+        return null;
+    }
+
+    static bool TryNpcCollisionHalfExtents(GameObject owner, out float radiusMeters, out float halfHeightMeters)
+    {
+        radiusMeters = 0f;
+        halfHeightMeters = 0f;
+        Entity entity = owner != null ? owner.GetComponentInChildren<Entity>(true) : null;
+        Npcgrp grp = ResolveNpcgrpForPickFit(entity);
+        if (grp != null && grp.CollisionRadius > 0f && grp.CollisionHeight > 0f)
+        {
+            radiusMeters = grp.CollisionRadius;
+            halfHeightMeters = grp.CollisionHeight;
+            return true;
+        }
+
+        CharacterController cc = owner != null ? owner.GetComponent<CharacterController>() : null;
+        if (cc == null)
+            return false;
+
+        radiusMeters = cc.radius;
+        halfHeightMeters = cc.height * 0.5f;
+        return radiusMeters > 0f && halfHeightMeters > 0f;
+    }
+
+    static Bounds WorldBoundsToOwnerLocal(GameObject owner, Bounds world)
+    {
+        Transform root = owner.transform;
+        Vector3 center = world.center;
+        Vector3 extents = world.extents;
+        Bounds local = default;
+        bool any = false;
+        for (int xi = -1; xi <= 1; xi += 2)
+        {
+            for (int yi = -1; yi <= 1; yi += 2)
+            {
+                for (int zi = -1; zi <= 1; zi += 2)
+                {
+                    Vector3 corner = center + Vector3.Scale(extents, new Vector3(xi, yi, zi));
+                    Vector3 localCorner = root.InverseTransformPoint(corner);
+                    if (!any)
+                    {
+                        local = new Bounds(localCorner, Vector3.zero);
+                        any = true;
+                    }
+                    else
+                        local.Encapsulate(localCorner);
+                }
+            }
+        }
+
+        return local;
+    }
+
+    static void ApplyPickBoxCollider(GameObject clickGo, Bounds ownerLocal)
+    {
         var collider = clickGo.AddComponent<BoxCollider>();
-        collider.center = localCenter;
-        collider.size = localSize;
+        NpcPickVolumeBounds.ApplyBoxColliderFromRootLocalBounds(collider, clickGo.transform, ownerLocal);
         collider.isTrigger = true;
     }
 

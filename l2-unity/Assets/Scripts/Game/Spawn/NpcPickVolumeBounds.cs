@@ -58,7 +58,8 @@ public static class NpcPickVolumeBounds
     {
         Bounds pick = RetailCylinderBoundsLocal(radiusMeters, halfHeightMeters);
         usedWaitBody = false;
-        if (TryGetWaitPoseBodyBoundsLocal(pawnRoot, npcId, npcgrp, out Bounds body))
+        if (TryGetWaitPoseBodyBoundsLocal(pawnRoot, npcId, npcgrp, out Bounds body)
+            && NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(body, radiusMeters, halfHeightMeters))
         {
             pick.Encapsulate(body);
             usedWaitBody = true;
@@ -78,7 +79,9 @@ public static class NpcPickVolumeBounds
     {
         usedDeathBody = false;
         Bounds corpse;
-        if (TryGetDeathPoseBodyBoundsLocal(pawnRoot, npcId, npcgrp, out Bounds deathBody))
+        if (TryGetDeathPoseBodyBoundsLocal(pawnRoot, npcId, npcgrp, out Bounds deathBody)
+            && NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(
+                deathBody, radiusMeters, halfHeightMeters))
         {
             corpse = deathBody;
             usedDeathBody = true;
@@ -102,8 +105,8 @@ public static class NpcPickVolumeBounds
     {
         Vector3 min = local.min;
         Vector3 max = local.max;
-        min.y = Mathf.Min(min.y, 0f);
-        max.y = Mathf.Max(max.y, CorpsePickMinHeightMeters);
+        if (max.y - min.y < CorpsePickMinHeightMeters)
+            max.y = min.y + CorpsePickMinHeightMeters;
 
         float minXZ = radiusMeters * 2f;
         float sizeX = max.x - min.x;
@@ -154,6 +157,13 @@ public static class NpcPickVolumeBounds
         }
 
         if (!TryMeasureDeathPoseBodyBoundsOnHiddenCopy(pawnRoot, npcId, death, DefaultDeathSamples, out localBounds))
+            return false;
+
+        if (npcgrp != null
+            && npcgrp.CollisionRadius > 0f
+            && npcgrp.CollisionHeight > 0f
+            && !NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(
+                localBounds, npcgrp.CollisionRadius, npcgrp.CollisionHeight))
             return false;
 
         DeathBodyBoundsCache[key] = localBounds;
@@ -241,6 +251,13 @@ public static class NpcPickVolumeBounds
             return true;
 
         if (!TryMeasureWaitPoseBodyBoundsLocal(pawnRoot, npcId, DefaultWaitSamples, out localBounds))
+            return false;
+
+        if (npcgrp != null
+            && npcgrp.CollisionRadius > 0f
+            && npcgrp.CollisionHeight > 0f
+            && !NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(
+                localBounds, npcgrp.CollisionRadius, npcgrp.CollisionHeight))
             return false;
 
         WaitBodyBoundsCache[key] = localBounds;
