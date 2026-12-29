@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 using UnityEngine.UIElements;
 using static L2Slot;
@@ -159,18 +160,26 @@ public partial class EnchantWindow : L2PopupWindow
         }
     }
 
-    private void ClearGrid()
+    private void ClearGrid(string reason)
     {
+        int hadListed = _listedItems.Count;
+        int hadSelection = _session.SelectedObjectId;
         _listedItems.Clear();
         _selectItem = null;
         _session.ClearSelection();
         for (int i = 0; i < _slots.Count; i++)
             _slots[i].AssignEmpty();
+        if (hadListed > 0 || hadSelection > 0)
+        {
+            Debug.Log(
+                "[ItemEnchantWnd] ClearGrid reason=\"" + reason + "\" hadListed=" + hadListed +
+                " hadSelectionObjectId=" + hadSelection + " build=" + FineageClientBuildInfo.DiagnosticLabel + ".");
+        }
     }
 
     private void PopulateEligibleItems(ItemInstance scroll)
     {
-        ClearGrid();
+        ClearGrid("PopulateEligibleItems");
         if (scroll == null)
         {
             Debug.LogError("[ItemEnchantWnd] Cannot populate eligible items: scroll instance is null.");
@@ -219,26 +228,33 @@ public partial class EnchantWindow : L2PopupWindow
             return;
         }
 
-        int rejectedIneligible = 0;
-        int rejectedDuplicate = 0;
+        CharacterInventory book = inventory.Book;
+        var counters = new ItemEnchantEligibility.ScanCounters();
         var seen = new HashSet<int>();
+        var weaponRejectSamples = new StringBuilder();
+        int weaponRejectLogged = 0;
         CollectEligible(
             inventory.GetPlayerEquipInventory(),
+            book,
             scrollEtcType,
             scrollGrade,
             scroll.ObjectId,
             seen,
-            ref rejectedIneligible,
-            ref rejectedDuplicate);
+            ref counters,
+            weaponRejectSamples,
+            ref weaponRejectLogged);
         CollectEligible(
             inventory.GetPlayerInventory(),
+            book,
             scrollEtcType,
             scrollGrade,
             scroll.ObjectId,
             seen,
-            ref rejectedIneligible,
-            ref rejectedDuplicate);
+            ref counters,
+            weaponRejectSamples,
+            ref weaponRejectLogged);
 
+        counters.Accepted = _listedItems.Count;
         int count = Mathf.Min(_listedItems.Count, _slots.Count);
         for (int i = 0; i < count; i++)
             _slots[i].AssignItem(_listedItems[i]);
@@ -246,19 +262,20 @@ public partial class EnchantWindow : L2PopupWindow
         Debug.Log(
             "[ItemEnchantWnd] PopulateEligibleItems scrollObjectId=" + scroll.ObjectId +
             " scrollItemId=" + scroll.ItemId + " scrollGrade=" + scrollGrade + " etcType=" + scrollEtcType +
-            ": eligible=" + _listedItems.Count + " filledSlots=" + count +
-            " rejected_ineligible=" + rejectedIneligible +
-            " rejected_duplicate=" + rejectedDuplicate + ".");
+            " " + ItemEnchantEligibility.FormatPopulateDiagnostics(counters, weaponRejectSamples.ToString()) +
+            " filledSlots=" + count + ".");
     }
 
     private void CollectEligible(
         Dictionary<int, ItemInstance> source,
+        CharacterInventory book,
         string scrollEtcType,
         ItemGrade scrollGrade,
         int scrollObjectId,
         HashSet<int> seen,
-        ref int rejectedIneligible,
-        ref int rejectedDuplicate)
+        ref ItemEnchantEligibility.ScanCounters counters,
+        StringBuilder weaponRejectSamples,
+        ref int weaponRejectLogged)
     {
         if (source == null)
             return;
@@ -270,35 +287,72 @@ public partial class EnchantWindow : L2PopupWindow
                 continue;
             if (!seen.Add(item.ObjectId))
             {
-                rejectedDuplicate++;
+                counters.Record(ItemEnchantEligibility.GridRejection.Duplicate);
                 continue;
             }
 
-            if (item.ItemData == null)
+            if (!book.TryGet(item.ObjectId, out CharacterInventory.Row row))
             {
                 Debug.LogError(
-                    "[ItemEnchantWnd] Eligible-item scan: missing ItemData for objectId=" + item.ObjectId +
-                    " itemId=" + item.ItemId + ".");
-                rejectedIneligible++;
+                    "[ItemEnchantWnd] Eligible-item scan: missing CharacterInventory.Row for objectId=" +
+                    item.ObjectId + " itemId=" + item.ItemId + ".");
+                counters.Record(ItemEnchantEligibility.GridRejection.MissingItemData);
                 continue;
             }
 
-            ItemGrade itemGrade = item.GetItemGrade();
-            if (itemGrade == ItemGrade.none)
+            if (!ItemEnchantEligibility.TryAcceptForEnchantGrid(
+                    row,
+                    item,
+                    scrollEtcType,
+                    scrollGrade,
+                    scrollObjectId,
+                    out ItemEnchantEligibility.GridRejection rejection,
+                    out string rejectionDetail))
             {
-                rejectedIneligible++;
-                continue;
-            }
+                if (rejection == ItemEnchantEligibility.GridRejection.MissingItemData)
+                {
+                    Debug.LogError(
+                        "[ItemEnchantWnd] Eligible-item scan: missing ItemData for objectId=" + item.ObjectId +
+                        " itemId=" + item.ItemId + ".");
+                }
+                else if (rejection == ItemEnchantEligibility.GridRejection.BadKind)
+                {
+                    Debug.LogError(
+                        "[ItemEnchantWnd] Eligible-item scan: invalid Kind for objectId=" + item.ObjectId +
+                        " itemId=" + item.ItemId + " Kind=\"" + (row.Kind ?? "") + "\".");
+                }
 
-            if (!ItemEnchantSessionState.IsScrollEligibleForItem(
-                    scrollEtcType, scrollGrade, item.Category, itemGrade, scrollObjectId, item.ObjectId))
-            {
-                rejectedIneligible++;
+                counters.Record(rejection);
+
+                NetGearSession.TryGetCategoryFromZone(row, out ItemCategory resolvedCategory);
+                bool isWeaponRow = row.Kind == "weapon" || item.ItemData is Weapon;
+                if (isWeaponRow && rejection != ItemEnchantEligibility.GridRejection.Duplicate)
+                {
+                    ItemEnchantEligibility.AppendRejectedWeaponSample(
+                        weaponRejectSamples,
+                        maxSamples: 3,
+                        ref weaponRejectLogged,
+                        row,
+                        item,
+                        resolvedCategory,
+                        rejection,
+                        rejectionDetail);
+                }
+
                 continue;
             }
 
             _listedItems.Add(item);
         }
+    }
+
+    /// <summary>Retail client repopulates ItemWnd from scroll + bag after a result when the window stays open.</summary>
+    internal void RepopulateEnchantGridAfterResult()
+    {
+        if (!_session.IsOpen || _session.Phase != ItemEnchantPhase.Selecting || _scrollItem == null)
+            return;
+        PopulateEligibleItems(_scrollItem);
+        SetStatusText(GetChooseTargetPrompt());
     }
 
     private void SelectSlot(ItemEnchantListSlot slot)
