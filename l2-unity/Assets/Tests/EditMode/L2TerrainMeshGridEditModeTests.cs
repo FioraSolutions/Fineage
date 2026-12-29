@@ -213,7 +213,8 @@ public class L2TerrainMeshGridEditModeTests
                 int retailVerts = (grid.Width + 1) * (grid.Height + 1);
                 if (vertexCount == retailVerts)
                 {
-                    Assert.AreEqual(grid.Width, grid.QuadsX + 0, tile + ": retail grid quads");
+                    var retail = TerrainRetailVertexGrid.FromHeightmap(grid);
+                    Assert.AreEqual(256, retail.QuadsX, tile + ": retail grid quads");
                     Assert.AreEqual(retailVerts, vertexCount, tile);
                 }
                 else

@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
@@ -34,6 +35,7 @@ public static class L2TerrainBaker2937VerifyCli
         RunRebakedTileAccuracy(sb, "19_18");
         RunRebakedTileAccuracy(sb, "20_18");
         RunSeam(sb, "19_18", "20_18", 191);
+        RunGeodataBorderProbes(sb);
         RunPropSpotCheck(sb, "19_18", 10);
         RunPropSpotCheck(sb, "20_18", 10);
         RunUnrebakedBorderNotes(sb);
@@ -56,6 +58,7 @@ public static class L2TerrainBaker2937VerifyCli
 
         var globalWins = new int[OrientCount];
         var failures = new List<string>();
+        var skippedHeight = new List<string>();
         foreach (string tile in tileDirs)
         {
             string meshPath = Path.Combine(mapRoot, tile, tile + "_Mesh.asset");
@@ -63,17 +66,29 @@ public static class L2TerrainBaker2937VerifyCli
                 continue;
             string info = Path.Combine(mapRoot, tile, "Meta", "TerrainInfo0.txt");
             if (!File.Exists(info))
+            {
+                skippedHeight.Add(tile + ": missing TerrainInfo0.txt");
                 continue;
+            }
 
             string bmp = TerrainMapPath(info);
-            if (bmp == null || !File.Exists(Path.GetFullPath(Path.Combine(Application.dataPath, "..", bmp))))
+            string bmpFull = bmp != null
+                ? Path.GetFullPath(Path.Combine(Application.dataPath, "..", bmp))
+                : null;
+            if (bmp == null || !File.Exists(bmpFull))
+            {
+                skippedHeight.Add(tile + ": missing heightmap " + (bmp ?? "(unresolved TerrainMap)"));
+                Debug.LogError("[L2TerrainBaker2937VerifyCli] orientation skipped " + tile + ": heightmap not on disk at " + bmpFull);
                 continue;
+            }
 
             if (!TryLoadMeshY(meshPath, out float[] meshY, out int sides))
                 continue;
 
             var heights = TerrainHeightmapSamples.ReadBmp(bmp, tile);
-            L2TerrainInfo meta = L2TerrainInfoParser.ParseTerrainInfo0(tile);
+            L2TerrainInfo meta = L2TerrainInfoParser.ParseTerrainInfo0Geometry(tile);
+            if (meta == null)
+                continue;
             float scaleZ = meta.terrainScale.z;
             float locZ = meta.location.z;
 
@@ -129,14 +144,23 @@ public static class L2TerrainBaker2937VerifyCli
             sb.AppendLine("remain " + f);
         if (failures.Count > 20)
             sb.AppendLine("... +" + (failures.Count - 20) + " more");
+        foreach (string s in skippedHeight)
+            sb.AppendLine("skipped_height " + s);
     }
 
     static void RunRebakedTileAccuracy(StringBuilder sb, string tile)
     {
         sb.AppendLine("\n## 3) Retail mesh vs BMP (" + tile + ") interior 256×256");
         string meshPath = Path.Combine(Application.dataPath, "Resources/Data/Maps", tile, tile + "_Mesh.asset");
-        var heights = TerrainHeightmapSamples.ReadBmp(TerrainMapPathFromTile(tile), tile);
-        L2TerrainInfo meta = L2TerrainInfoParser.ParseTerrainInfo0(tile);
+        string bmpRel = TerrainMapPathFromTile(tile);
+        L2TerrainInfo meta = L2TerrainInfoParser.ParseTerrainInfo0Geometry(tile);
+        if (meta == null)
+        {
+            sb.AppendLine("MISSING TerrainInfo0");
+            return;
+        }
+
+        var heights = TerrainHeightmapSamples.ReadBmp(bmpRel, tile);
         float cornerY = L2Ue2Terrain.UnityCorner(meta.location, TerrainGridSpec.ReadHeightmap(meta.terrainMapPath, tile).SheetSizeUu(meta.terrainScale)).y;
 
         Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(AssetPath(meshPath));
@@ -202,28 +226,141 @@ public static class L2TerrainBaker2937VerifyCli
     static void RunPropSpotCheck(StringBuilder sb, string tile, int count)
     {
         sb.AppendLine("\n## Props far edge (" + tile + ")");
-        string json = Path.Combine(Application.dataPath, "Resources/Data/Maps", tile, "staticmeshes.json");
-        if (!File.Exists(json))
+        string t3d = Path.Combine(Application.dataPath, "Resources/Data/Maps", tile, "Meta", tile + ".t3d");
+        if (!File.Exists(t3d))
         {
-            sb.AppendLine("no staticmeshes.json");
+            sb.AppendLine("missing " + tile + ".t3d");
             return;
         }
 
-        string raw = File.ReadAllText(json);
-        var picks = new List<string>();
-        foreach (string line in raw.Split('\n'))
+        L2TerrainInfo meta = L2TerrainInfoParser.ParseTerrainInfo0Geometry(tile);
+        float half = 16384f;
+        float cx = meta.location.x;
+        float cy = meta.location.y;
+        var picks = new List<(float edgeDist, string line)>();
+        string[] lines = File.ReadAllLines(t3d);
+        for (int i = 0; i < lines.Length; i++)
         {
-            if (!line.Contains("\"Location\""))
+            if (!lines[i].Contains("Begin Actor Class=StaticMeshActor"))
                 continue;
-            if (line.Contains("16384") || line.Contains("16383") || line.Contains("32767"))
-                picks.Add(line.Trim());
-            if (picks.Count >= count)
-                break;
+            string loc = null;
+            for (int j = i + 1; j < lines.Length && j < i + 8; j++)
+            {
+                if (lines[j].TrimStart().StartsWith("Begin Actor", StringComparison.Ordinal))
+                    break;
+                if (lines[j].Contains("Location=("))
+                {
+                    loc = lines[j].Trim();
+                    break;
+                }
+            }
+            if (loc == null)
+                continue;
+            var m = System.Text.RegularExpressions.Regex.Match(loc,
+                @"X=([-\d.]+),Y=([-\d.]+),Z=([-\d.]+)");
+            if (!m.Success)
+                continue;
+            float x = float.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+            float y = float.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
+            float dz = Math.Abs(Math.Abs(x - cx) - half);
+            float dy = Math.Abs(Math.Abs(y - cy) - half);
+            float edgeDist = Math.Min(dz, dy);
+            picks.Add((edgeDist, loc + " (retail UU; baker does not move StaticMeshActor)"));
         }
 
-        sb.AppendLine("picked_lines=" + picks.Count + " (retail UU; props not moved by baker)");
-        foreach (string p in picks)
-            sb.AppendLine(p);
+        picks.Sort((a, b) => a.edgeDist.CompareTo(b.edgeDist));
+        sb.AppendLine("picked_actors=" + Math.Min(count, picks.Count) + " closest to tile edge (of " + picks.Count + " StaticMeshActors)");
+        foreach (var p in picks.Take(count))
+            sb.AppendLine(p.line);
+    }
+
+    static readonly int[] GeodataProbeIx = { 26, 51, 76, 102, 128, 153, 178, 204, 230, 255 };
+
+    static void RunGeodataBorderProbes(StringBuilder sb)
+    {
+        sb.AppendLine("\n## 4) Geodata border probe inputs (FINEAGE_GEODATA_DIR via fineage-2937-geodata-check)");
+        AppendZBorderProbe(sb, "19_18", "20_18", 1);
+        AppendZBorderProbe(sb, "20_18", "21_18", 2);
+        AppendXBorderProbe(sb, "19_18", "18_18", 3);
+        AppendXBorderProbe(sb, "20_18", "19_18", 4);
+    }
+
+    static void AppendZBorderProbe(StringBuilder sb, string west, string east, int ptBase)
+    {
+        sb.AppendLine("border " + west + "|" + east + " axis=Z");
+        var mw = LoadTileMesh(west);
+        var me = LoadTileMesh(east);
+        if (mw == null || me == null)
+        {
+            sb.AppendLine("missing mesh for geodata border");
+            return;
+        }
+
+        int pt = ptBase;
+        foreach (int ix in GeodataProbeIx)
+        {
+            pt++;
+            float yV255 = WorldY(west, mw, ix, 255);
+            float yV0n = WorldY(east, me, ix, 0);
+            float yLerp256 = yV255 + 0.5f * (yV0n - yV255);
+            Vector3 xz256 = ProbeUnityXz(west, mw, ix, 255.5f, 256f);
+            Vector3 xz255 = ProbeUnityXz(west, mw, ix, 255.5f, 255f);
+            Vector3 l2 = UnityProbeToL2World(xz256.x, yLerp256, xz256.z);
+            sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                "  pt{0} gridX={1} y_v255={2:F3} y_v0n={3:F3} y_lerp={4:F3} unity_xz=({5:F2},{6:F2}) legacy_xz=({7:F2},{8:F2}) l2j_xyz=({9},{10},{11})",
+                pt, ix, yV255, yV0n, yLerp256,
+                xz256.x, xz256.z, xz255.x, xz255.z,
+                l2.x, l2.y, l2.z));
+        }
+    }
+
+    static void AppendXBorderProbe(StringBuilder sb, string north, string south, int ptBase)
+    {
+        sb.AppendLine("border " + north + "|" + south + " axis=X");
+        var mn = LoadTileMesh(north);
+        var ms = LoadTileMesh(south);
+        if (mn == null || ms == null)
+        {
+            sb.AppendLine("missing mesh for geodata border");
+            return;
+        }
+
+        int pt = ptBase;
+        foreach (int iz in GeodataProbeIx)
+        {
+            pt++;
+            float yV255 = WorldY(north, mn, 255, iz);
+            float yV0n = WorldY(south, ms, 0, iz);
+            float yLerp = yV255 + 0.5f * (yV0n - yV255);
+            Vector3 xz256 = ProbeUnityXz(north, mn, 255.5f, iz, 256f);
+            Vector3 xz255 = ProbeUnityXz(north, mn, 255.5f, iz, 255f);
+            Vector3 l2 = UnityProbeToL2World(xz256.x, yLerp, xz256.z);
+            sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                "  pt{0} gridZ={1} y_v255={2:F3} y_v0n={3:F3} y_lerp={4:F3} unity_xz=({5:F2},{6:F2}) legacy_xz=({7:F2},{8:F2}) l2j_xyz=({9},{10},{11})",
+                pt, iz, yV255, yV0n, yLerp, xz256.x, xz256.z, xz255.x, xz255.z, l2.x, l2.y, l2.z));
+        }
+    }
+
+    static Vector3 UnityProbeToL2World(float unityX, float unityY, float unityZ)
+    {
+        const float uu = L2WorldUnits.UuPerMeter;
+        return new Vector3(
+            Mathf.RoundToInt(unityZ * uu),
+            Mathf.RoundToInt(unityX * uu),
+            Mathf.RoundToInt(unityY * uu));
+    }
+
+    static Vector3 ProbeUnityXz(string tile, Mesh mesh, float fracX, float fracZAlong, float div)
+    {
+        L2TerrainInfo meta = L2TerrainInfoParser.ParseTerrainInfo0Geometry(tile);
+        var grid = TerrainGridSpec.ReadHeightmap(meta.terrainMapPath, tile);
+        Vector3 corner = L2Ue2Terrain.UnityCorner(meta.location, grid.SheetSizeUu(meta.terrainScale));
+        Vector3 sheet = L2Ue2Terrain.UnitySize(grid, meta.terrainScale, tile);
+        float fx = fracX / div;
+        float fz = fracZAlong / div;
+        float wx = corner.x + fx * sheet.x;
+        float wz = corner.z + fz * sheet.z;
+        return new Vector3(wx, 0f, wz);
     }
 
     static void RunUnrebakedBorderNotes(StringBuilder sb)
@@ -240,18 +377,43 @@ public static class L2TerrainBaker2937VerifyCli
         sb.AppendLine("output_dir=" + dir);
         try
         {
-            var west = GameObject.Find("19_18");
-            var east = GameObject.Find("20_18");
-            if (west == null || east == null)
+            Directory.CreateDirectory(Path.Combine(dir, "after"));
+            string afterDir = Path.Combine(dir, "after");
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var spawned = new List<GameObject>();
+            foreach (string tile in new[] { "19_18", "20_18" })
             {
-                sb.AppendLine("skipped (load 19_18+20_18 in scene for capture)");
+                string prefab = "Assets/Resources/Data/Maps/" + tile + "/" + tile + ".prefab";
+                var asset = AssetDatabase.LoadAssetAtPath<GameObject>(prefab);
+                if (asset == null)
+                    continue;
+                GameObject inst = UnityEngine.Object.Instantiate(asset);
+                spawned.Add(inst);
+                MapTileTerrainSheetPlacement.ApplyTerrainCorner(tile, inst.transform);
+            }
+
+            if (spawned.Count == 0)
+            {
+                sb.AppendLine("skipped (missing 19_18/20_18 prefabs)");
                 return;
             }
 
-            SaveView(dir, "top_xz.png", new Vector3(0, 400, 0), Quaternion.Euler(90, 0, 0));
-            SaveView(dir, "side_seam_xy.png", new Vector3(400, 50, 0), Quaternion.Euler(15, -90, 0));
-            SaveView(dir, "seam_grid191.png", new Vector3(312f, 80f, 0), Quaternion.Euler(30, -90, 0));
-            sb.AppendLine("wrote top_xz.png, side_seam_xy.png, seam_grid191.png");
+            Bounds b = spawned[0].GetComponentInChildren<MeshRenderer>()?.bounds ?? default;
+            foreach (var go in spawned)
+            {
+                foreach (var mr in go.GetComponentsInChildren<MeshRenderer>())
+                    b.Encapsulate(mr.bounds);
+            }
+
+            Vector3 c = b.center;
+            float ext = Mathf.Max(b.extents.x, b.extents.z) * 2.2f;
+            SaveView(afterDir, "top_xz.png", c + Vector3.up * ext, Quaternion.Euler(90, 0, 0));
+            SaveView(afterDir, "side_seam_xy.png", c + new Vector3(ext, b.extents.y, 0), Quaternion.Euler(15, -90, 0));
+            float seamX = WorldVertexX("19_18", 191, 256);
+            SaveView(afterDir, "seam_grid191.png", new Vector3(seamX, c.y + b.extents.y * 1.5f, c.z), Quaternion.Euler(35, -90, 0));
+            foreach (var go in spawned)
+                UnityEngine.Object.DestroyImmediate(go);
+            sb.AppendLine("wrote after/top_xz.png, after/side_seam_xy.png, after/seam_grid191.png");
         }
         catch (Exception ex)
         {
@@ -274,19 +436,28 @@ public static class L2TerrainBaker2937VerifyCli
         tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
         tex.Apply();
         File.WriteAllBytes(Path.Combine(dir, name), tex.EncodeToPNG());
-        UnityEngine.Object.DestroyImmediate(camGo);
-        UnityEngine.Object.DestroyImmediate(tex);
         cam.targetTexture = null;
         RenderTexture.active = null;
+        UnityEngine.Object.DestroyImmediate(rt);
+        UnityEngine.Object.DestroyImmediate(tex);
+        UnityEngine.Object.DestroyImmediate(camGo);
     }
 
     static float WorldY(string tile, Mesh mesh, int ix, int iz)
     {
-        L2TerrainInfo meta = L2TerrainInfoParser.ParseTerrainInfo0(tile);
+        L2TerrainInfo meta = L2TerrainInfoParser.ParseTerrainInfo0Geometry(tile);
         var grid = TerrainGridSpec.ReadHeightmap(meta.terrainMapPath, tile);
         float cornerY = L2Ue2Terrain.UnityCorner(meta.location, grid.SheetSizeUu(meta.terrainScale)).y;
         int i = iz * 257 + ix;
         return cornerY + mesh.vertices[i].y;
+    }
+
+    static float WorldVertexX(string tile, int ix, int iz)
+    {
+        var mesh = LoadTileMesh(tile);
+        if (mesh == null)
+            return 0f;
+        return ProbeUnityXz(tile, mesh, ix, iz, 256f).x;
     }
 
     static Mesh LoadTileMesh(string tile)
