@@ -463,7 +463,6 @@ public sealed class SocialAfterCastChannelEditModeTests
         BeginReal();
         try
         {
-            // Self buff with no body animation: the empty plan completes synchronously inside ExecuteCast.
             MagicSkillUseDto use = RealUse(SkillA, ObjectId);
             Skillgrp row = TablePacketServices.SkillGrps.GetSkill(SkillA, 1);
             SkillExecutionPlan plan = _executor.ExecuteCast(
@@ -472,6 +471,7 @@ public sealed class SocialAfterCastChannelEditModeTests
                 out System.Threading.Tasks.Task run);
             Assert.IsNotNull(plan);
             Assert.AreEqual(0, plan.Phases.Count);
+            Assert.IsTrue(run.Wait(5000));
             CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, _ends);
             Assert.IsFalse(CastHeld);
             AssertSocialAllowed();

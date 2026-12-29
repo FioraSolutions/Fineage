@@ -71,14 +71,32 @@ public partial class EntityActionSkill
     /// </summary>
     static void RequireCreatureSkillSequence(CreatureSequencePlayback playback, int skillId, string sequence)
     {
-        string stateName = sequence;
-        if (MonsterAnim.TryResolve(sequence, out string resolved, out _))
-            stateName = resolved;
-        if (!playback.Animator.HasState(0, Animator.StringToHash(stateName)))
+        if (!TryResolveCreatureAnimatorState(playback, sequence, out string stateName))
             throw new InvalidOperationException(
                 "[Skill] creature skill sequence missing npcId=" + playback.Identity.NpcId + " skillId=" + skillId +
                 " sequence=[" + sequence + "] state=" + stateName + " animator=" + playback.Animator.name +
                 " (data: Data/Meta/MobSkillAnimgrp_Interlude.txt seq_name; the creature's animator states)");
+    }
+
+    static bool TryResolveCreatureAnimatorState(CreatureSequencePlayback playback, string sequence, out string stateName)
+    {
+        stateName = sequence;
+        if (MonsterAnim.TryResolve(sequence, out string resolved, out _))
+            stateName = resolved;
+        return playback.Animator.HasState(0, Animator.StringToHash(stateName));
+    }
+
+    /// <summary>
+    /// Logs once per cast when MobSkillAnimgrp names a body sequence the creature cannot play; the cast still runs.
+    /// </summary>
+    static void LogCreatureBodySequenceUnavailable(
+        Entity entity, int npcId, int skillId, string sequence, string detail)
+    {
+        Debug.LogError(
+            "[Skill] creature MobSkillAnimgrp body sequence unavailable npcId=" + npcId +
+            " skillId=" + skillId + " seqName=[" + sequence + "] on " + (entity != null ? entity.name : "null") +
+            " " + detail +
+            " (data: Data/Meta/MobSkillAnimgrp_Interlude.txt; still running cast timing and visuals)");
     }
 
     static bool IsWorldNpcOrMonster(Entity entity) =>

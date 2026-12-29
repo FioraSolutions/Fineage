@@ -172,7 +172,7 @@ public sealed class SkillExecutionPlan
         Phases = Array.AsReadOnly(phases);
         Channel = channel;
         // A plan whose run could never outlive its first frame is refused here, at the one place plans are built.
-        RequireRunDeadline(skillId, level, phases.Length, timing.ServerCastTimeMs, WallSeconds());
+        RequireRunDeadline(skillId, level, phases.Length, timing.ServerCastTimeMs, timing.ServerCastMs, WallSeconds());
     }
 
     /// <summary>The speed of every cast state of this plan (the table the run hands to the animation layer).</summary>
@@ -187,7 +187,7 @@ public sealed class SkillExecutionPlan
     {
         get
         {
-            return RequireRunDeadline(SkillId, Level, Phases.Count, Timing.ServerCastTimeMs, WallSeconds());
+            return RequireRunDeadline(SkillId, Level, Phases.Count, Timing.ServerCastTimeMs, Timing.ServerCastMs, WallSeconds());
         }
     }
 
@@ -202,11 +202,14 @@ public sealed class SkillExecutionPlan
     /// <summary>
     /// The one rule of the run deadline: the later of the server cast and the phase walls. A plan with phases must end up with a
     /// positive deadline — 0 would expire its run on the first frame — so it is refused naming the skill and level; a plan
-    /// without phases has no run to bound and keeps 0.
+    /// without phases still bounds the presentation run for at least <see cref="SkillExecutionPlanResolver.PresentationRunHoldMs"/>.
     /// </summary>
-    public static float RequireRunDeadline(int skillId, int level, int phaseCount, int serverCastTimeMs, float wallsSeconds)
+    public static float RequireRunDeadline(int skillId, int level, int phaseCount, int serverCastTimeMs, int serverCastMs, float wallsSeconds)
     {
-        float deadline = Math.Max(serverCastTimeMs / 1000f, wallsSeconds);
+        float presentationSeconds = phaseCount == 0
+            ? (serverCastMs > 0 ? serverCastMs : SkillExecutionPlanResolver.DefaultPresentationHoldMs) / 1000f
+            : 0f;
+        float deadline = Math.Max(Math.Max(serverCastTimeMs / 1000f, wallsSeconds), presentationSeconds);
         if (phaseCount > 0 && !(deadline > 0f))
             throw new InvalidOperationException(
                 "[SkillPlan] skill=" + skillId + " level=" + level + " has " + phaseCount + " phase(s) but a run deadline of "

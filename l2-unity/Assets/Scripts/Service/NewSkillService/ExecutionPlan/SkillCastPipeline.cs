@@ -52,8 +52,6 @@ public sealed class SkillCastPipeline
     {
         if (SuppressHooks || entity == null || magic == null || plan == null)
             return 0;
-        if (plan.Phases.Count == 0)
-            return 0;
         if (!MagicSkillPresentation.OpensCast(magic))
             return 0;
         if (entity.Identity == null)

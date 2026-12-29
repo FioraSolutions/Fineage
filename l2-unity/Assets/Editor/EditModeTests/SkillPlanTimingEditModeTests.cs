@@ -229,11 +229,7 @@ public sealed class SkillPlanTimingEditModeTests
     }
 
     /// <summary>
-    /// DeepSeek r2 #1: the successful NPC "None" path through the one entry. Empty plan → run Completed once; timing
-    /// written for the cast; the cast channel MagicSkillUse opened (PlayerWorldApply.Helpers.cs:28) is released by the
-    /// run exactly once — the state machine does not release it (AbstractAttackEvents.Helpers.cs:9-12), so a later
-    /// CancelCastChannel finds nothing to drop. Visuals of a plan without phases are the caller's
-    /// (TryPlayNoneAnimWorldPawnEffect → PlaySkillEffect), not ExecuteCast's.
+    /// DeepSeek r2 #1: body-less cast holds through server hit time, then releases the channel once.
     /// </summary>
     [Test]
     public void Cast_without_body_animation_runs_an_empty_plan_and_releases_the_channel_once()
@@ -243,7 +239,7 @@ public sealed class SkillPlanTimingEditModeTests
         executor.OnAllAnimationFinished += (_, end, __) => ends.Add(end);
         Skillgrp row = TablePacketServices.SkillGrps.GetSkill(WindStrike, 1);
 
-        MagicSkillUseDto use1 = Use(WindStrike, OtherId, 1500);
+        MagicSkillUseDto use1 = Use(WindStrike, OtherId, 80);
         use1.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
         SkillExecutionPlan plan = executor.ExecuteCast(
             use1, _caster, SkillPlanKind.Magic,
@@ -251,7 +247,9 @@ public sealed class SkillPlanTimingEditModeTests
 
         Assert.IsNotNull(plan);
         Assert.AreEqual(0, plan.Phases.Count);
-        Assert.IsTrue(run.IsCompleted && !run.IsFaulted);
+        Assert.IsFalse(run.IsCompleted, "presentation hold is asynchronous");
+        Assert.IsTrue(run.Wait(5000), "presentation hold must finish");
+        Assert.IsFalse(run.IsFaulted);
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "one exit, once");
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the run released the channel");
         Assert.IsFalse(MagicSkillPresentation.CancelCastChannel(ObjectId, "after-run"), "nothing left for a second release");
