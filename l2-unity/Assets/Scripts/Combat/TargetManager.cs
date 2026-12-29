@@ -25,6 +25,8 @@ public partial class TargetManager : MonoBehaviour
     [SerializeField] private LayerMask _entityMask;
     private string defaultHexColor = "#ffffff";
     private int _targetServerColorHint = TargetNameColorResolver.NoServerColorHint;
+    private int _targetPlayerLevelAtSelection;
+    private int _targetLevelAtSelection;
 
     private int _cycleKind = int.MinValue;
     private float _cycleLastDistance;
@@ -49,7 +51,12 @@ public partial class TargetManager : MonoBehaviour
     {
         if (_target == null)
             return defaultHexColor;
-        return TargetNameColorResolver.ResolveHex(_target, _targetServerColorHint, _target.HexColor);
+        return TargetNameColorResolver.ResolveHex(
+            _target,
+            _targetServerColorHint,
+            _target.HexColor,
+            _targetPlayerLevelAtSelection,
+            _targetLevelAtSelection);
     }
 
     private static TargetManager _instance;

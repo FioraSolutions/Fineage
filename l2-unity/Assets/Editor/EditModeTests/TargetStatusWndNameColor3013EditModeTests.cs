@@ -44,7 +44,7 @@ public sealed class TargetStatusWndNameColor3013EditModeTests
         Assert.AreEqual(InterludeTargetNameColor.NeutralBand, MyTargetSelectDto.ColorFromInterludeHint(0));
         Assert.AreEqual(
             InterludeTargetNameColor.DefaultWhite,
-            TargetNameColorResolver.ResolveHex(TargetDataForNpcMerchant(), 0, null));
+            TargetNameColorResolver.ResolveHex(TargetDataForNpcMerchant(), 0, null, 0, 0));
     }
 
     [Test]
@@ -92,6 +92,137 @@ public sealed class TargetStatusWndNameColor3013EditModeTests
 
         Assert.IsTrue(TargetWindow.ShouldApplyLevelDiffNameColor(attackable));
         Assert.IsFalse(TargetWindow.ShouldApplyLevelDiffNameColor(merchant));
+    }
+
+    [Test]
+    public void Other_player_hint_zero_different_level_stays_white()
+    {
+        using var harness = CreateTargetHarness(playerLevel: 40, mobLevel: 40, mobIsMonster: false);
+        var otherGo = new GameObject("OtherPlayer");
+        try
+        {
+            var other = otherGo.AddComponent<PlayerEntity>();
+            other.Identity = new EntityIdentity
+            {
+                Id = 88_001,
+                EntityType = EntityType.Player,
+                Name = "Stranger",
+            };
+            other.Stats = new Stats { Level = 55 };
+            harness.Manager.SetTargetWithServerColorHint(new ObjectData(otherGo), 0);
+            TargetWindow.ApplyUserNameLabelColor(harness.NameLabel, harness.Manager);
+            Assert.AreEqual(InterludeTargetNameColor.DefaultWhite, harness.Manager.ResolveTargetDisplayNameHex());
+            AssertLabelHex(harness.NameLabel, InterludeTargetNameColor.DefaultWhite);
+        }
+        finally
+        {
+            Object.DestroyImmediate(otherGo);
+        }
+    }
+
+    [Test]
+    public void Selecting_self_stays_white()
+    {
+        using var harness = CreateTargetHarness(playerLevel: 12, mobLevel: 1, mobIsMonster: true);
+        harness.Manager.SetTargetWithServerColorHint(new ObjectData(harness.PlayerGo), 3);
+        TargetWindow.ApplyUserNameLabelColor(harness.NameLabel, harness.Manager);
+        Assert.AreEqual(InterludeTargetNameColor.DefaultWhite, harness.Manager.ResolveTargetDisplayNameHex());
+        AssertLabelHex(harness.NameLabel, InterludeTargetNameColor.DefaultWhite);
+    }
+
+    [Test]
+    public void Spawned_mob_MyTargetSelected_uses_server_hint_color_band()
+    {
+        using var world = new PendingSpawnCl3EditModeWorldHarness(bindGameWorld: true);
+        const int mobId = 60_301;
+        NpcInfoDto gremlin = world.MakeGremlinNpc(mobId, maxHp: 500, curHp: 400);
+        world.StageKnownlistNpc(gremlin);
+        world.PumpDeferredApplyAndSpawnBudgetFrames();
+        SpawnFrameBudget.BeginFrame();
+        world.Apply.UpdateNpc(gremlin);
+        world.DeferredPump.Drain();
+        Entity spawned = world.Entities.GetOrNull(mobId);
+        Assert.IsNotNull(spawned, "gremlin spawn packet must register the pawn before MyTargetSelected");
+
+        var playerGo = new GameObject("SpawnColorPlayer");
+        var tmGo = new GameObject("SpawnColorTargetManager");
+        var prevQueue = GetApplyQueueField();
+        try
+        {
+            var player = playerGo.AddComponent<PlayerEntity>();
+            player.Identity = new EntityIdentity { Id = 42_000, EntityType = EntityType.User, Name = "Hero" };
+            player.Stats = new PlayerStats { Level = 2 };
+            DomainPacketServices.Bind(localPlayer: player);
+            TargetKindResolver.ResolveLocalPlayerObjectId = () => player.Identity.Id;
+
+            var tm = tmGo.AddComponent<TargetManager>();
+            SetPrivateField(tm, "_spawned", new SpawnedEntityCatalog(world.Entities));
+            TargetPacketServices.Bind(targets: tm);
+            ControllerPacketServices.Bind(targets: tm);
+
+            QueueApplyIncomingPacketServices.Bind(applyQueue: new PacketApplyQueue(new InlineApplyPump()));
+            var apply = new CombatTargetApplyService(new LateBoundTargetManager { Value = tm });
+            apply.ApplyMyTargetSelected(MyTargetSelectDto.FromNet(mobId, 1));
+
+            Assert.IsTrue(tm.HasTarget(), "MyTargetSelected must select the spawned gremlin");
+            Assert.AreEqual(mobId, tm.Target.Identity.Id);
+
+            var template = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/TargetWindow");
+            Label nameLabel = template.Instantiate().Q("TargetStatusWnd").Q<Label>("UserName");
+            Assert.IsNotNull(nameLabel);
+
+            TargetWindow.ApplyUserNameLabelColor(nameLabel, tm);
+            Assert.AreEqual("#dcdcdc", tm.ResolveTargetDisplayNameHex());
+            AssertLabelHex(nameLabel, "#dcdcdc");
+        }
+        finally
+        {
+            QueueApplyIncomingPacketServices.Bind(applyQueue: prevQueue);
+            ControllerPacketServices.Bind(targets: null);
+            TargetPacketServices.Bind(targets: null);
+            DomainPacketServices.Bind(localPlayer: null);
+            TargetKindResolver.ResolveLocalPlayerObjectId = null;
+            if (tmGo != null)
+                Object.DestroyImmediate(tmGo);
+            if (playerGo != null)
+                Object.DestroyImmediate(playerGo);
+        }
+    }
+
+    [Test]
+    public void Attackable_mob_then_clear_merchant_does_not_keep_prior_name_color()
+    {
+        using var harness = CreateTargetHarness(playerLevel: 2, mobLevel: 1, mobIsMonster: true);
+        harness.Manager.SetTargetWithServerColorHint(new ObjectData(harness.MobGo), 1);
+        TargetWindow.ApplyUserNameLabelColor(harness.NameLabel, harness.Manager);
+        AssertLabelHex(harness.NameLabel, "#dcdcdc");
+
+        harness.Manager.ClearTargetSilently();
+
+        var merchantGo = new GameObject("MerchantB");
+        try
+        {
+            var merchant = merchantGo.AddComponent<NpcEntity>();
+            merchant.Identity = new EntityIdentity
+            {
+                Id = 20_099,
+                EntityType = EntityType.NPC,
+                NpcId = 30001,
+                Name = "Trader",
+            };
+            SetPrivateField(merchant.Identity, "_isHideHpBar", true);
+            merchant.Stats = new Stats { Level = 40 };
+            NetNpcSession.RememberNpc(merchant.Identity.Id, "Trader", attackable: false);
+
+            harness.Manager.SetTargetWithServerColorHint(new ObjectData(merchantGo), 0);
+            TargetWindow.ApplyUserNameLabelColor(harness.NameLabel, harness.Manager);
+            Assert.AreEqual(InterludeTargetNameColor.DefaultWhite, harness.Manager.ResolveTargetDisplayNameHex());
+            AssertLabelHex(harness.NameLabel, InterludeTargetNameColor.DefaultWhite);
+        }
+        finally
+        {
+            Object.DestroyImmediate(merchantGo);
+        }
     }
 
     static void AssertLabelHex(Label label, string hex)
@@ -165,12 +296,8 @@ public sealed class TargetStatusWndNameColor3013EditModeTests
             _managerGo = managerGo;
         }
 
-        public void ApplyNameColorToLabel()
-        {
-            string hex = Manager.ResolveTargetDisplayNameHex();
-            ColorUtility.TryParseHtmlString(hex, out Color color);
-            NameLabel.style.color = color;
-        }
+        public void ApplyNameColorToLabel() =>
+            TargetWindow.ApplyUserNameLabelColor(NameLabel, Manager);
 
         public void Dispose()
         {
@@ -248,4 +375,19 @@ public sealed class TargetStatusWndNameColor3013EditModeTests
         }
         Assert.Fail("Field '" + fieldName + "' not found on " + target.GetType().Name);
     }
+
+    sealed class InlineApplyPump : IMainThreadApplyPump
+    {
+        public void QueueOnMainThread(System.Action action) => action();
+    }
+
+    sealed class LateBoundTargetManager : ILateBound<TargetManager>
+    {
+        public TargetManager Value { get; set; }
+    }
+
+    static PacketApplyQueue GetApplyQueueField() =>
+        (PacketApplyQueue)typeof(QueueApplyIncomingPacketServices)
+            .GetField("_applyQueue", BindingFlags.Static | BindingFlags.NonPublic)
+            ?.GetValue(null);
 }

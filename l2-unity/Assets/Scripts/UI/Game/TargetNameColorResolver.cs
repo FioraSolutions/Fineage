@@ -12,7 +12,12 @@ public static class TargetNameColorResolver
     /// When <paramref name="serverColorHint"/> is <see cref="NoServerColorHint"/>, returns <paramref name="storedHex"/>.
     /// Otherwise applies the nwindow seven-band table for attackable targets and white for peaceful targets.
     /// </summary>
-    public static string ResolveHex(TargetData target, int serverColorHint, string storedHex)
+    public static string ResolveHex(
+        TargetData target,
+        int serverColorHint,
+        string storedHex,
+        int playerLevelAtSelection,
+        int targetLevelAtSelection)
     {
         if (target == null)
             return InterludeTargetNameColor.DefaultWhite;
@@ -23,35 +28,35 @@ public static class TargetNameColorResolver
         if (!TargetWindow.ShouldApplyLevelDiffNameColor(target))
             return InterludeTargetNameColor.DefaultWhite;
 
-        int diff = ResolveLevelDiff(target, serverColorHint);
+        if (serverColorHint == 0)
+        {
+            if (playerLevelAtSelection > 0 &&
+                targetLevelAtSelection > 0 &&
+                playerLevelAtSelection == targetLevelAtSelection)
+            {
+                int liveDiff = LivePlayerMinusTargetLevel(target);
+                if (liveDiff != int.MinValue)
+                    return InterludeTargetNameColor.GetHexFromLevelDiff(liveDiff);
+            }
+
+            return InterludeTargetNameColor.DefaultWhite;
+        }
+
+        int diff = serverColorHint;
+        PlayerEntity player = DomainPacketServices.LocalPlayer;
+        int playerLevelNow = player?.Stats != null ? player.Stats.Level : 0;
+        if (playerLevelAtSelection > 0 && playerLevelNow > 0)
+            diff = serverColorHint + (playerLevelNow - playerLevelAtSelection);
+
         return InterludeTargetNameColor.GetHexFromLevelDiff(diff);
     }
 
-    /// <summary>
-    /// True when retail <c>TargetStatusWnd.uc</c> would call <c>SetNameWithColor</c> (attackable target on the HP-bar branch).
-    /// Peaceful NPCs use <c>identity.IsHideHpBar</c> / hidden HP bar; monsters and attackable pawns show the bar and tinted name.
-    /// </summary>
-    public static bool UsesServerLevelDiffColor(TargetData target, int serverColorHint)
+    static int LivePlayerMinusTargetLevel(TargetData target)
     {
-        return serverColorHint != NoServerColorHint &&
-               target != null &&
-               TargetWindow.ShouldApplyLevelDiffNameColor(target);
-    }
-
-    static int ResolveLevelDiff(TargetData target, int serverColorHint)
-    {
-        var player = DomainPacketServices.LocalPlayer;
+        PlayerEntity player = DomainPacketServices.LocalPlayer;
         Entity entity = target.GetEntity();
-        if (player != null &&
-            player.Stats != null &&
-            entity != null &&
-            entity.Stats != null &&
-            player.Stats.Level > 0 &&
-            entity.Stats.Level > 0)
-        {
-            return player.Stats.Level - entity.Stats.Level;
-        }
-
-        return serverColorHint;
+        if (player?.Stats == null || entity?.Stats == null || entity.Stats.Level <= 0)
+            return int.MinValue;
+        return player.Stats.Level - entity.Stats.Level;
     }
 }

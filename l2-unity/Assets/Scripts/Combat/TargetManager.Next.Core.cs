@@ -68,25 +68,23 @@ public partial class TargetManager
 
     public void NextTargetById(int id , string hexColor)
     {
-        RequireSpawned();
-        Entity found = _spawned.Find(id);
-        if (found == null &&
-            DomainPacketServices.LocalPlayer != null &&
-            DomainPacketServices.LocalPlayer.Identity != null &&
-            DomainPacketServices.LocalPlayer.Identity.Id == id)
-        {
-            found = DomainPacketServices.LocalPlayer;
-        }
-
+        Entity found = TryFindEntityById(id);
         if (found == null)
-        {
             return;
-        }
 
         SetTarget(new ObjectData(found.gameObject), hexColor);
     }
 
     public void NextTargetById(int id, int serverColorHint)
+    {
+        Entity found = TryFindEntityById(id);
+        if (found == null)
+            return;
+
+        SetTargetWithServerColorHint(new ObjectData(found.gameObject), serverColorHint);
+    }
+
+    Entity TryFindEntityById(int id)
     {
         RequireSpawned();
         Entity found = _spawned.Find(id);
@@ -98,9 +96,6 @@ public partial class TargetManager
             found = DomainPacketServices.LocalPlayer;
         }
 
-        if (found == null)
-            return;
-
-        SetTargetWithServerColorHint(new ObjectData(found.gameObject), serverColorHint);
+        return found;
     }
 }

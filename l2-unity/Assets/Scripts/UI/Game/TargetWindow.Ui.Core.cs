@@ -94,6 +94,14 @@ public partial class TargetWindow : L2Window
         return style;
     }
 
+    /// <summary>Shared TargetStatusWnd UserName tint path (FixedUpdate + EditMode parity tests).</summary>
+    internal static void ApplyUserNameLabelColor(Label nameLabel, TargetManager targets)
+    {
+        if (nameLabel == null || targets == null)
+            return;
+        nameLabel.style.color = StyleColorFromHex(targets.ResolveTargetDisplayNameHex());
+    }
+
     private void FixedUpdate()
     {
         if(_windowEle == null) {
@@ -108,7 +116,7 @@ public partial class TargetWindow : L2Window
             TargetData targetData = targets.Target;
             if(_nameLabel != null) {
                 _nameLabel.text = targetData.Identity.Name;
-                _nameLabel.style.color = StyleColorFromHex(targets.ResolveTargetDisplayNameHex());
+                ApplyUserNameLabelColor(_nameLabel, targets);
             }
             if (CombatTrace.Enabled)
                 TraceTargetHp(targetData);

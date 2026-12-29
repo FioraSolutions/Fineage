@@ -25,6 +25,20 @@ public partial class TargetManager
         return MyTargetSelectDto.ColorFromInterludeHint(serverColorHint);
     }
 
+    void RememberLevelDiffSnapshotAtSelection(Entity entity, int serverColorHint)
+    {
+        if (serverColorHint == TargetNameColorResolver.NoServerColorHint)
+        {
+            _targetPlayerLevelAtSelection = 0;
+            _targetLevelAtSelection = 0;
+            return;
+        }
+
+        PlayerEntity player = DomainPacketServices.LocalPlayer;
+        _targetPlayerLevelAtSelection = player?.Stats != null ? player.Stats.Level : 0;
+        _targetLevelAtSelection = entity?.Stats != null ? entity.Stats.Level : 0;
+    }
+
     void SetTargetInternal(ObjectData target, string hexColor, int serverColorHint)
     {
         if (target == null)
@@ -53,6 +67,7 @@ public partial class TargetManager
 
         _target = new TargetData(target);
         _targetServerColorHint = serverColorHint;
+        RememberLevelDiffSnapshotAtSelection(newEntity, serverColorHint);
         _target.SetColor(hexColor);
 
         DomainPacketServices.LocalPlayer.TargetId = _target.Identity.Id;
