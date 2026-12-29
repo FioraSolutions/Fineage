@@ -69,7 +69,6 @@ public partial class TerrainConverter
         AssetDatabase.SaveAssets();
         ValidatePersistedTerrainMaterialArrays(mat, materialPath);
     }
-
     private static void SaveTerrain(string saveFolder, GameObject destObject) {
         // Save terrain Prefab
         string prefabPath = Path.Combine(saveFolder, mapToConvert + ".prefab");
