@@ -1,0 +1,243 @@
+{
+  "source": {
+    "file": "~/Downloads/L2_Interlude_Client/Lineage II/system/nwindow.dll",
+    "fileNote": "Worktree ref/l2-interlude-client has no nwindow.dll; extraction used the retail copy on this Mac (3_825_684 bytes, same as Login.json dllBytes).",
+    "chronicle": "Interlude C6",
+    "imageBase": "0x10000000",
+    "dllBytes": 3825684,
+    "note": "Server selection is NCLoginServerWnd plus NCServerSelectListCtrl. Not in Interface.xdat. Layout from login builder 0x1013D810 and NCLoginServerWnd::OnCreate 0x1017E5D0. List skin and row paint from NCServerSelectListCtrl (vtable 0x10289D8C). Texture names from committed exports.part03.tsv where not present as literals in nwindow.dll.",
+    "functions": {
+      "loginBuilder": "0x1013D810 (constructs NCLoginServerWnd at parent+0x1CC via ctor 0x1013D5B0 from 0x1013E186; NCServerSelectListCtrl at parent+0x1EC via ctor 0x10184B50 from 0x1013E238)",
+      "NCLoginServerWnd::ctor": "0x1013D5B0 — vtable stored at 0x1013D5E5 as 0x10279CDC",
+      "NCLoginServerWnd::OnCreate": "0x1017E5D0-0x1017E72F (vtable slot 38, confirmed)",
+      "NCLoginServerWnd::OnDestructOrHide": "0x1017E350-0x1017E3B7 (vtable slot 39; clears child refs at +0x1C8/+0x1CC, no draw path)",
+      "NCLoginServerWnd_childFactoryList": "0x1017E480 — UObject factory token 0x103AA820",
+      "NCLoginServerWnd_childFactoryInfo": "0x1017E4B0 — UObject factory token 0x103AAD50",
+      "NCServerSelectListCtrl::ctor": "0x10184B50 — vtable 0x10289D8C",
+      "NCServerSelectListCtrl::OnCreate": "0x10184790-0x101847BC (loads skin string at 0x10289D0C)",
+      "NCServerSelectListCtrl::OnPaint": "0x101847C0-0x1018480D",
+      "NCServerSelectListCtrl::rowPaint": "0x10184920+ (highlight color 0xFFDCDCDC at 0x10184A98 / 0x10184AFA)",
+      "NCServerSelectListCtrl::SetSelectedIndex": "0x10184880 (arg stored at instance+0x1D8)",
+      "NCServerSelectListCtrl_listRecordStride": "imul/add 0x314 at 0x1017B904, 0x1017B97B, 0x1017BC6B",
+      "NCServerSelectWnd::OnNotify": "0x1017BAB0 (WM_COMMAND 0x501 id 0x10001; custom 0xF0000003 — see gaps; class vtable 0x10287D6C, not NCLoginServerWnd)",
+      "infoPanel_childOnCreate": "0x101A70F0 — background literal at 0x10291B40; vtable 0x102882AC on control 0x1D0"
+    },
+    "screenPlacement": {
+      "NCLoginServerWnd": {
+        "evidence": "After ctor at 0x1013E186: vtable+0xD0 anchor mode 5 CENTER offset (0,0) at 0x1013E1C0-0x1013E1C8; vtable+0x128 SetSize using floats at 0x1027A248 (316.0f) and 0x1027A24C (542.0f) at 0x1013E1D5-0x1013E1EE.",
+        "alignment": "CENTER",
+        "x": 0,
+        "y": 0,
+        "width": 316,
+        "height": 542
+      },
+      "centered546x425_shells": {
+        "evidence": "Same login builder creates sibling shells at esi+0x1E0/0x1E4/0x1E8 with SetRect 546×425 (0x222×0x1A9) and halves 273/212 at 0x1027A250/0x1027A258 (e.g. 0x1013DFBE). Documented in Login.json gaps; not NCLoginServerWnd dimensions.",
+        "note": "Do not use 546×425 for server select."
+      }
+    },
+    "output": "ServerSelect.json",
+    "referenceScreens": {
+      "serverselect_back_export": "/tmp/mac-3037-screens/utx-export/serverselect_back.png (512×512 DXT3 export of L2UI_CH3.ServerselectWnd.serverselect_back)",
+      "unity_slice_reference": "/tmp/mac-3037-screens/serverselect_back-reference.png (from l2-unity/Assets/Resources/Data/UI/Windows/MISC_DF_SERVERSELECT_BACK.png, 325×335)"
+    }
+  },
+  "textures": {
+    "L2UI_CH3.ServerselectWnd.serverselect_back": {
+      "evidence": "l2-unity/docs/interlude-ref/packages/exports.part03.tsv row serverselect_back under L2UI_CH3.utx / ServerselectWnd",
+      "unityFineage": "l2-unity/Assets/Resources/Data/UI/Windows/MISC_DF_SERVERSELECT_BACK.png",
+      "note": "ASCII name not found inside nwindow.dll; catalog name is from UTX export table only."
+    },
+    "L2UI_CH3.Serverselectwnd.Serverinfo_back": {
+      "evidence": "UTF-16 literal at nwindow.dll 0x10291B40, referenced from info-panel OnCreate 0x101A7102",
+      "exportsRow": "exports.part03.tsv serverinfo_back (package ServerselectWnd)",
+      "note": "DLL spelling uses Serverselectwnd (lowercase wnd)."
+    },
+    "sek.utx / cbui141": {
+      "evidence": "List skin UTF-16 sek.cbui141 at 0x10289D0C; exports.part03.tsv maps sek.utx → cbui141",
+      "usedBy": "NCServerSelectListCtrl::OnCreate 0x1018479A"
+    }
+  },
+  "sysstrings": {
+    "449": {
+      "text": "Choose Server",
+      "source": "l2-unity/docs/interlude-ref/dats/sysstring-e.tsv",
+      "uiUse": "SetSysString(0x1C1) on list header control 0x20C at 0x1017E683"
+    },
+    "857": {
+      "text": "Server Selection Information",
+      "source": "sysstring-e.tsv",
+      "uiUse": "SetSysString(0x359) on info control 0x1D0 at 0x1017E70C"
+    },
+    "601": {
+      "text": "Ping",
+      "source": "sysstring-e.tsv",
+      "uiUse": "unknown in this nwindow.dll pass (no push 0x259 in 0x1017B500-0x10185000 disassembly); may be column title inside sek.cbui141 binary"
+    },
+    "745": {
+      "text": "Good",
+      "source": "sysstring-e.tsv",
+      "uiUse": "unknown — ping grade strings not located in server-select RVAs"
+    },
+    "850": {
+      "text": "Very Good",
+      "source": "sysstring-e.tsv",
+      "uiUse": "unknown"
+    },
+    "851": {
+      "text": "Good",
+      "source": "sysstring-e.tsv",
+      "uiUse": "unknown"
+    },
+    "1006": {
+      "text": "Online",
+      "source": "sysstring-e.tsv",
+      "uiUse": "unknown in server-select RVAs"
+    },
+    "1007": {
+      "text": "Offline",
+      "source": "sysstring-e.tsv",
+      "uiUse": "unknown in server-select RVAs"
+    }
+  },
+  "wndDefPos": null,
+  "windows": [
+    {
+      "name": "NCLoginServerWnd",
+      "type": "NativeWindow",
+      "parent": "login root (builder 0x1013D810)",
+      "anchorParentPoint": "CENTER",
+      "anchorThisPoint": "CENTER",
+      "x": 0,
+      "y": 0,
+      "width": 316,
+      "height": 542,
+      "backTex": "L2UI_CH3.ServerselectWnd.serverselect_back",
+      "evidence": "Size and anchor from login builder 0x1013E1C0-0x1013E1EE; background texture from exports + Unity asset path (OnPaint for NCLoginServerWnd not in vtable slots 38–39).",
+      "controls": [
+        {
+          "name": "ServerListHeader",
+          "type": "NCListCtrlOrTitleBand",
+          "nativeId": "0x20C",
+          "parent": "NCLoginServerWnd",
+          "x": 0,
+          "y": 0,
+          "width": 316,
+          "height": 330,
+          "sysstringId": 449,
+          "sysstringText": "Choose Server",
+          "evidence": "OnCreate 0x1017E61D-0x1017E68E: factory 0x1017E480, SetRect 316×330 (0x13C×0x14A), SetSysString 0x1C1, stored at parent+0x1C8."
+        },
+        {
+          "name": "ServerInfoPanel",
+          "type": "NativeWindow",
+          "nativeId": "0x1D0",
+          "parent": "NCLoginServerWnd",
+          "x": 0,
+          "y": 337,
+          "width": 316,
+          "height": 205,
+          "sysstringId": 857,
+          "sysstringText": "Server Selection Information",
+          "backTex": "L2UI_CH3.Serverselectwnd.Serverinfo_back",
+          "evidence": "OnCreate 0x1017E6A3-0x1017E717: factory 0x1017E4B0, SetRect y=0x151 w=0x13C h=0xCD, SetSysString 0x359, stored at parent+0x1CC; child vtable 0x102882AC OnCreate 0x101A70F0 loads 0x10291B40."
+        }
+      ]
+    },
+    {
+      "name": "NCServerSelectListCtrl",
+      "type": "ListCtrl",
+      "parent": "login root (sibling wiring in builder)",
+      "nativeId": "0x1DC",
+      "listSkin": "sek.cbui141",
+      "evidence": "Ctor 0x10184B50 (vtable 0x10289D8C); created at parent+0x1EC in builder 0x1013E238; OnCreate 0x1018479A loads skin; SetRect at 0x1013E249 uses builder stack locals (static pixel rect unknown without simulating 0x1013D810 frame).",
+      "rowHighlightColor": "#FFDCDCDC",
+      "rowHighlightEvidence": "0x10184A98, 0x10184AFA",
+      "internalRecordStrideBytes": 788,
+      "internalRecordStrideEvidence": "0x314 multiplier in list handlers 0x1017B904, 0x1017BC6B"
+    }
+  ],
+  "behavior": {
+    "keyboard": {
+      "Enter": "unknown — NCLoginServerWnd vtable has only OnCreate (0x1017E5D0) and clear/hide (0x1017E350); no OnKeyDown slot in 0x10279CDC scan. Confirm may live in Interface/Core or inherited default.",
+      "Escape": "unknown — same gap.",
+      "doubleClick": "NCServerSelectWnd::OnNotify 0x1017BAB0 handles WM_COMMAND 0x501 control id 0x10001 and message 0xF0000003 (vtable+0x1E4 / +0x1E8). That class is vtable 0x10287D6C (lobby-era shell per CharacterSelect.json), not NCLoginServerWnd. Whether login server select reuses this path is not confirmed in this pass."
+    },
+    "ping": {
+      "clientMeasured": "inferred — float constant 1.5f at 0x10269AEC used in timer path 0x1017BDAB / 0x1017BDFC; field at NCServerSelectWnd instance+0x1DC reset in 0x1017BB43 and compared to row index (special case == 7 at 0x1017BE36).",
+      "displayMs": "unknown — no formatted ping column offsets decoded.",
+      "colorThresholds": "unknown — only documented list highlight #FFDCDCDC; no ping-tier color immediates in 0x10184800-0x10185100 besides that gray.",
+      "sysstringLabels": "601 / 745 / 850 / 851 not bound to RVAs in this extraction."
+    },
+    "lastServer": {
+      "packetField": "Interlude login ServerList opcode 0x04 includes a last-server byte in L2J-shaped stubs (e.g. tools/login-stub/Program.cs .C(1) after count) — protocol source not re-derived from retail binaries in this PR.",
+      "uiMarker": "unknown — no last-server texture or row flag RVA tied in NCLoginServerWnd OnCreate; selection index stored on list at +0x1D8 via 0x10184880."
+    },
+    "statusAndLoad": {
+      "retailUiColumns": "unknown — column headers live in sek.cbui141 (not losslessly dumped in this PR).",
+      "fineageLegacyUi": "l2-unity ServerSelectWindow maps one status byte to both ping words (Light/Good/Heavy/Full/Down/GM) and server status (Down/Normal) — not cited as retail behavior."
+    }
+  },
+  "retailDisplayedFields": {
+    "serverName": "shown (row paint loads name table slot imul 0x5C at 0x10184A0D — servername-style table in client data; exact dat file not part of this DLL pass).",
+    "playerCounts": "unknown — not traced from login ServerList bytes into NCServerSelectListCtrl row paint in this pass.",
+    "serverType": "unknown",
+    "pvpFlag": "unknown",
+    "characterCounts": "unknown in retail UI RVAs; separate L2J PlayOk / character-count handshake not disassembled here.",
+    "hostPort": "not displayed — used client-side for connection after RequestServerLogin (protocol outside nwindow.dll scope)."
+  },
+  "gaps": [
+    {
+      "name": "sek.cbui141 column layout",
+      "recovered": "Skin name sek.cbui141 at 0x10289D0C only.",
+      "fineage": "Extract cbui141 / list column geometry in a follow-up with UTX or catalog tool; do not guess column widths."
+    },
+    {
+      "name": "NCServerSelectListCtrl static SetRect",
+      "recovered": "SetRect call at 0x1013E249 depends on builder locals at ebp+0x44/+0x4C.",
+      "fineage": "Re-run builder simulation or trace 0x1013D810 entry arguments for numeric x/y/w/h."
+    },
+    {
+      "name": "OK / confirm control",
+      "recovered": "No button OnCreate in NCLoginServerWnd::OnCreate range.",
+      "fineage": "May be drawn inside sek.cbui141 or owned by parent login stage — not catalogued here."
+    },
+    {
+      "name": "Ping ms and color thresholds",
+      "recovered": "Timer uses 1.5f at 0x10269AEC; no ms breakpoints found.",
+      "fineage": "Need row paint continuation past 0x10184D00 or original screenshots."
+    }
+  ],
+  "proposedFineageNetContract": {
+    "note": "For backend issue #3037 follow-ups. Only fields the retail C6 UI is known to need are mandatory; protocol-shaped fields from L2J are optional until tied to retail display.",
+    "minimal": {
+      "messages": ["ListGameServers (client→login)", "GameServerList (login→client)", "SelectGameServer (client→login)"],
+      "fields": {
+        "ServerId": "required — list selection and RequestServerLogin",
+        "Name": "required — row display (servername table)",
+        "Host": "required — handoff",
+        "Port": "required — handoff",
+        "Status": "required if UI shows online/offline or enables selection — retail column mapping unknown",
+        "LastServerId": "required if retail marks last server — UI marker unknown but L2J ServerList carries last-server byte"
+      }
+    },
+    "doNotAddWithoutRetailEvidence": [
+      "AgeLimit",
+      "PvpFlag",
+      "ServerType",
+      "CurrentPlayers",
+      "MaxPlayers",
+      "Brackets",
+      "CharacterCount"
+    ],
+    "l2jShapedReferenceOnly": {
+      "source": "tools/login-stub/Program.cs ServerList builder opcode 0x04 (not a retail catalog source)",
+      "fields": "count, lastServer, per-server: id, ip[4], port, age, pvp, currentPlayers ushort, maxPlayers ushort, status byte, type dword, brackets byte"
+    }
+  },
+  "fineageDevState": {
+    "Login.json": "NCLoginServerWnd listed under gaps until this file.",
+    "legacyUi": "ServerSelectWindow under l2-unity/Assets/Scripts/UI/Login/ — disconnected from Fineage Net lobby in current flow.",
+    "textures": "exports.part03.tsv serverselect_back; Unity MISC_DF_SERVERSELECT_BACK.png"
+  }
+}
