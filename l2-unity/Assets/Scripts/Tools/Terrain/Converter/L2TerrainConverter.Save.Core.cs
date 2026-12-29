@@ -236,7 +236,9 @@ public partial class TerrainConverter
             maskWidth = grid.Width;
             maskHeight = grid.Height;
         }
-        terrainMat.SetVector("_L2TerrainSplatGrid", new Vector4(grid.Width, grid.Height, maskWidth, maskHeight));
+        var retailSheet = TerrainRetailVertexGrid.FromHeightmap(grid);
+        terrainMat.SetVector("_L2TerrainSplatGrid",
+            new Vector4(retailSheet.VertexWidth, retailSheet.VertexHeight, maskWidth, maskHeight));
 
         return terrainMat;
     }

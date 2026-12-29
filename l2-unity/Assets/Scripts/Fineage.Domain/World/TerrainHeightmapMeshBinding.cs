@@ -16,19 +16,51 @@ public static class TerrainHeightmapMeshBinding
     public struct OrientationScore { public int Orientation; public double MedianAbsErrM; public double MaxAbsErrM; }
     public static OrientationScore BestOrientationAgainstMeshHeights(TerrainHeightmapSamples heights, IReadOnlyList<float> meshLocalYM, int vertexSide, float locationZUu, float scaleZUu, float cornerLocalYm, float uuToUnity)
     {
-        const int n = 256; var best = new OrientationScore { Orientation = -1, MedianAbsErrM = double.PositiveInfinity };
-        for (int o = 0; o < OrientationVariantCount; o++) {
-            var errs = new List<double>(n*n);
-            for (int iz = 0; iz < n; iz++) for (int ix = 0; ix < n; ix++) {
-                HeightTexelForMeshGrid(o, ix, iz, heights.Width, heights.Height, out int iu, out int iv);
-                double bmpLocalY = L2Ue2Terrain.HeightUu(heights.Texel(iu, iv), locationZUu, scaleZUu) * uuToUnity - cornerLocalYm;
-                errs.Add(Math.Abs(meshLocalYM[MeshVertexIndex(ix, iz, vertexSide)] - bmpLocalY));
+        OrientationScore best = default;
+        bool haveBest = false;
+        foreach (OrientationScore score in ScoreAllOrientationsAgainstMeshHeights(
+                     heights, meshLocalYM, vertexSide, locationZUu, scaleZUu, cornerLocalYm, uuToUnity))
+        {
+            if (!haveBest || score.MedianAbsErrM < best.MedianAbsErrM)
+            {
+                best = score;
+                haveBest = true;
             }
-            errs.Sort();
-            double med = errs[errs.Count/2], max = errs[errs.Count-1];
-            if (best.Orientation < 0 || med < best.MedianAbsErrM)
-                best = new OrientationScore { Orientation = o, MedianAbsErrM = med, MaxAbsErrM = max };
         }
         return best;
+    }
+
+    public static OrientationScore[] ScoreAllOrientationsAgainstMeshHeights(
+        TerrainHeightmapSamples heights,
+        IReadOnlyList<float> meshLocalYM,
+        int vertexSide,
+        float locationZUu,
+        float scaleZUu,
+        float cornerLocalYm,
+        float uuToUnity)
+    {
+        const int n = 256;
+        var scores = new OrientationScore[OrientationVariantCount];
+        for (int o = 0; o < OrientationVariantCount; o++)
+        {
+            var errs = new List<double>(n * n);
+            for (int iz = 0; iz < n; iz++)
+            {
+                for (int ix = 0; ix < n; ix++)
+                {
+                    HeightTexelForMeshGrid(o, ix, iz, heights.Width, heights.Height, out int iu, out int iv);
+                    double bmpLocalY = L2Ue2Terrain.HeightUu(heights.Texel(iu, iv), locationZUu, scaleZUu) * uuToUnity - cornerLocalYm;
+                    errs.Add(Math.Abs(meshLocalYM[MeshVertexIndex(ix, iz, vertexSide)] - bmpLocalY));
+                }
+            }
+            errs.Sort();
+            scores[o] = new OrientationScore
+            {
+                Orientation = o,
+                MedianAbsErrM = errs[errs.Count / 2],
+                MaxAbsErrM = errs[errs.Count - 1],
+            };
+        }
+        return scores;
     }
 }

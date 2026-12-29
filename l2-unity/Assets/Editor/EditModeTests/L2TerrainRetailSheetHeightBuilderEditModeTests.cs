@@ -117,8 +117,6 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
             Directory.CreateDirectory(nFolder + "/Meta");
             File.WriteAllText(nFolder + "/Meta/TerrainInfo0.txt",
                 "TerrainMap=Texture'T_Missing.Height.Missing'\nTerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"neighbour 93_92"));
-
             var center = new L2TerrainInfo
             {
                 mapName = tile,

@@ -183,9 +183,9 @@ public static class TerrainRetailSheetHeightBuilder
         }
         catch (Exception ex)
         {
-            Debug.LogError("[TerrainRetail] neighbour " + neighborId + ": " + ex.Message);
-            entry = null;
-            return false;
+            throw new InvalidOperationException(
+                "[TerrainRetail] neighbour " + neighborId + ": heightmap could not be read; aborting bake.",
+                ex);
         }
     }
 }

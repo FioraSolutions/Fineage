@@ -128,8 +128,7 @@ public partial class TerrainToMesh : MonoBehaviour
         for (int i = 0; i < verts.Length; i++)
             verts[i].y = retailLocalHeights[i];
         mesh.vertices = verts;
-        mesh.RecalculateNormals();
-        mesh.RecalculateTangents();
+        TerrainRetailSheetNormalBuilder.ApplyNormals(mesh, retailGrid, retailLocalHeights);
         mesh.RecalculateBounds();
     }
 
