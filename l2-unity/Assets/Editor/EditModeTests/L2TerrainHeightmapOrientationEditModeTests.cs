@@ -49,7 +49,8 @@ public sealed class L2TerrainHeightmapOrientationEditModeTests
             for (int i = 0; i < v.Length; i++)
                 y[i] = v[i].y;
 
-            float cornerY = MapTileTerrainSheetPlacement.UnityCornerFromMeta(meta).y;
+            float cornerY = L2Ue2Terrain.UnityCorner(
+                meta.location, new TerrainGridSpec(256, 256).SheetSizeUu(meta.terrainScale)).y;
             var best = TerrainHeightmapMeshBinding.BestOrientationAgainstMeshHeights(
                 heights, y, 256, meta.location.z, meta.terrainScale.z, cornerY, UuToUnity);
 

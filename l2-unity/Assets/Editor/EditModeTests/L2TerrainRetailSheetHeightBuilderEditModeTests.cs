@@ -62,7 +62,8 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
             float[] heights = TerrainRetailSheetHeightBuilder.BuildLocalHeights(tile, center, grid, out _);
 
             Assert.AreEqual(81, heights.Length);
-            float cornerY = MapTileTerrainSheetPlacement.UnityCornerFromMeta(center).y;
+            float cornerY = L2Ue2Terrain.UnityCorner(
+                center.location, grid.SheetSizeUu(center.terrainScale)).y;
             for (int vz = 0; vz < 9; vz++)
             {
                 for (int vx = 0; vx < 9; vx++)
