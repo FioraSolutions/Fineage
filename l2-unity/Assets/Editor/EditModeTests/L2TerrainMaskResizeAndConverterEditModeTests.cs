@@ -812,23 +812,21 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         if (!AssetDatabase.IsValidFolder(texFolder))
             AssetDatabase.CreateFolder("Assets/Resources/Data/Textures", "T_" + bakeTile);
         string baseTexPath = texFolder + "/Base.png";
-        string maskTexPath = texFolder + "/Mask.png";
-        var baseTex = new Texture2D(8, 8, TextureFormat.RGBA32, false);
-        var maskTex = new Texture2D(8, 8, TextureFormat.RGBA32, false);
-        baseTex.SetPixels32(EnumerableRepeat(new Color32(40, 80, 120, 255), 64));
-        maskTex.SetPixels32(EnumerableRepeat(new Color32(200, 0, 0, 255), 64));
-        baseTex.Apply(false, false);
-        maskTex.Apply(false, false);
-        File.WriteAllBytes(baseTexPath, baseTex.EncodeToPNG());
-        File.WriteAllBytes(maskTexPath, maskTex.EncodeToPNG());
-        UnityEngine.Object.DestroyImmediate(baseTex);
-        UnityEngine.Object.DestroyImmediate(maskTex);
+        var baseAsset = new Texture2D(8, 8, TextureFormat.RGBA32, false);
+        baseAsset.SetPixels32(EnumerableRepeat(new Color32(40, 80, 120, 255), 64));
+        baseAsset.Apply(false, false);
+        File.WriteAllBytes(baseTexPath, baseAsset.EncodeToPNG());
+        UnityEngine.Object.DestroyImmediate(baseAsset);
         AssetDatabase.ImportAsset(baseTexPath);
-        AssetDatabase.ImportAsset(maskTexPath);
         SetTextureReadable(baseTexPath);
-        SetTextureReadable(maskTexPath);
-        baseTex = AssetDatabase.LoadAssetAtPath<Texture2D>(baseTexPath);
-        maskTex = AssetDatabase.LoadAssetAtPath<Texture2D>(maskTexPath);
+        baseAsset = AssetDatabase.LoadAssetAtPath<Texture2D>(baseTexPath);
+
+        var overlayDiffuse = new Texture2D(8, 8, TextureFormat.RGBA32, false);
+        var overlayMask = new Texture2D(8, 8, TextureFormat.RGBA32, false);
+        overlayDiffuse.SetPixels32(EnumerableRepeat(new Color32(40, 80, 120, 255), 64));
+        overlayMask.SetPixels32(EnumerableRepeat(new Color32(200, 0, 0, 255), 64));
+        overlayDiffuse.Apply(false, false);
+        overlayMask.Apply(false, false);
 
         string hmPath = texFolder + "/Height." + bakeTile + ".bmp";
         _tempHeightmapPath = hmPath;
@@ -865,7 +863,7 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
                 {
                     sourceIndex = 0,
                     diffuseTextureRef = baseRef,
-                    texture = baseTex,
+                    texture = baseAsset,
                     uScale = 1f,
                     vScale = 1f,
                 },
@@ -874,8 +872,8 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
                     sourceIndex = 1,
                     diffuseTextureRef = baseRef,
                     alphaMapTextureRef = maskRef,
-                    texture = baseTex,
-                    alphaMap = maskTex,
+                    texture = overlayDiffuse,
+                    alphaMap = overlayMask,
                     uScale = 1f,
                     vScale = 1f,
                 },
@@ -906,6 +904,8 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         }
         finally
         {
+            if (overlayDiffuse != null) UnityEngine.Object.DestroyImmediate(overlayDiffuse);
+            if (overlayMask != null) UnityEngine.Object.DestroyImmediate(overlayMask);
             if (AssetDatabase.IsValidFolder(texFolder))
                 AssetDatabase.DeleteAsset(texFolder);
         }
