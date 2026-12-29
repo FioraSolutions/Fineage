@@ -140,6 +140,7 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
 
     public bool OfflineMode { get { return _offlineMode; } }
     public LayerMask GroundMask { get { return _groundMask; } }
+    public LayerMask ClickThroughMask { get { return _clickThroughMask; } }
 
     private static World _instance;
     [System.Obsolete("Use [Inject] instead")]
