@@ -16,11 +16,39 @@ public static partial class EntitySpawnShared
         if (go == null)
             return;
 
-        int npcId = npc != null && npc.Identity != null ? npc.Identity.NpcId : (npcgrp != null ? npcgrp.NpcId : 0);
+        int npcId = NpcIdOf(npc, npcgrp);
         float radius;
         float halfHeight;
         ResolveNpcCollisionCylinder(npcId, npcgrp, out radius, out halfHeight);
 
+        Bounds pickLocal = NpcPickVolumeBounds.ComputePickBoundsLocal(
+            go, npcId, npcgrp, radius, halfHeight, out _);
+        ApplyNpcPickVolumeLocalBounds(go, pickLocal);
+    }
+
+    /// <summary>
+    /// Flat corpse pick volume for dead NPC/monsters (#3048). Death-pose bounds come from a hidden cached probe.
+    /// </summary>
+    public static void ApplyNpcCorpsePickVolume(GameObject go, Entity npc, Npcgrp npcgrp)
+    {
+        if (go == null)
+            return;
+
+        int npcId = NpcIdOf(npc, npcgrp);
+        float radius;
+        float halfHeight;
+        ResolveNpcCollisionCylinder(npcId, npcgrp, out radius, out halfHeight);
+
+        Bounds pickLocal = NpcPickVolumeBounds.ComputeCorpsePickBoundsLocal(
+            go, npcId, npcgrp, radius, halfHeight, out _);
+        ApplyNpcPickVolumeLocalBounds(go, pickLocal);
+    }
+
+    static int NpcIdOf(Entity npc, Npcgrp npcgrp) =>
+        npc != null && npc.Identity != null ? npc.Identity.NpcId : (npcgrp != null ? npcgrp.NpcId : 0);
+
+    static void ApplyNpcPickVolumeLocalBounds(GameObject go, Bounds pickLocal)
+    {
         int layer = LayerMask.NameToLayer("EntityClick");
         Transform area = FindClickArea(go.transform);
         if (area == null)
@@ -59,9 +87,8 @@ public static partial class EntitySpawnShared
         box.enabled = true;
         box.isTrigger = true;
 
-        Bounds pickLocal = NpcPickVolumeBounds.ComputePickBoundsLocal(
-            go, npcId, npcgrp, radius, halfHeight, out _);
         NpcPickVolumeBounds.ApplyBoxColliderFromRootLocalBounds(box, area, pickLocal);
+        Physics.SyncTransforms();
     }
 
     /// <summary>
