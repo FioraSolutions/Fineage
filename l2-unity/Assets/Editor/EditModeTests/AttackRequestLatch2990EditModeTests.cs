@@ -78,7 +78,7 @@ public sealed class AttackRequestLatch2990EditModeTests
         _local.Identity = new EntityIdentity { Id = LocalId };
         DomainPacketServices.Bind(localPlayer: _local);
 
-        _playerWorldApply = new PlayerWorldApply(EntityActionPacketServices.Actions);
+        _playerWorldApply = new PlayerWorldApply();
         ZoneCommands.Bind(new FineageZoneTransport());
     }
 
