@@ -111,22 +111,16 @@ public static class NpcPickVolumeBounds
         {
             float t = wait.length * i / samples;
             wait.SampleAnimation(pawnRoot, t);
-            for (int r = 0; r < bodyRenderers.Length; r++)
-            {
-                Renderer renderer = bodyRenderers[r];
-                if (renderer == null || !renderer.enabled)
-                    continue;
-                if (renderer is SkinnedMeshRenderer skinned)
-                    skinned.UpdateBounds();
-            }
-
             Physics.SyncTransforms();
             for (int r = 0; r < bodyRenderers.Length; r++)
             {
                 Renderer renderer = bodyRenderers[r];
                 if (renderer == null || !renderer.enabled)
                     continue;
-                EncapsulateWorldBoundsInRootLocal(ref localBounds, renderer.bounds, root, ref any);
+                if (renderer is SkinnedMeshRenderer skinned)
+                    EncapsulateSkinnedMeshInRootLocal(ref localBounds, skinned, root, ref any);
+                else
+                    EncapsulateWorldBoundsInRootLocal(ref localBounds, renderer.bounds, root, ref any);
             }
         }
 
@@ -155,8 +149,9 @@ public static class NpcPickVolumeBounds
             if (renderer == null || !renderer.enabled)
                 continue;
             if (renderer is SkinnedMeshRenderer skinned)
-                skinned.UpdateBounds();
-            EncapsulateWorldBoundsInRootLocal(ref localBounds, renderer.bounds, root, ref any);
+                EncapsulateSkinnedMeshInRootLocal(ref localBounds, skinned, root, ref any);
+            else
+                EncapsulateWorldBoundsInRootLocal(ref localBounds, renderer.bounds, root, ref any);
         }
 
         return any;
@@ -246,6 +241,43 @@ public static class NpcPickVolumeBounds
         }
 
         return false;
+    }
+
+    static void EncapsulateSkinnedMeshInRootLocal(
+        ref Bounds local,
+        SkinnedMeshRenderer skinned,
+        Transform root,
+        ref bool any)
+    {
+        if (skinned == null || skinned.sharedMesh == null)
+            return;
+
+        Mesh baked = null;
+        try
+        {
+            baked = new Mesh();
+            skinned.BakeMesh(baked, true);
+            Transform meshRoot = skinned.transform;
+            Vector3[] vertices = baked.vertices;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                Vector3 localCorner = root.InverseTransformPoint(meshRoot.TransformPoint(vertices[i]));
+                if (!any)
+                {
+                    local = new Bounds(localCorner, Vector3.zero);
+                    any = true;
+                }
+                else
+                {
+                    local.Encapsulate(localCorner);
+                }
+            }
+        }
+        finally
+        {
+            if (baked != null)
+                UnityEngine.Object.Destroy(baked);
+        }
     }
 
     static void EncapsulateWorldBoundsInRootLocal(
