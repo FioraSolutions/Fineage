@@ -97,6 +97,7 @@ python3 scripts/check-npc-monster-meter-contract.py
 python3 scripts/check-weapon-mesh-topology.py
 python3 scripts/check-elven-bsp-csg-fixtures.py
 python3 scripts/check-terrain-layer-contract.py
+python3 scripts/check-terrain-prefab-root-y.py
 python3 scripts/check-terrain-alphamap-asset-names.py --self-test
 python3 scripts/check-terrain-alphamap-asset-names.py
 python3 scripts/check-bake-asset-write-in-place.py --self-test
