@@ -5,16 +5,16 @@ using UnityEngine.InputSystem;
 /// One frame of mouse / camera-axis input for in-game pointer handling.
 /// EditMode tests sample from <see cref="PollInput"/>; play mode uses bound <see cref="InputAction"/>s.
 /// </summary>
-public readonly struct InGamePointerInputFrame
+public struct InGamePointerInputFrame
 {
-    public Vector2 CameraAxis { get; init; }
-    public bool CameraMoving { get; init; }
-    public bool LeftClickDown { get; init; }
-    public bool LeftClickHeld { get; init; }
-    public bool RightClickDown { get; init; }
-    public bool RightClickUp { get; init; }
-    public bool RightClickHeld { get; init; }
-    public float RawScrollY { get; init; }
+    public Vector2 CameraAxis { get; set; }
+    public bool CameraMoving { get; set; }
+    public bool LeftClickDown { get; set; }
+    public bool LeftClickHeld { get; set; }
+    public bool RightClickDown { get; set; }
+    public bool RightClickUp { get; set; }
+    public bool RightClickHeld { get; set; }
+    public float RawScrollY { get; set; }
 
     public static InGamePointerInputFrame SampleFromInputActions(
         InputAction leftClick,
