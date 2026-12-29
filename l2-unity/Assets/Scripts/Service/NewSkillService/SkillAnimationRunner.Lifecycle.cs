@@ -136,7 +136,10 @@ public partial class SkillAnimationRunner
                 if (animationManager != null)
                 {
                     plan.RequireRunnableOn(
-                        objectId, animationManager.TryGetEntityHandle(objectId, out EntityHandle pawn) ? pawn : (EntityHandle?)null);
+                        objectId,
+                        animationManager.TryGetEntityHandle(objectId, out EntityHandle presentationPawn)
+                            ? presentationPawn
+                            : (EntityHandle?)null);
                     run = animationManager.BeginRun(objectId, runId);
                     handle = TakeCastHandle(plan.CastHold, run);
                     animationManager.SetRunPlan(run, plan);
