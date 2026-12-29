@@ -12,6 +12,7 @@ public sealed partial class NetSession : MonoBehaviour
         SessionObjectId = 0;
         MagicSkillPresentation.EndSession();
         SkillActivationGate.Reset();
+        AttackRequestLatchGate.Reset();
         EntityActionPendingDeath.Clear();
         QuestTutorialClientEvents.SetEnabled(0, true);
         SkillCooldownState.Clear();

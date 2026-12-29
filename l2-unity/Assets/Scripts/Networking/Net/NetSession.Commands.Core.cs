@@ -15,7 +15,11 @@ public sealed partial class NetSession
     public Task SendAttackRequest(int targetObjectId, bool forced) =>
         ConnectionHealth.BlocksActions
             ? DropStalled("AttackRequest")
-            : ObserveSend("AttackRequest", () => _commandSender.SendAttackRequestAsync(targetObjectId, forced));
+            : ObserveSend("AttackRequest", () =>
+            {
+                AttackRequestLatchGate.OnRequested(targetObjectId, forced);
+                return _commandSender.SendAttackRequestAsync(targetObjectId, forced);
+            });
 
     public Task SendPickupRequest(int groundObjectId) =>
         ConnectionHealth.BlocksActions ? DropStalled("PickupRequest") : ObserveSend("PickupRequest", () => _commandSender.SendPickupRequestAsync(groundObjectId));

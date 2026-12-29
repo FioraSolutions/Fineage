@@ -11,6 +11,9 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
         if (attacker.IsDead())
             return;
 
+        if (attacker.Identity != null && target.Identity != null)
+            AttackRequestLatchGate.OnAttackAccepted(attacker.Identity.Id, target.Identity.Id);
+
         if (PlayerStatePacketServices.PlayerState != null)
             PlayerStatePacketServices.PlayerState.ChangeIntention(Intention.INTENTION_ATTACK, dto);
     }
@@ -37,6 +40,8 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
         if (player == null || player.IsDead())
             return;
         player.isAutoAttack = true;
+        if (dto != null && player.Identity != null)
+            AttackRequestLatchGate.OnAutoAttackStance(player.Identity.Id);
         RefreshLocalStandWaitIfIdle();
     }
 
