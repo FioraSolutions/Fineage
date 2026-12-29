@@ -8,7 +8,7 @@ using UnityEngine;
 /// <list type="bullet">
 /// <item><see cref="ResizeMode.MaskCornerAlignedClamped"/> (for <c>_Splatmaps</c>): corner-aligned
 ///   bilinear with clamped edges matching <c>L2_TerrainSplatUv</c>
-///   (<c>srcX = (x + 1) * srcW / dstW - 1</c>, V-flip Y).</item>
+///   (<c>srcX = min(x * srcW / dstW, srcW - 1)</c>, V-flip Y, clamped edges).</item>
 /// <item><see cref="ResizeMode.DiffuseCenterAlignedWrapped"/> (for <c>_Layers</c>): center-aligned
 ///   with repeating/wrapped edges when enlarging, and exact box/area averaging when shrinking so
 ///   1-pixel details are preserved instead of dropped.</item>
@@ -37,12 +37,15 @@ public static class L2TerrainMaskResizer
         var dst = new Color32[dstW * dstH];
         int maxSrcX = srcW - 1;
         int maxSrcY = srcH - 1;
+        bool wholeRatioX = dstW >= srcW && dstW % srcW == 0;
+        bool wholeRatioY = dstH >= srcH && dstH % srcH == 0;
+        int kx = wholeRatioX ? dstW / srcW : 0;
+        int ky = wholeRatioY ? dstH / srcH : 0;
 
         for (int y = 0; y < dstH; y++)
         {
             double sy = (srcH - 1) - (double)(dstH - 1 - y) * srcH / dstH;
-            if (sy < 0.0) sy = 0.0;
-            else if (sy > maxSrcY) sy = maxSrcY;
+            sy = Math.Min(Math.Max(sy, 0.0), maxSrcY);
             int y0, y1;
             double fy;
             if (sy >= maxSrcY)
@@ -64,10 +67,22 @@ public static class L2TerrainMaskResizer
 
             for (int x = 0; x < dstW; x++)
             {
-                // Corner-aligned with L2_TerrainSplatUv: dst column (kx-1) samples src column 0 exactly.
-                double sx = (x + 1.0) * srcW / dstW - 1.0;
-                if (sx < 0.0) sx = 0.0;
-                else if (sx > maxSrcX) sx = maxSrcX;
+                if (wholeRatioX && wholeRatioY && x >= (srcW - 1) * kx)
+                {
+                    int padSrcY = Math.Min(y / ky, maxSrcY);
+                    dst[dstRow + x] = src[padSrcY * srcW + maxSrcX];
+                    continue;
+                }
+
+                if (wholeRatioY && y < ky)
+                {
+                    int padSrcX = wholeRatioX ? Math.Min(x / kx, maxSrcX) : maxSrcX;
+                    dst[dstRow + x] = src[padSrcX];
+                    continue;
+                }
+
+                // Grid-aligned with L2_TerrainSplatUv: texel dst = grid * maskDst / sheet => src = dst * srcW / dstW.
+                double sx = Math.Min(Math.Max((double)x * srcW / dstW, 0.0), maxSrcX);
                 int x0, x1;
                 double fx;
                 if (sx >= maxSrcX)

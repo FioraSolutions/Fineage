@@ -8,10 +8,32 @@ using System;
 /// </summary>
 public static class TerrainSplatUvLaw
 {
+    public static void SplatTexel(
+        float meshU, float meshV,
+        int sheetW, int sheetH, int maskW, int maskH,
+        out int texelX, out int texelY)
+    {
+        ComputeTexel(meshU, meshV, sheetW, sheetH, maskW, maskH, out float tx, out float ty);
+        texelX = ClampTexelIndex((int)Math.Floor(tx + 1e-4), maskW);
+        texelY = ClampTexelIndex((int)Math.Floor(ty + 1e-4), maskH);
+    }
+
     public static void SplatUv(
         float meshU, float meshV,
         int sheetW, int sheetH, int maskW, int maskH,
         out float splatU, out float splatV)
+    {
+        ComputeTexel(meshU, meshV, sheetW, sheetH, maskW, maskH, out float texelX, out float texelY);
+        float maskXF = Math.Max(maskW, 1);
+        float maskYF = Math.Max(maskH, 1);
+        splatU = (texelX + 0.5f) / maskXF;
+        splatV = (texelY + 0.5f) / maskYF;
+    }
+
+    static void ComputeTexel(
+        float meshU, float meshV,
+        int sheetW, int sheetH, int maskW, int maskH,
+        out float texelX, out float texelY)
     {
         float u = meshU - 0.5f;
         float v = meshV - 0.5f;
@@ -26,10 +48,16 @@ public static class TerrainSplatUvLaw
         float maskYF = Math.Max(maskH, 1);
         float gridX = u * (sheetX - 1f);
         float gridY = v * (sheetY - 1f);
-        float texelX = Math.Min(gridX * maskXF / sheetX, maskXF - 1f);
-        float texelY = Math.Min(gridY * maskYF / sheetY, maskYF - 1f);
+        texelX = Math.Min(gridX * maskXF / sheetX, maskXF - 1f);
+        texelY = Math.Min(gridY * maskYF / sheetY, maskYF - 1f);
         texelY = (maskYF - 1f) - texelY;
-        splatU = (texelX + 0.5f) / maskXF;
-        splatV = (texelY + 0.5f) / maskYF;
+    }
+
+    static int ClampTexelIndex(int index, int maskSize)
+    {
+        int max = maskSize - 1;
+        if (index < 0) return 0;
+        if (index > max) return max;
+        return index;
     }
 }

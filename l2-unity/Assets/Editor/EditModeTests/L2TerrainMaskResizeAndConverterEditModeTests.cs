@@ -90,7 +90,8 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
             for (int x = 0; x < srcW; x++)
             {
                 Color32 expected = src[y * srcW + x];
-                int dx = x * kx + (kx - 1);
+                int dx = x * kx;
+                // V-flip: grid Y maps to block-end rows in the enlarged mask (unlike X block-start).
                 int dy = y * ky + (ky - 1);
                 Color32 actual = dst[dy * dstW + dx];
                 if (actual.r != expected.r || actual.g != expected.g || actual.b != expected.b || actual.a != expected.a)
@@ -121,7 +122,7 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         {
             for (int x = 0; x < srcW; x++)
             {
-                int dx = x * kx + (kx - 1);
+                int dx = x * kx;
                 Color32 expected = src[x]; // src row 0
                 Color32 actual = dst[dy * dstW + dx];
                 Assert.AreEqual(expected.r, actual.r, $"Clamped bottom row R at ({dx},{dy})");
@@ -145,9 +146,9 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         Assert.AreEqual(15, dst.Length);
 
         Assert.AreEqual(0, dst[0].r);
-        Assert.AreEqual(20, dst[1].r);
-        Assert.AreEqual(80, dst[2].r);
-        Assert.AreEqual(140, dst[3].r);
+        Assert.AreEqual(60, dst[1].r);
+        Assert.AreEqual(120, dst[2].r);
+        Assert.AreEqual(180, dst[3].r);
         Assert.AreEqual(200, dst[4].r);
 
         Assert.AreEqual(40, dst[2 * 5 + 0].r);
