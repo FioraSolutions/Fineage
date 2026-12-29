@@ -107,12 +107,13 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
                 AssetDatabase.CreateFolder("Assets/Resources/Data/Maps", tile);
             Directory.CreateDirectory(folder + "/Meta");
             WriteHeightPackage(tile, 4, 4);
-            WriteTerrainInfo(tile);
+            WriteHeightPackage("92_93", 4, 4);
+            WriteHeightPackage("93_93", 4, 4);
+            WriteTerrainInfo(tile, "92_93", "93_93");
             string hm = "Assets/Resources/Data/Textures/T_" + tile + "/Height." + tile + ".bmp";
 
             if (!AssetDatabase.IsValidFolder(nFolder))
                 AssetDatabase.CreateFolder("Assets/Resources/Data/Maps", n);
-            Directory.CreateDirectory(nFolder + "/Meta");
             Directory.CreateDirectory(nFolder + "/Meta");
             File.WriteAllText(nFolder + "/Meta/TerrainInfo0.txt",
                 "TerrainMap=Texture'T_Missing.Height.Missing'\nTerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
@@ -134,6 +135,11 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
             DeleteTileTree(tile);
             DeleteTileTree(n);
             DeleteTexTree(tile);
+            foreach (string extra in new[] { "92_93", "93_93" })
+            {
+                DeleteTileTree(extra);
+                DeleteTexTree(extra);
+            }
         }
     }
 
