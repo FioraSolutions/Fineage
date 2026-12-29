@@ -61,6 +61,23 @@ public static class ControllerPacketServices
             _positionValidation = positionValidation;
     }
 
+    /// <summary>Clears game-scene bindings from <see cref="GameLifetimeScope"/> (#2825).</summary>
+    public static void UnbindGameScope()
+    {
+        _gameWorld = null;
+        _player = null;
+        _targets = null;
+        _input = null;
+        _clicks = null;
+        _animations = null;
+        _moves = null;
+        _effects = null;
+        _buffer = null;
+        _dead = null;
+        _bus = null;
+        _positionValidation = null;
+    }
+
 #if UNITY_EDITOR
     /// <summary>EditMode: clear a test <see cref="GameWorld"/> override (<see cref="Bind"/> ignores null).</summary>
     public static void EditorClearGameWorldBinding() => _gameWorld = null;
