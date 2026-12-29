@@ -23,7 +23,7 @@ public sealed class NpcPickVolumeCatalogGrowth3017EditModeTests
     [Test]
     public void Catalog_logs_largest_pick_volume_growth_vs_cylinder()
     {
-        NpcPickVolumeBounds.ClearCacheForTests();
+        NpcPickVolumeBounds.ClearForTests();
         string[] guids = AssetDatabase.FindAssets("t:Prefab", new[]
         {
             "Assets/Resources/Data/Animations/LineageMonsters",
@@ -86,7 +86,7 @@ public sealed class NpcPickVolumeCatalogGrowth3017EditModeTests
             }
         }
 
-        NpcPickVolumeBounds.ClearCacheForTests();
+        NpcPickVolumeBounds.ClearForTests();
         List<GrowthRow> top = rows.OrderByDescending(r => r.VolumeGrowth).Take(25).ToList();
         var sb = new StringBuilder();
         sb.AppendLine("| Prefab | Mesh | Cylinder (m) | Pick (m) | Volume growth |");

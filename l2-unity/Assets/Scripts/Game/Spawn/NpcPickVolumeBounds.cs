@@ -13,7 +13,7 @@ public static class NpcPickVolumeBounds
 
     static readonly Dictionary<string, Bounds> WaitBodyBoundsCache = new Dictionary<string, Bounds>(StringComparer.Ordinal);
 
-    public static void ClearCacheForTests() => WaitBodyBoundsCache.Clear();
+    public static void ClearForTests() => WaitBodyBoundsCache.Clear();
 
     public static string BuildCacheKey(GameObject pawnRoot, Npcgrp npcgrp)
     {

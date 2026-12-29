@@ -26,7 +26,7 @@ public sealed class QuadrupedPickVolume3017EditModeTests
     readonly List<GameObject> _worldRoots = new List<GameObject>();
 
     [SetUp]
-    public void SetUp() => NpcPickVolumeBounds.ClearCacheForTests();
+    public void SetUp() => NpcPickVolumeBounds.ClearForTests();
 
     [TearDown]
     public void TearDown()
@@ -45,7 +45,7 @@ public sealed class QuadrupedPickVolume3017EditModeTests
 
         _tearDown.Clear();
         _worldRoots.Clear();
-        NpcPickVolumeBounds.ClearCacheForTests();
+        NpcPickVolumeBounds.ClearForTests();
     }
 
     static Npcgrp LoadNpcgrpRow(int npcId)
@@ -204,7 +204,7 @@ public sealed class QuadrupedPickVolume3017EditModeTests
         // Force a non-1 draw scale via Ue2NpcDrawScale substitute: scale root manually after pick path key.
         GameObject at1 = SpawnWithPickVolume(WolfPrefab, grpScaled, Quaternion.identity, 1f);
         Vector3 size1 = PickBox(at1).size;
-        NpcPickVolumeBounds.ClearCacheForTests();
+        NpcPickVolumeBounds.ClearForTests();
         GameObject at2 = SpawnWithPickVolume(WolfPrefab, grpScaled, Quaternion.identity, 2f);
         Vector3 size2 = PickBox(at2).size;
         Assert.AreEqual(size1.x * 2f, size2.x, size1.x * 0.05f + 0.01f);
@@ -255,7 +255,7 @@ public sealed class QuadrupedPickVolume3017EditModeTests
         fx.transform.localScale = Vector3.one * 3f;
         fx.AddComponent<ParticleSystem>();
         fx.AddComponent<ParticleSystemRenderer>();
-        NpcPickVolumeBounds.ClearCacheForTests();
+        NpcPickVolumeBounds.ClearForTests();
         Assert.IsTrue(NpcPickVolumeBounds.TryGetWaitPoseBodyBoundsLocal(wolf, WolfNpcId, grp, out Bounds after));
         Assert.AreEqual(before.center, after.center, 1e-3f);
         Assert.AreEqual(before.size, after.size, 1e-3f);
