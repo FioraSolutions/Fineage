@@ -15,32 +15,17 @@ public partial class InputManager : MonoBehaviour
                 return;
         }
 
-        if (!Application.isPlaying)
-        {
-            // EditMode tests drive Mouse through QueueStateEvent; InputActionAsset bindings may not receive events
-            // unless a full PlayerInput user is paired. PollInput reads Mouse.current directly (used for UI hit tests).
-            // wasPressedThisFrame / wasReleasedThisFrame are unreliable without the full player loop; edge-detect.
-            CameraAxis = PollInput.MouseDelta;
-            CameraMoving = CameraAxis.x != 0f || CameraAxis.y != 0f;
-            LeftClickDown = PollInput.LeftMouseDown;
-            bool rightHeld = PollInput.RightMouseHeld;
-            RightClickDown = rightHeld && !_prevRightMouseHeldForSynthetic;
-            RightClickUp = !rightHeld && _prevRightMouseHeldForSynthetic;
-            _prevRightMouseHeldForSynthetic = rightHeld;
-            LeftClickHeld = PollInput.LeftMouseHeld;
-            RightClickHeld = rightHeld;
-        }
-        else
-        {
-            CameraAxis = _cameraAxisAction.ReadValue<Vector2>();
-            CameraMoving = CameraAxis.y != 0 || CameraAxis.x != 0;
+        if (_samplePointerInputFrame == null)
+            ConfigurePointerInputSampling();
 
-            LeftClickDown = _leftClickAction.WasPerformedThisFrame();
-            RightClickDown = _rightClickAction.WasPerformedThisFrame();
-            RightClickUp = _rightClickAction.WasReleasedThisFrame();
-            LeftClickHeld = _leftClickAction.IsPressed();
-            RightClickHeld = _rightClickAction.IsPressed();
-        }
+        InGamePointerInputFrame pointer = _samplePointerInputFrame();
+        CameraAxis = pointer.CameraAxis;
+        CameraMoving = pointer.CameraMoving;
+        LeftClickDown = pointer.LeftClickDown;
+        LeftClickHeld = pointer.LeftClickHeld;
+        RightClickDown = pointer.RightClickDown;
+        RightClickUp = pointer.RightClickUp;
+        RightClickHeld = pointer.RightClickHeld;
 
         CloseWindow = _closeWindowAction.WasPerformedThisFrame();
         Validate = _validateAction.WasPerformedThisFrame();
@@ -49,31 +34,25 @@ public partial class InputManager : MonoBehaviour
         bool blocksWorldPointer = gameUi != null && gameUi.BlocksWorldPointerInput();
 
         if (RightClickDown)
-        {
-            _rightClickStartedOverUi = blocksWorldPointer;
-            if (!_rightClickStartedOverUi)
-                _rightClickOrbitDrag = false;
-        }
+            _rightClickPointerOwnership.OnPressDown(blocksWorldPointer);
 
-        if (!_rightClickStartedOverUi)
-        {
-            if (RightClickHeld && CameraMoving)
-            {
-                _rightClickOrbitDrag = true;
-                TurnCamera = true;
-                gameUi?.DisableMouse();
-            }
-        }
+        if (RightClickHeld)
+            _rightClickPointerOwnership.TickWhileHeld(RightClickHeld, CameraMoving);
 
-        float rawScroll = !Application.isPlaying ? PollInput.ScrollDelta.y : _zoomAxisAction.ReadValue<float>();
-        ZoomAxis = InterludeCameraZoom.ResolveZoomAxis(rawScroll, blocksWorldPointer);
+        TurnCamera = _rightClickPointerOwnership.TurnCamera;
+        if (TurnCamera)
+            gameUi?.DisableMouse();
+
+        ZoomAxis = InterludeCameraZoom.ResolveZoomAxis(pointer.RawScrollY, blocksWorldPointer);
 
         if (RightClickUp)
         {
+            bool resetPov = _rightClickPointerOwnership.ShouldResetPovOnRelease();
+            _rightClickPointerOwnership.OnRelease();
             TurnCamera = false;
             gameUi?.EnableMouse();
 
-            if (!_rightClickStartedOverUi && !_rightClickOrbitDrag)
+            if (resetPov)
             {
                 CameraController camera = CameraPacketServices.Controller;
                 if (camera == null)
@@ -82,7 +61,7 @@ public partial class InputManager : MonoBehaviour
                 camera.InitializePovToCharacterFacing();
             }
 
-            ClearRightClickPointerCapture();
+            _prevRightMouseHeldForSynthetic = Mouse.current != null && Mouse.current.rightButton.isPressed;
         }
 
         ChatWindow chat = MessagePacketServices.Chat;

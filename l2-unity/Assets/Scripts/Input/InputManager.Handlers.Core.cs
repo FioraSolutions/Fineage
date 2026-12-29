@@ -24,8 +24,7 @@ public partial class InputManager : MonoBehaviour
 
     void ClearRightClickPointerCapture()
     {
-        _rightClickStartedOverUi = false;
-        _rightClickOrbitDrag = false;
+        _rightClickPointerOwnership.ResetOnFocusLoss();
         TurnCamera = false;
         _prevRightMouseHeldForSynthetic = Mouse.current != null && Mouse.current.rightButton.isPressed;
         SystemUIPacketServices.Ui?.EnableMouse();

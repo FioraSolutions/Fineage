@@ -86,8 +86,7 @@ public partial class InputManager : MonoBehaviour
 
     private static InputManager _instance;
 
-    bool _rightClickOrbitDrag;
-    bool _rightClickStartedOverUi;
+    readonly RightClickPointerOwnership _rightClickPointerOwnership = new();
     bool _prevRightMouseHeldForSynthetic;
     [System.Obsolete("Use ControllerPacketServices.Input instead")]
         public static InputManager Instance { get { return _instance; } }

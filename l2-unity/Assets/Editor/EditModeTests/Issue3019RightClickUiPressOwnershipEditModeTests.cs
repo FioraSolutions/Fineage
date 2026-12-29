@@ -36,6 +36,8 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
     [UnitySetUp]
     public IEnumerator SetUp()
     {
+        InputManager.UseDirectMousePolling = true;
+
         _mouse = InputSystem.AddDevice<Mouse>();
         InputSystem.AddDevice<Keyboard>();
         _mouse.MakeCurrent();
@@ -78,6 +80,8 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
     [TearDown]
     public void TearDown()
     {
+        InputManager.UseDirectMousePolling = false;
+
         typeof(InputManager).GetField("_instance", F)?.SetValue(null, null);
         typeof(ControllerPacketServices).GetField("_input", F)?.SetValue(null, null);
         typeof(CameraPacketServices).GetField("_camera", F)?.SetValue(null, null);
@@ -219,17 +223,39 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
     }
 
     [Test]
-    public void Focus_loss_and_disable_while_rmb_held_clears_capture_state()
+    public void Focus_loss_while_rmb_held_in_world_resets_ownership()
     {
         _ui.MouseOverUI = false;
         PressRightButton(new Vector2(250f, 250f));
         DragRightButton(new Vector2(2f, 0f));
         Assert.IsTrue(_input.TurnCamera);
+        Assert.AreEqual(RightClickPressOwner.World, RightClickOwnership().Owner);
 
         typeof(InputManager).GetMethod("OnApplicationFocus", F)?.Invoke(_input, new object[] { false });
-        Assert.IsFalse(_input.TurnCamera, "focus loss must clear orbit");
-        AssertRightClickCaptureCleared();
 
+        Assert.IsFalse(_input.TurnCamera, "focus loss must clear orbit");
+        AssertOwnershipCleared();
+    }
+
+    [Test]
+    public void Focus_loss_while_rmb_held_in_ui_resets_ownership()
+    {
+        _ui.MouseOverUI = true;
+        PressRightButton(new Vector2(250f, 250f));
+
+        Assert.AreEqual(RightClickPressOwner.Ui, RightClickOwnership().Owner);
+        Assert.IsFalse(_input.TurnCamera);
+
+        typeof(InputManager).GetMethod("OnApplicationFocus", F)?.Invoke(_input, new object[] { false });
+
+        Assert.IsFalse(_input.TurnCamera);
+        AssertOwnershipCleared();
+    }
+
+    [Test]
+    public void Disable_while_rmb_held_clears_capture_state()
+    {
+        _ui.MouseOverUI = false;
         PressRightButton(new Vector2(250f, 250f));
         DragRightButton(new Vector2(2f, 0f));
         Assert.IsTrue(_input.TurnCamera);
@@ -238,14 +264,18 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
         // EditMode does not always dispatch Behaviour.OnDisable when toggling enabled on a test-created component.
         typeof(InputManager).GetMethod("OnDisable", F)?.Invoke(_input, null);
         Assert.IsFalse(_input.TurnCamera, "disable must clear orbit");
-        AssertRightClickCaptureCleared();
+        AssertOwnershipCleared();
         _input.enabled = true;
     }
 
-    void AssertRightClickCaptureCleared()
+    RightClickPointerOwnership RightClickOwnership() =>
+        GetField<RightClickPointerOwnership>(_input, "_rightClickPointerOwnership");
+
+    void AssertOwnershipCleared()
     {
-        Assert.IsFalse(GetField<bool>(_input, "_rightClickStartedOverUi"));
-        Assert.IsFalse(GetField<bool>(_input, "_rightClickOrbitDrag"));
+        RightClickPointerOwnership ownership = RightClickOwnership();
+        Assert.AreEqual(RightClickPressOwner.None, ownership.Owner);
+        Assert.IsFalse(ownership.OrbitDrag);
     }
 
     void PressRightButton(Vector2 screenPos)
