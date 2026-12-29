@@ -52,8 +52,6 @@ public sealed class SkillCastPipeline
     {
         if (SuppressHooks || entity == null || magic == null || plan == null)
             return 0;
-        if (plan.Phases.Count == 0)
-            return 0;
         if (!MagicSkillPresentation.OpensCast(magic))
             return 0;
         if (entity.Identity == null)
@@ -190,13 +188,93 @@ public sealed class SkillCastPipeline
     {
         if (live == null || live.Closed || !live.RunEnded)
             return;
-        if (live.Delivered || !live.RowsReceived)
+        live.RunCompleted = true;
+        if (live.Delivered)
         {
             EndLive(live, SkillCastEndReason.Completed);
             return;
         }
+
+        if (!live.RowsReceived)
+        {
+            if (ShouldDeferVisualTeardownUntilParts(live))
+            {
+                ReleaseAfterRunEndedDeferringVisual(live);
+                return;
+            }
+
+            if (IsInstantHitlessCast(live))
+            {
+                ArmInstantVisualLifetime(live);
+                live.Session?.ReleaseResourcesOnly();
+                return;
+            }
+
+            EndLive(live, SkillCastEndReason.Completed);
+            return;
+        }
+
+        if (ShouldDeferVisualTeardownUntilParts(live))
+        {
+            ReleaseAfterRunEndedDeferringVisual(live);
+            return;
+        }
+
         if (live.Session != null && !live.Session.Ended)
             live.Session.ReleasePresentationKeepingDelivery();
+    }
+
+    static bool IsInstantHitlessCast(SkillCastLiveContext live)
+    {
+        SkillTimelinePlan timeline = live?.Timeline;
+        if (timeline == null)
+            return false;
+        SkillDeliveryPlan delivery = timeline.Delivery;
+        return delivery.Shape == SkillDeliveryShape.Instant &&
+            !delivery.UsesProjectile &&
+            !delivery.UsesAnimationContact;
+    }
+
+    static bool ShouldDeferVisualTeardownUntilParts(SkillCastLiveContext live)
+    {
+        SkillTimelinePlan timeline = live?.Timeline;
+        if (timeline == null)
+            return false;
+        SkillDeliveryPlan delivery = timeline.Delivery;
+        if (delivery.UsesProjectile || delivery.UsesAnimationContact)
+            return true;
+        return delivery.Shape == SkillDeliveryShape.ServerImpact ||
+            delivery.Shape == SkillDeliveryShape.Projectile;
+    }
+
+    void ReleaseAfterRunEndedDeferringVisual(SkillCastLiveContext live)
+    {
+        if (live == null || live.Closed)
+            return;
+        ArmNoRowsCloseDeadline(live);
+        live.Session?.ReleaseResourcesOnly();
+        if (live.Session != null && !live.Session.AnimationDetached)
+        {
+            live.Session.Preempt();
+        }
+
+        live.ReleasePresentationPending = true;
+        SkillTimelinePlan timeline = live.Timeline;
+        if (timeline != null)
+        {
+            SkillDeliveryPlan delivery = timeline.Delivery;
+            if (!delivery.UsesProjectile && !delivery.UsesAnimationContact &&
+                live.Session != null && live.Session.HasReleased)
+                live.LocalReleased = true;
+        }
+        TryFlushPendingMovedPresentation(live);
+    }
+
+    void ArmInstantVisualLifetime(SkillCastLiveContext live)
+    {
+        if (live == null || live.VisualKeepAliveUntilMs > 0)
+            return;
+        live.VisualKeepAliveUntilMs = unchecked(live.StartedAtMs + SkillExecutionPlanResolver.DefaultPresentationHoldMs);
     }
 
     /// <summary>
@@ -259,12 +337,29 @@ public sealed class SkillCastPipeline
         SkillCastSession session = live.Session;
         if (session == null || session.Ended || live.Delivered)
             return;
+        if (live.VisualKeepAliveUntilMs > 0 && unchecked(Environment.TickCount - live.VisualKeepAliveUntilMs) < 0)
+            return;
         if (!live.LocalReleased && !session.HasReleased)
             return;
         if (session.Timeline.Delivery.UsesProjectile && !live.LocalProjectileLaunched)
             return;
         live.ReleasePresentationPending = false;
         session.ReleasePresentationKeepingDelivery();
+        if (live.RunCompleted && !live.Delivered && !live.RowsReceived)
+            EndLive(live, SkillCastEndReason.Completed);
+    }
+
+    bool TryEndInstantVisualLifetime(SkillCastLiveContext live, int nowMs)
+    {
+        if (live == null || live.Closed || live.VisualKeepAliveUntilMs <= 0)
+            return false;
+        if (unchecked(nowMs - live.VisualKeepAliveUntilMs) < 0)
+            return false;
+        live.VisualKeepAliveUntilMs = 0;
+        if (live.Session != null && !live.Session.Ended)
+            live.Session.ReleasePresentationKeepingDelivery();
+        EndLive(live, SkillCastEndReason.Completed);
+        return true;
     }
 
     void ArmNoRowsCloseDeadline(SkillCastLiveContext live)
@@ -380,6 +475,8 @@ public sealed class SkillCastPipeline
             if (live.Closed)
                 continue;
             TryAdvanceServerImpactWall(live, nowMs);
+            if (TryEndInstantVisualLifetime(live, nowMs))
+                continue;
             ISkillDamageGate gate = live.Session.DamageGate;
             gate.TickTimeout(nowMs);
             if (live.Closed)
@@ -409,7 +506,7 @@ public sealed class SkillCastPipeline
             if (live.RunEnded && !live.RowsReceived && !live.Delivered && live.HasNoRowsCloseDeadline &&
                 unchecked(nowMs - live.NoRowsCloseDeadlineMs) >= 0)
             {
-                EndLive(live, SkillCastEndReason.Cancelled);
+                EndLive(live, live.RunCompleted ? SkillCastEndReason.Completed : SkillCastEndReason.Cancelled);
                 continue;
             }
 
@@ -717,6 +814,8 @@ public sealed class SkillCastPipeline
         public bool RowsReceived;
         /// <summary>The skill run of this cast ended (or never started / cannot end).</summary>
         public bool RunEnded;
+        /// <summary>Run ended via <see cref="CloseAfterRunEnded"/> (completed), not <see cref="SkillRunEnd.Moved"/>.</summary>
+        public bool RunCompleted;
         /// <summary>A newer cast of the caster replaced this one; it stays bound by cast id until its delivery.</summary>
         public bool Detached;
         public bool Closed;
@@ -730,6 +829,8 @@ public sealed class SkillCastPipeline
         /// <summary>Run ended with no hit rows: close the bound context after impact wall + skill timeout.</summary>
         public bool HasNoRowsCloseDeadline;
         public int NoRowsCloseDeadlineMs;
+        /// <summary>Instant <c>hitTime=0</c> casts: keep VFX alive until this tick without holding the channel.</summary>
+        public int VisualKeepAliveUntilMs;
 
         public SkillTimelinePlan Timeline => Session != null ? Session.Timeline : null;
 

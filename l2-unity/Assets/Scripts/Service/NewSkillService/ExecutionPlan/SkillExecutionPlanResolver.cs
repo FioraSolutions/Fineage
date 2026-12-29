@@ -151,6 +151,24 @@ public static class SkillExecutionPlanResolver
     public static AnimationCombo NoBodyAnimationCombo(string animTag) =>
         new AnimationCombo(animTag ?? NoAnimation, new[] { NoAnimation }, string.Empty);
 
+    /// <summary>
+    /// Default authored VFX lifetime (ms) when the server sends <c>hitTime=0</c>: the cast channel and lease release
+    /// immediately; the pipeline keeps the visual handle alive roughly this long (see <see cref="SkillCastPipeline"/>).
+    /// Matches <see cref="SkillVisualPlayback"/> when <see cref="MagicCastData.HitTime"/> is unset.
+    /// </summary>
+    public const int DefaultPresentationHoldMs = 3000;
+
+    /// <summary>
+    /// How long a body-less cast run holds the cast channel and lease: server <c>hitTime</c> when positive, otherwise
+    /// zero (instant casts must not block socials for <see cref="DefaultPresentationHoldMs"/>).
+    /// </summary>
+    public static int PresentationRunHoldMs(SkillPlanTiming timing)
+    {
+        if (timing == null)
+            return 0;
+        return timing.ServerCastMs > 0 ? timing.ServerCastMs : 0;
+    }
+
     /// <summary>The channel every skill run holds: the cast channel <c>MagicSkillUse</c> opens. One source for plans and unplannable casts.</summary>
     public static readonly AnimChannel.Kind CastChannel = AnimChannel.Kind.Cast;
 

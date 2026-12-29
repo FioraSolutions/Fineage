@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -34,6 +35,9 @@ public enum SkillRunEnd
 public partial class SkillAnimationRunner
 {
     static long _lastRunId;
+
+    /// <summary>EditMode: thread id of the last <see cref="FinishRun"/> (must be Unity's main thread).</summary>
+    internal static int EditModeLastFinishRunThreadId;
 
     /// <summary>Process-unique id of one run, carried by every lease the run takes.</summary>
     private static long NextRunId() => System.Threading.Interlocked.Increment(ref _lastRunId);
@@ -116,13 +120,39 @@ public partial class SkillAnimationRunner
             if (foreignHold != null)
                 throw new InvalidOperationException(foreignHold);
 
-            // Contract: a plan with no phase (the skill authors only "none") is a Completed no-op that
-            // needs no animation manager. A plan with phases and no animation manager cannot run:
-            // Broken, explicitly here. Missing skill data never reaches this method (no plan:
-            // RunUnplannableLifecycle).
+            // Body-less cast (skillgrp "none"): hold the cast channel through server hit time (or the authored
+            // presentation minimum when hitTime is 0) so the unified cast session and VFX are not torn down in
+            // the same frame that created them. Same run lease / cancel / preempt paths as phased casts.
             if (phases.Count == 0)
             {
-                detail = "<plan without phases>";
+                int holdMs = SkillExecutionPlanResolver.PresentationRunHoldMs(plan.Timing);
+                if (holdMs <= 0)
+                {
+                    detail = "<plan without phases>";
+                    end = SkillRunEnd.Completed;
+                    return;
+                }
+
+                if (animationManager != null)
+                {
+                    plan.RequireRunnableOn(
+                        objectId,
+                        animationManager.TryGetEntityHandle(objectId, out EntityHandle presentationPawn)
+                            ? presentationPawn
+                            : (EntityHandle?)null);
+                    run = animationManager.BeginRun(objectId, runId);
+                    handle = TakeCastHandle(plan.CastHold, run);
+                    animationManager.SetRunPlan(run, plan);
+                }
+
+                detail = "<presentation hold " + holdMs + "ms>";
+                await AwaitPresentationHoldMs(holdMs, run);
+                if (run != null && !run.IsLive)
+                {
+                    end = ToRunEnd(run.EndedBy);
+                    return;
+                }
+
                 end = SkillRunEnd.Completed;
                 return;
             }
@@ -247,6 +277,7 @@ public partial class SkillAnimationRunner
         bool ownsTrack,
         Action<SkillRunEnd, bool> onComplete)
     {
+        EditModeLastFinishRunThreadId = Thread.CurrentThread.ManagedThreadId;
         bool released = MagicSkillPresentation.ReleaseCastChannel(handle);
         if (released && end != SkillRunEnd.Completed)
         {
@@ -300,5 +331,19 @@ public partial class SkillAnimationRunner
         // patkspd of the run's SpAtk/jatk phases is reset here only (#2178): the state behaviours' own resets are skipped
         // while the run is live (RunPhaseSpeedLookup.PatkSpeedOwnedByRun writes the plan speed instead).
         animations.SetPAtkSpeed(objectId, 1f);
+    }
+
+    static async Task AwaitPresentationHoldMs(int holdMs, RunLease run)
+    {
+        int deadlineMs = Environment.TickCount + holdMs;
+        while (true)
+        {
+            if (run != null && !run.IsLive)
+                return;
+            int remaining = deadlineMs - Environment.TickCount;
+            if (remaining <= 0)
+                return;
+            await Task.Delay(Math.Min(50, remaining));
+        }
     }
 }

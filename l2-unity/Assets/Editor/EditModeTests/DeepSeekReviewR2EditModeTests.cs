@@ -25,12 +25,28 @@ public sealed class DeepSeekReviewR2EditModeTests
         Assert.AreEqual("spatk01", seq);
     }
 
+    SkillCastPipeline _pipeline;
+    SkillCastPipeline _prevPipeline;
+    World _world;
+    GameObject _worldGo;
+
     [SetUp]
     public void BindExecutor()
     {
         _previousExecutor = SkillExecutorPacketServices.Executor;
         _executorGo = new GameObject("R2SkillExecutor");
         SkillExecutorPacketServices.Bind(_executorGo.AddComponent<SkillExecutor>());
+        _prevPipeline = typeof(SkillCastPipelinePacketServices).GetField(
+            "_pipeline", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+            ?.GetValue(null) as SkillCastPipeline;
+        _pipeline = new SkillCastPipeline(new SkillCastResourceRegistry());
+        SkillCastPipelinePacketServices.Bind(_pipeline);
+        _worldGo = new GameObject("R2World");
+        _world = _worldGo.AddComponent<World>();
+        var entities = new WorldEntityRegistry<Entity>();
+        typeof(World).GetField("_entities", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            ?.SetValue(_world, entities);
+        ControllerPacketServices.Bind(gameWorld: _world);
     }
 
     [TearDown]
@@ -41,37 +57,35 @@ public sealed class DeepSeekReviewR2EditModeTests
         SkillExecutorPacketServices.Bind(_previousExecutor);
         if (_executorGo != null)
             UnityEngine.Object.DestroyImmediate(_executorGo);
+        SkillCastPipelinePacketServices.Bind(_prevPipeline);
+        _pipeline?.Clear();
+        ControllerPacketServices.Bind(gameWorld: null);
+        ControllerPacketServices.EditorClearGameWorldBinding();
+        if (_worldGo != null)
+            UnityEngine.Object.DestroyImmediate(_worldGo);
         AnimChannel.Clear();
         CastLease.Clear();
     }
 
     [Test]
-    public void Creature_cast_with_a_retail_sequence_and_no_animator_throws_naming_npc_skill_and_sequence()
+    public void Creature_cast_with_a_retail_sequence_and_no_animator_logs_once_and_still_executes_cast()
     {
         _creatureGo = new GameObject("R2CreatureNoAnimator");
         MonsterEntity creature = _creatureGo.AddComponent<MonsterEntity>();
         creature.Identity = new EntityIdentity { Id = ObjectId, NpcId = PetNpcId };
+        var entities = typeof(World).GetField("_entities", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            ?.GetValue(_world) as WorldEntityRegistry<Entity>;
+        entities?.RegisterNpc(ObjectId, creature);
         Assert.IsFalse(creature.HasAnimator(), "precondition: the creature has no Animator");
 
         var use = new MagicSkillUseDto();
-        use.InitFromNet(ObjectId, 0, PetSkillId, 1, 1000, 1000, 0, 0, 0, 0, 0, 0, 0);
+        use.InitFromNet(ObjectId, 0, PetSkillId, 1, 50, 50, 0, 0, 0, 0, 0, 0, 0);
+
+        UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "creature MobSkillAnimgrp body sequence unavailable npcId=" + PetNpcId +
+            " skillId=" + PetSkillId + " seqName=\\[spatk01\\]"));
 
         var entry = new EntityActionSkill(new L2PawnYaw());
-        Exception ex = null;
-        try
-        {
-            entry.Enter(creature, use);
-        }
-        catch (Exception e)
-        {
-            ex = e;
-        }
-
-        Assert.IsNotNull(ex, "a creature without an Animator silently played nothing for its retail sequence");
-        Assert.IsInstanceOf<InvalidOperationException>(ex, ex.ToString());
-        StringAssert.Contains("npcId=" + PetNpcId, ex.Message);
-        StringAssert.Contains("skillId=" + PetSkillId, ex.Message);
-        StringAssert.Contains("sequence=[spatk01]", ex.Message);
-        StringAssert.Contains("animator=null", ex.Message);
+        Assert.DoesNotThrow(() => entry.Enter(creature, use));
     }
 }
