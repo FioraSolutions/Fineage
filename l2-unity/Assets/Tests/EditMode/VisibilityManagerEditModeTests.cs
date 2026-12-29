@@ -34,7 +34,7 @@ public sealed class VisibilityManagerEditModeTests
             CrowdDetailTier.T1Near,
         };
 
-        VisibilityDecisionPolicy.ApplyRenderCharacterCap(ids, distSq, tiers, maxCharacters: 2, localPlayerIndex: -1);
+        VisibilityDecisionPolicy.ApplyRenderCharacterCap(ids, distSq, tiers, count: ids.Length, maxCharacters: 2, localPlayerIndex: -1);
 
         Assert.AreEqual(CrowdDetailTier.T1Near, tiers[0]);
         Assert.AreEqual(CrowdDetailTier.T1Near, tiers[1]);
