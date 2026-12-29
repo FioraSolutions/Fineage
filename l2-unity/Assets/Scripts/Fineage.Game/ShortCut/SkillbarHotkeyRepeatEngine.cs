@@ -99,8 +99,19 @@ public static class SkillbarHotkeyRepeatEngine
 /// <summary>Shared gates for skillbar hotkeys (chat, text fields, focus loss).</summary>
 public static class SkillbarHotkeyRepeatGate
 {
+    /// <summary>Matches <see cref="InputManager.SkillbarModifierFingerprint"/> Alt bit.</summary>
+    public const int AltModifierBit = 4;
+
     public static bool IsSuppressed(bool applicationFocused, bool chatOpen, bool textInputFocused) =>
         !applicationFocused || chatOpen || textInputFocused;
+
+    /// <summary>
+    /// Blocks skillbar slot activation while Alt is held so digit/F keys can be reserved for
+    /// Alt-composites (e.g. future Alt+F1–F10 page switching) without firing slots 1–10.
+    /// Ctrl and Shift are intentionally not blocked (force-attack and cast-without-moving).
+    /// </summary>
+    public static bool BlocksAltModifier(int modifierFingerprint) =>
+        (modifierFingerprint & AltModifierBit) != 0;
 }
 
 /// <summary>
