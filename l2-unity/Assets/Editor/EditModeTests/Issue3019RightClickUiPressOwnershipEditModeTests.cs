@@ -50,20 +50,23 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
         _ui = _uiGo.AddComponent<L2GameUI>();
         typeof(L2GameUI).GetMethod("Awake", F)?.Invoke(_ui, null);
         WireUiRoot(_ui, _panel);
+        SystemUIPacketServices.Bind(ui: _ui);
 
         InputActionAsset asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Scripts/Input/Inputs.inputactions");
         Assert.IsNotNull(asset, "Inputs.inputactions");
 
-        // PlayerInput.OnEnable switches to defaultActionMap; that requires an activated user first.
+        // PlayerInput.OnEnable switches defaultActionMap when set; SwitchCurrentActionMap requires ActivateInput first.
+        // In EditMode, ActivateInput on an inactive GameObject does not stick — enable only after SetActive(true).
         _inputGo = new GameObject("3019-input");
         _inputGo.SetActive(false);
         _playerInput = _inputGo.AddComponent<PlayerInput>();
         _playerInput.actions = asset;
-        _playerInput.defaultActionMap = "InGame";
-        _playerInput.ActivateInput();
         _input = _inputGo.AddComponent<InputManager>();
-        ControllerPacketServices.Bind(input: _input);
+        typeof(InputManager).GetMethod("Awake", F)?.Invoke(_input, null);
         _inputGo.SetActive(true);
+        _playerInput.ActivateInput();
+        Assert.IsTrue(_playerInput.inputIsActive, "PlayerInput must be active before switching action maps in EditMode");
+        _playerInput.SwitchCurrentActionMap("InGame");
     }
 
     [TearDown]
