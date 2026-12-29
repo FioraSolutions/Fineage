@@ -9,6 +9,7 @@ These JSON files are the pixel-level layout of the retail Interlude UI, extracte
 | StatusWnd, TargetStatusWnd, ChatWnd, AbnormalStatusWnd, PetStatusWnd, SummonedStatusWnd, MinimapWnd, MinimapWnd_Expand, TownMapWnd, RadarContainerWnd (RadarMapWnd), RadarWnd | `system/interface.xdat` | Unencrypted Interlude xdat. Schema is acmi `xdat_editor_schema` **ct0** ([github.com/acmi/xdat_editor_schema](https://github.com/acmi/xdat_editor_schema)). |
 | Character select lobby (NCLobbyWnd / Function / Start, Name/HP/MP/Exp card, Start/Create/Delete/Re-Login) | `system/nwindow.dll` | **Not in Interface.xdat.** Local rects from `OnCreate` / `OnPaint`. Screen anchors from the builder at `0x1017D410` (see `CharacterSelect.json`). |
 | Login (`LoginLogoWnd`, `NCAuthWnd`, `NCLoginFunctionWnd`) | `system/nwindow.dll` | **Not in Interface.xdat.** Builder `0x1013D810`, auth `OnCreate` `0x1017F9A0`, menu `OnCreate` `0x1017DD60`. See `Login.json`. |
+| Server select (`NCLoginServerWnd`, `NCServerSelectListCtrl`, `NCServerSelectWnd`) | `system/nwindow.dll` | **Not in Interface.xdat.** Builder `0x1013D810`; list columns Name/Traffic/Ping/Type from header chrome `0x101A7D80`; `serverselect_back` assigned there (`0x10292068`); skin `sek.cbui141` (retail `systextures/sek.utx`, Ver121 decrypt). See `ServerSelect.json`. |
 
 There is no Interlude `CharacterSelectWnd` (or `LobbyWnd`) record in `interface.xdat`. The closest xdat texture reuse is `L2UI_CH3.LobbyWnd.lobby_menuback` on `BenchMarkFunctionWnd`, which is a different window.
 
