@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: L2/World/TerrainBaseModulate2X
+  m_Name: 19_18_Mat
   m_Shader: {fileID: 4800000, guid: b7e14c90a2d84f1e9c6a5d3b8e0f1724, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -21,7 +21,6 @@ Material:
   - _LAYER_6_ENABLED_ON
   - _LAYER_7_ENABLED_ON
   - _LAYER_8_ENABLED_ON
-  - _LAYER_9_ENABLED_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -113,11 +112,11 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Layers:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 18700000, guid: ae6b467c8ece04d07ac0bbcd839fa071, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Splatmaps:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 18700000, guid: 89f2624282a204ffcbcc5c5878796553, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -134,7 +133,7 @@ Material:
     - _Layer_8_Enabled: 1
     - _Layer_9_Enabled: 0
     m_Colors:
-    - _L2TerrainSplatGrid: {r: 256, g: 256, b: 1024, a: 1024}
+    - _L2TerrainSplatGrid: {r: 257, g: 257, b: 1024, a: 1024}
     - _Layer_0_UV: {r: 128, g: 128, b: 0, a: 0}
     - _Layer_0_Xform: {r: 0, g: 0, b: 0, a: 0}
     - _Layer_10_UV: {r: 0, g: 0, b: 0, a: 0}

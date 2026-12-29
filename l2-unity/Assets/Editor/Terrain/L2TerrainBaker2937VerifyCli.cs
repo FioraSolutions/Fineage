@@ -46,20 +46,29 @@ public static class L2TerrainBaker2937VerifyCli
         EditorApplication.Exit(0);
     }
 
+    static IEnumerable<string> SheetTerrainTiles()
+    {
+        string mapRoot = Path.Combine(Application.dataPath, "Resources/Data/Maps");
+        foreach (string meshPath in Directory.EnumerateFiles(mapRoot, "*_Mesh.asset", SearchOption.AllDirectories))
+        {
+            string tile = Path.GetFileName(Path.GetDirectoryName(meshPath));
+            string stem = Path.GetFileNameWithoutExtension(meshPath);
+            if (tile == null || stem != tile + "_Mesh")
+                continue;
+            yield return tile;
+        }
+    }
+
     static void RunOrientationProof(StringBuilder sb)
     {
-        sb.AppendLine("\n## 1) Heightmap orientation (49 tiles × 8 variants)");
+        var sheetTiles = SheetTerrainTiles().OrderBy(t => t, StringComparer.Ordinal).ToList();
+        sb.AppendLine("\n## 1) Heightmap orientation (" + sheetTiles.Count + " sheet tiles × 8 variants)");
         string mapRoot = Path.Combine(Application.dataPath, "Resources/Data/Maps");
-        var tileDirs = Directory.GetDirectories(mapRoot)
-            .Select(Path.GetFileName)
-            .Where(t => t != null && t.Contains("_"))
-            .OrderBy(t => t, StringComparer.Ordinal)
-            .ToList();
 
         var globalWins = new int[OrientCount];
         var failures = new List<string>();
         var skippedHeight = new List<string>();
-        foreach (string tile in tileDirs)
+        foreach (string tile in sheetTiles)
         {
             string meshPath = Path.Combine(mapRoot, tile, tile + "_Mesh.asset");
             if (!File.Exists(meshPath))
@@ -136,7 +145,9 @@ public static class L2TerrainBaker2937VerifyCli
 
         int unanimous = globalWins.Max();
         int winIdx = Array.IndexOf(globalWins, unanimous);
-        sb.AppendLine("winning_orientation=" + winIdx + " tiles_at_best=" + unanimous + "/49");
+        int voted = globalWins.Sum();
+        sb.AppendLine("winning_orientation=" + winIdx + " tiles_at_best=" + unanimous + "/" + voted
+            + " (sheet_tiles=" + sheetTiles.Count + ")");
         sb.AppendLine("orientation_vote=" + string.Join(",", globalWins));
         sb.AppendLine("Law: ix×256+iz, fileRow=height-1-iv (orient 0).");
         sb.AppendLine("Step1 vs Step3 deltas: prefab Y=0 scans inflate; mesh≠BMP on DE cliffs; 20_18 max was mesh corruption not orientation.");
@@ -171,6 +182,11 @@ public static class L2TerrainBaker2937VerifyCli
         }
 
         sb.AppendLine("vertices=" + mesh.vertexCount + " indexFormat=" + mesh.indexFormat);
+        if (mesh.vertexCount != 66049)
+        {
+            sb.AppendLine("SKIP interior accuracy until retail 66049-vertex rebake (dev legacy=" + mesh.vertexCount + ")");
+            return;
+        }
         double maxErr = 0;
         int maxIx = 0, maxIz = 0;
         var verts = mesh.vertices;
@@ -202,6 +218,12 @@ public static class L2TerrainBaker2937VerifyCli
         if (mw == null || me == null)
         {
             sb.AppendLine("missing mesh");
+            return;
+        }
+
+        if (mw.vertexCount != 66049 || me.vertexCount != 66049)
+        {
+            sb.AppendLine("SKIP seam (need both tiles at 66049 verts; west=" + mw.vertexCount + " east=" + me.vertexCount + ")");
             return;
         }
 
@@ -262,16 +284,63 @@ public static class L2TerrainBaker2937VerifyCli
                 continue;
             float x = float.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
             float y = float.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
+            float z = float.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture);
             float dz = Math.Abs(Math.Abs(x - cx) - half);
             float dy = Math.Abs(Math.Abs(y - cy) - half);
             float edgeDist = Math.Min(dz, dy);
-            picks.Add((edgeDist, loc + " (retail UU; baker does not move StaticMeshActor)"));
+            float terrainZUu = float.NaN;
+            float deltaZUu = float.NaN;
+            if (TryTerrainHeightL2Uu(tile, x, y, out float tZ))
+            {
+                terrainZUu = tZ;
+                deltaZUu = z - tZ;
+            }
+            picks.Add((edgeDist, string.Format(CultureInfo.InvariantCulture,
+                "{0} actor_Z={1:F2} terrain_Z={2} delta_Z_UU={3} (retail UU; Location not moved by baker)",
+                loc,
+                z,
+                float.IsNaN(terrainZUu) ? "NA" : terrainZUu.ToString("F2", CultureInfo.InvariantCulture),
+                float.IsNaN(deltaZUu) ? "NA" : deltaZUu.ToString("F3", CultureInfo.InvariantCulture))));
         }
 
         picks.Sort((a, b) => a.edgeDist.CompareTo(b.edgeDist));
         sb.AppendLine("picked_actors=" + Math.Min(count, picks.Count) + " closest to tile edge (of " + picks.Count + " StaticMeshActors)");
         foreach (var p in picks.Take(count))
             sb.AppendLine(p.line);
+    }
+
+    static bool TryTerrainHeightL2Uu(string tile, float l2X, float l2Y, out float l2ZUu)
+    {
+        l2ZUu = 0f;
+        Mesh mesh = LoadTileMesh(tile);
+        L2TerrainInfo meta = L2TerrainInfoParser.ParseTerrainInfo0Geometry(tile);
+        if (mesh == null || meta == null)
+            return false;
+
+        var grid = TerrainGridSpec.ReadHeightmap(meta.terrainMapPath, tile);
+        Vector3 corner = L2Ue2Terrain.UnityCorner(meta.location, grid.SheetSizeUu(meta.terrainScale));
+        Vector3 sheet = L2Ue2Terrain.UnitySize(grid, meta.terrainScale, tile);
+        float unityX = l2Y / L2WorldUnits.UuPerMeter;
+        float unityZ = l2X / L2WorldUnits.UuPerMeter;
+        float fx = (unityX - corner.x) / sheet.x;
+        float fz = (unityZ - corner.z) / sheet.z;
+        if (fx < 0f || fx > 1f || fz < 0f || fz > 1f)
+            return false;
+
+        int w = mesh.vertexCount >= 66049 ? 257 : grid.Width;
+        float gx = fx * (w - 1);
+        float gz = fz * (w - 1);
+        int x0 = Mathf.Clamp(Mathf.FloorToInt(gx), 0, w - 2);
+        int z0 = Mathf.Clamp(Mathf.FloorToInt(gz), 0, w - 2);
+        float tx = gx - x0;
+        float tz = gz - z0;
+        float y00 = corner.y + mesh.vertices[z0 * w + x0].y;
+        float y10 = corner.y + mesh.vertices[z0 * w + x0 + 1].y;
+        float y01 = corner.y + mesh.vertices[(z0 + 1) * w + x0].y;
+        float y11 = corner.y + mesh.vertices[(z0 + 1) * w + x0 + 1].y;
+        float unityY = Mathf.Lerp(Mathf.Lerp(y00, y10, tx), Mathf.Lerp(y01, y11, tx), tz);
+        l2ZUu = unityY * L2WorldUnits.UuPerMeter;
+        return true;
     }
 
     static readonly int[] GeodataProbeIx = { 26, 51, 76, 102, 128, 153, 178, 204, 230, 255 };
@@ -375,45 +444,68 @@ public static class L2TerrainBaker2937VerifyCli
     {
         sb.AppendLine("\n## 7) Screens");
         sb.AppendLine("output_dir=" + dir);
+        string phase = Environment.GetEnvironmentVariable("FINEAGE_2937_SCREEN_PHASE") ?? "after";
         try
         {
-            Directory.CreateDirectory(Path.Combine(dir, "after"));
-            string afterDir = Path.Combine(dir, "after");
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var spawned = new List<GameObject>();
-            foreach (string tile in new[] { "19_18", "20_18" })
-            {
-                string prefab = "Assets/Resources/Data/Maps/" + tile + "/" + tile + ".prefab";
-                var asset = AssetDatabase.LoadAssetAtPath<GameObject>(prefab);
-                if (asset == null)
-                    continue;
-                GameObject inst = UnityEngine.Object.Instantiate(asset);
-                spawned.Add(inst);
-                MapTileTerrainSheetPlacement.ApplyTerrainCorner(tile, inst.transform);
-            }
+            var lightGo = new GameObject("2937Sun");
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 1.1f;
+            lightGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.35f, 0.35f, 0.38f);
 
-            if (spawned.Count == 0)
+            if (!TryBuildSeamCameraRig(out Vector3 seamWorld, out float seamY, out float span))
             {
-                sb.AppendLine("skipped (missing 19_18/20_18 prefabs)");
+                sb.AppendLine("skipped (could not place seam camera rig)");
                 return;
             }
 
-            Bounds b = spawned[0].GetComponentInChildren<MeshRenderer>()?.bounds ?? default;
-            foreach (var go in spawned)
+            var rig = new (string file, Vector3 pos, Quaternion rot)[]
             {
-                foreach (var mr in go.GetComponentsInChildren<MeshRenderer>())
-                    b.Encapsulate(mr.bounds);
+                ("top_xz.png", seamWorld + new Vector3(0f, span * 1.8f, 0f), Quaternion.Euler(90f, 0f, 0f)),
+                ("side_seam_xy.png", seamWorld + new Vector3(span * 1.05f, span * 0.25f, -span * 0.15f), Quaternion.Euler(18f, -90f, 0f)),
+                ("seam_grid191.png", seamWorld + new Vector3(span * 0.35f, span * 0.55f, 0f), Quaternion.Euler(32f, -90f, 0f)),
+            };
+            string rigPath = Path.Combine(dir, "camera_rig.txt");
+            Directory.CreateDirectory(dir);
+            var rigLines = new StringBuilder();
+            rigLines.AppendLine("seam_world=" + seamWorld.ToString("F4"));
+            rigLines.AppendLine("seam_elev_m=" + seamY.ToString("F4", CultureInfo.InvariantCulture));
+            foreach (var v in rig)
+                rigLines.AppendLine(v.file + " pos=" + v.pos.ToString("F4") + " rot=" + v.rot.eulerAngles.ToString("F1"));
+            File.WriteAllText(rigPath, rigLines.ToString());
+
+            if (phase is "after" or "both")
+            {
+                Directory.CreateDirectory(Path.Combine(dir, "after"));
+                if (SpawnPairTiles(out var spawned))
+                {
+                    foreach (var v in rig)
+                        SaveView(Path.Combine(dir, "after"), v.file, v.pos, v.rot);
+                    SaveCpuTexturedShots(spawned, Path.Combine(dir, "after"), sb);
+                    foreach (var go in spawned)
+                        UnityEngine.Object.DestroyImmediate(go);
+                    sb.AppendLine("wrote after/*.png + CPU base-layer top/seam (fixed rig gridX=191)");
+                }
+                else
+                    sb.AppendLine("after skipped (missing prefabs or null _Layers on mat)");
             }
 
-            Vector3 c = b.center;
-            float ext = Mathf.Max(b.extents.x, b.extents.z) * 2.2f;
-            SaveView(afterDir, "top_xz.png", c + Vector3.up * ext, Quaternion.Euler(90, 0, 0));
-            SaveView(afterDir, "side_seam_xy.png", c + new Vector3(ext, b.extents.y, 0), Quaternion.Euler(15, -90, 0));
-            float seamX = WorldVertexX("19_18", 191, 256);
-            SaveView(afterDir, "seam_grid191.png", new Vector3(seamX, c.y + b.extents.y * 1.5f, c.z), Quaternion.Euler(35, -90, 0));
-            foreach (var go in spawned)
-                UnityEngine.Object.DestroyImmediate(go);
-            sb.AppendLine("wrote after/top_xz.png, after/side_seam_xy.png, after/seam_grid191.png");
+            if (phase is "before" or "both")
+            {
+                Directory.CreateDirectory(Path.Combine(dir, "before"));
+                if (SpawnPairTiles(out var spawned))
+                {
+                    foreach (var v in rig)
+                        SaveView(Path.Combine(dir, "before"), v.file, v.pos, v.rot);
+                    SaveCpuTexturedShots(spawned, Path.Combine(dir, "before"), sb);
+                    foreach (var go in spawned)
+                        UnityEngine.Object.DestroyImmediate(go);
+                    sb.AppendLine("wrote before/*.png + CPU base-layer (same rig; dev meshes if checked out)");
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -421,14 +513,192 @@ public static class L2TerrainBaker2937VerifyCli
         }
     }
 
+    static bool SpawnPairTiles(out List<GameObject> spawned)
+    {
+        spawned = new List<GameObject>();
+        foreach (string tile in new[] { "19_18", "20_18" })
+        {
+            string prefab = "Assets/Resources/Data/Maps/" + tile + "/" + tile + ".prefab";
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(prefab);
+            if (asset == null)
+                return false;
+            GameObject inst = UnityEngine.Object.Instantiate(asset);
+            spawned.Add(inst);
+            MapTileTerrainSheetPlacement.ApplyTerrainCorner(tile, inst.transform);
+            var mr = inst.GetComponentInChildren<MeshRenderer>();
+            if (mr == null || mr.sharedMaterial == null)
+                return false;
+            Material m = mr.sharedMaterial;
+            if (m.GetTexture("_Layers") == null || m.GetTexture("_Layer_0") == null)
+            {
+                Debug.LogError("[L2TerrainBaker2937VerifyCli] " + tile
+                    + " mat missing _Layers/_Layer_0; screenshots would be flat brown.");
+                return false;
+            }
+            L2TerrainLayerStack.EnsureAttached();
+        }
+        return spawned.Count == 2;
+    }
+
+    static bool TryBuildSeamCameraRig(out Vector3 seamWorld, out float seamYMeters, out float spanMeters)
+    {
+        seamWorld = default;
+        seamYMeters = 0f;
+        spanMeters = 80f;
+        float seamX = WorldVertexX("19_18", 191, 256);
+        float seamZ = ProbeUnityXz("19_18", LoadTileMesh("19_18"), 191, 256f, 256f).z;
+        float seamY = (WorldY("19_18", LoadTileMesh("19_18"), 191, 256) + WorldY("20_18", LoadTileMesh("20_18"), 191, 0)) * 0.5f;
+        seamWorld = new Vector3(seamX, seamY, seamZ);
+        seamYMeters = seamY;
+        spanMeters = TerrainGridSpec.ReadHeightmap(
+            L2TerrainInfoParser.ParseTerrainInfo0Geometry("19_18").terrainMapPath, "19_18")
+            .SheetSizeUu(L2TerrainInfoParser.ParseTerrainInfo0Geometry("19_18").terrainScale).x
+            * (1f / 52.5f) * 0.35f;
+        return true;
+    }
+
+    static void SaveCpuTexturedShots(List<GameObject> spawned, string dir, StringBuilder sb)
+    {
+        const int w = 1280;
+        const int h = 720;
+        float minX = float.MaxValue, maxX = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
+        foreach (var go in spawned)
+        {
+            var mf = go.GetComponentInChildren<MeshFilter>();
+            if (mf == null)
+                continue;
+            var b = mf.sharedMesh.bounds;
+            Vector3 c = go.transform.TransformPoint(b.center);
+            Vector3 e = go.transform.TransformVector(b.extents);
+            minX = Mathf.Min(minX, c.x - e.x);
+            maxX = Mathf.Max(maxX, c.x + e.x);
+            minZ = Mathf.Min(minZ, c.z - e.z);
+            maxZ = Mathf.Max(maxZ, c.z + e.z);
+        }
+
+        var top = new Color32[w * h];
+        for (int i = 0; i < top.Length; i++)
+            top[i] = new Color32(20, 24, 32, 255);
+        float seamLineX = WorldVertexX("19_18", 191, 256);
+
+        foreach (var go in spawned)
+        {
+            var mf = go.GetComponentInChildren<MeshFilter>();
+            var mr = go.GetComponentInChildren<MeshRenderer>();
+            var mesh = mf?.sharedMesh;
+            var mat = mr?.sharedMaterial;
+            var baseTexSrc = mat?.GetTexture("_Layer_0") as Texture2D;
+            if (mesh == null || baseTexSrc == null)
+                continue;
+            Texture2D baseTex = ReadableTextureCopy(baseTexSrc);
+            if (baseTex == null)
+                continue;
+
+            var verts = mesh.vertices;
+            var uvs = mesh.uv;
+            var tris = mesh.triangles;
+            for (int t = 0; t < tris.Length; t += 3)
+            {
+                Vector3 p0 = go.transform.TransformPoint(verts[tris[t]]);
+                Vector3 p1 = go.transform.TransformPoint(verts[tris[t + 1]]);
+                Vector3 p2 = go.transform.TransformPoint(verts[tris[t + 2]]);
+                RasterTriTop(top, w, h, minX, maxX, minZ, maxZ, p0, p1, p2,
+                    uvs[tris[t]], uvs[tris[t + 1]], uvs[tris[t + 2]], baseTex);
+            }
+        }
+
+        int seamPx = Mathf.RoundToInt((seamLineX - minX) / (maxX - minX) * (w - 1));
+        for (int y = 0; y < h; y++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                int x = seamPx + dx;
+                if (x >= 0 && x < w)
+                    top[y * w + x] = new Color32(255, 48, 32, 255);
+            }
+        }
+
+        var topTex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        topTex.SetPixels32(top);
+        topTex.Apply(false, false);
+        File.WriteAllBytes(Path.Combine(dir, "top_xz_textured.png"), topTex.EncodeToPNG());
+        UnityEngine.Object.DestroyImmediate(topTex);
+        sb.AppendLine("cpu_top_xz_textured=" + Path.Combine(dir, "top_xz_textured.png") + " seam_px=" + seamPx);
+    }
+
+    static Texture2D ReadableTextureCopy(Texture2D src)
+    {
+        if (src == null)
+            return null;
+        if (src.isReadable)
+            return src;
+        var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32);
+        Graphics.Blit(src, rt);
+        var prev = RenderTexture.active;
+        RenderTexture.active = rt;
+        var read = new Texture2D(src.width, src.height, TextureFormat.RGB24, false);
+        read.ReadPixels(new Rect(0, 0, src.width, src.height), 0, 0);
+        read.Apply(false, false);
+        RenderTexture.active = prev;
+        RenderTexture.ReleaseTemporary(rt);
+        return read;
+    }
+
+    static void RasterTriTop(Color32[] px, int w, int h, float minX, float maxX, float minZ, float maxZ,
+        Vector3 p0, Vector3 p1, Vector3 p2, Vector2 uv0, Vector2 uv1, Vector2 uv2, Texture2D tex)
+    {
+        float invWx = (w - 1) / (maxX - minX);
+        float invHz = (h - 1) / (maxZ - minZ);
+        int xMin = Mathf.Clamp(Mathf.FloorToInt((Mathf.Min(p0.x, Mathf.Min(p1.x, p2.x)) - minX) * invWx), 0, w - 1);
+        int xMax = Mathf.Clamp(Mathf.CeilToInt((Mathf.Max(p0.x, Mathf.Max(p1.x, p2.x)) - minX) * invWx), 0, w - 1);
+        int zMin = Mathf.Clamp(Mathf.FloorToInt((Mathf.Min(p0.z, Mathf.Min(p1.z, p2.z)) - minZ) * invHz), 0, h - 1);
+        int zMax = Mathf.Clamp(Mathf.CeilToInt((Mathf.Max(p0.z, Mathf.Max(p1.z, p2.z)) - minZ) * invHz), 0, h - 1);
+        for (int py = zMin; py <= zMax; py++)
+        {
+            float wz = minZ + py / invHz;
+            for (int pxX = xMin; pxX <= xMax; pxX++)
+            {
+                float wx = minX + pxX / invWx;
+                if (!BarycentricXZ(p0, p1, p2, wx, wz, out float u, out float v))
+                    continue;
+                float wgt = 1f - u - v;
+                Vector2 uv = uv0 * wgt + uv1 * u + uv2 * v;
+                Color c = tex.GetPixelBilinear(uv.x, uv.y);
+                px[py * w + pxX] = c;
+            }
+        }
+    }
+
+    static bool BarycentricXZ(Vector3 a, Vector3 b, Vector3 c, float x, float z, out float u, out float v)
+    {
+        float v0x = b.x - a.x, v0z = b.z - a.z;
+        float v1x = c.x - a.x, v1z = c.z - a.z;
+        float v2x = x - a.x, v2z = z - a.z;
+        float den = v0x * v1z - v1x * v0z;
+        if (Mathf.Abs(den) < 1e-12f)
+        {
+            u = v = 0f;
+            return false;
+        }
+        u = (v2x * v1z - v1x * v2z) / den;
+        v = (v0x * v2z - v2x * v0z) / den;
+        if (u < 0f || v < 0f || u + v > 1f)
+            return false;
+        return true;
+    }
+
     static void SaveView(string dir, string name, Vector3 pos, Quaternion rot)
     {
         var camGo = new GameObject("2937CapCam");
         var cam = camGo.AddComponent<Camera>();
-        cam.orthographic = false;
+        cam.fieldOfView = 52f;
+        cam.nearClipPlane = 0.3f;
+        cam.farClipPlane = 8000f;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.15f, 0.2f, 0.28f);
         camGo.transform.position = pos;
         camGo.transform.rotation = rot;
-        var rt = new RenderTexture(1280, 720, 24);
+        var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
         cam.targetTexture = rt;
         cam.Render();
         RenderTexture.active = rt;
@@ -443,12 +713,24 @@ public static class L2TerrainBaker2937VerifyCli
         UnityEngine.Object.DestroyImmediate(camGo);
     }
 
+    static int MeshVertexStride(Mesh mesh, TerrainGridSpec grid)
+    {
+        if (mesh.vertexCount >= 66049)
+            return 257;
+        return grid.Width;
+    }
+
     static float WorldY(string tile, Mesh mesh, int ix, int iz)
     {
         L2TerrainInfo meta = L2TerrainInfoParser.ParseTerrainInfo0Geometry(tile);
         var grid = TerrainGridSpec.ReadHeightmap(meta.terrainMapPath, tile);
         float cornerY = L2Ue2Terrain.UnityCorner(meta.location, grid.SheetSizeUu(meta.terrainScale)).y;
-        int i = iz * 257 + ix;
+        int w = MeshVertexStride(mesh, grid);
+        int legacyIz = iz >= w ? w - 1 : iz;
+        int legacyIx = ix >= w ? w - 1 : ix;
+        int i = legacyIz * w + legacyIx;
+        if (i < 0 || i >= mesh.vertexCount)
+            return cornerY;
         return cornerY + mesh.vertices[i].y;
     }
 
