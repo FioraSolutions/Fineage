@@ -758,4 +758,41 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         AssertSentinelsUntouched(sentinels);
         AssertNoConvertSceneLeak("EmptyBaseSlot0 failure");
     }
+
+    [Test]
+    public void In_place_mat_write_keeps_persisted_Layers_and_Splatmap_refs()
+    {
+        const string folder = "Assets/Resources/Data/Maps/_Test2937MatGuard";
+        if (!AssetDatabase.IsValidFolder(folder))
+            AssetDatabase.CreateFolder("Assets/Resources/Data/Maps", "_Test2937MatGuard");
+
+        string layerPath = folder + "/Guard_Layer.asset";
+        string alphaPath = folder + "/Guard_Alphamap.asset";
+        string matPath = folder + "/Guard_Mat.mat";
+
+        var layerEphemeral = new Texture2DArray(4, 4, 1, TextureFormat.RGBA32, false);
+        var alphaEphemeral = new Texture2DArray(4, 4, 1, TextureFormat.R8, false);
+        Texture2DArray layerAsset = Texture2DArrayGenerator.SaveTexture2DArray(layerEphemeral, layerPath);
+        Texture2DArray alphaAsset = Texture2DArrayGenerator.SaveTexture2DArray(alphaEphemeral, alphaPath);
+        Assert.IsNotNull(layerAsset);
+        Assert.IsNotNull(alphaAsset);
+        string layerGuid = AssetDatabase.AssetPathToGUID(layerPath);
+        string alphaGuid = AssetDatabase.AssetPathToGUID(alphaPath);
+
+        Shader shader = Shader.Find(L2TerrainLayerStack.BaseShaderName);
+        Assert.IsNotNull(shader, L2TerrainLayerStack.BaseShaderName + " must exist for terrain bake tests");
+
+        var fresh = new Material(shader);
+        fresh.SetTexture("_Layers", layerAsset);
+        fresh.SetTexture("_Splatmaps", alphaAsset);
+        fresh.name = "Guard_Mat";
+        Material persisted = L2BakedAssetWriter.WriteInPlace(fresh, matPath);
+
+        Assert.IsNotNull(persisted.GetTexture("_Layers"), "_Layers must survive in-place material write");
+        Assert.IsNotNull(persisted.GetTexture("_Splatmaps"), "_Splatmaps must survive in-place material write");
+        Assert.AreEqual(layerGuid, AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(persisted.GetTexture("_Layers") as Texture2DArray)));
+        Assert.AreEqual(alphaGuid, AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(persisted.GetTexture("_Splatmaps") as Texture2DArray)));
+
+        AssetDatabase.DeleteAsset(folder);
+    }
 }

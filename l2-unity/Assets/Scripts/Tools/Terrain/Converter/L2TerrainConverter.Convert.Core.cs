@@ -19,8 +19,14 @@ public partial class TerrainConverter
         // The sheet size is the tile heightmap size, resolved once per bake. A tile whose
         // heightmap is unreadable fails here by name; no constant stands in for it.
         grid = TerrainGridSpec.ReadHeightmap(terrainInfo.terrainMapPath, mapToConvert);
-        terrainToMesh = new TerrainToMesh();
-        texture2DArrayGenerator = new Texture2DArrayGenerator();
+        if (converterBakeHost != null)
+            UnityEngine.Object.DestroyImmediate(converterBakeHost);
+        converterBakeHost = new GameObject("_TerrainConverterBake_" + mapToConvert)
+        {
+            hideFlags = HideFlags.HideAndDontSave,
+        };
+        terrainToMesh = converterBakeHost.AddComponent<TerrainToMesh>();
+        texture2DArrayGenerator = converterBakeHost.AddComponent<Texture2DArrayGenerator>();
 
         string saveFolder = Path.Combine("Assets", "Resources", "Data", "Maps", mapToConvert);
         if(saveAssets) {
@@ -48,21 +54,35 @@ public partial class TerrainConverter
             // Build the mesh in memory FIRST so any mesh/scale/heightmap failure stops before
             // GenerateMaterial writes _Layer.asset or _Alphamap.asset to disk. Always destroy
             // destObject if an exception occurs so nothing leaks into the active scene.
-                GameObject destObject = GenerateMesh(terrainToConvert, null, true, applyHoles: true);
-                try {
-                    Material terrainMat = GenerateMaterial(saveFolder, terrainInfo);
-                    if (terrainMat == null) {
+                Material committedMat = null;
+                if (!writeTerrainMaterial && saveAssets) {
+                    string matPath = Path.Combine(saveFolder, mapToConvert + "_Mat.mat").Replace("\\", "/");
+                    committedMat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                    if (committedMat == null) {
                         throw new InvalidOperationException(
-                            "[Interlude terrain] " + mapToConvert + ": terrain material was not built;"
-                            + " see prior LogError for shader or layer assets.");
+                            "[Interlude terrain] " + mapToConvert
+                            + ": mesh-only rebake requires committed material at " + matPath);
                     }
+                }
 
-                    MeshRenderer destRenderer = destObject.GetComponent<MeshRenderer>();
-                    if (destRenderer == null) {
-                        throw new InvalidOperationException(
-                            "[Interlude terrain] " + mapToConvert + ": terrain mesh has no MeshRenderer");
+                GameObject destObject = GenerateMesh(terrainToConvert, committedMat, true, applyHoles: true);
+                try {
+                    Material terrainMat = committedMat;
+                    if (writeTerrainMaterial) {
+                        terrainMat = GenerateMaterial(saveFolder, terrainInfo);
+                        if (terrainMat == null) {
+                            throw new InvalidOperationException(
+                                "[Interlude terrain] " + mapToConvert + ": terrain material was not built;"
+                                + " see prior LogError for shader or layer assets.");
+                        }
+
+                        MeshRenderer destRenderer = destObject.GetComponent<MeshRenderer>();
+                        if (destRenderer == null) {
+                            throw new InvalidOperationException(
+                                "[Interlude terrain] " + mapToConvert + ": terrain mesh has no MeshRenderer");
+                        }
+                        destRenderer.sharedMaterial = terrainMat;
                     }
-                    destRenderer.sharedMaterial = terrainMat;
 
                     if(saveAssets) {
                         // Persist heightmap mesh and bind it before prefab save; otherwise prefab
@@ -73,8 +93,17 @@ public partial class TerrainConverter
                             MeshCollider mc = destObject.GetComponent<MeshCollider>();
                             if (mc != null) mc.sharedMesh = savedMesh;
                         }
-                        Material persistedMat = SaveMaterial(saveFolder, terrainMat);
-                        destRenderer.sharedMaterial = persistedMat;
+                        if (writeTerrainMaterial) {
+                            MeshRenderer destRenderer = destObject.GetComponent<MeshRenderer>();
+                            Material persistedMat = SaveMaterial(saveFolder, terrainMat);
+                            if (destRenderer != null)
+                                destRenderer.sharedMaterial = persistedMat;
+                        } else {
+                            PatchRetailSplatGridOnCommittedMaterial(saveFolder, terrainInfo);
+                            MeshRenderer destRenderer = destObject.GetComponent<MeshRenderer>();
+                            if (destRenderer != null)
+                                destRenderer.sharedMaterial = committedMat;
+                        }
                         SaveTerrain(saveFolder, destObject);
                     }
                 } catch {
@@ -101,6 +130,14 @@ public partial class TerrainConverter
                 UnityEngine.Object.DestroyImmediate(terrainPrefabClone);
             terrainToConvert = null;
             throw;
+        } finally {
+            terrainToMesh = null;
+            texture2DArrayGenerator = null;
+            if (converterBakeHost != null)
+            {
+                UnityEngine.Object.DestroyImmediate(converterBakeHost);
+                converterBakeHost = null;
+            }
         }
     }
 }
