@@ -49,7 +49,7 @@ public static class WorldPointerPick
             return;
 
         float maxDist = Mathf.Min(maxDistance, EntityPick.DefaultMaxDistance);
-        TryGetNearestBlocker(ray, maxDist, localPlayerRoot, out bool hasBlocker, out float blockerDist, out RaycastHit blockerHit);
+        TryGetNearestBlocker(ray, maxDist, localPlayerRoot, out bool hasBlocker, out float blockerDist);
         result.HasBlocker = hasBlocker;
         result.BlockerAlongRay = hasBlocker ? blockerDist : float.PositiveInfinity;
 
@@ -70,13 +70,6 @@ public static class WorldPointerPick
             result.Entity = entity;
             result.EntityHit = entityHit;
             result.EntityAlongRay = entityAlong;
-            return;
-        }
-
-        if (hasBlocker)
-        {
-            result.PickKind = Kind.Move;
-            result.MoveHit = blockerHit;
             return;
         }
 
@@ -103,10 +96,8 @@ public static class WorldPointerPick
         float maxDistance,
         Transform localPlayerRoot,
         out bool hasBlocker,
-        out float alongRay,
-        out RaycastHit hit)
+        out float alongRay)
     {
-        hit = default;
         alongRay = float.PositiveInfinity;
         hasBlocker = false;
         if (!WorldPointerBlockerMask.TryGetMask(out LayerMask mask))
@@ -122,7 +113,6 @@ public static class WorldPointerPick
             return false;
 
         float best = float.PositiveInfinity;
-        int bestIndex = -1;
         for (int i = 0; i < count; i++)
         {
             RaycastHit candidate = RayHits[i];
@@ -132,14 +122,12 @@ public static class WorldPointerPick
             if (candidate.distance >= best)
                 continue;
             best = candidate.distance;
-            bestIndex = i;
         }
 
-        if (bestIndex < 0)
+        if (best >= float.PositiveInfinity)
             return false;
 
-        hit = RayHits[bestIndex];
-        alongRay = hit.distance;
+        alongRay = best;
         hasBlocker = true;
         return true;
     }
@@ -147,6 +135,10 @@ public static class WorldPointerPick
     static bool ShouldIgnoreBlocker(Collider collider, Transform localPlayerRoot)
     {
         if (collider == null)
+            return true;
+        if (EntityPick.IsLobbyPresentation(collider))
+            return true;
+        if (collider.GetComponentInParent<Entity>() != null)
             return true;
         if (localPlayerRoot != null)
         {

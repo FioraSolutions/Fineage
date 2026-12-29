@@ -135,8 +135,8 @@ public sealed class CatacombSurfaceEntityPick3054EditModeTests
         var foliage = CreateSolid(root.transform, new Vector3(0f, 1f, 3.5f), new Vector3(3f, 2f, 0.2f), "Deco");
         foliage.isTrigger = true;
 
-        var invisible = CreateSolid(root.transform, new Vector3(0.2f, 1f, 4f), new Vector3(2f, 2f, 0.2f), "Obstacle");
-        invisible.isTrigger = true;
+        // Obstacle layer is click-through for move and excluded from WorldPointerBlockerMask (invisible volumes).
+        CreateSolid(root.transform, new Vector3(0.2f, 1f, 4f), new Vector3(2f, 2f, 0.2f), "Obstacle");
 
         Ray ray = RayLookingAt(new Vector3(0f, 1.2f, -4f), mob.transform.position + Vector3.up * 0.6f);
         Physics.SyncTransforms();

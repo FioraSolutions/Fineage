@@ -3,10 +3,16 @@ using UnityEngine;
 /// <summary>
 /// Solid world geometry that may hide <see cref="EntityClick"/> / drops along the mouse ray (#3054).
 /// Intentionally narrower than <see cref="L2NameplateOcclusionMask"/> (no bodies)
-/// and different from move <c>~clickThroughMask</c> (includes <c>Obstacle</c> / buildings, excludes <c>EntityClick</c>).
+/// and different from move <c>~clickThroughMask</c> (excludes <c>EntityClick</c>; move also click-throughs <c>Obstacle</c>).
 /// </summary>
 public static class WorldPointerBlockerMask
 {
+    /// <summary>
+    /// Visible solids (terrain, buildings, baked walk/unwalk shells). Excludes <c>Obstacle</c>:
+    /// no committed map geometry uses physics layer Obstacle (<c>m_Layer: 9</c>); scene
+    /// <c>clickThroughMask</c> treats Obstacle as click-through for move, and the layer is
+    /// reserved for legacy/invisible volumes — must not block picking mobs behind them.
+    /// </summary>
     public static readonly string[] BlockerLayerNames =
     {
         "Default",
@@ -14,7 +20,6 @@ public static class WorldPointerBlockerMask
         "StaticMesh",
         "StaticMeshBuildings",
         "Brush",
-        "Obstacle",
         "AllowWalk",
         "Unwalkable",
     };
@@ -35,6 +40,7 @@ public static class WorldPointerBlockerMask
     /// </summary>
     public static readonly string[] ExcludedFromBlockersComparedToMoveMask =
     {
+        "Obstacle",
         "Entity",
         "Player",
         "EntityClick",
