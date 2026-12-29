@@ -28,6 +28,8 @@ public partial class L2SlotManager : L2PopupWindow
     public void SetDraggedSlot(L2Slot slot)
     {
         _draggedSlot = slot;
+        if (slot == null || _dragSlotData == null)
+            return;
 
         _dragSlotData.Icon = slot.Icon;
         _dragSlotData.Id = slot.Id;

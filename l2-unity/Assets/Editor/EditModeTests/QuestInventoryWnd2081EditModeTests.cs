@@ -1,8 +1,10 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using Fineage.Net.Contract;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -17,6 +19,12 @@ public sealed class QuestInventoryWnd2081EditModeTests
 
     readonly List<GameObject> _spawned = new List<GameObject>();
     GameObject _tabHostWindow;
+    SavedTableBindings _savedTables;
+    UnityMainThreadDispatcher _savedDispatcher;
+    SystemMessageTable _savedSystemMessages;
+    VisualElement _hudRoot;
+    PanelSettings _panelSettings;
+    IPanel _panel;
 
     sealed class RecordingZoneTransport : IZoneTransport
     {
@@ -56,10 +64,39 @@ public sealed class QuestInventoryWnd2081EditModeTests
         public void QueueOnMainThread(Action action) => action();
     }
 
+    [SetUp]
+    public void SetUp()
+    {
+        _savedTables = SavedTableBindings.Capture();
+        _savedDispatcher = DispatcherBinding.Capture();
+        _savedSystemMessages = TablePacketServices.SystemMessages;
+        BootstrapItemTables();
+        BootstrapIcons();
+    }
+
     [TearDown]
     public void TearDown()
     {
         ZoneCommands.Unbind();
+        _savedTables.Restore();
+        DispatcherBinding.Restore(_savedDispatcher);
+        if (_savedSystemMessages != null)
+            TablePacketServices.Bind(systemMessages: _savedSystemMessages);
+        IconPacketServices.Bind(icons: null);
+        InventoryPacketServices.Bind(window: null);
+
+        if (_hudRoot != null)
+            _hudRoot.RemoveFromHierarchy();
+        if (_panelSettings != null)
+            UnityEngine.Object.DestroyImmediate(_panelSettings);
+        _hudRoot = null;
+        _panel = null;
+        _panelSettings = null;
+
+        FieldInfo systemMsgInstance = typeof(SystemMsgWindow).GetField("_instance", AnyStatic);
+        if (systemMsgInstance != null)
+            systemMsgInstance.SetValue(null, null);
+
         if (_tabHostWindow != null)
         {
             UnityEngine.Object.DestroyImmediate(_tabHostWindow);
@@ -69,6 +106,155 @@ public sealed class QuestInventoryWnd2081EditModeTests
             if (go != null)
                 UnityEngine.Object.DestroyImmediate(go);
         _spawned.Clear();
+    }
+
+    static void BootstrapItemTables()
+    {
+        var armorGrps = new ArmorgrpTable();
+        armorGrps.Initialize();
+        var weaponGrps = new WeapongrpTable();
+        weaponGrps.Initialize();
+        var etcItemGrps = new EtcItemgrpTable();
+        etcItemGrps.Initialize();
+        var itemNames = new ItemNameTable();
+        itemNames.Initialize();
+        var items = new ItemTable();
+        items.Initialize();
+        TablePacketServices.Bind(
+            items: items,
+            armorGrps: armorGrps,
+            weaponGrps: weaponGrps,
+            etcItemGrps: etcItemGrps,
+            itemNames: itemNames);
+        items.CacheItems();
+    }
+
+    static void BootstrapIcons()
+    {
+        var icons = new IconManager();
+        IconPacketServices.Bind(icons: icons);
+        icons.Initialize();
+        icons.CacheIcons();
+        icons.CacheOtherIcons();
+    }
+
+    static void DrainMainThreadDispatcher(UnityMainThreadDispatcher dispatcher)
+    {
+        MethodInfo update = typeof(UnityMainThreadDispatcher).GetMethod(
+            "Update",
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        Assert.IsNotNull(update);
+        update.Invoke(dispatcher, null);
+    }
+
+    VisualElement AttachHudRoot()
+    {
+        if (_panel == null)
+        {
+            Type panelType = typeof(IPanel).Assembly.GetType("UnityEngine.UIElements.Panel");
+            Assert.IsNotNull(panelType, "UI Toolkit Panel type not found.");
+            MethodInfo createEditorPanel = panelType.GetMethod(
+                "CreateEditorPanel",
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            Assert.IsNotNull(createEditorPanel, "Panel.CreateEditorPanel not found.");
+            _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+            ThemeStyleSheet theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(
+                "Assets/Resources/Unity/UI Toolkit/UnityDefaultRuntimeTheme.tss");
+            Assert.IsNotNull(theme, "UnityDefaultRuntimeTheme.tss must load.");
+            _panelSettings.themeStyleSheet = theme;
+            _panel = (IPanel)createEditorPanel.Invoke(null, new object[] { _panelSettings });
+            _panel.visualTree.style.width = 640;
+            _panel.visualTree.style.height = 480;
+        }
+
+        _hudRoot = new VisualElement { name = "QuestInventory2081HudRoot" };
+        _hudRoot.style.width = 400;
+        _hudRoot.style.height = 400;
+        _panel.visualTree.Add(_hudRoot);
+        return _hudRoot;
+    }
+
+    static void RunSystemMsgBuildWindow(SystemMsgWindow system, VisualElement root)
+    {
+        typeof(L2Window).GetMethod("EnsureAssetsLoaded", AnyInstance | BindingFlags.Public)?.Invoke(system, null);
+        MethodInfo build = typeof(SystemMsgWindow).GetMethod("BuildWindow", AnyInstance);
+        Assert.IsNotNull(build, "SystemMsgWindow.BuildWindow");
+        var routine = (IEnumerator)build.Invoke(system, new object[] { root });
+        while (routine != null && routine.MoveNext())
+        {
+        }
+
+        Assert.IsTrue((bool)GetField(system, "_ready"), "SystemMsgWindow must be ready after BuildWindow.");
+        Assert.IsNotNull(GetField(system, "_content"), "SystemMsgContent must be wired after BuildWindow.");
+    }
+
+    static object GetField(object target, string name)
+    {
+        FieldInfo field = target.GetType().GetField(name, AnyInstance);
+        Assert.IsNotNull(field, target.GetType().Name + "." + name);
+        return field.GetValue(target);
+    }
+
+    readonly struct SavedTableBindings
+    {
+        public readonly ItemTable Items;
+        public readonly ItemNameTable ItemNames;
+        public readonly ArmorgrpTable ArmorGrps;
+        public readonly WeapongrpTable WeaponGrps;
+        public readonly EtcItemgrpTable EtcItemGrps;
+        public readonly bool ItemsEditModeOverride;
+
+        SavedTableBindings(
+            ItemTable items,
+            ItemNameTable itemNames,
+            ArmorgrpTable armorGrps,
+            WeapongrpTable weaponGrps,
+            EtcItemgrpTable etcItemGrps,
+            bool itemsEditModeOverride)
+        {
+            Items = items;
+            ItemNames = itemNames;
+            ArmorGrps = armorGrps;
+            WeaponGrps = weaponGrps;
+            EtcItemGrps = etcItemGrps;
+            ItemsEditModeOverride = itemsEditModeOverride;
+        }
+
+        public static SavedTableBindings Capture()
+        {
+            Type services = typeof(TablePacketServices);
+            return new SavedTableBindings(
+                (ItemTable)services.GetField("_items", AnyStatic).GetValue(null),
+                (ItemNameTable)services.GetField("_itemNames", AnyStatic).GetValue(null),
+                (ArmorgrpTable)services.GetField("_armorGrps", AnyStatic).GetValue(null),
+                (WeapongrpTable)services.GetField("_weaponGrps", AnyStatic).GetValue(null),
+                (EtcItemgrpTable)services.GetField("_etcItemGrps", AnyStatic).GetValue(null),
+                (bool)services.GetField("_itemsEditModeOverride", AnyStatic).GetValue(null));
+        }
+
+        public void Restore()
+        {
+            Type services = typeof(TablePacketServices);
+            services.GetField("_items", AnyStatic).SetValue(null, Items);
+            services.GetField("_itemNames", AnyStatic).SetValue(null, ItemNames);
+            services.GetField("_armorGrps", AnyStatic).SetValue(null, ArmorGrps);
+            services.GetField("_weaponGrps", AnyStatic).SetValue(null, WeaponGrps);
+            services.GetField("_etcItemGrps", AnyStatic).SetValue(null, EtcItemGrps);
+            services.GetField("_itemsEditModeOverride", AnyStatic).SetValue(null, ItemsEditModeOverride);
+        }
+    }
+
+    static class DispatcherBinding
+    {
+        public static UnityMainThreadDispatcher Capture() =>
+            (UnityMainThreadDispatcher)typeof(DispatcherPacketServices)
+                .GetField("_dispatcher", AnyStatic)
+                .GetValue(null);
+
+        public static void Restore(UnityMainThreadDispatcher previous) =>
+            typeof(DispatcherPacketServices)
+                .GetField("_dispatcher", AnyStatic)
+                .SetValue(null, previous);
     }
 
     static CharacterInventory.Row Row(int objectId, int itemId, string kind, int equippedSlot = -1)
@@ -206,18 +392,10 @@ public sealed class QuestInventoryWnd2081EditModeTests
         _spawned.Add(go);
         PlayerInventory inventory = go.AddComponent<PlayerInventory>();
         int objectId = 7001;
-        LogAssert.ignoreFailingMessages = true;
-        try
+        inventory.ReplaceFromServer(new List<CharacterInventory.Row>
         {
-            inventory.ReplaceFromServer(new List<CharacterInventory.Row>
-            {
-                Row(objectId, DarinsLetterId, "quest")
-            }, 1);
-        }
-        finally
-        {
-            LogAssert.ignoreFailingMessages = false;
-        }
+            Row(objectId, DarinsLetterId, "quest")
+        }, 1);
 
         Assert.True(inventory.UseItem(objectId));
         Assert.AreEqual(1, transport.Commands.Count);
@@ -229,6 +407,12 @@ public sealed class QuestInventoryWnd2081EditModeTests
     {
         var messages = new SystemMessageTable();
         messages.Initialize();
+        TablePacketServices.Bind(systemMessages: messages);
+
+        SystemMsgWindow system = SystemMsgWindow.Ensure();
+        _spawned.Add(system.gameObject);
+        RunSystemMsgBuildWindow(system, AttachHudRoot());
+
         var chatGo = new GameObject("chat-2081");
         _spawned.Add(chatGo);
         ChatWindow chat = chatGo.AddComponent<ChatWindow>();
@@ -240,9 +424,8 @@ public sealed class QuestInventoryWnd2081EditModeTests
 
         apply.SystemMessage(dto);
 
-        SystemMsgWindow sysWnd = SystemMsgWindow.Ensure();
         FieldInfo linesField = typeof(SystemMsgWindow).GetField("_lines", AnyInstance);
-        var lines = (List<Label>)linesField.GetValue(sysWnd);
+        var lines = (List<Label>)linesField.GetValue(system);
         Assert.AreEqual(1, lines.Count);
         StringAssert.Contains("cannot use quest items", lines[0].text.ToLowerInvariant());
     }
@@ -250,6 +433,20 @@ public sealed class QuestInventoryWnd2081EditModeTests
     [Test]
     public void Item_count_is_bag_plus_equipped_without_double_count()
     {
+        var transport = new RecordingZoneTransport
+        {
+            PlayerInfo = new PlayerInfoInterlude
+            {
+                Appearance = new PlayerAppearance { SlotEnchant = new int[NetPaperdoll.Count] }
+            }
+        };
+        ZoneCommands.Bind(transport);
+
+        var dispatcherGo = new GameObject("dispatcher-2081-count");
+        _spawned.Add(dispatcherGo);
+        UnityMainThreadDispatcher dispatcher = dispatcherGo.AddComponent<UnityMainThreadDispatcher>();
+        DispatcherPacketServices.Bind(dispatcher: dispatcher);
+
         var go = new GameObject("inv-2081-count");
         _spawned.Add(go);
         PlayerInventory inventory = go.AddComponent<PlayerInventory>();
@@ -260,6 +457,7 @@ public sealed class QuestInventoryWnd2081EditModeTests
             Row(3, DarinsLetterId, "quest"),
             Row(4, 112, "weapon", equippedSlot: NetPaperdoll.RightHand),
         }, 1);
+        DrainMainThreadDispatcher(dispatcher);
         Assert.AreEqual(4, inventory.UsedSlots);
 
         inventory.ApplyFromServer(new List<CharacterInventory.Change>
@@ -270,6 +468,7 @@ public sealed class QuestInventoryWnd2081EditModeTests
                 Row = Row(2, HealingPotionId + 1, "etc", equippedSlot: NetPaperdoll.Gloves)
             }
         }, 2);
+        DrainMainThreadDispatcher(dispatcher);
         Assert.AreEqual(4, inventory.UsedSlots);
     }
 
