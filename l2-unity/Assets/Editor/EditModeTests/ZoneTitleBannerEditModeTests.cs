@@ -84,34 +84,30 @@ public class ZoneTitleBannerEditModeTests
     }
 
     [Test]
-    public void Fade_runs_in_hold_out_then_hides()
+    public void Timer_runs_full_opacity_then_hides_after_four_seconds()
     {
         var fade = new ZoneTitleFadeState();
         Assert.IsFalse(fade.Visible);
         Assert.AreEqual(0f, fade.Advance(1f));
         fade.Begin();
-        Assert.AreEqual(ZoneTitlePhase.FadeIn, fade.Current);
-        Assert.AreEqual(0.5f, fade.Advance(ZoneTitleFadeState.FadeInSeconds * 0.5f), 1e-4f);
-        fade.Advance(ZoneTitleFadeState.FadeInSeconds * 0.5f);
-        Assert.AreEqual(ZoneTitlePhase.Hold, fade.Current);
-        Assert.AreEqual(1f, fade.Advance(ZoneTitleFadeState.HoldSeconds - 0.01f), 1e-4f);
-        fade.Advance(0.01f + ZoneTitleFadeState.FadeOutSeconds * 0.5f);
-        Assert.AreEqual(ZoneTitlePhase.FadeOut, fade.Current);
-        Assert.AreEqual(0.5f, fade.Alpha, 1e-3f);
-        fade.Advance(ZoneTitleFadeState.FadeOutSeconds);
+        Assert.IsTrue(fade.Visible);
+        Assert.AreEqual(1f, fade.Advance(1f));
+        Assert.AreEqual(1f, fade.Advance(ZoneTitleFadeState.VisibleSeconds - 1f - 0.01f));
+        Assert.AreEqual(0f, fade.Advance(0.02f));
         Assert.IsFalse(fade.Visible);
-        Assert.AreEqual(0f, fade.Alpha);
     }
 
     [Test]
-    public void Restart_while_visible_begins_fresh_fade()
+    public void Restart_while_visible_resets_timer()
     {
         var fade = new ZoneTitleFadeState();
         fade.Begin();
-        fade.Advance(ZoneTitleFadeState.FadeInSeconds + ZoneTitleFadeState.HoldSeconds + 0.2f);
-        Assert.AreEqual(ZoneTitlePhase.FadeOut, fade.Current);
+        fade.Advance(ZoneTitleFadeState.VisibleSeconds - 0.5f);
+        Assert.IsTrue(fade.Visible);
         fade.Begin();
-        Assert.AreEqual(ZoneTitlePhase.FadeIn, fade.Current);
-        Assert.AreEqual(0f, fade.Alpha);
+        fade.Advance(ZoneTitleFadeState.VisibleSeconds - 0.1f);
+        Assert.IsTrue(fade.Visible);
+        fade.Advance(0.2f);
+        Assert.IsFalse(fade.Visible);
     }
 }

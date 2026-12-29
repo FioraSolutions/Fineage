@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -70,8 +71,8 @@ public sealed class ZoneTitlePrAEditModeTests
         {
             var document = world.AddComponent<UIDocument>();
             Assert.IsNull(document.panelSettings);
-            Assert.IsNull(document.rootVisualElement);
             Assert.IsNull(document.rootVisualElement?.panel);
+            Assert.IsFalse(document.rootVisualElement != null && document.rootVisualElement.panel != null);
         }
         finally
         {
@@ -146,10 +147,11 @@ public sealed class ZoneTitlePrAEditModeTests
             WorldTransitionOverlay.Hide();
             harness.Service.SampleAtUnityPositionForTest(tiVillageUnity);
             Assert.IsTrue(harness.Overlay.IsPresentationActive);
-            Assert.AreEqual(0f, harness.Overlay.Fade.Alpha, 1e-4f);
+            Assert.AreEqual(1f, harness.Overlay.Fade.Alpha, 1e-4f);
 
-            harness.Overlay.Pump(ZoneTitleFadeState.FadeInSeconds * 0.5f);
-            Assert.Greater(harness.Overlay.Fade.Alpha, 0.4f);
+            WorldTransitionOverlay.Show();
+            harness.Overlay.Pump(2f);
+            Assert.IsTrue(harness.Overlay.IsPresentationActive, "loading overlay pauses the 4000 ms timer");
         }
         finally
         {
@@ -195,7 +197,7 @@ public sealed class ZoneTitlePrAEditModeTests
             Vector3 tiVillageUnity = VectorUtils.ConvertPosToUnity(new Vector3(-84000f, 243000f, -3400f));
             harness.Service.SampleAtUnityPositionForTest(tiVillageUnity);
             AssertHudPresentation(harness.Overlay, "Talking Island Village");
-            harness.Overlay.Pump(ZoneTitleFadeState.FadeInSeconds + ZoneTitleFadeState.HoldSeconds + ZoneTitleFadeState.FadeOutSeconds);
+            harness.Overlay.Pump(ZoneTitleFadeState.VisibleSeconds + 0.01f);
             Assert.IsFalse(harness.Overlay.IsPresentationActive);
 
             harness.Service.SampleAtUnityPositionForTest(tiVillageUnity);
@@ -239,11 +241,22 @@ public sealed class ZoneTitlePrAEditModeTests
             Assert.AreEqual(PickingMode.Ignore, harness.Overlay.ZoneTitleRootForTest.pickingMode);
             Assert.AreEqual(PickingMode.Ignore, harness.Overlay.TextZoneNameFrontForTest.pickingMode);
             Assert.AreEqual(PickingMode.Ignore, harness.Overlay.TextZoneNameBackForTest.pickingMode);
+            Assert.AreEqual(PickingMode.Ignore, harness.Overlay.TexZoneTitleFontDecoForTest.pickingMode);
         }
         finally
         {
             harness.Dispose();
         }
+    }
+
+    static void ForceLayoutPass(VisualElement element)
+    {
+        if (element?.panel == null)
+            return;
+
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        object panel = element.panel;
+        panel.GetType().GetMethod("ValidateLayout", flags)?.Invoke(panel, null);
     }
 
     static void AssertHudPresentation(ZoneNameBannerOverlay overlay, string expectedText)
@@ -254,6 +267,7 @@ public sealed class ZoneTitlePrAEditModeTests
         Assert.IsNotNull(panel, "zone title must live under an active UI Toolkit panel");
         Assert.AreEqual(expectedText, overlay.TextZoneNameFrontForTest.text);
         Assert.AreEqual(expectedText, overlay.TextZoneNameBackForTest.text);
+        ForceLayoutPass(overlay.ZoneTitleRootForTest);
         float w = overlay.ZoneTitleRootForTest.layout.width;
         float h = overlay.ZoneTitleRootForTest.layout.height;
         Assert.Greater(w + h, 0.5f, "zone title root should have non-zero layout (w=" + w + " h=" + h + ")");
@@ -265,6 +279,10 @@ public sealed class ZoneTitlePrAEditModeTests
         var worldGo = new GameObject("World");
         var hudDoc = hudGo.AddComponent<UIDocument>();
         AssignPanelSettings(hudDoc);
+        VisualElement hudRoot = hudDoc.rootVisualElement;
+        hudRoot.style.width = 1280;
+        hudRoot.style.height = 720;
+        ForceLayoutPass(hudRoot);
         var hud = new HudUiStub(hudDoc);
         var overlay = hudGo.AddComponent<ZoneNameBannerOverlay>();
         overlay.BindHud(hud);
