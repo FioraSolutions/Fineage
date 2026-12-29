@@ -7,7 +7,13 @@ using UnityEngine;
 /// </summary>
 public static class NpcAnimationClipBinder
 {
-    static readonly string[] Slots = { "atk01", "atkwait", "wait", "walk", "run" };
+    static readonly string[] Slots =
+    {
+        "atk01", "atkwait", "wait", "walk", "run",
+        "spatk01", "spatk02", "spatk03", "spatk04", "spatk05", "spatk06", "spatk04_2hs",
+        "social01", "social02", "spwait",
+        "atk02", "atk01_1hs", "magic02_1hs", "magic_1hs",
+    };
 
     public static void Bind(NetworkAnimationController controller, Entity entity)
     {
@@ -110,21 +116,10 @@ public static class NpcAnimationClipBinder
             if (slot == null)
                 continue;
 
-            // Stationary Interlude town NPCs (e.g. e_trader_MOrc: wait_Hand only) legitimately have no walk/run/atk01/atkwait
-            // rows in AnimTween. Skip absent optional slots when the mesh & stance exist in AnimTween; wait remains mandatory.
-            if (hasKnownWeaponStance
-                && slot != "wait"
-                && !table.TryResolveLocomotionSequence(meshAnim, slot, effectiveWeapon, out _))
-                continue;
-
             string hint = overrides[i].Value != null ? overrides[i].Value.name : original.name;
             string slotClipStem = PrefixBeforeAo(hint) ?? clipFileStem;
-            AnimationClip resolved = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
-                meshStem,
-                slotClipStem,
-                meshAnim,
-                slot,
-                effectiveWeapon);
+            AnimationClip resolved = TryLoadSlotClip(
+                table, meshStem, slotClipStem, meshAnim, slot, effectiveWeapon, hasKnownWeaponStance);
             if (resolved != null)
                 oc[original] = resolved;
         }
@@ -242,6 +237,43 @@ public static class NpcAnimationClipBinder
             return null;
         CombatStyleProfile style = CombatStyleEntity.ResolveFromItemId(rhand);
         return style.IsResolved ? style.AnimSuffix : null;
+    }
+
+    static AnimationClip TryLoadSlotClip(
+        AnimTweenTable table,
+        string meshStem,
+        string slotClipStem,
+        string meshAnim,
+        string slot,
+        string effectiveWeapon,
+        bool hasKnownWeaponStance)
+    {
+        if (IsMobSkillSlot(slot))
+        {
+            return InterludeAnimationClipResolver.TryLoadCreatureSkillSequence(
+                meshStem, slotClipStem, meshAnim, slot, effectiveWeapon);
+        }
+
+        // Stationary Interlude town NPCs (e.g. e_trader_MOrc: wait_Hand only) legitimately have no walk/run/atk01/atkwait
+        // rows in AnimTween. Skip absent optional slots when the mesh & stance exist in AnimTween; wait remains mandatory.
+        if (hasKnownWeaponStance
+            && slot != "wait"
+            && !table.TryResolveLocomotionSequence(meshAnim, slot, effectiveWeapon, out _))
+            return null;
+
+        return InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
+            meshStem, slotClipStem, meshAnim, slot, effectiveWeapon);
+    }
+
+    static bool IsMobSkillSlot(string slot)
+    {
+        for (int i = 0; i < MobSkillAnimgrpSequenceCatalog.SkillOverrideSlots.Length; i++)
+        {
+            if (string.Equals(slot, MobSkillAnimgrpSequenceCatalog.SkillOverrideSlots[i], StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
     }
 
     static string DetectSlot(string clipName) => CreatureWeaponAnimApplyDetectSlot(clipName);

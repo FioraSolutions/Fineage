@@ -124,16 +124,17 @@ public partial class EntityActionSkill
             else
             {
                 bodyPlayback = new CreatureSequencePlayback(creature.Identity, creature.Animator, creature.Animations);
-                if (!TryResolveCreatureAnimatorState(bodyPlayback, sequence, out _))
+                CreatureSkillBodyClipApply.TryPrepare(entity, sequence, out _);
+                if (TryResolveCreatureAnimatorState(bodyPlayback, sequence, out _))
+                {
+                    playBody = true;
+                    EntityActionVisual.CancelMove(entity);
+                }
+                else
                 {
                     LogCreatureBodySequenceUnavailable(
                         entity, npcId, magic.SkillId, sequence,
                         "animator=" + creature.Animator.name);
-                }
-                else
-                {
-                    playBody = true;
-                    EntityActionVisual.CancelMove(entity);
                 }
             }
         }
@@ -144,6 +145,24 @@ public partial class EntityActionSkill
             return; // ended Broken (logged with id + path)
 
         if (playBody)
-            bodyPlayback.Animations.PlayCreatureAnimation(bodyPlayback.Identity.Id, sequence);
+        {
+            MobSkillAnimgrpSequenceCatalog.TryAnimatorStateName(sequence, out string playState);
+            ApplyCreatureMagicCastBodySpeed(creature.Entity, sequence);
+            bodyPlayback.Animations.PlayCreatureAnimation(bodyPlayback.Identity.Id, playState ?? sequence);
+        }
+    }
+
+    /// <summary>#3027: mob magic cast body clips use matkspd (retail SpAtk* states), not patkspd.</summary>
+    static void ApplyCreatureMagicCastBodySpeed(Entity entity, string mobSkillSeqName)
+    {
+        if (entity == null || entity.Stats == null || entity.Stats.MAtkSpd <= 0)
+            return;
+        entity.UpdateNpcMAtkSpd((int)entity.Stats.MAtkSpd);
+        if (MobSkillAnimgrpSequenceCatalog.TryResolve(mobSkillSeqName, out _, out _, out MobSkillAnimgrpSequenceCatalog.SpeedChannel channel)
+            && channel == MobSkillAnimgrpSequenceCatalog.SpeedChannel.PhysicalAttack)
+        {
+            // Retail atk01 on a magic skill still times from cast speed; Monster_Basic atk01 reads patkspd.
+            entity.UpdateNpcMagicCastPatkSpdMirror((int)entity.Stats.MAtkSpd);
+        }
     }
 }
