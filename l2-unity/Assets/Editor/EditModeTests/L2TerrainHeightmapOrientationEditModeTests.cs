@@ -9,7 +9,6 @@ using UnityEngine;
 /// <summary>#2937: independent heightmap orientation proof (mesh fixed, heightmap variants only).</summary>
 public sealed class L2TerrainHeightmapOrientationEditModeTests
 {
-    const float UuToUnity = 1f / 52.5f;
 
     static IEnumerable<string> SheetTiles()
     {
@@ -52,7 +51,7 @@ public sealed class L2TerrainHeightmapOrientationEditModeTests
             float cornerY = L2Ue2Terrain.UnityCorner(
                 meta.location, new TerrainGridSpec(256, 256).SheetSizeUu(meta.terrainScale)).y;
             var best = TerrainHeightmapMeshBinding.BestOrientationAgainstMeshHeights(
-                heights, y, 256, meta.location.z, meta.terrainScale.z, cornerY, UuToUnity);
+                heights, y, 256, meta.location.z, meta.terrainScale.z, cornerY, L2WorldUnits.UuToUnity);
 
             wins[best.Orientation]++;
             voted++;

@@ -76,7 +76,7 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
                 {
                     int idx = grid.VertexIndex(vx, vz);
                     ushort expected = ExpectedSample(tile, vx, vz);
-                    float worldY = L2Ue2Terrain.HeightUu(expected, center.location.z, center.terrainScale.z) * (1f / 52.5f);
+                    float worldY = L2Ue2Terrain.HeightUu(expected, center.location.z, center.terrainScale.z) * L2WorldUnits.UuToUnity;
                     Assert.That(heights[idx], Is.EqualTo(worldY - cornerY).Within(1e-4f),
                         "vertex (" + vx + "," + vz + ")");
                 }
