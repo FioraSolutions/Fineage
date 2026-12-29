@@ -137,6 +137,26 @@ public partial class EnchantWindow : L2PopupWindow
         }
     }
 
+    /// <summary>
+    /// Interlude layout may rebuild ItemWnd cells after <see cref="BindItemGrid"/> ran; rebind when userData drifts.
+    /// </summary>
+    private void EnsureLiveItemGridSlots()
+    {
+        if (_itemWnd == null)
+            return;
+        if (_slots.Count == 0)
+        {
+            BindItemGrid(_itemWnd);
+            return;
+        }
+
+        VisualElement liveCell0 = _itemWnd.Q<VisualElement>(InterludeItemGrid.CellName(0));
+        if (liveCell0 != null && ReferenceEquals(liveCell0.userData, _slots[0]))
+            return;
+
+        BindItemGrid(_itemWnd);
+    }
+
     private void BindItemGrid(VisualElement host)
     {
         _slots.Clear();
@@ -179,6 +199,7 @@ public partial class EnchantWindow : L2PopupWindow
 
     private void PopulateEligibleItems(ItemInstance scroll)
     {
+        EnsureLiveItemGridSlots();
         ClearGrid("PopulateEligibleItems");
         if (scroll == null)
         {
