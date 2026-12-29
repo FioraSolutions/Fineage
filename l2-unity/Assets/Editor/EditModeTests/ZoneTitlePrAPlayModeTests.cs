@@ -4,7 +4,10 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
-/// <summary>#2272 PR A PlayMode: enter world, zone walk, teleport through <see cref="ZoneTransitionService"/>.</summary>
+/// <summary>
+/// #2272 PR A PlayMode integration via <see cref="ZoneTransitionService"/>.
+/// Lives in Assembly-CSharp-Editor (zone types are Assembly-CSharp); uses <see cref="EnterPlayMode"/>.
+/// </summary>
 public sealed class ZoneTitlePrAPlayModeTests
 {
     const string PanelSettingsPath = "Data/UI/_Elements/Lineage2";
@@ -41,17 +44,18 @@ public sealed class ZoneTitlePrAPlayModeTests
     TestLocalPlayerSlot _slot;
     MemoryOptionPreferences _prefs;
 
-    [SetUp]
-    public void SetUp()
+    [UnitySetUp]
+    public IEnumerator EnterPlayMode()
     {
         _prefs = new MemoryOptionPreferences();
         AppliedGameOptions.SetTestPreferences(_prefs);
         _prefs.SetInt(AppliedGameOptions.ShowRegionKey, 1);
         WorldTransitionOverlay.ResetForEditModeTests();
+        yield return new EnterPlayMode();
     }
 
-    [TearDown]
-    public void TearDown()
+    [UnityTearDown]
+    public IEnumerator ExitPlayMode()
     {
         if (_worldGo != null)
             Object.Destroy(_worldGo);
@@ -60,6 +64,7 @@ public sealed class ZoneTitlePrAPlayModeTests
         WorldTransitionOverlay.ResetForEditModeTests();
         AppliedGameOptions.ClearTestPreferences();
         ZoneTransitionPacketServices.Bind(service: null, banner: null);
+        yield return new ExitPlayMode();
     }
 
     [UnityTest]

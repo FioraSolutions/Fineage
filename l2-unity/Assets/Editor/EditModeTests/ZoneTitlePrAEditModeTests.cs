@@ -100,6 +100,7 @@ public sealed class ZoneTitlePrAEditModeTests
     {
         var hudGo = new GameObject("L2GameUI");
         var overlayGo = new GameObject("overlay");
+        GameObject worldGo = null;
         try
         {
             var hudDoc = hudGo.AddComponent<UIDocument>();
@@ -107,7 +108,7 @@ public sealed class ZoneTitlePrAEditModeTests
             var overlay = overlayGo.AddComponent<ZoneNameBannerOverlay>();
 
             var slot = new TestLocalPlayerSlot();
-            var worldGo = new GameObject("World");
+            worldGo = new GameObject("World");
             var service = worldGo.AddComponent<ZoneTransitionService>();
             service.Use(slot, overlay);
 
