@@ -98,6 +98,7 @@ public sealed class SkillbarHotkeyRepeatEditModeTests
         Assert.IsTrue(SkillbarHotkeyRepeatGate.IsSuppressed(true, false, textInputFocused: true));
         Assert.IsTrue(SkillbarHotkeyRepeatGate.IsSuppressed(applicationFocused: false, false, false));
         Assert.IsFalse(SkillbarHotkeyRepeatGate.IsSuppressed(true, false, false));
+        Assert.IsTrue(SkillbarHotkeyRepeatGate.IsSuppressed(true, false, false, modifierFingerprint: 4));
 
         var state = default(SkillbarHotkeyRepeatEngine.SlotState);
         SkillbarHotkeyRepeatEngine.Advance(ref state, Press(0), true, out _);
@@ -156,7 +157,6 @@ public sealed class SkillbarHotkeyRepeatEditModeTests
         Assert.That(helpers, Does.Contain("SkillbarHotkeyRepeatPolicy.AllowHoldRepeat"));
         Assert.That(helpers, Does.Contain("SkillToggleRules.IsToggle"));
         Assert.That(helpers, Does.Contain("SkillbarHotkeyRepeatGate.IsSuppressed"));
-        Assert.That(helpers, Does.Contain("SkillbarHotkeyRepeatGate.BlocksAltModifier"));
 
         string input = System.IO.File.ReadAllText(
             UnityEngine.Application.dataPath + "/Scripts/Input/InputManager.Handlers.Helpers.cs");

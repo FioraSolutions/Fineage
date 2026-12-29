@@ -29,10 +29,10 @@ public partial class PlayerShortcuts : MonoBehaviour
         L2GameUI gameUi = SystemUIPacketServices.Ui;
         int modifierFingerprint = InputManager.SkillbarModifierFingerprint();
         bool suppressed = SkillbarHotkeyRepeatGate.IsSuppressed(
-                Application.isFocused,
-                chat != null && chat.ChatOpened,
-                gameUi != null && gameUi.HasTextInputFocus())
-            || SkillbarHotkeyRepeatGate.BlocksAltModifier(modifierFingerprint);
+            Application.isFocused,
+            chat != null && chat.ChatOpened,
+            gameUi != null && gameUi.HasTextInputFocus(),
+            modifierFingerprint);
 
         double now = Time.unscaledTimeAsDouble;
 
