@@ -4,6 +4,12 @@ using UnityEngine;
 
 public partial class EntityActionSkill
 {
+    static readonly HashSet<long> LoggedCreatureBodySequenceKeys = new HashSet<long>();
+
+    internal static void EditModeClearBodySequenceLogDedupe() => LoggedCreatureBodySequenceKeys.Clear();
+
+    static long CreatureBodySequenceLogKey(int npcId, int skillId, string sequence) =>
+        ((long)npcId << 32) ^ (uint)skillId ^ (uint)(sequence?.GetHashCode() ?? 0);
     /// <summary>
     /// What a creature cast plays its body sequence with, resolved once at the skill entry (Enter): the pawn, its identity, its
     /// Animator and the animation manager (each may be absent here). A retail MobSkillAnimgrp sequence requires all of them;
@@ -69,15 +75,6 @@ public partial class EntityActionSkill
     /// data (the sequence, or the creature's animation set) and throws with the npc, the skill and the sequence; the basic
     /// attack is not a substitute.
     /// </summary>
-    static void RequireCreatureSkillSequence(CreatureSequencePlayback playback, int skillId, string sequence)
-    {
-        if (!TryResolveCreatureAnimatorState(playback, sequence, out string stateName))
-            throw new InvalidOperationException(
-                "[Skill] creature skill sequence missing npcId=" + playback.Identity.NpcId + " skillId=" + skillId +
-                " sequence=[" + sequence + "] state=" + stateName + " animator=" + playback.Animator.name +
-                " (data: Data/Meta/MobSkillAnimgrp_Interlude.txt seq_name; the creature's animator states)");
-    }
-
     static bool TryResolveCreatureAnimatorState(CreatureSequencePlayback playback, string sequence, out string stateName)
     {
         stateName = sequence;
@@ -92,6 +89,9 @@ public partial class EntityActionSkill
     static void LogCreatureBodySequenceUnavailable(
         Entity entity, int npcId, int skillId, string sequence, string detail)
     {
+        long key = CreatureBodySequenceLogKey(npcId, skillId, sequence);
+        if (!LoggedCreatureBodySequenceKeys.Add(key))
+            return;
         Debug.LogError(
             "[Skill] creature MobSkillAnimgrp body sequence unavailable npcId=" + npcId +
             " skillId=" + skillId + " seqName=[" + sequence + "] on " + (entity != null ? entity.name : "null") +

@@ -97,9 +97,19 @@ public partial class EntityActionSkill
         Entity entity = creature.Entity;
         SkillExecutionPlanResolver.CastComboOf(magic); // the skillgrp row is required, as for every cast
 
+        if (creature.Identity == null)
+        {
+            Debug.LogError(
+                "[Skill] creature cast without Identity objectId=" +
+                (entity.Identity != null ? entity.Identity.Id : 0) +
+                " skillId=" + magic.SkillId +
+                " on " + (entity != null ? entity.name : "null"));
+        }
+
         int npcId = creature.Identity != null ? creature.Identity.NpcId : 0;
+        string sequence = null;
         bool hasCreatureSequence = npcId > 0 &&
-            TablePacketServices.MobSkillAnimGrps.NamesBodySequence(npcId, magic.SkillId, out string sequence);
+            TablePacketServices.MobSkillAnimGrps.NamesBodySequence(npcId, magic.SkillId, out sequence);
         CreatureSequencePlayback bodyPlayback = default;
         bool playBody = false;
         if (hasCreatureSequence)

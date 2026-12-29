@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// Skill-flow step 4a (#2164): the cast's launch/end timing is part of the <see cref="SkillExecutionPlan"/>, built once
@@ -231,8 +232,8 @@ public sealed class SkillPlanTimingEditModeTests
     /// <summary>
     /// DeepSeek r2 #1: body-less cast holds through server hit time, then releases the channel once.
     /// </summary>
-    [Test]
-    public void Cast_without_body_animation_runs_an_empty_plan_and_releases_the_channel_once()
+    [UnityTest]
+    public System.Collections.IEnumerator Cast_without_body_animation_runs_an_empty_plan_and_releases_the_channel_once()
     {
         SkillExecutor executor = _root.AddComponent<SkillExecutor>();
         var ends = new List<SkillRunEnd>();
@@ -248,7 +249,14 @@ public sealed class SkillPlanTimingEditModeTests
         Assert.IsNotNull(plan);
         Assert.AreEqual(0, plan.Phases.Count);
         Assert.IsFalse(run.IsCompleted, "presentation hold is asynchronous");
-        Assert.IsTrue(run.Wait(5000), "presentation hold must finish");
+        float budget = 5f;
+        while (!run.IsCompleted && budget > 0f)
+        {
+            budget -= 0.05f;
+            yield return null;
+        }
+
+        Assert.IsTrue(run.IsCompleted, "presentation hold must finish");
         Assert.IsFalse(run.IsFaulted);
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "one exit, once");
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the run released the channel");

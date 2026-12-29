@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -34,6 +35,9 @@ public enum SkillRunEnd
 public partial class SkillAnimationRunner
 {
     static long _lastRunId;
+
+    /// <summary>EditMode: thread id of the last <see cref="FinishRun"/> (must be Unity's main thread).</summary>
+    internal static int EditModeLastFinishRunThreadId;
 
     /// <summary>Process-unique id of one run, carried by every lease the run takes.</summary>
     private static long NextRunId() => System.Threading.Interlocked.Increment(ref _lastRunId);
@@ -139,7 +143,7 @@ public partial class SkillAnimationRunner
                 }
 
                 detail = "<presentation hold " + holdMs + "ms>";
-                await AwaitPresentationHoldMs(holdMs, run).ConfigureAwait(false);
+                await AwaitPresentationHoldMs(holdMs, run);
                 if (run != null && !run.IsLive)
                 {
                     end = ToRunEnd(run.EndedBy);
@@ -270,6 +274,7 @@ public partial class SkillAnimationRunner
         bool ownsTrack,
         Action<SkillRunEnd, bool> onComplete)
     {
+        EditModeLastFinishRunThreadId = Thread.CurrentThread.ManagedThreadId;
         bool released = MagicSkillPresentation.ReleaseCastChannel(handle);
         if (released && end != SkillRunEnd.Completed)
         {
@@ -335,7 +340,7 @@ public partial class SkillAnimationRunner
             int remaining = deadlineMs - Environment.TickCount;
             if (remaining <= 0)
                 return;
-            await Task.Delay(Math.Min(50, remaining)).ConfigureAwait(false);
+            await Task.Delay(Math.Min(50, remaining));
         }
     }
 }

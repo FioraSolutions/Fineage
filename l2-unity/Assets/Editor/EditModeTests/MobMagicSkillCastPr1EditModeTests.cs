@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using System.Threading;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -69,9 +70,17 @@ public sealed class MobMagicSkillCastPr1EditModeTests
     readonly List<GameObject> _spawned = new List<GameObject>();
     readonly List<int> _delivered = new List<int>();
     readonly List<SkillRunEnd> _ends = new List<SkillRunEnd>();
+    ProjectileManager _projectileManager;
+    IProjectileManager _prevProjectiles;
+    object _prevProjectileSingleton;
+    int _mainThreadId;
 
     static readonly FieldInfo LiveByCastIdField = typeof(SkillCastProductionVisualDirector).GetField(
         "LiveByCastId", BindingFlags.NonPublic | BindingFlags.Static);
+    static readonly FieldInfo ProjectileSingletonField = typeof(ProjectileManager).GetField(
+        "_instance", BindingFlags.NonPublic | BindingFlags.Static);
+    static readonly FieldInfo NetworkAnimReceiveField = typeof(Entity).GetField(
+        "_networkAnimationReceive", BindingFlags.Instance | BindingFlags.NonPublic);
 
     [OneTimeSetUp]
     public void LoadTables()
@@ -87,8 +96,10 @@ public sealed class MobMagicSkillCastPr1EditModeTests
     [SetUp]
     public void SetUp()
     {
+        _mainThreadId = Thread.CurrentThread.ManagedThreadId;
         _delivered.Clear();
         _ends.Clear();
+        EntityActionSkill.EditModeClearBodySequenceLogDedupe();
         ClearLiveVisualHandles();
 
         _entities = new WorldEntityRegistry<Entity>();
@@ -132,6 +143,18 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         SkillExecutorPacketServices.Bind(_executor);
         _executor.OnAllAnimationFinished += (_, end, __) => _ends.Add(end);
 
+        _prevProjectiles = ProjectilePacketServices.Projectiles;
+        _prevProjectileSingleton = ProjectileSingletonField?.GetValue(null);
+        ProjectileSingletonField?.SetValue(null, null);
+        var pmGo = new GameObject("mob-cast-pr1-projectiles");
+        _spawned.Add(pmGo);
+        _projectileManager = pmGo.AddComponent<ProjectileManager>();
+        _projectileManager.defaultSettings = new ProjectileData
+        {
+            speedCurve = ProjectileData.CreateDefaultSpeedCurve(),
+        };
+        ProjectilePacketServices.Bind(projectiles: _projectileManager);
+
         CastLease.Clear();
         AnimChannel.Clear();
         SkillCastEndLedger.ClearAll();
@@ -141,6 +164,8 @@ public sealed class MobMagicSkillCastPr1EditModeTests
     public void TearDown()
     {
         SkillCastPipeline.TestDeliverSink = null;
+        ProjectilePacketServices.Bind(projectiles: _prevProjectiles);
+        ProjectileSingletonField?.SetValue(null, _prevProjectileSingleton);
         SkillExecutorPacketServices.Bind(_prevExecutor);
         SkillCastPipelinePacketServices.Bind(_prevPipeline);
         ServicePacketServices.Bind(animations: _prevServiceAnim, effects: _prevEffects);
@@ -176,6 +201,37 @@ public sealed class MobMagicSkillCastPr1EditModeTests
     {
         FieldInfo field = typeof(World).GetField("_entities", BindingFlags.Instance | BindingFlags.NonPublic);
         field?.SetValue(world, entities);
+    }
+
+    static void WireNetworkAnimationReceive(Entity entity, NetworkAnimationController nac)
+    {
+        Assert.IsNotNull(NetworkAnimReceiveField, "_networkAnimationReceive");
+        NetworkAnimReceiveField.SetValue(entity, nac);
+    }
+
+    (MonsterEntity Monster, NetworkAnimationController Controller) SpawnMonsterWithNetworkAnim(
+        int objectId, int npcId, RuntimeAnimatorController controllerAsset)
+    {
+        var root = new GameObject("monster-nac-" + objectId);
+        _spawned.Add(root);
+        root.SetActive(true);
+        var monster = root.AddComponent<MonsterEntity>();
+        monster.Identity = new EntityIdentity { Id = objectId, NpcId = npcId };
+        monster.Status = new Status();
+        monster.Status.SetHp(100);
+        var animator = root.AddComponent<Animator>();
+        Avatar avatar = AvatarBuilder.BuildGenericAvatar(root, string.Empty);
+        animator.avatar = avatar;
+        animator.runtimeAnimatorController = controllerAsset;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        var nac = root.AddComponent<NetworkAnimationController>();
+        PooledNpcAnimatorLifecycle.ResetAnimators(root);
+        nac.Initialize();
+        AnimPlayback.RestoreAnimatorSpeed(nac);
+        WireNetworkAnimationReceive(monster, nac);
+        _animations.RegisterController(objectId, nac, monster);
+        _entities.RegisterNpc(objectId, monster);
+        return (monster, nac);
     }
 
     (MonsterEntity Monster, RecordingCreatureController Controller) SpawnMonster(
@@ -253,6 +309,29 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         Assert.IsTrue(run.IsCompleted, "skill run must finish");
     }
 
+    static IEnumerator WaitRealtimeSeconds(float seconds)
+    {
+        float deadline = Time.realtimeSinceStartup + seconds;
+        while (Time.realtimeSinceStartup < deadline)
+            yield return null;
+    }
+
+    static int CountSkillVisualCompositeRoots()
+    {
+        int count = 0;
+        foreach (CompositeEffectV2 composite in Resources.FindObjectsOfTypeAll<CompositeEffectV2>())
+        {
+            if (composite == null || !composite.gameObject.scene.IsValid())
+                continue;
+            if (composite.gameObject.name.StartsWith("skill-visual-", StringComparison.Ordinal))
+                count++;
+        }
+        return count;
+    }
+
+    static CompositeEffectV2 FindCompositeOnVisualRoot(GameObject visualRoot) =>
+        visualRoot != null ? visualRoot.GetComponentInChildren<CompositeEffectV2>(true) : null;
+
     /// <summary>Fails on dev (phase gate + synchronous empty run teardown). PR1 holds through hit time.</summary>
     [UnityTest]
     public IEnumerator Npc_4038_visual_alive_mid_cast_gone_after_run_ends()
@@ -264,10 +343,13 @@ public sealed class MobMagicSkillCastPr1EditModeTests
 
         EnterMonsterCast(monster, use);
 
-        Assert.IsTrue(_pipeline.HasLiveCast(ObjectId), "cast session must be live");
+        yield return WaitRealtimeSeconds(HitMs * 0.5f / 1000f);
+
+        Assert.IsTrue(_pipeline.HasLiveCast(ObjectId), "cast session must still be live near half hit time");
         Assert.Greater(LiveVisualCount(), 0, "visual director must keep a handle mid-cast");
         TryGetLiveVisualRoot(1, ObjectId, out GameObject midRoot);
         Assert.IsNotNull(midRoot, "composite root must exist before the presentation hold ends");
+        Assert.IsTrue(midRoot.activeSelf, "visual root must stay active mid-cast");
 
         float deadline = Time.realtimeSinceStartup + 8f;
         while (_pipeline.HasLiveCast(ObjectId) && Time.realtimeSinceStartup < deadline)
@@ -293,7 +375,7 @@ public sealed class MobMagicSkillCastPr1EditModeTests
     }
 
     [Test]
-    public void Cancel_death_despawn_release_visual_hold_and_lease()
+    public void Cancel_release_visual_hold_and_lease()
     {
         var controllerAsset = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(MonsterControllerPath);
         (MonsterEntity monster, _) = SpawnMonster(ObjectId, CursedSeerNpcId, controllerAsset);
@@ -301,6 +383,36 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         Assert.IsTrue(_pipeline.HasLiveCast(ObjectId));
 
         _pipeline.CancelCast(ObjectId, "magic-skill-canceled-packet");
+        Assert.IsFalse(_pipeline.HasLiveCast(ObjectId));
+        Assert.AreEqual(0, LiveVisualCount());
+        Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId));
+        Assert.IsFalse(CastLease.IsHeldBy(ObjectId));
+    }
+
+    [Test]
+    public void Death_during_cast_releases_visual_hold_and_lease()
+    {
+        var controllerAsset = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(MonsterControllerPath);
+        (MonsterEntity monster, _) = SpawnMonster(ObjectId, CursedSeerNpcId, controllerAsset);
+        EnterMonsterCast(monster, Use(ObjectId, MobWindShackle, HitMs));
+        Assert.IsTrue(_pipeline.HasLiveCast(ObjectId));
+
+        _pipeline.OnCastRunEnded(ObjectId, 1UL, MobWindShackle, SkillRunEnd.Dead);
+        Assert.IsFalse(_pipeline.HasLiveCast(ObjectId));
+        Assert.AreEqual(0, LiveVisualCount());
+        Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId));
+        Assert.IsFalse(CastLease.IsHeldBy(ObjectId));
+    }
+
+    [Test]
+    public void Despawn_during_cast_releases_visual_hold_and_lease()
+    {
+        var controllerAsset = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(MonsterControllerPath);
+        (MonsterEntity monster, _) = SpawnMonster(ObjectId, CursedSeerNpcId, controllerAsset);
+        EnterMonsterCast(monster, Use(ObjectId, MobWindShackle, HitMs));
+        Assert.IsTrue(_pipeline.HasLiveCast(ObjectId));
+
+        _pipeline.CancelCast(ObjectId, SkillCastEndReason.Despawned, "npc-despawn");
         Assert.IsFalse(_pipeline.HasLiveCast(ObjectId));
         Assert.AreEqual(0, LiveVisualCount());
         Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId));
@@ -324,15 +436,39 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         Assert.AreNotSame(rootA, rootB);
 
         _pipeline.CancelCast(ObjectId, "test-end-first");
-        Assert.IsFalse(rootA.activeSelf);
+        Assert.IsTrue(rootA == null, "teardown destroys the first cast visual root");
         Assert.IsTrue(rootB.activeSelf, "first cast end must not tear down the second cast visuals");
 
         yield return null;
         _pipeline.CancelCast(ObjectIdB, "cleanup");
     }
 
+    [UnityTest]
+    public IEnumerator Same_mob_two_casts_second_visual_survives_first_end()
+    {
+        var controllerAsset = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(MonsterControllerPath);
+        (MonsterEntity monster, _) = SpawnMonster(ObjectId, CursedSeerNpcId, controllerAsset);
+
+        const int shortHit = 120;
+        EnterMonsterCast(monster, Use(ObjectId, MobWindShackle, shortHit));
+        TryGetLiveVisualRoot(1, ObjectId, out GameObject rootGen1);
+        Assert.IsNotNull(rootGen1);
+
+        yield return WaitRealtimeSeconds(0.05f);
+        EnterMonsterCast(monster, Use(ObjectId, MobWindShackle, shortHit));
+        TryGetLiveVisualRoot(2, ObjectId, out GameObject rootGen2);
+        Assert.IsNotNull(rootGen2);
+        Assert.AreNotSame(rootGen1, rootGen2);
+
+        float deadline = Time.realtimeSinceStartup + 8f;
+        while (_pipeline.HasLiveCast(ObjectId) && Time.realtimeSinceStartup < deadline)
+            yield return null;
+
+        Assert.IsTrue(rootGen2 == null || !rootGen2.activeSelf, "latest cast visual eventually tears down");
+    }
+
     [Test]
-    public void Server_impact_delivered_once_on_tick_even_when_rows_arrive_off_wall()
+    public void Server_impact_delivered_once_on_tick_for_early_on_time_and_late_rows()
     {
         var controllerAsset = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(MonsterControllerPath);
         (MonsterEntity monster, _) = SpawnMonster(ObjectId, CursedSeerNpcId, controllerAsset);
@@ -346,9 +482,19 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         _pipeline.TickTimeouts(started + hitMs - 50);
         Assert.AreEqual(0, _delivered.Count, "wall not reached yet");
 
-        _pipeline.TickTimeouts(started + hitMs + 10);
-        Assert.AreEqual(1, _delivered.Count, "tick at wall delivers exactly once");
+        _pipeline.TickTimeouts(started + hitMs);
+        Assert.AreEqual(1, _delivered.Count, "tick exactly at wall delivers once");
         CollectionAssert.AreEqual(new[] { MobWindShackle }, _delivered);
+
+        _delivered.Clear();
+        (MonsterEntity monsterLate, _) = SpawnMonster(ObjectIdB, CursedSeerNpcId, controllerAsset);
+        EnterMonsterCast(monsterLate, Use(ObjectIdB, MobWindShackle, hitMs));
+        int startedLate = Environment.TickCount;
+        _pipeline.TickTimeouts(startedLate + hitMs + 40);
+        Assert.AreEqual(0, _delivered.Count, "no rows yet: wall alone must not deliver");
+
+        _pipeline.OnSkillHitRows(monsterLate, MobWindShackle, 1, new[] { new Hit(TargetId, 5, 0) });
+        Assert.AreEqual(1, _delivered.Count, "late rows after wall still deliver on arrival tick");
     }
 
     [Test]
@@ -358,18 +504,14 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         (MonsterEntity monster, _) = SpawnMonster(ObjectId, CursedSeerNpcId, controllerAsset);
         int emptyClass = 4548;
         int hitMs = 200;
-        LogAssert.ignoreFailingMessages = true;
-        try
-        {
-            EnterMonsterCast(monster, Use(ObjectId, emptyClass, hitMs));
-            _pipeline.OnSkillHitRows(monster, emptyClass, 1, new[] { new Hit(TargetId, 1, 0) });
-            _pipeline.TickTimeouts(Environment.TickCount + hitMs + 20);
-            Assert.AreEqual(1, _delivered.Count);
-        }
-        finally
-        {
-            LogAssert.ignoreFailingMessages = false;
-        }
+        LogAssert.Expect(LogType.Error, new Regex(
+            "\\[SkillVisual\\] skillId=4548 level=1 visualKey=.*missing:.*EffectClass"));
+        LogAssert.Expect(LogType.Error, new Regex(
+            "\\[SkillVisualDirector\\] skillId=4548 level=1 prefab=phase:casting missing field=EffectClass"));
+        EnterMonsterCast(monster, Use(ObjectId, emptyClass, hitMs));
+        _pipeline.OnSkillHitRows(monster, emptyClass, 1, new[] { new Hit(TargetId, 1, 0) });
+        _pipeline.TickTimeouts(Environment.TickCount + hitMs + 20);
+        Assert.AreEqual(1, _delivered.Count);
     }
 
     [Test]
@@ -387,14 +529,19 @@ public sealed class MobMagicSkillCastPr1EditModeTests
             " skillId=" + skillId + " seqName=\\[spatk02\\]"));
         EnterMonsterCast(monster, Use(ObjectId, skillId, HitMs));
         Assert.Greater(LiveVisualCount(), 0, "cast visuals still run when body seq is missing");
+
+        EnterMonsterCast(monster, Use(ObjectId, skillId, HitMs));
+        Assert.Greater(LiveVisualCount(), 0, "repeat cast still runs visuals; missing-seq log is deduped");
     }
 
     [UnityTest]
-    public IEnumerator Mob_zero_hit_time_shows_visual_then_closes_session()
+    public IEnumerator Mob_zero_hit_time_releases_channel_immediately_keeps_visual_until_minimum()
     {
         var controllerAsset = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(MonsterControllerPath);
         (MonsterEntity monster, _) = SpawnMonster(ObjectId, CursedSeerNpcId, controllerAsset);
         EnterMonsterCast(monster, Use(ObjectId, MobWindShackle, 0));
+        Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId),
+            "hitTime 0 must not block the cast channel for the default presentation window");
         Assert.IsTrue(_pipeline.HasLiveCast(ObjectId));
         TryGetLiveVisualRoot(1, ObjectId, out GameObject root);
         Assert.IsNotNull(root, "hitTime 0 still shows presentation minimum");
@@ -406,20 +553,40 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         Assert.IsFalse(_pipeline.HasLiveCast(ObjectId), "presentation minimum must close session");
     }
 
-    [Test]
-    public void Player_none_animation_cast_spawns_visual_exactly_once()
+    [UnityTest]
+    public IEnumerator Player_none_animation_cast_spawns_one_visual_composite()
     {
         using var timing = new SkillPlanRealTiming(ObjectId, "MMagic");
         ServicePacketServices.Bind(animations: timing.Manager, effects: _effects);
         _entities.RegisterPlayer(ObjectId, timing.Caster);
         ControllerPacketServices.Bind(gameWorld: _world, animations: timing.Manager);
 
+        int before = CountSkillVisualCompositeRoots();
         MagicSkillUseDto use = Use(ObjectId, PlayerNoneAnimCast, HitMs, ObjectId);
         SkillExecutionPlan plan = ExecutePlayerBodyLess(use, timing.Caster, out System.Threading.Tasks.Task run);
         Assert.IsNotNull(plan);
-        Assert.AreEqual(1, LiveVisualCount(), "production director is the only VFX entry for buff casts");
+        Assert.AreEqual(before + 1, CountSkillVisualCompositeRoots(),
+            "production director spawns exactly one composite visual root");
         Assert.IsFalse(run.IsCompleted);
-        Assert.IsTrue(run.Wait(8000));
+        yield return WaitForRun(run);
+
+        ServicePacketServices.Bind(animations: _animations, effects: _effects);
+        ControllerPacketServices.Bind(gameWorld: _world, animations: _animations);
+    }
+
+    [UnityTest]
+    public IEnumerator Body_less_presentation_run_finishes_on_unity_main_thread()
+    {
+        using var timing = new SkillPlanRealTiming(ObjectId, "MMagic");
+        ServicePacketServices.Bind(animations: timing.Manager, effects: _effects);
+        _entities.RegisterPlayer(ObjectId, timing.Caster);
+        ControllerPacketServices.Bind(gameWorld: _world, animations: timing.Manager);
+
+        MagicSkillUseDto use = Use(ObjectId, PlayerNoneAnimCast, 80, ObjectId);
+        ExecutePlayerBodyLess(use, timing.Caster, out System.Threading.Tasks.Task run);
+        yield return WaitForRun(run);
+        Assert.AreEqual(_mainThreadId, SkillAnimationRunner.EditModeLastFinishRunThreadId,
+            "FinishRun / pipeline teardown must run on Unity's main thread");
 
         ServicePacketServices.Bind(animations: _animations, effects: _effects);
         ControllerPacketServices.Bind(gameWorld: _world, animations: _animations);
@@ -433,6 +600,10 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         EnterMonsterCast(monster, Use(ObjectId, 4160, HitMs, ObjectId));
         Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId));
         Assert.IsTrue(_pipeline.HasLiveCast(ObjectId));
+        Assert.Greater(LiveVisualCount(), 0, "self-buff visual must be visible during the cast hold");
+        TryGetLiveVisualRoot(1, ObjectId, out GameObject buffRoot);
+        Assert.IsNotNull(buffRoot);
+        Assert.IsTrue(buffRoot.activeSelf);
         float deadline = Time.realtimeSinceStartup + 8f;
         while (_pipeline.HasLiveCast(ObjectId) && Time.realtimeSinceStartup < deadline)
             yield return null;
@@ -456,5 +627,70 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         Assert.IsFalse(run.IsCompleted,
             "would be RED on dev with only phase-count gates removed: synchronous Completed tears down VFX");
         ServicePacketServices.Bind(animations: _animations, effects: _effects);
+    }
+
+    [UnityTest]
+    public IEnumerator Npc_after_cast_can_walk_attack_and_die_with_restored_attack_speed()
+    {
+        var controllerAsset = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(MonsterControllerPath);
+        Assert.NotNull(controllerAsset);
+        (MonsterEntity monster, NetworkAnimationController nac) =
+            SpawnMonsterWithNetworkAnim(ObjectId, CursedSeerNpcId, controllerAsset);
+        Animator animator = nac.GetAnimator();
+        Assert.NotNull(animator);
+
+        int shortHit = 80;
+        EnterMonsterCast(monster, Use(ObjectId, MobWindShackle, shortHit));
+        yield return WaitRealtimeSeconds(shortHit / 1000f + 0.2f);
+
+        Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId));
+        Assert.IsFalse(_pipeline.HasLiveCast(ObjectId));
+        Assert.AreEqual(1f, animator.speed, 1e-3f, "run exit must restore animator speed for locomotion/combat");
+        Assert.AreEqual(1f, nac.GetFloat("patkspd"), 1e-3f, "run exit must restore patkspd");
+
+        nac.CrossFadeInFixedTime(MonsterAnim.Walk, 0.05f);
+        animator.Update(0.1f);
+        Assert.IsTrue(PlayerLocomotionCrossFade.IsAlreadyPlaying(animator, MonsterAnim.Walk),
+            "mob must crossfade into walk after cast");
+
+        nac.CrossFadeInFixedTime(MonsterAnim.Atk01, 0.05f);
+        animator.Update(0.1f);
+        Assert.IsTrue(PlayerLocomotionCrossFade.IsAlreadyPlaying(animator, MonsterAnim.Atk01),
+            "mob must attack after cast");
+
+        int deathHash = Animator.StringToHash(MonsterAnim.Death);
+        Assert.IsTrue(animator.HasState(0, deathHash), "precondition: death state exists");
+        monster.SetDead(true);
+        monster.ActionSlot.DeathPoseHeld = true;
+        animator.Play(deathHash, 0, 0f);
+        animator.Update(0.1f);
+        Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName(MonsterAnim.Death),
+            "mob must enter death after cast");
+    }
+
+    [UnityTest]
+    public IEnumerator Npc_4038_projectile_and_hit_visible_when_rows_arrive_after_hit_time()
+    {
+        var controllerAsset = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(MonsterControllerPath);
+        (MonsterEntity monster, _) = SpawnMonster(ObjectId, CursedSeerNpcId, controllerAsset);
+        int hitMs = HitMs;
+        EnterMonsterCast(monster, Use(ObjectId, MobWindShackle, hitMs));
+
+        yield return WaitRealtimeSeconds(hitMs / 1000f + 0.05f);
+        TryGetLiveVisualRoot(1, ObjectId, out GameObject visualRoot);
+        Assert.IsNotNull(visualRoot, "deferred visual teardown keeps the root past hit time when rows are pending");
+        Assert.IsTrue(visualRoot.activeSelf);
+
+        _pipeline.OnSkillHitRows(monster, MobWindShackle, 1, new[] { new Hit(TargetId, 5, 0) });
+        _pipeline.TickTimeouts(Environment.TickCount);
+
+        CompositeEffectV2 composite = FindCompositeOnVisualRoot(visualRoot);
+        Assert.IsNotNull(composite, "composite must stay alive for launch/hit after late rows");
+        composite.ForceShootNow("EditMode-late-rows");
+        yield return null;
+        yield return null;
+
+        Assert.Greater(composite.transform.childCount, 0,
+            "projectile or hit parts must spawn after late rows, not be destroyed at hit time");
     }
 }

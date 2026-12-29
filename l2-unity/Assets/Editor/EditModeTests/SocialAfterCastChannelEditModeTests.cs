@@ -457,13 +457,15 @@ public sealed class SocialAfterCastChannelEditModeTests
         }
     }
 
-    [Test]
-    public void ExecuteCast_buff_without_hit_rows_closes_completed_when_its_run_ends()
+    [UnityTest]
+    public System.Collections.IEnumerator ExecuteCast_buff_without_hit_rows_closes_completed_when_its_run_ends()
     {
         BeginReal();
         try
         {
-            MagicSkillUseDto use = RealUse(SkillA, ObjectId);
+            var use = new MagicSkillUseDto();
+            use.InitFromNet(ObjectId, ObjectId, SkillA, 1, 80, CastTimeMs, 0, 0, 0, 0, 0, 0, 0);
+            use.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
             Skillgrp row = TablePacketServices.SkillGrps.GetSkill(SkillA, 1);
             SkillExecutionPlan plan = _executor.ExecuteCast(
                 use, _real.Caster, SkillPlanKind.Magic,
@@ -471,7 +473,7 @@ public sealed class SocialAfterCastChannelEditModeTests
                 out System.Threading.Tasks.Task run);
             Assert.IsNotNull(plan);
             Assert.AreEqual(0, plan.Phases.Count);
-            Assert.IsTrue(run.Wait(5000));
+            yield return SettleRun(run);
             CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, _ends);
             Assert.IsFalse(CastHeld);
             AssertSocialAllowed();

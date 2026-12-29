@@ -95,7 +95,9 @@ public sealed class SkillExecutionPlanEditModeTests
         StringAssert.Contains("skill=77 level=3", ex.Message);
         Assert.Throws<InvalidOperationException>(() => SkillExecutionPlan.RequireRunDeadline(77, 3, 1, 0, 0, float.NaN));
 
-        Assert.AreEqual(3f, SkillExecutionPlan.RequireRunDeadline(77, 3, 0, 0, 0, 0f), 1e-5f,
+        Assert.AreEqual(0f, SkillExecutionPlan.RequireRunDeadline(77, 3, 0, 0, 0, 0f), 1e-5f,
+            "no phases with hitTime 0: channel releases immediately; VFX lifetime is pipeline-owned");
+        Assert.AreEqual(1.5f, SkillExecutionPlan.RequireRunDeadline(77, 3, 0, 1500, 1500, 0f), 1e-5f,
             "no phases: presentation hold bounds the body-less run");
         Assert.AreEqual(1.5f, SkillExecutionPlan.RequireRunDeadline(77, 3, 2, 1500, 1500, 0.4f), 1e-5f, "the server cast is the later");
         Assert.AreEqual(2.5f, SkillExecutionPlan.RequireRunDeadline(77, 3, 2, 1500, 1500, 2.5f), 1e-5f, "the phase walls are the later");

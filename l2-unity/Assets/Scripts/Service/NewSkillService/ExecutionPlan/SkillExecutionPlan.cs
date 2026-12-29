@@ -206,9 +206,7 @@ public sealed class SkillExecutionPlan
     /// </summary>
     public static float RequireRunDeadline(int skillId, int level, int phaseCount, int serverCastTimeMs, int serverCastMs, float wallsSeconds)
     {
-        float presentationSeconds = phaseCount == 0
-            ? (serverCastMs > 0 ? serverCastMs : SkillExecutionPlanResolver.DefaultPresentationHoldMs) / 1000f
-            : 0f;
+        float presentationSeconds = phaseCount == 0 && serverCastMs > 0 ? serverCastMs / 1000f : 0f;
         float deadline = Math.Max(Math.Max(serverCastTimeMs / 1000f, wallsSeconds), presentationSeconds);
         if (phaseCount > 0 && !(deadline > 0f))
             throw new InvalidOperationException(
