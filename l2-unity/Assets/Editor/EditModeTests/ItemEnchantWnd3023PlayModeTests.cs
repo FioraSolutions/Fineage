@@ -20,6 +20,7 @@ public sealed class ItemEnchantWnd3023PlayModeTests
     PanelSettings _panelSettings;
     GameObject _hostGo;
     GameObject _inventoryGo;
+    GameObject _dispatcherGo;
     EnchantWindow _window;
     PlayerInventory _inventory;
     readonly StringBuilder _diagLog = new StringBuilder();
@@ -39,6 +40,8 @@ public sealed class ItemEnchantWnd3023PlayModeTests
             Object.DestroyImmediate(_hostGo);
         if (_inventoryGo != null)
             Object.DestroyImmediate(_inventoryGo);
+        if (_dispatcherGo != null)
+            Object.DestroyImmediate(_dispatcherGo);
         if (_panelSettings != null)
             Object.DestroyImmediate(_panelSettings);
         InventoryPacketServices.Bind(inventory: null);
@@ -55,7 +58,6 @@ public sealed class ItemEnchantWnd3023PlayModeTests
     [UnityTest]
     public IEnumerator S_grade_grid_il_cell_0_painted_first_open_second_open_and_post_enchant()
     {
-        yield return new EnterPlayMode();
         BuildPlayModeEnchantHarness();
         BootstrapBlessedSWeaponInventory();
         ItemInstance scroll = RequireInventoryItem(7101);
@@ -78,18 +80,19 @@ public sealed class ItemEnchantWnd3023PlayModeTests
         yield return ForcePanelLayoutCoroutine();
         AssertGridPaintPhase("second-open", expectFilled: true);
 
-        int weaponOid = RequireInventoryItem(7110).ObjectId;
-        _window.ApplyZoneResult(new NetEnchantResult
-        {
-            Result = NetEnchant.ResultKeep,
-            ObjectId = weaponOid,
-            EnchantLevel = 1
-        });
+        object enchantSlot0 = GetEnchantSlot(0);
+        Assert.IsNotNull(GetSlotItem(enchantSlot0));
+        MethodInfo selectSlot = typeof(EnchantWindow).GetMethod("SelectSlot", AnyInstance);
+        selectSlot.Invoke(_window, new[] { enchantSlot0 });
+
+        EnchantInventoryRevealPolicy.BeginRoll();
+        _window.Session.ApplyOutcome(ItemEnchantOutcome.Fail, closeAfterAnim: false);
         MethodInfo animHelper = typeof(EnchantWindow).GetMethod("PlayEnchantAnimationCoroutine", AnyInstance);
         IEnumerator routine = (IEnumerator)animHelper.Invoke(_window, new object[] { false });
-        while (routine != null && routine.MoveNext())
-            yield return null;
+        while (routine != null && routine.MoveNext()) { }
 
+        Assert.AreEqual(ItemEnchantPhase.Selecting, _window.Session.Phase, "window stays open after keep result");
+        yield return null;
         yield return ForcePanelLayoutCoroutine();
         AssertGridPaintPhase("post-enchant", expectFilled: true);
     }
@@ -201,6 +204,10 @@ public sealed class ItemEnchantWnd3023PlayModeTests
             "Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss");
         if (sheet != null && !_panel.visualTree.styleSheets.Contains(sheet))
             _panel.visualTree.styleSheets.Add(sheet);
+
+        _dispatcherGo = new GameObject("ItemEnchant3023PlayModeDispatcher");
+        var dispatcher = _dispatcherGo.AddComponent<UnityMainThreadDispatcher>();
+        DispatcherPacketServices.Bind(dispatcher: dispatcher);
 
         _inventoryGo = new GameObject("ItemEnchant3023PlayModeInventory");
         _inventory = _inventoryGo.AddComponent<PlayerInventory>();
