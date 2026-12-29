@@ -50,8 +50,6 @@ public static class ShieldSocketMeshFrame
         return _meshOnShieldByBody != null && _meshOnShieldByBody.TryGetValue(body, out localRotation);
     }
 
-    public static void ResetCacheForTests() => _loadAttempted = false;
-
     static string BodyKey(CharacterRaceAnimation? playerBody, Transform shieldSocket)
     {
         if (playerBody.HasValue)

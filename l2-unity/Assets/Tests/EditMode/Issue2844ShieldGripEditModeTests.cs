@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
@@ -25,7 +26,13 @@ public sealed class Issue2844ShieldGripEditModeTests
     };
 
     [OneTimeSetUp]
-    public void LoadCatalog() => ShieldSocketMeshFrame.ResetCacheForTests();
+    public void LoadCatalog() => ResetShieldSocketMeshFrameCache();
+
+    static void ResetShieldSocketMeshFrameCache()
+    {
+        const BindingFlags staticFlags = BindingFlags.NonPublic | BindingFlags.Static;
+        typeof(ShieldSocketMeshFrame).GetField("_loadAttempted", staticFlags)?.SetValue(null, false);
+    }
 
     [Test]
     public void Shield_mount_is_identity_at_Shield_L_Bone_per_ue2_socket_contract()
