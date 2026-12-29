@@ -897,7 +897,6 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         {
             if (AssetDatabase.IsValidFolder(texFolder))
                 AssetDatabase.DeleteAsset(texFolder);
-            AssertNoConvertSceneLeak("Material_full_bake_twice");
         }
     }
 

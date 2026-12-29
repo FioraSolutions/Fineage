@@ -51,9 +51,9 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
             if (!AssetDatabase.IsValidFolder(folder))
                 AssetDatabase.CreateFolder("Assets/Resources/Data/Maps", tile);
 
-            string hm = folder + "/hm.bmp";
-            WriteUniqueHeightBmp(hm, 8, 8);
-            WriteTerrainInfo(folder + "/Meta/TerrainInfo0.txt", hm, "91_90", "90_91", "91_91");
+            WriteHeightPackage(tile, 8, 8);
+            WriteTerrainInfo(tile, "91_90", "90_91", "91_91");
+            string hm = "Assets/Resources/Data/Textures/T_" + tile + "/Height." + tile + ".bmp";
 
             var center = new L2TerrainInfo
             {
@@ -85,7 +85,11 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
         {
             DeleteTileTree(tile);
             foreach (string n in new[] { "91_90", "90_91", "91_91" })
+            {
                 DeleteTileTree(n);
+                DeleteTexTree(n);
+            }
+            DeleteTexTree(tile);
         }
     }
 
@@ -101,16 +105,17 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
             if (!AssetDatabase.IsValidFolder(folder))
                 AssetDatabase.CreateFolder("Assets/Resources/Data/Maps", tile);
             Directory.CreateDirectory(folder + "/Meta");
-            string hm = folder + "/hm.bmp";
-            WriteUniqueHeightBmp(hm, 4, 4);
-            File.WriteAllText(folder + "/Meta/TerrainInfo0.txt",
-                "TerrainMap=" + hm + "\nTerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
+            WriteHeightPackage(tile, 4, 4);
+            WriteTerrainInfo(tile);
+            string hm = "Assets/Resources/Data/Textures/T_" + tile + "/Height." + tile + ".bmp";
 
             if (!AssetDatabase.IsValidFolder(nFolder))
                 AssetDatabase.CreateFolder("Assets/Resources/Data/Maps", "91_90");
             Directory.CreateDirectory(nFolder + "/Meta");
+            Directory.CreateDirectory(nFolder + "/Meta");
             File.WriteAllText(nFolder + "/Meta/TerrainInfo0.txt",
-                "TerrainMap=Missing/height.bmp\nTerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
+                "TerrainMap=Texture'T_Missing.Height.Missing'\nTerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"neighbour 91_90"));
 
             var center = new L2TerrainInfo
             {
@@ -127,12 +132,20 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
         {
             DeleteTileTree(tile);
             DeleteTileTree(n);
+            DeleteTexTree(tile);
         }
     }
 
     static void DeleteTileTree(string tile)
     {
         string folder = "Assets/Resources/Data/Maps/" + tile;
+        if (AssetDatabase.IsValidFolder(folder))
+            AssetDatabase.DeleteAsset(folder);
+    }
+
+    static void DeleteTexTree(string tile)
+    {
+        string folder = "Assets/Resources/Data/Textures/T_" + tile;
         if (AssetDatabase.IsValidFolder(folder))
             AssetDatabase.DeleteAsset(folder);
     }
@@ -173,7 +186,7 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
             gz = 0;
         }
 
-        string path = "Assets/Resources/Data/Maps/" + sourceTile + "/hm.bmp";
+        string path = "Assets/Resources/Data/Textures/T_" + sourceTile + "/Height." + sourceTile + ".bmp";
         var samples = TerrainHeightmapSamples.ReadBmp(path, sourceTile);
         TerrainHeightmapMeshBinding.HeightTexelForMeshGrid(
             TerrainHeightmapMeshBinding.RetailBakeOrientation, gx, gz,
@@ -181,22 +194,30 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
         return samples.Texel(iu, iv);
     }
 
-    static void WriteTerrainInfo(string path, string hm, params string[] neighbours)
+    static void WriteTerrainInfo(string tileId, params string[] neighbours)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path) ?? "");
-        File.WriteAllText(path,
-            "TerrainMap=" + hm + "\nTerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
+        string mapFolder = "Assets/Resources/Data/Maps/" + tileId;
+        Directory.CreateDirectory(mapFolder + "/Meta");
+        File.WriteAllText(mapFolder + "/Meta/TerrainInfo0.txt",
+            "TerrainMap=Texture'T_" + tileId + ".Height." + tileId + "'\n"
+            + "TerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
         foreach (string n in neighbours)
         {
+            WriteHeightPackage(n, 8, 8);
             string nf = "Assets/Resources/Data/Maps/" + n;
-            if (!AssetDatabase.IsValidFolder(nf))
-                AssetDatabase.CreateFolder("Assets/Resources/Data/Maps", n);
             Directory.CreateDirectory(nf + "/Meta");
-            string nhm = nf + "/hm.bmp";
-            WriteUniqueHeightBmp(nhm, 8, 8);
             File.WriteAllText(nf + "/Meta/TerrainInfo0.txt",
-                "TerrainMap=" + nhm + "\nTerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
+                "TerrainMap=Texture'T_" + n + ".Height." + n + "'\n"
+                + "TerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
         }
+    }
+
+    static void WriteHeightPackage(string tileId, int w, int h)
+    {
+        string texFolder = "Assets/Resources/Data/Textures/T_" + tileId;
+        if (!AssetDatabase.IsValidFolder(texFolder))
+            AssetDatabase.CreateFolder("Assets/Resources/Data/Textures", "T_" + tileId);
+        WriteUniqueHeightBmp(texFolder + "/Height." + tileId + ".bmp", w, h);
     }
 
     static void WriteUniqueHeightBmp(string path, int w, int h)

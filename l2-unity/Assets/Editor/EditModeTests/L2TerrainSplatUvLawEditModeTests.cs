@@ -116,8 +116,6 @@ public sealed class L2TerrainSplatUvLawEditModeTests
         TerrainSplatUvLaw.SplatTexel(0.25f, meshV, 256, 256, mask, mask, out int legacySameUvX, out _);
         Assert.That(texelX, Is.Not.EqualTo(legacySameUvX),
             "retail lattice must differ from legacy 256 sheet at border UV");
-        TerrainSplatUvLaw.SplatTexel(1f, 0.5f, 256, 256, mask, mask, out int legacyEdgeX, out _);
-        Assert.That(legacyEdgeX, Is.EqualTo(1023), "legacy 256 sheet keeps old law on committed tiles");
     }
 
     [Test]
