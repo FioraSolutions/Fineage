@@ -225,18 +225,21 @@ public sealed class SkillCastPipeline
 
     static bool IsInstantHitlessCast(SkillCastLiveContext live)
     {
-        SkillDeliveryPlan delivery = live.Timeline?.Delivery;
-        return delivery != null &&
-            delivery.Shape == SkillDeliveryShape.Instant &&
+        SkillTimelinePlan timeline = live?.Timeline;
+        if (timeline == null)
+            return false;
+        SkillDeliveryPlan delivery = timeline.Delivery;
+        return delivery.Shape == SkillDeliveryShape.Instant &&
             !delivery.UsesProjectile &&
             !delivery.UsesAnimationContact;
     }
 
     static bool ShouldDeferVisualTeardownUntilParts(SkillCastLiveContext live)
     {
-        SkillDeliveryPlan delivery = live.Timeline?.Delivery;
-        if (delivery == null)
+        SkillTimelinePlan timeline = live?.Timeline;
+        if (timeline == null)
             return false;
+        SkillDeliveryPlan delivery = timeline.Delivery;
         if (delivery.UsesProjectile || delivery.UsesAnimationContact)
             return true;
         return delivery.Shape == SkillDeliveryShape.ServerImpact ||
@@ -255,10 +258,14 @@ public sealed class SkillCastPipeline
         }
 
         live.ReleasePresentationPending = true;
-        SkillDeliveryPlan delivery = live.Timeline?.Delivery;
-        if (delivery != null && !delivery.UsesProjectile && !delivery.UsesAnimationContact)
-            live.LocalReleased = live.Session != null &&
-                (live.Session.HasReleased || live.PendingServerImpactMs <= 0);
+        SkillTimelinePlan timeline = live.Timeline;
+        if (timeline != null)
+        {
+            SkillDeliveryPlan delivery = timeline.Delivery;
+            if (!delivery.UsesProjectile && !delivery.UsesAnimationContact)
+                live.LocalReleased = live.Session != null &&
+                    (live.Session.HasReleased || live.PendingServerImpactMs <= 0);
+        }
         TryFlushPendingMovedPresentation(live);
     }
 
