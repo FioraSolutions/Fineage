@@ -24,12 +24,6 @@ public static class FineageClientBuildInfo
         }
     }
 
-    /// <summary>Test seam only.</summary>
-    public static void ResetForTests()
-    {
-        _cached = null;
-    }
-
     static string LoadStampFile()
     {
         var asset = Resources.Load<TextAsset>(StampRelativePath);

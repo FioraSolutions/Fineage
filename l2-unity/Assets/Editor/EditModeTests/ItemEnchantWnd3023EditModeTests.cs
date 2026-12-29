@@ -44,7 +44,6 @@ public sealed class ItemEnchantWnd3023EditModeTests
             etcItemGrps: null,
             itemNames: null,
             sysStrings: null);
-        FineageClientBuildInfo.ResetForTests();
     }
 
     [Test]
