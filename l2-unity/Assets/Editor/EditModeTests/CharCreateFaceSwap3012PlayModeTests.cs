@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -50,7 +51,7 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
         if (_builderResolver != null)
             _builderResolver.Dispose();
         if (_builderHost != null)
-            Object.DestroyImmediate(_builderHost);
+            UnityEngine.Object.DestroyImmediate(_builderHost);
     }
 
     [UnitySetUp]
@@ -146,7 +147,7 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
         finally
         {
             if (actor != null)
-                Object.Destroy(actor);
+                UnityEngine.Object.Destroy(actor);
         }
     }
 
@@ -176,9 +177,9 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
         finally
         {
             if (elf != null)
-                Object.Destroy(elf);
+                UnityEngine.Object.Destroy(elf);
             if (fighter != null)
-                Object.Destroy(fighter);
+                UnityEngine.Object.Destroy(fighter);
         }
     }
 
@@ -203,7 +204,7 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
         finally
         {
             if (actor != null)
-                Object.Destroy(actor);
+                UnityEngine.Object.Destroy(actor);
         }
     }
 
@@ -219,7 +220,7 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
         finally
         {
             if (actor != null)
-                Object.Destroy(actor);
+                UnityEngine.Object.Destroy(actor);
         }
     }
 
@@ -255,7 +256,7 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
 
             CycleFaces(_builder, gear, race, 0);
             yield return null;
-            int baseline = sync.SynthesizedPartBoneCountForTests;
+            int baseline = GetSynthesizedPartBoneCount(sync);
 
             for (int i = 0; i < 20; i++)
             {
@@ -266,13 +267,13 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
 
             Assert.AreEqual(
                 baseline,
-                sync.SynthesizedPartBoneCountForTests,
+                GetSynthesizedPartBoneCount(sync),
                 "synthesized part bones must not accumulate across face swaps");
         }
         finally
         {
             if (actor != null)
-                Object.Destroy(actor);
+                UnityEngine.Object.Destroy(actor);
         }
     }
 
@@ -378,5 +379,15 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
         {
             UnityEngine.Object.Destroy(baked);
         }
+    }
+
+    static int GetSynthesizedPartBoneCount(SkinnedMeshSync sync)
+    {
+        FieldInfo field = typeof(SkinnedMeshSync).GetField(
+            "_synthesizedPartBones",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(field, "SkinnedMeshSync._synthesizedPartBones");
+        var bones = (List<Transform>)field.GetValue(sync);
+        return bones?.Count ?? 0;
     }
 }

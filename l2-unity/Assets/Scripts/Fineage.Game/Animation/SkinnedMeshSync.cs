@@ -12,9 +12,6 @@ public partial class SkinnedMeshSync : MonoBehaviour
     readonly List<Transform> _synthesizedPartBones = new List<Transform>(16);
     bool _isProcessing;
 
-    /// <summary>Cosmetic joints parented under the anim hierarchy by <see cref="SkinnedMeshSync.PartSkeleton"/>.</summary>
-    public int SynthesizedPartBoneCountForTests => _synthesizedPartBones.Count;
-
 
 
 
