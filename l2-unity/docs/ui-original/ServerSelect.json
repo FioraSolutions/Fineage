@@ -160,7 +160,7 @@
     }
   },
   "wndDefPos": null,
-  "windows": [
+  "nativeWindows": [
     {
       "name": "NCLoginServerWnd",
       "type": "NativeWindow",
@@ -206,9 +206,7 @@
       "storageOffset": "login-root+0x1F4",
       "createId": "0x1E0",
       "vtable": "0x10287D6C",
-      "width": 316,
-      "height": 542,
-      "evidence": "Ctor 0x1017D310 at 0x1013E307; anchors sibling to list; owns OnNotify/Enter/cancel paths for server select (confirmed same login builder as NCLoginServerWnd). Outer frame matches NCLoginServerWnd builderFrame 316×542.",
+      "evidence": "Ctor 0x1017D310 at 0x1013E307; anchors sibling to list; owns OnNotify/Enter/cancel paths for server select (confirmed same login builder as NCLoginServerWnd).",
       "note": "CharacterSelect.json cites 0x1017D410 as lobby OnCreate — that RVA is vtable slot 38 on this same class (0x10287D6C), reused in char-select context; login path still constructs the class at +0x1F4."
     },
     {
@@ -217,13 +215,10 @@
       "parent": "login root",
       "storageOffset": "login-root+0x1EC",
       "nativeId": "0x1DC",
-      "width": 316,
-      "height": 330,
       "listSkin": "sek.cbui141",
       "rowHighlightColor": "#FFDCDCDC",
       "internalRecordStrideBytes": 788,
-      "selectionIndexOffset": "list+0x1D8 (SetSelectedIndex); NCServerSelectWnd nested clear at +0x1770 on cancel path 0x1017BEDD",
-      "evidence": "List band child 0x20C in NCLoginServerWnd::OnCreate matches ServerListHeader width/height 316×330."
+      "selectionIndexOffset": "list+0x1D8 (SetSelectedIndex); NCServerSelectWnd nested clear at +0x1770 on cancel path 0x1017BEDD"
     }
   ],
   "behavior": {

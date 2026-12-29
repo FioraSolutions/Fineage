@@ -1,6 +1,6 @@
 {
   "description": "Map of every Unreal texture referenced by l2-unity/docs/ui-original window layouts to the Unity asset path under l2-unity/Assets. MenuWnd/SystemMenuWnd imports in this change are cropped to the opaque widget: systemmenu_back is 172×275 (source canvas 256×512) and systemicon1–7 plus _over/_down are 36×36 (source canvas 256×64). Other newly imported textures (imported=true) are the exact USize×VSize of the Interlude .utx export, not cropped to a widget. Non-map UI uses point filter, no mipmaps, and the ImportPolicy 'ui' Standalone BC7 / mobile ASTC settings (same as Status/Interlude siblings). Assets under UI/Map use the 'ui-map' rule: bilinear, no mipmaps, uncompressed RGBA32 on Standalone.",
-  "count": 249,
+  "count": 248,
   "importedThisChange": 23,
   "alreadyPresent": 30,
   "textures": [
@@ -644,17 +644,6 @@
       "imported": true,
       "importRule": "ui",
       "note": "Export table 512×512 DXT3 in exports.part03.tsv; Unity slice 325×335 used by legacy ServerList UXML."
-    },
-    {
-      "unreal": "L2UI_CH3.Serverselectwnd.Serverinfo_back",
-      "unityPaths": [
-        "l2-unity/Assets/Resources/Data/UI/Windows/MISC_DF_SERVERINFO_BACK.png"
-      ],
-      "width": 316,
-      "height": 205,
-      "imported": false,
-      "importRule": "ui",
-      "note": "NCLoginServerWnd info panel SetRect w=0x13C h=0xCD at 0x1017E6CD; texture push in ServerInfoPanel OnCreate 0x101A70F0. Slice not imported yet (Refs #3037)."
     },
     {
       "unreal": "L2UI.Control.CheckBox",
