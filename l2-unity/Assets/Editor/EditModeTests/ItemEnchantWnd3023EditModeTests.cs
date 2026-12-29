@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
@@ -318,7 +317,7 @@ public sealed class ItemEnchantWnd3023EditModeTests
         _inventory = _inventoryGo.AddComponent<PlayerInventory>();
         InventoryPacketServices.Bind(inventory: _inventory);
 
-        Type panelType = typeof(IPanel).Assembly.GetType("UnityEngine.UIElements.Panel");
+        global::System.Type panelType = typeof(IPanel).Assembly.GetType("UnityEngine.UIElements.Panel");
         MethodInfo createEditorPanel = panelType.GetMethod(
             "CreateEditorPanel",
             BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
