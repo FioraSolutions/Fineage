@@ -126,7 +126,9 @@ public sealed class SkillbarHotkeyBindings3031EditModeTests
                     continue;
                 foreach (string path in paths)
                 {
-                    Assert.That(path, Is.Not.AnyOf(DigitRowPaths),
+                    CollectionAssert.DoesNotContain(
+                        DigitRowPaths,
+                        path,
                         action + " must not use number-row key " + path);
                 }
             }
