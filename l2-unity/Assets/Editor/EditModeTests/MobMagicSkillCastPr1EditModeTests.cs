@@ -332,6 +332,12 @@ public sealed class MobMagicSkillCastPr1EditModeTests
     static CompositeEffectV2 FindCompositeOnVisualRoot(GameObject visualRoot) =>
         visualRoot != null ? visualRoot.GetComponentInChildren<CompositeEffectV2>(true) : null;
 
+    static int CountCompositePartChildren(GameObject visualRoot)
+    {
+        CompositeEffectV2 composite = FindCompositeOnVisualRoot(visualRoot);
+        return composite != null ? composite.transform.childCount : 0;
+    }
+
     /// <summary>Fails on dev (phase gate + synchronous empty run teardown). PR1 holds through hit time.</summary>
     [UnityTest]
     public IEnumerator Npc_4038_visual_alive_mid_cast_gone_after_run_ends()
@@ -460,6 +466,10 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         Assert.IsNotNull(rootGen2);
         Assert.AreNotSame(rootGen1, rootGen2);
 
+        yield return WaitRealtimeSeconds(shortHit / 1000f + 0.05f);
+        Assert.IsNotNull(rootGen2, "second cast visual must survive the first run ending");
+        Assert.IsTrue(rootGen2.activeSelf, "second effect still alive when the first presentation hold ends");
+
         float deadline = Time.realtimeSinceStartup + 8f;
         while (_pipeline.HasLiveCast(ObjectId) && Time.realtimeSinceStartup < deadline)
             yield return null;
@@ -472,14 +482,14 @@ public sealed class MobMagicSkillCastPr1EditModeTests
     {
         var controllerAsset = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(MonsterControllerPath);
         (MonsterEntity monster, _) = SpawnMonster(ObjectId, CursedSeerNpcId, controllerAsset);
-        int hitMs = 300;
+        int hitMs = 800;
         EnterMonsterCast(monster, Use(ObjectId, MobWindShackle, hitMs));
 
         int started = Environment.TickCount;
         _pipeline.OnSkillHitRows(monster, MobWindShackle, 1, new[] { new Hit(TargetId, 5, 0) });
         Assert.AreEqual(0, _delivered.Count, "early rows must not deliver before impact wall");
 
-        _pipeline.TickTimeouts(started + hitMs - 50);
+        _pipeline.TickTimeouts(started + hitMs - 200);
         Assert.AreEqual(0, _delivered.Count, "wall not reached yet");
 
         _pipeline.TickTimeouts(started + hitMs);
@@ -680,17 +690,27 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         TryGetLiveVisualRoot(1, ObjectId, out GameObject visualRoot);
         Assert.IsNotNull(visualRoot, "deferred visual teardown keeps the root past hit time when rows are pending");
         Assert.IsTrue(visualRoot.activeSelf);
+        int partsBeforeRows = CountCompositePartChildren(visualRoot);
 
+        int deliveredBeforeRows = _delivered.Count;
         _pipeline.OnSkillHitRows(monster, MobWindShackle, 1, new[] { new Hit(TargetId, 5, 0) });
-        _pipeline.TickTimeouts(Environment.TickCount);
+        Assert.AreEqual(deliveredBeforeRows, _delivered.Count, "late rows alone must not deliver");
 
-        CompositeEffectV2 composite = FindCompositeOnVisualRoot(visualRoot);
-        Assert.IsNotNull(composite, "composite must stay alive for launch/hit after late rows");
-        composite.ForceShootNow("EditMode-late-rows");
-        yield return null;
-        yield return null;
+        float deadline = Time.realtimeSinceStartup + 4f;
+        int partsAtLaunch = partsBeforeRows;
+        while (Time.realtimeSinceStartup < deadline)
+        {
+            int partsNow = CountCompositePartChildren(visualRoot);
+            if (partsNow > partsAtLaunch)
+                partsAtLaunch = partsNow;
+            _pipeline.TickTimeouts(Environment.TickCount);
+            if (_delivered.Count > deliveredBeforeRows)
+                break;
+            yield return null;
+        }
 
-        Assert.Greater(composite.transform.childCount, 0,
-            "projectile or hit parts must spawn after late rows, not be destroyed at hit time");
+        Assert.Greater(partsAtLaunch, partsBeforeRows,
+            "projectile or hit parts must spawn after late rows via natural tick, not manual force");
+        Assert.AreEqual(1, _delivered.Count - deliveredBeforeRows, "hit delivered exactly once at impact wall");
     }
 }

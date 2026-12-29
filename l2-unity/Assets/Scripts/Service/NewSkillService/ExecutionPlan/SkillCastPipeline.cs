@@ -188,6 +188,7 @@ public sealed class SkillCastPipeline
     {
         if (live == null || live.Closed || !live.RunEnded)
             return;
+        live.RunCompleted = true;
         if (live.Delivered)
         {
             EndLive(live, SkillCastEndReason.Completed);
@@ -262,9 +263,9 @@ public sealed class SkillCastPipeline
         if (timeline != null)
         {
             SkillDeliveryPlan delivery = timeline.Delivery;
-            if (!delivery.UsesProjectile && !delivery.UsesAnimationContact)
-                live.LocalReleased = live.Session != null &&
-                    (live.Session.HasReleased || live.PendingServerImpactMs <= 0);
+            if (!delivery.UsesProjectile && !delivery.UsesAnimationContact &&
+                live.Session != null && live.Session.HasReleased)
+                live.LocalReleased = true;
         }
         TryFlushPendingMovedPresentation(live);
     }
@@ -344,7 +345,7 @@ public sealed class SkillCastPipeline
             return;
         live.ReleasePresentationPending = false;
         session.ReleasePresentationKeepingDelivery();
-        if (live.RunEnded && !live.Delivered && !live.RowsReceived)
+        if (live.RunCompleted && !live.Delivered && !live.RowsReceived)
             EndLive(live, SkillCastEndReason.Completed);
     }
 
@@ -505,7 +506,7 @@ public sealed class SkillCastPipeline
             if (live.RunEnded && !live.RowsReceived && !live.Delivered && live.HasNoRowsCloseDeadline &&
                 unchecked(nowMs - live.NoRowsCloseDeadlineMs) >= 0)
             {
-                EndLive(live, SkillCastEndReason.Cancelled);
+                EndLive(live, live.RunCompleted ? SkillCastEndReason.Completed : SkillCastEndReason.Cancelled);
                 continue;
             }
 
@@ -813,6 +814,8 @@ public sealed class SkillCastPipeline
         public bool RowsReceived;
         /// <summary>The skill run of this cast ended (or never started / cannot end).</summary>
         public bool RunEnded;
+        /// <summary>Run ended via <see cref="CloseAfterRunEnded"/> (completed), not <see cref="SkillRunEnd.Moved"/>.</summary>
+        public bool RunCompleted;
         /// <summary>A newer cast of the caster replaced this one; it stays bound by cast id until its delivery.</summary>
         public bool Detached;
         public bool Closed;
