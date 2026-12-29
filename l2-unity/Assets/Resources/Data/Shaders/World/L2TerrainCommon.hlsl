@@ -127,10 +127,10 @@ float2 L2_TerrainLayerUv(float2 worldUu, float heightUu, float4 repeatUv, float 
 // splatGrid is _L2TerrainSplatGrid: xy = heightmap size (vertices), zw = alpha-map size (texels).
 float2 L2_TerrainSplatUv(float2 meshUv, float4 splatGrid)
 {
-    // Mesh UV0 -> official terrain axes. Unity X is UE Y and Unity Z is UE X, and the UE
-    // texture origin is the opposite corner, so the sheet is transposed and V-flipped.
+    // Mesh UV0 -> official terrain axes: Unity X is UE Y and Unity Z is UE X (transpose only).
+    // Mask texels use UE top-origin row 0; scale to texel indices first, then V-flip in texel space.
     float2 uv = meshUv - 0.5;
-    uv = float2(uv.y, -uv.x);
+    uv = float2(uv.y, uv.x);
     uv += 0.5;
 
     float2 sheet = max(splatGrid.xy, float2(2.0, 2.0));
@@ -138,6 +138,7 @@ float2 L2_TerrainSplatUv(float2 meshUv, float4 splatGrid)
 
     float2 grid = uv * (sheet - 1.0);
     float2 texel = min(grid * mask / sheet, mask - 1.0);
+    texel.y = (mask.y - 1.0) - texel.y;
     return (texel + 0.5) / mask;
 }
 

@@ -1,5 +1,6 @@
 #if (UNITY_EDITOR)
 using System;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 
@@ -26,6 +27,7 @@ public static class L2BakedAssetWriter
             throw new ArgumentException("bake asset path is empty for " + typeof(T).Name + " '" + fresh.name + "'", nameof(path));
 
         T existing = AssetDatabase.LoadAssetAtPath<T>(path);
+        EnsureSerializedName(fresh, existing, path);
         if (existing == null)
         {
             AssetDatabase.CreateAsset(fresh, path);
@@ -38,6 +40,26 @@ public static class L2BakedAssetWriter
         EditorUtility.SetDirty(existing);
         AssetDatabase.SaveAssets();
         return existing;
+    }
+
+    /// <summary>
+    /// <c>m_Name</c> is serialized with the asset. In-place rebakes copy onto the existing object; if
+    /// <paramref name="fresh"/> still has an empty name (typical for runtime-new Texture2DArray), the file
+    /// keeps a blank <c>m_Name</c> unless we set it on <paramref name="fresh"/> before CopySerialized.
+    /// </summary>
+    static void EnsureSerializedName<T>(T fresh, T existing, string path) where T : UnityEngine.Object
+    {
+        if (!string.IsNullOrEmpty(fresh.name))
+            return;
+        if (existing != null && !string.IsNullOrEmpty(existing.name))
+        {
+            fresh.name = existing.name;
+            return;
+        }
+
+        string derived = Path.GetFileNameWithoutExtension(path);
+        if (!string.IsNullOrEmpty(derived))
+            fresh.name = derived;
     }
 }
 #endif
