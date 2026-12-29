@@ -3842,6 +3842,102 @@
       ]
     },
     {
+      "name": "NCLoginServerWnd",
+      "alignment": "",
+      "placeX": 0.0,
+      "placeY": 0.0,
+      "placementKnown": 0,
+      "stretchToParent": 0,
+      "controls": [
+        {
+          "name": "NCLoginServerWnd",
+          "type": "NativeWindow",
+          "parent": "",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 316.0,
+          "height": 542.0,
+          "anchorParent": "TOP_LEFT",
+          "anchorThis": "TOP_LEFT",
+          "relativeTo": "",
+          "texture": "",
+          "textureBack": "",
+          "texturePushed": "",
+          "textureWarn": "",
+          "textureRegen": "",
+          "text": "",
+          "textAlign": "",
+          "fontColor": "",
+          "fontType": -9999,
+          "maxLength": 0
+        }
+      ]
+    },
+    {
+      "name": "NCServerSelectListCtrl",
+      "alignment": "",
+      "placeX": 0.0,
+      "placeY": 0.0,
+      "placementKnown": 0,
+      "stretchToParent": 0,
+      "controls": [
+        {
+          "name": "NCServerSelectListCtrl",
+          "type": "ListCtrl",
+          "parent": "",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 316.0,
+          "height": 330.0,
+          "anchorParent": "TOP_LEFT",
+          "anchorThis": "TOP_LEFT",
+          "relativeTo": "",
+          "texture": "",
+          "textureBack": "",
+          "texturePushed": "",
+          "textureWarn": "",
+          "textureRegen": "",
+          "text": "",
+          "textAlign": "",
+          "fontColor": "",
+          "fontType": -9999,
+          "maxLength": 0
+        }
+      ]
+    },
+    {
+      "name": "NCServerSelectWnd",
+      "alignment": "",
+      "placeX": 0.0,
+      "placeY": 0.0,
+      "placementKnown": 0,
+      "stretchToParent": 0,
+      "controls": [
+        {
+          "name": "NCServerSelectWnd",
+          "type": "Shell",
+          "parent": "",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 316.0,
+          "height": 542.0,
+          "anchorParent": "TOP_LEFT",
+          "anchorThis": "TOP_LEFT",
+          "relativeTo": "",
+          "texture": "",
+          "textureBack": "",
+          "texturePushed": "",
+          "textureWarn": "",
+          "textureRegen": "",
+          "text": "",
+          "textAlign": "",
+          "fontColor": "",
+          "fontType": -9999,
+          "maxLength": 0
+        }
+      ]
+    },
+    {
       "name": "PartyWnd",
       "alignment": "TOP_LEFT",
       "placeX": 0.0,
@@ -10677,6 +10773,70 @@
           "sizeAbsoluteValues": 0,
           "sizePercentWidth": 1.0,
           "sizePercentHeight": 1.0
+        }
+      ]
+    },
+    {
+      "name": "ServerInfoPanel",
+      "alignment": "",
+      "placeX": 0.0,
+      "placeY": 0.0,
+      "placementKnown": 0,
+      "stretchToParent": 0,
+      "controls": [
+        {
+          "name": "ServerInfoPanel",
+          "type": "NativeWindow",
+          "parent": "",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 316.0,
+          "height": 205.0,
+          "anchorParent": "TOP_LEFT",
+          "anchorThis": "TOP_LEFT",
+          "relativeTo": "",
+          "texture": "Data/UI/Windows/MISC_DF_SERVERINFO_BACK",
+          "textureBack": "",
+          "texturePushed": "",
+          "textureWarn": "",
+          "textureRegen": "",
+          "text": "",
+          "textAlign": "",
+          "fontColor": "",
+          "fontType": -9999,
+          "maxLength": 0
+        }
+      ]
+    },
+    {
+      "name": "ServerListHeader",
+      "alignment": "",
+      "placeX": 0.0,
+      "placeY": 0.0,
+      "placementKnown": 0,
+      "stretchToParent": 0,
+      "controls": [
+        {
+          "name": "ServerListHeader",
+          "type": "TitleBand + NCServerListHeaderChrome child",
+          "parent": "",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 316.0,
+          "height": 330.0,
+          "anchorParent": "TOP_LEFT",
+          "anchorThis": "TOP_LEFT",
+          "relativeTo": "",
+          "texture": "",
+          "textureBack": "",
+          "texturePushed": "",
+          "textureWarn": "",
+          "textureRegen": "",
+          "text": "",
+          "textAlign": "",
+          "fontColor": "",
+          "fontType": -9999,
+          "maxLength": 0
         }
       ]
     },
