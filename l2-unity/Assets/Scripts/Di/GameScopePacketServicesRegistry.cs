@@ -20,6 +20,9 @@ public static class GameScopePacketServicesRegistry
             BindGameRuntimeIncoming,
             LocatorApplyIncomingPacketServices.UnbindGameScope),
         ("NetworkingPacketServices", BindNetworking, NetworkingPacketServices.UnbindGameScope),
+        ("ControllerPacketServices", BindController, ControllerPacketServices.UnbindGameScope),
+        ("GamePacketServices", BindGamePacketServices, GamePacketServices.UnbindGameScope),
+        ("DomainPacketServices", BindDomainPacketServices, DomainPacketServices.UnbindGameScope),
         ("WorldApplyPacketServices", BindWorldApply, WorldApplyPacketServices.UnbindGameScope),
         ("ItemPacketServices", BindItem, ItemPacketServices.UnbindGameScope),
         ("AnimationPacketServices", BindAnimation, AnimationPacketServices.UnbindGameScope),
@@ -116,6 +119,36 @@ public static class GameScopePacketServicesRegistry
             player: ctx.Runtime.Player,
             events: ctx.Runtime.Events);
     }
+
+    static void BindController(GameScopeBindContext ctx)
+    {
+        GameRuntime runtime = ctx.Runtime;
+        ControllerPacketServices.Bind(
+            gameWorld: ctx.World,
+            player: runtime.Player,
+            targets: runtime.Targets,
+            input: runtime.Input,
+            clicks: runtime.Clicks,
+            animations: runtime.Animations,
+            moves: runtime.Moves,
+            effects: runtime.Effects,
+            buffer: runtime.Buffer,
+            dead: runtime.Dead,
+            bus: runtime.Bus,
+            positionValidation: runtime.PositionValidation);
+    }
+
+    static void BindGamePacketServices(GameScopeBindContext ctx)
+    {
+        GameRuntime runtime = ctx.Runtime;
+        GamePacketServices.Bind(
+            gameWorld: ctx.World,
+            bus: runtime.Bus,
+            manager: runtime.Manager,
+            animations: runtime.Animations);
+    }
+
+    static void BindDomainPacketServices(GameScopeBindContext ctx) { }
 
     static void BindWorldApply(GameScopeBindContext ctx)
     {
