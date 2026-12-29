@@ -15,43 +15,44 @@ public partial class InputManager : MonoBehaviour
                 return;
         }
 
-        CameraAxis = _cameraAxisAction.ReadValue<Vector2>();
-        CameraMoving = CameraAxis.y != 0 || CameraAxis.x != 0;
+        if (_samplePointerInputFrame == null)
+            ConfigurePointerInputSampling();
 
-        LeftClickDown = _leftClickAction.WasPerformedThisFrame();
-        RightClickDown = _rightClickAction.WasPerformedThisFrame();
-        RightClickUp = _rightClickAction.WasReleasedThisFrame();
-        LeftClickHeld = _leftClickAction.IsPressed();
-        RightClickHeld = _rightClickAction.IsPressed();
+        InGamePointerInputFrame pointer = _samplePointerInputFrame();
+        CameraAxis = pointer.CameraAxis;
+        CameraMoving = pointer.CameraMoving;
+        LeftClickDown = pointer.LeftClickDown;
+        LeftClickHeld = pointer.LeftClickHeld;
+        RightClickDown = pointer.RightClickDown;
+        RightClickUp = pointer.RightClickUp;
+        RightClickHeld = pointer.RightClickHeld;
 
         CloseWindow = _closeWindowAction.WasPerformedThisFrame();
         Validate = _validateAction.WasPerformedThisFrame();
 
         L2GameUI gameUi = SystemUIPacketServices.Ui;
-        bool mouseOverUi = gameUi != null && gameUi.MouseOverUI;
+        bool blocksWorldPointer = gameUi != null && gameUi.BlocksWorldPointerInput();
 
-        if (!mouseOverUi)
-        {
-            if (RightClickDown)
-                _rightClickOrbitDrag = false;
+        if (RightClickDown)
+            _rightClickPointerOwnership.OnPressDown(blocksWorldPointer);
 
-            if (RightClickHeld && CameraMoving)
-            {
-                _rightClickOrbitDrag = true;
-                TurnCamera = true;
-                gameUi?.DisableMouse();
-            }
-        }
+        if (RightClickHeld)
+            _rightClickPointerOwnership.TickWhileHeld(RightClickHeld, CameraMoving);
 
-        float rawScroll = _zoomAxisAction.ReadValue<float>();
-        ZoomAxis = InterludeCameraZoom.ResolveZoomAxis(rawScroll, mouseOverUi);
+        TurnCamera = _rightClickPointerOwnership.TurnCamera;
+        if (TurnCamera)
+            gameUi?.DisableMouse();
+
+        ZoomAxis = InterludeCameraZoom.ResolveZoomAxis(pointer.RawScrollY, blocksWorldPointer);
 
         if (RightClickUp)
         {
+            bool resetPov = _rightClickPointerOwnership.ShouldResetPovOnRelease();
+            _rightClickPointerOwnership.OnRelease();
             TurnCamera = false;
             gameUi?.EnableMouse();
 
-            if (!mouseOverUi && !_rightClickOrbitDrag)
+            if (resetPov)
             {
                 CameraController camera = CameraPacketServices.Controller;
                 if (camera == null)
@@ -60,7 +61,7 @@ public partial class InputManager : MonoBehaviour
                 camera.InitializePovToCharacterFacing();
             }
 
-            _rightClickOrbitDrag = false;
+            _prevRightMouseHeldForSynthetic = Mouse.current != null && Mouse.current.rightButton.isPressed;
         }
 
         ChatWindow chat = MessagePacketServices.Chat;
