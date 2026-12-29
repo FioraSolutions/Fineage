@@ -37,13 +37,10 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
         ZoneTransitionService service = GetComponent<ZoneTransitionService>();
         if (service == null)
             service = gameObject.AddComponent<ZoneTransitionService>();
-        ZoneNameBannerOverlay banner = GetComponent<ZoneNameBannerOverlay>();
-        if (banner == null)
-            banner = gameObject.AddComponent<ZoneNameBannerOverlay>();
         if (players == null)
             return;
 
-        service.Use(players, banner);
+        service.Use(players);
     }
 
     void OnDestroy() {
