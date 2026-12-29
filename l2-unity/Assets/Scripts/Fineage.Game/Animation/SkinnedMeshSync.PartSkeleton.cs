@@ -133,6 +133,8 @@ public partial class SkinnedMeshSync : MonoBehaviour
 
         var joint = new GameObject(srcBone.name);
         joint.transform.SetParent(donorParent, false);
+        SkinnedMeshSync owningSync = animRoot.GetComponent<SkinnedMeshSync>();
+        owningSync?.RegisterSynthesizedPartBone(joint.transform);
         if (!TryPlacePartBoneJointFromBind(
                 renderer,
                 srcBone,
