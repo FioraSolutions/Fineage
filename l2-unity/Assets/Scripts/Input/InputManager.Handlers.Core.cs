@@ -27,6 +27,7 @@ public partial class InputManager : MonoBehaviour
         _rightClickStartedOverUi = false;
         _rightClickOrbitDrag = false;
         TurnCamera = false;
+        _prevRightMouseHeldForSynthetic = Mouse.current != null && Mouse.current.rightButton.isPressed;
         SystemUIPacketServices.Ui?.EnableMouse();
     }
 }

@@ -1,10 +1,13 @@
 using System;
+using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEngine.TestTools;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.InputSystem.Users;
 using UnityEngine.UIElements;
 
 /// <summary>
@@ -30,10 +33,12 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
     IPanel _panel;
     PanelSettings _panelSettings;
 
-    [SetUp]
-    public void SetUp()
+    [UnitySetUp]
+    public IEnumerator SetUp()
     {
         _mouse = InputSystem.AddDevice<Mouse>();
+        InputSystem.AddDevice<Keyboard>();
+        _mouse.MakeCurrent();
 
         _camGo = new GameObject("3019-cam");
         _camera = _camGo.AddComponent<CameraController>();
@@ -55,18 +60,19 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
         InputActionAsset asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Scripts/Input/Inputs.inputactions");
         Assert.IsNotNull(asset, "Inputs.inputactions");
 
-        // PlayerInput.OnEnable switches defaultActionMap when set; SwitchCurrentActionMap requires ActivateInput first.
-        // In EditMode, ActivateInput on an inactive GameObject does not stick — enable only after SetActive(true).
         _inputGo = new GameObject("3019-input");
-        _inputGo.SetActive(false);
         _playerInput = _inputGo.AddComponent<PlayerInput>();
         _playerInput.actions = asset;
         _input = _inputGo.AddComponent<InputManager>();
         typeof(InputManager).GetMethod("Awake", F)?.Invoke(_input, null);
-        _inputGo.SetActive(true);
-        _playerInput.ActivateInput();
-        Assert.IsTrue(_playerInput.inputIsActive, "PlayerInput must be active before switching action maps in EditMode");
-        _playerInput.SwitchCurrentActionMap("InGame");
+
+        yield return null;
+
+        InputActionMap inGameMap = _playerInput.actions.FindActionMap("InGame", throwIfNotFound: true);
+        inGameMap.Enable();
+        Assert.IsTrue(inGameMap.enabled, "InGame map must be enabled for synthetic mouse events");
+
+        ResetMouseButtonsReleased(Vector2.zero);
     }
 
     [TearDown]
@@ -77,8 +83,9 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
         typeof(CameraPacketServices).GetField("_camera", F)?.SetValue(null, null);
         typeof(SystemUIPacketServices).GetField("_ui", F)?.SetValue(null, null);
 
-        if (_playerInput != null)
+        if (_playerInput?.actions != null)
         {
+            _playerInput.actions.FindActionMap("InGame", throwIfNotFound: false)?.Disable();
             _playerInput.DeactivateInput();
             _playerInput = null;
         }
@@ -101,7 +108,10 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
             UnityEngine.Object.DestroyImmediate(_panelSettings);
 
         if (_mouse != null)
+        {
+            QueueMouseButtonsReleased(_mouse.position.ReadValue());
             InputSystem.RemoveDevice(_mouse);
+        }
     }
 
     [Test]
@@ -158,6 +168,7 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
         var uiContainer = new VisualElement
         {
             name = "UIContainer",
+            pickingMode = PickingMode.Ignore,
             style = { width = PanelW, height = PanelH, position = Position.Absolute }
         };
         root.Add(uiContainer);
@@ -224,6 +235,8 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
         Assert.IsTrue(_input.TurnCamera);
 
         _input.enabled = false;
+        // EditMode does not always dispatch Behaviour.OnDisable when toggling enabled on a test-created component.
+        typeof(InputManager).GetMethod("OnDisable", F)?.Invoke(_input, null);
         Assert.IsFalse(_input.TurnCamera, "disable must clear orbit");
         AssertRightClickCaptureCleared();
         _input.enabled = true;
@@ -235,7 +248,11 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
         Assert.IsFalse(GetField<bool>(_input, "_rightClickOrbitDrag"));
     }
 
-    void PressRightButton(Vector2 screenPos) => StepMouse(screenPos, buttons: 2, delta: Vector2.zero);
+    void PressRightButton(Vector2 screenPos)
+    {
+        StepMouse(screenPos, buttons: 0, delta: Vector2.zero);
+        StepMouse(screenPos, buttons: 2, delta: Vector2.zero);
+    }
 
     void DragRightButton(Vector2 delta)
     {
@@ -246,7 +263,20 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
     void ReleaseRightButton()
     {
         Vector2 pos = _mouse.position.ReadValue();
+        if (!_mouse.rightButton.isPressed)
+            StepMouse(pos, buttons: 2, delta: Vector2.zero);
         StepMouse(pos, buttons: 0, delta: Vector2.zero);
+    }
+
+    void ResetMouseButtonsReleased(Vector2 position) => StepMouse(position, buttons: 0, delta: Vector2.zero);
+
+    void QueueMouseButtonsReleased(Vector2 position)
+    {
+        MouseState state = new MouseState { position = position, delta = Vector2.zero };
+        state = state.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left, false);
+        state = state.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Right, false);
+        InputSystem.QueueStateEvent(_mouse, state);
+        InputSystem.Update();
     }
 
     void QueueScroll(float scrollY, Vector2 screenPos)
@@ -256,13 +286,14 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
 
     void StepMouse(Vector2 position, int buttons, Vector2 delta, Vector2? scroll = null)
     {
-        var state = new MouseState
+        MouseState state = new MouseState
         {
             position = position,
             delta = delta,
-            buttons = (ushort)buttons,
             scroll = scroll ?? _mouse.scroll.ReadValue()
         };
+        state = state.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left, (buttons & 1) != 0);
+        state = state.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Right, (buttons & 2) != 0);
         InputSystem.QueueStateEvent(_mouse, state);
         InputSystem.Update();
         InvokeUpdateInputs();
@@ -295,6 +326,7 @@ public sealed class Issue3019RightClickUiPressOwnershipEditModeTests
         var uiContainer = new VisualElement
         {
             name = "UIContainer",
+            pickingMode = PickingMode.Ignore,
             style = { width = PanelW, height = PanelH, position = Position.Absolute }
         };
         root.Add(uiContainer);

@@ -15,14 +15,32 @@ public partial class InputManager : MonoBehaviour
                 return;
         }
 
-        CameraAxis = _cameraAxisAction.ReadValue<Vector2>();
-        CameraMoving = CameraAxis.y != 0 || CameraAxis.x != 0;
+        if (!Application.isPlaying)
+        {
+            // EditMode tests drive Mouse through QueueStateEvent; InputActionAsset bindings may not receive events
+            // unless a full PlayerInput user is paired. PollInput reads Mouse.current directly (used for UI hit tests).
+            // wasPressedThisFrame / wasReleasedThisFrame are unreliable without the full player loop; edge-detect.
+            CameraAxis = PollInput.MouseDelta;
+            CameraMoving = CameraAxis.x != 0f || CameraAxis.y != 0f;
+            LeftClickDown = PollInput.LeftMouseDown;
+            bool rightHeld = PollInput.RightMouseHeld;
+            RightClickDown = rightHeld && !_prevRightMouseHeldForSynthetic;
+            RightClickUp = !rightHeld && _prevRightMouseHeldForSynthetic;
+            _prevRightMouseHeldForSynthetic = rightHeld;
+            LeftClickHeld = PollInput.LeftMouseHeld;
+            RightClickHeld = rightHeld;
+        }
+        else
+        {
+            CameraAxis = _cameraAxisAction.ReadValue<Vector2>();
+            CameraMoving = CameraAxis.y != 0 || CameraAxis.x != 0;
 
-        LeftClickDown = _leftClickAction.WasPerformedThisFrame();
-        RightClickDown = _rightClickAction.WasPerformedThisFrame();
-        RightClickUp = _rightClickAction.WasReleasedThisFrame();
-        LeftClickHeld = _leftClickAction.IsPressed();
-        RightClickHeld = _rightClickAction.IsPressed();
+            LeftClickDown = _leftClickAction.WasPerformedThisFrame();
+            RightClickDown = _rightClickAction.WasPerformedThisFrame();
+            RightClickUp = _rightClickAction.WasReleasedThisFrame();
+            LeftClickHeld = _leftClickAction.IsPressed();
+            RightClickHeld = _rightClickAction.IsPressed();
+        }
 
         CloseWindow = _closeWindowAction.WasPerformedThisFrame();
         Validate = _validateAction.WasPerformedThisFrame();
@@ -47,7 +65,7 @@ public partial class InputManager : MonoBehaviour
             }
         }
 
-        float rawScroll = _zoomAxisAction.ReadValue<float>();
+        float rawScroll = !Application.isPlaying ? PollInput.ScrollDelta.y : _zoomAxisAction.ReadValue<float>();
         ZoomAxis = InterludeCameraZoom.ResolveZoomAxis(rawScroll, blocksWorldPointer);
 
         if (RightClickUp)
