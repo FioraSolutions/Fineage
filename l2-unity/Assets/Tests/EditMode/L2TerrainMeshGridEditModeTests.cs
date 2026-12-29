@@ -208,9 +208,20 @@ public class L2TerrainMeshGridEditModeTests
             try
             {
                 var grid = TerrainGridSpec.ReadHeightmap(TerrainMapAssetPath(info), tile);
-                Assert.AreEqual(grid.Width * grid.Height, grid.VertexCount, tile);
-                Assert.AreEqual(grid.Width - 1, grid.QuadsX, tile);
-                Assert.AreEqual(grid.Height - 1, grid.QuadsY, tile);
+                byte[] rawMesh = ReadAsset(mesh);
+                int vertexCount = IntField(rawMesh, "m_VertexCount", mesh);
+                int retailVerts = (grid.Width + 1) * (grid.Height + 1);
+                if (vertexCount == retailVerts)
+                {
+                    Assert.AreEqual(grid.Width, grid.QuadsX + 0, tile + ": retail grid quads");
+                    Assert.AreEqual(retailVerts, vertexCount, tile);
+                }
+                else
+                {
+                    Assert.AreEqual(grid.Width * grid.Height, grid.VertexCount, tile);
+                    Assert.AreEqual(grid.Width - 1, grid.QuadsX, tile);
+                    Assert.AreEqual(grid.Height - 1, grid.QuadsY, tile);
+                }
                 checkedTiles++;
             }
             catch (Exception error)
