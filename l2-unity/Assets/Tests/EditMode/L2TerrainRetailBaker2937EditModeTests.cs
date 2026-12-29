@@ -7,20 +7,6 @@ using UnityEngine.Rendering;
 public sealed class L2TerrainRetailBaker2937EditModeTests
 {
     [Test]
-    public void Playtest_tiles_keep_Layers_and_Splatmap_on_committed_material()
-    {
-        foreach (string tile in new[] { "19_18", "20_18" })
-        {
-            string path = "Assets/Resources/Data/Maps/" + tile + "/" + tile + "_Mat.mat";
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            Assert.IsNotNull(mat, path);
-            Assert.IsNotNull(mat.GetTexture("_Layers"), tile + " _Layers");
-            Assert.IsNotNull(mat.GetTexture("_Splatmaps"), tile + " _Splatmaps");
-            Assert.IsNotNull(mat.GetTexture("_Layer_0"), tile + " _Layer_0");
-        }
-    }
-
-    [Test]
     public void Retail_grid_uv_span_is_one_on_last_vertex()
     {
         var grid = TerrainRetailVertexGrid.FromHeightmap(new TerrainGridSpec(256, 256));

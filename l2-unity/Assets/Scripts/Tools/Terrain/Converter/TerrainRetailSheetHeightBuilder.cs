@@ -141,6 +141,14 @@ public static class TerrainRetailSheetHeightBuilder
         if (TryGetCache(neighborId, cache, out source))
             return;
 
+        string neighborInfoPath = L2InterludeMapPaths.TerrainInfo0AbsolutePath(neighborId);
+        if (File.Exists(neighborInfoPath))
+        {
+            throw new InvalidOperationException(
+                "[TerrainRetail] " + tileId + ": neighbour " + neighborId
+                + " has TerrainInfo0 but heightmap could not be loaded; aborting bake.");
+        }
+
         repeatedBorders.Add(tileId + " (" + vx + "," + vz + "): missing neighbour " + neighborId + "; repeat own edge 255");
         source = cache[tileId];
         iu = Math.Min(vx, q - 1);
@@ -159,7 +167,7 @@ public static class TerrainRetailSheetHeightBuilder
             return false;
         }
 
-        L2TerrainInfo info = L2T3DInfoParser.LoadMetadata(neighborId);
+        L2TerrainInfo info = L2TerrainInfoParser.ParseTerrainInfo0Geometry(neighborId);
         if (info == null || string.IsNullOrEmpty(info.terrainMapPath))
         {
             entry = null;

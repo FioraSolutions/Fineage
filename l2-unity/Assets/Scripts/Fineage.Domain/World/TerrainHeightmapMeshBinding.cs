@@ -26,7 +26,8 @@ public static class TerrainHeightmapMeshBinding
             }
             errs.Sort();
             double med = errs[errs.Count/2], max = errs[errs.Count-1];
-            if (max < best.MaxAbsErrM || best.Orientation < 0) best = new OrientationScore { Orientation = o, MedianAbsErrM = med, MaxAbsErrM = max };
+            if (best.Orientation < 0 || med < best.MedianAbsErrM)
+                best = new OrientationScore { Orientation = o, MedianAbsErrM = med, MaxAbsErrM = max };
         }
         return best;
     }
