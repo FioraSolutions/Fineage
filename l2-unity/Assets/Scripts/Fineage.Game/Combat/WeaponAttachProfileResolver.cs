@@ -9,10 +9,7 @@ public static class WeaponAttachProfileResolver
         switch (mode)
         {
             case WeaponAttachEquipMode.Shield:
-                profile.Add(new WeaponAttachMount(
-                    WeaponAttachSocket.Shield,
-                    grp.Model,
-                    doubleSidedMaterials: true));
+                profile.Add(new WeaponAttachMount(WeaponAttachSocket.Shield, grp.Model));
                 break;
             case WeaponAttachEquipMode.Bow:
                 profile.Add(new WeaponAttachMount(WeaponAttachSocket.Bow, grp.Model));
