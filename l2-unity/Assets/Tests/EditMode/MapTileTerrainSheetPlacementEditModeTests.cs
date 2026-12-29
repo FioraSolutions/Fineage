@@ -49,6 +49,48 @@ public sealed class MapTileTerrainSheetPlacementEditModeTests
     }
 
     [Test]
+    public void Every_shipped_terrain_ground_prefab_root_y_matches_retail_unity_corner()
+    {
+        const float yTol = 0.001f;
+        string mapsRoot = Path.Combine(Application.dataPath, "Resources/Data/Maps");
+        var failures = new List<string>();
+        int checkedTiles = 0;
+
+        foreach (string tileDir in Directory.GetDirectories(mapsRoot))
+        {
+            string tile = Path.GetFileName(tileDir);
+            if (!MapTileLoadPolicy.IsMapTileName(tile))
+                continue;
+
+            Vector3 sheetCorner = MapTileTerrainSheetPlacement.RequireUnityCorner(tile);
+            string[] prefabPaths =
+            {
+                "Assets/Resources/Data/Maps/" + tile + "/" + tile + ".prefab",
+                "Assets/Resources/Data/Maps/" + tile + "/UnityTerrain/" + tile + ".prefab",
+            };
+
+            foreach (string prefabAssetPath in prefabPaths)
+            {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabAssetPath);
+                if (prefab == null)
+                    continue;
+
+                checkedTiles++;
+                float dy = Mathf.Abs(prefab.transform.localPosition.y - sheetCorner.y);
+                if (dy > yTol)
+                {
+                    failures.Add(tile + " " + prefabAssetPath + ": prefab Y " + prefab.transform.localPosition.y
+                        + " vs retail UnityCorner Y " + sheetCorner.y + " (delta " + dy + " m)");
+                }
+            }
+        }
+
+        Assert.Greater(checkedTiles, 90, "expected catalog terrain sheet + UnityTerrain prefabs");
+        if (failures.Count > 0)
+            Assert.Fail(string.Join("\n", failures));
+    }
+
+    [Test]
     public void Every_shipped_tile_runtime_corner_matches_prefab_corner()
     {
         string mapsRoot = Path.Combine(Application.dataPath, "Resources/Data/Maps");
@@ -95,10 +137,11 @@ public sealed class MapTileTerrainSheetPlacementEditModeTests
     }
 
     /// <summary>
-    /// Baked prefabs use one of three pivots: full sheet corner (recent rebakes e.g. Dion),
+    /// Baked prefabs use one of three X/Z pivots: full sheet corner (recent rebakes e.g. Dion),
     /// sheet corner minus 128 UU on Unity X/Z (most TI / shore tiles), or normalized
-    /// <c>(-128 UU, 0, -128 UU)</c> local (Giran ring — streaming overwrites via
-    /// <see cref="MapTileTerrainSheetPlacement.ApplyTerrainCorner"/>).
+    /// <c>(-128 UU, *, -128 UU)</c> local. Root Y always matches retail
+    /// <see cref="L2Ue2Terrain.UnityCorner"/>; streaming still overwrites the full position via
+    /// <see cref="MapTileTerrainSheetPlacement.ApplyTerrainCorner"/>.
     /// </summary>
     static bool PrefabPivotMatchesResolvedCorner(
         string tile,
@@ -107,7 +150,14 @@ public sealed class MapTileTerrainSheetPlacementEditModeTests
         out string failure)
     {
         failure = null;
+        const float yTol = 0.001f;
         const float tol = 0.05f;
+        if (Mathf.Abs(prefabPivot.y - sheetCorner.y) > yTol)
+        {
+            failure = "prefab Y " + prefabPivot.y + " vs retail UnityCorner Y " + sheetCorner.y + " (" + tile + ")";
+            return false;
+        }
+
         if (Vector3.Distance(sheetCorner, prefabPivot) <= tol)
             return true;
 
@@ -116,7 +166,7 @@ public sealed class MapTileTerrainSheetPlacementEditModeTests
         if (Vector3.Distance(legacyPivot, prefabPivot) <= tol)
             return true;
 
-        Vector3 normalized = new Vector3(-uu128, prefabPivot.y, -uu128);
+        Vector3 normalized = new Vector3(-uu128, sheetCorner.y, -uu128);
         if (Vector3.Distance(normalized, prefabPivot) <= tol)
             return true;
 
