@@ -5,6 +5,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
 {
@@ -96,8 +97,8 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
     [Test]
     public void Neighbour_TerrainInfo_present_but_unreadable_heightmap_aborts()
     {
-        const string tile = "90_90";
-        const string n = "91_90";
+        const string tile = "92_92";
+        const string n = "93_92";
         string folder = "Assets/Resources/Data/Maps/" + tile;
         string nFolder = "Assets/Resources/Data/Maps/" + n;
         try
@@ -110,12 +111,12 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
             string hm = "Assets/Resources/Data/Textures/T_" + tile + "/Height." + tile + ".bmp";
 
             if (!AssetDatabase.IsValidFolder(nFolder))
-                AssetDatabase.CreateFolder("Assets/Resources/Data/Maps", "91_90");
+                AssetDatabase.CreateFolder("Assets/Resources/Data/Maps", n);
             Directory.CreateDirectory(nFolder + "/Meta");
             Directory.CreateDirectory(nFolder + "/Meta");
             File.WriteAllText(nFolder + "/Meta/TerrainInfo0.txt",
                 "TerrainMap=Texture'T_Missing.Height.Missing'\nTerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"neighbour 91_90"));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"neighbour 93_92"));
 
             var center = new L2TerrainInfo
             {

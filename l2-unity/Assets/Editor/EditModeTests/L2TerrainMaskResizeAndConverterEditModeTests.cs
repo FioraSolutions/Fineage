@@ -799,17 +799,18 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
     [Test]
     public void Material_full_bake_twice_keeps_Layers_and_Splatmap_asset_refs()
     {
-        _tempMapFolder = "Assets/Resources/Data/Maps/" + TempTileName;
+        const string bakeTile = "93_93";
+        var t = typeof(TerrainConverter);
+        var flags = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+        t.GetField("mapToConvert", flags).SetValue(null, bakeTile);
+
+        _tempMapFolder = "Assets/Resources/Data/Maps/" + bakeTile;
         string unityTerrainDir = _tempMapFolder + "/UnityTerrain";
         Directory.CreateDirectory(unityTerrainDir);
 
-        string hmPath = _tempMapFolder + "/hm.bmp";
-        _tempHeightmapPath = hmPath;
-        File.WriteAllBytes(hmPath, BuildMinimalBmp(8, 8));
-
-        string texFolder = "Assets/Resources/Data/Textures/T_" + TempTileName;
+        string texFolder = "Assets/Resources/Data/Textures/T_" + bakeTile;
         if (!AssetDatabase.IsValidFolder(texFolder))
-            AssetDatabase.CreateFolder("Assets/Resources/Data/Textures", "T_" + TempTileName);
+            AssetDatabase.CreateFolder("Assets/Resources/Data/Textures", "T_" + bakeTile);
         string baseTexPath = texFolder + "/Base.png";
         string maskTexPath = texFolder + "/Mask.png";
         var baseTex = new Texture2D(8, 8, TextureFormat.RGBA32, false);
@@ -829,22 +830,32 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         baseTex = AssetDatabase.LoadAssetAtPath<Texture2D>(baseTexPath);
         maskTex = AssetDatabase.LoadAssetAtPath<Texture2D>(maskTexPath);
 
+        string hmPath = texFolder + "/Height." + bakeTile + ".bmp";
+        _tempHeightmapPath = hmPath;
+        File.WriteAllBytes(hmPath, BuildMinimalBmp(8, 8));
+        AssetDatabase.ImportAsset(hmPath);
+        Directory.CreateDirectory(_tempMapFolder + "/Meta");
+        File.WriteAllText(_tempMapFolder + "/Meta/TerrainInfo0.txt",
+            "TerrainMap=Texture'T_" + bakeTile + ".Height." + bakeTile + "'\n"
+            + "TerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
+
         var td = new TerrainData();
         td.heightmapResolution = 9;
         td.size = new Vector3(128f, 128f, 128f);
-        AssetDatabase.CreateAsset(td, unityTerrainDir + "/" + TempTileName + ".asset");
-        var go = new GameObject(TempTileName);
+        AssetDatabase.CreateAsset(td, unityTerrainDir + "/" + bakeTile + ".asset");
+        var go = new GameObject(bakeTile);
         var terrain = go.AddComponent<Terrain>();
         terrain.terrainData = td;
-        PrefabUtility.SaveAsPrefabAsset(go, unityTerrainDir + "/" + TempTileName + ".prefab");
+        PrefabUtility.SaveAsPrefabAsset(go, unityTerrainDir + "/" + bakeTile + ".prefab");
         UnityEngine.Object.DestroyImmediate(go);
 
         ConfigureTerrainConverterStaticState();
-        string baseRef = "Texture'T_" + TempTileName + ".Base'";
-        string maskRef = "Texture'T_" + TempTileName + ".Mask'";
+        t.GetField("mapToConvert", flags).SetValue(null, bakeTile);
+        string baseRef = "Texture'T_" + bakeTile + ".Base'";
+        string maskRef = "Texture'T_" + bakeTile + ".Mask'";
         var info = new L2TerrainInfo
         {
-            mapName = TempTileName,
+            mapName = bakeTile,
             terrainMapPath = hmPath,
             terrainScale = new Vector3(128f, 128f, 128f),
             location = new Vector3(0f, 0f, 0f),
@@ -875,9 +886,9 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         {
             TerrainConverter.ConvertTerrainToMesh(info);
 
-            string matPath = _tempMapFolder + "/" + TempTileName + "_Mat.mat";
-            string layerPath = _tempMapFolder + "/" + TempTileName + "_Layer.asset";
-            string alphaPath = _tempMapFolder + "/" + TempTileName + "_Alphamap.asset";
+            string matPath = _tempMapFolder + "/" + bakeTile + "_Mat.mat";
+            string layerPath = _tempMapFolder + "/" + bakeTile + "_Layer.asset";
+            string alphaPath = _tempMapFolder + "/" + bakeTile + "_Alphamap.asset";
             var mat1 = AssetDatabase.LoadAssetAtPath<Material>(matPath);
             Assert.IsNotNull(mat1, matPath);
             Assert.IsNotNull(mat1.GetTexture("_Layers"));
