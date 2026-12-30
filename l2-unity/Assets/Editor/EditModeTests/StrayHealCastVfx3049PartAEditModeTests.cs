@@ -181,9 +181,9 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
 
     EffectResolveContext ResolveThroughDispatch(int skillId, int packetTargetId)
     {
-        Skillgrp grp = TablePacketServices.SkillGrps.GetSkill(skillId, 1);
-        Assert.NotNull(grp, "skillgrp " + skillId);
-        int targetId = SkillVisualEffectDispatch.ResolveEffectTargetId(_caster, packetTargetId, grp);
+        var use = new MagicSkillUseDto();
+        use.InitFromNet(CasterId, packetTargetId, skillId, 1, 500, 1500, 0, 0, 0, 0, 0, 0, 0);
+        int targetId = SkillVisualEffectDispatch.ResolveEffectTargetId(_caster, use);
         MagicCastData cast = MakeCastData(targetId > 0 ? targetId : 0);
         return CompositeEffectUtilities.BuildContext(_caster.transform, cast);
     }
@@ -253,7 +253,9 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
     static MagicCastData MakeCastData(int targetObjectId)
     {
         var cast = new MagicCastData();
-        cast.Setup(new SkillPlanTiming(500, 0f, SkillPlanPhaseLength.Clips(System.Array.Empty<float>()), 0f, 1, false, 0, 1500));
+        cast.Setup(
+            new SkillPlanTiming(500, 0f, SkillPlanPhaseLength.Clips(System.Array.Empty<float>()), 0f, 1, false, 0, 1500),
+            spawnShotVisualsImmediately: false);
         cast.TargetObjectId = targetObjectId;
         return cast;
     }
@@ -332,8 +334,8 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
             new object[] { castId },
             null);
         handleType.GetField("VisualRoot").SetValue(handle, root);
-        IDictionary dict = liveField?.GetValue(null) as IDictionary;
-        dict?[castId] = handle;
+        object dict = liveField?.GetValue(null);
+        dict?.GetType().GetMethod("set_Item").Invoke(dict, new object[] { castId, handle });
     }
 
     static void ClearLiveVisualHandles()
