@@ -8,6 +8,7 @@ public static class ServerSelectCatalog
 
     public const float ListSectionHeightPx = 330f;
     public const float InfoPanelTopPx = 337f;
+    public const float InfoPanelWidthPx = 316f;
     public const float InfoPanelHeightPx = 205f;
 
     public const float ChromeInsetLeftPx = 8f;
@@ -25,7 +26,7 @@ public static class ServerSelectCatalog
     public const float RowHeightPx = 18f;
 
     public const string ListBackTexturePath = "Data/UI/Windows/MISC_DF_SERVERSELECT_BACK";
-    /// <summary>Retail Serverinfo_back — import may lag catalog; runtime logs if missing.</summary>
+    /// <summary>Retail L2UI_CH3.ServerselectWnd.serverinfo_back (textures-map.json).</summary>
     public const string InfoBackTexturePath = "Data/UI/Windows/MISC_DF_SERVERINFO_BACK";
 
     public const int TitleSysstringId = 449;
