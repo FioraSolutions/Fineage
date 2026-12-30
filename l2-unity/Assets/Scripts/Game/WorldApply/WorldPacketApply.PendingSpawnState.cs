@@ -158,6 +158,8 @@ public sealed partial class WorldPacketApply
     /// </summary>
     public void OnEntityRegistered(int objectId)
     {
+        ZoneWireEntityRegistry.NoteLocalInstanceBound(objectId);
+
         World world = GameWorld;
         if (world == null || objectId <= 0)
             return;

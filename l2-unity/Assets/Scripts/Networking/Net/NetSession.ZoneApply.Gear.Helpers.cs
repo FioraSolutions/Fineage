@@ -8,6 +8,8 @@ public sealed partial class NetSession
 {
     internal void ApplyUserInfo(UserInfoNetMsg msg)
     {
+        ZoneWireEntityRegistry.NoteWirePresence((int)msg.EntityValue, msg.EntityGeneration);
+
         // The zone server sends UserInfo right after the self EntitySpawn, while the
         // world scene is still loading. NoteUserInfo stashes it and overlays the live
         // player / stashed PlayerInfo as those appear, so the paperdoll and stats are

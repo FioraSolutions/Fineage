@@ -28,6 +28,8 @@ public sealed partial class NetSession
 
     internal void ApplyNpcSpawn(EntitySpawnMsg spawn)
     {
+        ZoneWireEntityRegistry.NoteWirePresence((int)spawn.EntityValue, spawn.EntityGeneration);
+
         int objectId = (int)spawn.EntityValue;
         bool liveDoor = EntitySpawnApply.IsLiveDoorSpawn(spawn.TemplateId, spawn.Name);
         NpcInfoDto dto = new NpcInfoDto();
@@ -73,6 +75,8 @@ public sealed partial class NetSession
 
     internal void ApplyEntityDespawn(EntityDespawnMsg despawn)
     {
+        ZoneWireEntityRegistry.NoteWireDespawn((int)despawn.EntityValue, despawn.EntityGeneration);
+
         int objectId = (int)despawn.EntityValue;
         if (CombatTrace.Enabled)
             CombatTrace.Write("rx.despawn", "id=" + objectId);

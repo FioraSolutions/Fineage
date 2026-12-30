@@ -25,6 +25,7 @@ public sealed partial class NetSession
 
         // Zone object id of the local player; stable only for this EnterWorld (see CharacterId).
         SessionObjectId = (int)spawn.EntityValue;
+        ZoneWireEntityRegistry.NoteWirePresence(SessionObjectId, spawn.EntityGeneration);
 
         var identity = new EntityIdentity
         {
@@ -110,6 +111,8 @@ public sealed partial class NetSession
 
     internal void ApplyRemotePlayerSpawn(EntitySpawnMsg spawn)
     {
+        ZoneWireEntityRegistry.NoteWirePresence((int)spawn.EntityValue, spawn.EntityGeneration);
+
         CharInfoDto dto = new CharInfoDto();
         dto.Identity.Id = (int)spawn.EntityValue;
         dto.Identity.Name = string.IsNullOrEmpty(spawn.Name) ? "Unknown" : spawn.Name;
