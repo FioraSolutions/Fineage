@@ -1,4 +1,5 @@
 ﻿#if (UNITY_EDITOR) 
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -8,6 +9,28 @@ public partial class TerrainToMesh : MonoBehaviour
     /// One quad is two triangles over grid cells (x,z)-(x+1,z)-(x,z+1)-(x+1,z+1).
     /// A quad is skipped only when the official bitmap hides it.
     /// </summary>
+    private void SetTriangles(Mesh mesh, TerrainRetailVertexGrid spec) {
+        int width = spec.VertexWidth;
+        var triangles = new List<int>(spec.QuadsX * spec.QuadsY * 6);
+        for (int z = 0; z < spec.QuadsY; z++) {
+            for (int x = 0; x < spec.QuadsX; x++) {
+                if (applyQuadVisibilityHoles && !MeshQuadVisible(x, z, spec))
+                    continue;
+                int a = z * width + x;
+                int b = a + 1;
+                int c = a + width;
+                int d = c + 1;
+                triangles.Add(a);
+                triangles.Add(c);
+                triangles.Add(b);
+                triangles.Add(b);
+                triangles.Add(c);
+                triangles.Add(d);
+            }
+        }
+        mesh.SetTriangles(triangles, 0);
+    }
+
     private void SetTriangles(Mesh mesh, TerrainGridSpec spec) {
         int width = spec.Width;
         var triangles = new List<int>(spec.QuadsX * spec.QuadsY * 6);
@@ -35,21 +58,33 @@ public partial class TerrainToMesh : MonoBehaviour
     /// axes (bit 255 is padding). A mesh quad is hidden when any official cell it covers is
     /// hidden, so a coarser sheet cannot resurrect a hole.
     /// </summary>
+    private bool MeshQuadVisible(int x, int z, TerrainRetailVertexGrid spec) {
+        return MeshQuadVisibleCore(x, z, spec.QuadsX, spec.QuadsY);
+    }
+
     private bool MeshQuadVisible(int x, int z, TerrainGridSpec spec) {
+        return MeshQuadVisibleCore(x, z, spec.QuadsX, spec.QuadsY);
+    }
+
+    private bool MeshQuadVisibleCore(int x, int z, int quadsX, int quadsY) {
         int[] words = quadVisibilityBitmap;
         if (words == null) {
             return true;
         }
 
         int maskQuads = L2TerrainInfoParser.QuadVisibilityQuadSide;
-        if (spec.QuadsX == maskQuads && spec.QuadsY == maskQuads) {
+        if (quadsX == maskQuads && quadsY == maskQuads) {
+            return L2TerrainInfoParser.IsUnityQuadVisible(words, x, z);
+        }
+        if (quadsX == maskQuads + 1 && quadsY == maskQuads + 1) {
+            if (x >= maskQuads || z >= maskQuads) return true;
             return L2TerrainInfoParser.IsUnityQuadVisible(words, x, z);
         }
 
-        int x0 = x * maskQuads / spec.QuadsX;
-        int x1 = (x + 1) * maskQuads / spec.QuadsX;
-        int z0 = z * maskQuads / spec.QuadsY;
-        int z1 = (z + 1) * maskQuads / spec.QuadsY;
+        int x0 = x * maskQuads / quadsX;
+        int x1 = (x + 1) * maskQuads / quadsX;
+        int z0 = z * maskQuads / quadsY;
+        int z1 = (z + 1) * maskQuads / quadsY;
         for (int zz = z0; zz < z1; zz++) {
             for (int xx = x0; xx < x1; xx++) {
                 if (!L2TerrainInfoParser.IsUnityQuadVisible(words, xx, zz)) {
@@ -71,6 +106,30 @@ public partial class TerrainToMesh : MonoBehaviour
             }
         }
         mesh.uv = uvs;
+    }
+
+    public void ApplyRetailHeights() {
+        if (!useRetailVertexGrid || retailLocalHeights == null)
+            throw new InvalidOperationException("[Interlude terrain] retail grid heights were not built");
+
+        var mf = dest.GetComponent<MeshFilter>();
+        Mesh mesh = mf.sharedMesh;
+        if (mesh == null)
+            throw new InvalidOperationException("[Interlude terrain] BuildMeshBase did not create a source mesh");
+
+        Vector3[] verts = mesh.vertices;
+        if (verts.Length != retailLocalHeights.Length)
+        {
+            throw new InvalidOperationException(
+                "[Interlude terrain] retail height count " + retailLocalHeights.Length
+                + " != vertex count " + verts.Length);
+        }
+
+        for (int i = 0; i < verts.Length; i++)
+            verts[i].y = retailLocalHeights[i];
+        mesh.vertices = verts;
+        TerrainRetailSheetNormalBuilder.ApplyNormals(mesh, retailGrid, retailLocalHeights);
+        mesh.RecalculateBounds();
     }
 
     public void ConvertTerrain(bool optimize) {
@@ -108,7 +167,7 @@ public partial class TerrainToMesh : MonoBehaviour
         mesh.RecalculateTangents();
         mesh.RecalculateBounds();
 
-        if(optimize) {
+        if (optimize) {
             mesh.Optimize();
         }
     }

@@ -40,6 +40,35 @@ public partial class TerrainConverter
         }
     }
 
+    /// <summary>Retail mesh rebakes need xy vertex grid on the material without regenerating arrays.</summary>
+    internal static void PatchRetailSplatGridOnCommittedMaterial(string saveFolder, L2TerrainInfo terrainInfo)
+    {
+        string materialPath = Path.Combine(saveFolder, mapToConvert + "_Mat.mat").Replace("\\", "/");
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+        if (mat == null)
+            throw new InvalidOperationException(
+                "[Interlude terrain] " + mapToConvert + ": missing committed material at " + materialPath);
+
+        int maskW = 0;
+        int maskH = 0;
+        var splatArr = mat.GetTexture("_Splatmaps") as Texture2DArray;
+        if (splatArr != null)
+        {
+            maskW = splatArr.width;
+            maskH = splatArr.height;
+        }
+        if (maskW <= 0 || maskH <= 0)
+        {
+            maskW = grid.Width;
+            maskH = grid.Height;
+        }
+
+        var retail = TerrainRetailVertexGrid.FromHeightmap(grid);
+        mat.SetVector("_L2TerrainSplatGrid", new Vector4(retail.VertexWidth, retail.VertexHeight, maskW, maskH));
+        EditorUtility.SetDirty(mat);
+        AssetDatabase.SaveAssets();
+        ValidatePersistedTerrainMaterialArrays(mat, materialPath);
+    }
     private static void SaveTerrain(string saveFolder, GameObject destObject) {
         // Save terrain Prefab
         string prefabPath = Path.Combine(saveFolder, mapToConvert + ".prefab");
