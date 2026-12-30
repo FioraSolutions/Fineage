@@ -116,9 +116,14 @@ public sealed class PlayerLocomotionMoveRefresh2972EditModeTests
     [Test]
     public void ResolveWalkPhase_KeepsRunGait_SkipsWalkWindowOnChaseRepath()
     {
+        float earlyInWalkWindow = 0.02f;
         float pastWalk = L2PlayerMoveGait.WalkSeconds + 0.05f;
+
         Assert.IsFalse(PlayerLocomotionMoveRefresh.ResolveWalkPhase(pastWalk, running: true, keepsRunGait: true));
-        Assert.IsTrue(PlayerLocomotionMoveRefresh.ResolveWalkPhase(0.02f, running: true, keepsRunGait: true));
+        Assert.IsFalse(PlayerLocomotionMoveRefresh.ResolveWalkPhase(earlyInWalkWindow, running: true, keepsRunGait: true),
+            "chase repath keeps run even inside the 12/30s walk wind-up");
+        Assert.IsTrue(PlayerLocomotionMoveRefresh.ResolveWalkPhase(earlyInWalkWindow, running: true, keepsRunGait: false),
+            "fresh run click still uses walk phase until the wind-up elapses");
     }
 
     [Test]
