@@ -13,7 +13,7 @@ public sealed class ZoneWireEntityRegistry2758EditModeTests
     [Test]
     public void ActiveWorldTeardown_clears_registry_so_lower_generation_is_accepted()
     {
-        const int objectId = 0x0001_0000_00AA;
+        const int objectId = unchecked((int)0x0001_0000_00AA);
         ZoneWireEntityRegistry.NoteWirePresence(objectId, 50);
         ZoneWireEntityRegistry.NoteLocalInstanceBound(objectId);
 
