@@ -32,7 +32,9 @@ public partial class PlayerController
 
         _switchWalkToRun = true;
         PawnIntention.ChangeState(PlayerState.RUNNING);
-        PawnIntention.NotifyEvent(Event.MOVE_TO);
+        Entity local = DomainPacketServices.LocalPlayer;
+        local?.RefreshLocomotionAnimRates();
+        PlayerLocomotionMoveRefresh.RefreshLocalMoveAnimation(PawnIntention);
     }
 
     private bool RunMode()
