@@ -32,8 +32,7 @@ public partial class TargetWindow : L2Window
 
         ApplyScreenPosition();
 
-        DragManipulator drag = new DragManipulator(_windowEle, _windowEle, PersistDragPosition);
-        _windowEle.AddManipulator(drag);
+        WireTargetWindowDragManipulator();
 
         Button closeBtnHandle = RequireButton("btnClose");
         if (closeBtnHandle != null)

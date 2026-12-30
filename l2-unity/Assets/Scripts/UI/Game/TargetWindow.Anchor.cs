@@ -10,15 +10,16 @@ public partial class TargetWindow
     public const string PrefLeft = "fineage.ui.targetstatuswnd.left";
     public const string PrefTop = "fineage.ui.targetstatuswnd.top";
 
+    /// <summary>Interlude compact and expanded plates share the same authored width (native USS + xdat).</summary>
+    public const float TargetStatusWndWidthPx = 176f;
+
     bool _initialSlotPlaced;
     bool _prefsLoaded;
     bool _hasSavedTopLeft;
     float _savedTopLeftX;
     float _savedTopLeftY;
-    bool _defaultTopLeftCaptured;
-    float _defaultTopLeftX;
-    float _defaultTopLeftY;
     VisualElement _hookedParent;
+    DragManipulator _dragManipulator;
 
     void PlaceHostOnceAtExtractedSlot()
     {
@@ -54,8 +55,8 @@ public partial class TargetWindow
     }
 
     /// <summary>
-    /// Applies the saved (or default) top-left anchor, clamped into the parent panel for display only.
-    /// Never calls <see cref="InterludeWindowLayout.PlaceOnly"/>; safe on every resize/target change.
+    /// Applies saved drag as pixel top-left (clamped for display), or leaves undragged windows on
+    /// TOP_CENTER percent translate from PlaceOnly / USS. Never calls PlaceOnly again.
     /// </summary>
     public void ApplyScreenPosition()
     {
@@ -70,28 +71,10 @@ public partial class TargetWindow
 
         LoadSavedTopLeft();
 
-        float anchorLeft;
-        float anchorTop;
-        if (_hasSavedTopLeft)
+        if (!_hasSavedTopLeft)
         {
-            anchorLeft = _savedTopLeftX;
-            anchorTop = _savedTopLeftY;
-        }
-        else if (_defaultTopLeftCaptured)
-        {
-            anchorLeft = _defaultTopLeftX;
-            anchorTop = _defaultTopLeftY;
-        }
-        else if (!TryReadTopLeftPixels(out anchorLeft, out anchorTop))
-        {
-            _windowEle.style.visibility = Visibility.Hidden;
+            _windowEle.style.visibility = Visibility.Visible;
             return;
-        }
-        else
-        {
-            _defaultTopLeftX = anchorLeft;
-            _defaultTopLeftY = anchorTop;
-            _defaultTopLeftCaptured = true;
         }
 
         if (!TryReadWindowSize(out float width, out float height))
@@ -100,23 +83,41 @@ public partial class TargetWindow
             return;
         }
 
-        Vector2 display = ClampTopLeft(anchorLeft, anchorTop, width, height, parentWidth, parentHeight);
-
-        _windowEle.style.translate = StyleKeyword.Null;
-        _windowEle.style.right = StyleKeyword.Null;
-        _windowEle.style.bottom = StyleKeyword.Null;
-        _windowEle.style.left = display.x;
-        _windowEle.style.top = display.y;
+        Vector2 display = ClampTopLeft(_savedTopLeftX, _savedTopLeftY, width, height, parentWidth, parentHeight);
+        ApplyPixelTopLeftTogether(display.x, display.y);
         _windowEle.style.visibility = Visibility.Visible;
     }
 
-    /// <summary>End of a user drag: the only place that writes a new saved top-left.</summary>
+    static void ApplyPixelTopLeftTogether(VisualElement host, float left, float top)
+    {
+        host.style.right = StyleKeyword.Null;
+        host.style.bottom = StyleKeyword.Null;
+        host.style.left = left;
+        host.style.top = top;
+        host.style.translate = new Translate(new Length(0f, LengthUnit.Pixel), new Length(0f, LengthUnit.Pixel));
+    }
+
+    void ApplyPixelTopLeftTogether(float left, float top) => ApplyPixelTopLeftTogether(_windowEle, left, top);
+
+    /// <summary>
+    /// Drag start: snap visible top-left from <see cref="VisualElement.worldBound"/> into parent space
+    /// so the first move does not jump (percent translate vs layout.x mismatch, UI scale).
+    /// </summary>
+    void OnTargetWindowDragStarted()
+    {
+        if (_windowEle == null || !TryReadTopLeftFromWorldInParent(out float left, out float top))
+            return;
+        ApplyPixelTopLeftTogether(left, top);
+    }
+
+    /// <summary>End of a user drag: saves the unclamped top-left, never the clamped display coords.</summary>
     public void PersistDragPosition()
     {
         if (_windowEle == null)
             return;
 
-        if (!TryReadTopLeftPixels(out float left, out float top))
+        if (!TryReadTopLeftFromWorldInParent(out float left, out float top)
+            && !TryReadDraggedStyleTopLeft(out left, out top))
             return;
 
         _savedTopLeftX = left;
@@ -128,6 +129,32 @@ public partial class TargetWindow
         PlayerPrefs.Save();
 
         ApplyScreenPosition();
+    }
+
+    bool TryReadDraggedStyleTopLeft(out float left, out float top)
+    {
+        left = ReadAxis(_windowEle.style.left.value, _windowEle.resolvedStyle.left, float.NaN);
+        top = ReadAxis(_windowEle.style.top.value, _windowEle.resolvedStyle.top, float.NaN);
+        return !float.IsNaN(left) && !float.IsNaN(top)
+            && _windowEle.style.left.value.unit == LengthUnit.Pixel;
+    }
+
+    /// <summary>Visible top-left in parent coordinates (matches worldBound on screen).</summary>
+    internal bool TryReadTopLeftFromWorldInParent(out float left, out float top)
+    {
+        left = 0f;
+        top = 0f;
+        if (_windowEle == null)
+            return false;
+        VisualElement parent = _windowEle.parent;
+        if (parent == null)
+            return false;
+
+        Rect world = _windowEle.worldBound;
+        Vector2 local = parent.WorldToLocal(new Vector2(world.xMin, world.yMin));
+        left = local.x;
+        top = local.y;
+        return !float.IsNaN(left) && !float.IsNaN(top);
     }
 
     public static Vector2 ClampTopLeft(
@@ -163,6 +190,14 @@ public partial class TargetWindow
 
     void OnParentGeometryChanged(GeometryChangedEvent _) => ApplyScreenPosition();
 
+    void WireTargetWindowDragManipulator()
+    {
+        if (_windowEle == null || _dragManipulator != null)
+            return;
+        _dragManipulator = new DragManipulator(_windowEle, _windowEle, PersistDragPosition, OnTargetWindowDragStarted);
+        _windowEle.AddManipulator(_dragManipulator);
+    }
+
     bool TryGetKnownParentSize(out float parentWidth, out float parentHeight)
     {
         parentWidth = 0f;
@@ -196,13 +231,6 @@ public partial class TargetWindow
         return width > 1f && height > 1f;
     }
 
-    bool TryReadTopLeftPixels(out float left, out float top)
-    {
-        left = ReadAxis(_windowEle.style.left.value, _windowEle.resolvedStyle.left, _windowEle.layout.x);
-        top = ReadAxis(_windowEle.style.top.value, _windowEle.resolvedStyle.top, _windowEle.layout.y);
-        return !float.IsNaN(left) && !float.IsNaN(top);
-    }
-
     static float ReadAxis(Length declared, float resolved, float layout)
     {
         if (declared.unit == LengthUnit.Pixel && !float.IsNaN(declared.value))
@@ -215,7 +243,7 @@ public partial class TargetWindow
     }
 
     /// <summary>Synchronous harness for EditMode tests (Refs #1841).</summary>
-    public void BuildForEditModeTests(VisualElement hostRoot)
+    public void BuildForEditModeTests(VisualElement hostRoot, bool wireDragManipulator = false)
     {
         if (_windowEle != null && _windowEle.parent == hostRoot)
         {
@@ -229,8 +257,8 @@ public partial class TargetWindow
 
         _initialSlotPlaced = false;
         _prefsLoaded = false;
-        _defaultTopLeftCaptured = false;
         _hasSavedTopLeft = false;
+        _dragManipulator = null;
 
         LoadAssets();
         _root = hostRoot;
@@ -245,6 +273,9 @@ public partial class TargetWindow
         LoadSavedTopLeft();
         RegisterLayoutGeometryHooks();
         ApplyScreenPosition();
+
+        if (wireDragManipulator)
+            WireTargetWindowDragManipulator();
 
         _nameLabel = _windowEle.Q<Label>("UserName");
         _expandButton = _windowEle.Q<Button>("ExpandBtn");

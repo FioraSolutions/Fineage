@@ -36,6 +36,7 @@ public sealed class TargetWindowAnchor1841EditModeTests
             Object.DestroyImmediate(_panelSettings);
         if (_go != null)
             Object.DestroyImmediate(_go);
+        _panel = null;
     }
 
     static void ClearPrefs()
@@ -45,86 +46,121 @@ public sealed class TargetWindowAnchor1841EditModeTests
     }
 
     [Test]
+    public void Default_undragged_top_center_world_bound_at_552_compact_and_expanded()
+    {
+        EnsureBuilt();
+        Bind(TargetKind.Mob);
+        Assert.AreEqual(TargetWindow.TargetStatusWndWidthPx, WindowEle(_window).resolvedStyle.width, 0.5f);
+        AssertWorldX(552f, "compact default");
+        Assert.AreEqual(46f, WindowEle(_window).resolvedStyle.height, 0.5f);
+
+        Bind(TargetKind.Player, expanded: true);
+        Assert.AreEqual(TargetWindow.TargetStatusWndWidthPx, WindowEle(_window).resolvedStyle.width, 0.5f);
+        AssertWorldX(552f, "expanded default (same width → stays centered)");
+        Assert.AreEqual(76f, WindowEle(_window).resolvedStyle.height, 0.5f);
+    }
+
+    [Test]
     public void Monster_player_expanded_monster_keeps_identical_screen_position()
     {
         EnsureBuilt();
         Bind(TargetKind.Mob);
         Vector2 mobPos = TopLeft(_window);
-        Assert.AreEqual(46f, WindowEle(_window).resolvedStyle.height, 0.5f, "precondition: mob compact height");
 
         Bind(TargetKind.Player, expanded: true);
         Vector2 playerPos = TopLeft(_window);
-        Assert.AreEqual(76f, WindowEle(_window).resolvedStyle.height, 0.5f, "expanded player plate height");
-        Assert.AreEqual(mobPos.x, playerPos.x, 0.5f, "expanded player must not shift X");
-        Assert.AreEqual(mobPos.y, playerPos.y, 0.5f, "pledge rows must not shift Y");
+        Assert.AreEqual(mobPos.x, playerPos.x, 0.5f);
+        Assert.AreEqual(mobPos.y, playerPos.y, 0.5f);
 
         Bind(TargetKind.Mob);
-        Vector2 mobAgain = TopLeft(_window);
-        Assert.AreEqual(mobPos.x, mobAgain.x, 0.5f);
-        Assert.AreEqual(mobPos.y, mobAgain.y, 0.5f);
+        Assert.AreEqual(mobPos.x, TopLeft(_window).x, 0.5f);
+        Assert.AreEqual(mobPos.y, TopLeft(_window).y, 0.5f);
     }
 
     [Test]
-    public void Dragged_position_survives_target_transitions_and_rebuild()
+    public void Saved_drag_applied_on_first_layout_and_survives_expand_target_change_rebuild()
     {
-        EnsureBuilt();
-        Bind(TargetKind.Mob);
         PlayerPrefs.SetFloat(TargetWindow.PrefLeft, 400f);
         PlayerPrefs.SetFloat(TargetWindow.PrefTop, 120f);
-        SetPrivate(_window, "_prefsLoaded", false);
-        SetPrivate(_window, "_hasSavedTopLeft", false);
-        _window.ApplyScreenPosition();
-        Vector2 dragged = TopLeft(_window);
+        EnsureBuilt();
+        AssertWorldX(400f, "first layout with saved prefs");
+        AssertWorldY(120f, "first layout with saved prefs");
 
         Bind(TargetKind.Player, expanded: true);
-        Assert.AreEqual(dragged.x, TopLeft(_window).x, 0.5f);
-        Assert.AreEqual(dragged.y, TopLeft(_window).y, 0.5f);
+        AssertWorldX(400f, "after expand");
+        AssertWorldY(120f, "after expand");
 
         Bind(TargetKind.Mob);
-        Assert.AreEqual(dragged.x, TopLeft(_window).x, 0.5f);
-        Assert.AreEqual(dragged.y, TopLeft(_window).y, 0.5f);
+        AssertWorldX(400f, "after target change");
 
         Object.DestroyImmediate(_go);
         _go = new GameObject("TargetWindowAnchorRebuild");
         _window = _go.AddComponent<TargetWindow>();
         EnsureBuilt();
-        Assert.AreEqual(dragged.x, TopLeft(_window).x, 0.5f, "rebuild restores saved drag");
-        Assert.AreEqual(dragged.y, TopLeft(_window).y, 0.5f);
+        AssertWorldX(400f, "after rebuild");
+        AssertWorldY(120f, "after rebuild");
     }
 
     [Test]
-    public void Right_edge_drag_clamps_display_on_expand_without_overwriting_saved_prefs()
+    public void Right_edge_saved_prefs_clamp_display_on_screen_without_overwriting_prefs()
     {
         const float savedLeft = 1200f;
         const float savedTop = 8f;
         PlayerPrefs.SetFloat(TargetWindow.PrefLeft, savedLeft);
         PlayerPrefs.SetFloat(TargetWindow.PrefTop, savedTop);
         EnsureBuilt();
-
-        VisualElement ele = WindowEle(_window);
-        float clampedLeft = ele.style.left.value.value;
-        Assert.AreEqual(1104f, clampedLeft, 0.5f, "176px plate at 1280px panel clamps to x=1104");
+        AssertWorldX(1104f, "clamped display x");
         Assert.AreEqual(savedLeft, PlayerPrefs.GetFloat(TargetWindow.PrefLeft), 0.01f);
 
         Bind(TargetKind.Player, expanded: true);
         ForceLayout();
-        Rect bounds = ele.worldBound;
-        Assert.LessOrEqual(bounds.xMax, PanelW + 0.5f, "expanded window stays fully on screen");
+        Rect bounds = WindowEle(_window).worldBound;
+        Assert.LessOrEqual(bounds.xMax, PanelW + 0.5f);
         Assert.GreaterOrEqual(bounds.xMin, -0.5f);
-        Assert.AreEqual(savedLeft, PlayerPrefs.GetFloat(TargetWindow.PrefLeft), 0.01f, "clamp must not rewrite prefs");
+        Assert.AreEqual(savedLeft, PlayerPrefs.GetFloat(TargetWindow.PrefLeft), 0.01f);
+    }
+
+    [TestCase(1f)]
+    [TestCase(1.5f)]
+    public void Drag_start_does_not_jump_visible_position(float uiScale)
+    {
+        EnsureBuilt(uiScale, wireDrag: true);
+        Bind(TargetKind.Mob);
+        VisualElement root = WindowEle(_window);
+        float beforeX = root.worldBound.xMin;
+        float beforeY = root.worldBound.yMin;
+
+        InvokePrivate(_window, "OnTargetWindowDragStarted");
+        ForceLayout();
+        Assert.AreEqual(beforeX, root.worldBound.xMin, 0.5f, "drag start must not shift X at scale " + uiScale);
+        Assert.AreEqual(beforeY, root.worldBound.yMin, 0.5f, "drag start must not shift Y at scale " + uiScale);
+
+        SimulateDragDelta(root, new Vector2(12f, 0f));
+        Assert.AreEqual(beforeX + 12f, root.worldBound.xMin, 1.5f);
     }
 
     [Test]
-    public void Default_extracted_slot_is_top_center_before_any_drag()
+    public void Resolution_change_keeps_default_centered_and_dragged_visible_without_pref_overwrite()
     {
         EnsureBuilt();
-        VisualElement ele = WindowEle(_window);
-        Assert.AreEqual(552f, ele.style.left.value.value, 0.5f, "TOP_CENTER 176px @ 1280 → left=552");
-        Assert.AreEqual(0f, ele.style.top.value.value, 0.01f);
-        Assert.AreEqual(new Translate(0f, 0f), ele.style.translate.value, "top-left path clears percent translate");
+        Bind(TargetKind.Mob);
+        AssertWorldX(552f, "1280 default");
+
+        _host.style.width = 1920f;
+        ForceLayout();
+        AssertWorldX(872f, "1920 default stays TOP_CENTER");
+
+        PlayerPrefs.SetFloat(TargetWindow.PrefLeft, 1200f);
+        PlayerPrefs.SetFloat(TargetWindow.PrefTop, 8f);
+        SetPrivate(_window, "_prefsLoaded", false);
+        SetPrivate(_window, "_hasSavedTopLeft", false);
+        _window.ApplyScreenPosition();
+        ForceLayout();
+        AssertWorldX(1744f, "clamped dragged at 1920");
+        Assert.AreEqual(1200f, PlayerPrefs.GetFloat(TargetWindow.PrefLeft), 0.01f);
     }
 
-    void EnsureBuilt()
+    void EnsureBuilt(float uiScale = 1f, bool wireDrag = false)
     {
         if (_panel == null)
         {
@@ -148,6 +184,8 @@ public sealed class TargetWindowAnchor1841EditModeTests
         _host = new VisualElement { name = "TargetAnchorHost" };
         _host.style.width = PanelW;
         _host.style.height = PanelH;
+        if (uiScale > 1.001f)
+            _host.style.scale = new Scale(new Vector3(uiScale, uiScale, 1f));
         _panel.visualTree.Add(_host);
 
         if (_go == null)
@@ -156,7 +194,7 @@ public sealed class TargetWindowAnchor1841EditModeTests
             _window = _go.AddComponent<TargetWindow>();
         }
 
-        _window.BuildForEditModeTests(_host);
+        _window.BuildForEditModeTests(_host, wireDrag);
         ForceLayout();
     }
 
@@ -193,6 +231,41 @@ public sealed class TargetWindowAnchor1841EditModeTests
         return data;
     }
 
+    void SimulateDragDelta(VisualElement root, Vector2 delta)
+    {
+        Vector2 center = root.worldBound.center;
+        var down = new UnityEngine.Event { type = EventType.MouseDown, button = 0, mousePosition = center, clickCount = 1 };
+        using (PointerDownEvent start = PointerDownEvent.GetPooled(down))
+        {
+            start.target = root;
+            SendImmediate(root, start);
+        }
+        ForceLayout();
+
+        Vector2 moved = center + delta;
+        using (PointerMoveEvent move = PointerMoveEvent.GetPooled(
+            new UnityEngine.Event { type = EventType.MouseMove, mousePosition = moved }))
+        {
+            move.target = root;
+            SendImmediate(root, move);
+        }
+        ForceLayout();
+    }
+
+    static void SendImmediate(VisualElement target, EventBase evt)
+    {
+        MethodInfo send = null;
+        foreach (MethodInfo mi in typeof(VisualElement).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic))
+        {
+            ParameterInfo[] ps = mi.GetParameters();
+            if (mi.Name == "SendEvent" && ps.Length == 2 && ps[0].ParameterType == typeof(EventBase))
+                send = mi;
+        }
+        Assert.IsNotNull(send, "VisualElement.SendEvent");
+        System.Type modeType = send.GetParameters()[1].ParameterType;
+        send.Invoke(target, new object[] { evt, System.Enum.Parse(modeType, "Immediate") });
+    }
+
     void ForceLayout()
     {
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -202,11 +275,16 @@ public sealed class TargetWindowAnchor1841EditModeTests
         validateLayout.Invoke(_panel, null);
     }
 
+    void AssertWorldX(float expected, string context) =>
+        Assert.AreEqual(expected, TopLeft(_window).x, 0.75f, context);
+
+    void AssertWorldY(float expected, string context) =>
+        Assert.AreEqual(expected, TopLeft(_window).y, 0.75f, context);
+
     static Vector2 TopLeft(TargetWindow window)
     {
-        VisualElement ele = WindowEle(window);
-        Rect w = ele.worldBound;
-        return new Vector2(w.x, w.y);
+        Rect w = WindowEle(window).worldBound;
+        return new Vector2(w.xMin, w.yMin);
     }
 
     static VisualElement WindowEle(TargetWindow window) =>

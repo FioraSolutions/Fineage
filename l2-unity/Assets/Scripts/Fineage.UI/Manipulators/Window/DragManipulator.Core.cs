@@ -4,11 +4,12 @@ using UnityEngine.UIElements;
 
 public partial class DragManipulator : PointerManipulator
 {
-    public DragManipulator(VisualElement handle, VisualElement windowRoot, Action onDragEnded = null)
+    public DragManipulator(VisualElement handle, VisualElement windowRoot, Action onDragEnded = null, Action onDragStarted = null)
     {
         target = handle;
         _root = windowRoot;
         _onDragEnded = onDragEnded;
+        _onDragStarted = onDragStarted;
         activators.Add(new ManipulatorActivationFilter { button = MouseButton.LeftMouse });
     }
 
@@ -34,6 +35,7 @@ public partial class DragManipulator : PointerManipulator
             return;
 
         dragged = false;
+        _onDragStarted?.Invoke();
         _startMousePosition = evt.position;
         _startPosition = new Vector2(_root.layout.x, _root.layout.y);
         target.CapturePointer(evt.pointerId);
