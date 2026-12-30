@@ -45,7 +45,10 @@ public sealed class DragManipulatorDragOriginEditModeTests
 
         float layoutX = root.layout.x;
         Vector2 visible = ParentTopLeft(root);
-        Assert.AreNotEqual((double)layoutX, (double)visible.x, 0.5d, "precondition: percent+translate shifts visible x away from layout.x");
+        Assert.That(
+            (double)visible.x,
+            Is.Not.EqualTo((double)layoutX).Within(0.5d),
+            "precondition: percent+translate shifts visible x away from layout.x");
 
         var manipulator = new DragManipulator(root, root);
         root.AddManipulator(manipulator);
@@ -56,7 +59,10 @@ public sealed class DragManipulatorDragOriginEditModeTests
         Vector2 captured = StartPosition(manipulator);
         Assert.AreEqual((double)layoutX, (double)captured.x, 0.5d, "windows without onDragStarted keep legacy layout origin");
         Assert.AreEqual((double)root.layout.y, (double)captured.y, 0.5d);
-        Assert.AreNotEqual((double)visible.x, (double)captured.x, 0.5d, "must not switch to world-bound origin without opt-in");
+        Assert.That(
+            (double)captured.x,
+            Is.Not.EqualTo((double)visible.x).Within(0.5d),
+            "must not switch to world-bound origin without opt-in");
     }
 
     [Test]
@@ -96,7 +102,10 @@ public sealed class DragManipulatorDragOriginEditModeTests
         Vector2 captured = StartPosition(manipulator);
         Assert.AreEqual((double)visibleBefore.x, (double)captured.x, 0.5d);
         Assert.AreEqual((double)visibleBefore.y, (double)captured.y, 0.5d);
-        Assert.AreNotEqual((double)root.layout.x, (double)captured.x, 0.5d, "opt-in path must not use stale layout.x");
+        Assert.That(
+            (double)captured.x,
+            Is.Not.EqualTo((double)root.layout.x).Within(0.5d),
+            "opt-in path must not use stale layout.x");
     }
 
     void EnsurePanel()
