@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -22,6 +23,8 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
 
     static readonly BindingFlags Inst = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
     static readonly FieldInfo SpawnedField = typeof(CompositeEffectV2).GetField("_spawned", Inst);
+    static readonly FieldInfo MissingTagLoggedField =
+        typeof(SkillCastVisualTag).GetField("s_loggedMissingTag", BindingFlags.NonPublic | BindingFlags.Static);
 
     readonly List<GameObject> _spawned = new List<GameObject>();
     World _world;
@@ -71,6 +74,7 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
         WorldApplyPacketServices.Bind(gameWorld: _prevWorldApply);
         SkillCastEndLedger.ClearAll();
         ClearLiveVisualHandles();
+        ClearSkillCastVisualMissingTagDedupe();
         foreach (GameObject go in _spawned)
         {
             if (go != null)
@@ -82,10 +86,10 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
     [Test]
     public void Cancelled_heal_then_attack_release_leaves_no_heal_fx_under_caster()
     {
-        GameObject healRoot = SpawnTaggedCompositeUnderCaster(GenHeal, SkillHeal, LoadHealCompositeParts());
+        GameObject healRoot = SpawnTaggedCompositeUnderCaster(GenHeal, SkillHeal, HealImmediateCaParts());
         InstallLiveVisualHandle(healRoot, new SkillCastId(CasterId, GenHeal));
         PlayComposite(healRoot, SkillHeal, FriendId);
-        Assert.Greater(CountDescendantsNamed(healRoot.transform, "wh_heal_ca"), 0, "precondition: heal cast spawned wh_heal_ca");
+        Assert.Greater(SpawnedPartCount(healRoot), 0, "precondition: heal cast spawned caster-attached parts");
 
         SkillCastEndLedger.BindPipelineCast(CasterId, GenHeal, SkillHeal);
         SkillCastEndLedger.ForPipelineCast(CasterId, GenHeal).SuppressPendingParts = true;
@@ -104,7 +108,7 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
     [Test]
     public void Overlapping_cast_release_forces_only_matching_generation()
     {
-        GameObject genA = SpawnTaggedCompositeUnderCaster(GenHeal, SkillHeal, LoadHealCompositeParts());
+        GameObject genA = SpawnTaggedCompositeUnderCaster(GenHeal, SkillHeal, HealImmediateCaParts());
         GameObject genB = SpawnTaggedCompositeUnderCaster(GenAttack, SkillWind, LoadWindDelayedParts());
         PlayComposite(genA, SkillHeal, FriendId);
         PlayComposite(genB, SkillWind, MobId);
@@ -163,11 +167,13 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
         });
         composite.Setup(ScriptableObject.CreateInstance<EffectParticle>(), MakeCastData(FriendId), _caster.transform);
 
-        LogAssert.Expect(LogType.Error, "[SkillCastVisual] effect missing SkillCastVisualTag go=untagged-composite");
+        var missingTagLog = new Regex("\\[SkillCastVisual\\] effect missing SkillCastVisualTag go=untagged-composite");
+        LogAssert.Expect(LogType.Error, missingTagLog);
         composite.Play();
         Assert.AreEqual(0, SpawnedPartCount(go));
 
-        LogAssert.Expect(LogType.Error, "[SkillCastVisual] effect missing SkillCastVisualTag go=untagged-composite");
+        ClearSkillCastVisualMissingTagDedupe();
+        LogAssert.Expect(LogType.Error, missingTagLog);
         MagicSkillOrbLaunch.ForceAtRelease(_caster, SkillHeal, GenHeal);
         Assert.AreEqual(0, SpawnedPartCount(go));
     }
@@ -202,16 +208,20 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
     void PlayComposite(GameObject root, int skillId, int targetId)
     {
         CompositeEffectV2 composite = root.GetComponent<CompositeEffectV2>();
-        SkillCastVisualTag.BeginStarting(CasterId, SkillCastVisualTag.GenerationOf(root, CasterId));
+        ulong generation = SkillCastVisualTag.GenerationOf(root, CasterId);
+        SkillCastVisualTag.BeginStarting(CasterId, generation);
         try
         {
-            composite.Setup(ScriptableObject.CreateInstance<EffectParticle>(), MakeCastData(targetId), _caster.transform);
-            composite.Play();
+            var settings = ScriptableObject.CreateInstance<EffectParticle>();
+            settings.defaultLifeTime = 5f;
+            MagicCastData cast = MakeCastData(targetId);
+            cast.SkillId = skillId;
+            _effects.PlayResolvedVisual(composite, settings, cast, _caster.transform);
         }
         finally
         {
             SkillCastVisualTag.EndStarting();
-            SkillCastVisualTag.StampTree(root, CasterId, SkillCastVisualTag.GenerationOf(root, CasterId));
+            SkillCastVisualTag.StampTree(root, CasterId, generation);
         }
     }
 
@@ -221,8 +231,16 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
         director.EndCast(castId);
     }
 
-    static CompositePart[] LoadHealCompositeParts() => LoadCompositePartsFromPrefab(
-        "Assets/Resources/Data/Effects/wh_heal_v1045/wh_heal_v1045_composite.prefab");
+    static CompositePart[] HealImmediateCaParts() => new CompositePart[]
+    {
+        new StationaryPart
+        {
+            name = "wh_heal_ca",
+            prefab = LoadHealCaPrefab(),
+            spawnTiming = CompositePartSpawnTiming.Immediate,
+            follow = true,
+        }
+    };
 
     static CompositePart[] LoadWindDelayedParts() => new[]
     {
@@ -233,14 +251,6 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
             spawnTiming = CompositePartSpawnTiming.OnAnimationShoot,
         }
     };
-
-    static CompositePart[] LoadCompositePartsFromPrefab(string path)
-    {
-        CompositeEffectV2 prefab = AssetDatabase.LoadAssetAtPath<CompositeEffectV2>(path);
-        Assert.NotNull(prefab, path);
-        FieldInfo parts = typeof(CompositeEffectV2).GetField("_v2Parts", Inst);
-        return parts?.GetValue(prefab) as CompositePart[];
-    }
 
     static BaseEffect LoadHealCaPrefab()
     {
@@ -344,5 +354,11 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
             "LiveByCastId", BindingFlags.NonPublic | BindingFlags.Static);
         if (liveField?.GetValue(null) is IDictionary dict)
             dict.Clear();
+    }
+
+    static void ClearSkillCastVisualMissingTagDedupe()
+    {
+        if (MissingTagLoggedField?.GetValue(null) is ICollection keys)
+            keys.Clear();
     }
 }
