@@ -26,6 +26,7 @@ python3 scripts/gen_imported_mesh_folders.py --check
 # --check also fails when indexed meshes still have prefab/model stem collisions.
 python3 scripts/gen_npc_prefab_index.py --check
 python3 scripts/reconcile_npcgrp_interlude.py --check > /dev/null
+python3 scripts/check_npcgrp_interlude_coverage.py --check
 python3 scripts/strip_noninterlude_npcgrp_packages.py --check > /dev/null
 python3 scripts/strip_unimported_npcgrp_packages.py --check > /dev/null
 python3 scripts/gen-npc-quest-list.py --check
