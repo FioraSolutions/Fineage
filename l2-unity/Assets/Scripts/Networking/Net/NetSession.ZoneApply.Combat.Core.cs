@@ -53,9 +53,18 @@ public sealed partial class NetSession
 
     internal void ApplyAttackState(AttackStateMsg attack)
     {
-        AttackHitNet[] extraSrc = attack.ExtraHits;
-        int extraCount = extraSrc != null ? extraSrc.Length : 0;
+        if (attack == null)
+            return;
+
+        int attackerId = (int)attack.AttackerValue;
         int targetId = (int)attack.TargetValue;
+        if (!TryGateEntityDelta("AttackState", attackerId, attack.AttackerGeneration))
+            return;
+        if (!TryGateEntityDelta("AttackState:target", targetId, attack.TargetGeneration))
+            return;
+
+        AttackHitNet[] extraSrc = FilterAttackSplashHits(targetId, attack.ExtraHits);
+        int extraCount = extraSrc != null ? extraSrc.Length : 0;
         if (CombatTrace.Enabled)
             CombatTrace.Write("rx.attack",
                 "atk=" + (int)attack.AttackerValue + " tgt=" + targetId + " dmg=" + attack.Damage +
@@ -76,27 +85,45 @@ public sealed partial class NetSession
             attack.TargetX,
             attack.TargetY,
             attack.TargetZ);
-        Hit[] hitRows = AttackHitListBuild.FromAttackState(attack);
+        Hit[] hitRows = AttackHitListBuild.FromAttackState(targetId, attack.Damage, attack.Flags, extraSrc);
         if (hitRows.Length > 1 || extraCount > 0)
             dto.SetHitList(hitRows);
         if (_combatAttack != null) _combatAttack.Apply(dto);
         else AttackApplyIncomingPacketServices.ApplyAttack(dto);
     }
 
-    internal void ApplyAutoAttackStart(int entityId)
+    internal void ApplyAutoAttackStart(AttackStanceNetMsg msg)
     {
+        if (msg == null)
+            return;
+        int entityId = (int)msg.EntityValue;
+        if (!TryGateEntityDelta("AutoAttackStart", entityId, msg.EntityGeneration))
+            return;
+
         AutoAttackStartDto dto = AutoAttackStartDto.FromNet(entityId);
         WorldApplyIncomingPacketServices.QueueWorld(apply => apply.AutoAttackStart(dto));
     }
 
-    internal void ApplyAutoAttackStop(int entityId)
+    internal void ApplyAutoAttackStop(AttackStanceNetMsg msg)
     {
+        if (msg == null)
+            return;
+        int entityId = (int)msg.EntityValue;
+        if (!TryGateEntityDelta("AutoAttackStop", entityId, msg.EntityGeneration))
+            return;
+
         AutoAttackStopDto dto = AutoAttackStopDto.FromNet(entityId);
         WorldApplyIncomingPacketServices.QueueWorld(apply => apply.AutoAttackStop(dto));
     }
 
     internal void ApplyStatusUpdate(StatusUpdateNetMsg status)
     {
+        if (status == null)
+            return;
+        int objectId = (int)status.EntityValue;
+        if (!TryGateEntityDelta("StatusUpdate", objectId, status.EntityGeneration))
+            return;
+
         var attributes = new System.Collections.Generic.List<StatusUpdate.Attribute>();
         int n = status.AttributeIds == null || status.Values == null
             ? 0

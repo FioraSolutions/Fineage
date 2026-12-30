@@ -1,0 +1,83 @@
+using Xunit;
+
+namespace Fineage.Client.Domain.Tests;
+
+/// <summary>#2758 CL-4b: wire-generation apply gates.</summary>
+public sealed class ZoneWireGenerationGate2758Tests
+{
+    public ZoneWireGenerationGate2758Tests()
+    {
+        ZoneWireEntityRegistry.Clear();
+    }
+
+    [Fact]
+    public void Stale_generation_blocks_entity_delta()
+    {
+        const int objectId = 9001;
+        ZoneWireEntityRegistry.NoteWirePresence(objectId, 5);
+        ZoneWireEntityRegistry.NoteLocalInstanceBound(objectId);
+
+        Assert.False(ZoneWireGenerationGate.AllowsEntityDelta(objectId, 4));
+        Assert.Equal(ZoneWireGenerationGate.Relation.Stale, ZoneWireGenerationGate.Classify(objectId, 4));
+    }
+
+    [Fact]
+    public void Current_generation_allows_entity_delta()
+    {
+        const int objectId = 9002;
+        ZoneWireEntityRegistry.NoteWirePresence(objectId, 2);
+        ZoneWireEntityRegistry.NoteLocalInstanceBound(objectId);
+
+        Assert.True(ZoneWireGenerationGate.AllowsEntityDelta(objectId, 2));
+    }
+
+    [Fact]
+    public void Newer_generation_blocks_entity_delta_until_presence_refresh()
+    {
+        const int objectId = 9003;
+        ZoneWireEntityRegistry.NoteWirePresence(objectId, 1);
+        ZoneWireEntityRegistry.NoteLocalInstanceBound(objectId);
+
+        Assert.False(ZoneWireGenerationGate.AllowsEntityDelta(objectId, 3));
+        Assert.True(ZoneWireGenerationGate.AllowsPresenceRefresh(objectId, 3));
+    }
+
+    [Fact]
+    public void Zero_spawn_generation_rejects()
+    {
+        Assert.True(ZoneWireGenerationGate.RejectsSpawn(0));
+        Assert.False(ZoneWireGenerationGate.RejectsSpawn(1));
+    }
+
+    [Fact]
+    public void Despawn_delete_only_on_current_generation()
+    {
+        const int objectId = 9004;
+        ZoneWireEntityRegistry.NoteWirePresence(objectId, 7);
+        ZoneWireEntityRegistry.NoteLocalInstanceBound(objectId);
+
+        Assert.True(ZoneWireGenerationGate.AllowsDespawnWorldDelete(objectId, 7));
+        Assert.False(ZoneWireGenerationGate.AllowsDespawnWorldDelete(objectId, 6));
+    }
+
+    [Fact]
+    public void Self_sheet_without_generation_when_registry_empty()
+    {
+        const int selfId = 42;
+        Assert.True(ZoneWireGenerationGate.AllowsSelfSheetWithoutGeneration(selfId, selfId));
+        ZoneWireEntityRegistry.NoteWirePresence(selfId, 1);
+        Assert.False(ZoneWireGenerationGate.AllowsSelfSheetWithoutGeneration(selfId, selfId));
+    }
+
+    [Fact]
+    public void Splash_target_requires_occupied_handle()
+    {
+        const int objectId = 9005;
+        Assert.False(ZoneWireGenerationGate.AllowsAttackSplashTarget(objectId));
+        ZoneWireEntityRegistry.NoteWirePresence(objectId, 1);
+        ZoneWireEntityRegistry.NoteLocalInstanceBound(objectId);
+        Assert.True(ZoneWireGenerationGate.AllowsAttackSplashTarget(objectId));
+        ZoneWireEntityRegistry.NoteWireDespawn(objectId, 1);
+        Assert.False(ZoneWireGenerationGate.AllowsAttackSplashTarget(objectId));
+    }
+}

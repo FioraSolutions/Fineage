@@ -11,6 +11,12 @@ public sealed partial class NetSession
         if (spawn == null)
             return;
 
+        if (ZoneWireGenerationGate.RejectsSpawn(spawn.EntityGeneration))
+        {
+            OnEntitySpawnRejected(spawn, "EntitySpawn: missing EntityGeneration (wireGen=0)");
+            return;
+        }
+
         if (!EntitySpawnWireValidate.TryAccept(spawn, out string rejectReason))
         {
             OnEntitySpawnRejected(spawn, rejectReason);

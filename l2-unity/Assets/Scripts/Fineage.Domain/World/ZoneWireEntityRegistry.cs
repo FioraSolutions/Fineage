@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 /// <summary>
 /// Per-world-session map from object id to the server's current wire generation and the latest local pool bind.
-/// Cleared on world teardown so generations after reconnect are accepted. Packet apply gates land in CL-4b.
+/// Cleared on world teardown so generations after reconnect are accepted. Apply gates: <see cref="ZoneWireGenerationGate"/>.
 /// </summary>
 public static class ZoneWireEntityRegistry
 {
@@ -115,5 +115,19 @@ public static class ZoneWireEntityRegistry
         return Slots.TryGetValue(objectId, out Slot slot)
                && slot.Occupied
                && slot.WireGeneration == wireGeneration;
+    }
+
+    public static bool HasSlot(int objectId) => objectId > 0 && Slots.ContainsKey(objectId);
+
+    public static bool TryGetSlotWireGeneration(int objectId, out uint wireGeneration)
+    {
+        if (objectId > 0 && Slots.TryGetValue(objectId, out Slot slot))
+        {
+            wireGeneration = slot.WireGeneration;
+            return true;
+        }
+
+        wireGeneration = 0;
+        return false;
     }
 }

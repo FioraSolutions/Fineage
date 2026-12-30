@@ -32,6 +32,9 @@ public static partial class NetShortCutReceiver
         if (msg == null)
             return;
 
+        if (!TryGateEtcStatus(msg))
+            return;
+
         int charges = msg.Charges;
         if (charges < 0)
             charges = 0;
@@ -64,6 +67,15 @@ public static partial class NetShortCutReceiver
             return;
 
         int objectId = (int)msg.EntityValue;
+        if (!ZoneWireGenerationGate.AllowsEntityDelta(objectId, msg.EntityGeneration))
+        {
+            ZoneWireGenerationDropLog.MaybeLog(
+                "ChangeMoveType",
+                objectId,
+                msg.EntityGeneration,
+                ZoneWireGenerationGate.Classify(objectId, msg.EntityGeneration));
+            return;
+        }
         World world = WorldApplyPacketServices.GameWorld ?? ControllerPacketServices.GameWorld;
         Entity entity = world != null ? world.GetEntityNoLockSync(objectId) : null;
         if (entity == null)

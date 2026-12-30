@@ -57,9 +57,19 @@ public sealed partial class NetSession
 
     internal void ApplyEntityDespawn(EntityDespawnMsg despawn)
     {
-        ZoneWireEntityRegistry.NoteWireDespawn((int)despawn.EntityValue, despawn.EntityGeneration);
-
         int objectId = (int)despawn.EntityValue;
+        uint wireGen = despawn.EntityGeneration;
+        ZoneWireEntityRegistry.NoteWireDespawn(objectId, wireGen);
+
+        if (!ZoneWireGenerationGate.AllowsDespawnWorldDelete(objectId, wireGen))
+        {
+            ZoneWireGenerationDropLog.MaybeLog(
+                "EntityDespawn",
+                objectId,
+                wireGen,
+                ZoneWireGenerationGate.Classify(objectId, wireGen));
+            return;
+        }
         if (CombatTrace.Enabled)
             CombatTrace.Write("rx.despawn", "id=" + objectId);
         NetNpcSession.Forget(objectId);
