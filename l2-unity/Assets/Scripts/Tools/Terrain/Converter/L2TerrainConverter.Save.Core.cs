@@ -16,7 +16,9 @@ public partial class TerrainConverter
         string saveMeshPath = Path.Combine(saveFolder, filename).Replace("\\", "/");
         // Overwritten in place so the mesh keeps its guid across rebakes; the prefab, MeshFilter and
         // MeshCollider reference it by guid.
-        return MeshSaverEditor.SaveMeshToPath(convertedTerrainMesh, saveMeshPath, false, true);
+        // Retail 257×257 sheets keep every lattice vertex; MeshUtility.Optimize drops unused verts.
+        bool optimizeOnSave = optimizeMesh && convertedTerrainMesh.vertexCount <= 0xFFFF;
+        return MeshSaverEditor.SaveMeshToPath(convertedTerrainMesh, saveMeshPath, false, optimizeOnSave);
     }
 
     private static Material GenerateMaterial(string saveFolder, L2TerrainInfo terrainInfo) {
@@ -234,7 +236,9 @@ public partial class TerrainConverter
             maskWidth = grid.Width;
             maskHeight = grid.Height;
         }
-        terrainMat.SetVector("_L2TerrainSplatGrid", new Vector4(grid.Width, grid.Height, maskWidth, maskHeight));
+        var retailSheet = TerrainRetailVertexGrid.FromHeightmap(grid);
+        terrainMat.SetVector("_L2TerrainSplatGrid",
+            new Vector4(retailSheet.VertexWidth, retailSheet.VertexHeight, maskWidth, maskHeight));
 
         return terrainMat;
     }

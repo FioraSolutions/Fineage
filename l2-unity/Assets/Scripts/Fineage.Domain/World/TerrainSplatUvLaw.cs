@@ -8,6 +8,9 @@ using System;
 /// </summary>
 public static class TerrainSplatUvLaw
 {
+    public static bool UsesRetailVertexLattice(int sheetVertexW, int sheetVertexH) =>
+        sheetVertexW == sheetVertexH && sheetVertexW > 256 && (sheetVertexW & 255) == 1;
+
     public static void SplatTexel(
         float meshU, float meshV,
         int sheetW, int sheetH, int maskW, int maskH,
@@ -46,8 +49,9 @@ public static class TerrainSplatUvLaw
         float sheetY = Math.Max(sheetH, 2);
         float maskXF = Math.Max(maskW, 1);
         float maskYF = Math.Max(maskH, 1);
-        float gridX = u * (sheetX - 1f);
-        float gridY = v * (sheetY - 1f);
+        bool retail = UsesRetailVertexLattice(sheetW, sheetH);
+        float gridX = retail ? u * sheetX : u * (sheetX - 1f);
+        float gridY = retail ? v * sheetY : v * (sheetY - 1f);
         texelX = Math.Min(gridX * maskXF / sheetX, maskXF - 1f);
         texelY = Math.Min(gridY * maskYF / sheetY, maskYF - 1f);
         texelY = (maskYF - 1f) - texelY;

@@ -136,7 +136,8 @@ float2 L2_TerrainSplatUv(float2 meshUv, float4 splatGrid)
     float2 sheet = max(splatGrid.xy, float2(2.0, 2.0));
     float2 mask = max(splatGrid.zw, float2(1.0, 1.0));
 
-    float2 grid = uv * (sheet - 1.0);
+    bool retailLattice = (int(sheet.x) & 255) == 1 && sheet.x > 256.0 && sheet.x == sheet.y;
+    float2 grid = retailLattice ? (uv * sheet) : (uv * (sheet - 1.0));
     float2 texel = min(grid * mask / sheet, mask - 1.0);
     texel.y = (mask.y - 1.0) - texel.y;
     return (texel + 0.5) / mask;
