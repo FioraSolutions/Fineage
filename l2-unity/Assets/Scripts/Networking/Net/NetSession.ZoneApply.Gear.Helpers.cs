@@ -75,6 +75,15 @@ public sealed partial class NetSession
             if (mover.Identity != null)
                 mover.Identity.IsRunning = move.Running;
             mover.UpdateMoveType(move.Running);
+            if (mover.Stats != null)
+            {
+                EntitySpawnZeroSpeedMoveLog.MaybeLogDisallowedMove(
+                    objectId,
+                    mover.Stats.RunRealSpeed,
+                    mover.Stats.WalkRealSpeed,
+                    origin,
+                    dest);
+            }
         }
         var domain = new DomainMoveTo
         {
