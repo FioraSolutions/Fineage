@@ -7846,3 +7846,221 @@
     margin: 0;
     padding: 0;
 }
+
+/* NCLoginServerWnd server select (docs/ui-original/ServerSelect.json, #3037). */
+.il-native-server-select-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.il-native-server-select-window {
+    width: 316px;
+    height: 542px;
+    min-width: 316px;
+    max-width: 316px;
+    min-height: 542px;
+    max-height: 542px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-server-select-list-section {
+    width: 316px;
+    height: 330px;
+    min-height: 330px;
+    max-height: 330px;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.il-native-server-select-list-title {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 316px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+    color: rgb(220, 220, 220);
+    font-size: 12px;
+}
+
+.il-native-server-select-chrome {
+    position: absolute;
+    left: 8px;
+    top: 10px;
+    width: 300px;
+    height: 274px;
+    background-image: resource('Data/UI/Windows/MISC_DF_SERVERSELECT_BACK');
+    -unity-background-scale-mode: stretch-to-fill;
+    flex-direction: column;
+    padding-top: 22px;
+    padding-left: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+}
+
+.il-native-server-select-header-row {
+    flex-direction: row;
+    width: 300px;
+    height: 18px;
+    min-height: 18px;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-server-select-header-cell {
+    height: 18px;
+    margin: 0;
+    padding-left: 8px;
+    padding-right: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    -unity-text-align: middle-left;
+    color: rgb(200, 200, 200);
+    font-size: 12px;
+}
+
+.il-native-server-select-col-name {
+    width: 143px;
+    min-width: 143px;
+    max-width: 143px;
+}
+
+.il-native-server-select-col-traffic {
+    width: 59px;
+    min-width: 59px;
+    max-width: 59px;
+}
+
+.il-native-server-select-col-ping {
+    width: 49px;
+    min-width: 49px;
+    max-width: 49px;
+}
+
+.il-native-server-select-col-type {
+    width: 49px;
+    min-width: 49px;
+    max-width: 49px;
+}
+
+.il-native-server-select-scroll {
+    flex-grow: 1;
+    width: 300px;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-server-select-rows {
+    flex-direction: column;
+    width: 300px;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-server-select-row {
+    flex-direction: row;
+    width: 300px;
+    height: 18px;
+    min-height: 18px;
+    max-height: 18px;
+    background-color: rgba(0, 0, 0, 0.48);
+}
+
+.il-native-server-select-row.odd {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-server-select-row.selected {
+    background-color: rgba(220, 220, 220, 0.22);
+}
+
+.il-native-server-select-row.odd.selected {
+    background-color: rgba(220, 220, 220, 0.22);
+}
+
+.il-native-server-select-row-offline {
+    opacity: 0.55;
+}
+
+.il-native-server-select-cell {
+    height: 18px;
+    margin: 0;
+    padding-left: 8px;
+    -unity-text-align: middle-left;
+    color: rgb(255, 255, 255);
+    font-size: 12px;
+}
+
+.il-native-server-select-cell.light {
+    color: rgb(71, 138, 200);
+}
+
+.il-native-server-select-cell.normal {
+    color: rgb(219, 207, 110);
+}
+
+.il-native-server-select-cell.heavy {
+    color: rgb(210, 106, 98);
+}
+
+.il-native-server-select-cell.down,
+.il-native-server-select-cell.full {
+    color: rgb(255, 0, 0);
+}
+
+.il-native-server-select-buttons {
+    position: absolute;
+    left: 0;
+    top: 297px;
+    width: 316px;
+    height: 23px;
+}
+
+.il-native-server-select-buttons .il-native-btn-sm {
+    top: 0;
+}
+
+.il-native-server-select-btn-quality {
+    left: 41px;
+}
+
+.il-native-server-select-btn-confirm {
+    left: 121px;
+}
+
+.il-native-server-select-btn-cancel {
+    left: 201px;
+}
+
+.il-native-server-select-info {
+    width: 316px;
+    height: 205px;
+    min-height: 205px;
+    margin-top: 7px;
+    padding-top: 8px;
+    padding-left: 8px;
+    padding-right: 8px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-server-select-info-title {
+    width: 100%;
+    -unity-text-align: middle-center;
+    color: rgb(220, 220, 220);
+    font-size: 12px;
+    margin: 0;
+    padding: 0;
+}

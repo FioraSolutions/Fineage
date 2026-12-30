@@ -1,0 +1,36 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
+    <!-- NCLoginServerWnd native flex layout — catalog: docs/ui-original/ServerSelect.json -->
+    <ui:VisualElement name="ServerSelectWindow" picking-mode="Ignore" class="il-native-server-select-root">
+        <ui:VisualElement name="NCLoginServerWnd" picking-mode="Position" class="il-native-server-select-window">
+            <ui:VisualElement name="ListSection" picking-mode="Position" class="il-native-server-select-list-section">
+                <ui:Label name="ListTitle" picking-mode="Ignore" text="Choose Server" class="il-native-server-select-list-title" />
+                <ui:VisualElement name="ListChrome" picking-mode="Ignore" class="il-native-server-select-chrome">
+                    <ui:VisualElement name="ColumnHeader" picking-mode="Ignore" class="il-native-server-select-header-row">
+                        <ui:Label name="ColName" text="Name" picking-mode="Ignore" class="il-native-server-select-header-cell il-native-server-select-col-name" />
+                        <ui:Label name="ColTraffic" text="Traffic" picking-mode="Ignore" class="il-native-server-select-header-cell il-native-server-select-col-traffic" />
+                        <ui:Label name="ColPing" text="Ping" picking-mode="Ignore" class="il-native-server-select-header-cell il-native-server-select-col-ping" />
+                        <ui:Label name="ColType" text="Type" picking-mode="Ignore" class="il-native-server-select-header-cell il-native-server-select-col-type" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="ServerScroll" picking-mode="Position" class="il-native-server-select-scroll">
+                        <ui:VisualElement name="ServerContainer" picking-mode="Position" class="il-native-server-select-rows" />
+                    </ui:ScrollView>
+                </ui:VisualElement>
+                <ui:VisualElement name="ButtonBar" picking-mode="Position" class="il-native-server-select-buttons">
+                    <ui:Button name="QualityButton" focusable="false" text="" class="l2-button il-native-btn-sm il-native-server-select-btn-quality">
+                        <ui:Label name="ButtonLabel" picking-mode="Ignore" text="Quality" class="button-label il-native-btn-label" />
+                    </ui:Button>
+                    <ui:Button name="ConfirmButton" focusable="false" text="" class="l2-button il-native-btn-sm il-native-server-select-btn-confirm">
+                        <ui:Label name="ButtonLabel" picking-mode="Ignore" text="OK" class="button-label il-native-btn-label" />
+                    </ui:Button>
+                    <ui:Button name="CancelButton" focusable="false" text="" class="l2-button il-native-btn-sm il-native-server-select-btn-cancel">
+                        <ui:Label name="ButtonLabel" picking-mode="Ignore" text="Cancel" class="button-label il-native-btn-label" />
+                    </ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="InfoPanel" picking-mode="Ignore" class="il-native-server-select-info">
+                <ui:Label name="InfoTitle" picking-mode="Ignore" text="Server Selection Information" class="il-native-server-select-info-title" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
