@@ -153,10 +153,18 @@ public sealed class ZoneWireGenerationGate2758Tests
     }
 
     [Fact]
-    public void Attack_primary_target_miss_when_not_current()
+    public void Attack_stale_primary_target_swings_without_miss_flag_or_wire_target()
     {
-        ZoneWireGenerationGate.ApplyAttackPrimaryTargetHit(250, 0, targetCurrent: false, out int damage, out int flags);
+        ZoneWireGenerationGate.ResolveAttackPrimaryTargetPresentation(
+            wireTargetId: 42,
+            damage: 250,
+            flags: 0x80,
+            targetCurrent: false,
+            out int applyTargetId,
+            out int damage,
+            out int flags);
+        Assert.Equal(0, applyTargetId);
         Assert.Equal(0, damage);
-        Assert.NotEqual(0, flags & 0x80);
+        Assert.Equal(0, flags & 0x80);
     }
 }

@@ -62,14 +62,18 @@ public sealed partial class NetSession
             return;
 
         bool targetCurrent = ZoneWireGenerationGate.AllowsEntityDelta(targetId, attack.TargetGeneration);
-        ZoneWireGenerationGate.ApplyAttackPrimaryTargetHit(
+        ZoneWireGenerationGate.ResolveAttackPrimaryTargetPresentation(
+            targetId,
             attack.Damage,
             attack.Flags,
             targetCurrent,
+            out int applyTargetId,
             out int damage,
             out int flags);
 
-        AttackHitNet[] extraSrc = FilterAttackSplashHits(targetId, attack.ExtraHits);
+        AttackHitNet[] extraSrc = targetCurrent
+            ? FilterAttackSplashHits(targetId, attack.ExtraHits)
+            : System.Array.Empty<AttackHitNet>();
         int extraCount = extraSrc != null ? extraSrc.Length : 0;
         if (CombatTrace.Enabled)
             CombatTrace.Write("rx.attack",
@@ -82,7 +86,7 @@ public sealed partial class NetSession
         var dto = new AttackDto();
         dto.InitFromNet(
             (int)attack.AttackerValue,
-            targetId,
+            applyTargetId,
             damage,
             flags,
             attack.AttackerX,
@@ -91,7 +95,7 @@ public sealed partial class NetSession
             attack.TargetX,
             attack.TargetY,
             attack.TargetZ);
-        Hit[] hitRows = AttackHitListBuild.FromAttackState(targetId, damage, flags, extraSrc);
+        Hit[] hitRows = AttackHitListBuild.FromAttackState(applyTargetId, damage, flags, extraSrc);
         if (hitRows.Length > 1 || extraCount > 0)
             dto.SetHitList(hitRows);
         if (_combatAttack != null) _combatAttack.Apply(dto);

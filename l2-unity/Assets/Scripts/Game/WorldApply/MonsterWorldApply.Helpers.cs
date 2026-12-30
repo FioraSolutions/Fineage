@@ -4,7 +4,9 @@ public sealed partial class MonsterWorldApply : EntityWorldApply
 {
     public override void OnAttack(Entity attacker, Entity target, AttackDto dto)
     {
-        if (attacker == null || attacker.IsDead() || target == null || attacker == target)
+        if (attacker == null || attacker.IsDead() || attacker == target)
+            return;
+        if (target == null && (dto == null || dto.TargetId != 0))
             return;
 
         if (CombatTrace.Enabled)

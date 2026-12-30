@@ -68,22 +68,29 @@ public static class ZoneWireGenerationGate
     public static bool AllowsAttackSplashTarget(int targetObjectId) =>
         targetObjectId > 0 && ZoneWireEntityRegistry.TryGetCurrentHandle(targetObjectId, out _);
 
-    /// <summary>Primary target not current: attacker swing only (Interlude miss flag 0x80, no damage).</summary>
-    public static void ApplyAttackPrimaryTargetHit(
+    /// <summary>
+    /// Primary target not current (#2758): attacker swing only — no wire target id (avoids retargeting a
+    /// reused object id), no damage, and no miss flag (the server did not report a miss).
+    /// </summary>
+    public static void ResolveAttackPrimaryTargetPresentation(
+        int wireTargetId,
         int damage,
         int flags,
         bool targetCurrent,
+        out int applyTargetId,
         out int appliedDamage,
         out int appliedFlags)
     {
         if (targetCurrent)
         {
+            applyTargetId = wireTargetId;
             appliedDamage = damage;
             appliedFlags = flags;
             return;
         }
 
+        applyTargetId = 0;
         appliedDamage = 0;
-        appliedFlags = flags | 0x80;
+        appliedFlags = flags & ~0x80;
     }
 }
