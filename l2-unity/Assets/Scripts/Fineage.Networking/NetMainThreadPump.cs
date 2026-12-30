@@ -130,8 +130,6 @@ public sealed class NetMainThreadPump
         lock (_coalesceSync)
         {
             BumpBarrierForPreserve(work);
-            if (work.Opcode == NetOpcode.EntityDespawn)
-                BumpDespawnBarrierForPreserve(work);
         }
         _applyOrder.Enqueue(ApplyOrderItem.Preserve(work));
         TrackPreserveQueued(Interlocked.Increment(ref _preserveQueued));
@@ -201,6 +199,14 @@ public sealed class NetMainThreadPump
             _entityBarrierEpoch.TryGetValue(entityId, out long prior);
             _entityBarrierEpoch[entityId] = prior + 1;
         }
+    }
+
+    void BumpDespawnBarrierIfEntityDespawn(NetQueuedWork work)
+    {
+        if (work.Opcode != NetOpcode.EntityDespawn)
+            return;
+        lock (_coalesceSync)
+            BumpDespawnBarrierForPreserve(work);
     }
 
     void BumpDespawnBarrierForPreserve(NetQueuedWork work)
@@ -344,6 +350,7 @@ public sealed class NetMainThreadPump
     {
         if (item.Kind == ApplyOrderKind.Preserve)
         {
+            BumpDespawnBarrierIfEntityDespawn(item.PreserveWork);
             RunWork(item.PreserveWork);
             Interlocked.Decrement(ref _preserveQueued);
             return true;
