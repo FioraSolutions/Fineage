@@ -16,13 +16,23 @@ public partial class TargetWindow : L2Window
 
         yield return new WaitForEndOfFrame();
 
+        _windowEle.style.visibility = Visibility.Hidden;
+
         VisualElement rail = InterludeHudLeftFrameRail.PaintRootGutter(_windowEle, "TargetStatusWnd");
         if (rail == null)
         {
             Debug.LogError("[TargetWindow] Failed to attach shared left frame rail (InterludeSmallWndLeftRail).");
         }
 
-        DragManipulator drag = new DragManipulator(_windowEle, _windowEle);
+        PlaceHostOnceAtExtractedSlot();
+        LoadSavedTopLeft();
+        RegisterLayoutGeometryHooks();
+
+        yield return new WaitForEndOfFrame();
+
+        ApplyScreenPosition();
+
+        DragManipulator drag = new DragManipulator(_windowEle, _windowEle, PersistDragPosition);
         _windowEle.AddManipulator(drag);
 
         Button closeBtnHandle = RequireButton("btnClose");
