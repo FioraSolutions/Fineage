@@ -27,6 +27,22 @@ public static class CharInfoRemoteRefreshApply
 
         if (incoming.CurHpAuthoritative)
         {
+            if (ShouldPreserveHpOverStaleAuthoritativeSpawn(incoming, existingStatus))
+            {
+                int maxHp = incoming.Stats.MaxHp > 0 ? incoming.Stats.MaxHp : existingStats.MaxHp;
+                if (maxHp <= 0)
+                    maxHp = 100;
+                incoming.Stats.MaxHp = maxHp;
+                double preservedHp = Math.Min(existingStatus.GetHp(), maxHp);
+                incoming.Status.SetHp(preservedHp);
+                incoming.Status.SetMp(existingStatus.GetMp());
+                PlayerStatus incomingPlayer = incoming.Status as PlayerStatus;
+                PlayerStatus existingPlayer = existingStatus as PlayerStatus;
+                if (incomingPlayer != null && existingPlayer != null)
+                    incomingPlayer.Cp = existingPlayer.Cp;
+                return;
+            }
+
             ClampIncomingToNewMax(incoming);
             return;
         }
@@ -54,5 +70,29 @@ public static class CharInfoRemoteRefreshApply
         double hp = incoming.Status.GetHp();
         if (hp > maxHp)
             incoming.Status.SetHp(maxHp);
+    }
+
+    /// <summary>
+    /// A deferred or replayed EntitySpawn can carry an authoritative CurHp that is newer than first sight
+    /// but older than a StatusUpdate already applied on the entity. Do not heal away combat damage unless
+    /// the packet is a full-heal re-entry snapshot (CurHp == MaxHp).
+    /// </summary>
+    internal static bool ShouldPreserveHpOverStaleAuthoritativeSpawn(CharInfoDto incoming, Status existingStatus)
+    {
+        if (incoming == null || existingStatus == null)
+            return false;
+
+        int maxHp = incoming.Stats.MaxHp;
+        if (maxHp <= 0)
+            return false;
+
+        double existingHp = existingStatus.GetHp();
+        double incomingHp = incoming.Status.GetHp();
+        const double epsilon = 0.001;
+        if (incomingHp <= existingHp + epsilon)
+            return false;
+        if (Math.Abs(incomingHp - maxHp) <= epsilon)
+            return false;
+        return incomingHp < maxHp;
     }
 }
