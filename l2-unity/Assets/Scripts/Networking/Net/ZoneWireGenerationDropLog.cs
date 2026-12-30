@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 
 /// <summary>Throttled drops for CL-4b wire-generation gates (#2758).</summary>
 public static class ZoneWireGenerationDropLog
@@ -42,7 +43,7 @@ public static class ZoneWireGenerationDropLog
         Counts.TryGetValue(countKey, out int count);
         Counts[countKey] = count + 1;
 
-        long nowMs = Environment.TickCount64;
+        long nowMs = MonotonicMilliseconds();
         if (LastLogTickMs.TryGetValue(countKey, out long lastMs) && nowMs - lastMs < LogIntervalMs)
             return;
         LastLogTickMs[countKey] = nowMs;
@@ -69,4 +70,6 @@ public static class ZoneWireGenerationDropLog
 
     static string CountKey(string packetName, ZoneWireGenerationGate.Relation relation) =>
         packetName + "\0" + relation;
+
+    static long MonotonicMilliseconds() => (Stopwatch.GetTimestamp() * 1000L) / Stopwatch.Frequency;
 }
