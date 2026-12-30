@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -80,7 +79,7 @@ public sealed class PooledNpcPickVolumeCheckoutEditModeTests
         SetDeadWithoutPickSync(entity, dead: false);
 
         ActivateOffPool(first);
-        SimulateCorpseAnimator(entity, RequireAnimator(first));
+        SimulateCorpseAnimatorWithoutPickSync(entity, RequireAnimator(first));
         Assert.IsTrue(_pool.ReturnToPool(ObjectType.Monster, first));
 
         // Simulate instance state at checkout before MonsterSpawner binds the next spawn request.
@@ -108,9 +107,10 @@ public sealed class PooledNpcPickVolumeCheckoutEditModeTests
 
         ActivateOffPool(first);
         EntitySpawnShared.EnsureEntityClickArea(first);
-        ExpectEditModeSkinnedMeshDestroyLogs(first);
         EntitySpawnShared.ApplyNpcPickVolume(first, entity, _gremlinGrp);
+        Physics.SyncTransforms();
         float livingPickHeight = PickBox(first).bounds.size.y;
+        Assert.Greater(livingPickHeight, 0.1f, "precondition: standing pick volume has height");
 
         Animator animator = RequireAnimator(first);
         SimulateCorpseAnimator(entity, animator);
@@ -125,12 +125,15 @@ public sealed class PooledNpcPickVolumeCheckoutEditModeTests
         Assert.AreSame(first, second);
 
         entity = second.GetComponent<MonsterEntity>();
-        ExpectEditModeSkinnedMeshDestroyLogs(second);
+        EntitySpawnShared.EnsureEntityClickArea(second);
         BindLivingSpawn(entity, _gremlinGrp, 501102);
+        ActivateOffPool(second);
         EntitySpawnShared.ApplyNpcPickVolume(second, entity, _gremlinGrp);
+        Physics.SyncTransforms();
 
-        Assert.Greater(PickBox(second).bounds.size.y, corpsePickHeight * 1.2f);
-        Assert.Greater(PickBox(second).bounds.size.y, livingPickHeight * 0.85f);
+        float restoredPickHeight = PickBox(second).bounds.size.y;
+        Assert.Greater(restoredPickHeight, corpsePickHeight * 1.2f);
+        Assert.Greater(restoredPickHeight, livingPickHeight * 0.85f);
     }
 
     static void BindLivingSpawn(MonsterEntity entity, Npcgrp grp, int objectId)
@@ -160,26 +163,6 @@ public sealed class PooledNpcPickVolumeCheckoutEditModeTests
         entity.SetDead(false);
         EntitySpawnShared.ResetNpcRuntimeForSpawn(entity);
         EntitySpawnShared.EnsureEntityClickArea(entity.gameObject);
-    }
-
-    static readonly Regex EditModeDestroyErrorRegex = new Regex("Destroy may not be called from edit mode");
-
-    /// <summary>
-    /// <see cref="NpcPickVolumeBounds"/> bakes skinned meshes with <c>Object.Destroy</c>, which Unity logs as an error in EditMode.
-    /// </summary>
-    static void ExpectEditModeSkinnedMeshDestroyLogs(GameObject root, int waitSamples = 8)
-    {
-        Renderer[] bodies = NpcPickVolumeBounds.CollectBodyRenderers(root);
-        int skinned = 0;
-        for (int i = 0; i < bodies.Length; i++)
-        {
-            if (bodies[i] is SkinnedMeshRenderer)
-                skinned++;
-        }
-
-        int iterations = Mathf.Max(1, waitSamples) + 1;
-        for (int i = 0; i < skinned * iterations; i++)
-            LogAssert.Expect(LogType.Error, EditModeDestroyErrorRegex);
     }
 
     static void SetDeadWithoutPickSync(MonsterEntity entity, bool dead)
@@ -220,6 +203,19 @@ public sealed class PooledNpcPickVolumeCheckoutEditModeTests
     {
         instance.transform.SetParent(null, true);
         instance.SetActive(true);
+    }
+
+    static void SimulateCorpseAnimatorWithoutPickSync(MonsterEntity entity, Animator animator)
+    {
+        animator.enabled = true;
+        EnsureRuntime(entity);
+        SetDeadWithoutPickSync(entity, dead: true);
+        entity.ActionSlot.DeathPoseHeld = true;
+        int deathHash = Animator.StringToHash(MonsterAnim.Death);
+        Assert.IsTrue(animator.HasState(0, deathHash), "gremlin animator must expose death");
+        animator.Play(deathHash, 0, MonsterStateDeath.HoldNorm);
+        AnimPlayback.SetAnimatorSpeed(animator, 0f);
+        animator.Update(0f);
     }
 
     static void SimulateCorpseAnimator(MonsterEntity entity, Animator animator)
