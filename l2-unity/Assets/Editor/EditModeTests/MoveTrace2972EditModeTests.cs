@@ -14,7 +14,7 @@ public sealed class MoveTrace2972EditModeTests
     public void SetUp()
     {
         L2Diag2781EditModeTestState.ResetDiagCache();
-        MoveTrace2972.ResetForTests();
+        MoveTrace2972EditModeTestState.Reset();
         Environment.SetEnvironmentVariable(MoveTrace2972.Variable, null);
 
         _tempDiagDir = Path.Combine(Path.GetTempPath(), "Fineage", "move-trace-2972-tests", Guid.NewGuid().ToString("N"));
@@ -30,7 +30,7 @@ public sealed class MoveTrace2972EditModeTests
     public void TearDown()
     {
         Environment.SetEnvironmentVariable(MoveTrace2972.Variable, null);
-        MoveTrace2972.ResetForTests();
+        MoveTrace2972EditModeTestState.Reset();
         L2Diag2781EditModeTestState.SetTryCreateDirectory(null);
         L2Diag2781EditModeTestState.ResetDiagCache();
         try
@@ -49,14 +49,14 @@ public sealed class MoveTrace2972EditModeTests
     {
         Assert.IsFalse(MoveTrace2972.Enabled);
         MoveTrace2972.Record("should.not", "x=1");
-        Assert.AreEqual(0, MoveTrace2972.BufferedLineCount);
+        Assert.AreEqual(0, MoveTrace2972EditModeTestState.BufferedLineCount);
     }
 
     [Test]
     public void Env_enabled_records_clickId_animation_fields_and_flushes_without_pii()
     {
         Environment.SetEnvironmentVariable(MoveTrace2972.Variable, "1");
-        MoveTrace2972.ResetForTests();
+        MoveTrace2972EditModeTestState.Reset();
         L2Diag2781EditModeTestState.ResetDiagCache();
         SetStatic(typeof(L2DiagPaths), "_cachedDiagDir", _tempDiagDir);
         SetStatic(typeof(L2DiagPaths), "_diagState", 1);
@@ -67,9 +67,9 @@ public sealed class MoveTrace2972EditModeTests
 
         MoveTrace2972.Record("probe", "field=1");
         MoveTrace2972Snapshot.Record("FLICKER_MARK");
-        Assert.GreaterOrEqual(MoveTrace2972.BufferedLineCount, 2);
+        Assert.GreaterOrEqual(MoveTrace2972EditModeTestState.BufferedLineCount, 2);
 
-        string[] lines = MoveTrace2972.CopyBufferedLinesForTests();
+        string[] lines = MoveTrace2972EditModeTestState.CopyBufferedLines();
         StringAssert.Contains("clickId=" + click, lines[0]);
         StringAssert.Contains("wall=", lines[0]);
         StringAssert.Contains("FLICKER_MARK", lines[^1]);
@@ -88,7 +88,7 @@ public sealed class MoveTrace2972EditModeTests
     public void Point_click_arrival_unchanged_with_trace_enabled()
     {
         Environment.SetEnvironmentVariable(MoveTrace2972.Variable, "1");
-        MoveTrace2972.ResetForTests();
+        MoveTrace2972EditModeTestState.Reset();
         SetStatic(typeof(L2DiagPaths), "_cachedDiagDir", _tempDiagDir);
         SetStatic(typeof(L2DiagPaths), "_diagState", 1);
         Assert.IsTrue(MoveTrace2972.Enabled);
@@ -151,7 +151,7 @@ public sealed class MoveTrace2972EditModeTests
         Assert.Less(finalDist, 0.02f + 0.001f);
 
         MoveTrace2972.Record("arrival_test.done", "steps=" + steps);
-        Assert.Greater(MoveTrace2972.BufferedLineCount, 0);
+        Assert.Greater(MoveTrace2972EditModeTestState.BufferedLineCount, 0);
 
         UnityEngine.Object.DestroyImmediate(pawnGo);
         UnityEngine.Object.DestroyImmediate(machineGo);

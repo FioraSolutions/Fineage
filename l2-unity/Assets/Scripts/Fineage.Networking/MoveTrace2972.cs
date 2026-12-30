@@ -166,36 +166,4 @@ public static class MoveTrace2972
             UnityEngine.Debug.LogError("[MoveTrace2972] cannot flush to " + _path + ": " + ex.Message);
         }
     }
-
-#if UNITY_INCLUDE_TESTS
-    internal static void ResetForTests()
-    {
-        lock (Gate)
-        {
-            Buffer.Clear();
-            _dropped = 0;
-        }
-
-        _clickId = 0;
-        _resolved = false;
-        _enabled = false;
-        _path = null;
-        _monoOriginTicks = Stopwatch.GetTimestamp();
-    }
-
-    internal static int BufferedLineCount
-    {
-        get
-        {
-            lock (Gate)
-                return Buffer.Count;
-        }
-    }
-
-    internal static string[] CopyBufferedLinesForTests()
-    {
-        lock (Gate)
-            return Buffer.ToArray();
-    }
-#endif
 }
