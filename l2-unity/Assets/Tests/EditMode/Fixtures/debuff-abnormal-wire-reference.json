@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "description": "Golden AbnormalStatusUpdate payloads encoded by Fineage-Backend zone wire (Fineage-Backend#1560, commit 7340963f8e29412c87e7139d7ffa6e88c361f08b). selfHex and peerHex are identical for these rows.",
+  "entries": [
+    {
+      "skillId": 92,
+      "label": "Stun",
+      "selfHex": "01000000010000005C000000010000007800000004005354554E04005354554E",
+      "peerHex": "01000000010000005C000000010000007800000004005354554E04005354554E",
+      "effectId": 92,
+      "slot": "STUN",
+      "visual": "STUN"
+    },
+    {
+      "skillId": 1064,
+      "label": "Silence",
+      "selfHex": "0100000001000000280400000100000078000000070053494C454E4345070053494C454E4345",
+      "peerHex": "0100000001000000280400000100000078000000070053494C454E4345070053494C454E4345",
+      "effectId": 1064,
+      "slot": "SILENCE",
+      "visual": "SILENCE"
+    },
+    {
+      "skillId": 1069,
+      "label": "Sleep",
+      "selfHex": "01000000010000002D04000001000000780000000500534C4545500500534C454550",
+      "peerHex": "01000000010000002D04000001000000780000000500534C4545500500534C454550",
+      "effectId": 1069,
+      "slot": "SLEEP",
+      "visual": "SLEEP"
+    },
+    {
+      "skillId": 1092,
+      "label": "Fear (TURN_FLEE)",
+      "selfHex": "010000000100000044040000010000007800000009005455524E5F464C454509005455524E5F464C4545",
+      "peerHex": "010000000100000044040000010000007800000009005455524E5F464C454509005455524E5F464C4545",
+      "effectId": 1092,
+      "slot": "TURN_FLEE",
+      "visual": "TURN_FLEE"
+    },
+    {
+      "skillId": 1168,
+      "label": "Poison (DOT_POISON)",
+      "selfHex": "01000000010000009004000001000000780000000600504F49534F4E0A00444F545F504F49534F4E",
+      "peerHex": "01000000010000009004000001000000780000000600504F49534F4E0A00444F545F504F49534F4E",
+      "effectId": 1168,
+      "slot": "POISON",
+      "visual": "DOT_POISON"
+    },
+    {
+      "skillId": 1170,
+      "label": "Paralysis (FLESH_STONE visual)",
+      "selfHex": "01000000010000009204000001000000780000000800504152414C595A450B00464C4553485F53544F4E45",
+      "peerHex": "01000000010000009204000001000000780000000800504152414C595A450B00464C4553485F53544F4E45",
+      "effectId": 1170,
+      "slot": "PARALYZE",
+      "visual": "FLESH_STONE"
+    },
+    {
+      "skillId": 1201,
+      "label": "Root (ROOT_MAGICALLY)",
+      "selfHex": "0100000001000000B104000001000000780000000E00524F4F545F4D41474943414C4C590400524F4F54",
+      "peerHex": "0100000001000000B104000001000000780000000E00524F4F545F4D41474943414C4C590400524F4F54",
+      "effectId": 1201,
+      "slot": "ROOT_MAGICALLY",
+      "visual": "ROOT"
+    }
+  ]
+}
