@@ -1,4 +1,3 @@
-using System;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Fineage.Net.Contract;
@@ -184,7 +183,7 @@ public sealed class EntitySpawnWireValidate1824EditModeTests
     [Test]
     public void Invalid_self_EntitySpawn_does_not_set_SessionObjectId()
     {
-        Type sessionType = typeof(NetSession);
+        System.Type sessionType = typeof(NetSession);
         var go = new GameObject("EntitySpawn-1824-self-reject");
         var session = go.AddComponent<NetSession>();
         try
