@@ -26,6 +26,7 @@ public static class NpcPickVolumeBounds
         WaitBodyBoundsCache.Clear();
         DeathBodyBoundsCache.Clear();
         DeathClipMissingLogged.Clear();
+        NpcPickVolumeDistortedRigs.ClearLoggedForTests();
     }
 
     public static string BuildCacheKey(GameObject pawnRoot, Npcgrp npcgrp)
@@ -58,8 +59,7 @@ public static class NpcPickVolumeBounds
     {
         Bounds pick = RetailCylinderBoundsLocal(radiusMeters, halfHeightMeters);
         usedWaitBody = false;
-        if (TryGetWaitPoseBodyBoundsLocal(pawnRoot, npcId, npcgrp, out Bounds body)
-            && NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(body, radiusMeters, halfHeightMeters))
+        if (TryGetWaitPoseBodyBoundsLocal(pawnRoot, npcId, npcgrp, out Bounds body))
         {
             pick.Encapsulate(body);
             usedWaitBody = true;
@@ -79,9 +79,7 @@ public static class NpcPickVolumeBounds
     {
         usedDeathBody = false;
         Bounds corpse;
-        if (TryGetDeathPoseBodyBoundsLocal(pawnRoot, npcId, npcgrp, out Bounds deathBody)
-            && NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(
-                deathBody, radiusMeters, halfHeightMeters))
+        if (TryGetDeathPoseBodyBoundsLocal(pawnRoot, npcId, npcgrp, out Bounds deathBody))
         {
             corpse = deathBody;
             usedDeathBody = true;
@@ -159,11 +157,12 @@ public static class NpcPickVolumeBounds
         if (!TryMeasureDeathPoseBodyBoundsOnHiddenCopy(pawnRoot, npcId, death, DefaultDeathSamples, out localBounds))
             return false;
 
+        string meshKey = npcgrp != null ? npcgrp.Mesh : pawnRoot.name;
         if (npcgrp != null
             && npcgrp.CollisionRadius > 0f
             && npcgrp.CollisionHeight > 0f
-            && !NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(
-                localBounds, npcgrp.CollisionRadius, npcgrp.CollisionHeight))
+            && NpcPickVolumeDistortedRigs.ShouldDiscardMeasuredBodyBounds(
+                meshKey, localBounds, npcgrp.CollisionRadius, npcgrp.CollisionHeight, npcId))
             return false;
 
         DeathBodyBoundsCache[key] = localBounds;
@@ -253,11 +252,12 @@ public static class NpcPickVolumeBounds
         if (!TryMeasureWaitPoseBodyBoundsLocal(pawnRoot, npcId, DefaultWaitSamples, out localBounds))
             return false;
 
+        string meshKey = npcgrp != null ? npcgrp.Mesh : pawnRoot.name;
         if (npcgrp != null
             && npcgrp.CollisionRadius > 0f
             && npcgrp.CollisionHeight > 0f
-            && !NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(
-                localBounds, npcgrp.CollisionRadius, npcgrp.CollisionHeight))
+            && NpcPickVolumeDistortedRigs.ShouldDiscardMeasuredBodyBounds(
+                meshKey, localBounds, npcgrp.CollisionRadius, npcgrp.CollisionHeight, npcId))
             return false;
 
         WaitBodyBoundsCache[key] = localBounds;
@@ -465,7 +465,12 @@ public static class NpcPickVolumeBounds
         finally
         {
             if (baked != null)
-                UnityEngine.Object.Destroy(baked);
+            {
+                if (Application.isPlaying)
+                    UnityEngine.Object.Destroy(baked);
+                else
+                    UnityEngine.Object.DestroyImmediate(baked);
+            }
         }
     }
 

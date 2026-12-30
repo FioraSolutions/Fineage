@@ -105,8 +105,13 @@ public static partial class EntitySpawnShared
         float halfHeight;
         if (TryNpcCollisionHalfExtents(owner, out radius, out halfHeight))
         {
+            Entity entity = owner != null ? owner.GetComponentInChildren<Entity>(true) : null;
+            Npcgrp grp = ResolveNpcgrpForPickFit(entity);
+            string meshKey = grp != null ? grp.Mesh : null;
             Bounds local = WorldBoundsToOwnerLocal(owner, bounds);
-            if (!NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(local, radius, halfHeight))
+            int npcId = entity != null && entity.Identity != null ? entity.Identity.NpcId : 0;
+            if (NpcPickVolumeDistortedRigs.ShouldDiscardMeasuredBodyBounds(
+                    meshKey, local, radius, halfHeight, npcId))
             {
                 Bounds pick = NpcPickVolumeBounds.RetailCylinderBoundsLocal(radius, halfHeight);
                 ApplyPickBoxCollider(clickGo, pick);

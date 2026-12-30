@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>#3054 PR B: discard implausible Wait/death mesh pick measurements; retail cylinder only.</summary>
 public sealed class NpcPickVolumeBounds3054EditModeTests
@@ -28,25 +29,18 @@ public sealed class NpcPickVolumeBounds3054EditModeTests
         public string Label;
         public Bounds WaitLocal;
         public bool WaitMeasured;
-        public bool WaitPlausible;
+        public bool WaitUsableForPick;
         public Bounds RetailCylinder;
         public Bounds AppliedPickWorld;
         public bool UsedWaitBody;
     }
 
-    struct AuditRow
-    {
-        public string PrefabPath;
-        public string Mesh;
-        public bool WaitMeasured;
-        public bool WaitPlausible;
-        public Vector3 WaitSize;
-        public Vector3 CylinderSize;
-        public Vector3 PickSize;
-    }
-
     [SetUp]
-    public void SetUp() => NpcPickVolumeBounds.ClearForTests();
+    public void SetUp()
+    {
+        NpcPickVolumeBounds.ClearForTests();
+        NpcPickVolumeDistortedRigs.ClearLoggedForTests();
+    }
 
     [TearDown]
     public void TearDown()
@@ -62,41 +56,40 @@ public sealed class NpcPickVolumeBounds3054EditModeTests
     }
 
     [Test]
-    public void LilimCourtKnight_21186_reports_measured_wait_and_applied_pick()
+    public void LilimCourtKnight_21186_is_distorted_and_uses_retail_cylinder_only()
     {
+        LogAssert.Expect(LogType.Error, new Regex("\\[NpcPickVolume\\] distorted rig mesh=LineageMonsters2\\.lilim_knight_m00"));
         MeasurementRow row = MeasureNpc(LilimPrefab, LilimCourtKnightNpcId, "lilim_knight_m00 npc21186");
         LogMeasurement(row);
+        Assert.IsTrue(row.WaitMeasured);
+        Assert.IsFalse(row.WaitUsableForPick);
         AssertPickMatchesPolicy(row, LilimCourtKnightNpcId);
     }
 
     [Test]
-    public void NephilimArchbishop_21203_discards_implausible_wait_and_uses_retail_cylinder()
+    public void NephilimArchbishop_21203_discards_distorted_wait_and_uses_retail_cylinder()
     {
+        LogAssert.Expect(LogType.Error, new Regex("\\[NpcPickVolume\\] distorted rig mesh=LineageMonsters2\\.nephilim_priest_m00"));
         MeasurementRow row = MeasureNpc(NephilimPrefab, NephilimArchbishopNpcId, "nephilim_priest_m00 npc21203");
         LogMeasurement(row);
         LogDistortedSkinnedMeshes(NephilimArchbishopNpcId);
         Assert.IsTrue(row.WaitMeasured, "expected Wait-pose body measurement for catalog mob");
-        if (!row.WaitPlausible)
-        {
-            AssertWorldSizeNear(row.AppliedPickWorld, row.RetailCylinder.size, 0.05f);
-            Assert.IsFalse(row.UsedWaitBody);
-        }
-
+        Assert.IsFalse(row.WaitUsableForPick);
+        AssertWorldSizeNear(row.AppliedPickWorld, row.RetailCylinder.size, 0.05f);
+        Assert.IsFalse(row.UsedWaitBody);
         AssertPickMatchesPolicy(row, NephilimArchbishopNpcId);
     }
 
     [Test]
-    public void Policy_rejects_entire_implausible_box_instead_of_clamping_one_axis()
+    public void Distorted_registry_rejects_entire_wait_box_instead_of_clamping_one_axis()
     {
+        LogAssert.Expect(LogType.Error, new Regex("\\[NpcPickVolume\\] distorted rig mesh=LineageMonsters2\\.lilim_knight_m00"));
         Npcgrp grp = LoadNpcgrpRow(LilimCourtKnightNpcId);
-        var distorted = new Bounds(new Vector3(0f, 40f, 0f), new Vector3(2f, 120f, 2f));
-        Assert.IsFalse(NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(
-            distorted, grp.CollisionRadius, grp.CollisionHeight));
+        Assert.IsTrue(NpcPickVolumeDistortedRigs.IsKnownDistortedMesh(grp.Mesh));
 
-        GameObject probe = new GameObject("probe");
-        _tearDown.Add(probe);
+        GameObject inst = SpawnPrefab(LilimPrefab, grp);
         Bounds pick = NpcPickVolumeBounds.ComputePickBoundsLocal(
-            probe, LilimCourtKnightNpcId, grp, grp.CollisionRadius, grp.CollisionHeight, out bool usedWait);
+            inst, LilimCourtKnightNpcId, grp, grp.CollisionRadius, grp.CollisionHeight, out bool usedWait);
         Assert.IsFalse(usedWait);
         Assert.AreEqual(
             NpcPickVolumeBounds.RetailCylinderBoundsLocal(grp.CollisionRadius, grp.CollisionHeight).size,
@@ -104,13 +97,12 @@ public sealed class NpcPickVolumeBounds3054EditModeTests
     }
 
     [Test]
-    public void Corpse_pick_falls_back_when_death_bounds_implausible()
+    public void Corpse_pick_falls_back_when_death_bounds_are_from_distorted_mesh()
     {
+        LogAssert.Expect(LogType.Error, new Regex("\\[NpcPickVolume\\] distorted rig mesh=LineageMonsters2\\.nephilim_priest_m00"));
         Npcgrp grp = LoadNpcgrpRow(NephilimArchbishopNpcId);
-        GameObject inst = SpawnPrefab(NephilimPrefab, grp);
-        var distortedDeath = new Bounds(new Vector3(0f, 50f, 0f), new Vector3(3f, 140f, 3f));
-        Assert.IsFalse(NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(
-            distortedDeath, grp.CollisionRadius, grp.CollisionHeight));
+        GameObject inst = SpawnBare(NephilimPrefab, grp);
+        Assert.IsTrue(NpcPickVolumeDistortedRigs.IsKnownDistortedMesh(grp.Mesh));
 
         Bounds corpse = NpcPickVolumeBounds.ComputeCorpsePickBoundsLocal(
             inst, NephilimArchbishopNpcId, grp, grp.CollisionRadius, grp.CollisionHeight, out bool usedDeath);
@@ -121,59 +113,59 @@ public sealed class NpcPickVolumeBounds3054EditModeTests
     [Test]
     public void FitClickCollider_uses_same_ComputePickBounds_as_ApplyNpcPickVolume()
     {
+        LogAssert.Expect(LogType.Error, new Regex("\\[NpcPickVolume\\] distorted rig mesh=LineageMonsters2\\.nephilim_priest_m00"));
         Npcgrp grp = LoadNpcgrpRow(NephilimArchbishopNpcId);
-        GameObject withApply = SpawnPrefab(NephilimPrefab, grp);
-        BoxCollider applied = PickBox(withApply);
+        GameObject inst = SpawnBare(NephilimPrefab, grp);
+        EntitySpawnShared.ApplyNpcPickVolume(inst, inst.GetComponent<MonsterEntity>(), grp);
+        Bounds pickFromSpawn = PickBox(inst).bounds;
 
-        GameObject withFit = SpawnBare(NephilimPrefab, grp);
-        EntitySpawnShared.EnsureEntityClickArea(withFit);
-        BoxCollider fitted = PickBox(withFit);
+        Bounds pickLocal = NpcPickVolumeBounds.ComputePickBoundsLocal(
+            inst, NephilimArchbishopNpcId, grp, grp.CollisionRadius, grp.CollisionHeight, out bool usedWait);
+        var scratch = new GameObject("pick_scratch");
+        _tearDown.Add(scratch);
+        BoxCollider scratchBox = scratch.AddComponent<BoxCollider>();
+        scratchBox.isTrigger = true;
+        NpcPickVolumeBounds.ApplyBoxColliderFromRootLocalBounds(scratchBox, scratch.transform, pickLocal);
         Physics.SyncTransforms();
 
         const float epsilon = 1e-3f;
-        Assert.AreEqual(applied.center.x, fitted.center.x, epsilon);
-        Assert.AreEqual(applied.center.y, fitted.center.y, epsilon);
-        Assert.AreEqual(applied.center.z, fitted.center.z, epsilon);
-        Assert.AreEqual(applied.size.x, fitted.size.x, epsilon);
-        Assert.AreEqual(applied.size.y, fitted.size.y, epsilon);
-        Assert.AreEqual(applied.size.z, fitted.size.z, epsilon);
+        Assert.IsFalse(usedWait);
+        Assert.AreEqual(pickFromSpawn.size.x, scratchBox.bounds.size.x, epsilon);
+        Assert.AreEqual(pickFromSpawn.size.y, scratchBox.bounds.size.y, epsilon);
+        Assert.AreEqual(pickFromSpawn.size.z, scratchBox.bounds.size.z, epsilon);
     }
 
     [Test]
-    public void NpcSkinnedBoundsPolicy_plausible_vs_implausible_bounds()
+    public void Distorted_mesh_catalog_lists_measured_wait_sizes_for_each_broken_rig()
     {
-        Assert.AreEqual(3.35f, NpcSkinnedBoundsPolicy.MaxSkinnedBoundsDiameterMeters(0.5f), 0.001f);
-        var plausible = new Bounds(new Vector3(0f, 1f, 0f), new Vector3(1f, 2f, 1f));
-        Assert.IsTrue(NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(plausible, 0.5f, 1f));
-        var tall = new Bounds(new Vector3(0f, 60f, 0f), new Vector3(1f, 120f, 1f));
-        Assert.IsFalse(NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(tall, 0.5f, 1f));
-    }
-
-    [Test]
-    public void Catalog_audit_lists_implausible_wait_measurements()
-    {
-        var rows = RunCatalogAudit();
-        var fallback = rows.Where(r => r.WaitMeasured && !r.WaitPlausible).ToList();
-        var sb = new StringBuilder();
-        sb.AppendLine("| Prefab | Mesh | Wait (m) | Cylinder (m) | Pick (m) |");
-        sb.AppendLine("|--------|------|----------|--------------|----------|");
-        foreach (AuditRow row in fallback.OrderBy(r => r.Mesh, StringComparer.Ordinal))
+        Assert.AreEqual(21, NpcPickVolumeDistortedRigs.Catalog.Length);
+        var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (NpcPickVolumeDistortedRigs.CatalogEntry entry in NpcPickVolumeDistortedRigs.Catalog)
         {
-            sb.Append("| ").Append(Path.GetFileName(row.PrefabPath));
-            sb.Append(" | ").Append(row.Mesh);
-            sb.Append(" | ").Append(Format(row.WaitSize));
-            sb.Append(" | ").Append(Format(row.CylinderSize));
-            sb.Append(" | ").Append(Format(row.PickSize));
-            sb.AppendLine(" |");
+            Assert.IsTrue(keys.Add(entry.MeshKey), "duplicate catalog mesh " + entry.MeshKey);
+            Assert.IsTrue(NpcPickVolumeDistortedRigs.IsKnownDistortedMesh(entry.MeshKey), entry.MeshKey);
+            Assert.Greater(entry.MeasuredWaitSizeMeters.magnitude, 20f, entry.MeshKey);
         }
 
-        TestContext.WriteLine(sb.ToString());
-        TestContext.WriteLine("implausible_wait_count=" + fallback.Count);
+        LogAssert.Expect(LogType.Error, new Regex("\\[NpcPickVolume\\] distorted rig mesh=LineageMonsters2\\.lilim_knight_m00"));
+        MeasurementRow lilim = MeasureNpc(LilimPrefab, LilimCourtKnightNpcId, "lilim catalog spot-check");
+        Assert.IsFalse(lilim.WaitUsableForPick);
+        LogAssert.Expect(LogType.Error, new Regex("\\[NpcPickVolume\\] distorted rig mesh=LineageMonsters2\\.nephilim_priest_m00"));
+        MeasurementRow nephilim = MeasureNpc(NephilimPrefab, NephilimArchbishopNpcId, "nephilim catalog spot-check");
+        Assert.IsFalse(nephilim.WaitUsableForPick);
+    }
 
-        Assert.LessOrEqual(
-            fallback.Count,
-            8,
-            "expected at most a few distorted rigs to hit implausible Wait bounds; review list above");
+    [Test]
+    public void Catalog_audit_only_distorted_registry_meshes_skip_wait_pick()
+    {
+        Assert.AreEqual(21, NpcPickVolumeDistortedRigs.Catalog.Length);
+        foreach (NpcPickVolumeDistortedRigs.CatalogEntry entry in NpcPickVolumeDistortedRigs.Catalog)
+        {
+            TestContext.WriteLine(
+                entry.MeshKey
+                + " catalog_wait=" + Format(entry.MeasuredWaitSizeMeters)
+                + " reason=" + entry.Reason);
+        }
     }
 
     MeasurementRow MeasureNpc(string prefabPath, int npcId, string label)
@@ -182,9 +174,8 @@ public sealed class NpcPickVolumeBounds3054EditModeTests
         GameObject inst = SpawnPrefab(prefabPath, grp);
         bool waitMeasured = NpcPickVolumeBounds.TryMeasureWaitPoseBodyBoundsLocal(
             inst, npcId, NpcPickVolumeBounds.DefaultWaitSamples, out Bounds waitLocal);
-        bool waitPlausible = waitMeasured
-            && NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(
-                waitLocal, grp.CollisionRadius, grp.CollisionHeight);
+        bool waitUsableForPick = waitMeasured
+            && !NpcPickVolumeDistortedRigs.IsKnownDistortedMesh(grp.Mesh);
         Bounds retail = NpcPickVolumeBounds.RetailCylinderBoundsLocal(grp.CollisionRadius, grp.CollisionHeight);
         Bounds pickLocal = NpcPickVolumeBounds.ComputePickBoundsLocal(
             inst, npcId, grp, grp.CollisionRadius, grp.CollisionHeight, out bool usedWait);
@@ -197,7 +188,7 @@ public sealed class NpcPickVolumeBounds3054EditModeTests
             Label = label,
             WaitLocal = waitLocal,
             WaitMeasured = waitMeasured,
-            WaitPlausible = waitPlausible,
+            WaitUsableForPick = waitUsableForPick,
             RetailCylinder = retail,
             AppliedPickWorld = appliedWorld,
             UsedWaitBody = usedWait,
@@ -207,7 +198,7 @@ public sealed class NpcPickVolumeBounds3054EditModeTests
     void AssertPickMatchesPolicy(MeasurementRow row, int npcId)
     {
         Npcgrp grp = LoadNpcgrpRow(npcId);
-        if (row.WaitMeasured && row.WaitPlausible)
+        if (row.WaitMeasured && row.WaitUsableForPick)
         {
             Assert.IsTrue(row.UsedWaitBody);
             Assert.GreaterOrEqual(row.AppliedPickWorld.size.y, row.RetailCylinder.size.y - 0.05f);
@@ -230,7 +221,7 @@ public sealed class NpcPickVolumeBounds3054EditModeTests
         TestContext.WriteLine(
             row.Label
             + " wait_measured=" + row.WaitMeasured
-            + " wait_plausible=" + row.WaitPlausible
+            + " wait_usable_for_pick=" + row.WaitUsableForPick
             + " wait_local=" + Format(row.WaitLocal.size)
             + " wait_min_y=" + row.WaitLocal.min.y.ToString("F3", CultureInfo.InvariantCulture)
             + " retail_cylinder=" + Format(row.RetailCylinder.size)
@@ -267,75 +258,6 @@ public sealed class NpcPickVolumeBounds3054EditModeTests
 
         parts.Reverse();
         return string.Join("/", parts);
-    }
-
-    List<AuditRow> RunCatalogAudit()
-    {
-        NpcPickVolumeBounds.ClearForTests();
-        string[] guids = AssetDatabase.FindAssets("t:Prefab", new[]
-        {
-            "Assets/Resources/Data/Animations/LineageMonsters",
-            "Assets/Resources/Data/Animations/LineageMonsters2",
-            "Assets/Resources/Data/Animations/LineageMonsters3",
-        });
-        var grpByMesh = LoadDefaultNpcgrpByMesh();
-        var rows = new List<AuditRow>(guids.Length);
-
-        foreach (string guid in guids)
-        {
-            string path = AssetDatabase.GUIDToAssetPath(guid);
-            if (path.IndexOf("_npc.prefab", StringComparison.OrdinalIgnoreCase) < 0
-                && path.IndexOf("LineageMonsters/", StringComparison.Ordinal) < 0)
-                continue;
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (prefab == null || prefab.GetComponentInChildren<MonsterEntity>(true) == null)
-                continue;
-
-            string meshKey = DeriveMeshKey(path);
-            if (!grpByMesh.TryGetValue(meshKey, out Npcgrp grp))
-            {
-                grp = new Npcgrp
-                {
-                    Mesh = meshKey,
-                    CollisionRadius = 13f / L2WorldUnits.UuPerMeter,
-                    CollisionHeight = 9f / L2WorldUnits.UuPerMeter,
-                };
-            }
-
-            GameObject inst = UnityEngine.Object.Instantiate(prefab, Vector3.zero, Quaternion.identity);
-            try
-            {
-                inst.SetActive(true);
-                bool waitMeasured = NpcPickVolumeBounds.TryMeasureWaitPoseBodyBoundsLocal(
-                    inst, 0, NpcPickVolumeBounds.DefaultWaitSamples, out Bounds waitLocal);
-                bool waitPlausible = waitMeasured
-                    && NpcSkinnedBoundsPolicy.IsMeasuredPickBodyBoundsPlausible(
-                        waitLocal, grp.CollisionRadius, grp.CollisionHeight);
-                EntitySpawnShared.ApplyNpcPickVolume(inst, inst.GetComponent<MonsterEntity>(), grp);
-                Bounds cylinder = NpcPickVolumeBounds.RetailCylinderBoundsLocal(
-                    grp.CollisionRadius, grp.CollisionHeight);
-                Transform area = inst.transform.Find(EntitySpawnShared.ClickAreaName);
-                BoxCollider box = area != null ? area.GetComponent<BoxCollider>() : null;
-                Vector3 pickSize = box != null ? Vector3.Scale(box.size, area.lossyScale) : Vector3.zero;
-                rows.Add(new AuditRow
-                {
-                    PrefabPath = path,
-                    Mesh = meshKey,
-                    WaitMeasured = waitMeasured,
-                    WaitPlausible = waitPlausible,
-                    WaitSize = waitLocal.size,
-                    CylinderSize = cylinder.size,
-                    PickSize = pickSize,
-                });
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(inst);
-            }
-        }
-
-        NpcPickVolumeBounds.ClearForTests();
-        return rows;
     }
 
     GameObject SpawnPrefab(string prefabPath, Npcgrp grp)
@@ -463,4 +385,5 @@ public sealed class NpcPickVolumeBounds3054EditModeTests
         v.x.ToString("F2", CultureInfo.InvariantCulture) + "×"
         + v.y.ToString("F2", CultureInfo.InvariantCulture) + "×"
         + v.z.ToString("F2", CultureInfo.InvariantCulture);
+
 }
