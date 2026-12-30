@@ -109,9 +109,6 @@ public static class EditModeUnityCoroutineRunner
         if (yielded == null)
             return true;
 
-        if (yielded is CustomYieldInstruction custom)
-            return custom.keepWaiting;
-
         if (yielded is AsyncOperation asyncOperation)
             return !asyncOperation.isDone;
 
@@ -120,6 +117,12 @@ public static class EditModeUnityCoroutineRunner
 
         if (IsAsyncInstantiateOperation(yielded, out bool instantiateDone))
             return !instantiateDone;
+
+        if (yielded is CustomYieldInstruction customYield)
+            return customYield.keepWaiting;
+
+        if (yielded is YieldInstruction)
+            return true;
 
         ThrowForUnexpectedYield(yielded);
         return false;

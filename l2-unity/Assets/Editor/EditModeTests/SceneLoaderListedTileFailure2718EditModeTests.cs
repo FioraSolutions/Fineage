@@ -198,7 +198,7 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
 
         SceneLoader2718EditModeTestHelpers.ResetAfterInterruptedCoroutine(_loader);
 
-        yield return RunEventLoadSwMap(NextTile);
+        yield return RunEventLoadSwMapAllowingInterludeDecoMissing(NextTile);
         Assert.IsFalse(GetBool(_loader, "_streamingBusy"));
         Assert.IsTrue(GetLoadedTiles().Contains(NextTile));
     }
@@ -220,7 +220,7 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
         Assert.IsTrue(GetBool(_loader, "_worldStreaming"));
 
         MapTileStreamingEditModeTestHooks.Reset();
-        yield return RunEventLoadSwMap(NextTile);
+        yield return RunEventLoadSwMapAllowingInterludeDecoMissing(NextTile);
         Assert.IsFalse(GetBool(_loader, "_streamingBusy"));
         Assert.IsTrue(GetLoadedTiles().Contains(NextTile));
     }
@@ -303,7 +303,7 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
             LogAssert.Expect(
                 LogType.Exception,
                 new Regex("InvalidOperationException: .*forced runtime tile load failure for 22_22"));
-            yield return AdvanceSceneLoaderRoutine(routine, nameof(SceneLoader) + ".LoadSWMapRoutineTracked", FailedTile);
+            yield return loader.StartCoroutine(routine);
 
             Assert.IsFalse(GetBool(loader, "_worldStreaming"));
             Assert.IsFalse(WorldTransitionOverlay.IsVisible);
@@ -313,10 +313,14 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
             MapTileStreamingEditModeTestHooks.Reset();
             AppFlow.CancelActiveWorldEntry();
             routine = (IEnumerator)loadTracked.Invoke(loader, new object[] { TileCenterL2(NextTile) });
-            yield return AdvanceSceneLoaderRoutine(
+            var nextRun = new EditModeUnityCoroutineRunner.Run();
+            yield return SceneLoader2718EditModeTestHelpers.AdvanceCoroutineAllowingInterludeDecoMissingOnly(
                 routine,
+                nextRun,
                 nameof(SceneLoader) + ".LoadSWMapRoutineTracked",
                 NextTile);
+            if (nextRun.MoveNextException != null)
+                throw nextRun.MoveNextException;
             Assert.IsTrue(GetBool(loader, "_worldStreaming"));
             Assert.IsFalse(WorldTransitionOverlay.IsVisible);
         }
@@ -373,6 +377,21 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
         Assert.IsNotNull(eventLoad);
         IEnumerator routine = (IEnumerator)eventLoad.Invoke(_loader, new object[] { tile });
         yield return AdvanceSceneLoaderRoutine(routine, nameof(SceneLoader) + ".EventLoadSWMap", tile);
+    }
+
+    IEnumerator RunEventLoadSwMapAllowingInterludeDecoMissing(string tile)
+    {
+        MethodInfo eventLoad = typeof(SceneLoader).GetMethod("EventLoadSWMap", InstanceAny);
+        Assert.IsNotNull(eventLoad);
+        IEnumerator routine = (IEnumerator)eventLoad.Invoke(_loader, new object[] { tile });
+        var run = new EditModeUnityCoroutineRunner.Run();
+        yield return SceneLoader2718EditModeTestHelpers.AdvanceCoroutineAllowingInterludeDecoMissingOnly(
+            routine,
+            run,
+            nameof(SceneLoader) + ".EventLoadSWMap",
+            tile);
+        if (run.MoveNextException != null)
+            throw run.MoveNextException;
     }
 
     static IEnumerator AdvanceSceneLoaderRoutine(IEnumerator routine, string coroutineName, string tile)

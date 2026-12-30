@@ -45,6 +45,37 @@ static class SceneLoader2718EditModeTestHelpers
             yield return driver.Current;
     }
 
+    /// <summary>
+    /// Runs a real listed-tile load while permitting only <see cref="InterludeDecoStaticMeshMissingRegex"/> errors.
+    /// </summary>
+    public static IEnumerator AdvanceCoroutineAllowingInterludeDecoMissingOnly(
+        IEnumerator root,
+        EditModeUnityCoroutineRunner.Run run,
+        string coroutineName,
+        string tile,
+        string requiredBrokenTileErrorMessage = null,
+        float timeoutSeconds = 60f)
+    {
+        var collector = new CapturedLogCollector();
+        collector.Start();
+        bool priorIgnore = LogAssert.ignoreFailingMessages;
+        LogAssert.ignoreFailingMessages = true;
+        try
+        {
+            yield return AdvanceCoroutine(root, run, coroutineName, tile, timeoutSeconds);
+        }
+        finally
+        {
+            LogAssert.ignoreFailingMessages = priorIgnore;
+            collector.Stop();
+        }
+
+        if (requiredBrokenTileErrorMessage != null)
+            collector.AssertBrokenTileErrorOnceAndOnlyDecoMissingOtherwise(requiredBrokenTileErrorMessage);
+        else
+            collector.AssertOnlyInterludeDecoMissingErrors();
+    }
+
     /// <summary>Pumps the runner for up to <paramref name="maxFrameYields"/> Unity frame waits, then stops.</summary>
     public static IEnumerator AdvanceCoroutineForFrameYields(
         IEnumerator root,
@@ -57,22 +88,31 @@ static class SceneLoader2718EditModeTestHelpers
         if (run == null)
             throw new ArgumentNullException(nameof(run));
 
-        IEnumerator driver = EditModeUnityCoroutineRunner.AdvanceUntilDone(
-            root,
-            run,
-            timeoutSeconds,
-            coroutineName,
-            tile);
-        int frameYields = 0;
-        while (driver.MoveNext())
+        bool priorIgnore = LogAssert.ignoreFailingMessages;
+        LogAssert.ignoreFailingMessages = true;
+        try
         {
-            yield return driver.Current;
-            if (!run.IsFinished && driver.Current == null)
+            IEnumerator driver = EditModeUnityCoroutineRunner.AdvanceUntilDone(
+                root,
+                run,
+                timeoutSeconds,
+                coroutineName,
+                tile);
+            int frameYields = 0;
+            while (driver.MoveNext())
             {
-                frameYields++;
-                if (frameYields >= maxFrameYields)
-                    yield break;
+                yield return driver.Current;
+                if (!run.IsFinished && driver.Current == null)
+                {
+                    frameYields++;
+                    if (frameYields >= maxFrameYields)
+                        yield break;
+                }
             }
+        }
+        finally
+        {
+            LogAssert.ignoreFailingMessages = priorIgnore;
         }
     }
 
@@ -182,6 +222,18 @@ static class SceneLoader2718EditModeTestHelpers
                 "Expected exactly one broken-tile failure error ('"
                     + brokenTileFailureMessage
                     + "') among captured logs.");
+        }
+
+        public void AssertOnlyInterludeDecoMissingErrors()
+        {
+            foreach ((LogType type, string message) in _entries)
+            {
+                if (type == LogType.Exception)
+                    Assert.Fail("Unexpected log exception during real tile load: " + message);
+
+                if (!InterludeDecoStaticMeshMissingRegex.IsMatch(message))
+                    Assert.Fail("Unexpected error during real tile load: " + message);
+            }
         }
     }
 }

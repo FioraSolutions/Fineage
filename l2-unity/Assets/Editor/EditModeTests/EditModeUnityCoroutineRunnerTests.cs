@@ -138,7 +138,8 @@ public sealed class EditModeUnityCoroutineRunnerTests
     static IEnumerator InstantiateProbeAsync(GameObject prefab, Action<GameObject> onCreated)
     {
         AsyncInstantiateOperation<GameObject> op = UnityEngine.Object.InstantiateAsync(prefab);
-        yield return op;
+        while (!op.isDone)
+            yield return null;
         GameObject[] results = op.Result;
         GameObject go = results != null && results.Length > 0 ? results[0] : null;
         onCreated(go);
