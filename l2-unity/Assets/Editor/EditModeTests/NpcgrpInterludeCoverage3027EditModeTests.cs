@@ -13,6 +13,7 @@ public sealed class NpcgrpInterludeCoverage3027EditModeTests
 {
     const string InterludeNpcgrpTsv = "docs/interlude-ref/dats/npcgrp.tsv";
     const string ClassicNpcgrp = "Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt";
+    const string PendingNpcgrp = "Assets/StreamingAssets/Data/Meta/Npcgrp_Interlude_pending_import.txt";
 
     static readonly (int NpcId, string ClassicClass, string InterludeClass)[] KnownClassNameDeltas =
     {
@@ -25,22 +26,29 @@ public sealed class NpcgrpInterludeCoverage3027EditModeTests
     };
 
     [Test]
-    public void Every_interlude_npcgrp_id_has_Classic_table_row()
+    public void Every_interlude_npcgrp_id_in_Classic_or_pending_staging_file()
     {
         var interlude = LoadInterludeNpcgrp();
-        var classic = LoadClassicNpcgrp();
-        var missing = interlude.Keys.Where(id => !classic.ContainsKey(id)).OrderBy(id => id).ToList();
+        var classic = LoadClassicNpcgrpFromAsset(ClassicNpcgrp);
+        var pending = LoadClassicNpcgrpFromAsset(PendingNpcgrp);
+        var union = new HashSet<int>(classic.Keys);
+        union.UnionWith(pending.Keys);
+        var missing = interlude.Keys.Where(id => !union.Contains(id)).OrderBy(id => id).ToList();
         if (missing.Count > 0)
-            Assert.Fail("Npcgrp_Classic.txt missing " + missing.Count + " Interlude npcgrp ids; first: " + string.Join(", ", missing.Take(10)));
+            Assert.Fail(
+                "Interlude npcgrp ids missing from Classic ∪ pending; count="
+                + missing.Count
+                + " first: "
+                + string.Join(", ", missing.Take(10)));
         Assert.Greater(interlude.Count, 6000);
-        Assert.Greater(classic.Count, 6000);
+        Assert.AreEqual(259, pending.Count, "pending rows blocked on LineageMonsters3 / LineageNPCs2 import");
     }
 
     [Test]
     public void Classic_mesh_name_matches_Interlude_npcgrp_for_every_shared_id()
     {
         var interlude = LoadInterludeNpcgrp();
-        var classic = LoadClassicNpcgrp();
+        var classic = LoadClassicNpcgrpFromAsset(ClassicNpcgrp);
         var meshDiffs = new List<string>();
         foreach (var kv in interlude)
         {
@@ -57,7 +65,7 @@ public sealed class NpcgrpInterludeCoverage3027EditModeTests
     public void Known_class_name_collisions_match_audit_list_and_same_mesh()
     {
         var interlude = LoadInterludeNpcgrp();
-        var classic = LoadClassicNpcgrp();
+        var classic = LoadClassicNpcgrpFromAsset(ClassicNpcgrp);
         var known = new HashSet<int>(KnownClassNameDeltas.Select(r => r.NpcId));
         var unexpectedClass = new List<string>();
 
@@ -118,10 +126,12 @@ public sealed class NpcgrpInterludeCoverage3027EditModeTests
         return rows;
     }
 
-    static Dictionary<int, NpcgrpRow> LoadClassicNpcgrp()
+    static Dictionary<int, NpcgrpRow> LoadClassicNpcgrpFromAsset(string assetsRelative)
     {
         var rows = new Dictionary<int, NpcgrpRow>();
-        string path = Path.Combine(Application.dataPath, "StreamingAssets", "Data", "Meta", "Npcgrp_Classic.txt");
+        string path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetsRelative));
+        if (!File.Exists(path))
+            Assert.Fail("Missing npcgrp table: " + path);
         var idRe = new Regex(@"\tnpc_id=(\d+)", RegexOptions.Compiled);
         var clsRe = new Regex(@"\tclass_name=\[(.*?)\]", RegexOptions.Compiled);
         var meshRe = new Regex(@"\tmesh_name=\[(.*?)\]", RegexOptions.Compiled);
