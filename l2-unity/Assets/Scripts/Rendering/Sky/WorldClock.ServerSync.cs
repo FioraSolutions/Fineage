@@ -4,9 +4,12 @@ using UnityEngine;
 public partial class WorldClock
 {
     const float DefaultMobiusClockSpeed = 6f;
+    /// <summary>Held world hour until the first valid zone <c>ClientSetTime</c> (no server sync yet).</summary>
+    const float DefaultPreSyncWorldHour = 12f;
 
     bool _mobiusServerClock;
     bool _loggedAwaitingServerTime;
+    bool _loggedClientSetTimeRejectionForSession;
     int _mobiusGameMinutesAnchor;
     float _mobiusSyncUnscaledTime;
     float _mobiusRealSecondsPerGameMinute = 10f;
@@ -33,20 +36,12 @@ public partial class WorldClock
 
     public void ApplyMobiusClientSetTime(int gameMinutes, int clockSpeed)
     {
-        if (clockSpeed <= 0)
+        if (!TryValidateMobiusClientSetTime(gameMinutes, clockSpeed, out string rejectDetail))
         {
-            Debug.LogError("[GameTime] ClientSetTime rejected: clock speed must be positive (got " + clockSpeed + ").");
+            LogClientSetTimeRejectionOnce(gameMinutes, clockSpeed, rejectDetail);
+            if (!_mobiusServerClock)
+                EnsurePreSyncDefaultWorldHour();
             return;
-        }
-
-        if (gameMinutes < 0 || gameMinutes >= InterludeMinimapGameTime.MinutesPerGameDay)
-        {
-            Debug.LogError(
-                "[GameTime] ClientSetTime game minutes out of range: " + gameMinutes +
-                "; normalizing modulo " + InterludeMinimapGameTime.MinutesPerGameDay + ".");
-            gameMinutes = ((gameMinutes % InterludeMinimapGameTime.MinutesPerGameDay) +
-                           InterludeMinimapGameTime.MinutesPerGameDay) %
-                          InterludeMinimapGameTime.MinutesPerGameDay;
         }
 
         if (clockSpeed != (int)DefaultMobiusClockSpeed)
@@ -117,7 +112,10 @@ public partial class WorldClock
     {
         WorldClockGameTimeAwait.Reset();
         if (_instance != null)
+        {
             _instance._loggedAwaitingServerTime = false;
+            _instance._loggedClientSetTimeRejectionForSession = false;
+        }
     }
 
     /// <summary>
@@ -138,12 +136,51 @@ public partial class WorldClock
     {
         _mobiusServerClock = false;
         _loggedAwaitingServerTime = false;
+        _loggedClientSetTimeRejectionForSession = false;
         _mobiusGameMinutesAnchor = 0;
         _mobiusSyncUnscaledTime = 0f;
         _mobiusRealSecondsPerGameMinute = 10f;
         _holdAtHour = true;
-        _heldHour = 12f;
+        _heldHour = DefaultPreSyncWorldHour;
         _startClock = false;
+    }
+
+    static bool TryValidateMobiusClientSetTime(int gameMinutes, int clockSpeed, out string rejectDetail)
+    {
+        rejectDetail = null;
+        if (gameMinutes < 0 || gameMinutes >= InterludeMinimapGameTime.MinutesPerGameDay)
+        {
+            rejectDetail = "gameMinutes must be in [0, " + (InterludeMinimapGameTime.MinutesPerGameDay - 1) + "]";
+            return false;
+        }
+
+        float speed = clockSpeed;
+        if (float.IsNaN(speed) || float.IsInfinity(speed) || clockSpeed <= 0)
+        {
+            rejectDetail = "clockSpeed must be a finite positive integer";
+            return false;
+        }
+
+        return true;
+    }
+
+    void LogClientSetTimeRejectionOnce(int gameMinutes, int clockSpeed, string rejectDetail)
+    {
+        if (_loggedClientSetTimeRejectionForSession)
+            return;
+
+        _loggedClientSetTimeRejectionForSession = true;
+        Debug.LogError(
+            "[GameTime] ClientSetTime rejected (" + rejectDetail + "): gameMinutes=" + gameMinutes +
+            " clockSpeed=" + clockSpeed + ". Packet ignored; minimap and day/night keep the current clock.");
+    }
+
+    void EnsurePreSyncDefaultWorldHour()
+    {
+        _holdAtHour = true;
+        _heldHour = DefaultPreSyncWorldHour;
+        _startClock = false;
+        PinAtHour(DefaultPreSyncWorldHour);
     }
 
     public static void NotifyWorldEnteredForGameTimeSync()
