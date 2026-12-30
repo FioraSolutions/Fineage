@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 public enum ItemEnchantPhase
 {
@@ -186,6 +187,80 @@ public sealed class ItemEnchantSessionState
             case ItemGrade.a: return 1461;
             case ItemGrade.s: return 1462;
             default: return 0;
+        }
+    }
+
+    /// <summary>
+    /// Interlude etcitemgrp stores <c>grade</c> 0 on enchant scrolls. Normal and blessed scrolls encode grade in
+    /// the icon suffix (<c>_i01</c> D … <c>_i05</c> S); crystal scrolls reuse <c>_i01</c> for every grade, so
+    /// resolution must use <paramref name="itemId"/> first.
+    /// </summary>
+    public static ItemGrade ResolveEnchantScrollGrade(int itemId, ItemGrade itemGrpGrade, string enchantScrollIcon)
+    {
+        if (TryGetInterludeEnchantScrollGrade(itemId, out ItemGrade tableGrade))
+            return tableGrade;
+        if (itemGrpGrade != ItemGrade.none)
+            return itemGrpGrade;
+        return GradeFromEnchantScrollIcon(enchantScrollIcon);
+    }
+
+    /// <summary>Interlude enchant scroll item IDs (normal, blessed, crystal weapon + armor).</summary>
+    static readonly Dictionary<int, ItemGrade> InterludeEnchantScrollGrades = BuildInterludeEnchantScrollGrades();
+
+    static Dictionary<int, ItemGrade> BuildInterludeEnchantScrollGrades()
+    {
+        var map = new Dictionary<int, ItemGrade>();
+        void AddPair(int weaponId, int armorId, ItemGrade grade)
+        {
+            map[weaponId] = grade;
+            map[armorId] = grade;
+        }
+
+        // Normal (729–730 A … 959–960 S)
+        AddPair(729, 730, ItemGrade.a);
+        AddPair(947, 948, ItemGrade.b);
+        AddPair(951, 952, ItemGrade.c);
+        AddPair(955, 956, ItemGrade.d);
+        AddPair(959, 960, ItemGrade.s);
+        // Crystal (731–732 A … 961–962 S) — all use icon _i01 in etcitemgrp
+        AddPair(731, 732, ItemGrade.a);
+        AddPair(949, 950, ItemGrade.b);
+        AddPair(953, 954, ItemGrade.c);
+        AddPair(957, 958, ItemGrade.d);
+        AddPair(961, 962, ItemGrade.s);
+        // Blessed (6569–6578 S/A/B/C/D weapon + armor)
+        AddPair(6569, 6570, ItemGrade.a);
+        AddPair(6571, 6572, ItemGrade.b);
+        AddPair(6573, 6574, ItemGrade.c);
+        AddPair(6575, 6576, ItemGrade.d);
+        AddPair(6577, 6578, ItemGrade.s);
+        return map;
+    }
+
+    /// <summary>True for known Interlude enchant scroll item IDs.</summary>
+    public static bool TryGetInterludeEnchantScrollGrade(int itemId, out ItemGrade grade)
+    {
+        return InterludeEnchantScrollGrades.TryGetValue(itemId, out grade);
+    }
+
+    /// <summary>Maps <c>icon.etc_scroll_of_enchant_*_i0N</c> (and armor equivalents) to scroll tier.</summary>
+    public static ItemGrade GradeFromEnchantScrollIcon(string icon)
+    {
+        if (string.IsNullOrEmpty(icon))
+            return ItemGrade.none;
+
+        int idx = icon.LastIndexOf("_i0", StringComparison.Ordinal);
+        if (idx < 0 || icon.Length <= idx + 3)
+            return ItemGrade.none;
+
+        switch (icon[idx + 3])
+        {
+            case '1': return ItemGrade.d;
+            case '2': return ItemGrade.c;
+            case '3': return ItemGrade.b;
+            case '4': return ItemGrade.a;
+            case '5': return ItemGrade.s;
+            default: return ItemGrade.none;
         }
     }
 

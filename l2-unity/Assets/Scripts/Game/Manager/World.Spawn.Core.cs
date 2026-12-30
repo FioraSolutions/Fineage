@@ -9,6 +9,15 @@ using UnityEngine.UIElements.Experimental;
 
 public partial class World
 {
+    internal void RefreshLocalPlayerStatusUiAfterDeferredSpawnFlush(Entity entity)
+    {
+        if (entity is not PlayerEntity)
+            return;
+        if (_localPlayer == null || !_localPlayer.IsLocal(entity))
+            return;
+        _characterInfo?.UpdateValues();
+    }
+
     public void RegisterPlayer(IWorldEntity player)
     {
         PlayerEntity entity = player as PlayerEntity;
@@ -27,6 +36,7 @@ public partial class World
         int id = entity.Identity.Id;
         _entities.RegisterPlayer(id, entity);
         _entityWait.Notify(id, entity);
+        _worldApply?.OnEntityRegistered(id);
         L2ActorPointLights.SetGlobalOriginTransform(entity.transform);
         L2ActorPointLights.TryRegisterActorRoot(entity.transform);
         _visibility.Register(id, entity.transform, isLocalPlayer: true);
@@ -55,8 +65,30 @@ public partial class World
         }
 
         _entityWait.Notify(id, entity);
+        _worldApply?.OnEntityRegistered(id);
         L2ActorPointLights.TryRegisterActorRoot(entity.transform);
         _visibility.Register(id, entity.transform);
+    }
+
+    /// <summary>
+    /// Tears down partial spawn registration and destroys the pawn without returning it to the user pool.
+    /// </summary>
+    public void DestroyAbortedUserSpawn(int objectId, Entity entity, GameObject go)
+    {
+        if (entity != null && entity.Identity != null && _entities.Contains(objectId))
+            UnregisterObject(objectId, entity);
+        else if (_animationHandles.TryGetValue(objectId, out EntityHandle animationHandle))
+        {
+            _animationHandles.Remove(objectId);
+            _animationRoster.UnregisterController(animationHandle);
+            EntitySpawnShared.ForgetUserGround(objectId);
+        }
+
+        if (go == null)
+            return;
+
+        go.SetActive(false);
+        Destroy(go);
     }
 
     public void SpawnUser(CharInfoDto info)

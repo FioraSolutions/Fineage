@@ -13,7 +13,8 @@ public static class TeleportDestinationReadiness
         Vector3 unityPos,
         ISet<string> loadedTiles,
         AddWantedTiles resolveWanted,
-        Func<string, bool> canAttemptLoad)
+        Func<string, bool> canAttemptLoad,
+        Func<string, MapTilePrefabTileLoadState.Phase> getLoadPhase = null)
     {
         if (loadedTiles == null || resolveWanted == null || canAttemptLoad == null)
             return false;
@@ -24,9 +25,10 @@ public static class TeleportDestinationReadiness
         for (int i = 0; i < wanted.Count; i++)
         {
             string tile = wanted[i];
-            if (loadedTiles.Contains(tile))
-                continue;
-            if (canAttemptLoad(tile))
+            MapTilePrefabTileLoadState.Phase phase = getLoadPhase != null
+                ? getLoadPhase(tile)
+                : MapTilePrefabTileLoadState.Phase.Idle;
+            if (!MapTileStreamingAvailability.IsTileLoadSettled(tile, loadedTiles, canAttemptLoad, phase))
                 return false;
         }
 

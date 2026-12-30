@@ -29,14 +29,15 @@ public static class VisibilityDecisionPolicy
         int[] entityIds,
         float[] distSq,
         CrowdDetailTier[] tiers,
+        int count,
         int maxCharacters,
         int localPlayerIndex)
     {
-        if (maxCharacters <= 0 || entityIds == null || entityIds.Length == 0)
+        if (maxCharacters <= 0 || entityIds == null || count <= 0)
             return;
 
-        var scratch = new List<(int index, float d)>(entityIds.Length);
-        for (int i = 0; i < entityIds.Length; i++)
+        var scratch = new List<(int index, float d)>(count);
+        for (int i = 0; i < count; i++)
         {
             if (i == localPlayerIndex)
                 continue;

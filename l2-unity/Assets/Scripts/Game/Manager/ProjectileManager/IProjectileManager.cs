@@ -3,7 +3,14 @@ using UnityEngine;
 
 public interface IProjectileManager
 {
-    public int LaunchProjectile(GameObject readyProjectile, Vector3 startPos, Transform target, ProjectileData settings = null, float offset = 0.3f);
+    public int LaunchProjectile(
+        int casterObjectId,
+        ulong castGeneration,
+        GameObject readyProjectile,
+        Vector3 startPos,
+        Transform target,
+        ProjectileData settings = null,
+        float offset = 0.3f);
     public void StopProjectile(int projectileId);
     public void StopAllProjectilesForAttacker(int attackerEntityId);
     public bool HasInboundToward(Entity target);

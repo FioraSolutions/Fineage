@@ -5,7 +5,11 @@ public static partial class PlayerLocomotionCrossFade
 {
     public static bool IsAlreadyPlaying(IAnimationController controller, string stateName, int layer = 0)
     {
-        return controller != null && IsAlreadyPlaying(controller.GetAnimator(), stateName, layer);
+        if (controller == null || string.IsNullOrEmpty(stateName))
+            return false;
+        if (controller is BaseAnimationController body)
+            return IsAlreadyPlaying(body.GetVisibleState(layer), stateName);
+        return IsAlreadyPlaying(controller.GetAnimator(), stateName, layer);
     }
 
     public static bool ShouldSkip(

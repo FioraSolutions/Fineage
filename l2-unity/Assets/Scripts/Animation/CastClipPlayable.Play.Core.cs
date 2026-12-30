@@ -4,29 +4,49 @@ using UnityEngine.Playables;
 
 public sealed partial class CastClipPlayable
 {
-    public bool TryPlay(string overrideAnimName, string phaseTriggerName)
+    public CastClipTryPlayResult TryPlay(string overrideAnimName, string phaseTriggerName)
     {
+        if (_owner == null)
+            return CastClipTryPlayResult.NoOwner;
+
         // Only the first cast builds the graph. Later casts reuse it.
         if (!IsGraphAlive)
         {
             Bind(_owner, _animator);
         }
 
-        if (!IsGraphAlive || _animator == null || string.IsNullOrEmpty(overrideAnimName))
-        {
-            return false;
-        }
+        if (!IsGraphAlive)
+            return CastClipTryPlayResult.NoGraph;
+        if (_animator == null)
+            return CastClipTryPlayResult.NoAnimator;
+        if (string.IsNullOrEmpty(overrideAnimName))
+            return CastClipTryPlayResult.EmptyOverrideName;
 
-        string raceName = _animator.runtimeAnimatorController != null
-            ? _animator.runtimeAnimatorController.name
-            : null;
-        _objectId = _animator.GetInteger(AnimatorUtils.OBJECT_ID);
+        _objectId = _owner.ObjectId;
         if (_objectId == 0)
         {
             Debug.LogError(
                 "[CastClip] animator '" + _animator.name + "' objectId=0 before override phase '" +
-                phaseTriggerName + "' — RegisterAnimation / spawn idle bootstrap must set AnimatorUtils.OBJECT_ID after Rebind");
-            return false;
+                phaseTriggerName + "' — RegisterAnimation / spawn idle bootstrap must set BaseAnimationController.ObjectId after Rebind");
+            return CastClipTryPlayResult.NoObjectId;
+        }
+
+        AnimationClip clip;
+        try
+        {
+            if (_owner.TryGetCharacterRace(out CharacterRaceAnimation race))
+                clip = SkillAnimationDatabase.GetOverrideClip(overrideAnimName, race);
+            else if (_owner.TryGetRaceTokenForClipLookup(out string raceToken))
+                clip = SkillAnimationDatabase.GetOverrideClip(overrideAnimName, raceToken);
+            else
+                return CastClipTryPlayResult.MissingRaceBody;
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogError(
+                "[CastClip] missing override clip slot=" + overrideAnimName + " phase=" + phaseTriggerName +
+                " objectId=" + _objectId + ": " + ex.Message);
+            return CastClipTryPlayResult.MissingClip;
         }
 
         bool continuousHandoff = ShouldUseContinuousOverlayHandoff();
@@ -34,9 +54,6 @@ public sealed partial class CastClipPlayable
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
         _castData = EntityActionSkill.RequireCastData(_objectId, "CastClip.TryPlay phase=" + phaseTriggerName);
         SkillAnimationResolver.SetActiveSkill(_castData.SkillId);
-        // Throws (skill, body, expected path) when the race has no take for the slot: nothing else is played in its place.
-        AnimationClip clip = SkillAnimationDatabase.GetOverrideClip(overrideAnimName, raceName);
-
         _stateIndex = StateIndex(phaseTriggerName);
         _finalShot = _stateIndex == 2;
         _finalPhase = ResolveIsFinalPlanPhase(_objectId);
@@ -93,7 +110,7 @@ public sealed partial class CastClipPlayable
             " len=" + _clipLength.ToString("F3") +
             " speed=" + _speed.ToString("F3") +
             " finalShot=" + _finalShot);
-        return true;
+        return CastClipTryPlayResult.Played;
     }
 
     public bool PlayOneShot(AnimationClip clip)

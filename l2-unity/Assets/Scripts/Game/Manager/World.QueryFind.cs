@@ -11,6 +11,21 @@ using UnityEngine.UIElements.Experimental;
 public partial class World
 {
     public Task StatusUpdate(int id, List<StatusUpdate.Attribute> attributes, bool hpIsSkillCost = false) {
+        Entity existing = GetEntityNoLockSync(id);
+        if (existing != null)
+        {
+            _eventQueue.QueueEvent(() =>
+            {
+                if (GetEntityNoLockSync(id) != existing)
+                    return;
+                if (_worldCombat != null)
+                    _worldCombat.StatusUpdate(existing, attributes, id, hpIsSkillCost);
+                if (existing.GetType() == typeof(PlayerEntity))
+                    _characterInfo.UpdateValues();
+            });
+            return Task.CompletedTask;
+        }
+
         return ExecuteWithEntityAsync(id, e => {
             if(_worldCombat != null)
             {

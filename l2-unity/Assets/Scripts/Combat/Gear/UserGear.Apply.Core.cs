@@ -29,10 +29,8 @@ public partial class UserGear : Gear
     {
         DestroyStrayHairRoots();
 
-        if (Hair1 != null)
-            DestroyImmediate(Hair1);
-        if (Hair2 != null)
-            DestroyImmediate(Hair2);
+        DestroyPaperdollPart(Hair1);
+        DestroyPaperdollPart(Hair2);
 
         Hair1 = hair1Piece;
         Hair2 = hair2Piece;
@@ -43,7 +41,7 @@ public partial class UserGear : Gear
         if (Hair2 != null)
             Hair2.transform.SetParent(tr, false);
 
-        _skinnedMeshSync?.SyncMesh();
+        SyncPaperdollMesh();
     }
 
     /// <summary>
@@ -99,7 +97,7 @@ public partial class UserGear : Gear
                 continue;
             if (!CharacterHairMeshQuery.IsHairPaperdollRootName(child.name))
                 continue;
-            DestroyImmediate(child.gameObject);
+            DestroyPaperdollPartImmediate(child.gameObject);
         }
     }
 }

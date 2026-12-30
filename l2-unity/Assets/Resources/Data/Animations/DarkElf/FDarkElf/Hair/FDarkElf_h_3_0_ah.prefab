@@ -1981,7 +1981,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1998659391948365595}
-  m_Father: {fileID: 6220457106900308443}
+  m_Father: {fileID: 2293990810062440920}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5087499002941945534
 GameObject:
@@ -2430,6 +2430,39 @@ Transform:
   m_Children:
   - {fileID: 1858975017904311644}
   m_Father: {fileID: 530830149028346248}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6082063423456763962
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2293990810062440920}
+  m_Layer: 0
+  m_Name: FDarkElf_m003_m00_ah(Clone)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2293990810062440920
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6082063423456763962}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8360300109846548981}
+  - {fileID: 1365518311621774639}
+  m_Father: {fileID: 6220457106900308443}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6118782343437696072
 GameObject:
@@ -2890,9 +2923,9 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6220457106900308443}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: FDarkElf_h_3_0_ah
-  m_TagString: Untagged
+  m_TagString: User
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -2910,8 +2943,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 8360300109846548981}
-  - {fileID: 1365518311621774639}
+  - {fileID: 2293990810062440920}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7802504063028726491
@@ -3419,7 +3451,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 6220457106900308443}
+  m_Father: {fileID: 2293990810062440920}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &374634133069522378
 SkinnedMeshRenderer:
@@ -3443,7 +3475,7 @@ SkinnedMeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 2
+  m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 271b591d841ece640a8460e2ecae9996, type: 2}

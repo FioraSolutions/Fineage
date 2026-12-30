@@ -48,23 +48,20 @@ public static class PlayerSocialAnimApply
             return false;
         }
 
-        AnimatorOverrideController oc = animator.runtimeAnimatorController as AnimatorOverrideController;
-        if (oc == null)
+        AnimatorOverrideController sourceTemplate = body.GetSocialOverrideSourceTemplate();
+        if (sourceTemplate == null)
         {
             Debug.LogError(
                 "[SocialAnim] action id=" + socialActionId + " race=" + race +
                 " entity=" + entity.name +
-                " runtime controller is not an AnimatorOverrideController: " +
-                (animator.runtimeAnimatorController != null
-                    ? animator.runtimeAnimatorController.name
-                    : "(null)"));
+                " has no race AnimatorOverrideController template for social clip swap.");
             return false;
         }
 
         AnimatorOverrideController built;
         try
         {
-            built = AnimatorOverrideControllerRuntime.BuildSocialOverride(oc, clip, SocialState);
+            built = AnimatorOverrideControllerRuntime.BuildSocialOverride(sourceTemplate, clip, SocialState);
         }
         catch (InvalidOperationException ex)
         {

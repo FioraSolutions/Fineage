@@ -24,7 +24,7 @@ public partial class SystemMenuWindow : L2PopupWindow
 
 
 
-    private OptionsPanel _options;
+    private OptionWndController _options;
 
 
 

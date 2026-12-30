@@ -11,4 +11,11 @@ public sealed partial class NetLobbyFlow
             _helloLobby = true;
         _post(() => HandleLobby(envelope));
     }
+
+    internal void DispatchLobbyEnvelope(PacketEnvelope envelope)
+    {
+        if (envelope == null)
+            return;
+        HandleLobby(envelope);
+    }
 }

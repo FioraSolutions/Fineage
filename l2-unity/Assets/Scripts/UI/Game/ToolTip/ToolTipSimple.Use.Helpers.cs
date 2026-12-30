@@ -37,6 +37,7 @@ public partial class ToolTipSimple
                 _dataProvider.AddDataAccessories(template, item);
                 break;
             case ItemCategory.Item:
+            case ItemCategory.Quest:
                 _dataProvider.AddDataOther(template, item);
                 break;
             case ItemCategory.RequiredItem:

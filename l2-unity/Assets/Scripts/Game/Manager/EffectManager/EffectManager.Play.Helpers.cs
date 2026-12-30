@@ -19,9 +19,17 @@ public partial class EffectManager
             return;
         }
 
+        int casterId = ResolveCasterEntityId(owner);
+        int targetId = castData != null ? castData.TargetObjectId : 0;
+        if (!WorldShortEffectVisibility.ShouldShowCastOrProjectile(casterId, targetId))
+        {
+            SuppressResolvedVisual(instance, settings);
+            return;
+        }
+
         if (!TryGateSkillFx(owner, castData))
         {
-            Destroy(instance.gameObject);
+            SuppressResolvedVisual(instance, settings);
             return;
         }
 
@@ -30,6 +38,13 @@ public partial class EffectManager
         instance.Setup(settings, castData, owner);
         instance.Play();
         TrackFxBudget(instance.gameObject, owner, castData);
+    }
+
+    static void SuppressResolvedVisual(BaseEffect instance, EffectSettings settings)
+    {
+        instance.gameObject.SetActive(false);
+        float delay = settings != null ? settings.defaultLifeTime + settings.hideTime : 4f;
+        FineageObjectDestroy.Destroy(instance.gameObject, delay);
     }
 
     void InjectSpawned(BaseEffect instance)

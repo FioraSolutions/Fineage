@@ -49,6 +49,7 @@ public static partial class EntitySpawnShared
             prefab.SetActive(false);
 
         GameObject npcGo = Object.Instantiate(prefab, placePos, identity.Heading);
+        MotionGraphAvatar.EnsureForBarePawn(npcGo);
         WorldPlacement.ApplyPose(npcGo, placePos, identity.Heading);
         L2OverheadAnchor.Invalidate(identity.Id);
 

@@ -29,21 +29,44 @@ public partial class PlayerActions : MonoBehaviour
             UseAction(ActionType.NextTarget);
     }
 
+    /// <summary>Interlude /attack and /attackforce: wire force is explicit, not Ctrl OR.</summary>
+    public void UseAttackAction(bool wireForceAttack)
+    {
+        if (_actions != null &&
+            _actions.TryGetValue(ActionType.Attack, out L2Action action) &&
+            action is AttackAction attack)
+        {
+            attack.UseAction(wireForceAttack);
+            return;
+        }
+
+        Debug.LogError("[Action] Attack action not registered.");
+    }
+
     public void UseAction(ActionType actionType)
     {
-        if (_actions.TryGetValue(actionType, out L2Action action))
+        if (_actions != null && _actions.TryGetValue(actionType, out L2Action action))
         {
             action.UseAction();
+            return;
         }
-        else
+
+        int actionId = (int)actionType;
+        if (InterludeActionCatalog.TryGet(actionId, out InterludeActionCatalog.Entry entry) &&
+            (entry.Section == InterludeActionSection.Pet || entry.Section == InterludeActionSection.Summon))
         {
-            Debug.LogError("[Action] no handler registered for ActionType id=" + (int)actionType + ".");
+            InterludeRequestActionUse.TrySend(actionId, GameCtrl.IsHeld, false);
+            return;
         }
+
+        Debug.LogError("[Action] no handler registered for ActionType id=" + actionId + ".");
     }
 
     public void UseSkill(int skillId)
     {
         if (!ZoneCommands.IsConnected)
+            return;
+        if (ConnectionHealth.BlocksActions)
             return;
         ZoneCommands.Send(new RequestMagicSkillUseCommand(skillId, GameCtrl.AsInt, 0));
     }

@@ -65,10 +65,30 @@ public sealed class StatusApplyService
             ApplyPeer(pending);
         });
 
+    public void ClearPeerPending(int objectId)
+    {
+        if (objectId > 0)
+            _pendingPeers.Remove(objectId);
+    }
+
+  public void ClearAllSessionPending()
+    {
+        _pendingPeers.Clear();
+        _pendingSelf = null;
+        _pendingSelfVisualEffects = null;
+        _etcStatus = null;
+        _etcWaitingForBuffer = false;
+    }
+
     void ApplySelf(AbnormalStatusUpdateDto packet)
     {
         if (packet == null)
             return;
+
+        // The hero's own abnormal visuals / movement state (petrification restored on EnterWorld, sleep, …) must
+        // not wait for the buff tray: apply them even while BufferPanel is not bound yet. Only the tray paint
+        // is deferred below.
+        ApplySelfTargetEffects(packet);
 
         BufferPanel buffer = ResolveBuffer();
         if (buffer == null)

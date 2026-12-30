@@ -39,6 +39,8 @@
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
+        <!-- Frame expand button (NCFrameCtrl expand button, Target_InfoButton art) at the top of the
+             left rail, declared after TargetContent so it paints and picks above the rail. -->
         <ui:Button name="ExpandBtn" class="target-expand-btn" text="" />
         <ui:VisualElement name="EffectsRow" class="target-effects-row" picking-mode="Ignore" />
     </ui:VisualElement>

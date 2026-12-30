@@ -9,13 +9,13 @@ public sealed partial class WorldPacketApply
     {
         _spawnAttempts.Remove(objectId);
         _gameEvents?.Publish(new EntitySpawnedEvent(objectId));
-        ReplayPendingNpcPackets(objectId);
     }
 
     public void CancelNpcSpawnRetry(int objectId)
     {
         _npcAsyncRetryQueued.Remove(objectId);
         _spawnAttempts.Remove(objectId);
+        ClearExpectedSpawnState(objectId);
         ClearPendingNpcPackets(objectId);
     }
 
@@ -23,6 +23,7 @@ public sealed partial class WorldPacketApply
     {
         _npcAsyncRetryQueued.Clear();
         _spawnAttempts.Clear();
+        ClearAllExpectedSpawnState();
         ClearAllPendingNpcPackets();
     }
 
@@ -48,6 +49,7 @@ public sealed partial class WorldPacketApply
         {
             _spawnAttempts.Remove(objectId);
             StorageNpc.getInstance().RemoveNpc(objectId);
+            ClearExpectedSpawnState(objectId);
             ClearPendingNpcPackets(objectId);
             return;
         }
@@ -58,6 +60,7 @@ public sealed partial class WorldPacketApply
             return;
 
         _npcAsyncRetryQueued.Add(objectId);
+        uint sessionGeneration = WorldSessionGeneration.Current;
         NpcInfoDto npcInfo = NpcInfoDto.FromKnownlist(
             request.Identity,
             request.Status,
@@ -66,6 +69,8 @@ public sealed partial class WorldPacketApply
         QueueWorldNextFrame(apply =>
         {
             if (!_npcAsyncRetryQueued.Remove(objectId))
+                return;
+            if (SpawnFrameBudget.ShouldSuppressSpawn(objectId, sessionGeneration))
                 return;
             apply.UpdateNpc(npcInfo);
         });

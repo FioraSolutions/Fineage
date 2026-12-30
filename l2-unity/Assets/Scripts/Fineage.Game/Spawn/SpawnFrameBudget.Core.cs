@@ -40,4 +40,14 @@ public static partial class SpawnFrameBudget
         Sync();
         _reused++;
     }
+
+    /// <summary>Undo <see cref="TryConsumeSpawn"/> when the attempt did not start a body or async load.</summary>
+    public static void RefundSpawnStart()
+    {
+        Sync();
+        if (_used > 0)
+            _used--;
+        if (_spawned > 0)
+            _spawned--;
+    }
 }

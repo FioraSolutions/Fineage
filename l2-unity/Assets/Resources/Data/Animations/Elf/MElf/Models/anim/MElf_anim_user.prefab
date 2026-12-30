@@ -1162,6 +1162,7 @@ GameObject:
   - component: {fileID: -3155122920800510162}
   - component: {fileID: -9026652342942305774}
   - component: {fileID: 8936110917431894956}
+  - component: {fileID: 7123456789012345678}
   m_Layer: 0
   m_Name: MElf_anim_user
   m_TagString: Untagged
@@ -1241,6 +1242,34 @@ MonoBehaviour:
     _objectScene: 
     _objectEntity: {fileID: 0}
     _objectTransform: {fileID: 0}
+--- !u!114 &7123456789012345678
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2608413919945115912}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 03160d09deb1df3479a66ba449c32ac7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterAnimationAudioHandler
+  _animator: {fileID: -9026652342942305774}
+  _walkStepRatios:
+  - 0.25
+  - 0.75
+  _runStepRatios:
+  - 0.25
+  - 0.75
+  _swishRatio: 0.25
+  _atkRatio: 0
+  _atkWaitRatio: 0
+  _deathRatio: 0
+  _fallRatio: 0.5
+  _waitSoundChance: 5
+  _runBreathChance: 5
+  _race: 4
+  _surfaceDetector: {fileID: 0}
 --- !u!1 &3307333639993103700
 GameObject:
   m_ObjectHideFlags: 0

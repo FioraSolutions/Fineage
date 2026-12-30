@@ -112,6 +112,12 @@ public partial class L2GameUI
     /// </summary>
     void OnEscape()
     {
+        if (OptionWndToggle.EscapeClosedThisFrame)
+            return;
+
+        if (OptionWndToggle.TryCancelOpen())
+            return;
+
         if (MessagePacketServices.Chat != null && MessagePacketServices.Chat.ChatOpened)
         {
             MessagePacketServices.Chat.CloseChat(false);
@@ -132,7 +138,7 @@ public partial class L2GameUI
         }
 
         TargetManager targets = ControllerPacketServices.Targets;
-        if (targets != null && targets.HasTarget())
+        if (targets != null && targets.CurrentTargetObjectId > 0)
         {
             // ClearTarget sends the same RequestTargetCanceld and drops selection locally; the zone answers with
             // TargetUnselected, which clears its own selection.

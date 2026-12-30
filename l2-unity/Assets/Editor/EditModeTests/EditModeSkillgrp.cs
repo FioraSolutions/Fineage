@@ -14,11 +14,18 @@ public static class EditModeSkillgrp
             _table = new SkillgrpTable();
             _table.Initialize();
         }
-        else
-        {
-            TablePacketServices.Bind(skillGrps: _table);
-        }
+
+        TablePacketServices.Bind(skillGrps: _table);
         SkillgrpTable.Bind(_table);
+        BindSkillNameTable();
         return _table;
+    }
+
+    static void BindSkillNameTable()
+    {
+        var names = new SkillNameTable();
+        names.Initialize();
+        TablePacketServices.Bind(skillNames: names);
+        SkillNameTable.Bind(names);
     }
 }

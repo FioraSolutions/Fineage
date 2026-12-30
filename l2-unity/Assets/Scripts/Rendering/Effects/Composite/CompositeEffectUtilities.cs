@@ -43,6 +43,26 @@ public static class CompositeEffectUtilities
         return resolvedWorldPosition + positionOffset;
     }
 
+    /// <summary>
+    /// V2 part spawn: authored offsets in follow-local space; optional world-space additive when <paramref name="spawnOffsetLocal"/> is false.
+    /// Alias-table offsets are always applied in follow-bone local space (matches abnormal AVE attach).
+    /// </summary>
+    public static Vector3 ResolveV2PartSpawnPosition(
+        Transform followTransform,
+        Vector3 anchorWorldPosition,
+        Vector3 spawnOffset,
+        bool spawnOffsetLocal,
+        Vector3 boneAliasLocalOffset)
+    {
+        Vector3 localOnBone = boneAliasLocalOffset;
+        if (spawnOffsetLocal)
+            localOnBone += spawnOffset;
+        Vector3 world = ResolveSpawnPosition(followTransform, anchorWorldPosition, localOnBone);
+        if (!spawnOffsetLocal && spawnOffset != Vector3.zero)
+            world += spawnOffset;
+        return world;
+    }
+
     public static Quaternion ResolveSpawnRotation(bool inheritRotation, Transform resolvedTransform)
     {
         return inheritRotation && resolvedTransform != null
@@ -91,6 +111,22 @@ public static class CompositeEffectUtilities
             }
         }
 
+        if (SkillCastVisualTag.TryPeekStarting(out int startingCaster, out ulong startingGeneration) &&
+            (context.CasterUserId <= 0 || context.CasterUserId == startingCaster))
+        {
+            if (context.CasterUserId <= 0)
+                context.CasterUserId = startingCaster;
+            context.CastGeneration = startingGeneration;
+        }
+        else if (owner != null &&
+                 SkillCastVisualTag.TryGetCast(owner.gameObject, out int tagCaster, out ulong tagGeneration) &&
+                 (context.CasterUserId <= 0 || context.CasterUserId == tagCaster))
+        {
+            if (context.CasterUserId <= 0)
+                context.CasterUserId = tagCaster;
+            context.CastGeneration = tagGeneration;
+        }
+
         return context;
     }
 
@@ -105,6 +141,8 @@ public static class CompositeEffectUtilities
         Vector3 hitDirection = hadHitDirection ? previous.HitDirection : Vector3.forward;
 
         EffectResolveContext context = BuildContext(owner, castData);
+        if (previous != null && previous.CastGeneration != 0)
+            context.CastGeneration = previous.CastGeneration;
         if (hadHitPoint)
         {
             context.HasHitPoint = true;

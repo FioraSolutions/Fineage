@@ -30,6 +30,7 @@ public partial class ToolTipSimple
                 return SwitchToWeapon();
             case ItemCategory.Jewel:
             case ItemCategory.Item:
+            case ItemCategory.Quest:
                 return SwitchToAccessories();
             case ItemCategory.RequiredItem:
                 return SwitchToRequiredAccessories();
@@ -52,6 +53,7 @@ public partial class ToolTipSimple
                 return SwitchToWeapon();
             case ItemCategory.Jewel:
             case ItemCategory.Item:
+            case ItemCategory.Quest:
                 return SwitchToAccessories();
             case ItemCategory.ShieldArmor:
                 return SwitchToArmor();

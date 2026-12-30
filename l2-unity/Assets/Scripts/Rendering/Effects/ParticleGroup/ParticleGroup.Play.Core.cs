@@ -28,7 +28,12 @@ public partial class ParticleGroup
         if (_duration < 0.01f || _duration < shaderSlotDuration)
             _duration = shaderSlotDuration;
 
-        Renderers.EnsureClones(_cloneParticlesToMaxCount, _maxCount, _cloneParticleLimit, ref _playback.RuntimeClonesCreated);
+        Renderers.EnsureClones(
+            _cloneParticlesToMaxCount,
+            _maxCount,
+            _cloneParticleLimit,
+            allowAboveCloneLimit: false,
+            ref _playback.RuntimeClonesCreated);
         _particles = Renderers.Particles;
         Renderers.ExpandShaderDrivenBounds();
 

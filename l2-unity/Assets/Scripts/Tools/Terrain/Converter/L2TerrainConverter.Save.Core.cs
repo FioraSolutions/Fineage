@@ -165,37 +165,21 @@ public partial class TerrainConverter
             }
         }
 
-        // Official 1K splat masks are grayscale (R=G=B). Stored as R8 without mips so
-        // many official layers stay well under GitHub's 100MB file cap. Diffuse _Layers
-        // arrays stay RGBA32 and mipmapped.
-        Texture2DArray builtAlphamapArray = null;
-        string saveAlphamapPath = Path.Combine(saveFolder, mapToConvert + "_Alphamap.asset");
-        if (alphaMaps.Length > 0) {
-            bool prevMips = texture2DArrayGenerator.generateMipmaps;
-            TextureFormat prevFmt = texture2DArrayGenerator.format;
-            texture2DArrayGenerator.generateMipmaps = false;
-            texture2DArrayGenerator.format = TextureFormat.R8;
-            texture2DArrayGenerator.sourceTextures = alphaMaps;
-            try {
-                builtAlphamapArray = texture2DArrayGenerator.BuildTexture2DArray(
-                    saveAlphamapPath,
-                    targetWidth: maskWidth,
-                    targetHeight: maskHeight,
-                    modeOverride: L2TerrainMaskResizer.ResizeMode.MaskCornerAlignedClamped);
-            } finally {
-                texture2DArrayGenerator.generateMipmaps = prevMips;
-                texture2DArrayGenerator.format = prevFmt;
-            }
-            if (builtAlphamapArray == null) {
-                if (builtLayerArray != null) UnityEngine.Object.DestroyImmediate(builtLayerArray);
-                throw new InvalidOperationException(
-                    "[TerrainUv] " + mapToConvert + ": failed to build _Splatmaps Texture2DArray.");
-            }
+        Texture2DArray builtAlphamapArray = BuildAlphamapArray(saveFolder, alphaMaps, maskWidth, maskHeight);
+        if (builtAlphamapArray == null && alphaMaps.Length > 0) {
+            if (builtLayerArray != null) UnityEngine.Object.DestroyImmediate(builtLayerArray);
+            throw new InvalidOperationException(
+                "[TerrainUv] " + mapToConvert + ": failed to build _Splatmaps Texture2DArray.");
         }
+        string saveAlphamapPath = Path.Combine(saveFolder, mapToConvert + "_Alphamap.asset");
 
         if (builtLayerArray != null) {
-            Texture2DArrayGenerator.SaveTexture2DArray(builtLayerArray, saveLayerPath);
-            terrainMat.SetTexture("_Layers", builtLayerArray);
+            Texture2DArray persistedLayers = Texture2DArrayGenerator.SaveTexture2DArray(builtLayerArray, saveLayerPath);
+            if (persistedLayers == null) {
+                throw new InvalidOperationException(
+                    "[TerrainUv] " + mapToConvert + ": failed to persist _Layer.asset at " + saveLayerPath);
+            }
+            terrainMat.SetTexture("_Layers", persistedLayers);
             if (terrainMat.GetTexture("_Layers") == null) {
                 Debug.LogError(
                     "[TerrainUv] " + mapToConvert
@@ -205,8 +189,12 @@ public partial class TerrainConverter
         }
 
         if (builtAlphamapArray != null) {
-            Texture2DArrayGenerator.SaveTexture2DArray(builtAlphamapArray, saveAlphamapPath);
-            terrainMat.SetTexture("_Splatmaps", builtAlphamapArray);
+            Texture2DArray persistedSplatmaps = Texture2DArrayGenerator.SaveTexture2DArray(builtAlphamapArray, saveAlphamapPath);
+            if (persistedSplatmaps == null) {
+                throw new InvalidOperationException(
+                    "[TerrainUv] " + mapToConvert + ": failed to persist _Alphamap.asset at " + saveAlphamapPath);
+            }
+            terrainMat.SetTexture("_Splatmaps", persistedSplatmaps);
             maskWidth = builtAlphamapArray.width;
             maskHeight = builtAlphamapArray.height;
         }
@@ -254,6 +242,121 @@ public partial class TerrainConverter
     // 1x1 clear texel used only to keep Texture2DArray slice indices when an
     // official overlay in the middle of the stack is missing a texture or mask.
     // The corresponding _Layer_N_Enabled stays 0; this is not an official mask.
+    internal static Texture2DArray BuildAlphamapArray(
+        string saveFolder,
+        L2TerrainInfo terrainInfo,
+        Texture2DArrayGenerator generator = null)
+    {
+        Texture2DArrayGenerator gen = generator ?? texture2DArrayGenerator;
+        if (gen == null)
+        {
+            const string msg = "[TerrainConverter] BuildAlphamapArray requires a Texture2DArrayGenerator; pass one or run inside ConvertTerrainToMesh.";
+            Debug.LogError(msg);
+            throw new InvalidOperationException(msg);
+        }
+        L2TerrainLayer[] slots = L2TerrainSourceSlotRule.PlaceBySourceSlot(mapToConvert, terrainInfo.uvLayers);
+        int slotCount = slots.Length;
+        Texture2D[] alphaMaps = new Texture2D[Math.Max(slotCount - 1, 0)];
+        int maskWidth = 0;
+        int maskHeight = 0;
+        for (int i = 0; i < slotCount; i++)
+        {
+            L2TerrainSourceSlotRule.SlotKind kind = L2TerrainSourceSlotRule.Classify(mapToConvert, slots, i);
+            if (kind == L2TerrainSourceSlotRule.SlotKind.Empty
+                || kind == L2TerrainSourceSlotRule.SlotKind.SkippedTrailingNoAlphaMap)
+                continue;
+            if (i > 0)
+            {
+                alphaMaps[i - 1] = slots[i].alphaMap;
+                if (slots[i].alphaMap != null)
+                {
+                    if (slots[i].alphaMap.width > maskWidth) maskWidth = slots[i].alphaMap.width;
+                    if (slots[i].alphaMap.height > maskHeight) maskHeight = slots[i].alphaMap.height;
+                }
+            }
+        }
+
+        int lastPaintable = -1;
+        for (int i = 0; i < alphaMaps.Length; i++)
+        {
+            if (alphaMaps[i] != null)
+                lastPaintable = i;
+        }
+
+        if (lastPaintable < 0)
+            return null;
+
+        var committed = AssetDatabase.LoadAssetAtPath<Texture2DArray>(
+            Path.Combine(saveFolder, mapToConvert + "_Alphamap.asset").Replace("\\", "/"));
+        if (committed != null)
+        {
+            if (committed.width > maskWidth) maskWidth = committed.width;
+            if (committed.height > maskHeight) maskHeight = committed.height;
+        }
+
+        var tightAlpha = new Texture2D[lastPaintable + 1];
+        int maskW = 0, maskH = 0;
+        for (int i = 0; i <= lastPaintable; i++)
+        {
+            if (alphaMaps[i] != null)
+            {
+                if (alphaMaps[i].width > maskW) maskW = alphaMaps[i].width;
+                if (alphaMaps[i].height > maskH) maskH = alphaMaps[i].height;
+            }
+        }
+
+        Texture2D holeMask = null;
+        for (int i = 0; i <= lastPaintable; i++)
+        {
+            tightAlpha[i] = alphaMaps[i];
+            if (tightAlpha[i] == null)
+            {
+                if (holeMask == null)
+                    holeMask = MakeIndexPlaceholderTexture(maskW, maskH);
+                tightAlpha[i] = holeMask;
+            }
+        }
+
+        return BuildAlphamapArray(saveFolder, tightAlpha, maskWidth, maskHeight, gen);
+    }
+
+    static Texture2DArray BuildAlphamapArray(
+        string saveFolder,
+        Texture2D[] alphaMaps,
+        int maskWidth,
+        int maskHeight,
+        Texture2DArrayGenerator generator = null)
+    {
+        if (alphaMaps == null || alphaMaps.Length == 0)
+            return null;
+        Texture2DArrayGenerator gen = generator ?? texture2DArrayGenerator;
+        if (gen == null)
+        {
+            const string msg = "[TerrainConverter] BuildAlphamapArray requires a Texture2DArrayGenerator.";
+            Debug.LogError(msg);
+            throw new InvalidOperationException(msg);
+        }
+        string label = Path.Combine(saveFolder, mapToConvert + "_Alphamap.asset");
+        bool prevMips = gen.generateMipmaps;
+        TextureFormat prevFmt = gen.format;
+        gen.generateMipmaps = false;
+        gen.format = TextureFormat.R8;
+        gen.sourceTextures = alphaMaps;
+        try
+        {
+            return gen.BuildTexture2DArray(
+                label,
+                targetWidth: maskWidth,
+                targetHeight: maskHeight,
+                modeOverride: L2TerrainMaskResizer.ResizeMode.MaskCornerAlignedClamped);
+        }
+        finally
+        {
+            gen.generateMipmaps = prevMips;
+            gen.format = prevFmt;
+        }
+    }
+
     static Texture2D MakeIndexPlaceholderTexture(int width, int height) {
         int w = Mathf.Max(1, width);
         int h = Mathf.Max(1, height);

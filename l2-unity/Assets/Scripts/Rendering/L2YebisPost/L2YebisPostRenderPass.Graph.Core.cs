@@ -6,10 +6,14 @@ using UnityEngine.Rendering.Universal;
 
 public sealed partial class L2YebisPostRenderPass
 {
-    public L2YebisPostRenderPass(L2FxCompositorSettings settings, Material material)
+    public L2YebisPostRenderPass(
+        L2FxCompositorSettings settings,
+        Material material,
+        L2NameplateDepthSnapshotStore nameplateDepth = null)
     {
         _settings = settings;
         _material = material;
+        _nameplateDepth = nameplateDepth;
         renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing;
     }
 

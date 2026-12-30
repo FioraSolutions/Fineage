@@ -16,12 +16,42 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     public virtual void Initialize()
     {
+        ClearGestureTracking();
+        _castPlayable?.Dispose();
+        _castPlayable = null;
         ReleaseRetiredController();
         _lastAnimationVariableName = "wait_hand";
         if (!TryGetAnimator() || _animator.runtimeAnimatorController == null)
             return;
+        RuntimeAnimatorController onAnimator = _animator.runtimeAnimatorController;
+        if (_originalRaceAnimatorController == null
+            && !AnimatorOverrideControllerRuntime.IsMarkedDisposable(onAnimator))
+            _originalRaceAnimatorController = onAnimator;
+
+        if (_overrideController != null
+            && _overrideController != onAnimator
+            && AnimatorOverrideControllerRuntime.IsMarkedDisposable(_overrideController))
+        {
+            AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(_overrideController);
+            if (_runtimeWrap == _overrideController)
+                _runtimeWrap = null;
+            _overrideController = null;
+        }
+
+        RuntimeAnimatorController source = _originalRaceAnimatorController != null
+            ? _originalRaceAnimatorController
+            : onAnimator;
+        bool social = AnimatorOverrideControllerRuntime.IsSocialRuntimeController(onAnimator);
+
         if (PreloadRaceSkillAnimationsOnInitialize)
-            SkillAnimationDatabase.LoadRaceAnimations(_animator.runtimeAnimatorController.name);
+        {
+            if (_hasCharacterRace)
+                SkillAnimationDatabase.LoadRaceAnimations(_characterRace);
+            else if (TryGetRaceTokenForClipLookup(out string raceToken))
+                SkillAnimationDatabase.LoadRaceAnimations(raceToken);
+            else if (source != null)
+                SkillAnimationDatabase.LoadRaceAnimations(source.name);
+        }
 
         // Re-entrant: pooled NPC/monster call Initialize again on each spawn.
         _base_motion.Clear();
@@ -31,22 +61,29 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
         CacheObjectIdParameter();
 
-        RuntimeAnimatorController previousController = _animator.runtimeAnimatorController;
-        bool needsIndependentRuntimeCopy = GetComponent<UserEntity>() != null
-            || previousController is not AnimatorOverrideController;
-
-        if (needsIndependentRuntimeCopy)
+        AnimatorOverrideController previousOwned = _overrideController;
+        AnimatorOverrideController target;
+        if (GetComponent<UserEntity>() != null || onAnimator is not AnimatorOverrideController)
         {
-            _overrideController = AnimatorOverrideControllerRuntime.CreateRuntimeWrap(previousController);
-            _runtimeWrap = _overrideController;
-            AnimatorOverrideControllerRuntime.AssignIfChanged(_animator, _overrideController, forceRebind: true);
-            AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(previousController);
+            target = AnimatorOverrideControllerRuntime.CreateRuntimeWrap(source);
+            _runtimeWrap = target;
         }
         else
         {
-            _overrideController = (AnimatorOverrideController)previousController;
-            AnimatorOverrideControllerRuntime.MaterializeOnMainThread(_overrideController);
+            // NPC locomotion swaps stay; only a social copy goes back to the original.
+            target = (AnimatorOverrideController)(social ? source : onAnimator);
+            AnimatorOverrideControllerRuntime.MaterializeOnMainThread(target);
         }
+
+        _overrideController = target;
+        AnimatorOverrideControllerRuntime.AssignIfChanged(_animator, target, forceRebind: true);
+        if (onAnimator != target)
+            AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(onAnimator);
+        if (previousOwned != null
+            && previousOwned != target
+            && previousOwned != onAnimator
+            && AnimatorOverrideControllerRuntime.IsMarkedDisposable(previousOwned))
+            AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(previousOwned);
 
         // Leave death/corpse pose behind when reusing from ObjectPool.
         // InitializeNpcAnimation runs while the pooled instance is still inactive;
@@ -55,28 +92,18 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         {
             _animator.Rebind();
             _animator.Update(0f);
+            if (_objectId > 0)
+                DriveInt(AnimatorUtils.OBJECT_ID, _objectId);
         }
 
-        // Local player: defer CastClip graph until first cast (CPU), but never CullCompletely —
-        // wall-clock CastSync can report phaseDone while bones stay frozen when bounds cull.
-        _castIdleSkip = GetComponent<UserEntity>() != null;
-        if (_castIdleSkip)
-        {
+        UserEntity user = GetComponent<UserEntity>();
+        if (user == null)
+            user = GetComponentInParent<UserEntity>();
+        PlayerEntity player = GetComponent<PlayerEntity>();
+        if (player == null)
+            player = GetComponentInParent<PlayerEntity>();
+        if (user != null || player != null)
             _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            _castPlayable?.Dispose();
-            _castPlayable = null;
-            return;
-        }
-
-        // Re-entrant pool reuse must re-bind bone scale lock (rig may have changed; #2307 fail-fast).
-        BindCastPlayableWhenActive();
-    }
-
-    void EnsureCastPlayable()
-    {
-        if (_castPlayable != null)
-            return;
-        BindCastPlayableWhenActive();
     }
 
     void BindCastPlayableWhenActive()
@@ -88,16 +115,19 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
             return;
         _castPlayable ??= new CastClipPlayable();
         _castPlayable.Bind(this, _animator);
-        // A remote player skips the graph in Initialize and binds it later, after the spawn snap has already put
-        // the Animator in wait_<weapon>. Bind copies that state onto the new controller playable but does not
-        // evaluate it (commit stays false: the hero binds while still in the default wait_hand). Until the graph
-        // is evaluated its current state is still the default, so commit the copied state here.
-        if (_castIdleSkip && !_animator.IsInTransition(0))
+        if (!_animator.IsInTransition(0))
         {
             AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
             if (state.fullPathHash != 0)
                 _castPlayable.SnapToState(state.fullPathHash, state.normalizedTime);
         }
+    }
+
+    void EnsureCastPlayable()
+    {
+        if (_castPlayable != null)
+            return;
+        BindCastPlayableWhenActive();
     }
 
     void Update()
@@ -106,8 +136,27 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         // done, event dispatch). A caller that drives the graph by hand gets both through
         // CastClipPlayable.Evaluate, which is the same production step.
         EnsureCastPlayable();
+        LogMissingCastGraphOnceWhenSpawnedActive();
         _castPlayable?.Tick();
+        StepGestureReturn();
+        ProcessDeathPoseHoldRequest();
         StepRunWatchdog();
+    }
+
+    void LogMissingCastGraphOnceWhenSpawnedActive()
+    {
+        if (_castPlayable != null || _spawnMissingGraphLogged)
+            return;
+        if (!TryGetAnimator() || !_animator.isActiveAndEnabled || _animator.runtimeAnimatorController == null)
+            return;
+        _spawnMissingGraphLogged = true;
+        Entity entity = GetComponent<Entity>();
+        if (entity == null)
+            entity = GetComponentInParent<Entity>();
+        int id = entity != null && entity.Identity != null ? entity.Identity.Id : _objectId;
+        Debug.LogError(
+            "[MotionPipeline] Active spawned pawn id=" + id + " go=" + name
+            + " has no cast motion graph — OnSpawnActivated() must run after SetActive(true).");
     }
 
     /// <summary>
@@ -125,9 +174,17 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
             return;
         if (!_objectIdParameterCached)
             CacheObjectIdParameter();
+        if (_objectId > 0)
+        {
+            animations.ExpireOverdueRun(_objectId);
+            return;
+        }
+
         if (!_hasObjectIdParameter)
             return;
-        animations.ExpireOverdueRun(_animator.GetInteger(_objectIdParameterHash));
+        if (!AnimatorNonTriggerParameters.CanSample(_animator))
+            return;
+        animations.ExpireOverdueRun(AnimatorUtils.GetObjectId(_animator));
     }
 
     void CacheObjectIdParameter()
@@ -135,7 +192,7 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         _hasObjectIdParameter = false;
         _objectIdParameterHash = 0;
         _objectIdParameterCached = false;
-        if (_animator == null || !_animator.isActiveAndEnabled)
+        if (!AnimatorNonTriggerParameters.CanSample(_animator))
             return;
         _objectIdParameterCached = true;
         AnimatorControllerParameter[] parameters = _animator.parameters;
@@ -153,7 +210,17 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     protected void OnDestroy()
     {
+        ClearSpawnIdentity();
         ReleaseRetiredController();
+        if (TryGetAnimator())
+        {
+            RuntimeAnimatorController onAnimator = _animator.runtimeAnimatorController;
+            if (onAnimator != null
+                && onAnimator != _overrideController
+                && AnimatorOverrideControllerRuntime.IsMarkedDisposable(onAnimator))
+                AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(onAnimator);
+        }
+
         if (_overrideController != null
             && !LobbyPawnAnimatorSetup.IsSharedAnimatorController(_overrideController))
         {

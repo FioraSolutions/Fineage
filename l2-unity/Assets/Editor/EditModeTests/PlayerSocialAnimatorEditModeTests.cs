@@ -25,9 +25,9 @@ public sealed class PlayerSocialAnimatorEditModeTests
             state.motion.name.IndexOf(InterludeSocialAnimationCatalog.PlaceholderClipNameFragment,
                 System.StringComparison.OrdinalIgnoreCase) >= 0,
             "placeholder clip name contains " + InterludeSocialAnimationCatalog.PlaceholderClipNameFragment);
-        Assert.IsTrue(
-            state.behaviours.Any(b => b != null && b.GetType().Name == "PlayerStateSocial"),
-            "PlayerStateSocial behaviour on social01");
+        Assert.IsFalse(
+            state.behaviours.Any(b => b != null && b is StateMachineBehaviour),
+            "social01 exit is owned by BaseAnimationController.PlayGesture, not animator SMBs");
     }
 
     [Test]

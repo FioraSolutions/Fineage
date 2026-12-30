@@ -24,7 +24,7 @@ public sealed class StubAction : L2Action
                 return;
             case ActionType.PartyInvite:
                 if (targetId > 0)
-                    _ = session.SendPartyInviteRequest(targetId, 0);
+                    _ = session.SendPartyInviteRequest(targetId, AppliedGameOptions.PartyLooting());
                 return;
             case ActionType.PartyLeave:
                 _ = session.SendPartyLeaveRequest();

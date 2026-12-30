@@ -18,6 +18,7 @@ public sealed class TutorialClientEventEditModeTests
         public bool HasSession => true;
         public ZoneConnectionState ConnectionState => ZoneConnectionState.Connected;
         public int SessionObjectId => 0;
+        public bool IsZoneLobbyActive => false;
         public PlayerInfoInterlude PlayerInfo { get; set; }
 
 #pragma warning disable 0067
@@ -25,6 +26,12 @@ public sealed class TutorialClientEventEditModeTests
 #pragma warning restore 0067
 
         public void BeginSession(string account, string password) { }
+
+        public void BeginZoneLobbyRestartToCharacterSelect() { }
+
+        public void NotifyZoneLobbyFrontEndReady() { }
+
+        public void CloseZoneLobbyForRelogin() { }
 
         public void Disconnect() { }
 

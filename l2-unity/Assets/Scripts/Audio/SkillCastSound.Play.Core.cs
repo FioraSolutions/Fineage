@@ -25,7 +25,9 @@ public static partial class SkillCastSound
             return;
         // A charge plays its own activation sound; an Interlude toggle has no skillsoundgrp row and no hero voice at all —
         // the original client only flips the toggle marker (a "war_cry" here was the invented grunt on Vicious Stance).
-        if (dto.Kind == MagicSkillUseKind.Charge || dto.Kind == MagicSkillUseKind.Toggle)
+        if (dto.Kind == MagicSkillUseKind.Charge
+            || dto.Kind == MagicSkillUseKind.Toggle
+            || dto.Kind == MagicSkillUseKind.Presentation)
             return;
 
         EnsureGrpLoaded();
@@ -37,7 +39,7 @@ public static partial class SkillCastSound
         SkillCastEndLedger.BeginAudioCast(casterId, scheduleGeneration, dto.SkillId);
         SkillCastEndLedger.NoteNewCast(casterId);
         Vector3 pos = caster.transform.position;
-        InterludeSfx.PlaceAtCaster(pos, caster == DomainPacketServices.LocalPlayer);
+        bool isHero = caster == DomainPacketServices.LocalPlayer;
 
         SkillSoundRow row;
         bool fromGrp = TryGetRow(dto.SkillId, dto.SkillLvl, out row);
@@ -79,6 +81,12 @@ public static partial class SkillCastSound
             explodeDelay = Mathf.Max(shotDelay + 0.05f, dto.HitTime / 1000f);
         float hitSec = dto.HitTime / 1000f;
 
+        Entity impactTargetEntity = ResolveImpactTargetEntity(caster, dto.TargetId, targetTf);
+        int impactTargetId = impactTargetEntity != null && impactTargetEntity.Identity != null
+            ? impactTargetEntity.Identity.Id
+            : dto.TargetId > 0 ? dto.TargetId : 0;
+        Vector3 impactFallback = targetTf != null ? targetTf.position : pos;
+
         Debug.Log(
             "[CastSync] PIPELINE.start skill=" + dto.SkillId +
             " lv=" + dto.SkillLvl +
@@ -101,10 +109,7 @@ public static partial class SkillCastSound
 
         // 1) Cast SFX + cast-time hero voice (sub / Element / White / …).
         if (castCue.HasClip)
-        {
-            PlayCue(castCue, "cast", dto.SkillId, pos, true, asCast: true);
-            SkillCastEndLedger.TagCastChannel(casterId);
-        }
+            PlayCue(castCue, "cast", dto.SkillId, casterId, pos, isHero, asCast: true);
         PlayVoiceKind(caster, castVoice, dto.SkillId);
 
         _pending[casterId] = new PendingCast
@@ -123,6 +128,9 @@ public static partial class SkillCastSound
             ShotDelaySec = shotDelay,
             SkillId = dto.SkillId,
             ScheduleGeneration = scheduleGeneration,
+            ImpactTargetId = impactTargetId,
+            ImpactTargetEntity = impactTargetEntity,
+            ImpactFallbackPos = impactFallback,
         };
         if (caster == DomainPacketServices.LocalPlayer)
             _localReleaseCasterId = casterId;
@@ -143,12 +151,14 @@ public static partial class SkillCastSound
         // Explode backup if projectile callback missed (impact ≈ HitTime in Fineage timing).
         if (HasAnyCue(explodeCue, expEffects) || !string.IsNullOrEmpty(explodeClip))
         {
-            Vector3 hitPos = targetTf != null ? targetTf.position : pos;
             int explodeGen = scheduleGeneration;
             InterludeSfx.PlayAfter(explodeDelay, () =>
             {
                 if (!IsScheduleCurrent(casterId, explodeGen))
                     return;
+                Vector3 hitPos = impactFallback;
+                if (_pending.TryGetValue(casterId, out PendingCast explodePending))
+                    hitPos = ResolveImpactWorldPosition(explodePending);
                 TryPlayExplode(casterId, hitPos, "timer");
             });
         }
@@ -174,6 +184,7 @@ public static partial class SkillCastSound
             _pending.Remove(casterId);
             if (_localReleaseCasterId == casterId)
                 _localReleaseCasterId = 0;
+            ReleaseCastAudioChannelClaims(casterId);
             return;
         }
         EndCastWithReason(casterId, SkillCastEndLedger.ReasonFromText(reason), reason);
@@ -218,25 +229,22 @@ public static partial class SkillCastSound
             _pending.Remove(casterId);
             if (_localReleaseCasterId == casterId)
                 _localReleaseCasterId = 0;
-            if (record == null
-                    ? (SkillCastEndLedger.CastChannelCaster == 0 || SkillCastEndLedger.CastChannelCaster == casterId)
-                    : SkillCastEndLedger.CastChannelOwnedBy(record))
+            stoppedCast = TryStopOwnedCastSfxChannel(casterId);
+            if (stoppedCast)
             {
-                stoppedCast = true;
                 if (CastStopSinkForTests != null)
                     CastStopSinkForTests(casterId);
                 else
-                    InterludeSfx.StopCast();
-                SkillCastEndLedger.ClearCastChannelOwner();
+                    InterludeSfx.StopCast(casterId);
             }
-            if (record == null
-                    ? (SkillCastEndLedger.VoiceChannelCaster == 0 || SkillCastEndLedger.VoiceChannelCaster == casterId)
-                    : SkillCastEndLedger.VoiceChannelOwnedBy(record))
+
+            stoppedVoice = TryStopOwnedCastVoiceChannel(casterId);
+            if (stoppedVoice)
             {
-                stoppedVoice = true;
-                if (ThrowVoiceStopSinkForTests == null)
-                    InterludeSfx.StopVoice();
-                SkillCastEndLedger.ClearVoiceChannelOwner();
+                if (ThrowVoiceStopSinkForTests != null)
+                    ThrowVoiceStopSinkForTests(casterId);
+                else
+                    InterludeSfx.StopCastVoice(casterId);
             }
         }
         else
@@ -250,6 +258,7 @@ public static partial class SkillCastSound
         }
 
         SkillCastEndLedger.OnCastAudioEnded(casterId);
+        ReleaseCastAudioChannelClaims(casterId);
 
         Debug.Log(
             "[CastSync] CAST.end caster=" + casterId +

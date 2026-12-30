@@ -15,6 +15,7 @@ public partial class AbstractProjectile : MonoBehaviour
         if (curve == null)
             curve = ProjectileData.CreateDefaultSpeedCurve();
 
+        ProjectileData defaults = defaultSettings ?? settings;
         return new ProjectileData
         {
             id = projectileId,
@@ -24,17 +25,17 @@ public partial class AbstractProjectile : MonoBehaviour
             targetTransform = target,
             targetPosition = adjustedTarget,
             speed = requiredSpeed,
-            damage = settings?.damage ?? defaultSettings.damage,
-            lifetime = settings?.lifetime ?? defaultSettings.lifetime,
+            damage = settings?.damage ?? defaults?.damage ?? 0f,
+            lifetime = settings?.lifetime ?? defaults?.lifetime ?? 0f,
             speedCurve = curve,
             startTime = Time.time,
             distance = distance,
-            useGravity = settings?.useGravity ?? defaultSettings.useGravity,
-            gravityScale = settings?.gravityScale ?? defaultSettings.gravityScale,
+            useGravity = settings?.useGravity ?? defaults?.useGravity ?? false,
+            gravityScale = settings?.gravityScale ?? defaults?.gravityScale ?? 0f,
             hitPointCollider = Vector3.zero,
             hitNormalCollider = Vector3.zero,
             isActive = true,
-            impactType = settings?.impactType ?? defaultSettings.impactType,
+            impactType = settings != null ? settings.impactType : (defaults != null ? defaults.impactType : default),
             lastPosition = Vector3.zero
         };
     }
@@ -43,6 +44,18 @@ public partial class AbstractProjectile : MonoBehaviour
     {
         if (readyProjectile.transform.parent != null)
             readyProjectile.transform.SetParent(null);
+    }
+
+    protected static void DestroyProjectileObject(GameObject projectileObject)
+    {
+        if (projectileObject == null)
+            return;
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+            UnityEngine.Object.DestroyImmediate(projectileObject);
+        else
+#endif
+            UnityEngine.Object.Destroy(projectileObject);
     }
 
     protected void CheckProjectileCollision(ProjectileData projectile, Vector3 currentPosition, Vector3 lastPosition)

@@ -25,22 +25,58 @@ public static class AttackHitPresentation
         return null;
     }
 
+    public static AttackHitShotPlan ShotPlan(AttackDto dto)
+    {
+        if (dto == null || dto.ArrHit == null || dto.ArrHit.Length == 0)
+        {
+            if (dto?.FirstHit != null)
+                return AttackHitShotPlan.FromHits(new[] { dto.FirstHit });
+            return new AttackHitShotPlan(0, System.Array.Empty<int>());
+        }
+
+        return AttackHitShotPlan.FromHits(dto.ArrHit);
+    }
+
+    /// <summary>
+    /// Mobius attacker FX (soulshot consume, SetSelfHit) attach to the first non-miss row of the shot; if every row
+    /// misses, the first row of the shot still drives attacker FX.
+    /// </summary>
+    public static int LeadRowIndexForAttackerEffects(AttackHitShotPlan plan, AttackDto packet, int shotIndex)
+    {
+        if (packet == null || shotIndex < 0)
+            return -1;
+        int hitCount = CountHits(packet);
+        var rows = packet.ArrHit;
+        if (rows == null || rows.Length == 0)
+        {
+            if (packet.FirstHit != null)
+                rows = new[] { packet.FirstHit };
+            else
+                return -1;
+        }
+
+        if (rows.Length < hitCount)
+            return plan.LeadRowIndexForAttackerEffects(rows, shotIndex);
+        if (hitCount < rows.Length)
+        {
+            var slice = new Hit[hitCount];
+            for (int i = 0; i < hitCount; i++)
+                slice[i] = ResolveHit(packet, i);
+            return plan.LeadRowIndexForAttackerEffects(slice, shotIndex);
+        }
+
+        return plan.LeadRowIndexForAttackerEffects(rows, shotIndex);
+    }
+
     public static AttackHitCue[] PlanCues(AttackDto dto)
     {
         if (dto == null)
             return System.Array.Empty<AttackHitCue>();
+        AttackHitShotPlan plan = ShotPlan(dto);
         int count = CountHits(dto);
         var cues = new AttackHitCue[count];
         for (int i = 0; i < count; i++)
-            cues[i] = AttackHitWireRows.CueFor(ResolveHit(dto, i), i, count);
+            cues[i] = AttackHitWireRows.CueFor(ResolveHit(dto, i), i, plan);
         return cues;
     }
-
-    public static Hit[] BuildHitList(
-        int targetId,
-        int firstDamage,
-        int firstFlags,
-        int[] extraDamage,
-        int[] extraFlags) =>
-        AttackHitWireRows.BuildHitList(targetId, firstDamage, firstFlags, extraDamage, extraFlags);
 }

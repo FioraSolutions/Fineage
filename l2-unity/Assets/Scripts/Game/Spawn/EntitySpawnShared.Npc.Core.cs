@@ -62,6 +62,7 @@ public static partial class EntitySpawnShared
             return;
 
         npc.ClearAbnormalState();
+        EntityPawnAttachedSkillEffectCleanup.ClearUnderPawn(npc.transform);
 
         npc.Running = npc.Identity != null && npc.Identity.IsRunning;
         npc.InCombat = false;
@@ -125,6 +126,7 @@ public static partial class EntitySpawnShared
         if (animator == null || !animator.isActiveAndEnabled)
             return;
         NpcIdleAnimationBootstrap.Apply(controller, npc != null ? npc : controller.GetComponentInParent<Entity>());
+        controller.OnSpawnActivated();
     }
 
     public static void InitializeNpcAnimation(NetworkAnimationController controller)

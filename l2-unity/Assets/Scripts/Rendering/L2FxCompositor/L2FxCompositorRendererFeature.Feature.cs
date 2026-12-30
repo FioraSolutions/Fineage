@@ -34,6 +34,10 @@ public sealed partial class L2FxCompositorRendererFeature : ScriptableRendererFe
     protected override void Dispose(bool disposing)
     {
         _skyPass?.Dispose();
+        _nameplateDepthSnapshotPass?.Dispose();
+        _nameplateDepthSnapshotPass = null;
+        _nameplateDepthStore?.Release();
+        _nameplateDepthStore = null;
         _pass?.Dispose();
         _yebisPass?.Dispose();
         _pass = null;

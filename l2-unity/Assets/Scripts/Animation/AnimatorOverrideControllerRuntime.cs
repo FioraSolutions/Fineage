@@ -179,17 +179,7 @@ public static class AnimatorOverrideControllerRuntime
         for (int i = 0; i < overrides.Count; i++)
         {
             AnimationClip original = overrides[i].Key;
-            if (original == null)
-                continue;
-            string on = original.name;
-            string vn = overrides[i].Value != null ? overrides[i].Value.name : null;
-            if (on.IndexOf(socialSlotName, StringComparison.OrdinalIgnoreCase) < 0
-                && on.IndexOf(InterludeSocialAnimationCatalog.PlaceholderClipNameFragment,
-                    StringComparison.OrdinalIgnoreCase) < 0
-                && (string.IsNullOrEmpty(vn)
-                    || (vn.IndexOf(socialSlotName, StringComparison.OrdinalIgnoreCase) < 0
-                        && vn.IndexOf(InterludeSocialAnimationCatalog.PlaceholderClipNameFragment,
-                            StringComparison.OrdinalIgnoreCase) < 0)))
+            if (!InterludeSocialAnimationCatalog.IsSocialOverrideTemplateClip(original, socialSlotName))
                 continue;
 
             built[original] = socialClip;
@@ -243,6 +233,16 @@ public static class AnimatorOverrideControllerRuntime
         MaterializeOnMainThread(built);
     }
 
+    public static bool IsSocialRuntimeController(RuntimeAnimatorController controller) =>
+        controller != null
+        && IsMarkedDisposable(controller)
+        && controller.name != null
+        && controller.name.EndsWith(SocialRuntimeSuffix, StringComparison.Ordinal);
+
+    public static bool IsMarkedDisposable(RuntimeAnimatorController controller) =>
+        controller is AnimatorOverrideController disposable
+        && s_disposableRuntimeControllerIds.Contains(disposable.GetInstanceID());
+
     public static void ReleaseDisposableRuntimeController(RuntimeAnimatorController controller)
     {
         if (controller is not AnimatorOverrideController disposable)
@@ -270,6 +270,28 @@ public static class AnimatorOverrideControllerRuntime
 #endif
             UnityEngine.Object.Destroy(obj);
     }
+
+#if UNITY_EDITOR
+    internal static int EditModeLiveDisposableControllerCount => s_disposableRuntimeControllerIds.Count;
+
+    internal static int EditModeCountLivePlayerRtControllers()
+    {
+        int count = 0;
+        Animator[] animators = Resources.FindObjectsOfTypeAll<Animator>();
+        for (int i = 0; i < animators.Length; i++)
+        {
+            Animator animator = animators[i];
+            if (animator == null || animator.runtimeAnimatorController is not AnimatorOverrideController controller)
+                continue;
+            if (controller.name == null || !controller.name.EndsWith("_player_rt", StringComparison.Ordinal))
+                continue;
+            if (IsMarkedDisposable(controller))
+                count++;
+        }
+
+        return count;
+    }
+#endif
 
     static bool SharesSameAnimatorControllerBase(RuntimeAnimatorController previous, AnimatorOverrideController built)
     {

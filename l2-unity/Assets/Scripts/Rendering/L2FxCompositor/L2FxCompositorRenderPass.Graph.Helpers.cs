@@ -95,7 +95,7 @@ public sealed partial class L2FxCompositorRenderPass
                 ExecuteLegacyComposite(context, ref renderingData, cmd, cameraColor, cameraDepth);
 
             if (!L2YebisPostRuntime.WillFlushNameplates)
-                DrawNameplatesAfterComposite(cmd, cameraColor, cameraDepth);
+                DrawNameplatesAfterComposite(cmd, cameraColor, ResolveNameplateDepth(cameraDepth, renderingData.cameraData.camera));
         }
 
         context.ExecuteCommandBuffer(cmd);
@@ -148,6 +148,11 @@ public sealed partial class L2FxCompositorRenderPass
             passData.color = color;
             passData.depth = depth;
             passData.hasDepth = hasDepth;
+            TextureHandle nameplateDepth = flushNameplates
+                ? ResolveNameplateDepthGraph(frameData, cameraData.camera, depth)
+                : depth;
+            passData.nameplateDepth = nameplateDepth;
+            passData.hasNameplateDepth = nameplateDepth.IsValid();
             passData.bindDepth = _settings.bindCameraDepth;
             passData.debugMode = _settings.debugMode;
             passData.flushNameplates = flushNameplates;
@@ -166,6 +171,8 @@ public sealed partial class L2FxCompositorRenderPass
             builder.UseTexture(color, AccessFlags.ReadWrite);
             if (hasDepth)
                 builder.UseTexture(depth, AccessFlags.ReadWrite);
+            if (passData.hasNameplateDepth && !nameplateDepth.Equals(depth))
+                builder.UseTexture(nameplateDepth, AccessFlags.Read);
             if (passData.hasFxList)
                 builder.UseRendererList(passData.fxList);
 
@@ -190,11 +197,11 @@ public sealed partial class L2FxCompositorRenderPass
 
                 if (data.flushNameplates)
                 {
-                    if (data.hasDepth)
-                        cmd.SetRenderTarget(data.color, data.depth);
+                    if (data.hasNameplateDepth)
+                        cmd.SetRenderTarget(data.color, data.nameplateDepth);
                     else
                         cmd.SetRenderTarget(data.color);
-                    L2NameplateOverlayQueue.Flush(cmd, depthTest: data.hasDepth);
+                    L2NameplateOverlayQueue.Flush(cmd, depthTest: data.hasNameplateDepth);
                 }
 
                 cmd.SetGlobalFloat(D3D9ActiveId, 0f);

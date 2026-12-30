@@ -19,6 +19,8 @@ public static class InterludeActionCatalog
         public readonly int[] TemplateNpcIds;
         /// <summary>Order within <see cref="Section"/> in the ActionWnd grid (0-based).</summary>
         public readonly int SlotOrder;
+        /// <summary>Interlude actionname-e description text (column <c>name</c>).</summary>
+        public readonly string Description;
 
         public Entry(
             int id,
@@ -28,7 +30,8 @@ public static class InterludeActionCatalog
             InterludeActionWireKind wireKind,
             InterludeActionAvailabilityKind availability,
             int[] templateNpcIds,
-            int slotOrder = -1)
+            int slotOrder = -1,
+            string description = "")
         {
             Id = id;
             CmdName = cmdName ?? string.Empty;
@@ -38,6 +41,7 @@ public static class InterludeActionCatalog
             Availability = availability;
             TemplateNpcIds = templateNpcIds ?? Array.Empty<int>();
             SlotOrder = slotOrder;
+            Description = description ?? string.Empty;
         }
     }
 
@@ -102,7 +106,8 @@ public static class InterludeActionCatalog
                 WireKindFor(row.Id, section),
                 availability,
                 templateNpcIds,
-                slot));
+                slot,
+                row.Name));
         }
 
         _all = entries.ToArray();

@@ -57,6 +57,7 @@ public sealed class PetrificationAnimFreeze2731EditModeTests
     {
         BuildMotionPawn(out BaseAnimationController body, out Animator animator, out Transform motionRoot);
         body.Initialize();
+        body.OnSpawnActivated();
         Assert.IsTrue(body.IsMotionGraphBound, "precondition: cast graph bound");
 
         Assert.Greater(ReadControllerPlayableSpeed(body), 0f, "precondition: controller playable speed > 0");
@@ -67,7 +68,6 @@ public sealed class PetrificationAnimFreeze2731EditModeTests
 
         body.ApplyAbnormalMotionFreeze();
         body.SetAnimatorSpeed(1.25f);
-        InvokeMatchAnimatorState(body);
         InvokeGraphEvaluateOnly(body, 0f);
         float xFrozen = motionRoot.localPosition.x;
         double timeFrozen = ReadControllerPlayableTime(body);
@@ -99,6 +99,7 @@ public sealed class PetrificationAnimFreeze2731EditModeTests
         Entity entity = root.AddComponent<Entity>();
 
         motion.Initialize();
+        motion.OnSpawnActivated();
         entity.ReplaceTargetEffects(new List<EffectHolder>
         {
             new EffectHolder(4515, 1, 60, "TURN_STONE", "FLESH_STONE"),
@@ -148,6 +149,7 @@ public sealed class PetrificationAnimFreeze2731EditModeTests
         animator.avatar = avatar;
         AssignTestController(animator);
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        MotionGraphAvatar.Ensure(animator);
         body = go.AddComponent<BaseAnimationController>();
         go.SetActive(true);
         body.SetInt(AnimatorUtils.OBJECT_ID, ObjectId);
@@ -171,6 +173,7 @@ public sealed class PetrificationAnimFreeze2731EditModeTests
         if (animator.runtimeAnimatorController == null)
             AssignTestController(animator);
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        MotionGraphAvatar.Ensure(animator);
         if (!go.TryGetComponent(out body))
             body = go.AddComponent<BaseAnimationController>();
         go.SetActive(true);
@@ -188,15 +191,6 @@ public sealed class PetrificationAnimFreeze2731EditModeTests
         idle.SetCurve("Bone", typeof(Transform), "localPosition.x", AnimationCurve.Linear(0f, 0f, 1f, 1f));
         controller.AddMotion(idle);
         animator.runtimeAnimatorController = controller;
-    }
-
-    static void InvokeMatchAnimatorState(BaseAnimationController body)
-    {
-        object cast = GetCastPlayable(body);
-        Assert.IsNotNull(cast);
-        MethodInfo match = cast.GetType().GetMethod("MatchAnimatorState", BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.IsNotNull(match);
-        match.Invoke(cast, null);
     }
 
     static void InvokeGraphEvaluateOnly(BaseAnimationController body, float deltaSeconds)

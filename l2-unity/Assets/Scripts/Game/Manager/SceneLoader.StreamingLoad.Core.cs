@@ -31,23 +31,23 @@ public partial class SceneLoader
             return;
         }
 
+        if (!CanLoadTile(standing))
+        {
+            LogMissingStandingTileOnce(standing);
+        }
+        else
+        {
+            _lastMissingStandingTile = null;
+        }
+
+        ResetFailedOutsideWantedIfChanged(wanted);
+
         for (int i = 0; i < wanted.Count; i++)
         {
             string tile = wanted[i];
-            if (_loadedTiles.Contains(tile))
+            MapTilePrefabTileLoadState.Phase phase = _tileLoads.GetState(tile).CurrentPhase;
+            if (!MapTileStreamingAvailability.ShouldScheduleLoad(tile, _loadedTiles, CanLoadTile, phase))
                 continue;
-
-            if (!CanLoadTile(tile))
-            {
-                // The tile under the player is a catalog miss. Neighbors outside the
-                // catalog are not authored maps, so they are not requested.
-                if (tile == standing)
-                {
-                    _worldStreaming = false;
-                    throw MapTileLoadPolicy.Missing(tile);
-                }
-                continue;
-            }
 
             StartCoroutine(EventLoadSWMap(tile));
             return;

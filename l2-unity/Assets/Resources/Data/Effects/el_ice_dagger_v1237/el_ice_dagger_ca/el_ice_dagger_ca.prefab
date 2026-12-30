@@ -1599,6 +1599,7 @@ MonoBehaviour:
   _startDelay: 0.1
   _countPerSecond: 25
   _maxCount: 55
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 1
   _cloneParticleLimit: 64
   _useGpuInstancing: 1
@@ -1606,12 +1607,13 @@ MonoBehaviour:
   _isBurstSpawning: 0
   _relativeWarmupTime: 0.5
   _warmupTicksPerSecond: 3
-  _duration: 1.3000001
+  _duration: 2.3
   _hasFixedDuration: 0
   _instantKillAtCastEnd: 0
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 0
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &3896137921262197090
 GameObject:
@@ -2814,6 +2816,7 @@ MonoBehaviour:
   _startDelay: 0.1
   _countPerSecond: 1000
   _maxCount: 1
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 0
   _cloneParticleLimit: 64
   _useGpuInstancing: 0
@@ -2827,6 +2830,7 @@ MonoBehaviour:
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 1
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &5847703866064946441
 GameObject:
@@ -3689,6 +3693,7 @@ MonoBehaviour:
   _startDelay: 0.3
   _countPerSecond: 10000
   _maxCount: 1
+  _automaticInitialSpawning: 0
   _cloneParticlesToMaxCount: 0
   _cloneParticleLimit: 64
   _useGpuInstancing: 0
@@ -3702,6 +3707,7 @@ MonoBehaviour:
   _respawnDeadParticles: 0
   _stretchParticleLifeToWindow: 1
   _hostOwnedEmission: 0
+  _hostOwnedSlotsRecycle: 0
   _compareLogEnabled: 1
 --- !u!1 &7122179499298514407
 GameObject:
@@ -4643,7 +4649,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7761042493832812569}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: 0ef87a67e286f4d43b6093667c62c9b5, type: 2}
 --- !u!23 &8375126681855825518
 MeshRenderer:
   m_ObjectHideFlags: 0

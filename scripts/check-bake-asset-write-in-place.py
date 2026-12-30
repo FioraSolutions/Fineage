@@ -32,10 +32,7 @@ ASSET_KIND = re.compile(r"mesh|mat(?:s\b|erial)?|mat\b|terrainMat", re.IGNORECAS
 WINDOW = 10
 
 # path (relative to l2-unity/Assets) -> reason it still deletes and recreates.
-LEGACY = {
-    "Scripts/Tools/Terrain/Texture2DArrayGenerator.cs":
-        "Texture2DArray bake product; the owning material is rewritten in the same bake and takes the new guid",
-}
+LEGACY: dict[str, str] = {}
 
 
 def code(line: str) -> str:
@@ -98,8 +95,9 @@ def self_test() -> int:
     assert not run({"Scripts/Tools/Terrain/A.cs": ok_writer}), "the shared writer call must pass"
     assert not run({"Scripts/Tools/Terrain/A.cs": other}), "a non-mesh, non-material create alone is allowed"
     assert run({"Scripts/Tools/Terrain/A.cs": "AssetDatabase.CreateAsset(mats[i], p);\n"}), "bare material create must fail"
-    stale = {next(iter(LEGACY)): ok_writer}
-    assert run(stale), "a stale LEGACY entry must fail"
+    if LEGACY:
+        stale = {next(iter(LEGACY)): ok_writer}
+        assert run(stale), "a stale LEGACY entry must fail"
     print("check-bake-asset-write-in-place: self-test OK")
     return 0
 

@@ -36,7 +36,7 @@ public static class InterludeCameraZoom
         return viewUu - BaseViewDistUu;
     }
 
-    /// <summary>Zoom input over gameplay UI: zero when the pointer is over UI.</summary>
+    /// <summary>Zoom input over gameplay UI: zero when world pointer input is blocked by UI.</summary>
     public static float ResolveZoomAxis(float rawScrollY, bool mouseOverUi)
     {
         if (mouseOverUi)

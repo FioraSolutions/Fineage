@@ -8,6 +8,9 @@ public static class CharSelectEnterWorld
 
     public static void Failed(string message)
     {
+        NetSession session = NetSession.TryGetBound();
+        session?.EndHandoffConnect();
+
         string line = string.IsNullOrWhiteSpace(message)
             ? "Could not enter the world. Try again."
             : message.Trim();
@@ -20,6 +23,7 @@ public static class CharSelectEnterWorld
 
     public static void Succeeded()
     {
+        NetSession.TryGetBound()?.EndHandoffConnect();
         CharSelectNetworkPhase.MarkSpawned();
         if (LoginPacketServices.CharSelect != null)
             LoginPacketServices.CharSelect.NotifyEnterWorldSucceeded();

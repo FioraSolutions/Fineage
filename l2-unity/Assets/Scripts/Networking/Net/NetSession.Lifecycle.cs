@@ -50,6 +50,9 @@ public sealed partial class NetSession : MonoBehaviour
             characterId => CharacterId = characterId,
             () => SessionObjectId = 0,
             ConnectZoneForHandoffAsync,
+            ResolveLobbyCommandTransport,
+            () => _handoffConnectInFlight,
+            ConsumeReturnToLoginOnHandoffFailure,
             result => AuthResultReceived?.Invoke(result),
             roster => RosterReceived?.Invoke(roster),
             deleted => DeleteResultReceived?.Invoke(deleted),
@@ -64,11 +67,14 @@ public sealed partial class NetSession : MonoBehaviour
         NetGearSession.Reset();
         NetShortCutReceiver.Reset();
         NetAutoShot.Reset();
+        ActionAvailabilityPacketServices.Availability.Reset();
+        PetWindowPacketServices.Reset();
     }
 
     void Update()
     {
         _mainThread.DrainFrame();
+        TickConnectionHealth();
 
         // ItemList may arrive before the local player / inventory UI exist (same as the legacy bridge).
         NetGearSession.FlushPending();

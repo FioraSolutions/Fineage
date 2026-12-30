@@ -60,6 +60,18 @@ public partial class DefaultEffectAttachmentResolver : IEffectAttachmentResolver
                     return false;
                 }
 
+                // Skill _ta only: anchor on the retail cylinder center (see SkillVisualPlayback). Combat hit FX keep
+                // WorldHitPoint at the actual hit when context.HasHitPoint.
+                Transform retailRoot = targetRoot != null ? targetRoot : (targetEntity != null ? targetEntity.transform : null);
+                if (context.SkillWorldHitAtRetailCylinderCenter &&
+                    retailRoot != null &&
+                    RetailPawnCylinder.TryGet(targetEntity, retailRoot, out _, out float retailHalfHeight, out _))
+                {
+                    resolvedTransform = retailRoot;
+                    worldPosition = RetailPawnCylinder.CenterWorld(retailRoot, retailHalfHeight);
+                    return true;
+                }
+
                 if (context.HasHitPoint)
                 {
                     worldPosition = context.HitPoint;

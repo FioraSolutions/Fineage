@@ -15,7 +15,7 @@ public partial class PlayerOverriddenMagicAtk
         bool wallDone = localElapsed >= wallNeed;
         // The phase wall comes from the plan of the run that plays it (#2178), not from a copy on MagicCastData.
         RunPhaseSpeedStatus wallStatus = RunPhaseSpeedLookup.ReadStateWall(
-            Animations, animator.GetInteger(AnimatorUtils.OBJECT_ID), stateIndex,
+            Animations, AnimatorUtils.GetObjectId(animator), stateIndex,
             "PlayerOverriddenMagicAtk " + parameterName, out float globalWall);
         // No live run (late update after the run ended): there is no plan wall, the phase ends on its own clip only.
         if (wallStatus == RunPhaseSpeedStatus.NoLiveRun)
@@ -56,7 +56,7 @@ public partial class PlayerOverriddenMagicAtk
         }
 
         _phaseFinished = true;
-        int objectId = animator.GetInteger(AnimatorUtils.OBJECT_ID);
+        int objectId = AnimatorUtils.GetObjectId(animator);
         // Debug.Log(
             // $"{MagicExitLogTag} PHASE_DONE state={parameterName} idx={stateIndex} final={isFinalShotState} " +
             // $"local={localElapsed:F3}s global={globalElapsed:F3}s norm={stateInfo.normalizedTime:F3} " +

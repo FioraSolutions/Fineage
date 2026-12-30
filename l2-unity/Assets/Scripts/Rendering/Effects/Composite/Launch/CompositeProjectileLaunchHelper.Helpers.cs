@@ -23,6 +23,8 @@ public static partial class CompositeProjectileLaunchHelper
         CompositePrefabPart part,
         BaseEffect spawned,
         Transform targetTransform,
+        int casterObjectId,
+        ulong castGeneration,
         float playStartedAt,
         string debugPrefix)
     {
@@ -31,12 +33,20 @@ public static partial class CompositeProjectileLaunchHelper
             return false;
         }
 
+        if (ProjectileLaunchCastSnapshot.TryRead(spawned.gameObject, out int snapCaster, out ulong snapGeneration))
+        {
+            casterObjectId = snapCaster;
+            castGeneration = snapGeneration;
+        }
+
         Transform projectileTransform = spawned.transform;
         projectileTransform.SetParent(null, true);
         Vector3 startPos = projectileTransform.position;
 
         ProjectileData settings = BuildSettings(part, spawned.gameObject, startPos, targetTransform);
         ProjectilePacketServices.Projectiles.LaunchProjectile(
+            casterObjectId,
+            castGeneration,
             spawned.gameObject,
             startPos,
             targetTransform,
@@ -57,6 +67,8 @@ public static partial class CompositeProjectileLaunchHelper
         Dictionary<CompositePrefabPart, BaseEffect> spawnedPartInstances,
         HashSet<CompositePrefabPart> launchedProjectileParts,
         Transform targetTransform,
+        int casterObjectId,
+        ulong castGeneration,
         float playStartedAt,
         string debugPrefix)
     {
@@ -83,7 +95,7 @@ public static partial class CompositeProjectileLaunchHelper
                 continue;
             }
 
-            if (TryLaunch(part, spawned, targetTransform, playStartedAt, debugPrefix))
+            if (TryLaunch(part, spawned, targetTransform, casterObjectId, castGeneration, playStartedAt, debugPrefix))
             {
                 launchedProjectileParts.Add(part);
             }

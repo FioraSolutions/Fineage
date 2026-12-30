@@ -10,7 +10,9 @@ public sealed partial class WorldPacketApply
         if (GameWorld == null || replay == null)
             return false;
 
-        if (GameWorld.GetEntityNoLockSync(objectId) != null || !GameWorld.IsNpcSpawnPending(objectId))
+        if (GameWorld.GetEntityNoLockSync(objectId) != null)
+            return false;
+        if (!IsExpectedSpawn(objectId) && !GameWorld.IsNpcSpawnPending(objectId))
             return false;
 
         if (!_pendingNpcPackets.TryGetValue(objectId, out List<Action> list))
@@ -45,23 +47,6 @@ public sealed partial class WorldPacketApply
     public bool DeferNpcStatusUpdate(
         int objectId,
         List<StatusUpdate.Attribute> attributes,
-        bool hpIsSkillCost)
-    {
-        if (attributes == null)
-            return false;
-
-        var copy = new List<StatusUpdate.Attribute>(attributes);
-        return DeferUntilNpcSpawned(
-            objectId,
-            () => ApplyNpcStatusUpdateNow(objectId, copy, hpIsSkillCost));
-    }
-
-    void ApplyNpcStatusUpdateNow(
-        int objectId,
-        List<StatusUpdate.Attribute> attributes,
-        bool hpIsSkillCost)
-    {
-        if (GameWorld != null)
-            GameWorld.StatusUpdate(objectId, attributes, hpIsSkillCost);
-    }
+        bool hpIsSkillCost) =>
+        TryDeferStatusUntilSpawned(objectId, attributes, hpIsSkillCost);
 }

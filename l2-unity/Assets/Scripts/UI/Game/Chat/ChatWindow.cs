@@ -15,6 +15,10 @@ public partial class ChatWindow : L2Window
 
     [SerializeField] public List<ChatTab> _tabs;
     [SerializeField] private bool _chatOpened = false;
+    [SerializeField] private float _chatWindowMinWidth = 348f;
+    [SerializeField] private float _chatWindowMaxWidth = 500f;
+    [SerializeField] private float _chatWindowMinHeight = 187f;
+    [SerializeField] private float _chatWindowMaxHeight = 600f;
 
     public bool ChatOpened { get { return _chatOpened; } }
 

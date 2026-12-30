@@ -20,12 +20,12 @@ public sealed partial class CastClipPlayable
         if (!IsGraphAlive || _animator == null || clip == null || string.IsNullOrEmpty(phaseStateName))
             return false;
 
-        _objectId = _animator.GetInteger(AnimatorUtils.OBJECT_ID);
+        _objectId = _owner != null ? _owner.ObjectId : 0;
         if (_objectId == 0)
         {
             Debug.LogError(
                 "[CastClip] animator '" + _animator.name + "' objectId=0 before SpAtk phase '" + phaseStateName +
-                "' — RegisterAnimation / spawn idle bootstrap must set AnimatorUtils.OBJECT_ID after Rebind");
+                "' — RegisterAnimation must set BaseAnimationController.ObjectId after Rebind");
             return false;
         }
 

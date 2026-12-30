@@ -57,7 +57,49 @@ public static partial class SkillCastSound
     /// <summary>Per-caster schedule generation: incremented on every new cast and on cancel so PlayAfter callbacks from a superseded cast no-op.</summary>
     static readonly Dictionary<int, int> _scheduleGeneration = new Dictionary<int, int>();
     static int _localReleaseCasterId;
+    /// <summary>Casters with active *_cast SFX / cast voice claims (per-caster channels in prod).</summary>
+    static readonly HashSet<int> _castSfxCasters = new HashSet<int>();
+    static readonly HashSet<int> _castVoiceCasters = new HashSet<int>();
     static bool _grpTried;
+
+    static void ClaimCastSfxChannel(int casterId)
+    {
+        if (casterId > 0)
+            _castSfxCasters.Add(casterId);
+    }
+
+    static void ClaimCastVoiceChannel(int casterId)
+    {
+        if (casterId > 0)
+            _castVoiceCasters.Add(casterId);
+    }
+
+    static bool TryStopOwnedCastSfxChannel(int casterId) =>
+        casterId > 0 && _castSfxCasters.Remove(casterId);
+
+    static bool TryStopOwnedCastVoiceChannel(int casterId) =>
+        casterId > 0 && _castVoiceCasters.Remove(casterId);
+
+    static void ReleaseCastAudioChannelClaims(int casterId)
+    {
+        if (casterId <= 0)
+            return;
+        _castSfxCasters.Remove(casterId);
+        _castVoiceCasters.Remove(casterId);
+    }
+
+    /// <summary>Ledger started a cast audio session; register this caster for *_cast ownership.</summary>
+    internal static void OnLedgerAudioCastBegan(int casterId)
+    {
+        if (casterId > 0)
+            _castSfxCasters.Add(casterId);
+    }
+
+    internal static void ClearCastAudioChannelClaims()
+    {
+        _castSfxCasters.Clear();
+        _castVoiceCasters.Clear();
+    }
 
     struct SkillSoundCue
     {
@@ -103,6 +145,9 @@ public static partial class SkillCastSound
         public float ShotDelaySec;
         public int SkillId;
         public int ScheduleGeneration;
+        public int ImpactTargetId;
+        public Entity ImpactTargetEntity;
+        public Vector3 ImpactFallbackPos;
     }
 
     [Serializable]

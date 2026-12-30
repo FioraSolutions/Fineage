@@ -10,6 +10,7 @@ public partial class SceneLoader
     {
         _teleportStreamingHold = true;
         _teleportFocalUnity = destinationUnity;
+        ResetFailedTilesForTeleportDestination(destinationUnity);
         Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(destinationUnity);
         VectorUtils.GetSwMapTile(l2, out int tx, out int ty);
         L2ZoneRender.SetActiveMap(VectorUtils.FormatSwMapName(tx, ty));
@@ -29,12 +30,19 @@ public partial class SceneLoader
                 unityPos,
                 _loadedTiles,
                 AppendSeamlessWanted,
-                CanLoadTile))
+                CanLoadTile,
+                GetTileLoadPhase))
             return false;
 
         Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(unityPos);
         VectorUtils.GetSwMapTile(l2, out int tx, out int ty);
         string standing = VectorUtils.FormatSwMapName(tx, ty);
+        if (!CanLoadTile(standing))
+            return true;
+
+        if (_tileLoads.GetState(standing).CurrentPhase == MapTilePrefabTileLoadState.Phase.Failed)
+            return true;
+
         if (!_loadedTiles.Contains(standing))
             return false;
 
@@ -43,6 +51,9 @@ public partial class SceneLoader
             return true;
         return WorldPlacement.HasAnyWalkableHit(reference);
     }
+
+    MapTilePrefabTileLoadState.Phase GetTileLoadPhase(string tile) =>
+        _tileLoads.GetState(tile).CurrentPhase;
 
     void AppendSeamlessWanted(Vector3 l2Pos, List<string> wanted)
     {

@@ -16,6 +16,19 @@ public enum CastClipExitReason
     Moved = 5,
 }
 
+/// <summary>Explicit outcome of <see cref="CastClipPlayable.TryPlay"/> (and helpers that share the same gates).</summary>
+public enum CastClipTryPlayResult
+{
+    Played = 0,
+    NoGraph = 1,
+    NoOwner = 2,
+    NoAnimator = 3,
+    EmptyOverrideName = 4,
+    NoObjectId = 5,
+    MissingRaceBody = 6,
+    MissingClip = 7,
+}
+
 public sealed partial class CastClipPlayable
 {
     static IAnimationManager Animations => AnimationPacketServices.Animations;

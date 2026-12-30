@@ -10,14 +10,16 @@ public static partial class SkillCastSound
     {
         WeaponChargeSkill.EffectId(chargeShot);
         EnsureGrpLoaded();
-        InterludeSfx.PlaceAtCaster(worldPos, true);
+        int casterId = LocalHeroCasterId();
+        if (casterId <= 0)
+            throw new InvalidOperationException("[WeaponCharge] local hero caster id missing for cast SFX.");
 
         SkillSoundRow row = RequireChargeRow(skillId, skillLevel);
         if (string.IsNullOrEmpty(row.Cast))
             throw new InvalidOperationException(
                 "[WeaponCharge] SkillSoundGrp empty cast skillId=" + skillId + " level=" + skillLevel + " (Resources/" + GrpResource + ".json)");
 
-        PlayCue(row.CastCue, "cast", skillId, worldPos, true, asCast: true);
+        PlayCue(row.CastCue, "cast", skillId, casterId, worldPos, true, asCast: true);
     }
 
     /// <summary>Interlude weapon charge: skillsoundgrp shot when the charged hit lands (AttackShot consume). Takes the shot
@@ -27,14 +29,16 @@ public static partial class SkillCastSound
     {
         WeaponChargeSkill.EffectId(chargeShot);
         EnsureGrpLoaded();
-        InterludeSfx.PlaceAtCaster(worldPos, true);
+        int casterId = LocalHeroCasterId();
+        if (casterId <= 0)
+            throw new InvalidOperationException("[WeaponCharge] local hero caster id missing for shot SFX.");
 
         SkillSoundRow row = RequireChargeRow(skillId, skillLevel);
         if (string.IsNullOrEmpty(row.Shot))
             throw new InvalidOperationException(
                 "[WeaponCharge] SkillSoundGrp empty shot skillId=" + skillId + " level=" + skillLevel + " (Resources/" + GrpResource + ".json)");
 
-        PlayCue(row.ShotCue, "shot", skillId, worldPos, true, asCast: true);
+        PlayCue(row.ShotCue, "shot", skillId, casterId, worldPos, true, asCast: false);
     }
 
     static SkillSoundRow RequireChargeRow(int skillId, int skillLevel)

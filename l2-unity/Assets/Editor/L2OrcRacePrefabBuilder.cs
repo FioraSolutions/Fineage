@@ -226,7 +226,7 @@ public static class L2OrcRacePrefabBuilder
         }
     }
 
-    static Material MakeMaterial(Shader shader, string texturePath, bool cutout)
+    static Material MakeMaterial(Shader shader, string texturePath, bool hairTexture)
     {
         var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
         string name = Path.GetFileNameWithoutExtension(texturePath);
@@ -237,16 +237,12 @@ public static class L2OrcRacePrefabBuilder
             name,
             props,
             logMissingTexture: true);
-        if (mat == null)
-            return null;
-        if (cutout && !mat.IsKeywordEnabled("_ALPHATEST_ON"))
+        if (mat == null && hairTexture)
         {
-            mat.SetFloat("_AlphaClip", 1f);
-            mat.SetFloat("_Cutoff", 0.498039216f);
-            mat.EnableKeyword("_ALPHATEST_ON");
-            mat.SetOverrideTag("RenderType", "TransparentCutout");
-            mat.renderQueue = 2450;
+            throw new System.InvalidOperationException(
+                "[L2OrcRacePrefabBuilder] missing hair texture material " + texturePath);
         }
+
         return mat;
     }
 
@@ -334,47 +330,34 @@ public static class L2OrcRacePrefabBuilder
         for (int color = 0; color < 4; color++)
         {
             string texName = race + "_m" + style.ToString("000") + "_t0" + color + "_m00_" + part;
-            if (!hairMats.TryGetValue(texName, out Material mat))
+            if (!hairMats.TryGetValue(texName, out Material mat) || mat == null)
             {
-                string fallback = race + "_m" + style.ToString("000") + "_t0" + color + "_m00_bh";
-                hairMats.TryGetValue(fallback, out mat);
+                throw new System.InvalidOperationException(
+                    "[L2OrcRacePrefabBuilder] missing hair material " + texName
+                    + " (no *_bh / m000_bh fallback)");
             }
-            if (mat == null && part == "ah")
-            {
-                string shared = race + "_m000_t0" + color + "_m00_bh";
-                hairMats.TryGetValue(shared, out mat);
-            }
-            if (mat == null)
-                continue;
-            // Shamans are an orc race. The client loads Hair under Animations/Orc.
+
             string prefab = "Assets/Resources/Data/Animations/Orc/" + race + "/Hair/"
                 + race + "_h_" + style + "_" + color + "_" + part + ".prefab";
-            WrapFbx(fbx, prefab, race + "_h_" + style + "_" + color + "_" + part, new[] { mat });
+            L2CharCreateHairPrefabWrap.WrapFbx(
+                fbx,
+                prefab,
+                race + "_h_" + style + "_" + color + "_" + part,
+                new[] { mat });
         }
     }
 
     public static string RebuildHairSlots()
     {
-        var hairMats = new Dictionary<string, Material>();
-        foreach (string race in Races)
+        var log = new List<string>();
+        foreach (string raceName in Races)
         {
-            string bodyDir = "Assets/Resources/Data/SysTextures/" + race + "/Materials";
-            if (!AssetDatabase.IsValidFolder(bodyDir))
-                continue;
-            foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { bodyDir }))
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                string name = Path.GetFileNameWithoutExtension(path);
-                if (name.IndexOf("_m00_", System.StringComparison.OrdinalIgnoreCase) < 0)
-                    continue;
-                var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-                if (mat != null)
-                    hairMats[name] = mat;
-            }
+            if (System.Enum.TryParse(raceName, out CharacterRaceAnimation race))
+                log.Add(L2CharCreateHairPrefabBuilder.RebuildRace(race));
         }
-        BuildFaceAndHairPrefabs(null, hairMats);
+
         AssetDatabase.SaveAssets();
-        return "hair slots " + hairMats.Count;
+        return string.Join(" | ", log);
     }
 
     static int StyleIndex(string file)

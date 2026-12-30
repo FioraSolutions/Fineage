@@ -63,6 +63,7 @@ public sealed class InventoryWndNativeUxmlEditModeTests
 
         Assert.IsNotNull(root.Q("AdenaIcon"));
         Assert.IsNotNull(root.Q<Label>("AdenaText"));
+        Assert.IsNotNull(root.Q("InvenWeightIcon"));
         Assert.IsNotNull(root.Q("InvenWeight"));
         Assert.IsNotNull(root.Q("InvenWeight__fill"));
         Assert.IsNotNull(root.Q("InvenWeight__track"));
@@ -213,7 +214,17 @@ public sealed class InventoryWndNativeUxmlEditModeTests
         StringAssert.Contains("margin-left: 98px", uss.Split(".il-native-inventory-footer-stats")[1].Split('}')[0]);
         StringAssert.Contains("width: 16px", uss.Split(".il-native-inventory-adena-icon")[1].Split('}')[0]);
         StringAssert.Contains("height: 12px", uss.Split(".il-native-inventory-adena-icon")[1].Split('}')[0]);
-        StringAssert.Contains("width: 85px", uss.Split(".il-native-inventory-weight")[1].Split('}')[0]);
+        StringAssert.Contains("width: 16px", uss.Split(".il-native-inventory-weight-icon")[1].Split('}')[0]);
+        string weightIconRule = uss.Split(".il-native-inventory-weight-icon")[1].Split('}')[0];
+        StringAssert.Contains("height: 12px", weightIconRule);
+        // NCInventoryWnd::OnPaint draws L2UI.WindowIcon.Weight 16x12 from the 16x16 texture (bottom 4 rows transparent).
+        StringAssert.Contains("background-size: 16px 16px", weightIconRule);
+        StringAssert.Contains("background-position: left top", weightIconRule);
+        StringAssert.Contains("margin-left: 0", uss.Split(".il-native-inventory-weight-row")[1].Split('}')[0]);
+        StringAssert.Contains("Inventory_Interlude_WindowIconWeight", uss.Split(".il-native-inventory-weight-icon")[1].Split('}')[0]);
+        StringAssert.Contains("overflow: visible", uss.Split(".il-native-inventory-weight-row")[1].Split('}')[0]);
+        StringAssert.Contains("width: 85px", uss.Split(".il-native-inventory-weight {")[1].Split('}')[0]);
+        StringAssert.Contains("margin-left: 3px", uss.Split(".il-native-inventory-weight {")[1].Split('}')[0]);
         StringAssert.Contains("margin-right: 14px", uss.Split(".il-native-inventory-trash-btn")[1].Split('}')[0]);
         StringAssert.Contains("margin-top: 13px", uss.Split(".il-native-inventory-tab-row")[1].Split('}')[0]);
         StringAssert.Contains("padding-left: 12px", uss.Split(".il-native-inventory-tab-row")[1].Split('}')[0]);
@@ -240,6 +251,9 @@ public sealed class InventoryWndNativeUxmlEditModeTests
             Assert.AreEqual(189f, tabHeaders.worldBound.width, 1f, "tab-headers width (xdat InventoryTab)");
             Assert.AreEqual(23f, tabHeaders.worldBound.height, 1f, "tab-headers height (xdat InventoryTab)");
             AssertBackLocal(back, root.Q("AdenaIcon"), 98f, 335f);
+            AssertBackLocal(back, root.Q("InvenWeightIcon"), 98f, 352f);
+            Assert.AreEqual(16f, root.Q("InvenWeightIcon").worldBound.width, 1f, "L2UI.Weight icon width");
+            Assert.AreEqual(12f, root.Q("InvenWeightIcon").worldBound.height, 1f, "L2UI.Weight icon height");
             AssertBackLocal(back, root.Q("InvenWeight"), 117f, 352f);
             AssertBackLocal(back, root.Q("TrashButton"), 208f, 331f);
 
@@ -268,6 +282,45 @@ public sealed class InventoryWndNativeUxmlEditModeTests
         {
             TearDownMeasureHost(root);
         }
+    }
+
+    [Test]
+    public void Native_InventoryWnd_weight_icon_matches_original_WindowIcon_Weight()
+    {
+        const string pngPath = "Assets/Resources/Data/UI/Inventory/Inventory_Interlude_WindowIconWeight.png";
+        Assert.IsTrue(File.Exists(pngPath), "missing " + pngPath);
+        // The imported texture is not readable (isReadable: 0), so decode the raw PNG bytes instead.
+        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        try
+        {
+            Assert.IsTrue(tex.LoadImage(File.ReadAllBytes(pngPath)), "weight icon PNG must decode");
+            Assert.AreEqual(16, tex.width, "L2UI.WindowIcon.Weight width");
+            Assert.AreEqual(16, tex.height, "L2UI.WindowIcon.Weight height");
+            // Texture2D rows start at the bottom: the bottom 4 rows of the 16x16 texture are transparent.
+            for (int y = 0; y < 4; y++)
+            for (int x = 0; x < tex.width; x++)
+                Assert.AreEqual(0f, tex.GetPixel(x, y).a, 0.001f, "bottom row " + y + " x " + x + " must be transparent");
+
+            bool hasVisiblePixel = false;
+            for (int y = 4; y < tex.height && !hasVisiblePixel; y++)
+            for (int x = 0; x < tex.width; x++)
+                if (tex.GetPixel(x, y).a > 0f)
+                {
+                    hasVisiblePixel = true;
+                    break;
+                }
+            Assert.IsTrue(hasVisiblePixel, "top 12 rows must contain the visible scales");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(tex);
+        }
+
+        string uss = File.ReadAllText("Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss");
+        StringAssert.Contains("Inventory_Interlude_WindowIconWeight", uss.Split(".il-native-inventory-weight-icon")[1].Split('}')[0]);
+        string uxml = File.ReadAllText(UxmlPath);
+        Assert.IsFalse(uss.Contains("icon_df_common_weight"), "DF bag weight icon must not be used");
+        Assert.IsFalse(uxml.Contains("icon_df_common_weight"), "DF bag weight icon must not be used");
     }
 
     [Test]

@@ -14,7 +14,7 @@ public partial class EnchantWindow
         _scrollItem = null;
         _selectItem = null;
         _session.Close();
-        ClearGrid();
+        ClearGrid("HideWindow");
         UpdateControlsInteractivity(true);
         ItemEnchantPacketServices.ReleaseInventoryReveal();
         base.HideWindow();
@@ -43,9 +43,7 @@ public partial class EnchantWindow
     {
         if (_windowEle == null)
             return;
-        Label label = _windowEle.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
-        if (label != null)
-            label.text = title ?? "";
+        InterludeWindowTitleChrome.SetRuntimeWindowTitle(_windowEle, title);
     }
 
     private void RequestEnchantItem(int objectId)

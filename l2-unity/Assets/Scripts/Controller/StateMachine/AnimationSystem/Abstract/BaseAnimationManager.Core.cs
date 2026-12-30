@@ -21,10 +21,21 @@ public abstract partial class BaseAnimationManager
         // events), then the new model is registered as the next generation and subscribes afresh.
         RetirePawn(objectId, "re-registered");
         if (_animationControllers.TryGetValue(objectId, out AnimationModel retired) && retired != null)
+        {
+            if (retired.GetController() is BaseAnimationController outgoing)
+                outgoing.ClearSpawnIdentity();
             UnsubscribeRetiredModel(retired);
+        }
         _animationControllers[objectId] = new AnimationModel(controller , actor);
         EntityHandle handle = _tracks.Register(objectId);
-        controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
+        if (controller is BaseAnimationController body)
+        {
+            body.SetObjectId(objectId);
+            if (actor is UserEntity || actor is PlayerEntity)
+                body.SetCharacterRace(((Entity)actor).RaceId);
+        }
+        else
+            controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
         AnimationEventForwarder.BindAnimator(controller);
         return handle;
     }
@@ -58,7 +69,11 @@ public abstract partial class BaseAnimationManager
         int objectId = expected.ObjectId;
         RetirePawn(objectId, "despawn");
         if (_animationControllers.TryGetValue(objectId, out AnimationModel retired) && retired != null)
+        {
+            if (retired.GetController() is BaseAnimationController body)
+                body.ClearSpawnIdentity();
             UnsubscribeRetiredModel(retired);
+        }
         _animationControllers.Remove(objectId);
         _recentAnimationNames.Remove(objectId);
         _recentMonsterAnimationNames.Remove(objectId);

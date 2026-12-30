@@ -1,21 +1,38 @@
 /// <summary>
-/// One zone change → one title. Same zone id never re-triggers (teleport within the zone, per-frame samples);
-/// <see cref="Reset"/> (login / world rebind) makes the next zone show again.
+/// Tracks the hero's current Interlude zone id and which zone id last received an on-screen title.
+/// <see cref="Reset"/> clears both (login / world rebind). When region titles are disabled, the current
+/// zone is synced as "already presented" so re-enabling the option does not flash a stale name.
 /// </summary>
 public sealed class ZoneTitleTransitionTracker
 {
-    int _lastZoneId = -1;
+    int _currentZoneId = -1;
+    int _lastPresentedZoneId = -1;
 
-    public int LastZoneId => _lastZoneId;
+    public int CurrentZoneId => _currentZoneId;
+    public int LastPresentedZoneId => _lastPresentedZoneId;
 
-    /// <summary>True when <paramref name="zoneId"/> differs from the last shown zone.</summary>
-    public bool Enter(int zoneId)
+    public void Reset()
     {
-        if (zoneId == _lastZoneId)
-            return false;
-        _lastZoneId = zoneId;
-        return true;
+        _currentZoneId = -1;
+        _lastPresentedZoneId = -1;
     }
 
-    public void Reset() => _lastZoneId = -1;
+    /// <summary>
+    /// Call on every resolved zone sample. Sets <paramref name="tryPresent"/> when a title should be
+    /// attempted (region titles on and this zone id has not been presented yet).
+    /// </summary>
+    public void OnSample(int zoneId, bool showRegionTitles, out bool tryPresent)
+    {
+        _currentZoneId = zoneId;
+        if (!showRegionTitles)
+        {
+            _lastPresentedZoneId = zoneId;
+            tryPresent = false;
+            return;
+        }
+
+        tryPresent = zoneId != _lastPresentedZoneId;
+    }
+
+    public void MarkPresented(int zoneId) => _lastPresentedZoneId = zoneId;
 }

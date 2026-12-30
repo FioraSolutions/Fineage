@@ -12,7 +12,6 @@ public partial class SkillbarWindow
         if (_skillbars == null || !IsReady)
             return;
 
-        StopAllSlotCooldownCoroutines();
         _skillbars.ForEach(skillbar => skillbar.ResetShortcuts());
 
         if (shortcuts != null)

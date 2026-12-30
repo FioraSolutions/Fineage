@@ -83,12 +83,35 @@ public partial class ParticleGroupV2
         _runtimeMaterialInstances = null;
     }
 
+    float ResolveAuthoredEmissionDurationSeconds()
+    {
+        if (_hostOwnedEmission)
+        {
+            return _duration;
+        }
+
+        var timing = L2EffectUcEmissionDuration.FromParticleGroupV2(
+            _startDelay,
+            _maxCount,
+            _countPerSecond,
+            _automaticInitialSpawning,
+            _respawnDeadParticles,
+            _duration);
+        if (!L2EffectUcEmissionDuration.UsesManualRateEmissionWindow(in timing))
+        {
+            return _duration;
+        }
+
+        return L2EffectUcEmissionDuration.ComputeEmissionDurationSeconds(in timing);
+    }
+
     void ResolveEmissionWindow(EffectSettings settings, MagicCastData castData)
     {
+        float authoredDuration = ResolveAuthoredEmissionDurationSeconds();
         if (_forceAuthoredTiming || _hostOwnedEmission)
         {
             _lifetimePolicy = ParticleLifetimePolicy.Authored;
-            _emissionWindow = Mathf.Max(0.01f, _duration);
+            _emissionWindow = Mathf.Max(0.01f, authoredDuration);
             return;
         }
 
@@ -102,12 +125,12 @@ public partial class ParticleGroupV2
         if (_hasFixedDuration)
         {
             _lifetimePolicy = ParticleLifetimePolicy.Authored;
-            _emissionWindow = Mathf.Max(0.01f, _duration);
+            _emissionWindow = Mathf.Max(0.01f, authoredDuration);
             return;
         }
 
         _lifetimePolicy = ParticleLifetimePolicy.EmissionWindowFromCast;
-        float fallback = Mathf.Max(0.01f, _duration);
+        float fallback = Mathf.Max(0.01f, authoredDuration);
         _emissionWindow = EffectCastDurationResolver.Resolve(
             fallback,
             false,

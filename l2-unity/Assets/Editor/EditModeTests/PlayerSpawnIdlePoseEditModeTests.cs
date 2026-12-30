@@ -125,7 +125,7 @@ public sealed class PlayerSpawnIdlePoseEditModeTests
 
             Assert.AreEqual(
                 objectId,
-                controller.GetAnimator().GetInteger(AnimatorUtils.OBJECT_ID),
+                AnimatorUtils.GetObjectId(controller.GetAnimator()),
                 row.Profile + ": spawn idle bootstrap must restore objectId after Animator.Rebind so skill casts bind to the pawn");
         }
     }

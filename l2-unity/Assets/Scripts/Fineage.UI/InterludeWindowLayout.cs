@@ -27,6 +27,13 @@ public static class InterludeWindowLayout
     static bool IsGaugeControl(string type) =>
         type == "StatusBar" || type == "BarCtrl" || type == "Progress";
 
+    /// <summary>
+    /// Interlude TextBox xdat uses <c>autosize</c> 1 or -1 for size-to-content; both must share the same
+    /// runtime rules in <see cref="ApplyRect"/> and <see cref="ApplyTextStyle"/>.
+    /// </summary>
+    internal static bool IsAutosizeControl(InterludeLayoutControl control) =>
+        control != null && (control.autosize == 1 || control.autosize == -1);
+
     static bool _loadAttempted;
     static InterludeLayoutFile _file;
     static Dictionary<string, InterludeLayoutWindow> _byName;
@@ -587,7 +594,7 @@ public static class InterludeWindowLayout
                 if (parentIndex > 0 && parentIndex < elements.Length && elements[parentIndex] != null)
                     parent = elements[parentIndex];
 
-                VisualElement element = EnsureElement(parent, window, control);
+                VisualElement element = EnsureElement(parent, window, control, OccurrenceAmongSiblings(window, resolved, i));
                 if (element == null)
                     continue;
                 elements[i] = element;
@@ -608,6 +615,8 @@ public static class InterludeWindowLayout
             // inset from the root paints it on the root. Never both — that would double the strip.
             if (!PaintInsetBodyRails(window, resolved, elements))
                 PaintRootGutterRail(host, window);
+
+            UnclipShotCaptions(host, window.name);
         }
         finally
         {
@@ -774,7 +783,8 @@ public static class InterludeWindowLayout
     static VisualElement EnsureElement(
         VisualElement parent,
         InterludeLayoutWindow window,
-        InterludeLayoutControl control)
+        InterludeLayoutControl control,
+        int occurrence)
     {
         // Resolve the control inside its own parent, never across the whole window: the extract is a tree
         // whose repeated row families reuse the child names (PartyWnd.PartyStatusWnd0..7 each own a
@@ -782,7 +792,7 @@ public static class InterludeWindowLayout
         // 0's control and re-parented it into row 1, then into row 2, and so on, so the whole family
         // collapsed into the last row: the party window drew seven empty plates and every row after the
         // first reported its gauges missing.
-        VisualElement element = FindChild(parent, control.name);
+        VisualElement element = FindChild(parent, control.name, occurrence);
         if (element == null)
         {
             element = CreateElement(control);
@@ -796,6 +806,11 @@ public static class InterludeWindowLayout
             if (IsInsetBodyGroup(control, window))
                 element.AddToClassList(BackdropClass);
             parent.Add(element);
+            // PetWnd / SummonedWnd bar textures are authored at width 0: the uc script owns their width
+            // (SetWindowSize in UpdateHPBar etc.). Start them at that authored 0 once, here at creation;
+            // ApplyRect never writes their width afterwards.
+            if (IsScriptSizedBarTexture(window.name, control))
+                element.style.width = 0f;
             return element;
         }
 
@@ -811,17 +826,49 @@ public static class InterludeWindowLayout
     /// </summary>
     static VisualElement FindChild(VisualElement parent, string name)
     {
+        return FindChild(parent, name, 0);
+    }
+
+    /// <summary>
+    /// Direct-child lookup of the <paramref name="occurrence"/>-th child named <paramref name="name"/>.
+    /// PetWnd / SummonedWnd author two sibling background pieces both named <c>BackTexTop</c>
+    /// (back1 at y=20, back2 below it); matching only the first child collapsed them into one element
+    /// that ended up at the second piece's rect, so the top background under the title bar vanished.
+    /// </summary>
+    static VisualElement FindChild(VisualElement parent, string name, int occurrence)
+    {
         if (parent == null || string.IsNullOrEmpty(name))
             return null;
 
+        int seen = 0;
         for (int i = 0; i < parent.childCount; i++)
         {
             VisualElement child = parent[i];
-            if (child.name == name)
+            if (child.name != name)
+                continue;
+            if (seen == occurrence)
                 return child;
+            seen++;
         }
 
         return null;
+    }
+
+    /// <summary>How many earlier controls share this control's parent and name (its index among same-named siblings).</summary>
+    static int OccurrenceAmongSiblings(
+        InterludeLayoutWindow window,
+        InterludeLayoutGeometry.Result resolved,
+        int index)
+    {
+        int parentIndex = resolved.ParentIndex[index];
+        string name = window.controls[index].name;
+        int occurrence = 0;
+        for (int j = 1; j < index; j++)
+        {
+            if (resolved.ParentIndex[j] == parentIndex && window.controls[j].name == name)
+                occurrence++;
+        }
+        return occurrence;
     }
 
     /// <summary>
@@ -936,6 +983,44 @@ public static class InterludeWindowLayout
         label.style.whiteSpace = WhiteSpace.NoWrap;
     }
 
+    /// <summary>
+    /// The seven PetWnd / SummonedWnd bar textures whose xdat width is 0 because the window script sets
+    /// the width at runtime (PetWnd.uc / SummonedWnd.uc Update*Bar → SetWindowSize). Other width-0
+    /// textures (ChatWnd body, DialogBox / TradeWnd back, RadarWnd icons, TownMapTex) keep the
+    /// parent-relative resolution.
+    /// </summary>
+    static bool IsScriptSizedBarTexture(string windowName, InterludeLayoutControl control)
+    {
+        if (control == null || (control.type ?? "") != "Texture" || control.width != 0f)
+            return false;
+        string name = control.name ?? "";
+        if (windowName == "SummonedWnd")
+            return name == "texHP" || name == "texMP";
+        if (windowName == "PetWnd")
+            return name == "texHP" || name == "texMP" || name == "texExp" || name == "texFatigue" || name == "texWeight";
+        return false;
+    }
+
+    /// <summary>
+    /// #2934: the shot captions txtHeadSoulShotCosume / txtHeadSpiritShotConsume are authored 60 px wide
+    /// without autosize, so ApplyRect clips them (overflow Hidden). "Spiritshot Used" is slightly wider
+    /// than 60 px and lost its last letter. Keep the authored 60 px box but let the caption draw past it,
+    /// on one line; re-applied after every layout pass because ApplyRect restores Hidden each time.
+    /// </summary>
+    static void UnclipShotCaptions(VisualElement host, string windowName)
+    {
+        if (windowName != "PetWnd" && windowName != "SummonedWnd")
+            return;
+        foreach (string name in new[] { "txtHeadSoulShotCosume", "txtHeadSpiritShotConsume" })
+        {
+            VisualElement caption = host.Q<VisualElement>(name);
+            if (caption == null)
+                continue;
+            caption.style.overflow = Overflow.Visible;
+            caption.style.whiteSpace = WhiteSpace.NoWrap;
+        }
+    }
+
     static void ApplyRect(
         string windowName,
         InterludeLayoutControl control,
@@ -970,15 +1055,20 @@ public static class InterludeWindowLayout
         // stores width=0 / height=0 (e.g. TargetStatusWnd txtPledge / txtAlliance, PetWnd txtLvHead),
         // 0 means size-to-content rather than full parent height; stretching height to parentHeight
         // with MiddleLeft alignment pushed Clan/Ally below the 76 px TargetStatusWnd border.
-        bool autosize = control.autosize == 1;
-        bool autoWidth = autosize && control.width == 0f;
-        bool autoHeight = autosize && control.height == 0f;
+        bool autosizeFlag = IsAutosizeControl(control);
+        bool autoWidth = autosizeFlag && control.width == 0f;
+        bool autoHeight = autosizeFlag && control.height == 0f;
+        bool autosizeLayout = control.autosize == 1 || autoWidth || autoHeight;
 
-        if (autoWidth)
+        // PetWnd / SummonedWnd bars: authored width 0 resolves to the parent width (256), but the width is
+        // set at runtime by PetWindow.SetBar. Neither stretch it to the parent nor reset it to 0 here.
+        bool scriptSizedWidth = IsScriptSizedBarTexture(windowName, control);
+
+        if (!scriptSizedWidth && autoWidth)
             element.style.width = StyleKeyword.Auto;
-        else if (size.HasWidth && size.Width > 0f)
+        else if (!scriptSizedWidth && size.HasWidth && size.Width > 0f)
             element.style.width = size.Width;
-        else if (control.width > -9000f && (!size.HasWidth || size.Width <= 0f))
+        else if (!scriptSizedWidth && control.width > -9000f && (!size.HasWidth || size.Width <= 0f))
         {
             LogOnce(
                 "w:" + windowName + "/" + control.name,
@@ -1010,12 +1100,12 @@ public static class InterludeWindowLayout
             element.style.maxHeight = StyleKeyword.Null;
             return;
         }
-        element.style.overflow = autosize ? Overflow.Visible : Overflow.Hidden;
-        if (!autosize && size.HasWidth && size.Width > 0f)
+        element.style.overflow = autosizeLayout ? Overflow.Visible : Overflow.Hidden;
+        if (!scriptSizedWidth && !autosizeLayout && size.HasWidth && size.Width > 0f)
             element.style.maxWidth = size.Width;
-        else
+        else if (!scriptSizedWidth)
             element.style.maxWidth = StyleKeyword.Null;
-        if (!autosize && size.HasHeight && size.Height > 0f)
+        if (!autosizeLayout && size.HasHeight && size.Height > 0f)
             element.style.maxHeight = size.Height;
         else
             element.style.maxHeight = StyleKeyword.Null;
@@ -1157,7 +1247,7 @@ public static class InterludeWindowLayout
         // (TargetStatusWnd txtPledge/txtAlliance, PetWnd/SummonedWnd txtLvHead) use the same 9 px
         // face; the default 14 px face overflows the autosized box and 16 px row pitch.
         if ((control.height > 0f && control.height < 40f)
-            || (control.autosize == 1 && control.height == 0f))
+            || (IsAutosizeControl(control) && control.height == 0f))
             element.style.fontSize = 9f;
 
         if (string.IsNullOrEmpty(control.textAlign) || control.textAlign == "Undefined")

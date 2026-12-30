@@ -19,7 +19,12 @@ public partial class GameManager : MonoBehaviour, IGameManager
 
     public void OnWorldLoading() => _lobbyFlow.OnWorldLoading();
 
-    public void OnRelogin() => _lobbyFlow.OnRelogin();
+    public void OnRelogin()
+    {
+        if (_zoneTransport != null && _zoneTransport.IsZoneLobbyActive)
+            _zoneTransport.CloseZoneLobbyForRelogin();
+        _lobbyFlow.OnRelogin();
+    }
 
     public void OnDisconnect() => _lobbyFlow.OnDisconnect();
 
@@ -27,7 +32,13 @@ public partial class GameManager : MonoBehaviour, IGameManager
 
     public void OnStartingGame() => _lobbyFlow.OnStartingGame();
 
-    public void OnGameLaunched() => _lobbyFlow.OnGameLaunched();
+    public void OnGameLaunched()
+    {
+        _lobbyFlow.OnGameLaunched();
+        if (_zoneTransport != null && _zoneTransport.IsZoneLobbyActive)
+            OnAuthAllowed();
+        _zoneTransport?.NotifyZoneLobbyFrontEndReady();
+    }
 
     public void WireLoginUi(IUiLoading loginUi)
     {
@@ -39,6 +50,12 @@ public partial class GameManager : MonoBehaviour, IGameManager
     {
         if (gameUi != null)
             _gameUi = gameUi;
+    }
+
+    /// <summary>Clears the last <see cref="WireGameUi"/> reference from <see cref="GameLifetimeScope"/> (#2825).</summary>
+    public void UnwireGameUi()
+    {
+        _gameUi = null;
     }
 
     public void StartLoading()

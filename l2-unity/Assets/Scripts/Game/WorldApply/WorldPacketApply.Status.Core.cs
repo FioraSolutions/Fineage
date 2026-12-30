@@ -11,6 +11,7 @@ public sealed partial class WorldPacketApply
             // GearFlowLog.Warn("UpdateUser abort world/info null");
             return;
         }
+
         if (!IsWorldSpawnReady())
         {
             // GearFlowLog.Warn("UpdateUser abort world not ready id=" + info.Identity.Id +
@@ -25,20 +26,25 @@ public sealed partial class WorldPacketApply
             return;
         }
 
-        Entity entity = GameWorld.GetEntityNoLockSync(info.Identity.Id);
+        int userObjectId = info.Identity.Id;
+        uint sessionGeneration = WorldSessionGeneration.Current;
+        Entity entity = GameWorld.GetEntityNoLockSync(userObjectId);
         if (entity == null)
         {
-            if (SpawnFrameBudget.IsCancelled(info.Identity.Id))
+            if (SpawnFrameBudget.ShouldSuppressSpawn(userObjectId, sessionGeneration))
                 return;
             if (!SpawnFrameBudget.TryConsumeSpawn())
             {
-                QueueWorldNextFrame(apply => apply.UpdateUser(info));
+                QueueWorldNextFrame(apply =>
+                {
+                    if (SpawnFrameBudget.ShouldSuppressSpawn(userObjectId, sessionGeneration))
+                        return;
+                    apply.UpdateUser(info);
+                });
                 return;
             }
             GameWorld.SpawnUser(info);
             _gameEvents?.Publish(new EntitySpawnedEvent(info.Identity.Id));
-            // PartySpelled may have arrived before CharInfo finished spawning the peer.
-            AbnormalStatusUpdateApplyIncomingPacketServices.FlushPendingPeerAbnormals(info.Identity.Id);
             return;
         }
 

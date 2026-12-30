@@ -34,8 +34,8 @@ public partial class TargetWindow
         {
             BindProperties(targetData);
             paintedMobPropertyIcons = _propertiesRow != null && _propertiesRow.childCount > 0;
-            if (!paintedMobPropertyIcons && _expanded)
-                SetExpanded(false);
+            // Retail keeps m_bExpand across target changes; the expanded frame stays 76 px even when
+            // the new target has no extra info to show.
         }
 
         TargetWindowLayout layout = TargetWindowLayoutResolver.Resolve(

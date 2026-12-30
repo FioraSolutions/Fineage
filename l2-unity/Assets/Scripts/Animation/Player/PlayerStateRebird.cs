@@ -19,7 +19,7 @@ public class PlayerStateRebird : PlayerStateBase
         if (!string.IsNullOrEmpty(parameterName) && animator.GetBool(parameterName))
         {
             Animations.StopCurrentAnimation(
-                animator.GetInteger(AnimatorUtils.OBJECT_ID), parameterName);
+                AnimatorUtils.GetObjectId(animator), parameterName);
         }
     }
 

@@ -342,13 +342,47 @@
     width: 14px;
     background-image: resource('Data/UI/Assets/Scrollbar/SliderBar');
     -unity-background-image-tint-color: rgb(255, 255, 255);
+    -unity-background-scale-mode: stretch-to-fill;
     background-color: transparent;
     -unity-slice-top: 8;
     -unity-slice-left: 0;
     -unity-slice-bottom: 8;
-    -unity-slice-right: 2;
+    -unity-slice-right: 0;
     -unity-slice-scale: 1;
     border-width: 0;
+}
+
+.l2-scroll-view .unity-base-slider__dragger-border,
+.l2-scroll-windows .unity-base-slider__dragger-border {
+    border-width: 0;
+    margin: 0;
+    padding: 0;
+    left: 0;
+    right: 0;
+    width: 14px;
+    min-width: 14px;
+}
+
+/* #2930: arrow buttons draw texture columns 0..13 (the 14px body) 1:1 because their right
+   2px slice (shadow + empty column) collapses at slice-scale 0. The track and thumb stretch all
+   16 texture columns into the 14px column, so their body shrinks to 12.25px. Draw track and thumb
+   at the native 16px from the left edge and clip columns 14..15 in the 14px drag-container, so all
+   parts show the same 14px body. Vertical scrollers only: a horizontal slider's width is its length. */
+.l2-scroll-view .unity-scroller--vertical .unity-base-slider__drag-container,
+.l2-scroll-windows .unity-scroller--vertical .unity-base-slider__drag-container {
+    overflow: hidden;
+}
+
+.l2-scroll-view .unity-scroller--vertical .unity-base-slider__tracker,
+.l2-scroll-windows .unity-scroller--vertical .unity-base-slider__tracker,
+.l2-scroll-view .unity-scroller--vertical .unity-base-slider__dragger,
+.l2-scroll-windows .unity-scroller--vertical .unity-base-slider__dragger,
+.l2-scroll-view .unity-scroller--vertical .unity-base-slider__dragger-border,
+.l2-scroll-windows .unity-scroller--vertical .unity-base-slider__dragger-border {
+    left: 0;
+    right: auto;
+    width: 16px;
+    min-width: 16px;
 }
 
 .l2-scroll-view .unity-base-slider__dragger:hover,
@@ -668,7 +702,6 @@
 }
 
 .chat-window .unity-tab__header:checked:hover,
-.chat-window .tab-header.active:hover,
 .chat-window .unity-tab__header:hover {
     background-image: resource('Data/UI/Assets/Chat/chatting_tab2_over');
 }
@@ -935,6 +968,8 @@
     margin-top: -7px;
 }
 
+/* Frame expand button of TargetStatusWnd: Target_InfoButton art on the top of the left rail.
+   Collapsed shows the down arrow, expanded (.expanded) shows the up arrow (_Down). */
 .target-window .target-expand-btn {
     width: 16px;
     height: 16px;
@@ -954,7 +989,10 @@
     background-image: resource('Data/UI/Target/Interlude/Target_Interlude_InfoButton_Over');
 }
 
-.target-window .target-expand-btn.expanded {
+.target-window .target-expand-btn.expanded,
+.target-window .target-expand-btn.expanded:hover,
+.target-window .target-expand-btn.expanded:active,
+.target-window .target-expand-btn.expanded:focus {
     background-image: resource('Data/UI/Target/Interlude/Target_Interlude_InfoButton_Down');
 }
 
@@ -5296,6 +5334,7 @@
 
 .il-native-target-window .target-expand-btn {
     position: absolute;
+    /* Top of the 12px left rail, level with btnClose (center y 13.5). */
     left: 1px;
     top: 5px;
 }
@@ -7265,6 +7304,31 @@
     -unity-text-align: middle-right;
 }
 
+.il-native-inventory-weight-row {
+    flex-direction: row;
+    align-items: flex-start;
+    height: 12px;
+    margin-left: 0;
+    overflow: visible;
+}
+
+.il-native-inventory-weight-icon {
+    width: 16px;
+    height: 12px;
+    min-width: 16px;
+    max-width: 16px;
+    min-height: 12px;
+    max-height: 12px;
+    flex-shrink: 0;
+    flex-grow: 0;
+    margin-right: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_WindowIconWeight');
+    background-size: 16px 16px;
+    background-position: left top;
+    background-repeat: no-repeat;
+    overflow: hidden;
+}
+
 .il-native-inventory-weight {
     width: 85px;
     height: 12px;
@@ -7273,7 +7337,8 @@
     min-height: 12px;
     max-height: 12px;
     position: relative;
-    margin-left: 19px;
+    margin-left: 3px;
+    flex-shrink: 0;
 }
 
 .il-native-inventory-weight-track {
@@ -7384,9 +7449,12 @@
     position: absolute;
     left: 0;
     bottom: 0;
-    width: 348px;
+    width: auto;
+    min-width: 348px;
+    max-width: 500px;
     flex-direction: column;
     justify-content: flex-end;
+    align-items: stretch;
 }
 
 .il-native-chat {
@@ -7398,6 +7466,7 @@
     width: 348px;
     height: 187px;
     min-width: 348px;
+    max-width: 500px;
     flex-direction: column;
     flex-shrink: 0;
     flex-grow: 0;
@@ -7419,10 +7488,9 @@
     -unity-background-scale-mode: stretch-to-fill;
 }
 
-/* Resize grip is visual only in this migration. */
 .il-native-chat-resize-grip {
     position: absolute;
-    left: 2px;
+    right: 2px;
     top: 1px;
     width: 16px;
     height: 16px;
@@ -7579,7 +7647,8 @@
 }
 
 .il-native-chat-tabctrl > .tab-header.active:hover {
-    background-image: resource('Data/UI/Chat/chatting_tab2_over');
+    background-image: resource('Data/UI/Chat/chatting_tab1');
+    color: rgb(214, 204, 160);
 }
 
 .il-native-chat-tabctrl > .tab-header:hover {
@@ -7714,8 +7783,9 @@
     right: auto;
     top: auto;
     bottom: auto;
-    width: 348px;
+    width: 100%;
     height: 125px;
+    min-width: 0;
     margin-bottom: 5px;
     flex-shrink: 0;
     flex-grow: 0;

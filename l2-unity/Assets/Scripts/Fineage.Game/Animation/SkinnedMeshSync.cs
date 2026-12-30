@@ -9,6 +9,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
 
     readonly Queue<GameObject> _waitingObjects = new();
     readonly List<Renderer> _temporarilyHiddenRenderers = new();
+    readonly List<Transform> _synthesizedPartBones = new List<Transform>(16);
     bool _isProcessing;
 
 

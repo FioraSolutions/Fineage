@@ -14,6 +14,15 @@ public partial class AbstractSkills
         return null;
     }
 
+    /// <summary>Visits every skill slot currently built for this tab (skill id, slot).</summary>
+    public void ForEachSlot(System.Action<int, SkillSlot> visit)
+    {
+        if (_allSlots == null || visit == null)
+            return;
+        foreach (KeyValuePair<int, SkillSlot> pair in _allSlots)
+            visit(pair.Key, pair.Value);
+    }
+
     public void SetAllSlots(Dictionary<int, SkillSlot> allSlots)
     {
         _allSlots = allSlots;

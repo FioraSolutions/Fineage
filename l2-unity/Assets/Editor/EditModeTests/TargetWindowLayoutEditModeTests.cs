@@ -55,7 +55,8 @@ public sealed class TargetWindowLayoutEditModeTests
         TargetData mob = TargetDataFor(TargetKind.Mob);
         harness.Bind(mob);
         AssertPledgeAllianceHidden(harness.WindowEle, "first mob bind");
-        AssertExpandButton(harness.WindowEle, DisplayStyle.None);
+        // The right-cap chevron is drawn for every target, so its hit area is shown for mobs too (#2873).
+        AssertExpandButton(harness.WindowEle, DisplayStyle.Flex);
     }
 
     [Test]
@@ -77,9 +78,9 @@ public sealed class TargetWindowLayoutEditModeTests
                     harness.WindowEle,
                     "transition " + fromKind + " -> " + toKind);
 
-                DisplayStyle expandExpected = toKind == TargetKind.Self || toKind == TargetKind.Player
-                    ? DisplayStyle.Flex
-                    : DisplayStyle.None;
+                DisplayStyle expandExpected = toKind == TargetKind.None
+                    ? DisplayStyle.None
+                    : DisplayStyle.Flex;
                 AssertExpandButton(harness.WindowEle, expandExpected,
                     "transition " + fromKind + " -> " + toKind);
             }

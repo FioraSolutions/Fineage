@@ -11,6 +11,12 @@ public sealed partial class NetZoneDispatch
             return;
 
         ushort opcode = packet.Opcode;
+        if (_session.ZoneLobbyActive && !ZoneLobbyOpcodeFilter.IsAllowed(opcode))
+        {
+            _session.NotifyZoneLobbyWorldPacketDropped();
+            return;
+        }
+
         if (opcode == NetOpcode.CursedWeaponList || opcode == NetOpcode.CursedWeaponLocation)
             return;
 
@@ -33,7 +39,15 @@ public sealed partial class NetZoneDispatch
                     string line = string.IsNullOrWhiteSpace(result.Message)
                         ? (string.IsNullOrWhiteSpace(result.Code) ? "Zone refused the login." : result.Code)
                         : result.Message;
+                    _session.EndHandoffConnect();
                     CharSelectEnterWorld.Failed(line);
+                    if (_session.ConsumeReturnToLoginOnHandoffFailure())
+                    {
+                        _session.DisconnectSession("handoff-refused");
+                        IGameManager manager = NetGameHost.TryGet() ?? GamePacketServices.Manager;
+                        manager?.OnRelogin();
+                    }
+
                     return;
                 }
 
@@ -91,6 +105,16 @@ public sealed partial class NetZoneDispatch
             case NetOpcode.AttackState:
                 _session.ApplyAttackState((AttackStateMsg)packet.Body);
                 break;
+            case NetOpcode.AttackRefused:
+            {
+                var refused = (AttackRefusedNetMsg)packet.Body;
+                Debug.LogWarning(
+                    "[Net] AttackRefused target=" + refused.TargetObjectId +
+                    " forced=" + refused.Forced +
+                    " attackActive=" + refused.AttackActive +
+                    " (combat UI handling not wired yet)");
+                break;
+            }
             case NetOpcode.AutoAttackStart:
                 _session.ApplyAutoAttackStart((int)((AttackStanceNetMsg)packet.Body).EntityValue);
                 break;
@@ -341,8 +365,15 @@ public sealed partial class NetZoneDispatch
                 _ = (ManorInfoNetMsg)packet.Body;
                 break;
             case NetOpcode.DuelEvent:
-                _ = (DuelEventNetMsg)packet.Body;
+            {
+                var duelEvent = (DuelEventNetMsg)packet.Body;
+                if (duelEvent.Kind == DuelEventKind.Ask)
+                {
+                    // DialogBox is UI: apply on the main thread like the other request dialogs.
+                    QueueApplyIncomingPacketServices.Queue(() => IncomingDuelAsk.HandleIncoming(duelEvent));
+                }
                 break;
+            }
             case NetOpcode.DuelUserInfo:
                 _ = (DuelUserInfoNetMsg)packet.Body;
                 break;
@@ -435,7 +466,7 @@ public sealed partial class NetZoneDispatch
 
                 if (!restart.Ok)
                 {
-                    Debug.LogWarning("[Net] restart refused " + restart.Code);
+                    SystemMenuExitConfirm.OnRestartRefused(restart.Code);
                     break;
                 }
 
@@ -446,11 +477,26 @@ public sealed partial class NetZoneDispatch
                         "[Net] RestartResponse ok but GameManager is missing, so the client stayed in the world.");
                 }
 
+                SystemMenuExitConfirm.Flow.OnRestartAccepted();
                 manager.RestartToCharacterSelect();
                 break;
             }
+            case NetOpcode.CharacterRoster:
+                _session.OnZoneLobbyCharacterRoster((CharacterRosterMsg)packet.Body);
+                break;
+            case NetOpcode.CreateResult:
+            case NetOpcode.DeleteResult:
+            case NetOpcode.Handoff:
+                _session.ApplyZoneLobbyOpcode(packet);
+                break;
             case NetOpcode.Reject:
             {
+                if (_session.ZoneLobbyActive)
+                {
+                    _session.ApplyZoneLobbyOpcode(packet);
+                    break;
+                }
+
                 var reject = (RejectMsg)packet.Body;
                 Debug.LogWarning($"[Net] zone reject {reject.Code}: {reject.Message}");
                 NetSession.NoteReject(reject.Code, reject.Message);

@@ -44,7 +44,7 @@ public partial class MonsterStateAtk : MonsterStateBase
             return;
         if (Animations != null)
             Animations.StopMonsterCurrentAnimation(
-                animator.GetInteger(AnimatorUtils.OBJECT_ID), parameterName);
+                AnimatorUtils.GetObjectId(animator), parameterName);
     }
 
     private void RecreateAnimationCurve(AnimationCurve animationCurve, float timeAtk, float timeAnimation)

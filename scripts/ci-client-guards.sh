@@ -11,6 +11,8 @@ python3 scripts/check-anim-rotation-hygiene.py
 # but unity-editmode is not a PR gate, so a new prefab without a re-run of build_skill_visual_runtime.py
 # used to land red on dev (#2106 did).
 python3 scripts/check-effect-prefab-index.py
+python3 scripts/check-runtime-effect-prefab-table-only.py
+python3 tools/interlude-extract/test_effect_prefab_resolver.py
 python3 scripts/test_prefab_nested_references.py
 python3 scripts/check-prefab-nested-references.py
 python3 scripts/check-runtime-repo-paths.py --self-test
@@ -95,8 +97,13 @@ python3 scripts/check-npc-monster-meter-contract.py
 python3 scripts/check-weapon-mesh-topology.py
 python3 scripts/check-elven-bsp-csg-fixtures.py
 python3 scripts/check-terrain-layer-contract.py
+python3 scripts/check-terrain-prefab-root-y.py
+python3 scripts/check-terrain-alphamap-asset-names.py --self-test
+python3 scripts/check-terrain-alphamap-asset-names.py
 python3 scripts/check-bake-asset-write-in-place.py --self-test
 python3 scripts/check-bake-asset-write-in-place.py
+python3 scripts/audit-char-create-hair-prefabs.py --self-test
+python3 scripts/audit-char-create-hair-prefabs.py
 python3 scripts/audit-actor-alpha-materials.py
 python3 scripts/check-paperdoll-armor-shader.py
 python3 scripts/check-armor-material-coverage.py --self-test

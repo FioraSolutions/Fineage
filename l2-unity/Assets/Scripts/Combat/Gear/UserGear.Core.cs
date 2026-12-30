@@ -60,7 +60,7 @@ public partial class UserGear : Gear
     {
         if (_skinnedMeshSync == null)
             _skinnedMeshSync = GetComponentInChildren<SkinnedMeshSync>(true);
-        _skinnedMeshSync?.SyncMesh();
+        SyncPaperdollMesh();
     }
 
     public void UnequipArmor(int itemId, ItemSlot slot)
@@ -98,6 +98,7 @@ public partial class UserGear : Gear
                 _armorDresser?.ClearAccessory(slot);
                 if (itemId != 0)
                     EquipmentMeshLog.OnceAccessoryMissing(itemId, slot, _raceId, null, null, "armor_not_in_item_table");
+                InvalidateAnimNotifyRendererCacheAfterGearChange();
                 return;
             }
 

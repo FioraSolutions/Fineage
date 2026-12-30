@@ -74,6 +74,8 @@ public partial class IconManager
                 {
                     for (int n = 0; n < otherIcon.Length; n++)
                     {
+                        if (string.IsNullOrEmpty(otherIcon[n]))
+                            continue;
                         arrayIcon[n] = LoadTextureByName(otherIcon[n]);
                     }
 

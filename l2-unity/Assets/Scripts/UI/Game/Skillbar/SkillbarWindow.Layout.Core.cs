@@ -53,6 +53,7 @@ public partial class SkillbarWindow
 
         PersistExpandedCount();
         ExpandSkillbar();
+        ApplyLayout();
     }
 
     public void ResetSkillbar()
@@ -66,6 +67,7 @@ public partial class SkillbarWindow
 
         PersistExpandedCount();
         MinimizeSkillbar();
+        ApplyLayout();
     }
 
     private void PersistExpandedCount()

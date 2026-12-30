@@ -158,7 +158,6 @@ public static partial class MagicSkillPresentation
                 " t=" + Time.realtimeSinceStartup.ToString("F3"));
             CastBarOverlay.Cancel();
             // (audio end is below, outside the lease/hold condition)
-            TearDownCastMotionGraph(objectId);
         }
 
         // Audio end never depends on the lease / hold: the pipeline session releases both before the cast's run exits,
@@ -167,16 +166,6 @@ public static partial class MagicSkillPresentation
         SkillCastSound.EndCastWithReason(objectId, endReason, reason);
 
         return ownsChannel || endedLease;
-    }
-
-    static void TearDownCastMotionGraph(int objectId)
-    {
-        IAnimationManager animations = AnimationPacketServices.Animations;
-        if (animations == null)
-            return;
-        IAnimationController controller = animations.GetRegisteredController(objectId);
-        BaseAnimationController body = controller as BaseAnimationController;
-        body?.TearDownCastMotionGraph();
     }
 
     /// <summary>

@@ -39,7 +39,6 @@ public partial class Gear
         GameObject go = CreateCopy(weaponPrefab, shieldNameId, ObjectType.Weapon);
         _lastWeaponAnim = _weaponAnim;
         ActivateGameObject(go, weapon.Weapongrp, WeaponAttachEquipMode.Shield, refreshAllBone);
-        _equippedShieldVisual = go.transform;
 
         var rightLayout = WeaponAttachLayoutResolver.Resolve(_rightHandWeapon?.Weapongrp);
         if (_rightHandType != _lastRightHandType | type != _lastShieldHandType
@@ -54,6 +53,7 @@ public partial class Gear
         }
 
         _lastShieldHandType = type;
+        InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 
     public virtual void EquipWeapon(int weaponId, bool leftSlot) {
@@ -109,7 +109,7 @@ public partial class Gear
         }
 
         _lastRightHandType = type;
-
+        InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 
     public void EquipArrowEtcItem(int etcId, bool leftSlot)
@@ -136,7 +136,7 @@ public partial class Gear
         _etcItemReleased = false;
 
         ActivateArrow(go, etcItem.EtcItemgrp.Model, refreshAllBone);
-
+        InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 
     /// <summary>
@@ -215,5 +215,6 @@ public partial class Gear
 
         _lastRightHandType = type;
         //_lastShieldHandType = type;
+        InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 }

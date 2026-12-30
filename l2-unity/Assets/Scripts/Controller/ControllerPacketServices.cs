@@ -61,6 +61,23 @@ public static class ControllerPacketServices
             _positionValidation = positionValidation;
     }
 
+    /// <summary>Clears game-scene bindings from <see cref="GameLifetimeScope"/> (#2825).</summary>
+    public static void UnbindGameScope()
+    {
+        _gameWorld = null;
+        _player = null;
+        _targets = null;
+        _input = null;
+        _clicks = null;
+        _animations = null;
+        _moves = null;
+        _effects = null;
+        _buffer = null;
+        _dead = null;
+        _bus = null;
+        _positionValidation = null;
+    }
+
 #if UNITY_EDITOR
     /// <summary>EditMode: clear a test <see cref="GameWorld"/> override (<see cref="Bind"/> ignores null).</summary>
     public static void EditorClearGameWorldBinding() => _gameWorld = null;
@@ -93,13 +110,28 @@ public static class ControllerPacketServices
             ? _clicks
             : PacketServicesGameResolve.ResolveIfRegistered<ClickManager>() ?? LegacyClickManagerInstance();
 
-    public static IAnimationManager Animations =>
-        _animations != null ? _animations : GamePacketServices.Animations;
+    public static IAnimationManager Animations
+    {
+        get
+        {
+            IAnimationManager cached = UnityStaticRef.Alive(_animations);
+            if (cached != null)
+                return cached;
+            return GamePacketServices.Animations;
+        }
+    }
 
-    public static IMoveAllCharacters Moves =>
-        _moves != null
-            ? _moves
-            : PacketServicesGameResolve.ResolveIfRegistered<IMoveAllCharacters>() ?? LegacyMoveAllCharactersInstance();
+    public static IMoveAllCharacters Moves
+    {
+        get
+        {
+            IMoveAllCharacters cached = UnityStaticRef.Alive(_moves);
+            if (cached != null)
+                return cached;
+            return UnityStaticRef.Alive(PacketServicesGameResolve.ResolveIfRegistered<IMoveAllCharacters>())
+                   ?? UnityStaticRef.Alive(LegacyMoveAllCharactersInstance());
+        }
+    }
 
     public static EffectManager Effects =>
         _effects != null ? _effects : GlobalEffectsPacketServices.Effects;

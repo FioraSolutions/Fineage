@@ -26,14 +26,13 @@ public sealed partial class NetLobbyFlow
                     ? (string.IsNullOrWhiteSpace(result.Code) ? "Login failed." : result.Code)
                     : result.Message;
                 ShowLoginFailure(authLine);
+                DisposeLobby();
                 break;
             }
             case NetOpcode.CharacterRoster:
             {
                 var roster = NetCodec.DecodeCharacterRoster(envelope.Payload);
-                _awaitingLoginUi = false;
-                ApplyRosterUi(roster);
-                _rosterReceived?.Invoke(roster);
+                ApplyCharacterRoster(roster);
                 break;
             }
             case NetOpcode.CreateResult:
@@ -72,6 +71,8 @@ public sealed partial class NetLobbyFlow
             case NetOpcode.Handoff:
             {
                 var handoff = NetCodec.DecodeHandoff(envelope.Payload);
+                if (_handoffConnectInFlight())
+                    break;
                 _handoff = handoff;
                 _handoffReceived?.Invoke(handoff);
                 _ = EnterZoneWithHandoff(handoff);
@@ -86,6 +87,7 @@ public sealed partial class NetLobbyFlow
                     CharSelectEnterWorld.Failed(LobbyCharacterText.ErrorMessage(reject.Code, reject.Message));
                     break;
                 }
+
                 if (_awaitingLoginUi)
                 {
                     _awaitingLoginUi = false;
@@ -93,7 +95,16 @@ public sealed partial class NetLobbyFlow
                     if (string.IsNullOrEmpty(line))
                         line = string.IsNullOrWhiteSpace(reject.Message) ? "Login failed." : reject.Message;
                     ShowLoginFailure(line);
+                    DisposeLobby();
+                    break;
                 }
+
+                if (LoginPacketServices.CharSelect != null)
+                {
+                    LoginPacketServices.CharSelect.ShowLobbyStatus(
+                        LobbyCharacterText.ErrorMessage(reject.Code, reject.Message));
+                }
+
                 break;
             }
         }

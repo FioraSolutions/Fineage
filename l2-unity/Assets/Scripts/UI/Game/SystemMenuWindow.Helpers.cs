@@ -91,7 +91,7 @@ public partial class SystemMenuWindow : L2PopupWindow
     void HandleOptionsButtonClick()
     {
         VisualElement host = _root.panel != null ? _root.panel.visualTree : _root;
-        OptionsPanelToggle.Toggle(host, ref _options, _optionsState);
+        OptionWndToggle.Toggle(host, ref _options, _optionsState);
     }
 
     public override void ShowWindow()

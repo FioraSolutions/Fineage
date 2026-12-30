@@ -68,6 +68,8 @@ public partial class TargetManager
                 return entity is NpcEntity;
             case KindCreature:
                 return entity is MonsterEntity;
+            case KindAttackable:
+                return TargetRelation.IsHostileTarget(DomainPacketServices.LocalPlayer, entity);
             case KindEnemy:
             case KindFriend:
             case KindParty:
@@ -92,6 +94,6 @@ public partial class TargetManager
 
         var l2jpos = entity.Identity.GetL2jPos();
         ZoneCommands.Send(new ClickActionCommand(
-            entity.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0));
+            entity.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0, forceAttackWire: false));
     }
 }

@@ -103,6 +103,24 @@ public static class ParticleEmitterV2
     }
 
     /// <summary>
+    /// Outliving composite shot / independent parts: emission window follows authored UC
+    /// duration (manual rate span), without cast-window stretch or lifetime=window hacks.
+    /// </summary>
+    public static void BindAuthoredTiming(Component root)
+    {
+        if (root == null)
+        {
+            return;
+        }
+
+        ParticleGroupV2[] groups = root.GetComponentsInChildren<ParticleGroupV2>(true);
+        for (int i = 0; i < groups.Length; i++)
+        {
+            groups[i]?.BindAuthoredTiming();
+        }
+    }
+
+    /// <summary>
     /// Host-owned flight trail: the composite host outlives the authored UC lifetime, so its
     /// dead slots are recycled for the whole trip (NSkillProjectile _fl/_ra/_pr, home flight).
     /// </summary>

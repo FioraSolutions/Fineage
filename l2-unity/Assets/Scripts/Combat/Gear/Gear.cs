@@ -40,7 +40,6 @@ public partial class Gear : AbstractMeshManager
     protected Transform _spineBone;
     protected Transform _rightUpperArm;
     [SerializeField] protected Transform _shieldBone;
-    Transform _equippedShieldVisual;
     [SerializeField] protected Transform _leftHand;
     [SerializeField] protected string _weaponAnim;
     protected string _lastWeaponAnim = "";
@@ -82,41 +81,8 @@ public partial class Gear : AbstractMeshManager
         _shieldBone = null;
     }
 
-    void LateUpdate()
+    protected void InvalidateAnimNotifyRendererCacheAfterGearChange()
     {
-        FaceShieldWithBody();
-    }
-
-    // Shield meshes are flat on local Y. In the lowered 1HS idle the bone turns that
-    // normal out to the side, so from behind the shield is a thin edge along the back.
-    // Combat idle already points the same normal forward and is left alone.
-    void FaceShieldWithBody()
-    {
-        Transform shield = _equippedShieldVisual;
-        if (shield == null)
-            return;
-
-        shield.localRotation = Quaternion.identity;
-
-        Vector3 forward = transform.forward;
-        forward.y = 0f;
-        if (forward.sqrMagnitude < 1e-6f)
-            return;
-        forward.Normalize();
-
-        Vector3 normal = shield.TransformDirection(Vector3.up);
-        Vector3 normalFlat = new Vector3(normal.x, 0f, normal.z);
-        if (normalFlat.sqrMagnitude < 1e-4f)
-            return;
-        normalFlat.Normalize();
-
-        float align = Vector3.Dot(normalFlat, forward);
-        float edge = 1f - Mathf.Abs(align);
-        float weight = Mathf.Clamp01((edge - 0.35f) / 0.45f);
-        if (weight <= 0f)
-            return;
-
-        float yaw = Vector3.SignedAngle(normalFlat, forward, Vector3.up);
-        shield.Rotate(Vector3.up, yaw * weight, Space.World);
+        EntitySpawnShared.InvalidateAnimNotifyRendererCacheForGearChange(gameObject);
     }
 }

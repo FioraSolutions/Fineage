@@ -25,7 +25,7 @@ public sealed partial class FineageZoneTransport
             case 16:
                 if (targetId <= 0)
                     return true;
-                Session.SendPartyInviteRequest(targetId, 0);
+                Session.SendPartyInviteRequest(targetId, AppliedGameOptions.PartyLooting());
                 return true;
             case 17:
                 Session.SendPartyLeaveRequest();

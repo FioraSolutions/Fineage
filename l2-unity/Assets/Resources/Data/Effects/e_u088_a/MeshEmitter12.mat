@@ -93,7 +93,7 @@ Material:
     - _UseSecondTex: 0
     - _UseSizeScale: 0
     - _UseVelocityScale: 1
-    - _VelocityScaleCount: 1
+    - _VelocityScaleCount: 5
     - _VelocityScaleRepeats: 0
     - _VertMeshAnimEnable: 0
     - _VertMeshFrameCount: 0
@@ -134,6 +134,9 @@ Material:
     - _SizeKey2: {r: 0, g: 1, b: 0, a: 0}
     - _SizeKey3: {r: 0, g: 1, b: 0, a: 0}
     - _SizeKey4: {r: 0, g: 1, b: 0, a: 0}
+    - _SizeKey5: {r: 0, g: 1, b: 0, a: 0}
+    - _SizeKey6: {r: 0, g: 1, b: 0, a: 0}
+    - _SizeKey7: {r: 0, g: 1, b: 0, a: 0}
     - _SphereRadiusRangeUc: {r: 0, g: 0, b: 0, a: 0}
     - _SpinCCWorCW: {r: 0, g: 0, b: 0, a: 0}
     - _SpsPitchRangeUc: {r: 0, g: 0, b: 0, a: 0}
@@ -160,12 +163,12 @@ Material:
     - _StartVelocityZRangeUU: {r: 0, g: 0, b: 0, a: 0}
     - _TextureFactor: {r: 1, g: 1, b: 1, a: 1}
     - _VelocityLossRangeUc: {r: 0, g: 0, b: 0, a: 0}
-    - _VelocityScaleKey0: {r: 0, g: 1, b: 1, a: 1}
-    - _VelocityScaleKey1: {r: 0, g: 1, b: 1, a: 1}
-    - _VelocityScaleKey2: {r: 0, g: 1, b: 1, a: 1}
-    - _VelocityScaleKey3: {r: 0, g: 1, b: 1, a: 1}
-    - _VelocityScaleKey4: {r: 0, g: 1, b: 1, a: 1}
-    - _VelocityScaleKey5: {r: 0, g: 1, b: 1, a: 1}
-    - _VelocityScaleKey6: {r: 0, g: 1, b: 1, a: 1}
+    - _VelocityScaleKey0: {r: 0, g: 0, b: 0, a: 0}
+    - _VelocityScaleKey1: {r: 0.25, g: 0, b: 0, a: 1}
+    - _VelocityScaleKey2: {r: 0.5, g: 0, b: 0, a: 0}
+    - _VelocityScaleKey3: {r: 0.75, g: 0, b: 0, a: -1}
+    - _VelocityScaleKey4: {r: 1, g: 0, b: 0, a: 0}
+    - _VelocityScaleKey5: {r: 1, g: 0, b: 0, a: 0}
+    - _VelocityScaleKey6: {r: 1, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

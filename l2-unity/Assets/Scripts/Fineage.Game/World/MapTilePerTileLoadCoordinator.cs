@@ -101,6 +101,57 @@ public sealed class MapTilePerTileLoadCoordinator
             pair.Value.Reset();
     }
 
+    public void ResetAllFailed()
+    {
+        foreach (KeyValuePair<string, MapTilePrefabTileLoadState> pair in _states)
+        {
+            if (pair.Value.CurrentPhase == MapTilePrefabTileLoadState.Phase.Failed)
+                pair.Value.Reset();
+        }
+    }
+
+    public void ResetFailed(IEnumerable<string> tiles)
+    {
+        if (tiles == null)
+            return;
+        foreach (string tile in tiles)
+        {
+            if (string.IsNullOrEmpty(tile))
+                continue;
+            if (!_states.TryGetValue(tile, out MapTilePrefabTileLoadState state))
+                continue;
+            if (state.CurrentPhase == MapTilePrefabTileLoadState.Phase.Failed)
+                state.Reset();
+        }
+    }
+
+    public void ResetFailedOutsideWanted(IReadOnlyList<string> wanted)
+    {
+        if (wanted == null)
+            return;
+        var keys = new List<string>(_states.Keys);
+        for (int i = 0; i < keys.Count; i++)
+        {
+            string tile = keys[i];
+            if (ContainsTile(wanted, tile))
+                continue;
+            MapTilePrefabTileLoadState state = _states[tile];
+            if (state.CurrentPhase == MapTilePrefabTileLoadState.Phase.Failed)
+                state.Reset();
+        }
+    }
+
+    static bool ContainsTile(IReadOnlyList<string> wanted, string tile)
+    {
+        for (int i = 0; i < wanted.Count; i++)
+        {
+            if (wanted[i] == tile)
+                return true;
+        }
+
+        return false;
+    }
+
     VersionedWorkSession GetSession(string tile)
     {
         if (!_sessions.TryGetValue(tile, out VersionedWorkSession session))

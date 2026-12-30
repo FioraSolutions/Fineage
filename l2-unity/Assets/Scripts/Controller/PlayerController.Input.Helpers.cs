@@ -6,10 +6,10 @@ public partial class PlayerController : MonoBehaviour
 {
     public void Update()
     {
-        StepLocalMove();
+        StepLocalMove(Time.deltaTime);
     }
 
-    void StepLocalMove()
+    void StepLocalMove(float deltaTime)
     {
         if (_controller == null || !_controller.enabled)
             return;
@@ -24,10 +24,9 @@ public partial class PlayerController : MonoBehaviour
         Vector3 characterPosition = VectorUtils.To2D(transform.position);
         Vector3 targetPosition = VectorUtils.To2D(_movementTarget.GetTarget());
 
-        if (ChaseStopRing.NeedsApproach(characterPosition, targetPosition, _movementTarget.GetDistance()))
+        if (_movementTarget.NeedsApproach(characterPosition, targetPosition))
         {
-
-            _moveTimer += Time.deltaTime;
+            _moveTimer += deltaTime;
             SwitchWalkToRun();
 
             float speed = GetMovementSpeed();
@@ -39,32 +38,29 @@ public partial class PlayerController : MonoBehaviour
             // snapping back on the next frame.
             Vector3 toTarget = targetPosition - characterPosition;
             float toTargetDist = toTarget.magnitude;
-            float stepLength = speed * Time.deltaTime;
+            float stepLength = speed * deltaTime;
             if (toTargetDist > 0.0001f && toTargetDist < stepLength)
-                velocity = toTarget / Time.deltaTime;
+                velocity = toTarget / deltaTime;
 
-            velocity.y = ApplyGravity(Time.deltaTime);
+            velocity.y = ApplyGravity(deltaTime);
 
             // Interlude LineagePawn (APawn): physWalking + calcVelocity set planar
             // velocity toward the destination each tick; physicsRotation (with
             // bRotateToDesired) turns yaw toward DesiredRotation at RotationRate.Yaw
             // (0xFDE8). Velocity and facing are updated independently — same pairing
             // as MovementData.StepCharInfo for CharInfo pawns.
-            StepLocalPawnYaw(targetPosition, Time.deltaTime);
+            StepLocalPawnYaw(targetPosition, deltaTime);
 
-            _controller.Move(velocity * Time.deltaTime);
+            _controller.Move(velocity * deltaTime);
 
             _isFirst = false;
-            _pp_sender.TickWhileMoving(transform.position, PlayerPositionSender.ToL2Heading(transform.eulerAngles.y), Time.deltaTime);
+            if (_pp_sender != null)
+                _pp_sender.TickWhileMoving(transform.position, PlayerPositionSender.ToL2Heading(transform.eulerAngles.y), deltaTime);
         }
         else
         {
-             //Debug.Log("IsMoveToPawn мы на месте " + VectorUtils.Distance2D(characterPosition, targetPosition));
-             SetPositionServer(_movementTarget, targetPosition);
-             NotifyEvent(PawnIntention.State);
-             StopMove();
-
-           // Debug.Log("IsMoveToPawn запуск повтора т.е StopMove " + PlayerStatePacketServices.PlayerState.IsMoveToPawn + " state " + PlayerStatePacketServices.PlayerState.State);
+            NotifyEvent(PawnIntention.State);
+            StopMove();
         }
     }
 

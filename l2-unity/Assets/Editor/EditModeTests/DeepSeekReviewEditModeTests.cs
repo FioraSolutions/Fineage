@@ -89,10 +89,10 @@ public sealed class DeepSeekReviewEditModeTests
 
         Assert.IsTrue(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(
             entity, pawn.transform, EffectAttachmentPoint.CasterRoot, out Vector3 root));
-        Assert.AreEqual(0.6f, root.y, 0.001f, "root anchor -> cylinder center is half the collision height");
+        Assert.AreEqual(1.2f, root.y, 0.001f, "root anchor -> retail cylinder center is the collision height (the half-height)");
 
         Assert.IsTrue(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(
             entity, pawn.transform, EffectAttachmentPoint.TargetCenter, out Vector3 center));
-        Assert.AreEqual(0.6f, center.y, 0.001f, "no controller and no mesh: the center attachment is placed at the root, so the delta is half the collision height");
+        Assert.AreEqual(1.2f, center.y, 0.001f, "no controller and no mesh: the center attachment is placed at the root, so the delta is the collision height");
     }
 }

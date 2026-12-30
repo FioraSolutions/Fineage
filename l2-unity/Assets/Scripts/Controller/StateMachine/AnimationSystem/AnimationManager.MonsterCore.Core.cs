@@ -14,7 +14,12 @@ public partial class AnimationManager
     {
         IAnimationController controller = GetCreatureController(objectId);
         if (controller == null)
+        {
+            Debug.LogError(
+                "[Animation] PlayCreatureAnimation skipped: objectId=" + objectId +
+                " animation=[" + animationName + "] has no registered NetworkAnimationController (RegisterController)");
             return;
+        }
 
         // MonsterAnim = shared Npc_Basic / Monster_Basic state name catalog.
         if (MonsterAnim.TryResolve(animationName, out string stateName, out MonsterAnimState family))

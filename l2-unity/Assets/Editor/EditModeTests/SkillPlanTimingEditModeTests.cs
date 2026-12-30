@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// Skill-flow step 4a (#2164): the cast's launch/end timing is part of the <see cref="SkillExecutionPlan"/>, built once
@@ -229,21 +230,17 @@ public sealed class SkillPlanTimingEditModeTests
     }
 
     /// <summary>
-    /// DeepSeek r2 #1: the successful NPC "None" path through the one entry. Empty plan → run Completed once; timing
-    /// written for the cast; the cast channel MagicSkillUse opened (PlayerWorldApply.Helpers.cs:28) is released by the
-    /// run exactly once — the state machine does not release it (AbstractAttackEvents.Helpers.cs:9-12), so a later
-    /// CancelCastChannel finds nothing to drop. Visuals of a plan without phases are the caller's
-    /// (TryPlayNoneAnimWorldPawnEffect → PlaySkillEffect), not ExecuteCast's.
+    /// DeepSeek r2 #1: body-less cast holds through server hit time, then releases the channel once.
     /// </summary>
-    [Test]
-    public void Cast_without_body_animation_runs_an_empty_plan_and_releases_the_channel_once()
+    [UnityTest]
+    public System.Collections.IEnumerator Cast_without_body_animation_runs_an_empty_plan_and_releases_the_channel_once()
     {
         SkillExecutor executor = _root.AddComponent<SkillExecutor>();
         var ends = new List<SkillRunEnd>();
         executor.OnAllAnimationFinished += (_, end, __) => ends.Add(end);
         Skillgrp row = TablePacketServices.SkillGrps.GetSkill(WindStrike, 1);
 
-        MagicSkillUseDto use1 = Use(WindStrike, OtherId, 1500);
+        MagicSkillUseDto use1 = Use(WindStrike, OtherId, 80);
         use1.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
         SkillExecutionPlan plan = executor.ExecuteCast(
             use1, _caster, SkillPlanKind.Magic,
@@ -251,7 +248,16 @@ public sealed class SkillPlanTimingEditModeTests
 
         Assert.IsNotNull(plan);
         Assert.AreEqual(0, plan.Phases.Count);
-        Assert.IsTrue(run.IsCompleted && !run.IsFaulted);
+        Assert.IsFalse(run.IsCompleted, "presentation hold is asynchronous");
+        float budget = 5f;
+        while (!run.IsCompleted && budget > 0f)
+        {
+            budget -= 0.05f;
+            yield return null;
+        }
+
+        Assert.IsTrue(run.IsCompleted, "presentation hold must finish");
+        Assert.IsFalse(run.IsFaulted);
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "one exit, once");
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the run released the channel");
         Assert.IsFalse(MagicSkillPresentation.CancelCastChannel(ObjectId, "after-run"), "nothing left for a second release");

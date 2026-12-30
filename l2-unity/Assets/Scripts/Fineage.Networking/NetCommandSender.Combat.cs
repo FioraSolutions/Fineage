@@ -28,16 +28,21 @@ public sealed partial class NetCommandSender
             _nextSeq());
     }
 
-    public Task SendAttackRequestAsync(int targetObjectId)
+    internal static byte[] BuildAttackRequest(int targetObjectId, bool forced) =>
+        NetCodec.EncodeAttackRequest(new AttackRequestNetMsg
+        {
+            TargetObjectId = targetObjectId,
+            Forced = forced
+        });
+
+    public Task SendAttackRequestAsync(int targetObjectId, bool forced)
     {
         if (CombatTrace.Enabled)
-            CombatTrace.Write("tx.attack", "tgt=" + targetObjectId);
+            CombatTrace.Write("tx.attack", "tgt=" + targetObjectId + " forced=" + forced);
+        byte[] payload = BuildAttackRequest(targetObjectId, forced);
         if (!TryGetZone(out NetTransport zone))
             return Task.CompletedTask;
-        return zone.SendAsync(
-            NetOpcode.AttackRequest,
-            NetCodec.EncodeAttackRequest(new AttackRequestNetMsg { TargetObjectId = targetObjectId }),
-            _nextSeq());
+        return zone.SendAsync(NetOpcode.AttackRequest, payload, _nextSeq());
     }
 
     public Task SendUseSkillAsync(int skillId, int targetObjectId, bool ctrlPressed)
@@ -112,6 +117,18 @@ public sealed partial class NetCommandSender
                 Target = target ?? ""
             }),
             _nextSeq());
+    }
+
+    /// <summary>Retail <c>RequestRestart</c>: empty body. The zone answers with <c>RestartResponse</c>.</summary>
+    public Task SendRestartRequestAsync()
+    {
+        if (!TryGetZone(out NetTransport zone))
+        {
+            UnityEngine.Debug.LogError("[Net] RequestRestart not sent: the zone connection is not open.");
+            return Task.CompletedTask;
+        }
+
+        return zone.SendAsync(NetOpcode.RequestRestart, System.Array.Empty<byte>(), _nextSeq());
     }
 
     public Task SendReviveRequestAsync(int action)

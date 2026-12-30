@@ -142,9 +142,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 2868577980787471716}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e39fae80f11bb5341ab57c883111502a, type: 3}
+  m_Script: {fileID: 11500000, guid: 03160d09deb1df3479a66ba449c32ac7, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BaseAnimationAudioHandler
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterAnimationAudioHandler
   _animator: {fileID: 0}
   _walkStepRatios:
   - 0.25
@@ -159,3 +159,5 @@ MonoBehaviour:
   _fallRatio: 0.5
   _waitSoundChance: 5
   _runBreathChance: 5
+  _race: 0
+  _surfaceDetector: {fileID: 0}

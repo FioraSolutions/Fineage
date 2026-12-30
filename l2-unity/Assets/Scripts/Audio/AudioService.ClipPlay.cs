@@ -39,11 +39,11 @@ public partial class AudioService
             return false;
         }
 
-        AudioSource bus = category == AudioCategory.Voice ? _voiceChannel : _oneShot2D;
+        AudioSource bus = category == AudioCategory.Voice ? _voice2D : _oneShot2D;
         if (bus == null)
         {
             EnsureClipHierarchy();
-            bus = category == AudioCategory.Voice ? _voiceChannel : _oneShot2D;
+            bus = category == AudioCategory.Voice ? _voice2D : _oneShot2D;
         }
         if (bus == null)
         {
@@ -57,7 +57,17 @@ public partial class AudioService
             return false;
         }
 
-        bus.PlayOneShot(clip, CategoryVolume(category) * volumeScale);
+        float vol = CategoryVolume(category) * volumeScale;
+        if (category == AudioCategory.Voice)
+        {
+            bus.Stop();
+            bus.clip = clip;
+            bus.volume = vol;
+            bus.loop = false;
+            bus.Play();
+        }
+        else
+            bus.PlayOneShot(clip, vol);
         Trace("play", idForLog, "Clip2D", null, 0, 0f, 0f, volumeScale, 0, "ui");
         return true;
     }

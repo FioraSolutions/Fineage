@@ -2,135 +2,84 @@ using UnityEngine;
 
 public partial class AudioService
 {
-    public void PlaceCasterChannels(Vector3 worldPos, bool listener)
+    public void PlayCastForCaster(int casterId, Vector3 worldPos, bool isHero, AudioClip clip, float volumeScale = 0.85f)
     {
-        PlaceChannel(_castChannel, worldPos, listener);
-        PlaceChannel(_voiceChannel, worldPos, listener);
-    }
-
-    static void PlaceChannel(AudioSource src, Vector3 worldPos, bool listener)
-    {
-        if (src == null)
+        if (_disabled || clip == null || casterId <= 0)
             return;
-        if (listener)
+        if (_casterChannels == null)
         {
-            src.spatialBlend = 0f;
-            src.transform.localPosition = Vector3.zero;
-            return;
-        }
-
-        ApplyWorldFalloff(src);
-        src.transform.position = worldPos;
-    }
-
-    public void PlayCastClipByClip(AudioClip clip, float volumeScale = 0.85f)
-    {
-        if (_disabled || clip == null)
-            return;
-        if (_castChannel == null)
-        {
-            LogAudioError("AudioService: cast channel missing.");
+            LogAudioError("AudioService: caster channel pool missing.");
             return;
         }
 
         if (!AudioListenerLifecycle.TryPrepare())
         {
-            AudioPlayTrace.Write("refuse", Time.unscaledTime, clip.name, "Cast", null, 0, 0f, 0f, volumeScale, 0, "no-listener");
+            AudioPlayTrace.Write("refuse", Time.unscaledTime, clip.name, "Cast", null, casterId, 0f, 0f, volumeScale, 0, "no-listener");
             return;
         }
 
-        _castChannel.Stop();
-        _castChannel.clip = clip;
-        _castChannel.volume = CategoryVolume(AudioCategory.Sfx) * volumeScale;
-        _castChannel.loop = false;
-        _castChannel.Play();
-        AudioPlayTrace.Write("play", Time.unscaledTime, clip.name, "Cast", null, 0, 0f, 0f, volumeScale, 0, "cast");
+        _casterChannels.PlayCast(
+            casterId,
+            worldPos,
+            isHero,
+            clip,
+            volumeScale,
+            CategoryVolume(AudioCategory.Sfx));
+        AudioPlayTrace.Write("play", Time.unscaledTime, clip.name, "Cast", null, casterId, 0f, 0f, volumeScale, 0, "cast");
     }
 
-    public void PlayCastClip(string resourcesPath, float volumeScale = 0.85f)
+    public void PlayVoiceForCaster(
+        int casterId,
+        Vector3 worldPos,
+        bool isHero,
+        AudioClip clip,
+        float volumeScale,
+        string idForLog)
     {
+        if (clip == null || casterId <= 0)
+        {
+            if (clip == null)
+                LogAudioError(AudioClipCache.FormatMissingClipError(idForLog));
+            return;
+        }
+
         if (_disabled)
             return;
-
-        if (!TryLoadClip(resourcesPath, out AudioClip clip, out string error))
+        if (_casterChannels == null)
         {
-            if (!string.IsNullOrEmpty(error))
-                LogAudioError(error);
-            return;
-        }
-
-        if (_castChannel == null)
-        {
-            LogAudioError("AudioService: cast channel missing.");
+            LogAudioError("AudioService: caster channel pool missing.");
             return;
         }
 
         if (!AudioListenerLifecycle.TryPrepare())
         {
-            AudioPlayTrace.Write("refuse", Time.unscaledTime, resourcesPath, "Cast", null, 0, 0f, 0f, volumeScale, 0, "no-listener");
+            AudioPlayTrace.Write("refuse", Time.unscaledTime, idForLog, "Voice", null, casterId, 0f, 0f, volumeScale, Ue2SoundAudibility.SlotTalk, "no-listener");
             return;
         }
 
-        _castChannel.Stop();
-        _castChannel.clip = clip;
-        _castChannel.volume = CategoryVolume(AudioCategory.Sfx) * volumeScale;
-        _castChannel.loop = false;
-        _castChannel.Play();
-        AudioPlayTrace.Write("play", Time.unscaledTime, resourcesPath, "Cast", null, 0, 0f, 0f, volumeScale, 0, "cast");
+        _casterChannels.PlayVoice(
+            casterId,
+            worldPos,
+            isHero,
+            clip,
+            volumeScale,
+            CategoryVolume(AudioCategory.Voice));
+        AudioPlayTrace.Write("play", Time.unscaledTime, idForLog, "Voice", null, casterId, 0f, 0f, volumeScale, Ue2SoundAudibility.SlotTalk, "voice");
     }
 
-    public void StopCast()
+    public void StopCastForCaster(int casterId)
     {
-        if (_castChannel != null && _castChannel.isPlaying)
-            _castChannel.Stop();
+        _casterChannels?.StopCast(casterId);
     }
 
-    public void PlayVoiceClip(string resourcesPath, float volumeScale = 1f)
+    public void StopVoiceForCaster(int casterId)
     {
-        if (_disabled)
-            return;
-
-        if (!TryLoadClip(resourcesPath, out AudioClip clip, out string error))
-        {
-            if (!string.IsNullOrEmpty(error))
-                LogAudioError(error);
-            return;
-        }
-
-        PlayVoiceClipInternal(clip, volumeScale, resourcesPath);
+        _casterChannels?.StopVoice(casterId);
     }
 
-    public void PlayVoiceClipInternal(AudioClip clip, float volumeScale, string idForLog)
-    {
-        if (clip == null)
-        {
-            LogAudioError(AudioClipCache.FormatMissingClipError(idForLog));
-            return;
-        }
+    public bool IsCastPlayingForCaster(int casterId) =>
+        _casterChannels != null && _casterChannels.IsCastPlaying(casterId);
 
-        if (_voiceChannel == null)
-        {
-            LogAudioError("AudioService: voice channel missing.");
-            return;
-        }
-
-        if (!AudioListenerLifecycle.TryPrepare())
-        {
-            AudioPlayTrace.Write("refuse", Time.unscaledTime, idForLog, "Voice", null, 0, 0f, 0f, volumeScale, Ue2SoundAudibility.SlotTalk, "no-listener");
-            return;
-        }
-
-        _voiceChannel.Stop();
-        _voiceChannel.clip = clip;
-        _voiceChannel.volume = CategoryVolume(AudioCategory.Voice) * volumeScale;
-        _voiceChannel.loop = false;
-        _voiceChannel.Play();
-        AudioPlayTrace.Write("play", Time.unscaledTime, idForLog, "Voice", null, 0, 0f, 0f, volumeScale, Ue2SoundAudibility.SlotTalk, "voice");
-    }
-
-    public void StopVoice()
-    {
-        if (_voiceChannel != null && _voiceChannel.isPlaying)
-            _voiceChannel.Stop();
-    }
+    public float CastRemainingSecForCaster(int casterId) =>
+        _casterChannels != null ? _casterChannels.CastRemainingSec(casterId) : 0f;
 }

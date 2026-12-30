@@ -68,9 +68,6 @@ public partial class CharacterCreator : MonoBehaviour
     {
         UserGear gear = pawnObject.GetComponent<UserGear>();
         BaseAnimationController animController = pawnObject.GetComponent<BaseAnimationController>();
-        if (animController != null)
-            animController.Initialize();
-
         SyncLobbyPawnMeshes(pawnObject);
 
         if (animController != null)
@@ -88,12 +85,13 @@ public partial class CharacterCreator : MonoBehaviour
                     "[LobbyMotion] pawn '" + pawnObject.name + "' has no SelectableCharacterEntity — its controller was not registered with the animation manager.");
             }
 
-            // Same registry and PlayAnimation the world uses; the pawn is the ILocomotionActor (no Entity, no null).
+            animController.Initialize();
             if (gear != null)
                 selectable.WeaponAnim = LobbyPawnPresentation.ResolveWeaponToken(gear, characterRace);
             selectable.AnimationHandle = Animations.RegisterController(selectable.AnimationObjectId, animController, selectable);
-
-            Animations.PlayAnimation(selectable.AnimationObjectId, AnimationNames.WAIT.ToString(), false);
+            animController.SetObjectId(selectable.AnimationObjectId);
+            Animations.SnapAnimation(selectable.AnimationObjectId, AnimationNames.WAIT.ToString());
+            animController.OnSpawnActivated();
         }
 
         rosterTiming?.MarkAfterAnim();

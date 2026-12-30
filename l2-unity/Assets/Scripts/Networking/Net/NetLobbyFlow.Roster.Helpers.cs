@@ -14,13 +14,14 @@ public sealed partial class NetLobbyFlow
         int hairColor = 0,
         int face = 0)
     {
-        if (_lobby == null || !_lobby.Connected)
+        NetTransport transport = CommandTransport;
+        if (transport == null || !transport.Connected)
         {
             Debug.LogWarning("[Net] CreateCharacter: lobby not connected");
             return;
         }
 
-        await _lobby.SendAsync(
+        await transport.SendAsync(
             NetOpcode.CreateCharacter,
             NetCodec.EncodeCreateCharacter(new CreateCharacterMsg
             {
@@ -37,13 +38,14 @@ public sealed partial class NetLobbyFlow
 
     public async Task DeleteCharacter(int characterId, int slot = -1)
     {
-        if (_lobby == null || !_lobby.Connected)
+        NetTransport transport = CommandTransport;
+        if (transport == null || !transport.Connected)
         {
             Debug.LogWarning("[Net] DeleteCharacter: lobby not connected");
             return;
         }
 
-        await _lobby.SendAsync(
+        await transport.SendAsync(
             NetOpcode.DeleteCharacter,
             NetCodec.EncodeDeleteCharacter(new DeleteCharacterMsg
             {
@@ -55,13 +57,14 @@ public sealed partial class NetLobbyFlow
 
     public async Task RestoreCharacter(int characterId, int slot = -1)
     {
-        if (_lobby == null || !_lobby.Connected)
+        NetTransport transport = CommandTransport;
+        if (transport == null || !transport.Connected)
         {
             Debug.LogWarning("[Net] RestoreCharacter: lobby not connected");
             return;
         }
 
-        await _lobby.SendAsync(
+        await transport.SendAsync(
             NetOpcode.RestoreCharacter,
             NetCodec.EncodeRestoreCharacter(new RestoreCharacterMsg
             {
@@ -69,6 +72,13 @@ public sealed partial class NetLobbyFlow
                 Slot = slot
             }),
             _nextSeq());
+    }
+
+    public void ApplyCharacterRoster(CharacterRosterMsg roster)
+    {
+        _awaitingLoginUi = false;
+        ApplyRosterUi(roster);
+        _rosterReceived?.Invoke(roster);
     }
 
     static void ApplyRosterUi(CharacterRosterMsg roster)

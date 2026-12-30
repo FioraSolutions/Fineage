@@ -19,7 +19,11 @@ public sealed class PresenceApplyService
         if (WorldApplyIncomingPacketServices.Domain != null && add != null)
             WorldApplyIncomingPacketServices.QueueDomain(domain => domain.ApplyKnownlistAdd(add));
         else
-            WorldApplyIncomingPacketServices.QueueWorld(apply => apply.UpdateNpc(packet));
+            WorldApplyIncomingPacketServices.QueueWorld(apply =>
+            {
+                apply.OnNpcInfoWireApplied(packet);
+                apply.UpdateNpc(packet);
+            });
     }
 
     public void ApplyCharInfo(CharInfoDto packet)
@@ -38,7 +42,11 @@ public sealed class PresenceApplyService
         if (WorldApplyIncomingPacketServices.Domain != null && add != null)
             WorldApplyIncomingPacketServices.QueueDomain(domain => domain.ApplyKnownlistAdd(add));
         else
-            WorldApplyIncomingPacketServices.QueueWorld(apply => apply.UpdateUser(packet));
+            WorldApplyIncomingPacketServices.QueueWorld(apply =>
+            {
+                apply.OnCharInfoWireApplied(packet);
+                apply.UpdateUser(packet);
+            });
     }
 
     public void ApplyDropItem(DropItemDto dto)

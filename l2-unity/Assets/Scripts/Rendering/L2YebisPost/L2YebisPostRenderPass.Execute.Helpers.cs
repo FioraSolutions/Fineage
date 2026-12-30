@@ -6,6 +6,13 @@ using UnityEngine.Rendering.Universal;
 
 public sealed partial class L2YebisPostRenderPass
 {
+    RTHandle ResolveNameplateDepth(RTHandle cameraDepth, Camera camera)
+    {
+        return _nameplateDepth != null
+            ? _nameplateDepth.ResolveForNameplates(cameraDepth, camera)
+            : cameraDepth;
+    }
+
     void FillBloomExcludeMask(CommandBuffer cmd, RTHandle cameraDepth)
     {
         if (_bloomExclude == null || cameraDepth == null)

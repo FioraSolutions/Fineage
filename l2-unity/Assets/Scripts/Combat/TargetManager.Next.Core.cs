@@ -6,7 +6,7 @@ public partial class TargetManager
 {
     public void NextTarget()
     {
-        NextTarget(KindAllPawns);
+        NextTarget(KindAttackable);
     }
 
     public void NextTarget(int kind)
@@ -68,6 +68,24 @@ public partial class TargetManager
 
     public void NextTargetById(int id , string hexColor)
     {
+        Entity found = TryFindEntityById(id);
+        if (found == null)
+            return;
+
+        SetTarget(new ObjectData(found.gameObject), hexColor);
+    }
+
+    public void NextTargetById(int id, int serverColorHint)
+    {
+        Entity found = TryFindEntityById(id);
+        if (found == null)
+            return;
+
+        SetTargetWithServerColorHint(new ObjectData(found.gameObject), serverColorHint);
+    }
+
+    Entity TryFindEntityById(int id)
+    {
         RequireSpawned();
         Entity found = _spawned.Find(id);
         if (found == null &&
@@ -78,11 +96,6 @@ public partial class TargetManager
             found = DomainPacketServices.LocalPlayer;
         }
 
-        if (found == null)
-        {
-            return;
-        }
-
-        SetTarget(new ObjectData(found.gameObject), hexColor);
+        return found;
     }
 }

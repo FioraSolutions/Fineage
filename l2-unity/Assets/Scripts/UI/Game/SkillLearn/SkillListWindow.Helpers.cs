@@ -17,6 +17,7 @@ public partial class SkillListWindow : L2PopupWindow
         base.ShowWindow();
         FlushPendingSkillList("ShowWindow");
         EnsureSkillSlotsVisibleOnOpen("ShowWindow");
+        RefreshCooldownOverlays();
     }
 
     public void EmbedInto(VisualElement host)
@@ -58,6 +59,7 @@ public partial class SkillListWindow : L2PopupWindow
         AudioPacketServices.Audio.PlayUISound("window_open");
         FlushPendingSkillList("EmbedInto");
         EnsureSkillSlotsVisibleOnOpen("EmbedInto");
+        RefreshCooldownOverlays();
     }
 
     private void OnDestroy()

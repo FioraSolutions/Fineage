@@ -69,7 +69,7 @@ public partial class CharSelectWindow
         return Mathf.Clamp01((float)((c.Exp - cur) / (double)(next - cur))) * 100f;
     }
 
-    public void ShowLobbyStatus(string text)
+    public virtual void ShowLobbyStatus(string text)
     {
         if (_lobbyStatus != null)
             _lobbyStatus.text = text ?? "";

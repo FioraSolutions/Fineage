@@ -12,7 +12,7 @@ public partial class InventoryWindow
         RebindFromModel();
     }
 
-    public void RebindFromModel()
+    public virtual void RebindFromModel()
     {
         PlayerInventory inventory = InventoryPacketServices.Inventory;
         if (inventory == null)

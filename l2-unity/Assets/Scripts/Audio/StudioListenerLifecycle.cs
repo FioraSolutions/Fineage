@@ -59,7 +59,8 @@ public static class StudioListenerLifecycle
     static GameObject CreateDedicatedListenerObject()
     {
         GameObject listenerObject = new GameObject(ListenerObjectName);
-        UnityEngine.Object.DontDestroyOnLoad(listenerObject);
+        if (Application.isPlaying)
+            UnityEngine.Object.DontDestroyOnLoad(listenerObject);
         listenerObject.AddComponent<ListenerCameraFollower>();
         return listenerObject;
     }
@@ -74,7 +75,7 @@ public static class StudioListenerLifecycle
 
         GameObject listenerObject = CreateDedicatedListenerObject();
         StudioListener moved = listenerObject.AddComponent<StudioListener>();
-        UnityEngine.Object.Destroy(existing);
+        DestroyListenerUnityObject(existing);
         _singleton = moved;
         return moved;
     }
@@ -92,7 +93,17 @@ public static class StudioListenerLifecycle
     {
         if (listenerTransform.parent != null)
             listenerTransform.SetParent(null, false);
-        UnityEngine.Object.DontDestroyOnLoad(listenerTransform.gameObject);
+        if (Application.isPlaying)
+            UnityEngine.Object.DontDestroyOnLoad(listenerTransform.gameObject);
+    }
+
+    /// <summary>EditMode tests: destroy dedicated listener roots and clear cached singleton.</summary>
+    public static void ResetForEditModeTests()
+    {
+        _singleton = null;
+        GameObject dedicated = GameObject.Find(ListenerObjectName);
+        if (dedicated != null)
+            UnityEngine.Object.DestroyImmediate(dedicated);
     }
 
     static ListenerCameraFollower EnsureFollower(GameObject listenerObject)
@@ -114,7 +125,17 @@ public static class StudioListenerLifecycle
             if (other == null || other == keep)
                 continue;
             other.enabled = false;
-            UnityEngine.Object.Destroy(other);
+            DestroyListenerUnityObject(other);
         }
+    }
+
+    static void DestroyListenerUnityObject(UnityEngine.Object target)
+    {
+        if (target == null)
+            return;
+        if (Application.isPlaying)
+            UnityEngine.Object.Destroy(target);
+        else
+            UnityEngine.Object.DestroyImmediate(target);
     }
 }

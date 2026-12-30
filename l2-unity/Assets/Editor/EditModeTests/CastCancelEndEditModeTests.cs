@@ -59,8 +59,6 @@ public sealed class CastCancelEndEditModeTests
             SkillCastSound.EndCastWithReason(casterId, SkillCastEndReason.Superseded, "test-supersede");
         SkillCastEndLedger.BeginAudioCast(casterId, gen, skillId);
         SkillCastEndLedger.NoteNewCast(casterId);
-        SkillCastEndLedger.TagCastChannel(casterId);
-        SkillCastEndLedger.TagVoiceChannel(casterId);
     }
 
     static int _gen;
@@ -87,7 +85,7 @@ public sealed class CastCancelEndEditModeTests
         SkillCastSound.EndCast(Caster, "magic-skill-canceled");
         CollectionAssert.AreEqual(new[] { Caster }, _castStopped);
         Assert.AreEqual(0, _throwPlayed.Count);
-        Assert.AreEqual(0, _voiceStopped.Count, "throw voice had not started yet");
+        CollectionAssert.AreEqual(new[] { Caster }, _voiceStopped, "cancel stops this caster's voice channel only");
     }
 
     [Test]
@@ -165,7 +163,6 @@ public sealed class CastCancelEndEditModeTests
         Assert.AreEqual(1, _castStopped.Count, "old cast stopped before the new one starts");
         Assert.IsTrue(SkillCastEndLedger.SuppressPendingPartsFor(Caster, 900003), "old hit parts suppressed");
         SkillCastEndLedger.BeginAudioCast(Caster, 777, 1206);
-        SkillCastEndLedger.TagCastChannel(Caster);
         _castStopped.Clear();
         // Late end of the old session must not touch the new cast.
         SkillCastSound.EndCastWithReason(Caster, SkillCastEndReason.Cancelled, "late");
@@ -190,7 +187,7 @@ public sealed class CastCancelEndEditModeTests
         SkillCastEndLedger.BeginAudioCast(Other, 5, 1206);
         SkillCastSound.EndCast(Other, "magic-skill-canceled");
         Assert.IsFalse(_castStopped.Contains(Caster));
-        Assert.AreEqual(0, _castStopped.Count, "channel belongs to the local caster's cast");
+        CollectionAssert.AreEqual(new[] { Other }, _castStopped, "each caster owns its *_cast channel");
     }
 
     [Test]
@@ -216,7 +213,7 @@ public sealed class CastCancelEndEditModeTests
     }
 
     [Test]
-    public void Death_of_caster_whose_voice_was_taken_by_another_caster_does_not_stop_shared_voice()
+    public void Death_of_caster_while_another_caster_casts_stops_only_the_dead_caster_voice()
     {
         var otherRoot = new GameObject("cast-cancel-other");
         try
@@ -228,12 +225,36 @@ public sealed class CastCancelEndEditModeTests
             SkillCastEndLedger.MarkReleased(Caster);
             Assert.IsTrue(SkillCastSound.ThrowVoicePlayedForTests(Caster));
 
-            // Caster B starts its own cast and its voice takes the shared voice channel.
             BeginCast(Other, 1206, other);
-            SkillCastEndLedger.TagVoiceChannel(Other);
 
             SkillCastSound.OnCasterDied(Caster);
-            Assert.AreEqual(0, _voiceStopped.Count, "caster B owns the shared voice: A's death must not stop it");
+            CollectionAssert.AreEqual(new[] { Caster }, _voiceStopped, "B's cast must keep playing");
+        }
+        finally
+        {
+            Object.DestroyImmediate(otherRoot);
+        }
+    }
+
+    [Test]
+    public void Simultaneous_casts_cancel_one_caster_without_stopping_the_other()
+    {
+        var otherRoot = new GameObject("cast-cancel-other-simul");
+        try
+        {
+            PlayerEntity other = otherRoot.AddComponent<PlayerEntity>();
+            other.Identity = new EntityIdentity { Id = Other };
+            _castStopped.Clear();
+            _voiceStopped.Clear();
+
+            BeginCast(Caster, 1235, _caster);
+            BeginCast(Other, 1206, other);
+
+            SkillCastSound.EndCast(Other, "magic-skill-canceled");
+            CollectionAssert.AreEqual(new[] { Other }, _castStopped, "only cancelled caster's *_cast stops");
+
+            SkillCastSound.EndCast(Caster, "magic-skill-canceled");
+            CollectionAssert.AreEqual(new[] { Other, Caster }, _castStopped);
         }
         finally
         {

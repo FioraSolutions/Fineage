@@ -7,6 +7,8 @@ public sealed partial class NetLobbyFlow
 {
     public async Task BeginLobby(string account, string password, bool registerIfMissing = false)
     {
+        // A new login attempt replaces the previous "Disconnected from server" banner (#2898).
+        ConnectionHealth.OnLoginAttempt();
         _resetLobbySession();
         // Dispose of a previous lobby may fire OnLobbyClosed — ignore until the new connect sticks.
         _awaitingLoginUi = false;
@@ -55,9 +57,10 @@ public sealed partial class NetLobbyFlow
 
     public async Task RequestRoster()
     {
-        if (_lobby == null || !_lobby.Connected)
+        NetTransport transport = CommandTransport;
+        if (transport == null || !transport.Connected)
             return;
-        await _lobby.SendAsync(
+        await transport.SendAsync(
             NetOpcode.ListCharacters,
             NetCodec.EncodeListCharacters(new ListCharactersMsg()),
             _nextSeq());
@@ -65,14 +68,18 @@ public sealed partial class NetLobbyFlow
 
     public async Task SelectCharacter(int characterId, string name = "", int slot = -1)
     {
-        if (_lobby == null || !_lobby.Connected)
+        if (_handoffConnectInFlight())
+            return;
+
+        NetTransport transport = CommandTransport;
+        if (transport == null || !transport.Connected)
         {
             _post(() => CharSelectEnterWorld.Failed("Login connection lost."));
             return;
         }
         try
         {
-            await _lobby.SendAsync(
+            await transport.SendAsync(
                 NetOpcode.SelectCharacter,
                 NetCodec.EncodeSelectCharacter(new SelectCharacterMsg
                 {

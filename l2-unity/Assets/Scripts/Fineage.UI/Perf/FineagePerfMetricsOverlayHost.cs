@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UIElements;
 
-/// <summary>Top-left perf overlay (UI Toolkit). F11 toggles visibility via <see cref="FineageClientPerfDriver"/>.</summary>
+/// <summary>Top-left perf overlay (UI Toolkit). Ctrl+Alt+F11 toggles visibility via <see cref="FineageClientPerfDriver"/>.</summary>
 public sealed class FineagePerfMetricsOverlayHost : MonoBehaviour
 {
     UIDocument _document;

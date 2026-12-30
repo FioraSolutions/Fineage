@@ -8,7 +8,7 @@ public partial class HitManager
     /// <summary>
     /// [agent 1] Official melee / monster hit time is AnimNotify_AttackShot on the playing clip
     /// (Engine.u/AnimNotify_AttackShot.uc: TargetIndex, no sound). The Attack packet books damage at schedule time;
-    /// each AttackShot presents the next booked row. A dual swing authors one shot per row.
+    /// each AttackShot presents every row sharing that shot index. A dual swing authors two shots; polearm splash one.
     /// A bow swing's AttackShot releases the arrow instead; every row of the packet rides on it and is shown on arrival.
     /// </summary>
     public void PresentHitAtAttackShot(Entity attacker)
@@ -24,8 +24,8 @@ public partial class HitManager
             FireSkillShotBeforeRows(pending);
             return;
         }
-        int total = pending.HitCount > 0 ? pending.HitCount : AttackHitPresentation.CountHits(pending.Packet);
-        if (pending.Packet == null || total <= 0 || pending.NextHitIndex >= total)
+        int shotCount = pending.ShotPlan.ShotCount > 0 ? pending.ShotPlan.ShotCount : 1;
+        if (pending.Packet == null || pending.NextShotIndex >= shotCount)
             return;
         if (pending.Ranged)
         {
@@ -40,16 +40,57 @@ public partial class HitManager
             : null;
         CombatDiagHooks.OnAttackShot(
             attacker,
-            pending.NextHitIndex,
+            pending.NextShotIndex,
             shotClip);
 
-        if (!PresentOnePacketHit(pending))
+        if (!PresentOneShot(pending))
         {
             DropRemoteMeleeHit(attackerId);
             return;
         }
-        if (pending.NextHitIndex >= total)
+        if (pending.NextShotIndex >= shotCount)
             _remoteHits.Remove(attackerId);
+    }
+
+    /// <summary>
+    /// The attack clip changed before its AnimNotify_AttackShot (run, death, or another swing): show or drop the booked
+    /// rows without treating it as a data error.
+    /// </summary>
+    public void OnAttackClipInterrupted(
+        Entity attacker,
+        string clipId,
+        string nextClipName,
+        float lastNormalized,
+        float shotNormalized,
+        int bookedBeforeFrame,
+        bool attackerDead,
+        bool attackerMoving)
+    {
+        if (attacker == null || attacker.Identity == null)
+            return;
+        int attackerId = attacker.Identity.Id;
+        RemoteMeleeHit pending;
+        if (!_remoteHits.TryGetValue(attackerId, out pending) || pending == null)
+            return;
+
+        if (attacker.IsDead())
+        {
+            DropRemoteMeleeHit(attackerId);
+            return;
+        }
+
+        if (pending.BookedFrame >= bookedBeforeFrame)
+            return;
+
+        if (CombatTrace.Enabled)
+        {
+            CombatTrace.Write(
+                "hit.interrupted",
+                "atk=" + attackerId + " clip=" + clipId + " next=\"" + nextClipName + "\" norm=" + lastNormalized.ToString("G4")
+                + " shot=" + shotNormalized.ToString("G4") + " dead=" + attackerDead + " moving=" + attackerMoving);
+        }
+
+        PresentRemainingHits(attackerId, "interrupted", clipId);
     }
 
     /// <summary>
@@ -68,7 +109,7 @@ public partial class HitManager
             return;
         int attackerId = attacker.Identity.Id;
         RemoteMeleeHit pending;
-        // A swing booked in the frame the clip changed belongs to the NEW clip, not the one that just ended.
+        // A swing booked after the clip changed belongs to the NEW clip, not the one that just ended.
         if (!_remoteHits.TryGetValue(attackerId, out pending) || pending == null || pending.BookedFrame >= bookedBeforeFrame)
             return;
         if (clipHasNoShotRow && pending.Packet == null && pending.SkillId > 0)
@@ -127,15 +168,16 @@ public partial class HitManager
 
     static bool IsBowWeapon(Entity attacker) => CombatStyleEntity.IsRanged(attacker);
 
-    Entity ResolveAttackHitTarget(Entity fallback, Hit hit)
+    Entity ResolveAttackHitTarget(Entity primaryEntity, Hit hit, int primaryTargetId)
     {
         if (hit == null)
-            return fallback;
-        Entity resolved = ResolveEntityFromWorld(hit.TargetId);
+            return primaryEntity;
+        int targetId = AttackHitTargetResolve.EffectiveTargetId(hit, primaryTargetId);
+        Entity resolved = ResolveEntityFromWorld(targetId);
         if (resolved != null)
             return resolved;
-        if (fallback != null && fallback.Identity != null && fallback.Identity.Id == hit.TargetId)
-            return fallback;
-        return fallback;
+        if (primaryEntity != null && primaryEntity.Identity != null && primaryEntity.Identity.Id == targetId)
+            return primaryEntity;
+        return null;
     }
 }

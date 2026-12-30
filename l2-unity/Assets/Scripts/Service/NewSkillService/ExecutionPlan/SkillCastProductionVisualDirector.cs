@@ -7,8 +7,8 @@ using UnityEngine;
 /// </summary>
 public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
 {
-    static readonly Dictionary<ulong, SkillCastVisualHandle> LiveByGeneration =
-        new Dictionary<ulong, SkillCastVisualHandle>();
+    static readonly Dictionary<SkillCastId, SkillCastVisualHandle> LiveByCastId =
+        new Dictionary<SkillCastId, SkillCastVisualHandle>();
 
     readonly MagicSkillUseDto _magic;
     readonly AnimationCombo _phaseCombo;
@@ -26,7 +26,7 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
 
     public void BeginCast(SkillCastSession session)
     {
-        if (session == null || _plan == null || _plan.Phases.Count == 0 || _magic == null)
+        if (session == null || _plan == null || _magic == null)
             return;
 
         Entity entity = EntityActionSkill.ResolveEntity(session.CastId.CasterObjectId);
@@ -46,29 +46,51 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
 
         MagicCastData cast = entity.GetMagicCastData();
         var handle = new SkillCastVisualHandle(session.CastId);
-        handle.VisualRoot = SkillVisualEffectDispatch.PlayFromSkillReturning(entity, skill, cast);
-        LiveByGeneration[session.CastId.Generation] = handle;
+        SkillCastVisualTag.BeginStarting(session.CastId.CasterObjectId, session.CastId.Generation);
+        try
+        {
+            handle.VisualRoot = SkillVisualEffectDispatch.PlayFromSkillReturning(entity, skill, cast);
+        }
+        finally
+        {
+            SkillCastVisualTag.EndStarting();
+        }
+        // Projectiles launched from this visual carry this cast's id, so their impact reaches this cast (#2870 review).
+        SkillCastVisualTag.StampTree(handle.VisualRoot, session.CastId.CasterObjectId, session.CastId.Generation);
+        LiveByCastId[session.CastId] = handle;
     }
 
     public void DetachAnimation(in SkillCastId castId)
     {
-        if (!LiveByGeneration.TryGetValue(castId.Generation, out SkillCastVisualHandle handle) || handle == null)
+        if (!TryGetHandle(castId, out SkillCastVisualHandle handle))
             return;
         handle.StopCasterEmission();
     }
 
     public void EndCast(in SkillCastId castId)
     {
-        if (!LiveByGeneration.TryGetValue(castId.Generation, out SkillCastVisualHandle handle) || handle == null)
+        if (!TryGetHandle(castId, out SkillCastVisualHandle handle))
             return;
 
-        LiveByGeneration.Remove(castId.Generation);
+        LiveByCastId.Remove(castId);
         // Cancelled / interrupted / died / superseded / despawned BEFORE release: drop this cast's pending hit,
         // delayed and unlaunched shoot parts now, before Object.Destroy (end of frame) could flush-spawn them.
         // Projectiles already launched by this or an earlier cast are never touched (scoped by castId).
         if (SkillCastEndLedger.SuppressPendingPartsFor(castId.CasterObjectId, castId.Generation))
             handle.DiscardPendingParts();
         handle.Teardown();
+    }
+
+    static bool TryGetHandle(in SkillCastId castId, out SkillCastVisualHandle handle)
+    {
+        if (!LiveByCastId.TryGetValue(castId, out handle) || handle == null)
+            return false;
+        if (handle.CastId != castId)
+        {
+            handle = null;
+            return false;
+        }
+        return true;
     }
 
     sealed class SkillCastVisualHandle
@@ -103,9 +125,14 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
 
         public void Teardown()
         {
-            if (VisualRoot != null)
-                Object.Destroy(VisualRoot);
+            if (VisualRoot == null)
+                return;
+            GameObject root = VisualRoot;
             VisualRoot = null;
+            if (Application.isPlaying)
+                Object.Destroy(root);
+            else
+                Object.DestroyImmediate(root);
         }
     }
 }

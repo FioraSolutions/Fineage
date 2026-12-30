@@ -100,8 +100,28 @@ public static partial class LocomotionGait
         if (clipName.Equals(wanted, StringComparison.OrdinalIgnoreCase))
             return true;
         string token = TakeToken(clipName);
+        if (SameBareHandLocomotionSlot(token, wanted))
+            return true;
         return !token.Equals(clipName, StringComparison.OrdinalIgnoreCase)
             && token.Equals(wanted, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Player_Basic bare-hand states (<c>wait_hand</c>, <c>walk_hand</c>, <c>run_hand</c>) use template clips
+    /// named <c>*_ao_wait_Hand_*</c>; per-race overrides bind the race hand take to that slot.
+    /// </summary>
+    static bool SameBareHandLocomotionSlot(string takeToken, string wantedSlot)
+    {
+        if (string.IsNullOrEmpty(takeToken) || string.IsNullOrEmpty(wantedSlot))
+            return false;
+        const string suffix = "_hand";
+        if (!wantedSlot.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            return false;
+        string gait = wantedSlot.Substring(0, wantedSlot.Length - suffix.Length);
+        if (gait.Length == 0)
+            return false;
+        return takeToken.StartsWith(gait + "_Hand", StringComparison.OrdinalIgnoreCase)
+            || takeToken.Equals(wantedSlot, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

@@ -18,13 +18,53 @@ public partial class SkillListWindow : L2PopupWindow
 
     public void ShowCooldown(int skillId, int reuseDelayMs)
     {
-        if (reuseDelayMs <= 0 || !gameObject.activeInHierarchy)
+        if (reuseDelayMs <= 0)
             return;
-        SkillSlot slot = _supportActiveSkills != null ? _supportActiveSkills.GetSlot(skillId) : null;
-        if (slot == null || slot.GetReuseElement() == null)
+        // The timeline is shared with the shortcut bar; record it even while the window is closed
+        // so reopening the window shows the exact current sweep frame.
+        SkillCooldownState.Begin(Shortcut.TYPE_SKILL, skillId, reuseDelayMs);
+        RefreshCooldownOverlays();
+    }
+
+    /// <summary>Reuse cancelled or reset early: clears the sweep on the skill slot.</summary>
+    public void CancelCooldown(int skillId)
+    {
+        SkillCooldownState.Cancel(Shortcut.TYPE_SKILL, skillId);
+        RefreshCooldownOverlays();
+    }
+
+    /// <summary>Repaints every active-skill slot from the shared clock-driven reuse timeline.</summary>
+    public void RefreshCooldownOverlays()
+    {
+        if (_supportActiveSkills == null)
             return;
-        StartCoroutine(_cooldownAnimationService.CooldownCoroutine(
-            slot.GetReuseElement(), slot.GetRechargeMaskElement(), reuseDelayMs));
+
+        float now = SkillCooldownState.Now;
+        _supportActiveSkills.ForEachSlot((skillId, slot) =>
+        {
+            if (slot == null)
+                return;
+            VisualElement reuse = slot.GetReuseElement();
+            if (reuse == null)
+                return;
+
+            if (SkillCooldownState.TryGetProgress(Shortcut.TYPE_SKILL, skillId, now, out float progress))
+            {
+                _cooldownAnimationService.ApplyProgress(reuse, slot.GetRechargeMaskElement(), progress);
+            }
+            else if (reuse.style.display.value != DisplayStyle.None)
+            {
+                _cooldownAnimationService.ClearOverlay(reuse, slot.GetRechargeMaskElement());
+            }
+        });
+    }
+
+    void Update()
+    {
+        SkillCooldownState.PruneExpiredOncePerFrame();
+        if (SkillCooldownState.ActiveCount > 0 || _cooldownOverlayWasActive)
+            RefreshCooldownOverlays();
+        _cooldownOverlayWasActive = SkillCooldownState.ActiveCount > 0;
     }
 
     bool EnsureSingletonOwnerForSkillListApply(string phase, int skillCount)

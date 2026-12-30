@@ -80,8 +80,12 @@ public partial class HitManager
     /// </summary>
     bool ReleaseBookedArrow(RemoteMeleeHit pending)
     {
-        Hit row = AttackHitPresentation.ResolveHit(pending.Packet, pending.NextHitIndex);
-        Entity target = ResolveAttackHitTarget(pending.Target, row);
+        int rowIndex = AttackHitPresentation.LeadRowIndexForAttackerEffects(
+            pending.ShotPlan, pending.Packet, pending.NextShotIndex);
+        if (rowIndex < 0)
+            rowIndex = 0;
+        Hit row = AttackHitPresentation.ResolveHit(pending.Packet, rowIndex);
+        Entity target = ResolveAttackHitTarget(pending.Target, row, pending.Packet.TargetId);
         if (target == null)
         {
             LogArrowError(pending.Attacker, 0, "bow shot target entity not found targetId=" + (row != null ? row.TargetId : 0));
@@ -112,7 +116,8 @@ public partial class HitManager
         // ArrowStick flight = ANProjectile accel (dirMul 3000 uu/s², fly = sqrt(2·d/3000)), computed in LaunchProjectile.
         ProjectileData settings = new ProjectileData(arrow, aim, startPos, aim);
         settings.impactType = ProjectileImpactType.ArrowStick;
-        int projectileId = projectiles.LaunchProjectile(arrow, startPos, aim, settings);
+        int attackerId = attacker.Identity != null ? attacker.Identity.Id : 0;
+        int projectileId = projectiles.LaunchProjectile(attackerId, 0UL, arrow, startPos, aim, settings);
         if (projectileId < 0)
         {
             LogArrowError(attacker, 0, "ProjectileManager refused the arrow");
@@ -125,7 +130,8 @@ public partial class HitManager
             CombatTrace.Write("hit.arrow.release",
                 "atk=" + (attacker.Identity != null ? attacker.Identity.Id : 0) +
                 " tgt=" + (target.Identity != null ? target.Identity.Id : 0) + " projectile=" + projectileId +
-                " rows=" + (carries == null ? "none" : carries.Packet == null ? "awaiting" : (carries.HitCount - carries.NextHitIndex).ToString()));
+                " rows=" + (carries == null ? "none" : carries.Packet == null ? "awaiting"
+                    : ((carries.ShotPlan.ShotCount > 0 ? carries.ShotPlan.ShotCount : 1) - carries.NextShotIndex).ToString()));
         return true;
     }
 

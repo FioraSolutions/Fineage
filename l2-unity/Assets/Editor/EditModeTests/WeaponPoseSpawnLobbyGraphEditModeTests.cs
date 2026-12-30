@@ -72,9 +72,7 @@ public sealed class WeaponPoseSpawnLobbyGraphEditModeTests
     {
         if (body.IsMotionGraphBound)
             return;
-        MethodInfo ensure = typeof(BaseAnimationController).GetMethod("EnsureCastPlayable", InstanceNonPublic);
-        Assert.IsNotNull(ensure, "BaseAnimationController.EnsureCastPlayable");
-        ensure.Invoke(body, null);
+        body.OnSpawnActivated();
     }
 
     static AnimatorControllerPlayable GraphController(BaseAnimationController body)
@@ -108,6 +106,20 @@ public sealed class WeaponPoseSpawnLobbyGraphEditModeTests
         FieldInfo weaponAnim = typeof(Gear).GetField("_weaponAnim", InstanceNonPublic);
         Assert.IsNotNull(weaponAnim, "Gear._weaponAnim");
         weaponAnim.SetValue(gear, weapon);
+    }
+
+    /// <summary>
+    /// Spawn bootstrap resolves wait/atkwait via <see cref="LineageWarriorBodyWeapon.Token"/>; prefab defaults
+    /// may still carry starter weapons, which would ignore <see cref="Gear._weaponAnim"/>.
+    /// </summary>
+    static void ClearEquippedWeapons(Gear gear)
+    {
+        foreach (string fieldName in new[] { "_rightHandWeapon", "_leftHandWeapon", "_leftHandShield" })
+        {
+            FieldInfo field = typeof(Gear).GetField(fieldName, InstanceNonPublic);
+            Assert.IsNotNull(field, "Gear." + fieldName);
+            field.SetValue(gear, null);
+        }
     }
 
     /// <summary>
@@ -161,6 +173,7 @@ public sealed class WeaponPoseSpawnLobbyGraphEditModeTests
             "Assets/Resources/Data/Animations/Elf/FElf/Player_FElf.prefab");
         Assert.IsNotNull(prefab, "Player_FElf prefab");
         GameObject root = Object.Instantiate(prefab);
+        MotionGraphAvatar.EnsureForBarePawn(root);
         _roots.Add(root);
         root.SetActive(true);
         PlayerEntity hero = root.GetComponent<PlayerEntity>();
@@ -173,6 +186,7 @@ public sealed class WeaponPoseSpawnLobbyGraphEditModeTests
         // Entity.Initialize binds _gear (PlayerEntity singleton side effects are not needed here).
         typeof(Entity).GetField("_gear", InstanceNonPublic).SetValue(hero, gear);
         gear.Initialize(objectId, CharacterRaceAnimation.FElf);
+        ClearEquippedWeapons(gear);
         return (root, hero, body, gear);
     }
 
@@ -224,6 +238,7 @@ public sealed class WeaponPoseSpawnLobbyGraphEditModeTests
             "Assets/Resources/Data/Animations/Elf/FElf/User_FElf.prefab");
         Assert.IsNotNull(prefab, "User_FElf prefab");
         GameObject root = Object.Instantiate(prefab);
+        MotionGraphAvatar.EnsureForBarePawn(root);
         _roots.Add(root);
         root.SetActive(true);
         UserEntity user = root.GetComponent<UserEntity>();
@@ -235,6 +250,7 @@ public sealed class WeaponPoseSpawnLobbyGraphEditModeTests
         UserGear gear = root.GetComponent<UserGear>();
         Assert.IsNotNull(gear, "remote UserGear");
         gear.Initialize(RemoteObjectId, CharacterRaceAnimation.FElf);
+        ClearEquippedWeapons(gear);
         SetWeaponAnim(gear, "1HS");
         typeof(Entity).GetField("_gear", InstanceNonPublic).SetValue(user, gear);
         Transform hand = FindRecursive(root.transform, "Bip01_R_Hand");
@@ -271,6 +287,7 @@ public sealed class WeaponPoseSpawnLobbyGraphEditModeTests
         Animator animator = animGo.AddComponent<Animator>();
         animator.runtimeAnimatorController = oc;
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        MotionGraphAvatar.Ensure(animator);
         var body = animGo.AddComponent<BaseAnimationController>();
         body.Initialize();
         EnsureGraph(body);
@@ -326,6 +343,7 @@ public sealed class WeaponPoseSpawnLobbyGraphEditModeTests
             "Assets/Resources/Data/Animations/Human/MFighter/Pawn_MFighter.prefab");
         Assert.IsNotNull(prefab, "Pawn_MFighter prefab");
         GameObject instance = Object.Instantiate(prefab);
+        MotionGraphAvatar.EnsureForBarePawn(instance);
         _roots.Add(instance);
         instance.SetActive(false);
         instance.AddComponent<SelectableCharacterEntity>();

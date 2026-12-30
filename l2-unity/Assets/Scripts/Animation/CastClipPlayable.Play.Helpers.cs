@@ -30,51 +30,38 @@ public sealed partial class CastClipPlayable
         FinishStopImmediate();
     }
 
-    /// <summary>
-    /// Copies the Animator's parameters, state and running base-layer transition into the graph's controller playable.
-    /// <paramref name="commit"/> evaluates the graph so the copied state is applied right away. Only a controller swap
-    /// (SyncControllerFromAnimator, social gesture) needs that: the new playable has not evaluated yet and a same-frame
-    /// CrossFade would otherwise blend from the default state. The initial Bind must NOT commit: it runs while the
-    /// Animator is still in its default state (wait_hand), before the spawn/lobby WAIT is played, and committing it
-    /// wrote the unarmed pose (weapon raised) into the skeleton on the first frame.
-    /// </summary>
-    void MatchAnimatorState(bool commit)
+    void VerifyAnimatorPlayableLayerSync()
     {
-        if (!_controllerPlayable.IsValid() || _animator == null || !_animator.isActiveAndEnabled)
-        {
+        if (!_controllerPlayable.IsValid() || !AnimatorNonTriggerParameters.CanSample(_animator))
             return;
-        }
 
-        AnimatorControllerParameter[] parameters = _animator.parameters;
-        for (int i = 0; i < parameters.Length; i++)
+        AnimatorStateInfo aCur = _animator.GetCurrentAnimatorStateInfo(0);
+        AnimatorStateInfo pCur = _controllerPlayable.GetCurrentAnimatorStateInfo(0);
+        bool aTrans = _animator.IsInTransition(0);
+        bool pTrans = _controllerPlayable.IsInTransition(0);
+
+        if (aCur.fullPathHash == pCur.fullPathHash
+            && Mathf.Approximately(aCur.normalizedTime, pCur.normalizedTime)
+            && aTrans == pTrans)
         {
-            AnimatorControllerParameter parameter = parameters[i];
-            switch (parameter.type)
+            if (aTrans)
             {
-                case AnimatorControllerParameterType.Float:
-                    _controllerPlayable.SetFloat(parameter.nameHash, _animator.GetFloat(parameter.nameHash));
-                    break;
-                case AnimatorControllerParameterType.Int:
-                    _controllerPlayable.SetInteger(parameter.nameHash, _animator.GetInteger(parameter.nameHash));
-                    break;
-                case AnimatorControllerParameterType.Bool:
-                    _controllerPlayable.SetBool(parameter.nameHash, _animator.GetBool(parameter.nameHash));
-                    break;
+                AnimatorStateInfo aNext = _animator.GetNextAnimatorStateInfo(0);
+                AnimatorStateInfo pNext = _controllerPlayable.GetNextAnimatorStateInfo(0);
+                if (aNext.fullPathHash == pNext.fullPathHash)
+                    return;
+            }
+            else
+            {
+                return;
             }
         }
 
-        _controllerPlayable.SetSpeed(ClampPlayableSpeed(1f));
-        AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
-        _controllerPlayable.Play(state.fullPathHash, 0, state.normalizedTime);
-        // A freshly created controller playable has not evaluated yet: its current state is still the default
-        // (wait_hand). On a controller swap, evaluate it now so a same-frame CrossFade (social01) blends from the
-        // state the Animator is really in (e.g. wait_1HS) instead of being dropped or blended from the default state.
-        if (commit && _graph.IsValid())
-            _graph.Evaluate(0f);
-        // The graph's controller takes over the Animator's output: carry a running base-layer transition (death
-        // CrossFade, locomotion blend) over too, or the graph plays the source state and the transition is lost.
-        bool restored = LayerTransition.Capture(_animator, state).Restore(_controllerPlayable);
-        if (commit && restored && _graph.IsValid())
-            _graph.Evaluate(0f);
+        string owner = _owner != null ? _owner.name : "(no owner)";
+        Debug.LogError(
+            "[MotionPipeline] Animator/graph layer-0 mismatch on " + owner
+            + " animCur=" + aCur.fullPathHash + "@" + aCur.normalizedTime.ToString("F3")
+            + " graphCur=" + pCur.fullPathHash + "@" + pCur.normalizedTime.ToString("F3")
+            + " animTrans=" + aTrans + " graphTrans=" + pTrans);
     }
 }

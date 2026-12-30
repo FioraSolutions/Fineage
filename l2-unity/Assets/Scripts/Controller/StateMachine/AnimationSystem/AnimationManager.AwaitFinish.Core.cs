@@ -55,10 +55,7 @@ public partial class AnimationManager
         MagicGaitTrace.EventId(entity.ObjectId, "CancelAnimationTrack", "cause=" + cause + " reason=" + reason + " " + entity);
         BaseAnimationController body = GetRegisteredController(entity.ObjectId) as BaseAnimationController;
         if (body != null)
-        {
             body.BlendOutCastClip(0f);
-            body.TearDownCastMotionGraph();
-        }
 
         return _tracks.Cancel(entity, cause);
     }

@@ -34,6 +34,7 @@ public sealed partial class L2FxCompositorRenderPass : ScriptableRenderPass
     readonly L2FxCompositorSettings _settings;
     readonly Material _transferMaterial;
     readonly Material _postMaterial;
+    readonly L2NameplateDepthSnapshotStore _nameplateDepth;
 
     RTHandle _l2Color;
     RTHandle _l2Scene;
@@ -52,6 +53,8 @@ public sealed partial class L2FxCompositorRenderPass : ScriptableRenderPass
         public RendererListHandle fxList;
         public bool hasFxList;
         public bool flushNameplates;
+        public TextureHandle nameplateDepth;
+        public bool hasNameplateDepth;
     }
 
 }

@@ -45,37 +45,39 @@ public static partial class AudioPacketServicesBridge
             svc.PlayClipAt(clip, pos, category, vol, listener, clip.name, innerRadiusUu, sourceSystem: "Skill");
         };
 
-        InterludeSfxBridge.PlayCastClip = (clip, vol) =>
+        InterludeSfxBridge.PlayCastForCaster = (casterId, pos, isHero, clip, vol) =>
         {
             AudioService svc = AudioPacketServices.Service;
             if (svc == null || clip == null)
                 return;
-            svc.PlayCastClipByClip(clip, vol);
+            svc.PlayCastForCaster(casterId, pos, isHero, clip, vol);
         };
 
-        InterludeSfxBridge.StopCast = () => AudioPacketServices.Service?.StopCast();
+        InterludeSfxBridge.StopCastForCaster = casterId =>
+            AudioPacketServices.Service?.StopCastForCaster(casterId);
 
-        InterludeSfxBridge.PlayVoiceClip = (clip, vol) =>
+        InterludeSfxBridge.PlayVoiceForCaster = (casterId, pos, isHero, clip, vol) =>
         {
             AudioService svc = AudioPacketServices.Service;
             if (svc == null || clip == null)
                 return;
-            svc.PlayVoiceClipInternal(clip, vol, clip.name);
+            svc.PlayVoiceForCaster(casterId, pos, isHero, clip, vol, clip.name);
         };
 
-        InterludeSfxBridge.StopVoice = () => AudioPacketServices.Service?.StopVoice();
-
-        InterludeSfxBridge.PlaceCasterChannels = (pos, listener) =>
-            AudioPacketServices.Service?.PlaceCasterChannels(pos, listener);
+        InterludeSfxBridge.StopVoiceForCaster = casterId =>
+            AudioPacketServices.Service?.StopVoiceForCaster(casterId);
 
         InterludeSfxBridge.PlayDelayed = (delay, action) =>
             AudioPacketServices.Service?.PlayDelayed(delay, action);
 
-        InterludeSfxBridge.IsCastPlaying = () =>
-            AudioPacketServices.Service != null && AudioPacketServices.Service.IsCastPlaying;
+        InterludeSfxBridge.IsCastPlayingForCaster = casterId =>
+            AudioPacketServices.Service != null &&
+            AudioPacketServices.Service.IsCastPlayingForCaster(casterId);
 
-        InterludeSfxBridge.CastRemainingSec = () =>
-            AudioPacketServices.Service != null ? AudioPacketServices.Service.CastRemainingSec : 0f;
+        InterludeSfxBridge.CastRemainingSecForCaster = casterId =>
+            AudioPacketServices.Service != null
+                ? AudioPacketServices.Service.CastRemainingSecForCaster(casterId)
+                : 0f;
 
         LoginSplashMusicBridge.PlaySplashOnce = () => AudioPacketServices.Service?.PlayLoginIntro(loop: false);
         LoginSplashMusicBridge.Stop = () =>

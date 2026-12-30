@@ -11,6 +11,15 @@ public partial class ClickManager
         _clickThroughMask = clickThroughMask;
     }
 
+    static Transform ResolveLocalPlayerRoot()
+    {
+        Entity local = DomainPacketServices.LocalPlayer;
+        if (local != null)
+            return local.transform;
+        PlayerController player = ControllerPacketServices.Player;
+        return player != null ? player.transform : null;
+    }
+
     static Camera ResolvePickCamera()
     {
         CameraController controller = CameraPacketServices.Controller;
@@ -28,6 +37,9 @@ public partial class ClickManager
     {
         // Mobius: a caster cannot start an attack mid-cast; the click only reselects.
         if (MagicSkillPresentation.IsLocalCastLocked)
+            return;
+
+        if (ConnectionHealth.BlocksActions)
             return;
 
         TargetData clickTarget = new TargetData(_targetObjectData);
@@ -65,9 +77,10 @@ public partial class ClickManager
         if (PetWindowPacketServices.IsTalkToOwnSummon(clickTarget.Identity.Owned, sameSelected, GameCtrl.IsHeld))
             PetWindowPacketServices.ShowForTalk();
 
+        bool forceAttackWire = GameCtrl.IsHeld;
         var l2jpos = clickTarget.Identity.GetL2jPos();
         ZoneCommands.Send(new ClickActionCommand(
-            clickTarget.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0));
+            clickTarget.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0, forceAttackWire));
     }
 
 }

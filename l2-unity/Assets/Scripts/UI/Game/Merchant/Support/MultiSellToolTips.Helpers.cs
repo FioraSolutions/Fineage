@@ -86,6 +86,7 @@ public partial class MultiSellToolTips
                 return SwitchToWeapon(_windowTemplateWeapon);
             case ItemCategory.Jewel:
             case ItemCategory.Item:
+            case ItemCategory.Quest:
                 return SwitchToAccessories(_windowTemplateAcccesories);
             case ItemCategory.ShieldArmor:
                 return SwitchToArmor(_windowTemplateArmor);

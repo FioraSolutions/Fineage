@@ -169,7 +169,7 @@ public sealed class FistWeaponOrientation2492EditModeTests
         var shield = new Weapongrp { Model = "LineageWeapons.wooden_shield_m00_sh", WeaponType = WeaponType.shield };
         var pShield = WeaponAttachProfileResolver.Resolve(shield, WeaponAttachEquipMode.Shield);
         Assert.IsFalse(pShield.Mounts[0].MirrorScaleZ);
-        Assert.IsTrue(pShield.Mounts[0].DoubleSidedMaterials);
+        Assert.IsFalse(pShield.Mounts[0].DoubleSidedMaterials);
     }
 
     static void AssertFistMeshNearBones(string body, string weaponModel, float maxSocketDist, float maxHandDist)

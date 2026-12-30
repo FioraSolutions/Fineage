@@ -321,6 +321,19 @@ public partial class DialogBoxWindow : L2PopupWindow
         _progressFill.style.width = Length.Percent(Mathf.Clamp01(ratio) * 100f);
     }
 
+    /// <summary>
+    /// <c>DialogBox.uc HideDialog</c> (<c>UICommonAPI.DialogHide</c>, called by <c>SystemMenuWnd.uc</c> before
+    /// its Restart / Exit question): closes the open question without answering it. Unlike
+    /// <see cref="HideWindow"/> no Cancel callback runs, so the replaced request is neither accepted nor declined.
+    /// </summary>
+    public void HideDialog()
+    {
+        if (!InUse)
+            return;
+
+        Dismiss();
+    }
+
     /// <summary><c>UIAPI_PROGRESSCTRL.Stop</c> from <c>DialogBox.uc OnHide</c>.</summary>
     /// <summary>
     /// An external close (Escape closes the topmost entry of <c>L2GameUI._openedWindows</c>) while a question

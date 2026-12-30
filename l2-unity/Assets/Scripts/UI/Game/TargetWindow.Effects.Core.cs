@@ -112,8 +112,8 @@ public partial class TargetWindow
     public const float ExpandedPlateHeightPx = 76f;
 
     /// <summary>
-    /// The SmallWnd plate is 46 px; it swaps to the 76 px SmallWindow2 trio while the player
-    /// clan/alliance block or the NpcInfo property tree is open. The abnormal strip below the plate
+    /// The SmallWnd plate is 46 px; it swaps to the 76 px SmallWindow2 trio while the frame is
+    /// expanded (persistent m_bExpand), for every target. The abnormal strip below the plate
     /// never changes it. Compact / expanded geometry and plate visibility come from USS on
     /// <c>.target-window</c> / <c>.target-window.expanded</c>.
     /// </summary>
@@ -122,13 +122,10 @@ public partial class TargetWindow
         if (_windowEle == null)
             return;
 
-        bool pledgeOpen = PledgePanelOpen;
-        bool hasProperties = pledgeOpen
-            || (_expanded
-                && _propertiesRow != null
-                && _propertiesRow.childCount > 0);
-
-        if (hasProperties)
+        // Retail: NCFrameCtrl sets the window height to expandExpHeight (76) whenever the frame is
+        // expanded, and SetExpandMode swaps BackTex -> BackExpTex regardless of the target, so a
+        // target without extra info (e.g. an NPC without property icons) still grows to 76 px.
+        if (_expanded)
             _windowEle.AddToClassList("expanded");
         else
             _windowEle.RemoveFromClassList("expanded");

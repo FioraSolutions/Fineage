@@ -30,7 +30,7 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
         if (animator.GetBool(animParameterName))
         {
             Animations.StopCurrentAnimation(
-                animator.GetInteger(AnimatorUtils.OBJECT_ID),
+                AnimatorUtils.GetObjectId(animator),
                 animParameterName,
                 "player");
         }

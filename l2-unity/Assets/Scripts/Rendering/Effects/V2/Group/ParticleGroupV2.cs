@@ -15,6 +15,8 @@ public sealed partial class ParticleGroupV2 : EffectPart, IParticleEmitterV2
     [SerializeField] float _startDelay;
     [SerializeField] int _countPerSecond = 15;
     [SerializeField] int _maxCount = 1;
+    [Tooltip("UE2 AutomaticInitialSpawning; when false, emission window uses MaxParticles / InitialParticlesPerSecond.")]
+    [SerializeField] bool _automaticInitialSpawning = true;
     [HideInInspector] [SerializeField] bool _cloneParticlesToMaxCount;
     [HideInInspector] [SerializeField] int _cloneParticleLimit = 64;
     [HideInInspector] [SerializeField] bool _useGpuInstancing = true;
@@ -68,7 +70,7 @@ public sealed partial class ParticleGroupV2 : EffectPart, IParticleEmitterV2
     public bool IsComplete => _runtime != null && _runtime.IsComplete;
     public ParticleLifetimePolicy LifetimePolicy => _lifetimePolicy;
     public bool HasFixedDuration => _hasFixedDuration;
-    public float AuthoredDuration => Mathf.Max(0.01f, _duration);
+    public float AuthoredDuration => Mathf.Max(0.01f, ResolveAuthoredEmissionDurationSeconds());
     public ParticleDrawBatch DrawBatch
     {
         get

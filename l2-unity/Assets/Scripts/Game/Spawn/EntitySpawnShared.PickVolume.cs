@@ -4,31 +4,51 @@ using UnityEngine;
 public static partial class EntitySpawnShared
 {
     /// <summary>
-    /// Pick volume SoT for every NPC/monster, flying ones included (#2310).
+    /// Client pick volume for NPC/monster hover and click (#930, #2310, #3017).
     ///
-    /// Retail Interlude picks an actor by tracing the mouse ray against the actor's collision cylinder:
-    /// radius CollisionRadius, half-height CollisionHeight, centered on the pawn Location, which ground settle
-    /// puts CollisionHeight above the floor (see MovementData ground settle). The pawn root in Fineage is that
-    /// floor point, so the cylinder spans y = 0 .. 2 * CollisionHeight in root space. The values come from the
-    /// npcgrp row (collision_radius / collision_height, stored in meters) and, when the row has none, from the
-    /// actor class defaultproperties (<see cref="NpcClassCollisionDefaults"/>). Flying mobs carry their hover in
-    /// the animation (Festering Bat Bip01 sits ~0.73..0.88 m up in ao_Wait, bind pose 0.31 m), so the imported
-    /// click_area fitted to the bind-pose mesh / CharacterController (bat: 0.62 x 0.42 x 0.30 m at y 0.15)
-    /// stayed under the visible body.
-    ///
-    /// The imported click_area keeps its own shape, so it is replaced by one trigger box equal to the cylinder
-    /// bounds, on the EntityClick layer. Missing collision data throws naming the npc id.
+    /// Gameplay uses the retail collision cylinder from npcgrp (unchanged here for range, movement, packets).
+    /// The <c>click_area</c> trigger box is the axis-aligned union of that cylinder and the Wait-pose body mesh
+    /// bounds measured in pawn root local space (several samples of the Wait clip, body renderers only).
+    /// Results are cached per model mesh id and root draw scale.
     /// </summary>
     public static void ApplyNpcPickVolume(GameObject go, Entity npc, Npcgrp npcgrp)
     {
         if (go == null)
             return;
 
-        int npcId = npc != null && npc.Identity != null ? npc.Identity.NpcId : (npcgrp != null ? npcgrp.NpcId : 0);
+        int npcId = NpcIdOf(npc, npcgrp);
         float radius;
         float halfHeight;
         ResolveNpcCollisionCylinder(npcId, npcgrp, out radius, out halfHeight);
 
+        Bounds pickLocal = NpcPickVolumeBounds.ComputePickBoundsLocal(
+            go, npcId, npcgrp, radius, halfHeight, out _);
+        ApplyNpcPickVolumeLocalBounds(go, pickLocal);
+    }
+
+    /// <summary>
+    /// Flat corpse pick volume for dead NPC/monsters (#3048). Death-pose bounds come from a hidden cached probe.
+    /// </summary>
+    public static void ApplyNpcCorpsePickVolume(GameObject go, Entity npc, Npcgrp npcgrp)
+    {
+        if (go == null)
+            return;
+
+        int npcId = NpcIdOf(npc, npcgrp);
+        float radius;
+        float halfHeight;
+        ResolveNpcCollisionCylinder(npcId, npcgrp, out radius, out halfHeight);
+
+        Bounds pickLocal = NpcPickVolumeBounds.ComputeCorpsePickBoundsLocal(
+            go, npcId, npcgrp, radius, halfHeight, out _);
+        ApplyNpcPickVolumeLocalBounds(go, pickLocal);
+    }
+
+    static int NpcIdOf(Entity npc, Npcgrp npcgrp) =>
+        npc != null && npc.Identity != null ? npc.Identity.NpcId : (npcgrp != null ? npcgrp.NpcId : 0);
+
+    static void ApplyNpcPickVolumeLocalBounds(GameObject go, Bounds pickLocal)
+    {
         int layer = LayerMask.NameToLayer("EntityClick");
         Transform area = FindClickArea(go.transform);
         if (area == null)
@@ -67,14 +87,8 @@ public static partial class EntitySpawnShared
         box.enabled = true;
         box.isTrigger = true;
 
-        // Collider size is in click_area local units; keep the world size equal to the cylinder whatever the
-        // root scale is (ApplyNpcCollisionVisualScale may rescale structure meshes).
-        Vector3 lossy = area.lossyScale;
-        box.size = new Vector3(
-            SafeDiv(2f * radius, lossy.x),
-            SafeDiv(2f * halfHeight, lossy.y),
-            SafeDiv(2f * radius, lossy.z));
-        box.center = new Vector3(0f, SafeDiv(halfHeight, lossy.y), 0f);
+        NpcPickVolumeBounds.ApplyBoxColliderFromRootLocalBounds(box, area, pickLocal);
+        Physics.SyncTransforms();
     }
 
     /// <summary>

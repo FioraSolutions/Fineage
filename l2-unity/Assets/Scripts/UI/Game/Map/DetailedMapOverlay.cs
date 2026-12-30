@@ -17,6 +17,7 @@ public sealed class DetailedMapOverlay
     readonly VisualElement _playerMarker;
     readonly List<Button> _hotspotButtons = new();
     readonly List<VisualElement> _partyMarkers = new();
+    VisualElement _questPin;
 
     DetailedMapZoneRecord _openZone;
     Vector2 _panOffset;
@@ -201,6 +202,8 @@ public sealed class DetailedMapOverlay
 
         _openZone = null;
         _dragging = false;
+        if (_questPin != null)
+            _questPin.style.display = DisplayStyle.None;
         if (_layer != null)
             _layer.style.display = DisplayStyle.None;
         SetHotspotsVisible(true);
@@ -243,6 +246,7 @@ public sealed class DetailedMapOverlay
 
         PlacePlayerMarker(w, h);
         PlacePartyMarkers(w, h);
+        PlaceQuestPin(w, h);
     }
 
     void PlacePlayerMarker(float uiW, float uiH)
@@ -340,6 +344,41 @@ public sealed class DetailedMapOverlay
             return;
         _dragging = false;
         _layer.ReleasePointer(evt.pointerId);
+    }
+
+    void PlaceQuestPin(float uiW, float uiH)
+    {
+        if (_layerMarkersRoot == null)
+            return;
+
+        if (!QuestTargetService.TryPrimary(out QuestTarget target)
+            || !DetailedMapProjection.ContainsWorldPosition(_openZone, target.X, target.Y))
+        {
+            if (_questPin != null)
+                _questPin.style.display = DisplayStyle.None;
+            return;
+        }
+
+        if (_questPin == null)
+        {
+            _questPin = new VisualElement();
+            _questPin.name = "town-quest-pin";
+            _questPin.pickingMode = PickingMode.Ignore;
+            _questPin.style.position = Position.Absolute;
+            _questPin.style.width = MapWindow.QuestPinSizePx;
+            _questPin.style.height = MapWindow.QuestPinSizePx;
+            Texture2D tex = Resources.Load<Texture2D>(MapWindow.QuestPinTexture);
+            if (tex != null)
+                _questPin.style.backgroundImage = new StyleBackground(tex);
+            else
+                Debug.LogError("[DetailedMap] missing quest pin texture Resources key '" + MapWindow.QuestPinTexture + "'.");
+            _layerMarkersRoot.Add(_questPin);
+        }
+
+        Vector2 ui = DetailedMapProjection.ProjectDetailedToUi(_openZone, target.X, target.Y, uiW, uiH);
+        _questPin.style.left = ui.x - MapWindow.QuestPinTipXPx;
+        _questPin.style.top = ui.y - MapWindow.QuestPinTipYPx;
+        _questPin.style.display = DisplayStyle.Flex;
     }
 
     void PlacePartyMarkers(float uiW, float uiH)

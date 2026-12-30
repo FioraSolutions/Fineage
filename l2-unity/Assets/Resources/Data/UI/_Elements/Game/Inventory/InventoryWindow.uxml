@@ -99,7 +99,9 @@
                         <ui:VisualElement name="AdenaIcon" picking-mode="Ignore" class="il-native-inventory-adena-icon" />
                         <ui:Label tabindex="-1" text="0" picking-mode="Ignore" name="AdenaText" class="il-native-inventory-adena-text" />
                     </ui:VisualElement>
-                    <ui:VisualElement name="InvenWeight" picking-mode="Ignore" class="il-native-inventory-weight">
+                    <ui:VisualElement name="InvenWeightRow" picking-mode="Ignore" class="il-native-inventory-weight-row">
+                        <ui:VisualElement name="InvenWeightIcon" picking-mode="Ignore" class="il-native-inventory-weight-icon" />
+                        <ui:VisualElement name="InvenWeight" picking-mode="Ignore" class="il-native-inventory-weight">
                         <ui:VisualElement name="InvenWeight__track" picking-mode="Ignore" class="il-native-inventory-weight-track" />
                         <ui:VisualElement name="InvenWeight__fill" picking-mode="Ignore" class="il-native-inventory-weight-fill l2-bar-percent-fill">
                             <ui:VisualElement name="Left" picking-mode="Ignore" class="il-native-inventory-weight-cap-left" />
@@ -107,6 +109,7 @@
                             <ui:VisualElement name="Right" picking-mode="Ignore" class="il-native-inventory-weight-cap-right" />
                         </ui:VisualElement>
                         <ui:Label tabindex="-1" text="0.00%" picking-mode="Ignore" name="InvenWeight__text" class="il-native-inventory-weight-text bar-label bar-label-numbers" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Button text="" name="TrashButton" class="il-native-inventory-trash-btn">

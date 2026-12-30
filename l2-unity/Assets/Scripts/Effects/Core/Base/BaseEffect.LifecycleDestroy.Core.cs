@@ -32,12 +32,12 @@ public abstract partial class BaseEffect
         Invoke(nameof(BeginFadeOut), fadeOutTime);
         
         // Удаляем сам эффект через заданное время
-        Destroy(gameObject, settings.defaultLifeTime);
+        FineageObjectDestroy.Destroy(gameObject, settings.defaultLifeTime);
         
         // Проверяем, есть ли родитель с именем HitPointProxy и удаляем его тоже
         if (transform.parent != null && transform.parent.name == "HitPointProxy")
         {
-            Destroy(transform.parent.gameObject, settings.defaultLifeTime);
+            FineageObjectDestroy.Destroy(transform.parent.gameObject, settings.defaultLifeTime);
         }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // DropAdenaDestroyLog.Event(

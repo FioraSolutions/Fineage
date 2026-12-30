@@ -573,6 +573,11 @@ public static class L2EffectGeneratorPrefabBuilder
             SetIntIfPresent(serializedPart, "_countPerSecond", emitter.InitialParticlesPerSecond);
         }
 
+        SetBoolIfPresent(
+            serializedPart,
+            "_automaticInitialSpawning",
+            emitter.HasAutomaticInitialSpawning ? emitter.AutomaticInitialSpawning : true);
+
         if (emitter.HasLifetimeRange || emitter.HasInferredLifetimeFromFades())
         {
             SetFloatIfPresent(serializedPart, "_duration", ResolveUcDuration(emitter));
@@ -587,13 +592,8 @@ public static class L2EffectGeneratorPrefabBuilder
         serializedPart.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static float ResolveUcDuration(UcEmitterDefinition emitter)
-    {
-        emitter.ResolveLifetimeRange(out float lifetimeMin, out float lifetimeMax);
-        float life = Math.Max(lifetimeMin, lifetimeMax);
-        float delay = emitter.HasInitialDelayRange ? Math.Max(emitter.InitialDelayMin, emitter.InitialDelayMax) : 0f;
-        return life + delay;
-    }
+    private static float ResolveUcDuration(UcEmitterDefinition emitter) =>
+        L2EffectUcEmissionDurationEditor.ComputeFromUcEmitter(emitter);
 
     private static void SetBoolIfPresent(SerializedObject serializedObject, string propertyName, bool value)
     {
@@ -1154,6 +1154,10 @@ public static class L2EffectGeneratorPrefabBuilder
         else if (string.Equals(emitter.UseDirectionAs, "PTDU_Normal", StringComparison.OrdinalIgnoreCase))
         {
             parts.Add("PTDU_Normal");
+        }
+        else if (string.Equals(emitter.UseDirectionAs, "PTDU_Up", StringComparison.OrdinalIgnoreCase))
+        {
+            parts.Add("PTDU_Up");
         }
 
         if (string.Equals(emitter.ClassName, "VertMeshEmitter", StringComparison.OrdinalIgnoreCase))

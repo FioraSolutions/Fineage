@@ -67,6 +67,10 @@ public sealed partial class NetSession
     public Task SendPartyInviteRequest(int targetObjectId, int itemDistribution = 0) =>
         _commandSender.SendPartyInviteRequestAsync(targetObjectId, itemDistribution);
 
+    /// <summary>Answer the pending duel ask: 1 accept, 0 normal decline (never -1, see IncomingDuelAsk).</summary>
+    public Task SendDuelAnswer(bool party, int response) =>
+        _commandSender.SendDuelAnswerAsync(party, response);
+
     public Task SendPartyAnswerJoinRequest(int requestorObjectId, int response) =>
         _commandSender.SendPartyAnswerJoinRequestAsync(requestorObjectId, response);
 

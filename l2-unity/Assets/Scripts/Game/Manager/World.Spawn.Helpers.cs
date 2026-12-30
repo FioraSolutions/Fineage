@@ -33,6 +33,7 @@ public partial class World
         int id = entity.Identity.Id;
         _entities.RegisterNpc(id, entity);
         _entityWait.Notify(id, entity);
+        _worldApply?.OnEntityRegistered(id);
         if (entity is MonsterEntity or NpcEntity)
         {
             L2ActorPointLights.TryRegisterActorRoot(entity.transform);

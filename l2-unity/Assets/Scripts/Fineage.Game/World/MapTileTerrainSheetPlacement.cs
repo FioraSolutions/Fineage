@@ -15,7 +15,8 @@ public static class MapTileTerrainSheetPlacement
     {
         var locationUu = new Vector3(meta.OriginX, meta.OriginY, meta.OriginZ);
         var scaleUu = new Vector3(meta.ScaleX, meta.ScaleY, meta.ScaleZ);
-        return L2Ue2Terrain.UnityCorner(locationUu, scaleUu, meta.GeneratedSectorCounter);
+        TerrainGridSpec grid = L2Ue2Terrain.ShippedTilePlacementGrid(meta.MapName);
+        return L2Ue2Terrain.UnityCorner(locationUu, grid.SheetSizeUu(scaleUu));
     }
 
     public static Vector3 RequireUnityCorner(string tile)
