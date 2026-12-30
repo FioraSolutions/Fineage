@@ -116,22 +116,4 @@ public static class ZoneWireEntityRegistry
                && slot.Occupied
                && slot.WireGeneration == wireGeneration;
     }
-
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-    internal static bool TryPeekForTests(int objectId, out uint wireGeneration, out ushort localInstance, out bool occupied)
-    {
-        if (objectId > 0 && Slots.TryGetValue(objectId, out Slot slot))
-        {
-            wireGeneration = slot.WireGeneration;
-            localInstance = slot.LocalInstance;
-            occupied = slot.Occupied;
-            return true;
-        }
-
-        wireGeneration = 0;
-        localInstance = 0;
-        occupied = false;
-        return false;
-    }
-#endif
 }
