@@ -54,7 +54,10 @@ public abstract partial class TimedCompositeEffectBase : BaseEffect
             return -1f;
         }
 
-        return _castData.HitTime + Mathf.Max(0f, RuntimeLifeTimeTailSeconds);
+        float serverHit = _castData.HitTime;
+        float configuredLife = _settings != null ? _settings.defaultLifeTime : 0f;
+        float playback = configuredLife > 0f ? configuredLife : serverHit;
+        return playback + Mathf.Max(0f, RuntimeLifeTimeTailSeconds);
     }
 
     protected EffectSettings SelectLifetimeSettings()
