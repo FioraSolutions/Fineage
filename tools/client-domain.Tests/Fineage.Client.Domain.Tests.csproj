@@ -26,6 +26,8 @@
     <Compile Include="..\..\l2-unity\Assets\Scripts\Networking\Net\Contract\**\*.cs"
              Link="Client\Net.Contract\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\CharacterInventory.cs" Link="Client\CharacterInventory.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\EntitySpawnMsgWireMetadata.cs" Link="Client\EntitySpawnMsgWireMetadata.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\EntitySpawnRemoteHpAuthority.cs" Link="Client\EntitySpawnRemoteHpAuthority.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\FineageWireConfig.cs" Link="Client\FineageWireConfig.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\NetTlsSpki.cs" Link="Client\NetTlsSpki.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\NetTlsSpkiPins.cs" Link="Client\NetTlsSpkiPins.cs" />
