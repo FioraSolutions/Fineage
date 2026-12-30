@@ -58,25 +58,38 @@ public static class TerrainRetailSheetHeightBuilder
         int q = grid.QuadsX;
         var heights = new float[grid.VertexCount];
 
-        if (!L2TerrainTilePosition.TryParse(tileId, out int tx, out int ty))
-            throw new InvalidOperationException("[TerrainRetail] bad tile id " + tileId);
+        bool onWorldTileGrid = L2TerrainTilePosition.TryParse(tileId, out int tx, out int ty);
 
         for (int vz = 0; vz < grid.VertexHeight; vz++)
         {
             for (int vx = 0; vx < grid.VertexWidth; vx++)
             {
-                ResolveSample(
-                    tileId,
-                    tx,
-                    ty,
-                    vx,
-                    vz,
-                    q,
-                    cache,
-                    report.RepeatedBorders,
-                    out NeighborCache source,
-                    out int gridX,
-                    out int gridZ);
+                NeighborCache source;
+                int gridX;
+                int gridZ;
+                if (!onWorldTileGrid && (vx >= q || vz >= q))
+                {
+                    source = cache[tileId];
+                    gridX = Math.Min(vx, q - 1);
+                    gridZ = Math.Min(vz, q - 1);
+                    report.RepeatedBorders.Add(
+                        tileId + " (" + vx + "," + vz + "): non-grid map; repeat own edge 255");
+                }
+                else
+                {
+                    ResolveSample(
+                        tileId,
+                        tx,
+                        ty,
+                        vx,
+                        vz,
+                        q,
+                        cache,
+                        report.RepeatedBorders,
+                        out source,
+                        out gridX,
+                        out gridZ);
+                }
 
                 TerrainHeightmapMeshBinding.HeightTexelForMeshGrid(
                     TerrainHeightmapMeshBinding.RetailBakeOrientation,

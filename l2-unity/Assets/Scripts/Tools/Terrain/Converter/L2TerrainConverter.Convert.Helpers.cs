@@ -15,7 +15,7 @@ public partial class TerrainConverter
         TerrainRetailVertexGrid retail = TerrainRetailVertexGrid.FromHeightmap(grid);
         terrainToMesh.grid = grid;
         terrainToMesh.retailGrid = retail;
-        terrainToMesh.useRetailVertexGrid = generateHeightmap;
+        terrainToMesh.useRetailVertexGrid = true;
         terrainToMesh.quadVisibilityBitmap = applyHoles && currentTerrainInfo != null
             ? currentTerrainInfo.quadVisibilityBitmap
             : null;
