@@ -6,6 +6,8 @@ using UnityEngine;
 /// </summary>
 public static class WeaponChargeSkillPlayback
 {
+    /// <summary>EditMode-only: last <see cref="PlayChargeImpactSound"/> skill id.</summary>
+    internal static int TestLastImpactSkillId;
     /// <summary>Plays the charge of the shot family resolved for this <paramref name="dto"/>.</summary>
     public static int Play(EffectManager effects, Entity entity, MagicSkillUseDto dto)
     {
@@ -37,9 +39,36 @@ public static class WeaponChargeSkillPlayback
 
     public static void PlayChargeImpactSound(Entity charger, WeaponChargeShot shot, int skillId, Vector3 worldPos)
     {
-        ShotUser user = charger != null && charger.ActiveWeaponChargeSkillId == skillId
-            ? charger.ActiveWeaponChargeUser
-            : ShotUser.Player;
+        TestLastImpactSkillId = skillId;
+        ShotUser user = ResolveChargeImpactUser(charger, shot, skillId);
         SkillCastSound.PlayWeaponChargeImpact(charger, user, shot, skillId, 1, worldPos);
+    }
+
+    static ShotUser ResolveChargeImpactUser(Entity charger, WeaponChargeShot shot, int skillId)
+    {
+        if (charger != null &&
+            charger.ActiveWeaponChargeSkillId == skillId &&
+            charger.ActiveWeaponChargeShot == shot)
+            return charger.ActiveWeaponChargeUser;
+
+        if (MagicSkillUseKindCatalog.TryGetCharge(skillId, out ShotUser catalogUser, out WeaponChargeShot catalogShot, out _))
+        {
+            if (catalogShot == shot)
+                return catalogUser;
+            Debug.LogError(
+                "[WeaponCharge] charge impact skillId=" + skillId +
+                " shot=" + shot +
+                " catalog shot=" + catalogShot +
+                " entity=" + (charger != null ? charger.name : "null"));
+            throw new InvalidOperationException(
+                "[WeaponCharge] charge impact shot mismatch skillId=" + skillId + " requested=" + shot);
+        }
+
+        Debug.LogError(
+            "[WeaponCharge] charge impact skillId=" + skillId +
+            " shot=" + shot +
+            " has no catalog user (Data/Meta/interlude_magic_skill_use_kinds.json)");
+        throw new InvalidOperationException(
+            "[WeaponCharge] charge impact without catalog row skillId=" + skillId);
     }
 }

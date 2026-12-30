@@ -142,9 +142,10 @@ public static class MagicSkillUseKindCatalog
                 throw Fail(sourcePath, "charge skillId=" + row.skillId + " has unknown shot=\"" + row.shot + "\"");
             if (!ExactEnumName.TryParse(row.grade, out ItemGrade grade))
                 throw Fail(sourcePath, "charge skillId=" + row.skillId + " has unknown grade=\"" + row.grade + "\"");
-            string userRaw = string.IsNullOrEmpty(row.user) ? "Player" : row.user;
-            if (!ExactEnumName.TryParse(userRaw, out ShotUser user))
-                throw Fail(sourcePath, "charge skillId=" + row.skillId + " has unknown user=\"" + userRaw + "\"");
+            if (string.IsNullOrEmpty(row.user))
+                throw Fail(sourcePath, "charge skillId=" + row.skillId + " has empty user (must be Player or Beast)");
+            if (!ExactEnumName.TryParse(row.user, out ShotUser user))
+                throw Fail(sourcePath, "charge skillId=" + row.skillId + " has unknown user=\"" + row.user + "\"");
             if (user == ShotUser.Beast && grade != ItemGrade.none)
                 throw Fail(sourcePath, "charge skillId=" + row.skillId + " is Beast user but grade is " + grade + " (must be none)");
             if (potions.Contains(row.skillId))

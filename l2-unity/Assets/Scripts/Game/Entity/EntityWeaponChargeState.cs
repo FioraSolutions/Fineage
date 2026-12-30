@@ -8,6 +8,7 @@ public static class EntityWeaponChargeState
         entity.IsSoulshotCharged = false;
         entity.IsSpiritshotCharged = false;
         entity.ActiveWeaponChargeSkillId = 0;
+        entity.ActiveWeaponChargeShot = default;
         entity.ActiveWeaponChargeUser = ShotUser.Player;
     }
 }

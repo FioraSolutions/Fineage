@@ -39,6 +39,7 @@ public static class WeaponChargeApply
         }
 
         entity.ActiveWeaponChargeSkillId = dto.SkillId;
+        entity.ActiveWeaponChargeShot = shot;
         entity.ActiveWeaponChargeUser = dto.ChargeUser;
         return WeaponChargeSkillPlayback.Play(ControllerPacketServices.Effects, entity, dto);
     }

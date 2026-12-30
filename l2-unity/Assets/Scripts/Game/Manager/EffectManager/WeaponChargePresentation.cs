@@ -8,6 +8,8 @@ public static class WeaponChargePresentation
 {
     /// <summary>EditMode-only: times <see cref="PlayMeleeSoulshotConsume"/> ran (soulshot flash / consume sound).</summary>
     internal static int TestMeleeSoulshotConsumeCount;
+    /// <summary>EditMode-only: last charge effect id played on spiritshot magic release (0 if none).</summary>
+    internal static int TestSpiritMagicConsumeEffectId;
 
     public static void PlayMeleeSoulshotConsume(Entity entity)
     {
@@ -16,15 +18,65 @@ public static class WeaponChargePresentation
 
         TestMeleeSoulshotConsumeCount++;
 
-        int skillId = entity.ActiveWeaponChargeSkillId > 0
-            ? entity.ActiveWeaponChargeSkillId
-            : ResolveEquippedSoulshotSkill(entity);
+        int skillId = ResolveMeleeSoulshotImpactSkillId(entity);
+        WeaponChargeSkillPlayback.PlayChargeImpactSound(entity, WeaponChargeShot.Soulshot, skillId, entity.transform.position);
+    }
+
+    /// <summary>Interlude spiritshot consume on magic cast release (weapon glow flash), before the charge flag clears.</summary>
+    public static void PlaySpiritshotConsumeOnMagicRelease(Entity entity)
+    {
+        TestSpiritMagicConsumeEffectId = 0;
+        if (entity == null || !entity.IsSpiritshotCharged)
+            return;
+
+        WeaponChargeShot shot = entity.ActiveWeaponChargeShot;
+        if (shot != WeaponChargeShot.Spiritshot && shot != WeaponChargeShot.BlessedSpiritshot)
+        {
+            Debug.LogError(
+                "[WeaponCharge] spirit charged but ActiveWeaponChargeShot=" + shot +
+                " entity=" + entity.name +
+                " skillId=" + entity.ActiveWeaponChargeSkillId);
+            return;
+        }
+
+        int skillId = entity.ActiveWeaponChargeSkillId;
+        if (skillId <= 0)
+        {
+            Debug.LogError(
+                "[WeaponCharge] spirit charged without ActiveWeaponChargeSkillId entity=" + entity.name);
+            return;
+        }
+
+        ShotUser user = entity.ActiveWeaponChargeUser;
+        int effectId = WeaponChargeSkill.EffectId(user, shot, skillId);
+        TestSpiritMagicConsumeEffectId = effectId;
+
+        EffectManager effects = ControllerPacketServices.Effects;
+        if (effects == null)
+            return;
+
+        if (!WeaponChargeAttach.TryResolve(entity, skillId, out Transform attach))
+        {
+            WeaponChargeAttach.LogAttachFailureOnce(effectId, entity, skillId);
+            return;
+        }
+
+        WeaponChargeSkillPlayback.PlayChargeImpactSound(entity, shot, skillId, attach.position);
+        effects.PlayEffect(effectId, attach);
+    }
+
+    static int ResolveMeleeSoulshotImpactSkillId(Entity entity)
+    {
+        if (entity.ActiveWeaponChargeSkillId > 0 &&
+            entity.ActiveWeaponChargeShot == WeaponChargeShot.Soulshot)
+            return entity.ActiveWeaponChargeSkillId;
+
+        int skillId = ResolveEquippedSoulshotSkill(entity);
         if (skillId <= 0)
             throw new InvalidOperationException(
                 "[WeaponCharge] melee soulshot consume without charge skill entity=" + entity.name +
                 " — check weapon grade / weapongrp (Data/Meta/interlude_magic_skill_use_kinds.json charge rows).");
-
-        WeaponChargeSkillPlayback.PlayChargeImpactSound(entity, WeaponChargeShot.Soulshot, skillId, entity.transform.position);
+        return skillId;
     }
 
     static int ResolveEquippedSoulshotSkill(Entity entity)

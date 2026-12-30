@@ -38,12 +38,6 @@ public static class WeaponChargeAttach
             return true;
         }
 
-        if (entity.transform != null && IsSaneWorldPoint(entity.transform.position))
-        {
-            attach = entity.transform;
-            return true;
-        }
-
         return false;
     }
 

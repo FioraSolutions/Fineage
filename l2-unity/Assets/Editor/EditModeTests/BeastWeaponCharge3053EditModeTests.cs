@@ -169,6 +169,7 @@ public sealed class BeastWeaponCharge3053EditModeTests
             int effectId = WeaponChargeSkill.EffectId(ShotUser.Beast, shot, skillId);
             Assert.AreEqual(skillId, effectId);
             Assert.AreEqual(skillId, summon.ActiveWeaponChargeSkillId);
+            Assert.AreEqual(shot, summon.ActiveWeaponChargeShot);
             Assert.AreEqual(ShotUser.Beast, summon.ActiveWeaponChargeUser);
         }
         finally
@@ -188,6 +189,51 @@ public sealed class BeastWeaponCharge3053EditModeTests
             Assert.IsTrue(summon.IsSpiritshotCharged);
             SkillCastSound.PlayReleaseForTests(SummonId, summon, "", "Throw", "magic-hit-test");
             Assert.IsFalse(summon.IsSpiritshotCharged);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(summon.gameObject);
+        }
+    }
+
+    [Test]
+    public void Beast_spiritshot_magic_release_spawns_charge_consume_effect()
+    {
+        Gear gear = null;
+        MonsterEntity summon = SummonAt(SummonId, new Vector3(3f, 0f, 2f));
+        try
+        {
+            var gearGo = new GameObject("gear");
+            gearGo.transform.SetParent(summon.transform);
+            gear = gearGo.AddComponent<Gear>();
+            typeof(Entity).GetField("_gear", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?.SetValue(summon, gear);
+            var alias = new GameObject(WeaponChargeAttach.BeastSoulAliasPrimary);
+            alias.transform.SetParent(summon.transform);
+            alias.transform.position = summon.transform.position + new Vector3(0f, 1f, 0f);
+
+            EntityActionSkill.TryApplyWeaponCharge(summon, BeastChargeFromNet(2008, SummonId));
+            WeaponChargePresentation.TestSpiritMagicConsumeEffectId = 0;
+            WeaponChargePresentation.PlaySpiritshotConsumeOnMagicRelease(summon);
+            Assert.AreEqual(2008, WeaponChargePresentation.TestSpiritMagicConsumeEffectId);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(summon.gameObject);
+        }
+    }
+
+    [Test]
+    public void Beast_spirit_charge_melee_consume_uses_soul_impact_skill_not_spirit_row()
+    {
+        MonsterEntity summon = SummonAt(SummonId, Vector3.one * 3f);
+        try
+        {
+            EntityActionSkill.TryApplyWeaponCharge(summon, BeastChargeFromNet(2008, SummonId));
+            Assert.AreEqual(WeaponChargeShot.Spiritshot, summon.ActiveWeaponChargeShot);
+            WeaponChargeSkillPlayback.TestLastImpactSkillId = 0;
+            WeaponChargePresentation.PlayMeleeSoulshotConsume(summon);
+            Assert.AreEqual(2033, WeaponChargeSkillPlayback.TestLastImpactSkillId);
         }
         finally
         {

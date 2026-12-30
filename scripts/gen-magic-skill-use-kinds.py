@@ -131,7 +131,9 @@ def validate(doc: dict, source: str) -> None:
             fail("charge skillId=%d has unknown shot=%r" % (sid, row.get("shot")))
         if row.get("grade") not in GRADE.values():
             fail("charge skillId=%d has unknown grade=%r" % (sid, row.get("grade")))
-        user = row.get("user") or "Player"
+        user = row.get("user")
+        if not user:
+            fail("charge skillId=%d has empty user (must be Player or Beast)" % sid)
         if user not in ("Player", "Beast"):
             fail("charge skillId=%d has unknown user=%r" % (sid, user))
         if user == "Beast" and row["grade"] != "none":
