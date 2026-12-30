@@ -53,7 +53,7 @@ public static class NpcPickVolumeDistortedRigs
     static readonly Dictionary<string, CatalogEntry> EntryByMesh = BuildEntryMap();
     static readonly HashSet<string> LoggedMeshKeys = new HashSet<string>(StringComparer.Ordinal);
 
-    public static void ClearLoggedForTests() => LoggedMeshKeys.Clear();
+    public static void ResetLoggedMeshKeys() => LoggedMeshKeys.Clear();
 
     public static bool IsKnownDistortedMesh(string meshKey) =>
         !string.IsNullOrEmpty(meshKey) && DistortedMeshKeys.Contains(meshKey);

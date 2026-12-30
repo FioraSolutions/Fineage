@@ -26,7 +26,7 @@ public static class NpcPickVolumeBounds
         WaitBodyBoundsCache.Clear();
         DeathBodyBoundsCache.Clear();
         DeathClipMissingLogged.Clear();
-        NpcPickVolumeDistortedRigs.ClearLoggedForTests();
+        NpcPickVolumeDistortedRigs.ResetLoggedMeshKeys();
     }
 
     public static string BuildCacheKey(GameObject pawnRoot, Npcgrp npcgrp)

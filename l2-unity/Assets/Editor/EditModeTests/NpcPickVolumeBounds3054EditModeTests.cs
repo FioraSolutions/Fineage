@@ -39,7 +39,6 @@ public sealed class NpcPickVolumeBounds3054EditModeTests
     public void SetUp()
     {
         NpcPickVolumeBounds.ClearForTests();
-        NpcPickVolumeDistortedRigs.ClearLoggedForTests();
     }
 
     [TearDown]
