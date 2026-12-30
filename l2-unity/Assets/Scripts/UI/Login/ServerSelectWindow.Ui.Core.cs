@@ -1,19 +1,18 @@
-using System;
-
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
-using VContainer;
 
 public partial class ServerSelectWindow : L2Window
 {
-    protected override void LoadAssets() {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Login/ServerList/ServerListWindow");
-        _serverElementTemplate = LoadAsset("Data/UI/_Elements/Login/ServerList/ServerElement");
+    protected override void LoadAssets()
+    {
+        _windowTemplate = LoadAsset("Data/UI/_Elements/Login/ServerSelectWindow");
+        _rowTemplate = LoadAsset("Data/UI/_Elements/Login/ServerSelectRow");
     }
 
-    protected override IEnumerator BuildWindow(VisualElement root) {
+    protected override IEnumerator BuildWindow(VisualElement root)
+    {
         InitWindow(root);
 
         yield return new WaitForEndOfFrame();
@@ -24,44 +23,40 @@ public partial class ServerSelectWindow : L2Window
             yield break;
         }
 
-        // Absolute ButtonBg/Label children steal picks unless Ignore — clicks never reach Button.
-        foreach (var child in _windowEle.Query(className: "l2-button-bg").ToList())
-            child.pickingMode = PickingMode.Ignore;
-        foreach (var child in _windowEle.Query(className: "button-label").ToList())
-            child.pickingMode = PickingMode.Ignore;
+        VisualElement shell = _windowEle.Q("NCLoginServerWnd") ?? _windowEle;
+        ServerSelectUiBinder.ApplyChromeLabels(shell);
 
-        Button confirmButton = _windowEle.Q<Button>("ConfirmButton");
+        WireNativeButtons(shell);
+        _listContentContainer = shell.Q<VisualElement>("ServerContainer");
+        _serverRowElements = new List<VisualElement>();
+
+        yield return new WaitForEndOfFrame();
+    }
+
+    void WireNativeButtons(VisualElement shell)
+    {
+        Button confirmButton = shell.Q<Button>("ConfirmButton");
         if (confirmButton != null)
         {
             confirmButton.AddManipulator(new ButtonClickSoundManipulator(confirmButton));
-            confirmButton.RegisterCallback<ClickEvent>(evt => ConfirmButtonPressed());
+            confirmButton.RegisterCallback<ClickEvent>(_ => ConfirmButtonPressed());
         }
         else
             Debug.LogError("[ServerSelect] ConfirmButton missing in UXML");
 
-        Button cancelButton = _windowEle.Q<Button>("CancelButton");
+        Button cancelButton = shell.Q<Button>("CancelButton");
         if (cancelButton != null)
         {
             cancelButton.AddManipulator(new ButtonClickSoundManipulator(cancelButton));
-            cancelButton.RegisterCallback<ClickEvent>(evt => CancelButtonPressed());
+            cancelButton.RegisterCallback<ClickEvent>(_ => CancelButtonPressed());
         }
 
-        Button nameButton = _windowEle.Q<Button>("Name");
-        if (nameButton != null)
-            nameButton.AddManipulator(new ButtonClickSoundManipulator(nameButton));
-        Button trafficButton = _windowEle.Q<Button>("Traffic");
-        if (trafficButton != null)
-            trafficButton.AddManipulator(new ButtonClickSoundManipulator(trafficButton));
-        Button characterButton = _windowEle.Q<Button>("Character");
-        if (characterButton != null)
-            characterButton.AddManipulator(new ButtonClickSoundManipulator(characterButton));
-
-        _listContentContainer = _windowEle.Q<VisualElement>("ServerContainer");
-
-        _serverElements = new List<VisualElement>();
-
-        root.Add(_windowEle);
-
-        yield return new WaitForEndOfFrame();
+        Button qualityButton = shell.Q<Button>("QualityButton");
+        if (qualityButton != null)
+        {
+            qualityButton.AddManipulator(new ButtonClickSoundManipulator(qualityButton));
+            qualityButton.RegisterCallback<ClickEvent>(_ =>
+                Debug.LogError("[ServerSelect] Quality button has no Interlude handler in PR2 preview"));
+        }
     }
 }

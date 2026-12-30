@@ -44,7 +44,7 @@ public static class CharInfoRemoteRefreshApply
     {
         int maxHp = incoming.Stats.MaxHp > 0 ? incoming.Stats.MaxHp : existingStats.MaxHp;
         if (maxHp <= 0)
-            maxHp = 100;
+            return;
 
         incoming.Stats.MaxHp = maxHp;
         double preservedHp = Math.Min(existingStatus.GetHp(), maxHp);

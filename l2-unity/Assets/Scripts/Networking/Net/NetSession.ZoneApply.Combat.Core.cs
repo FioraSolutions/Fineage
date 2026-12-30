@@ -13,6 +13,9 @@ public sealed partial class NetSession
     internal void ApplyTargetUnselected(TargetUnselectedNetMsg msg) =>
         TargetSelectionRoute.Unselected(msg, _targetSelectionSink ??= new TargetSelectionSink(this));
 
+    internal void ApplyAttackRefused(AttackRefusedNetMsg refused) =>
+        OutboundAttackRequestTracker.OnAttackRefused(refused);
+
     TargetSelectionSink _targetSelectionSink;
 
     /// <summary>Own selection → target window; a peer's selection → that pawn's aim in the world (#2191).</summary>
