@@ -18,7 +18,7 @@ public sealed partial class NetLobbyFlow
                 if (result.Ok)
                 {
                     _serverRequiredRetried = false;
-                    _ = RequestServerListAsync();
+                    _ = BeginServerListAfterAuthAsync();
                     break;
                 }
 

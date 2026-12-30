@@ -51,7 +51,7 @@ public partial class ServerSelectWindow
     {
         if (_netLiveList != null)
         {
-            if (_selectedServerId <= 0 || !HasSelectableNetRow())
+            if (_selectedServerId <= 0 || !IsSelectedServerSelectableForNet())
                 return;
             if (_confirmButton != null && !_confirmButton.enabledSelf)
                 return;

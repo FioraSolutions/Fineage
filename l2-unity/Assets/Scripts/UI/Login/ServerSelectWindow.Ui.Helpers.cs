@@ -72,6 +72,9 @@ public partial class ServerSelectWindow : L2Window
 
         _selectedServerId = _listPresentation.Rows[rowId].ServerId;
 
+        if (_netLiveList != null)
+            SetNetConfirmEnabled(IsSelectedServerSelectableForNet());
+
         if (_serverData != null && rowId < _serverData.Count)
         {
             ServerData entry = _serverData[rowId];

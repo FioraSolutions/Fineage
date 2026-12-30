@@ -13,6 +13,7 @@ public sealed partial class NetLobbyFlow
         BumpFlowSession();
         _serverSelectUiVisible = false;
         _selectServerInFlight = false;
+        _awaitingServerList = false;
         _serverRequiredRetried = false;
         _autoSelectServerId = 0;
         _lobbyHelloFeatures = 0;

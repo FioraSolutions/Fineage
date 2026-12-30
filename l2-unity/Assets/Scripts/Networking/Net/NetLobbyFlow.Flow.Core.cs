@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Fineage.Net.Contract;
 using UnityEngine;
@@ -9,9 +10,10 @@ public sealed partial class NetLobbyFlow
     {
         if (envelope.Opcode == NetOpcode.HelloAck)
         {
-            _helloLobby = true;
             HelloAckMsg ack = NetCodec.DecodeHelloAck(envelope.Payload);
             _lobbyHelloFeatures = ack.FeatureFlags;
+            Thread.MemoryBarrier();
+            _helloLobby = true;
         }
 
         _post(() => HandleLobby(envelope));

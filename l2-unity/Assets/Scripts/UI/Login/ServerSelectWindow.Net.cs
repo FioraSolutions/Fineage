@@ -114,6 +114,15 @@ public partial class ServerSelectWindow
 
     public bool HasSelectableNetRow() => GetFirstSelectableServerIdForNet() > 0;
 
+    public bool IsSelectedServerSelectableForNet()
+    {
+        if (_netLiveList == null || _selectedServerId <= 0)
+            return false;
+        return ServerSelectPresentation.IsSelectableStatus(FindNetStatus(_selectedServerId));
+    }
+
+    public void ClearNetStatusMessage() => ShowNetStatusMessage(string.Empty);
+
     public void SetNetConfirmEnabled(bool enabled)
     {
         if (_confirmButton != null)

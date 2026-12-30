@@ -64,13 +64,6 @@ public sealed partial class NetSession : MonoBehaviour
             return;
 
         _zoneLobbyRosterRequestSent = true;
-        int chosenServerId = LastChosenServerId;
-        if (chosenServerId > 0 && _lobbyFlow != null)
-        {
-            _ = _lobbyFlow.TryAutoSelectServerAfterRestartAsync(chosenServerId);
-            return;
-        }
-
         _ = RequestRoster();
     }
 

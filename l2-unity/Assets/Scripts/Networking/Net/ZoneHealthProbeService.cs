@@ -201,10 +201,13 @@ public sealed class ZoneHealthProbeService : IDisposable
                 0,
                 probeCts.Token).ConfigureAwait(false);
 
-            return await resultTcs.Task.ConfigureAwait(false);
+            using (probeCts.Token.Register(() => resultTcs.TrySetResult(null)))
+                return await resultTcs.Task.ConfigureAwait(false);
         }
         finally
         {
+            if (resultTcs != null && !resultTcs.Task.IsCompleted)
+                resultTcs.TrySetResult(null);
             transport?.Dispose();
         }
     }
@@ -258,11 +261,21 @@ public sealed class ZoneHealthProbeService : IDisposable
             NetCodec.DecodePong(envelope.Payload);
             long elapsedTicks = System.Diagnostics.Stopwatch.GetTimestamp() - state.PingSentTicks;
             double ms = elapsedTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-            int rounded = ms < 0 ? -1 : (int)Math.Round(ms);
+            int rounded = RoundProbePingMs(ms);
             resultTcs.TrySetResult(rounded < 0 ? (int?)null : rounded);
         }
     }
 
     /// <summary>Decode the probe Hello body for EditMode wire guards (no credentials on this socket).</summary>
     public static HelloMsg DecodeProbeHelloForWireGuard(byte[] payload) => NetCodec.DecodeHello(payload);
+
+    internal static int RoundProbePingMs(double ms)
+    {
+        if (ms < 0)
+            return -1;
+        int rounded = (int)Math.Round(ms);
+        if (rounded == 0 && ms > 0)
+            return 1;
+        return rounded;
+    }
 }

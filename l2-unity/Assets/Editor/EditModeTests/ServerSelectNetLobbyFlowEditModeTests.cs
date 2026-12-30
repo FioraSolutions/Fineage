@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Security.Cryptography.X509Certificates;
+using System.Threading;
 using System.Threading.Tasks;
 using Fineage.Net.Contract;
 using NUnit.Framework;
@@ -25,6 +29,7 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
     CharacterRosterMsg _lastRoster;
     string _lastConnectHost;
     FlowStubGameManager _gameManager;
+    string _savedTlsPins;
 
     [SetUp]
     public void SetUp()
@@ -40,6 +45,7 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
         var serverWin = _stubRoot.AddComponent<ServerSelectWindow>();
         PinLegacySingleton(serverWin, typeof(ServerSelectWindow));
         LoginPacketServices.ClearLoginRuntime();
+        _savedTlsPins = FineageWireConfig.NetTlsSpkiPins;
     }
 
     [TearDown]
@@ -53,6 +59,7 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
             UnityEngine.Object.DestroyImmediate(_stubRoot);
         LoginPacketServices.ClearLoginRuntime();
         FineageWireConfig.ZoneHostAllowlist = NetZoneHostAllowlist.CreateLocalAllowlist();
+        FineageWireConfig.NetTlsSpkiPins = _savedTlsPins;
     }
 
     [Test]
@@ -206,11 +213,14 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
     {
         object flow = CreateFlow(out NetTransport[] slot);
         AttachLobby(flow, slot);
+        NetTransport transport = slot[0];
         MethodInfo confirm = FlowType.GetMethod("ConfirmServerSelection", InstanceAny);
         Task first = (Task)confirm.Invoke(flow, new object[] { 1 });
         Assert.IsTrue(GetField<bool>(flow, "_selectServerInFlight"));
+        Assert.AreEqual(1, ReadOutboundPumpQueueCount(transport), "first confirm sends one SelectServer frame");
         Task second = (Task)confirm.Invoke(flow, new object[] { 1 });
         Assert.IsTrue(second.IsCompleted);
+        Assert.AreEqual(1, ReadOutboundPumpQueueCount(transport), "second confirm must not enqueue another frame");
         SetField(flow, "_selectServerInFlight", false);
         first.GetAwaiter().GetResult();
     }
@@ -235,6 +245,62 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
         StringAssert.Contains("if (schedule.InFlight != 0 || now < schedule.NextDueUnixMs)", source);
         StringAssert.Contains("schedule.InFlight = 1", source);
         StringAssert.Contains("schedule.InFlight = 0", source);
+        StringAssert.Contains("probeCts.Token.Register(() => resultTcs.TrySetResult(null))", source);
+    }
+
+    [Test]
+    public void Hello_ack_stores_features_before_hello_flag()
+    {
+        string source = System.IO.File.ReadAllText("Assets/Scripts/Networking/Net/NetLobbyFlow.Flow.Core.cs");
+        int featuresIdx = source.IndexOf("_lobbyHelloFeatures = ack.FeatureFlags", StringComparison.Ordinal);
+        int helloIdx = source.IndexOf("_helloLobby = true", StringComparison.Ordinal);
+        Assert.Greater(featuresIdx, 0);
+        Assert.Greater(helloIdx, featuresIdx);
+        StringAssert.Contains("Thread.MemoryBarrier()", source);
+    }
+
+    [Test]
+    public void Zone_lobby_restart_requests_roster_not_select_server()
+    {
+        string source = System.IO.File.ReadAllText("Assets/Scripts/Networking/Net/NetSession.ZoneLobby.cs");
+        StringAssert.Contains("_ = RequestRoster()", source);
+        StringAssert.DoesNotContain("TryAutoSelectServerAfterRestartAsync", source);
+    }
+
+    [Test]
+    public void Probe_rounding_clamps_positive_submillisecond_to_one_ms()
+    {
+        MethodInfo round = ProbeType.GetMethod("RoundProbePingMs", StaticAny);
+        Assert.IsNotNull(round);
+        Assert.AreEqual(1, round.Invoke(null, new object[] { 0.2 }));
+        Assert.AreEqual(1, round.Invoke(null, new object[] { 0.49 }));
+        Assert.AreEqual(2, round.Invoke(null, new object[] { 1.6 }));
+    }
+
+    [Test]
+    public void Silent_tls_server_probe_completes_within_probe_timeout()
+    {
+        const string goldenPin = "rCAoscn82cgTtNQIlNBdXBbON/ijW5hNeJ2yBuhffV4=";
+        const string goldenCertDerBase64 =
+            "MIIC/DCCAeSgAwIBAgIUA35iifJwUm063jNGw026kqOP+yYwDQYJKoZIhvcNAQELBQAwHjEcMBoGA1UEAwwTZmluZWFnZS1nb2xkZW4tdGVzdDAeFw0yNjEyMTkwNTUyMzBaFw0zNjEyMTYwNTUyMzBaMB4xHDAaBgNVBAMME2ZpbmVhZ2UtZ29sZGVuLXRlc3QwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDdmDLF+YBoaOLrt59y+rsYmCluKxne86hFaG/qMTAlEG/HRdrtD+3XKU2s8lV/IkssvGGyb0ZfrldQiOxAB30EdovCmkBF42hBMoKLDX4i2lMngESYsdjjSLAb5DWPtjhvBarD83bVu1vtHwbGu5BfaF+nKWmXEplgXybeF5wIlosHWfQA9gWrpzLJUkVXo3iFLv/HoNYmQ/4fgA9zfpm3RfbvZB7UoQmlKQbUUgVfChBFDzaiJHYRFH3FMIJ1S/4z5ZVm0xsG7vsqLSug6xIPHOLKSDws1jX/epJdZVjuANo3PhtXSqE5jWNzc8r2ycqgpjK4jWg4gtcAdD7DSU0vAgMBAAGjMjAwMB0GA1UdDgQWBBQ13x4cfgK2yBhgih3sFEj3ka6HPDAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQBPtW8uMU9L3B7+iSWUCWMJ3GfqNE9ixom0xKpsCYg8Sf7o63mORDFln3iZy2ou6ESVmaaYdcXZvuCu0QyBEHTbp2j+Pwk241SpKLp1agpA/eWODhI8ph8KFO3zdE1SDKCHYIO/I/YtmzeVGTTCiB2pYghwmrj+mKyR1t54rdC7NmHB0P0Be6y8zWMzc2T5LlBH+TndwvD8uur+d+b4FNHZ5ceZz2gsZnDZsS0m8LylXNnSD5VgtjYQUUtk+oJcp8+wNnWoPAex4YjyKUDuSuwiScQMQnwUmYVPGDQ2AzQ5AVKZHKqShvunzzF4XvDiKFaICyTt8o0/vL3meRWqkR1q";
+
+        FineageWireConfig.NetTlsSpkiPins = goldenPin;
+        FineageWireConfig.ZoneHostAllowlist = NetZoneHostAllowlist.CreateLocalAllowlist();
+        byte[] certDer = Convert.FromBase64String(goldenCertDerBase64);
+        using var cert = new X509Certificate2(certDer);
+        using var server = StartTlsSilentServer(cert);
+
+        object service = Activator.CreateInstance(ProbeType,
+            new Action<Action>(a => a()),
+            new ZoneHealthProbeService.PingSampleHandler((_, __) => { }));
+        MethodInfo measure = ProbeType.GetMethod("MeasurePingAsync", InstanceAny);
+        var entry = new GameServerEntryNet { ServerId = 42, Host = "127.0.0.1", Port = server.Port };
+
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Task<int?> task = (Task<int?>)measure.Invoke(service, new object[] { entry, CancellationToken.None });
+        Assert.IsNull(task.GetAwaiter().GetResult());
+        Assert.Less(sw.ElapsedMilliseconds, 6000, "probe must not wait indefinitely on silent TLS accept");
+        (service as IDisposable)?.Dispose();
     }
 
     static ServerListMsg BuildServerList(params GameServerEntryNet[] servers) =>
@@ -297,6 +363,61 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
         FieldInfo field = target.GetType().GetField(name, InstanceAny);
         Assert.IsNotNull(field, "field " + name + " on " + target.GetType().Name);
         field.SetValue(target, value);
+    }
+
+    static int ReadOutboundPumpQueueCount(NetTransport transport)
+    {
+        object outbound = typeof(NetTransport).GetField("_outbound", InstanceAny).GetValue(transport);
+        object queue = outbound.GetType().GetField("_queue", InstanceAny).GetValue(outbound);
+        return (int)queue.GetType().GetProperty("Count", InstanceAny).GetValue(queue);
+    }
+
+    sealed class SilentTlsListenerHandle : IDisposable
+    {
+        readonly TcpListener _listener;
+        readonly CancellationTokenSource _cts;
+
+        public int Port { get; }
+
+        public SilentTlsListenerHandle(TcpListener listener, CancellationTokenSource cts)
+        {
+            _listener = listener;
+            _cts = cts;
+            Port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        }
+
+        public void Dispose()
+        {
+            try { _cts.Cancel(); } catch { /* ignore */ }
+            try { _listener.Stop(); } catch { /* ignore */ }
+            try { _cts.Dispose(); } catch { /* ignore */ }
+        }
+    }
+
+    static SilentTlsListenerHandle StartTlsSilentServer(X509Certificate2 serverCert)
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var cts = new CancellationTokenSource();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using TcpClient accepted = await listener.AcceptTcpClientAsync().ConfigureAwait(false);
+                using var ssl = new SslStream(accepted.GetStream(), leaveInnerStreamOpen: false);
+                await ssl.AuthenticateAsServerAsync(
+                    serverCert,
+                    clientCertificateRequired: false,
+                    enabledSslProtocols: NetTlsClient.AllowedProtocols,
+                    checkCertificateRevocation: false).ConfigureAwait(false);
+                await Task.Delay(TimeSpan.FromMinutes(1), cts.Token).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Expected on probe timeout / teardown.
+            }
+        });
+        return new SilentTlsListenerHandle(listener, cts);
     }
 
     void GrantHello(object flow, uint features)

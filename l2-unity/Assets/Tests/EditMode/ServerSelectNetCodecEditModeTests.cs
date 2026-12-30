@@ -68,6 +68,7 @@ public sealed class ServerSelectNetCodecEditModeTests
     public void Missing_or_zero_ping_formats_as_dash_never_zero_ms()
     {
         const string dash = ServerSelectPresentation.PingUnavailableLabel;
+        Assert.AreEqual("1 ms", ServerSelectPresentation.FormatPingLabel(1, true));
         Assert.AreEqual(dash, ServerSelectPresentation.FormatPingLabel(null, true));
         Assert.AreEqual(dash, ServerSelectPresentation.FormatPingLabel(0, true));
         Assert.AreNotEqual("0 ms", ServerSelectPresentation.FormatPingLabel(0, true));

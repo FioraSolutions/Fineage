@@ -7,6 +7,7 @@ using UnityEngine;
 public sealed partial class NetLobbyFlow
 {
     const float SelectServerTimeoutSeconds = 15f;
+    const float ServerListTimeoutSeconds = 15f;
 
     uint _lobbyHelloFeatures;
     int _flowSessionId;
@@ -14,6 +15,7 @@ public sealed partial class NetLobbyFlow
     ZoneHealthProbeService _healthProbes;
     bool _serverSelectUiVisible;
     bool _selectServerInFlight;
+    bool _awaitingServerList;
     bool _serverRequiredRetried;
     int _chosenServerId;
     int _autoSelectServerId;
@@ -47,11 +49,56 @@ public sealed partial class NetLobbyFlow
             _nextSeq());
     }
 
+    async Task BeginServerListAfterAuthAsync()
+    {
+        _awaitingServerList = true;
+        await RequestServerListAsync();
+        int session = _flowSessionId;
+        try
+        {
+            await WaitUntil(() => !_awaitingServerList || session != _flowSessionId, ServerListTimeoutSeconds);
+        }
+        catch (TimeoutException)
+        {
+            /* WaitUntil timeout — handle below */
+        }
+
+        if (!_awaitingServerList || session != _flowSessionId)
+            return;
+
+        _awaitingServerList = false;
+        _awaitingLoginUi = false;
+        ShowLoginFailure("Game server list timed out. Please try again.");
+        DisposeLobby();
+    }
+
+    async Task RequestServerListWithTimeoutAsync()
+    {
+        _awaitingServerList = true;
+        await RequestServerListAsync();
+        int session = _flowSessionId;
+        try
+        {
+            await WaitUntil(() => !_awaitingServerList || session != _flowSessionId, ServerListTimeoutSeconds);
+        }
+        catch (TimeoutException)
+        {
+            /* WaitUntil timeout — handle below */
+        }
+
+        if (!_awaitingServerList || session != _flowSessionId)
+            return;
+
+        _awaitingServerList = false;
+        ShowServerSelectError("Server list timed out. Try again.");
+        SetServerSelectConfirmEnabled(SelectedServerConfirmEnabled());
+    }
+
     public async Task TryAutoSelectServerAfterRestartAsync(int serverId)
     {
         if (serverId <= 0)
         {
-            await RequestServerListAsync();
+            await RequestServerListWithTimeoutAsync();
             return;
         }
 
@@ -89,20 +136,33 @@ public sealed partial class NetLobbyFlow
                 NetOpcode.SelectServer,
                 NetCodec.EncodeSelectServer(new SelectServerMsg { ServerId = serverId }),
                 _nextSeq());
-            if (fromAutoReselect)
-                return;
-            await WaitUntil(() => !_selectServerInFlight, SelectServerTimeoutSeconds);
-            if (_selectServerInFlight)
+            try
             {
-                _selectServerInFlight = false;
-                SetServerSelectConfirmEnabled(HasSelectableServer());
-                ShowServerSelectError("Server selection timed out. Try again.");
+                await WaitUntil(() => !_selectServerInFlight, SelectServerTimeoutSeconds);
             }
+            catch (TimeoutException)
+            {
+                /* WaitUntil timeout — handle below */
+            }
+
+            if (!_selectServerInFlight)
+                return;
+
+            _selectServerInFlight = false;
+            _autoSelectServerId = 0;
+            SetServerSelectConfirmEnabled(SelectedServerConfirmEnabled());
+            if (fromAutoReselect)
+            {
+                await FallBackToServerSelectUiAsync("Server selection timed out.");
+                return;
+            }
+
+            ShowServerSelectError("Server selection timed out. Try again.");
         }
         catch (Exception ex)
         {
             _selectServerInFlight = false;
-            SetServerSelectConfirmEnabled(HasSelectableServer());
+            SetServerSelectConfirmEnabled(SelectedServerConfirmEnabled());
             Debug.LogError("[Net] SelectServer failed: " + ex.Message);
             if (fromAutoReselect)
                 await FallBackToServerSelectUiAsync(ex.Message);
@@ -115,6 +175,7 @@ public sealed partial class NetLobbyFlow
     {
         if (_serverListSession != _flowSessionId)
             return;
+        _awaitingServerList = false;
         _serverList = list;
         GameServerEntryNet[] servers = list.Servers ?? Array.Empty<GameServerEntryNet>();
         if (servers.Length == 0)
@@ -136,7 +197,8 @@ public sealed partial class NetLobbyFlow
         ShowNetServerSelectUi();
 
         window.BindLiveNetServerList(list, preserveServerId);
-        SetServerSelectConfirmEnabled(window.HasSelectableNetRow());
+        window.ClearNetStatusMessage();
+        SetServerSelectConfirmEnabled(window.IsSelectedServerSelectableForNet());
         StartHealthProbes(servers);
         TryDevAutoConfirm(window);
     }
@@ -150,6 +212,7 @@ public sealed partial class NetLobbyFlow
         if (result.Ok)
         {
             _chosenServerId = result.ServerId > 0 ? result.ServerId : _chosenServerId;
+            _autoSelectServerId = 0;
             StopHealthProbes();
             HideServerSelectUi();
             _serverSelectUiVisible = false;
@@ -157,7 +220,7 @@ public sealed partial class NetLobbyFlow
             return;
         }
 
-        SetServerSelectConfirmEnabled(HasSelectableServer());
+        SetServerSelectConfirmEnabled(SelectedServerConfirmEnabled());
         if (_autoSelectServerId > 0)
         {
             int failedAuto = _autoSelectServerId;
@@ -173,7 +236,7 @@ public sealed partial class NetLobbyFlow
     {
         _autoSelectServerId = 0;
         _ = failedAutoServerId;
-        await RequestServerListAsync();
+        await RequestServerListWithTimeoutAsync();
         if (!string.IsNullOrWhiteSpace(message))
             ShowServerSelectError(message);
     }
@@ -235,6 +298,12 @@ public sealed partial class NetLobbyFlow
         return window != null && window.HasSelectableNetRow();
     }
 
+    static bool SelectedServerConfirmEnabled()
+    {
+        ServerSelectWindow window = LoginPacketServices.ServerSelect;
+        return window != null && window.IsSelectedServerSelectableForNet();
+    }
+
     static void SetServerSelectConfirmEnabled(bool enabled)
     {
         LoginPacketServices.ServerSelect?.SetNetConfirmEnabled(enabled);
@@ -248,7 +317,6 @@ public sealed partial class NetLobbyFlow
     static void ShowServerSelectEmpty(string message)
     {
         LoginPacketServices.ServerSelect?.ShowNetEmptyListMessage(message);
-        LoginPacketServices.LoginWindow?.ShowErrorText(message);
     }
 
     static void ShowServerSelectError(string message)
@@ -256,7 +324,6 @@ public sealed partial class NetLobbyFlow
         if (string.IsNullOrWhiteSpace(message))
             return;
         LoginPacketServices.ServerSelect?.ShowNetStatusMessage(message);
-        LoginPacketServices.LoginWindow?.ShowErrorText(message);
     }
 
     static void TryDevAutoConfirm(ServerSelectWindow window)
@@ -274,7 +341,7 @@ public sealed partial class NetLobbyFlow
         if (_serverRequiredRetried)
             return false;
         _serverRequiredRetried = true;
-        _ = RequestServerListAsync();
+        _ = RequestServerListWithTimeoutAsync();
         return true;
     }
 }
