@@ -12,6 +12,7 @@ public sealed class BeastWeaponCharge3053EditModeTests
 {
     const int SummonId = 500_031;
     const int RemoteSummonId = 500_099;
+    const int LocalHeroId = 500_001;
     static readonly int[] ExpectedChargeSkillIds =
     {
         2008, 2009, 2033,
@@ -26,8 +27,11 @@ public sealed class BeastWeaponCharge3053EditModeTests
     Func<string, AudioClip> _prevLoadClip;
     Action<int, Vector3, bool, AudioClip, float> _prevPlayCastForCaster;
     World _prevWorldApply;
+    PlayerEntity _prevLocalHero;
     WorldEntityRegistry<Entity> _entities;
     GameObject _worldGo;
+    GameObject _heroGo;
+    PlayerEntity _localHero;
     World _world;
     int _lastWeaponChargeCastCasterId;
     Vector3 _lastWeaponChargeCastPos;
@@ -59,6 +63,14 @@ public sealed class BeastWeaponCharge3053EditModeTests
         InjectWorldEntities(_world, _entities);
         _prevWorldApply = WorldApplyPacketServices.GameWorld;
         WorldApplyPacketServices.Bind(gameWorld: _world);
+
+        _prevLocalHero = DomainPacketServices.LocalPlayer;
+        _heroGo = new GameObject("beast-charge-local-hero");
+        _localHero = _heroGo.AddComponent<PlayerEntity>();
+        _localHero.Identity = new EntityIdentity { Id = LocalHeroId };
+        _localHero.transform.position = Vector3.zero;
+        _entities.RegisterPlayer(LocalHeroId, _localHero);
+        DomainPacketServices.Bind(localPlayer: _localHero);
     }
 
     [TearDown]
@@ -66,9 +78,14 @@ public sealed class BeastWeaponCharge3053EditModeTests
     {
         InterludeSfxBridge.LoadClip = _prevLoadClip;
         InterludeSfxBridge.PlayCastForCaster = _prevPlayCastForCaster;
+        DomainPacketServices.Bind(localPlayer: _prevLocalHero);
         WorldApplyPacketServices.Bind(gameWorld: _prevWorldApply);
+        if (_heroGo != null)
+            UnityEngine.Object.DestroyImmediate(_heroGo);
         if (_worldGo != null)
             UnityEngine.Object.DestroyImmediate(_worldGo);
+        _heroGo = null;
+        _localHero = null;
         _worldGo = null;
         _world = null;
         _entities = null;
@@ -199,12 +216,14 @@ public sealed class BeastWeaponCharge3053EditModeTests
     [Test]
     public void Remote_summon_charge_activation_uses_summon_object_id()
     {
-        MonsterEntity remote = SummonAt(RemoteSummonId, new Vector3(40f, 0f, 40f));
+        // Non-owned world cast SFX is hear-gated (AudioWorldGate, 28m). Place charger in range of local hero.
+        Vector3 pos = new Vector3(12f, 0f, 8f);
+        MonsterEntity remote = SummonAt(RemoteSummonId, pos, owned: false);
         try
         {
+            Assert.AreNotEqual(_localHero, remote);
             MagicSkillUseDto dto = BeastChargeFromNet(2008, RemoteSummonId);
             EntityActionSkill.TryApplyWeaponCharge(remote, dto);
-            Vector3 pos = remote.transform.position;
             SkillCastSound.PlayWeaponChargeActivation(
                 remote,
                 ShotUser.Beast,
@@ -214,6 +233,7 @@ public sealed class BeastWeaponCharge3053EditModeTests
                 pos);
             Assert.IsTrue(_sawWeaponChargeCast, "weapon-charge activation should play cast SFX at the charger");
             Assert.AreEqual(RemoteSummonId, _lastWeaponChargeCastCasterId);
+            Assert.AreNotEqual(LocalHeroId, _lastWeaponChargeCastCasterId);
             Assert.AreEqual(pos, _lastWeaponChargeCastPos);
         }
         finally
