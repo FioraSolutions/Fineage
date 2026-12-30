@@ -510,7 +510,7 @@ public sealed class QuestInventoryWnd2081EditModeTests
     [Test]
     public void Unknown_kind_logs_error()
     {
-        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"\[Inventory\] unknown Kind 'bogus'"));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"\[CategoryFromZone\].*unrecognized Kind=""bogus"""));
         ItemInstance item = NetGearSession.ToItemInstance(Row(99, HealingPotionId, "bogus"), 0);
         Assert.AreEqual(ItemCategory.Item, item.Category);
     }

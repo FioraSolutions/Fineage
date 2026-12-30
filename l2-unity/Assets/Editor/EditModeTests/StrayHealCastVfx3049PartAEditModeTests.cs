@@ -228,7 +228,7 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
     void EndVisualCast(SkillCastId castId)
     {
         var director = new SkillCastProductionVisualDirector(null, null, null);
-        director.EndCast(castId);
+        director.EndCast(castId, SkillCastEndReason.Completed);
     }
 
     static CompositePart[] HealImmediateCaParts() => new CompositePart[]
