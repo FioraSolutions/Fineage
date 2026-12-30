@@ -16,6 +16,9 @@ public sealed class SkillCastVisualDirector3052EditModeTests
     static readonly FieldInfo LiveByCastIdField = typeof(SkillCastProductionVisualDirector).GetField(
         "LiveByCastId", BindingFlags.NonPublic | BindingFlags.Static);
 
+    [OneTimeSetUp]
+    public void BindSkillgrp() => EditModeSkillgrp.Bind();
+
     [UnityTest]
     public IEnumerator Ten_fast_superseded_casts_each_keep_visual_until_finished()
     {

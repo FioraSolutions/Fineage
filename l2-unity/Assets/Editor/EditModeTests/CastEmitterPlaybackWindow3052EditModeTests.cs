@@ -106,20 +106,26 @@ public sealed class CastEmitterPlaybackWindow3052EditModeTests
     }
 
     [Test]
-    public void Skill_visual_lifetime_at_400ms_matches_server_hit_for_aura_flare_row()
+    public void Skill_visual_lifetime_at_400ms_extends_to_uc_minimum_for_aura_flare_row()
+    {
+        SkillVisualResolution resolution = ResolveAuraFlareRow();
+        float life = SkillVisualPlayback.ResolveCastPresentationLifeSeconds(0.4f, resolution);
+        // UC manual sprite emitter: InitialDelay=0.3, IPS=8 → min window 0.3 + 1/8 = 0.425s
+        Assert.AreEqual(0.3f + 1f / 8f, life, 1e-3f);
+    }
+
+    [Test]
+    public void Skill_visual_lifetime_at_500ms_matches_server_hit_for_aura_flare_row()
+    {
+        SkillVisualResolution resolution = ResolveAuraFlareRow();
+        float life = SkillVisualPlayback.ResolveCastPresentationLifeSeconds(0.5f, resolution);
+        Assert.AreEqual(0.5f, life, 1e-3f);
+    }
+
+    static SkillVisualResolution ResolveAuraFlareRow()
     {
         SkillVisualCatalog catalog = SkillVisualRuntime.Catalog();
-        SkillVisualResolution resolution = catalog.Resolve(
-            1231,
-            1,
-            assetKey =>
-            {
-                BaseEffect effect;
-                string path;
-                return SkillVisualRuntime.TryLoadPrefab(assetKey, out effect, out path);
-            });
-        float life = SkillVisualPlayback.ResolveCastPresentationLifeSeconds(0.4f, resolution);
-        Assert.AreEqual(0.4f, life, 1e-3f);
+        return catalog.Resolve(1231, 1, HasPrefab);
     }
 
     [Test]
