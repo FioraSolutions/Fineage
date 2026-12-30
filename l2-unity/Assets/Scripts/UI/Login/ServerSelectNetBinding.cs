@@ -19,7 +19,9 @@ public static class ServerSelectNetBinding
             GameServerEntryNet entry = servers[i];
             bool online = ServerSelectPresentation.IsOnlineStatus(entry.Status);
             int? pingSample = null;
-            if (pingMsByServerId != null && pingMsByServerId.TryGetValue(entry.ServerId, out int pingMs))
+            if (pingMsByServerId != null
+                && pingMsByServerId.TryGetValue(entry.ServerId, out int pingMs)
+                && pingMs > 0)
                 pingSample = pingMs;
 
             model.Rows.Add(new ServerSelectRowPresentation

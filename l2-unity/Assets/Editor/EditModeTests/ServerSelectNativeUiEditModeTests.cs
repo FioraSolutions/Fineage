@@ -43,6 +43,38 @@ public sealed class ServerSelectNativeUiEditModeTests
     }
 
     [Test]
+    public void Net_binding_without_ping_sample_shows_dash_never_zero_ms()
+    {
+        var list = new ServerListMsg
+        {
+            Servers = new[]
+            {
+                new GameServerEntryNet
+                {
+                    ServerId = 1,
+                    Name = "NoPingYet",
+                    Status = "online",
+                    Traffic = "good",
+                    Type = "normal",
+                },
+            },
+        };
+
+        const string dash = ServerSelectPresentation.PingUnavailableLabel;
+        ServerSelectListPresentation withoutSamples = ServerSelectNetBinding.FromServerList(
+            list,
+            new Dictionary<int, int>());
+        Assert.AreEqual(dash, withoutSamples.Rows[0].PingLabel);
+        Assert.AreNotEqual("0 ms", withoutSamples.Rows[0].PingLabel);
+
+        ServerSelectListPresentation zeroSample = ServerSelectNetBinding.FromServerList(
+            list,
+            new Dictionary<int, int> { { 1, 0 } });
+        Assert.AreEqual(dash, zeroSample.Rows[0].PingLabel);
+        Assert.AreNotEqual("0 ms", zeroSample.Rows[0].PingLabel);
+    }
+
+    [Test]
     public void Net_binding_formats_stub_ping_for_online_rows_only()
     {
         var list = new ServerListMsg

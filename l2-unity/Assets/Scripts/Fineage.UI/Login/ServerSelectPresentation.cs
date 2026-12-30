@@ -81,7 +81,7 @@ public static class ServerSelectPresentation
     {
         if (!serverOnline)
             return PingUnavailableLabel;
-        if (pingMs == null || pingMs < 0)
+        if (pingMs == null || pingMs <= 0)
             return PingUnavailableLabel;
         return pingMs.Value + " ms";
     }
@@ -90,7 +90,7 @@ public static class ServerSelectPresentation
     {
         if (!serverOnline)
             return "down";
-        if (pingMs == null || pingMs < 0)
+        if (pingMs == null || pingMs <= 0)
             return "unknown";
         if (pingMs < 100)
             return "light";

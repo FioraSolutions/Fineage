@@ -63,4 +63,16 @@ public sealed class ServerSelectNetCodecEditModeTests
         Assert.AreEqual("light", ServerSelectPresentation.ToneForPingMs(85, true));
         Assert.AreEqual("down", ServerSelectPresentation.ToneForPingMs(85, false));
     }
+
+    [Test]
+    public void Missing_or_zero_ping_formats_as_dash_never_zero_ms()
+    {
+        const string dash = ServerSelectPresentation.PingUnavailableLabel;
+        Assert.AreEqual(dash, ServerSelectPresentation.FormatPingLabel(null, true));
+        Assert.AreEqual(dash, ServerSelectPresentation.FormatPingLabel(0, true));
+        Assert.AreNotEqual("0 ms", ServerSelectPresentation.FormatPingLabel(0, true));
+        Assert.AreEqual(dash, ServerSelectPresentation.FormatPingLabel(-1, true));
+        Assert.AreEqual("unknown", ServerSelectPresentation.ToneForPingMs(0, true));
+        Assert.AreEqual("unknown", ServerSelectPresentation.ToneForPingMs(null, true));
+    }
 }

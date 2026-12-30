@@ -5,6 +5,9 @@ using UnityEngine.UIElements;
 /// <summary>Binds <see cref="ServerSelectListPresentation"/> onto native Server Select UXML (#3037).</summary>
 public static class ServerSelectUiBinder
 {
+    static bool _loggedMissingListBackdrop;
+    static bool _loggedMissingInfoPanel;
+
     public static void ApplyChromeLabels(VisualElement windowRoot)
     {
         if (windowRoot == null)
@@ -12,11 +15,23 @@ public static class ServerSelectUiBinder
 
         Texture2D listBack = Resources.Load<Texture2D>(ServerSelectCatalog.ListBackTexturePath);
         if (listBack == null)
-            Debug.LogError("[ServerSelect] Missing list backdrop texture: " + ServerSelectCatalog.ListBackTexturePath);
+        {
+            if (!_loggedMissingListBackdrop)
+            {
+                _loggedMissingListBackdrop = true;
+                Debug.LogError("[ServerSelect] Missing list backdrop texture: " + ServerSelectCatalog.ListBackTexturePath);
+            }
+        }
 
         Texture2D infoBack = Resources.Load<Texture2D>(ServerSelectCatalog.InfoBackTexturePath);
         if (infoBack == null)
-            Debug.LogError("[ServerSelect] Missing info panel texture: " + ServerSelectCatalog.InfoBackTexturePath);
+        {
+            if (!_loggedMissingInfoPanel)
+            {
+                _loggedMissingInfoPanel = true;
+                Debug.LogError("[ServerSelect] Missing info panel texture: " + ServerSelectCatalog.InfoBackTexturePath);
+            }
+        }
         else
         {
             VisualElement infoPanel = windowRoot.Q("InfoPanel");
