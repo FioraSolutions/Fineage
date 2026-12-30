@@ -1,6 +1,11 @@
 {
   "schemaVersion": 1,
   "description": "Golden AbnormalStatusUpdate payloads encoded by Fineage-Backend zone wire (Fineage-Backend#1560, commit 7340963f8e29412c87e7139d7ffa6e88c361f08b). selfHex and peerHex are identical for these rows.",
+  "clearedAbnormal": {
+    "description": "Full abnormal row with zero effects after the last debuff ends (same Fineage zone encoder as apply rows; harness objectId=1).",
+    "selfHex": "0100000000000000",
+    "peerHex": "0100000000000000"
+  },
   "entries": [
     {
       "skillId": 92,

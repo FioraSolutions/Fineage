@@ -27,6 +27,13 @@ public sealed class DebuffAbnormalWire2223Tests
     sealed class WireFixtureFile
     {
         public List<WireFixture> Entries { get; set; }
+        public ClearedAbnormalFixture ClearedAbnormal { get; set; }
+    }
+
+    sealed class ClearedAbnormalFixture
+    {
+        public string SelfHex { get; set; }
+        public string PeerHex { get; set; }
     }
 
     static string FixturePath =>
@@ -83,6 +90,27 @@ public sealed class DebuffAbnormalWire2223Tests
         Assert.Equal(120, effect.DurationSeconds);
         Assert.Equal(row.Slot, effect.Slot);
         Assert.Equal(row.Visual, effect.Visual);
+    }
+
+    [Fact]
+    public void Cleared_abnormal_wire_matches_zone_encoder_and_decodes_empty_row()
+    {
+        WireFixtureFile file = LoadFixture();
+        Assert.NotNull(file.ClearedAbnormal);
+        string goldenHex = file.ClearedAbnormal.SelfHex;
+        Assert.False(string.IsNullOrEmpty(goldenHex));
+
+        var encoded = NetCodec.EncodeAbnormalStatusUpdate(new AbnormalStatusUpdateNetMsg
+        {
+            ObjectId = 1,
+            Effects = System.Array.Empty<AbnormalEffectNet>(),
+        });
+        Assert.Equal(goldenHex, Convert.ToHexString(encoded), ignoreCase: true);
+
+        AbnormalStatusUpdateNetMsg decoded = NetCodec.DecodeAbnormalStatusUpdate(encoded);
+        Assert.Equal(1, decoded.ObjectId);
+        Assert.NotNull(decoded.Effects);
+        Assert.Empty(decoded.Effects);
     }
 
     [Fact]

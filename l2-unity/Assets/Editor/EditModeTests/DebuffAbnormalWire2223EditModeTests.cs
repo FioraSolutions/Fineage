@@ -22,6 +22,7 @@ public sealed class DebuffAbnormalWire2223EditModeTests
 
     PacketApplyQueue _previousQueue;
     StatusApplyService _previousStatus;
+    StatusApplyService _statusApply;
     World _previousWorld;
     PlayerEntity _previousLocalPlayer;
     PlayerController _previousPlayer;
@@ -42,6 +43,7 @@ public sealed class DebuffAbnormalWire2223EditModeTests
 
         QueueApplyIncomingPacketServices.Bind(applyQueue: _previousQueue);
         ApplyServices.Bind(status: _previousStatus);
+        _statusApply = null;
         NetworkingPacketServices.Bind(world: _previousWorld);
         DomainPacketServices.Bind(localPlayer: _previousLocalPlayer);
         ControllerPacketServices.Bind(player: _previousPlayer);
@@ -113,14 +115,35 @@ public sealed class DebuffAbnormalWire2223EditModeTests
     public void Sleep_from_real_wire_blocks_local_movement_but_not_after_clear()
     {
         SetupLocalPlayerMovementHarness();
-        ApplySelfWire(GoldenDebuffRow.BySkillId(1069).PeerHex);
+        PlayerEntity local = DomainPacketServices.LocalPlayer;
+        Assert.IsNotNull(local);
+
+        ApplySelfAbnormalWire(GoldenDebuffRow.BySkillId(1069).PeerHex);
         Assert.IsTrue(LocalMovementReconcile.IsLocalPlayerMovementBlocked());
+        AssertSleepEffectActive(local, expectedActive: true);
 
         PredictClick(new Vector3(20f, 0f, 0f));
         Assert.IsFalse(ControllerPacketServices.Player.RunningToDestination);
 
-        _previousLocalPlayer.ReplaceTargetEffects(Array.Empty<EffectHolder>());
+        ApplySelfAbnormalWire(GoldenDebuffRow.ClearedAbnormalHex);
         Assert.IsFalse(LocalMovementReconcile.IsLocalPlayerMovementBlocked());
+        AssertSleepEffectActive(local, expectedActive: false);
+
+        PredictClick(new Vector3(20f, 0f, 0f));
+        Assert.IsTrue(ControllerPacketServices.Player.RunningToDestination,
+            "after cleared AbnormalStatusUpdate wire, click prediction must resume locomotion");
+    }
+
+    [Test]
+    public void Sleep_from_real_wire_stays_blocked_without_cleared_abnormal_wire()
+    {
+        SetupLocalPlayerMovementHarness();
+        ApplySelfAbnormalWire(GoldenDebuffRow.BySkillId(1069).PeerHex);
+        Assert.IsTrue(LocalMovementReconcile.IsLocalPlayerMovementBlocked());
+
+        PredictClick(new Vector3(20f, 0f, 0f));
+        Assert.IsFalse(ControllerPacketServices.Player.RunningToDestination,
+            "guard: omitting cleared abnormal wire must keep sleep movement block");
     }
 
     [Test]
@@ -130,7 +153,7 @@ public sealed class DebuffAbnormalWire2223EditModeTests
         var transport = new RecordingZoneTransport();
         ZoneCommands.Bind(transport);
 
-        ApplySelfWire(GoldenDebuffRow.BySkillId(1201).PeerHex);
+        ApplySelfAbnormalWire(GoldenDebuffRow.BySkillId(1201).PeerHex);
         Assert.IsTrue(LocalMovementReconcile.IsLocalPlayerMovementBlocked());
 
         PredictClick(new Vector3(20f, 0f, 0f));
@@ -182,11 +205,42 @@ public sealed class DebuffAbnormalWire2223EditModeTests
         AssertPendingPeerCount(status, 0);
     }
 
-    static void ApplySelfWire(string hex)
+    void ApplySelfAbnormalWire(string hex)
     {
         AbnormalStatusUpdateDto dto = DecodeWireDto(hex);
         dto.ObjectId = LocalObjectId;
-        DomainPacketServices.LocalPlayer.ReplaceTargetEffects(dto.ListEffect);
+        Assert.IsNotNull(_statusApply, "movement harness must bind StatusApplyService for wire apply");
+        _statusApply.ApplyAbnormalStatusUpdate(dto);
+    }
+
+    static void AssertSleepEffectActive(PlayerEntity local, bool expectedActive)
+    {
+        bool hasSleepRow = false;
+        for (int i = 0; i < local.TargetEffects.Count; i++)
+        {
+            EffectHolder row = local.TargetEffects[i];
+            if (row.Id == 1069 || row.Slot == "SLEEP")
+                hasSleepRow = true;
+        }
+
+        Assert.AreEqual(expectedActive, hasSleepRow, "sleep row on DomainPacketServices.LocalPlayer.TargetEffects");
+
+        AbnormalAveFlags flags = AbnormalVisualCatalog.ResolveFlags(
+            local.AbnormalEffectMask,
+            local.SpecialAbnormalEffectMask,
+            local.TargetEffects,
+            out _,
+            out _);
+        Assert.AreEqual(expectedActive, (flags & AbnormalAveFlags.Sleep) != 0, "sleep resolved AVE flag");
+
+        EntityAbnormalVisuals visuals = local.GetComponent<EntityAbnormalVisuals>();
+        if (expectedActive)
+        {
+            Assert.IsNotNull(visuals, "sleep AVE component");
+            Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out _), "active sleep prefab");
+        }
+        else if (visuals != null)
+            Assert.IsFalse(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out _), "sleep prefab must be gone after clear wire");
     }
 
     void SetupLocalPlayerMovementHarness()
@@ -203,6 +257,8 @@ public sealed class DebuffAbnormalWire2223EditModeTests
         ConnectionHealth.ResetForTests();
 
         QueueApplyIncomingPacketServices.Bind(applyQueue: new PacketApplyQueue(new InlinePump()));
+        _statusApply = new StatusApplyService(new NullLateBound<BufferPanel>());
+        ApplyServices.Bind(status: _statusApply);
 
         var machineGo = Track(new GameObject("move-machine"));
         var machine = machineGo.AddComponent<PlayerStateMachine>();
@@ -212,6 +268,8 @@ public sealed class DebuffAbnormalWire2223EditModeTests
 
         var pawnGo = Track(new GameObject("local-pawn"));
         pawnGo.AddComponent<CharacterController>();
+        var head = new GameObject("Bip01 Head");
+        head.transform.SetParent(pawnGo.transform, false);
         var playerEntity = pawnGo.AddComponent<PlayerEntity>();
         playerEntity.Identity = new EntityIdentity { Id = LocalObjectId };
         DomainPacketServices.Bind(localPlayer: playerEntity);
@@ -429,5 +487,10 @@ public sealed class DebuffAbnormalWire2223EditModeTests
 
             throw new ArgumentOutOfRangeException(nameof(skillId));
         }
+
+        /// <summary>
+        /// Golden cleared row from <c>debuff-abnormal-wire-reference.json</c> (zero-effect full abnormal snapshot).
+        /// </summary>
+        public const string ClearedAbnormalHex = "0100000000000000";
     }
 }
