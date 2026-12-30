@@ -65,8 +65,8 @@ public static partial class SkillCastSound
             return false;
         if (charger == hero)
             return true;
-        if (charger.Identity != null && hero.Identity != null && charger.Identity.Owned != 0)
-            return charger.Identity.Owned == hero.Identity.Id;
+        if (charger.Identity != null && charger.Identity.Owned)
+            return true;
         return false;
     }
 
