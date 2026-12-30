@@ -250,6 +250,23 @@ public sealed class InventorySlotClickUseItem3022EditModeTests
     }
 
     [Test]
+    public void PriceSell_shop_items_with_objectId_zero_reset_click_timing_on_itemId_change()
+    {
+        InventorySlot slot = CreateSlot(SlotType.PriceSell, 0, attachToPanel: true);
+        slot.AssignProduct(new Product(0, 90010, 1, 4, 0, 0, 0, 10, 57));
+
+        LeftClick(slot.SlotElement);
+        Assert.AreEqual(0, _dealer.DoubleClickCount, "first click alone must not transfer");
+
+        slot.AssignProduct(new Product(0, 90011, 1, 4, 0, 0, 0, 10, 57));
+        LeftClick(slot.SlotElement);
+
+        Assert.AreEqual(0, _dealer.DoubleClickCount,
+            "after switching shop rows with objectId 0, prior click must not pair with the next");
+        Assert.AreEqual(0, CountUseItemCommands());
+    }
+
+    [Test]
     public void Stackable_PriceSell_double_click_opens_no_UseItem()
     {
         InventorySlot slot = CreateSlot(SlotType.PriceSell, 0, attachToPanel: true);
