@@ -43,4 +43,24 @@ public partial class ParticleGroupV2
         _instantKillAtCastEnd = stopMode == EmitterStopMode.Kill;
         _lifetimePolicy = ParticleLifetimePolicy.EmissionWindowFromCast;
     }
+
+    public bool IsHostOwnedEmission => _hostOwnedEmission;
+
+    /// <summary>Cast-bound emission window for this group (#3052 shared policy).</summary>
+    public float ComputeCastBoundPlaybackWindowSeconds(float serverHitSeconds)
+    {
+        if (_hostOwnedEmission)
+        {
+            return ResolveAuthoredEmissionDurationSeconds();
+        }
+
+        L2EffectUcEmissionDuration.EmitterTiming timing = L2EffectUcEmissionDuration.FromParticleGroupV2(
+            _startDelay,
+            _maxCount,
+            _countPerSecond,
+            _automaticInitialSpawning,
+            _respawnDeadParticles,
+            _duration);
+        return CastEmitterPlaybackWindow.ResolveEmitterPlaybackWindowSeconds(serverHitSeconds, in timing);
+    }
 }

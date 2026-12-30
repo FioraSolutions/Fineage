@@ -146,7 +146,7 @@ public static class SkillVisualPlayback
     static float ResolveDefaultLifeTime(SkillVisualResolution resolution, MagicCastData cast)
     {
         if (cast != null && cast.HitTime > 0f)
-            return cast.HitTime;
+            return ResolveCastPresentationLifeSeconds(cast.HitTime, resolution);
 
         if (HasChanneling(resolution))
             throw new InvalidOperationException(
@@ -155,6 +155,51 @@ public static class SkillVisualPlayback
                 " phase=channeling missing field=HitTime");
 
         return 3f;
+    }
+
+    internal static float ResolveCastPresentationLifeSeconds(float serverHitSeconds, SkillVisualResolution resolution)
+    {
+        float maxEmitterEnd = 0f;
+        if (resolution != null)
+        {
+            for (int i = 0; i < resolution.Actions.Count; i++)
+            {
+                SkillVisualAction action = resolution.Actions[i];
+                if (action == null || !IsCastPhase(action.Phase))
+                {
+                    continue;
+                }
+
+                if (!SkillVisualRuntime.TryLoadPrefab(action.AssetKey, out BaseEffect prefab, out _))
+                {
+                    continue;
+                }
+
+                maxEmitterEnd = Mathf.Max(
+                    maxEmitterEnd,
+                    CastEmitterPlaybackWindow.MaxCastBoundEmitterWindowSeconds(serverHitSeconds, prefab));
+            }
+        }
+
+        if (maxEmitterEnd <= 0f)
+        {
+            return serverHitSeconds;
+        }
+
+        return maxEmitterEnd;
+    }
+
+    static bool IsCastPhase(string phase)
+    {
+        if (string.IsNullOrEmpty(phase))
+        {
+            return false;
+        }
+
+        return string.Equals(phase, "casting", System.StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(phase, "cast", System.StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(phase, "channeling", System.StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(phase, "channel", System.StringComparison.OrdinalIgnoreCase);
     }
 
     static bool HasChanneling(SkillVisualResolution resolution)

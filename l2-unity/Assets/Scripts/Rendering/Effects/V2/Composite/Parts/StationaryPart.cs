@@ -16,22 +16,18 @@ public sealed class StationaryPart : CompositePart
             return;
         }
 
-        float window;
-        if (settings != null && settings.useConfigLifetime)
+        float serverHit = castData != null ? Mathf.Max(0f, castData.HitTime) : 0f;
+        ParticleGroupV2[] groups = instance.GetComponentsInChildren<ParticleGroupV2>(true);
+        for (int i = 0; i < groups.Length; i++)
         {
-            window = ParticleEmitterV2.MaxAuthoredDuration(instance, 0.01f);
-        }
-        else
-        {
-            window = EffectCastDurationResolver.Resolve(
-                0.01f,
-                false,
-                settings,
-                castData,
-                out _,
-                out _);
-        }
+            ParticleGroupV2 group = groups[i];
+            if (group == null || group.IsHostOwnedEmission)
+            {
+                continue;
+            }
 
-        ParticleEmitterV2.SetEmissionWindow(instance, window, EmitterStopMode.Drain, skipFixedDuration: true);
+            float window = group.ComputeCastBoundPlaybackWindowSeconds(serverHit);
+            group.SetEmissionWindow(window, EmitterStopMode.Drain);
+        }
     }
 }
