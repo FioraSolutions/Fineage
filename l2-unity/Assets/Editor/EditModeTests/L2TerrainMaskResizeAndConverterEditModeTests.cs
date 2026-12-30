@@ -758,4 +758,171 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         AssertSentinelsUntouched(sentinels);
         AssertNoConvertSceneLeak("EmptyBaseSlot0 failure");
     }
+
+    [Test]
+    public void In_place_mat_write_keeps_persisted_Layers_and_Splatmap_refs()
+    {
+        const string folder = "Assets/Resources/Data/Maps/_Test2937MatGuard";
+        if (!AssetDatabase.IsValidFolder(folder))
+            AssetDatabase.CreateFolder("Assets/Resources/Data/Maps", "_Test2937MatGuard");
+
+        string layerPath = folder + "/Guard_Layer.asset";
+        string alphaPath = folder + "/Guard_Alphamap.asset";
+        string matPath = folder + "/Guard_Mat.mat";
+
+        var layerEphemeral = new Texture2DArray(4, 4, 1, TextureFormat.RGBA32, false);
+        var alphaEphemeral = new Texture2DArray(4, 4, 1, TextureFormat.R8, false);
+        Texture2DArray layerAsset = Texture2DArrayGenerator.SaveTexture2DArray(layerEphemeral, layerPath);
+        Texture2DArray alphaAsset = Texture2DArrayGenerator.SaveTexture2DArray(alphaEphemeral, alphaPath);
+        Assert.IsNotNull(layerAsset);
+        Assert.IsNotNull(alphaAsset);
+        string layerGuid = AssetDatabase.AssetPathToGUID(layerPath);
+        string alphaGuid = AssetDatabase.AssetPathToGUID(alphaPath);
+
+        Shader shader = Shader.Find(L2TerrainLayerStack.BaseShaderName);
+        Assert.IsNotNull(shader, L2TerrainLayerStack.BaseShaderName + " must exist for terrain bake tests");
+
+        var fresh = new Material(shader);
+        fresh.SetTexture("_Layers", layerAsset);
+        fresh.SetTexture("_Splatmaps", alphaAsset);
+        fresh.name = "Guard_Mat";
+        Material persisted = L2BakedAssetWriter.WriteInPlace(fresh, matPath);
+
+        Assert.IsNotNull(persisted.GetTexture("_Layers"), "_Layers must survive in-place material write");
+        Assert.IsNotNull(persisted.GetTexture("_Splatmaps"), "_Splatmaps must survive in-place material write");
+        Assert.AreEqual(layerGuid, AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(persisted.GetTexture("_Layers") as Texture2DArray)));
+        Assert.AreEqual(alphaGuid, AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(persisted.GetTexture("_Splatmaps") as Texture2DArray)));
+
+        AssetDatabase.DeleteAsset(folder);
+    }
+
+    [Test]
+    public void Material_full_bake_twice_keeps_Layers_and_Splatmap_asset_refs()
+    {
+        const string bakeTile = "93_93";
+        var t = typeof(TerrainConverter);
+        var flags = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+        t.GetField("mapToConvert", flags).SetValue(null, bakeTile);
+
+        _tempMapFolder = "Assets/Resources/Data/Maps/" + bakeTile;
+        string unityTerrainDir = _tempMapFolder + "/UnityTerrain";
+        Directory.CreateDirectory(unityTerrainDir);
+
+        string texFolder = "Assets/Resources/Data/Textures/T_" + bakeTile;
+        if (!AssetDatabase.IsValidFolder(texFolder))
+            AssetDatabase.CreateFolder("Assets/Resources/Data/Textures", "T_" + bakeTile);
+        string baseTexPath = texFolder + "/Base.png";
+        var baseAsset = new Texture2D(8, 8, TextureFormat.RGBA32, false);
+        baseAsset.SetPixels32(EnumerableRepeat(new Color32(40, 80, 120, 255), 64));
+        baseAsset.Apply(false, false);
+        File.WriteAllBytes(baseTexPath, baseAsset.EncodeToPNG());
+        UnityEngine.Object.DestroyImmediate(baseAsset);
+        AssetDatabase.ImportAsset(baseTexPath);
+        SetTextureReadable(baseTexPath);
+        baseAsset = AssetDatabase.LoadAssetAtPath<Texture2D>(baseTexPath);
+
+        var overlayDiffuse = new Texture2D(8, 8, TextureFormat.RGBA32, false);
+        var overlayMask = new Texture2D(8, 8, TextureFormat.RGBA32, false);
+        overlayDiffuse.SetPixels32(EnumerableRepeat(new Color32(40, 80, 120, 255), 64));
+        overlayMask.SetPixels32(EnumerableRepeat(new Color32(200, 0, 0, 255), 64));
+        overlayDiffuse.Apply(false, false);
+        overlayMask.Apply(false, false);
+
+        string hmPath = texFolder + "/Height." + bakeTile + ".bmp";
+        _tempHeightmapPath = hmPath;
+        File.WriteAllBytes(hmPath, BuildMinimalBmp(8, 8));
+        AssetDatabase.ImportAsset(hmPath);
+        Directory.CreateDirectory(_tempMapFolder + "/Meta");
+        File.WriteAllText(_tempMapFolder + "/Meta/TerrainInfo0.txt",
+            "TerrainMap=Texture'T_" + bakeTile + ".Height." + bakeTile + "'\n"
+            + "TerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
+
+        var td = new TerrainData();
+        td.heightmapResolution = 9;
+        td.size = new Vector3(128f, 128f, 128f);
+        AssetDatabase.CreateAsset(td, unityTerrainDir + "/" + bakeTile + ".asset");
+        var go = new GameObject(bakeTile);
+        var terrain = go.AddComponent<Terrain>();
+        terrain.terrainData = td;
+        PrefabUtility.SaveAsPrefabAsset(go, unityTerrainDir + "/" + bakeTile + ".prefab");
+        UnityEngine.Object.DestroyImmediate(go);
+
+        ConfigureTerrainConverterStaticState();
+        t.GetField("mapToConvert", flags).SetValue(null, bakeTile);
+        string baseRef = "Texture'T_" + bakeTile + ".Base'";
+        string maskRef = "Texture'T_" + bakeTile + ".Mask'";
+        var info = new L2TerrainInfo
+        {
+            mapName = bakeTile,
+            terrainMapPath = hmPath,
+            terrainScale = new Vector3(128f, 128f, 128f),
+            location = new Vector3(0f, 0f, 0f),
+            uvLayers = new List<L2TerrainLayer>
+            {
+                new L2TerrainLayer
+                {
+                    sourceIndex = 0,
+                    diffuseTextureRef = baseRef,
+                    texture = baseAsset,
+                    uScale = 1f,
+                    vScale = 1f,
+                },
+                new L2TerrainLayer
+                {
+                    sourceIndex = 1,
+                    diffuseTextureRef = baseRef,
+                    alphaMapTextureRef = maskRef,
+                    texture = overlayDiffuse,
+                    alphaMap = overlayMask,
+                    uScale = 1f,
+                    vScale = 1f,
+                },
+            },
+        };
+
+        try
+        {
+            TerrainConverter.ConvertTerrainToMesh(info);
+
+            string matPath = _tempMapFolder + "/" + bakeTile + "_Mat.mat";
+            string layerPath = _tempMapFolder + "/" + bakeTile + "_Layer.asset";
+            string alphaPath = _tempMapFolder + "/" + bakeTile + "_Alphamap.asset";
+            var mat1 = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            Assert.IsNotNull(mat1, matPath);
+            Assert.IsNotNull(mat1.GetTexture("_Layers"));
+            Assert.IsNotNull(mat1.GetTexture("_Splatmaps"));
+            string layerGuid1 = AssetDatabase.AssetPathToGUID(layerPath);
+            string alphaGuid1 = AssetDatabase.AssetPathToGUID(alphaPath);
+
+            TerrainConverter.ConvertTerrainToMesh(info);
+
+            var mat2 = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            Assert.IsNotNull(mat2.GetTexture("_Layers"), "second bake _Layers");
+            Assert.IsNotNull(mat2.GetTexture("_Splatmaps"), "second bake _Splatmaps");
+            Assert.AreEqual(layerGuid1, AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(mat2.GetTexture("_Layers") as Texture2DArray)));
+            Assert.AreEqual(alphaGuid1, AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(mat2.GetTexture("_Splatmaps") as Texture2DArray)));
+        }
+        finally
+        {
+            if (overlayDiffuse != null) UnityEngine.Object.DestroyImmediate(overlayDiffuse);
+            if (overlayMask != null) UnityEngine.Object.DestroyImmediate(overlayMask);
+            if (AssetDatabase.IsValidFolder(texFolder))
+                AssetDatabase.DeleteAsset(texFolder);
+        }
+    }
+
+    static Color32[] EnumerableRepeat(Color32 c, int n)
+    {
+        var a = new Color32[n];
+        for (int i = 0; i < n; i++) a[i] = c;
+        return a;
+    }
+
+    static void SetTextureReadable(string assetPath)
+    {
+        var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+        Assert.IsNotNull(importer, assetPath);
+        importer.isReadable = true;
+        importer.SaveAndReimport();
+    }
 }
