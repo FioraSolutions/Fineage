@@ -13,7 +13,6 @@ public sealed partial class NetSession
 
         if (ZoneWireGenerationGate.RejectsSpawn(spawn.EntityGeneration))
         {
-            EntitySpawnZeroGenerationRejectCountForTests++;
             ZoneWireGenerationDropLog.MaybeLog(
                 "EntitySpawn",
                 (int)spawn.EntityValue,

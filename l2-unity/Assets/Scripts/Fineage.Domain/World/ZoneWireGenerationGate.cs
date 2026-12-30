@@ -67,4 +67,23 @@ public static class ZoneWireGenerationGate
     /// <summary>Splash / secondary targets without per-row generation: require an occupied current handle.</summary>
     public static bool AllowsAttackSplashTarget(int targetObjectId) =>
         targetObjectId > 0 && ZoneWireEntityRegistry.TryGetCurrentHandle(targetObjectId, out _);
+
+    /// <summary>Primary target not current: attacker swing only (Interlude miss flag 0x80, no damage).</summary>
+    public static void ApplyAttackPrimaryTargetHit(
+        int damage,
+        int flags,
+        bool targetCurrent,
+        out int appliedDamage,
+        out int appliedFlags)
+    {
+        if (targetCurrent)
+        {
+            appliedDamage = damage;
+            appliedFlags = flags;
+            return;
+        }
+
+        appliedDamage = 0;
+        appliedFlags = flags | 0x80;
+    }
 }

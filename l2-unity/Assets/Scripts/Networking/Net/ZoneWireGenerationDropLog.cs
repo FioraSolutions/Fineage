@@ -18,6 +18,15 @@ public static class ZoneWireGenerationDropLog
         _sessionStartUtc = DateTime.UtcNow;
     }
 
+    /// <summary>Session drop count per packet + relation (rolls over every <see cref="SessionWindow"/>).</summary>
+    public static int GetSessionDropCount(string packetName, ZoneWireGenerationGate.Relation relation)
+    {
+        if (string.IsNullOrEmpty(packetName))
+            packetName = "packet";
+        PruneSessionIfExpired();
+        return Counts.TryGetValue(CountKey(packetName, relation), out int count) ? count : 0;
+    }
+
     public static void MaybeLog(
         string packetName,
         int objectId,

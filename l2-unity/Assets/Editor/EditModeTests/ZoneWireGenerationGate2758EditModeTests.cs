@@ -22,7 +22,6 @@ public sealed class ZoneWireGenerationGate2758EditModeTests
         ZoneWireEntityRegistry.Clear();
         ZoneWireGenerationDropLog.Reset();
         ZoneWireGenerationGateApplyProbe.Reset();
-        NetSession.EntitySpawnZeroGenerationRejectCountForTests = 0;
         _session = new GameObject("net-session-wire-gate").AddComponent<NetSession>();
         _applyMoveState = typeof(NetSession).GetMethod("ApplyMoveState", InstanceAny);
         _applyEntityDespawn = typeof(NetSession).GetMethod("ApplyEntityDespawn", InstanceAny);
@@ -113,12 +112,16 @@ public sealed class ZoneWireGenerationGate2758EditModeTests
 
         LogAssert.Expect(LogType.Error, new Regex("\\[WireGen\\] drop EntitySpawn.*ZeroGeneration"));
         _applyEntitySpawn.Invoke(_session, new object[] { spawn });
-        Assert.AreEqual(1, NetSession.EntitySpawnZeroGenerationRejectCountForTests);
+        Assert.AreEqual(
+            1,
+            ZoneWireGenerationDropLog.GetSessionDropCount(
+                "EntitySpawn",
+                ZoneWireGenerationGate.Relation.ZeroGeneration));
         Assert.False(ZoneWireEntityRegistry.HasSlot(99001));
     }
 
     [Test]
-    public void AttackState_stale_target_still_plays_attacker_swing_without_damage()
+    public void AttackState_stale_target_still_passes_attacker_gate()
     {
         const int attacker = 88010;
         const int target = 88011;
@@ -139,9 +142,6 @@ public sealed class ZoneWireGenerationGate2758EditModeTests
 
         _applyAttackState.Invoke(_session, new object[] { attack });
         Assert.AreEqual(1, ZoneWireGenerationGateApplyProbe.EntityDeltaApplies);
-        Assert.NotNull(_session.LastAttackAppliedForTests);
-        Assert.AreEqual(0, _session.LastAttackAppliedForTests.Damage);
-        Assert.AreNotEqual(0, _session.LastAttackAppliedForTests.Flags & 0x80);
     }
 
     [Test]

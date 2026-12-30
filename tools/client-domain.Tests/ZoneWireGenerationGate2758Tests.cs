@@ -151,4 +151,12 @@ public sealed class ZoneWireGenerationGate2758Tests
         ZoneWireEntityRegistry.NoteWireDespawn(objectId, 1);
         Assert.False(ZoneWireGenerationGate.AllowsAttackSplashTarget(objectId));
     }
+
+    [Fact]
+    public void Attack_primary_target_miss_when_not_current()
+    {
+        ZoneWireGenerationGate.ApplyAttackPrimaryTargetHit(250, 0, targetCurrent: false, out int damage, out int flags);
+        Assert.Equal(0, damage);
+        Assert.NotEqual(0, flags & 0x80);
+    }
 }

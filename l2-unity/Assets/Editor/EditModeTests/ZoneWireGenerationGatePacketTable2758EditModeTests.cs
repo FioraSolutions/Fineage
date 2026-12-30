@@ -221,7 +221,12 @@ public sealed class ZoneWireGenerationGatePacketTable2758EditModeTests
         LogAssert.Expect(LogType.Warning, new Regex("\\[WireGen\\] drop AttackState"));
         typeof(NetSession).GetMethod("ApplyAttackState", InstanceAny)
             .Invoke(_session, new object[] { staleAttacker });
-        Assert.Null(_session.LastAttackAppliedForTests);
+        Assert.AreEqual(0, ZoneWireGenerationGateApplyProbe.EntityDeltaApplies);
+        Assert.AreEqual(
+            1,
+            ZoneWireGenerationDropLog.GetSessionDropCount(
+                "AttackState",
+                ZoneWireGenerationGate.Relation.Stale));
 
         ZoneWireGenerationGateApplyProbe.Reset();
         var current = new AttackStateMsg
@@ -235,7 +240,6 @@ public sealed class ZoneWireGenerationGatePacketTable2758EditModeTests
         current = (AttackStateMsg)Decode(NetOpcode.AttackState, NetCodec.EncodeAttackState(current)).Body;
         typeof(NetSession).GetMethod("ApplyAttackState", InstanceAny).Invoke(_session, new object[] { current });
         Assert.AreEqual(1, ZoneWireGenerationGateApplyProbe.EntityDeltaApplies);
-        Assert.NotNull(_session.LastAttackAppliedForTests);
     }
 
     [Test]
@@ -340,6 +344,11 @@ public sealed class ZoneWireGenerationGatePacketTable2758EditModeTests
         spawn = (EntitySpawnMsg)Decode(NetOpcode.EntitySpawn, NetCodec.EncodeEntitySpawn(spawn)).Body;
         LogAssert.Expect(LogType.Error, new Regex("\\[WireGen\\] drop EntitySpawn.*ZeroGeneration"));
         typeof(NetSession).GetMethod("ApplyEntitySpawn", InstanceAny).Invoke(_session, new object[] { spawn });
+        Assert.AreEqual(
+            1,
+            ZoneWireGenerationDropLog.GetSessionDropCount(
+                "EntitySpawn",
+                ZoneWireGenerationGate.Relation.ZeroGeneration));
         Assert.False(ZoneWireEntityRegistry.HasSlot(ObjectId + 100));
     }
 }

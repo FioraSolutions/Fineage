@@ -62,8 +62,12 @@ public sealed partial class NetSession
             return;
 
         bool targetCurrent = ZoneWireGenerationGate.AllowsEntityDelta(targetId, attack.TargetGeneration);
-        int damage = targetCurrent ? attack.Damage : 0;
-        int flags = targetCurrent ? attack.Flags : attack.Flags | 0x80;
+        ZoneWireGenerationGate.ApplyAttackPrimaryTargetHit(
+            attack.Damage,
+            attack.Flags,
+            targetCurrent,
+            out int damage,
+            out int flags);
 
         AttackHitNet[] extraSrc = FilterAttackSplashHits(targetId, attack.ExtraHits);
         int extraCount = extraSrc != null ? extraSrc.Length : 0;
@@ -90,12 +94,9 @@ public sealed partial class NetSession
         Hit[] hitRows = AttackHitListBuild.FromAttackState(targetId, damage, flags, extraSrc);
         if (hitRows.Length > 1 || extraCount > 0)
             dto.SetHitList(hitRows);
-        LastAttackAppliedForTests = dto;
         if (_combatAttack != null) _combatAttack.Apply(dto);
         else AttackApplyIncomingPacketServices.ApplyAttack(dto);
     }
-
-    internal AttackDto LastAttackAppliedForTests { get; private set; }
 
     internal void ApplyAutoAttackStart(AttackStanceNetMsg msg)
     {

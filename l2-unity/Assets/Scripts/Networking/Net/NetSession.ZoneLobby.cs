@@ -16,7 +16,6 @@ public sealed partial class NetSession : MonoBehaviour
 
     internal int ZoneLobbyDroppedWorldPackets { get; private set; }
     internal int MoveStateApplyCountForTests { get; private set; }
-    internal static int EntitySpawnZeroGenerationRejectCountForTests { get; set; }
 
     internal void NotifyZoneLobbyWorldPacketDropped() => ZoneLobbyDroppedWorldPackets++;
 
