@@ -215,9 +215,9 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
         SetField(flow, "_serverSelectUiVisible", true);
         Dispatch(flow, NetOpcode.ServerList, BuildServerList(
             new GameServerEntryNet { ServerId = 1, Name = "A", Status = "online", Host = "127.0.0.1", Port = 9 }));
-        Assert.IsNotNull(GetField(flow, "_healthProbes"));
+        Assert.IsNotNull(GetField<object>(flow, "_healthProbes"));
         FlowType.GetMethod("OnServerSelectWindowHidden", InstanceAny).Invoke(flow, null);
-        Assert.IsNull(GetField(flow, "_healthProbes"));
+        Assert.IsNull(GetField<object>(flow, "_healthProbes"));
     }
 
     [Test]
@@ -234,7 +234,8 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
 
     object CreateFlow(out NetTransport[] transportSlot)
     {
-        transportSlot = new NetTransport[1];
+        var slotHolder = new NetTransport[1];
+        transportSlot = slotHolder;
         return Activator.CreateInstance(
             FlowType,
             new object[]
@@ -249,7 +250,7 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
                     _lastConnectHost = h.ZoneHost;
                     return Task.CompletedTask;
                 }),
-                (Func<NetTransport>)(() => transportSlot[0]),
+                (Func<NetTransport>)(() => slotHolder[0]),
                 (Func<bool>)(() => false),
                 (Func<bool>)(() => false),
                 (Action<AuthResultMsg>)(_ => { }),
