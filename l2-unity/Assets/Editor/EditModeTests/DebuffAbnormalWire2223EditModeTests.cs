@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Reflection;
 using Fineage.Net.Contract;
 using NUnit.Framework;
@@ -246,9 +247,27 @@ public sealed class DebuffAbnormalWire2223EditModeTests
         return go;
     }
 
+    /// <summary>Decode contiguous hex (no spaces) like other EditMode terrain fixtures — not <c>Convert.FromHexString</c> (unavailable on Unity's runtime).</summary>
+    static byte[] WireHexToBytes(string hex)
+    {
+        if (hex == null || (hex.Length & 1) != 0)
+            throw new ArgumentException("wire hex payload must have even length", nameof(hex));
+
+        var bytes = new byte[hex.Length / 2];
+        for (int i = 0; i < bytes.Length; i++)
+        {
+            bytes[i] = byte.Parse(
+                hex.Substring(i * 2, 2),
+                NumberStyles.HexNumber,
+                CultureInfo.InvariantCulture);
+        }
+
+        return bytes;
+    }
+
     static AbnormalStatusUpdateDto DecodeWireDto(string hex)
     {
-        byte[] payload = Convert.FromHexString(hex);
+        byte[] payload = WireHexToBytes(hex);
         AbnormalStatusUpdateNetMsg msg = NetCodec.DecodeAbnormalStatusUpdate(payload);
         var effects = new NetAbnormalEffect[msg.Effects.Length];
         for (int i = 0; i < effects.Length; i++)
