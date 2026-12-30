@@ -24,19 +24,10 @@ public static class ServerSelectUiBinder
         }
 
         Texture2D infoBack = Resources.Load<Texture2D>(ServerSelectCatalog.InfoBackTexturePath);
-        if (infoBack == null)
+        if (infoBack == null && !_loggedMissingInfoPanel)
         {
-            if (!_loggedMissingInfoPanel)
-            {
-                _loggedMissingInfoPanel = true;
-                Debug.LogError("[ServerSelect] Missing info panel texture: " + ServerSelectCatalog.InfoBackTexturePath);
-            }
-        }
-        else
-        {
-            VisualElement infoPanel = windowRoot.Q("InfoPanel");
-            if (infoPanel != null)
-                infoPanel.style.backgroundImage = new StyleBackground(infoBack);
+            _loggedMissingInfoPanel = true;
+            Debug.LogError("[ServerSelect] Missing info panel texture: " + ServerSelectCatalog.InfoBackTexturePath);
         }
 
         Label listTitle = windowRoot.Q<Label>("ListTitle");

@@ -23,20 +23,20 @@ public static class MagicSkillUseKindCatalog
 {
     public const string RelativePath = "Data/Meta/interlude_magic_skill_use_kinds.json";
 
-    /// <summary>A validated catalog: unique positive ids, defined shot/grade values, no potion/charge overlap and one
-    /// charge skill for every shot family x weapon grade.</summary>
+    /// <summary>A validated catalog: unique positive ids, defined shot/grade/user values, no potion/charge overlap and one
+    /// charge skill for every (user, shot family, grade) slot.</summary>
     public sealed class Table
     {
         readonly HashSet<int> _potions;
-        readonly Dictionary<int, (WeaponChargeShot Shot, ItemGrade Grade)> _charges;
-        readonly Dictionary<(WeaponChargeShot, ItemGrade), int> _byFamily;
+        readonly Dictionary<int, (ShotUser User, WeaponChargeShot Shot, ItemGrade Grade)> _charges;
+        readonly Dictionary<(ShotUser User, WeaponChargeShot Shot, ItemGrade Grade), int> _byFamily;
         readonly string _sourcePath;
 
         internal Table(
             string sourcePath,
             HashSet<int> potions,
-            Dictionary<int, (WeaponChargeShot Shot, ItemGrade Grade)> charges,
-            Dictionary<(WeaponChargeShot, ItemGrade), int> byFamily)
+            Dictionary<int, (ShotUser User, WeaponChargeShot Shot, ItemGrade Grade)> charges,
+            Dictionary<(ShotUser User, WeaponChargeShot Shot, ItemGrade Grade), int> byFamily)
         {
             _sourcePath = sourcePath;
             _potions = potions;
@@ -49,25 +49,27 @@ public static class MagicSkillUseKindCatalog
 
         internal bool IsPotion(int skillId) => _potions.Contains(skillId);
 
-        internal bool TryGetCharge(int skillId, out WeaponChargeShot shot, out ItemGrade grade)
+        internal bool TryGetCharge(int skillId, out ShotUser user, out WeaponChargeShot shot, out ItemGrade grade)
         {
             if (_charges.TryGetValue(skillId, out var row))
             {
+                user = row.User;
                 shot = row.Shot;
                 grade = row.Grade;
                 return true;
             }
+            user = default;
             shot = default;
             grade = default;
             return false;
         }
 
-        internal int ChargeSkillId(WeaponChargeShot shot, ItemGrade grade)
+        internal int ChargeSkillId(ShotUser user, WeaponChargeShot shot, ItemGrade grade)
         {
-            if (_byFamily.TryGetValue((shot, grade), out int skillId))
+            if (_byFamily.TryGetValue((user, shot, grade), out int skillId))
                 return skillId;
             throw new InvalidOperationException(
-                "[MagicSkillUseKind] " + _sourcePath + ": no " + shot + " charge skill for weapon grade " + grade);
+                "[MagicSkillUseKind] " + _sourcePath + ": no " + user + " " + shot + " charge skill for weapon grade " + grade);
         }
     }
 
@@ -75,11 +77,12 @@ public static class MagicSkillUseKindCatalog
 
     public static bool IsPotion(int skillId) => Loaded().IsPotion(skillId);
 
-    public static bool TryGetCharge(int skillId, out WeaponChargeShot shot, out ItemGrade grade) =>
-        Loaded().TryGetCharge(skillId, out shot, out grade);
+    public static bool TryGetCharge(int skillId, out ShotUser user, out WeaponChargeShot shot, out ItemGrade grade) =>
+        Loaded().TryGetCharge(skillId, out user, out shot, out grade);
 
-    /// <summary>The charge skill of <paramref name="shot"/> at weapon <paramref name="grade"/> (a lookup by grade, not by skill id).</summary>
-    public static int ChargeSkillId(WeaponChargeShot shot, ItemGrade grade) => Loaded().ChargeSkillId(shot, grade);
+    /// <summary>The charge skill of <paramref name="shot"/> for <paramref name="user"/> at weapon <paramref name="grade"/>.</summary>
+    public static int ChargeSkillId(ShotUser user, WeaponChargeShot shot, ItemGrade grade) =>
+        Loaded().ChargeSkillId(user, shot, grade);
 
     static Table Loaded()
     {
@@ -96,8 +99,8 @@ public static class MagicSkillUseKindCatalog
     /// <summary>
     /// Parses and validates a whole catalog document; the one parser the loader uses. Throws
     /// <see cref="InvalidOperationException"/> naming <paramref name="sourcePath"/> and the offending id for: unparsable
-    /// JSON, missing or empty arrays, null rows, non-positive ids, shot/grade values that are not the exact enum name (numeric strings included), duplicate ids, duplicate
-    /// shot/grade rows, a skill listed as both potion and charge, and a missing shot family x grade.
+    /// JSON, missing or empty arrays, null rows, non-positive ids, shot/grade/user values that are not the exact enum name (numeric strings included), duplicate ids, duplicate
+    /// (user, shot, grade) rows, a skill listed as both potion and charge, and missing required charge slots.
     /// </summary>
     public static Table Parse(string json, string sourcePath)
     {
@@ -126,8 +129,8 @@ public static class MagicSkillUseKindCatalog
                 throw Fail(sourcePath, "potion skillId=" + row.skillId + " is listed twice");
         }
 
-        var charges = new Dictionary<int, (WeaponChargeShot Shot, ItemGrade Grade)>();
-        var byFamily = new Dictionary<(WeaponChargeShot, ItemGrade), int>();
+        var charges = new Dictionary<int, (ShotUser User, WeaponChargeShot Shot, ItemGrade Grade)>();
+        var byFamily = new Dictionary<(ShotUser User, WeaponChargeShot Shot, ItemGrade Grade), int>();
         for (int i = 0; i < root.charge.Length; i++)
         {
             ChargeDto row = root.charge[i];
@@ -139,23 +142,34 @@ public static class MagicSkillUseKindCatalog
                 throw Fail(sourcePath, "charge skillId=" + row.skillId + " has unknown shot=\"" + row.shot + "\"");
             if (!ExactEnumName.TryParse(row.grade, out ItemGrade grade))
                 throw Fail(sourcePath, "charge skillId=" + row.skillId + " has unknown grade=\"" + row.grade + "\"");
+            if (string.IsNullOrEmpty(row.user))
+                throw Fail(sourcePath, "charge skillId=" + row.skillId + " has empty user (must be Player or Beast)");
+            if (!ExactEnumName.TryParse(row.user, out ShotUser user))
+                throw Fail(sourcePath, "charge skillId=" + row.skillId + " has unknown user=\"" + row.user + "\"");
+            if (user == ShotUser.Beast && grade != ItemGrade.none)
+                throw Fail(sourcePath, "charge skillId=" + row.skillId + " is Beast user but grade is " + grade + " (must be none)");
             if (potions.Contains(row.skillId))
                 throw Fail(sourcePath, "skillId=" + row.skillId + " is listed as both potion and charge");
             if (charges.ContainsKey(row.skillId))
                 throw Fail(sourcePath, "charge skillId=" + row.skillId + " is listed twice");
-            if (byFamily.TryGetValue((shot, grade), out int other))
-                throw Fail(sourcePath, "charge skillId=" + row.skillId + " repeats " + shot + " grade " + grade + " of skillId=" + other);
-            charges.Add(row.skillId, (shot, grade));
-            byFamily.Add((shot, grade), row.skillId);
+            var familyKey = (user, shot, grade);
+            if (byFamily.TryGetValue(familyKey, out int other))
+                throw Fail(sourcePath,
+                    "charge skillId=" + row.skillId + " repeats " + user + " " + shot + " grade " + grade + " of skillId=" + other);
+            charges.Add(row.skillId, (user, shot, grade));
+            byFamily.Add(familyKey, row.skillId);
         }
 
         foreach (WeaponChargeShot shot in Enum.GetValues(typeof(WeaponChargeShot)))
         {
             foreach (ItemGrade grade in Enum.GetValues(typeof(ItemGrade)))
             {
-                if (!byFamily.ContainsKey((shot, grade)))
-                    throw Fail(sourcePath, "has no " + shot + " charge skill for weapon grade " + grade);
+                if (!byFamily.ContainsKey((ShotUser.Player, shot, grade)))
+                    throw Fail(sourcePath, "has no Player " + shot + " charge skill for weapon grade " + grade);
             }
+
+            if (!byFamily.ContainsKey((ShotUser.Beast, shot, ItemGrade.none)))
+                throw Fail(sourcePath, "has no Beast " + shot + " charge skill");
         }
 
         return new Table(sourcePath, potions, charges, byFamily);
@@ -183,5 +197,6 @@ public static class MagicSkillUseKindCatalog
         public int skillId;
         public string shot;
         public string grade;
+        public string user;
     }
 }
