@@ -33,6 +33,22 @@ SESSION_INBOUND_EXPLICIT = frozenset(
     }
 )
 
+# Login-port inbound opcodes decoded/applied outside NetZoneDispatch (like legacy login
+# ServerList flow); contract exists before lobby NetOpcode wiring lands.
+LOBBY_INBOUND_EXPLICIT = frozenset(
+    {
+        "ServerList",
+        "SelectServerResult",
+    }
+)
+
+# Zone→client opcodes present in contract+codec only; NetZoneDispatch apply tracked separately.
+INBOUND_DEFERRED_EXPLICIT = frozenset(
+    {
+        "AttackRefused",  # #2990 — refused AttackRequest UX / auto-attack hint
+    }
+)
+
 # Session / lobby / client→zone opcodes that are not NetZoneDispatch inbound.
 OUTBOUND_EXPLICIT = frozenset(
     {
@@ -48,6 +64,8 @@ OUTBOUND_EXPLICIT = frozenset(
         "DeleteCharacter",
         "DeleteResult",
         "RestoreCharacter",
+        "ListServers",
+        "SelectServer",
         "ZoneAuth",
         "EnterWorld",
         "MoveInput",
@@ -207,6 +225,10 @@ def main() -> int:
         if name in handled:
             continue
         if name in SESSION_INBOUND_EXPLICIT:
+            continue
+        if name in LOBBY_INBOUND_EXPLICIT:
+            continue
+        if name in INBOUND_DEFERRED_EXPLICIT:
             continue
         if direction == "client" or name in OUTBOUND_EXPLICIT:
             continue
