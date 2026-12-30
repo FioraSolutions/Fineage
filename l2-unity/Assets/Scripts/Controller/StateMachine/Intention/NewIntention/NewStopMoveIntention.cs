@@ -15,6 +15,9 @@ public class NewStopMoveIntention : IntentionBase
             
             //Debug.Log("StopMove Dist " + VectorUtils.Distance2D(PlayerController.Instance.transform.position, stop.StopPos));
 
+            if (MoveTrace2972.Enabled)
+                MoveTrace2972Snapshot.Record("intention.stop_move", "ps=" + PlayerStatePacketServices.PlayerState.State);
+
             L2PawnRange.ClearIgnoredPawn(DomainPacketServices.LocalPlayer);
             PlayerStatePacketServices.PlayerState.IsMoveToPawn = false;
             IPlayerPawn pawn = ControllerPacketServices.Player;

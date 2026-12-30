@@ -7,6 +7,16 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
         if (entity != null && entity.IsDead())
             return;
 
+        if (MoveTrace2972.Enabled && entity == DomainPacketServices.LocalPlayer)
+        {
+            float span = VectorUtils.Distance2D(dto.OldPosition, dto.NewPosition);
+            float dist = VectorUtils.Distance2D(current, destination);
+            MoveTrace2972Snapshot.Record(
+                "recv.MoveState",
+                "span2d=" + span.ToString("F3", System.Globalization.CultureInfo.InvariantCulture)
+                + " dist2d=" + dist.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
+        }
+
         // A real server leg answers the outstanding click; a later zero-length stop is then not its refusal.
         if (VectorUtils.Distance2D(current, destination) > LocalMovementReconcile.ZeroLengthStopMeters)
             LocalMovementReconcile.NoteServerMoveLeg();
@@ -33,6 +43,16 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
                 " drift=" + Vector2.Distance(new Vector2(from.x, from.y), new Vector2(to.x, to.y)).ToString("F0") +
                 " heading=" + heading);
         }
+        if (MoveTrace2972.Enabled && entity == DomainPacketServices.LocalPlayer)
+        {
+            Vector3 from = VectorUtils.ConvertPosUnityToL2j(entity.transform.position);
+            Vector3 to = VectorUtils.ConvertPosUnityToL2j(position);
+            float drift = Vector2.Distance(new Vector2(from.x, from.y), new Vector2(to.x, to.y));
+            MoveTrace2972Snapshot.Record(
+                "recv.PositionCorrection",
+                "drift2d=" + drift.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)
+                + " heading=" + heading);
+        }
         Vector3 beforeSnap = entity.transform.position;
         SnapTransform(entity, position, heading);
         LocalMovementReconcile.AfterAuthorityPositionSnap(entity, beforeSnap, position, heading);
@@ -43,6 +63,9 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
         if (PlayerStatePacketServices.PlayerState == null || PlayerStatePacketServices.PlayerState.State == PlayerState.DEAD)
             return;
 
+        if (MoveTrace2972.Enabled && entity == DomainPacketServices.LocalPlayer)
+            MoveTrace2972Snapshot.Record("recv.StopMove");
+
         if (!entity.GetDead())
             PlayerStatePacketServices.PlayerState.ChangeIntention(Intention.INTENTION_STOP_MOVE, dto);
     }
@@ -51,6 +74,14 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
     {
         if (entity != null && entity.IsDead())
             return;
+
+        if (MoveTrace2972.Enabled && entity == DomainPacketServices.LocalPlayer)
+        {
+            MoveTrace2972.Record(
+                "recv.MoveToPawn",
+                "tgtObj=" + dto.TarObjid
+                + " dist=" + dto.Distance.ToString("F2", System.Globalization.CultureInfo.InvariantCulture));
+        }
 
         // Same posture interrupt as OnMoveTo and remote moves (EntityActionMove.Enter).
         EntityActionVisual.ClearSitPose(entity);

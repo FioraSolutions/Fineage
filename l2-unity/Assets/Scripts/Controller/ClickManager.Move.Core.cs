@@ -14,6 +14,9 @@ public partial class ClickManager
             return;
         }
 
+        if (MoveTrace2972.Enabled)
+            MoveTrace2972.BeginClick();
+
         _lastClickPosition = hit.point;
 
         StopFollow();
@@ -24,6 +27,8 @@ public partial class ClickManager
         {
             if (CombatTrace.Enabled)
                 CombatTrace.Write("move.deferred", "reason=swing dest=" + _lastClickPosition);
+            if (MoveTrace2972.Enabled)
+                MoveTrace2972Snapshot.Record("click.deferred", "reason=swing");
         }
         else
         {
@@ -68,6 +73,15 @@ public partial class ClickManager
             return;
 
         ZoneCommands.Send(new MoveToCommand(from, lastClickPosition));
+        if (MoveTrace2972.Enabled)
+        {
+            Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(lastClickPosition);
+            Vector3 fromL2 = VectorUtils.ConvertPosUnityToL2j(from);
+            MoveTrace2972Snapshot.Record(
+                "move.packet_sent",
+                "from=" + Mathf.RoundToInt(fromL2.x) + "," + Mathf.RoundToInt(fromL2.y) + "," + Mathf.RoundToInt(fromL2.z)
+                + " dest=" + Mathf.RoundToInt(l2.x) + "," + Mathf.RoundToInt(l2.y) + "," + Mathf.RoundToInt(l2.z));
+        }
     }
 
     /// <summary>
@@ -91,6 +105,13 @@ public partial class ClickManager
         Vector3 from = player.transform.position;
         LocalMovementReconcile.NoteLocalMovePrediction(from);
         CharMoveToLocationDto dto = CharMoveToLocationDto.FromUnity(objectId, destination, from);
+        if (MoveTrace2972.Enabled)
+        {
+            float dist = VectorUtils.Distance2D(from, destination);
+            MoveTrace2972Snapshot.Record(
+                "click.predict",
+                "dist2d=" + dist.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
+        }
         state.ChangeIntention(Intention.INTENTION_MOVE_TO, dto);
     }
 }
