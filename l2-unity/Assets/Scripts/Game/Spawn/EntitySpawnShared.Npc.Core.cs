@@ -125,7 +125,18 @@ public static partial class EntitySpawnShared
         Animator animator = controller.GetAnimator();
         if (animator == null || !animator.isActiveAndEnabled)
             return;
-        NpcIdleAnimationBootstrap.Apply(controller, npc != null ? npc : controller.GetComponentInParent<Entity>());
+
+        // #2124: clear stale Death / motion snapshot before clip bind + override swap on the active Animator.
+        PooledNpcAnimatorLifecycle.ResetAnimators(npcGo);
+
+        Entity entity = npc != null ? npc : controller.GetComponentInParent<Entity>();
+        if (entity != null && entity.GetDead())
+        {
+            controller.OnSpawnActivated();
+            return;
+        }
+
+        NpcIdleAnimationBootstrap.Apply(controller, entity);
         controller.OnSpawnActivated();
     }
 
