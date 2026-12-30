@@ -58,6 +58,8 @@ public sealed class InventorySlotClickUseItem3022EditModeTests
         }
     }
 
+    SavedTableBindings _savedTables;
+    IconManager _icons;
     RecordingZoneTransport _transport;
     IZoneTransport _previousTransport;
     GameObject _dispatcherGo;
@@ -69,10 +71,21 @@ public sealed class InventorySlotClickUseItem3022EditModeTests
     PlayerInventory _inventory;
     GameObject _dealerGo;
     RecordingDealerWindow _dealer;
+    GameObject _tooltipGo;
 
     [SetUp]
     public void SetUp()
     {
+        _savedTables = SavedTableBindings.Capture();
+        BootstrapItemTables();
+        _icons = new IconManager();
+        IconPacketServices.Bind(icons: _icons);
+        _icons.Initialize();
+        _icons.CacheIcons();
+
+        _tooltipGo = new GameObject("tooltip-3022");
+        ToolTipSimplePacketServices.Bind(_tooltipGo.AddComponent<ToolTipSimple>());
+
         _previousTransport = ZoneCommands.Transport;
         _transport = new RecordingZoneTransport();
         ZoneCommands.Bind(_transport);
@@ -103,6 +116,14 @@ public sealed class InventorySlotClickUseItem3022EditModeTests
     [TearDown]
     public void TearDown()
     {
+        IconPacketServices.Bind(icons: null);
+        _savedTables.Restore();
+
+        ToolTipSimplePacketServices.Bind(window: null);
+        if (_tooltipGo != null)
+            UnityEngine.Object.DestroyImmediate(_tooltipGo);
+        _tooltipGo = null;
+
         MerchantPacketServices.Bind(dealer: null);
         InventoryPacketServices.Bind(inventory: null, window: null);
 
@@ -247,6 +268,78 @@ public sealed class InventorySlotClickUseItem3022EditModeTests
         string source = File.ReadAllText(path);
         StringAssert.Contains("class TradeListSlot", source);
         Assert.IsFalse(source.Contains("UseItem"), "trade list must not route through InventorySlot.UseItem");
+    }
+
+    static void BootstrapItemTables()
+    {
+        var armorGrps = new ArmorgrpTable();
+        armorGrps.Initialize();
+        var weaponGrps = new WeapongrpTable();
+        weaponGrps.Initialize();
+        var etcItemGrps = new EtcItemgrpTable();
+        etcItemGrps.Initialize();
+        var itemNames = new ItemNameTable();
+        itemNames.Initialize();
+        var items = new ItemTable();
+        items.Initialize();
+        TablePacketServices.Bind(
+            items: items,
+            armorGrps: armorGrps,
+            weaponGrps: weaponGrps,
+            etcItemGrps: etcItemGrps,
+            itemNames: itemNames);
+        items.CacheItems();
+    }
+
+    readonly struct SavedTableBindings
+    {
+        const BindingFlags StaticPrivate = BindingFlags.Static | BindingFlags.NonPublic;
+
+        public readonly ItemTable Items;
+        public readonly ItemNameTable ItemNames;
+        public readonly ArmorgrpTable ArmorGrps;
+        public readonly WeapongrpTable WeaponGrps;
+        public readonly EtcItemgrpTable EtcItemGrps;
+        public readonly bool ItemsEditModeOverride;
+
+        SavedTableBindings(
+            ItemTable items,
+            ItemNameTable itemNames,
+            ArmorgrpTable armorGrps,
+            WeapongrpTable weaponGrps,
+            EtcItemgrpTable etcItemGrps,
+            bool itemsEditModeOverride)
+        {
+            Items = items;
+            ItemNames = itemNames;
+            ArmorGrps = armorGrps;
+            WeaponGrps = weaponGrps;
+            EtcItemGrps = etcItemGrps;
+            ItemsEditModeOverride = itemsEditModeOverride;
+        }
+
+        public static SavedTableBindings Capture()
+        {
+            Type services = typeof(TablePacketServices);
+            return new SavedTableBindings(
+                (ItemTable)services.GetField("_items", StaticPrivate).GetValue(null),
+                (ItemNameTable)services.GetField("_itemNames", StaticPrivate).GetValue(null),
+                (ArmorgrpTable)services.GetField("_armorGrps", StaticPrivate).GetValue(null),
+                (WeapongrpTable)services.GetField("_weaponGrps", StaticPrivate).GetValue(null),
+                (EtcItemgrpTable)services.GetField("_etcItemGrps", StaticPrivate).GetValue(null),
+                (bool)services.GetField("_itemsEditModeOverride", StaticPrivate).GetValue(null));
+        }
+
+        public void Restore()
+        {
+            Type services = typeof(TablePacketServices);
+            services.GetField("_items", StaticPrivate).SetValue(null, Items);
+            services.GetField("_itemNames", StaticPrivate).SetValue(null, ItemNames);
+            services.GetField("_armorGrps", StaticPrivate).SetValue(null, ArmorGrps);
+            services.GetField("_weaponGrps", StaticPrivate).SetValue(null, WeaponGrps);
+            services.GetField("_etcItemGrps", StaticPrivate).SetValue(null, EtcItemGrps);
+            services.GetField("_itemsEditModeOverride", StaticPrivate).SetValue(null, ItemsEditModeOverride);
+        }
     }
 
     static ItemInstance CreateBagItem(int objectId)
