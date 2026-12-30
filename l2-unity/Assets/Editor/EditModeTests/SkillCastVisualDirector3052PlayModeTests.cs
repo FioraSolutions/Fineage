@@ -3,41 +3,38 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 /// <summary>
-/// Refs #3052 PlayMode — needs <c>Assembly-CSharp</c> (cast pipeline types have no asmdef) and a
-/// non-Editor script path so <c>-testPlatform playmode</c> discovers this fixture
-/// (<c>scripts/ci-unity-test-selection.py</c> predefined playmode assemblies).
+/// Refs #3052: SkillCastVisualOutlive needs runtime <c>Update()</c>. Lives in
+/// <c>Assembly-CSharp-Editor</c> (cast pipeline types are in <c>Assembly-CSharp</c>;
+/// test asmdefs cannot reference them). Uses <see cref="EnterPlayMode"/> like
+/// <c>PooledMonsterDeath2124PlayModeTests</c>.
 /// </summary>
 public sealed class SkillCastVisualDirector3052PlayModeTests
 {
-    const string AuraBurnCaResource =
-        "Data/Effects/el_aura_burn_v1231/el_aura_burn_ca/el_aura_burn_ca";
+    const string AuraBurnCaPrefab =
+        "Assets/Resources/Data/Effects/el_aura_burn_v1231/el_aura_burn_ca/el_aura_burn_ca.prefab";
 
     static readonly FieldInfo LiveByCastIdField = typeof(SkillCastProductionVisualDirector).GetField(
         "LiveByCastId", BindingFlags.NonPublic | BindingFlags.Static);
 
-    [OneTimeSetUp]
-    public void BindSkillTables()
+    [UnitySetUp]
+    public IEnumerator EnterPlayMode()
     {
-        var skillGrps = new SkillgrpTable();
-        skillGrps.Initialize();
-        TablePacketServices.Bind(skillGrps: skillGrps);
-        SkillgrpTable.Bind(skillGrps);
-        var names = new SkillNameTable();
-        names.Initialize();
-        TablePacketServices.Bind(skillNames: names);
-        SkillNameTable.Bind(names);
+        EditModeSkillgrp.Bind();
+        yield return new EnterPlayMode();
     }
 
-    [TearDown]
-    public void TearDown()
+    [UnityTearDown]
+    public IEnumerator ExitPlayMode()
     {
         var live = (IDictionary)LiveByCastIdField.GetValue(null);
         live?.Clear();
         SkillCastEndLedger.ClearAll();
+        yield return new ExitPlayMode();
     }
 
     [UnityTest]
@@ -50,8 +47,8 @@ public sealed class SkillCastVisualDirector3052PlayModeTests
         var roots = new List<GameObject>();
         for (ulong gen = 1; gen <= 10; gen++)
         {
-            GameObject prefab = Resources.Load<GameObject>(AuraBurnCaResource);
-            Assert.IsNotNull(prefab, AuraBurnCaResource);
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AuraBurnCaPrefab);
+            Assert.IsNotNull(prefab, AuraBurnCaPrefab);
             GameObject root = UnityEngine.Object.Instantiate(prefab);
             roots.Add(root);
             RegisterHandle(live, new SkillCastId(7001, gen), root, 0.08f, 0.925f, hasReleased: true);
