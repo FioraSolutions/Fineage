@@ -12,7 +12,10 @@ public partial class TerrainConverter
         GameObject destObject = new GameObject(terrainToConvert.gameObject.name);
         Vector3 initialPosition = map.transform.position;
         map.transform.position = Vector3.zero;
+        TerrainRetailVertexGrid retail = TerrainRetailVertexGrid.FromHeightmap(grid);
         terrainToMesh.grid = grid;
+        terrainToMesh.retailGrid = retail;
+        terrainToMesh.useRetailVertexGrid = generateHeightmap;
         terrainToMesh.quadVisibilityBitmap = applyHoles && currentTerrainInfo != null
             ? currentTerrainInfo.quadVisibilityBitmap
             : null;
@@ -20,8 +23,17 @@ public partial class TerrainConverter
         terrainToMesh.terrain = terrainToConvert;
         terrainToMesh.dest = destObject;
         terrainToMesh.BuildMeshBase();
-        if(generateHeightmap) {
-            terrainToMesh.ConvertTerrain(optimizeMesh);
+        if (generateHeightmap)
+        {
+            terrainToMesh.retailLocalHeights = TerrainRetailSheetHeightBuilder.BuildLocalHeights(
+                mapToConvert,
+                currentTerrainInfo,
+                retail,
+                out TerrainRetailSheetHeightBuilder.BuildReport buildReport);
+            foreach (string line in buildReport.RepeatedBorders)
+                Debug.LogWarning("[TerrainRetail] " + line);
+            terrainToMesh.ApplyRetailHeights();
+            // Retail QV holes drop triangles only; Mesh.Optimize() can weld vertices away.
         }
         map.transform.position = initialPosition;
 

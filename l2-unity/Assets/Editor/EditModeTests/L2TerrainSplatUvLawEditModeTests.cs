@@ -106,6 +106,19 @@ public sealed class L2TerrainSplatUvLawEditModeTests
     }
 
     [Test]
+    public void RetailLattice_257_vertex255_lands_near_mask_texel_1020_on_1024_mask()
+    {
+        const int retailSheet = 257;
+        const int mask = 1024;
+        float meshV = 255f / 256f;
+        TerrainSplatUvLaw.SplatTexel(0.25f, meshV, retailSheet, retailSheet, mask, mask, out int texelX, out _);
+        Assert.That(texelX, Is.InRange(1015, 1021), "retail border vertex should sample near mask texel 1020, not legacy 1016");
+        TerrainSplatUvLaw.SplatTexel(0.25f, meshV, 256, 256, mask, mask, out int legacySameUvX, out _);
+        Assert.That(texelX, Is.Not.EqualTo(legacySameUvX),
+            "retail lattice must differ from legacy 256 sheet at border UV");
+    }
+
+    [Test]
     public void Tile18_14_road_overlap_shift_sweep_best_at_zero_texels()
     {
         string roadPath = "Assets/Resources/Data/Textures/T_18_14/18_14_r.png";
