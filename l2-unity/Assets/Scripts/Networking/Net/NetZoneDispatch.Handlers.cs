@@ -105,6 +105,16 @@ public sealed partial class NetZoneDispatch
             case NetOpcode.AttackState:
                 _session.ApplyAttackState((AttackStateMsg)packet.Body);
                 break;
+            case NetOpcode.AttackRefused:
+            {
+                var refused = (AttackRefusedNetMsg)packet.Body;
+                Debug.LogWarning(
+                    "[Net] AttackRefused target=" + refused.TargetObjectId +
+                    " forced=" + refused.Forced +
+                    " attackActive=" + refused.AttackActive +
+                    " (combat UI handling not wired yet)");
+                break;
+            }
             case NetOpcode.AutoAttackStart:
                 _session.ApplyAutoAttackStart((int)((AttackStanceNetMsg)packet.Body).EntityValue);
                 break;
