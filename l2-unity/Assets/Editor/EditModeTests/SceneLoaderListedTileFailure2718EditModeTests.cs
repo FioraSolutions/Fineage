@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
@@ -154,7 +153,7 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
 
         MapTileStreamingEditModeTestHooks.ForceRuntimeTileLoadException(
             FailedTile,
-            new InvalidOperationException("[EditMode] forced runtime tile exception"));
+            new System.InvalidOperationException("[EditMode] forced runtime tile exception"));
         LogAssert.Expect(LogType.Exception, new Regex("forced runtime tile exception"));
 
         yield return RunEventLoadSwMap(FailedTile);

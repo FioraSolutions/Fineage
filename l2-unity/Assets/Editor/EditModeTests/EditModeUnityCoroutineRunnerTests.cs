@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -66,19 +67,12 @@ public sealed class EditModeUnityCoroutineRunnerTests
             timeoutSeconds: 1f,
             coroutineName: "InfiniteNullCoroutine");
 
-        TimeoutException timeout = null;
-        try
-        {
-            while (driver.MoveNext())
-                yield return driver.Current;
-        }
-        catch (TimeoutException ex)
-        {
-            timeout = ex;
-        }
+        var errors = new List<Exception>();
+        yield return PumpDriver(driver, errors);
 
-        Assert.IsNotNull(timeout);
-        StringAssert.Contains("InfiniteNullCoroutine", timeout.Message);
+        Assert.AreEqual(1, errors.Count);
+        Assert.IsInstanceOf<TimeoutException>(errors[0]);
+        StringAssert.Contains("InfiniteNullCoroutine", errors[0].Message);
     }
 
     [UnityTest]
@@ -94,14 +88,10 @@ public sealed class EditModeUnityCoroutineRunnerTests
             timeoutSeconds: 1f,
             coroutineName: "FinallyProbeCoroutine");
 
-        try
-        {
-            while (driver.MoveNext())
-                yield return driver.Current;
-        }
-        catch (TimeoutException)
-        {
-        }
+        var errors = new List<Exception>();
+        yield return PumpDriver(driver, errors);
+        Assert.That(errors, Has.Count.EqualTo(1));
+        Assert.That(errors[0], Is.InstanceOf<TimeoutException>());
 
         Assert.IsTrue(probe.InnerFinally, "disposing the inner iterator must run its finally block");
         Assert.IsTrue(probe.OuterFinally, "disposing the outer iterator must run its finally block");
@@ -136,28 +126,44 @@ public sealed class EditModeUnityCoroutineRunnerTests
             timeoutSeconds: 5f,
             coroutineName: "YieldUnexpectedBoxedInt");
 
-        InvalidOperationException failure = null;
-        try
-        {
-            while (driver.MoveNext())
-                yield return driver.Current;
-        }
-        catch (InvalidOperationException ex)
-        {
-            failure = ex;
-        }
+        var errors = new List<Exception>();
+        yield return PumpDriver(driver, errors);
 
-        Assert.IsNotNull(failure);
-        StringAssert.Contains("does not support yield type", failure.Message);
-        StringAssert.Contains("Int32", failure.Message);
+        Assert.AreEqual(1, errors.Count);
+        Assert.IsInstanceOf<InvalidOperationException>(errors[0]);
+        StringAssert.Contains("does not support yield type", errors[0].Message);
+        StringAssert.Contains("Int32", errors[0].Message);
     }
 
     static IEnumerator InstantiateProbeAsync(GameObject prefab, Action<GameObject> onCreated)
     {
         AsyncInstantiateOperation<GameObject> op = UnityEngine.Object.InstantiateAsync(prefab);
         yield return op;
-        GameObject go = op.Result != null && op.Result.Count > 0 ? op.Result[0] : null;
+        GameObject[] results = op.Result;
+        GameObject go = results != null && results.Length > 0 ? results[0] : null;
         onCreated(go);
+    }
+
+    static IEnumerator PumpDriver(IEnumerator driver, ICollection<Exception> errors)
+    {
+        while (true)
+        {
+            bool hasNext;
+            try
+            {
+                hasNext = driver.MoveNext();
+            }
+            catch (Exception ex)
+            {
+                errors.Add(ex);
+                yield break;
+            }
+
+            if (!hasNext)
+                yield break;
+
+            yield return driver.Current;
+        }
     }
 
     static IEnumerator InfiniteNullCoroutine()
