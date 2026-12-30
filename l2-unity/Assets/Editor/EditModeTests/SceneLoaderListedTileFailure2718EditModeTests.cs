@@ -303,6 +303,10 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
             LogAssert.Expect(
                 LogType.Exception,
                 new Regex("InvalidOperationException: .*forced runtime tile load failure for 22_22"));
+            LogAssert.Expect(
+                LogType.Exception,
+                new Regex(
+                    "InvalidOperationException: This can only be used during play mode.*EditorSceneManager.CloseScene"));
             yield return loader.StartCoroutine(routine);
 
             Assert.IsFalse(GetBool(loader, "_worldStreaming"));
