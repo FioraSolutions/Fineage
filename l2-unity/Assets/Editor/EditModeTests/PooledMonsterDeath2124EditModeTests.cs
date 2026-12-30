@@ -98,7 +98,7 @@ public sealed class PooledMonsterDeath2124EditModeTests
         PrepareDeadSpawn(entity);
         Assert.IsTrue(IsInDeathState(animator), "precondition: pooled instance still holds Death while inactive");
 
-        FinalizeMonsterSpawn(second, entity, animation);
+        FinalizeMonsterSpawn(second, entity, animation, _poolHost.transform);
 
         Assert.IsTrue(entity.GetDead());
         Assert.IsTrue(IsInDeathState(animator), "already-dead spawn must remain in Death, not wait/idle");
@@ -131,7 +131,7 @@ public sealed class PooledMonsterDeath2124EditModeTests
 
         GameObject second = _pool.SpawnFromPool(ObjectType.Monster, _prototype);
         PrepareLivingEntity(entity, 212402);
-        FinalizeMonsterSpawn(second, entity, RequireAnimation(second));
+        FinalizeMonsterSpawn(second, entity, RequireAnimation(second), _poolHost.transform);
 
         animator = RequireAnimator(second);
         Assert.IsFalse(AbnormalAnimFreezeGate.IsFrozen(animator));
@@ -166,7 +166,7 @@ public sealed class PooledMonsterDeath2124EditModeTests
         animator = RequireAnimator(second);
         PrepareLivingEntity(entity, 212411);
 
-        FinalizeMonsterSpawn(second, entity, animation);
+        FinalizeMonsterSpawn(second, entity, animation, _poolHost.transform);
 
         animator.Update(0.25f);
         Assert.IsFalse(IsInDeathState(animator), "living reuse must leave Death after finalize + tick");
@@ -177,9 +177,10 @@ public sealed class PooledMonsterDeath2124EditModeTests
     static void FinalizeMonsterSpawn(
         GameObject instance,
         MonsterEntity entity,
-        NetworkAnimationController animation)
+        NetworkAnimationController animation,
+        Transform poolParent)
     {
-        instance.transform.SetParent(_poolHost.transform, false);
+        instance.transform.SetParent(poolParent, false);
         instance.SetActive(false);
 
         EntitySpawnShared.FinalizeNpcSpawnAfterInit(

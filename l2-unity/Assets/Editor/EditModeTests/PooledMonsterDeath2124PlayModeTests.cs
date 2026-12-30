@@ -1,16 +1,18 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 /// <summary>
 /// #2124 PlayMode — repeated kill / pool / respawn cycles must not leave living gremlins in Death.
+/// Lives in Assembly-CSharp-Editor (EnterPlayMode) like other runtime animator tests.
 /// </summary>
 public sealed class PooledMonsterDeath2124PlayModeTests
 {
-    const string GremlinResourcesPath = "Data/Animations/LineageMonsters/gremlin_m00/gremlin_m00";
+    const string GremlinPrefab =
+        "Assets/Resources/Data/Animations/LineageMonsters/gremlin_m00/gremlin_m00.prefab";
 
     [UnitySetUp]
     public IEnumerator EnterPlayMode()
@@ -30,8 +32,8 @@ public sealed class PooledMonsterDeath2124PlayModeTests
     [UnityTest]
     public IEnumerator Gremlin_kill_pool_respawn_cycles_keep_living_mobs_out_of_death()
     {
-        GameObject prototype = Resources.Load<GameObject>(GremlinResourcesPath);
-        Assert.IsNotNull(prototype, GremlinResourcesPath);
+        GameObject prototype = AssetDatabase.LoadAssetAtPath<GameObject>(GremlinPrefab);
+        Assert.IsNotNull(prototype, GremlinPrefab);
 
         var poolHost = new GameObject("pool-2124-playmode");
         ObjectPoolManager pool = poolHost.AddComponent<ObjectPoolManager>();
@@ -100,7 +102,7 @@ public sealed class PooledMonsterDeath2124PlayModeTests
     [UnityTest]
     public IEnumerator Gremlin_already_dead_spawn_keeps_death_pose_across_frames()
     {
-        GameObject prototype = Resources.Load<GameObject>(GremlinResourcesPath);
+        GameObject prototype = AssetDatabase.LoadAssetAtPath<GameObject>(GremlinPrefab);
         Assert.IsNotNull(prototype);
 
         var poolHost = new GameObject("pool-2124-dead-playmode");
@@ -186,10 +188,10 @@ public sealed class PooledMonsterDeath2124PlayModeTests
 
     static void AssignPoolParent(ObjectPoolManager pool, Transform parent)
     {
-        FieldInfo field = typeof(ObjectPoolManager).GetField(
-            "poolParent",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.IsNotNull(field, "ObjectPoolManager.poolParent");
-        field.SetValue(pool, parent);
+        var serialized = new SerializedObject(pool);
+        SerializedProperty poolParent = serialized.FindProperty("poolParent");
+        Assert.IsNotNull(poolParent, "ObjectPoolManager.poolParent serialized field missing");
+        poolParent.objectReferenceValue = parent;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 }
