@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
@@ -20,8 +21,64 @@ public sealed class BeastWeaponCharge3053EditModeTests
         2160, 2161, 2162, 2163, 2164,
     };
 
+    static readonly AudioClip StubClip = AudioClip.Create("beast-weapon-charge-stub", 4410, 1, 44100, false);
+
+    Func<string, AudioClip> _prevLoadClip;
+    Action<int, Vector3, bool, AudioClip, float> _prevPlayCastForCaster;
+    World _prevWorldApply;
+    WorldEntityRegistry<Entity> _entities;
+    GameObject _worldGo;
+    World _world;
+    int _lastWeaponChargeCastCasterId;
+    Vector3 _lastWeaponChargeCastPos;
+    bool _sawWeaponChargeCast;
+
     [OneTimeSetUp]
     public void BindSkillgrp() => EditModeSkillgrp.Bind();
+
+    [SetUp]
+    public void BindEditModeAudioBridgeAndWorld()
+    {
+        // EditMode does not boot AudioPacketServices; InterludeSfx.Load returns null without this bridge.
+        _prevLoadClip = InterludeSfxBridge.LoadClip;
+        _prevPlayCastForCaster = InterludeSfxBridge.PlayCastForCaster;
+        _lastWeaponChargeCastCasterId = 0;
+        _lastWeaponChargeCastPos = default;
+        _sawWeaponChargeCast = false;
+        InterludeSfxBridge.LoadClip = _ => StubClip;
+        InterludeSfxBridge.PlayCastForCaster = (casterId, pos, isHero, clip, vol) =>
+        {
+            _sawWeaponChargeCast = true;
+            _lastWeaponChargeCastCasterId = casterId;
+            _lastWeaponChargeCastPos = pos;
+        };
+
+        _entities = new WorldEntityRegistry<Entity>();
+        _worldGo = new GameObject("beast-charge-editmode-world");
+        _world = _worldGo.AddComponent<World>();
+        InjectWorldEntities(_world, _entities);
+        _prevWorldApply = WorldApplyPacketServices.GameWorld;
+        WorldApplyPacketServices.Bind(gameWorld: _world);
+    }
+
+    [TearDown]
+    public void RestoreEditModeAudioBridgeAndWorld()
+    {
+        InterludeSfxBridge.LoadClip = _prevLoadClip;
+        InterludeSfxBridge.PlayCastForCaster = _prevPlayCastForCaster;
+        WorldApplyPacketServices.Bind(gameWorld: _prevWorldApply);
+        if (_worldGo != null)
+            UnityEngine.Object.DestroyImmediate(_worldGo);
+        _worldGo = null;
+        _world = null;
+        _entities = null;
+    }
+
+    static void InjectWorldEntities(World world, WorldEntityRegistry<Entity> entities)
+    {
+        FieldInfo field = typeof(World).GetField("_entities", BindingFlags.Instance | BindingFlags.NonPublic);
+        field?.SetValue(world, entities);
+    }
 
     static MagicSkillUseDto BeastChargeFromNet(int skillId, int objectId)
     {
@@ -38,12 +95,13 @@ public sealed class BeastWeaponCharge3053EditModeTests
         return MagicSkillUseDto.FromNet(wire);
     }
 
-    static MonsterEntity SummonAt(int objectId, Vector3 pos)
+    MonsterEntity SummonAt(int objectId, Vector3 pos, bool owned = false)
     {
         var go = new GameObject("summon-" + objectId);
         go.transform.position = pos;
         var summon = go.AddComponent<MonsterEntity>();
-        summon.Identity = new EntityIdentity { Id = objectId };
+        summon.Identity = new EntityIdentity { Id = objectId, Owned = owned };
+        _entities.RegisterNpc(objectId, summon);
         return summon;
     }
 
@@ -146,14 +204,17 @@ public sealed class BeastWeaponCharge3053EditModeTests
         {
             MagicSkillUseDto dto = BeastChargeFromNet(2008, RemoteSummonId);
             EntityActionSkill.TryApplyWeaponCharge(remote, dto);
-            Assert.DoesNotThrow(() =>
-                SkillCastSound.PlayWeaponChargeActivation(
-                    remote,
-                    ShotUser.Beast,
-                    WeaponChargeShot.Spiritshot,
-                    2008,
-                    1,
-                    remote.transform.position));
+            Vector3 pos = remote.transform.position;
+            SkillCastSound.PlayWeaponChargeActivation(
+                remote,
+                ShotUser.Beast,
+                WeaponChargeShot.Spiritshot,
+                2008,
+                1,
+                pos);
+            Assert.IsTrue(_sawWeaponChargeCast, "weapon-charge activation should play cast SFX at the charger");
+            Assert.AreEqual(RemoteSummonId, _lastWeaponChargeCastCasterId);
+            Assert.AreEqual(pos, _lastWeaponChargeCastPos);
         }
         finally
         {
