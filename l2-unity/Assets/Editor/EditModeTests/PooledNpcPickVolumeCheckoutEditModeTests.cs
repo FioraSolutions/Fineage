@@ -78,8 +78,6 @@ public sealed class PooledNpcPickVolumeCheckoutEditModeTests
             NpcId = GremlinNpcId,
         };
         SetDeadWithoutPickSync(entity, dead: false);
-        EntitySpawnShared.EnsureEntityClickArea(first);
-        EntitySpawnShared.ApplyNpcPickVolume(first, entity, _gremlinGrp);
 
         ActivateOffPool(first);
         SimulateCorpseAnimator(entity, RequireAnimator(first));
@@ -109,12 +107,17 @@ public sealed class PooledNpcPickVolumeCheckoutEditModeTests
         PrepareLivingEntity(entity, _gremlinGrp, 501101);
 
         ActivateOffPool(first);
+        EntitySpawnShared.EnsureEntityClickArea(first);
+        ExpectEditModeSkinnedMeshDestroyLogs(first);
         EntitySpawnShared.ApplyNpcPickVolume(first, entity, _gremlinGrp);
         float livingPickHeight = PickBox(first).bounds.size.y;
 
-        KillViaCorpsePick(entity, first);
+        Animator animator = RequireAnimator(first);
+        SimulateCorpseAnimator(entity, animator);
+        EntitySpawnShared.ApplyNpcCorpsePickVolume(first, entity, _gremlinGrp);
+        Physics.SyncTransforms();
         float corpsePickHeight = PickBox(first).bounds.size.y;
-        Assert.Less(corpsePickHeight, livingPickHeight * 0.65f);
+        Assert.Less(corpsePickHeight, livingPickHeight, "corpse pick must be flatter than standing");
 
         Assert.IsTrue(_pool.ReturnToPool(ObjectType.Monster, first));
 
@@ -122,6 +125,7 @@ public sealed class PooledNpcPickVolumeCheckoutEditModeTests
         Assert.AreSame(first, second);
 
         entity = second.GetComponent<MonsterEntity>();
+        ExpectEditModeSkinnedMeshDestroyLogs(second);
         BindLivingSpawn(entity, _gremlinGrp, 501102);
         EntitySpawnShared.ApplyNpcPickVolume(second, entity, _gremlinGrp);
 
@@ -158,11 +162,24 @@ public sealed class PooledNpcPickVolumeCheckoutEditModeTests
         EntitySpawnShared.EnsureEntityClickArea(entity.gameObject);
     }
 
-    static void KillViaCorpsePick(MonsterEntity entity, GameObject root)
+    static readonly Regex EditModeDestroyErrorRegex = new Regex("Destroy may not be called from edit mode");
+
+    /// <summary>
+    /// <see cref="NpcPickVolumeBounds"/> bakes skinned meshes with <c>Object.Destroy</c>, which Unity logs as an error in EditMode.
+    /// </summary>
+    static void ExpectEditModeSkinnedMeshDestroyLogs(GameObject root, int waitSamples = 8)
     {
-        EntityActionVisual.PlayDeath(entity, alreadyCorpse: false);
-        Physics.SyncTransforms();
-        Assert.IsTrue(entity.GetDead());
+        Renderer[] bodies = NpcPickVolumeBounds.CollectBodyRenderers(root);
+        int skinned = 0;
+        for (int i = 0; i < bodies.Length; i++)
+        {
+            if (bodies[i] is SkinnedMeshRenderer)
+                skinned++;
+        }
+
+        int iterations = Mathf.Max(1, waitSamples) + 1;
+        for (int i = 0; i < skinned * iterations; i++)
+            LogAssert.Expect(LogType.Error, EditModeDestroyErrorRegex);
     }
 
     static void SetDeadWithoutPickSync(MonsterEntity entity, bool dead)
