@@ -1,10 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Threading.Tasks;
 using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
 /// <summary>#3037 PR3 — live Net Server Select flow from wire codec through roster.</summary>
@@ -17,6 +21,7 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
     static Type ProbeType => FindType("ZoneHealthProbeService");
 
     GameObject _stubRoot;
+    readonly List<NetTransport> _transportsToDispose = new List<NetTransport>();
     CharacterRosterMsg _lastRoster;
     string _lastConnectHost;
     FlowStubGameManager _gameManager;
@@ -40,6 +45,9 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
     [TearDown]
     public void TearDown()
     {
+        for (int i = _transportsToDispose.Count - 1; i >= 0; i--)
+            _transportsToDispose[i]?.Dispose();
+        _transportsToDispose.Clear();
         NetGameHost.Unbind(_gameManager);
         if (_stubRoot != null)
             UnityEngine.Object.DestroyImmediate(_stubRoot);
@@ -79,10 +87,9 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
     public void Auto_reselect_on_restart_issues_select_server_without_list_ui()
     {
         object flow = CreateFlow(out NetTransport[] slot);
-        AttachLobby(flow, slot);
         SetField(flow, "_chosenServerId", 2);
         SetField(flow, "_flowSessionId", 1);
-        SetField(flow, "_serverListSession", 1);
+        AttachLobby(flow, slot);
 
         MethodInfo auto = FlowType.GetMethod("TryAutoSelectServerAfterRestartAsync", InstanceAny);
         Task task = (Task)auto.Invoke(flow, new object[] { 2 });
@@ -146,6 +153,7 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
             new ZoneHealthProbeService.PingSampleHandler((_, __) => { }));
         MethodInfo measure = ProbeType.GetMethod("MeasurePingAsync", InstanceAny);
         var entry = new GameServerEntryNet { ServerId = 1, Host = "not-allowed.local", Port = 9100 };
+        LogAssert.Expect(LogType.Error, "[ZoneHealthProbe] host not allowlisted for serverId=1");
         Task<int?> task = (Task<int?>)measure.Invoke(service, new object[] { entry, default(System.Threading.CancellationToken) });
         Assert.IsNull(task.GetAwaiter().GetResult());
         (service as IDisposable)?.Dispose();
@@ -262,11 +270,33 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
 
     void AttachLobby(object flow, NetTransport[] slot)
     {
-        var transport = new NetTransport(_ => { });
+        NetTransport transport = CreateFakeConnectedTransport();
         slot[0] = transport;
         SetField(flow, "_lobby", transport);
         SetField(flow, "_serverListSession", GetField<int>(flow, "_flowSessionId"));
         SetField(flow, "_awaitingLoginUi", true);
+    }
+
+    NetTransport CreateFakeConnectedTransport()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var client = new TcpClient();
+        client.Connect(IPAddress.Loopback, ((IPEndPoint)listener.LocalEndpoint).Port);
+        listener.Stop();
+
+        var transport = new NetTransport(_ => { });
+        SetPrivate(transport, "_client", client);
+        SetPrivate(transport, "_stream", new MemoryStream());
+        _transportsToDispose.Add(transport);
+        return transport;
+    }
+
+    static void SetPrivate(object target, string name, object value)
+    {
+        FieldInfo field = target.GetType().GetField(name, InstanceAny);
+        Assert.IsNotNull(field, "field " + name + " on " + target.GetType().Name);
+        field.SetValue(target, value);
     }
 
     void GrantHello(object flow, uint features)
