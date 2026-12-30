@@ -358,7 +358,7 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
 
     static void ClearSkillCastVisualMissingTagDedupe()
     {
-        if (MissingTagLoggedField?.GetValue(null) is ICollection keys)
-            keys.Clear();
+        if (MissingTagLoggedField?.GetValue(null) is HashSet<string> logged)
+            logged.Clear();
     }
 }
