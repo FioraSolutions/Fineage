@@ -46,7 +46,7 @@ public partial class ParticleGroupV2
 
     public bool IsHostOwnedEmission => _hostOwnedEmission;
 
-    /// <summary>Cast-bound emission window for this group (#3052 shared policy).</summary>
+    /// <summary>Cast-bound emission stop for this group (#3052 shared policy).</summary>
     public float ComputeCastBoundPlaybackWindowSeconds(float serverHitSeconds)
     {
         if (_hostOwnedEmission)
@@ -54,13 +54,40 @@ public partial class ParticleGroupV2
             return ResolveAuthoredEmissionDurationSeconds();
         }
 
-        L2EffectUcEmissionDuration.EmitterTiming timing = L2EffectUcEmissionDuration.FromParticleGroupV2(
+        L2EffectUcEmissionDuration.EmitterTiming timing = BuildEmitterTiming();
+        return CastEmitterPlaybackWindow.ResolveEmitterPlaybackWindowSeconds(serverHitSeconds, in timing);
+    }
+
+    /// <summary>Emission stop plus authored particle lifetime (post-hit drain).</summary>
+    public float ComputeCastPresentationSeconds(float serverHitSeconds)
+    {
+        if (_hostOwnedEmission)
+        {
+            float authored = ResolveAuthoredEmissionDurationSeconds();
+            float life = L2FxAdjustParticleLife.ReadAuthoredMaxLife(ResolveSlotRenderer(), authored);
+            return authored + life;
+        }
+
+        L2EffectUcEmissionDuration.EmitterTiming timing = BuildEmitterTiming();
+        float emission = CastEmitterPlaybackWindow.ResolveEmitterPresentationSeconds(
+            serverHitSeconds,
+            in timing,
+            ReadAuthoredParticleLifeSeconds());
+        return emission;
+    }
+
+    L2EffectUcEmissionDuration.EmitterTiming BuildEmitterTiming() =>
+        L2EffectUcEmissionDuration.FromParticleGroupV2(
             _startDelay,
             _maxCount,
             _countPerSecond,
             _automaticInitialSpawning,
             _respawnDeadParticles,
             _duration);
-        return CastEmitterPlaybackWindow.ResolveEmitterPlaybackWindowSeconds(serverHitSeconds, in timing);
+
+    float ReadAuthoredParticleLifeSeconds()
+    {
+        float authoredEmission = ResolveAuthoredEmissionDurationSeconds();
+        return L2FxAdjustParticleLife.ReadAuthoredMaxLife(ResolveSlotRenderer(), authoredEmission);
     }
 }

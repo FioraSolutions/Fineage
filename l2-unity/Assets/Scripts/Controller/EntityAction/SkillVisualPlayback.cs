@@ -177,7 +177,7 @@ public static class SkillVisualPlayback
 
                 maxEmitterEnd = Mathf.Max(
                     maxEmitterEnd,
-                    CastEmitterPlaybackWindow.MaxCastBoundEmitterWindowSeconds(serverHitSeconds, prefab));
+                    CastEmitterPlaybackWindow.MaxCastPresentationSeconds(serverHitSeconds, prefab));
             }
         }
 

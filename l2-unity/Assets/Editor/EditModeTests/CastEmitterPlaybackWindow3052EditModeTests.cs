@@ -115,11 +115,72 @@ public sealed class CastEmitterPlaybackWindow3052EditModeTests
     }
 
     [Test]
-    public void Skill_visual_lifetime_at_500ms_matches_server_hit_for_aura_flare_row()
+    public void Skill_visual_lifetime_at_500ms_includes_particle_drain_after_emit_stops()
     {
         SkillVisualResolution resolution = ResolveAuraFlareRow();
         float life = SkillVisualPlayback.ResolveCastPresentationLifeSeconds(0.5f, resolution);
-        Assert.AreEqual(0.5f, life, 1e-3f);
+        Assert.Greater(life, 0.5f + 0.01f, "retail Aura Flare at 500ms server hit must outlive hit for particle drain");
+        Assert.LessOrEqual(life, 1.05f);
+    }
+
+    [Test]
+    public void Presentation_seconds_add_authored_particle_life_to_emission_stop()
+    {
+        var timing = DelayedManualTiming(0.2f, 6);
+        float presentation = CastEmitterPlaybackWindow.ResolveEmitterPresentationSeconds(0.5f, in timing, 0.5f);
+        Assert.AreEqual(0.5f + 0.5f, presentation, 1e-4f);
+    }
+
+    [Test]
+    public void Hit_time_zero_uses_legacy_emitter_window_on_stationary_part()
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AuraBurnCaPrefab);
+        Assert.IsNotNull(prefab);
+        GameObject instance = Object.Instantiate(prefab);
+        try
+        {
+            var part = new StationaryPart();
+            var settings = ScriptableObject.CreateInstance<EffectParticle>();
+            settings.defaultLifeTime = 2f;
+            var cast = new MagicCastData { HitTime = 0f };
+            part.ConfigurePlayback(instance.GetComponent<BaseEffect>(), settings, cast, default);
+            ParticleGroupV2 mesh = FindGroupByStartDelay(instance, 0.2f);
+            FieldInfo external = typeof(ParticleGroupV2).GetField(
+                "_hasExternalEmissionWindow",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsFalse((bool)external.GetValue(mesh), "HitTime=0 must not apply cast-bound per-emitter windows");
+        }
+        finally
+        {
+            Object.DestroyImmediate(instance);
+        }
+    }
+
+    [Test]
+    public void Fixed_duration_emitter_skips_cast_bound_window_on_stationary_part()
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AuraBurnCaPrefab);
+        GameObject instance = Object.Instantiate(prefab);
+        try
+        {
+            ParticleGroupV2[] groups = instance.GetComponentsInChildren<ParticleGroupV2>(true);
+            ParticleGroupV2 target = groups[0];
+            FieldInfo fixedField = typeof(ParticleGroupV2).GetField(
+                "_hasFixedDuration",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            fixedField.SetValue(target, true);
+            var part = new StationaryPart();
+            var cast = new MagicCastData { HitTime = 0.25f };
+            part.ConfigurePlayback(instance.GetComponent<BaseEffect>(), null, cast, default);
+            FieldInfo external = typeof(ParticleGroupV2).GetField(
+                "_hasExternalEmissionWindow",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsFalse((bool)external.GetValue(target));
+        }
+        finally
+        {
+            Object.DestroyImmediate(instance);
+        }
     }
 
     static SkillVisualResolution ResolveAuraFlareRow()
@@ -134,8 +195,8 @@ public sealed class CastEmitterPlaybackWindow3052EditModeTests
         SkillVisualCatalog catalog = SkillVisualRuntime.Catalog();
         SkillVisualResolution resolution = catalog.Resolve(1231, 1, HasPrefab);
         float life = SkillVisualPlayback.ResolveCastPresentationLifeSeconds(0.08f, resolution);
-        Assert.Greater(life, 0.4f, "short hit must extend through slower cast emitters");
-        Assert.LessOrEqual(life, 0.43f);
+        Assert.Greater(life, 0.85f, "short hit must extend through cast emitters and particle drain");
+        Assert.LessOrEqual(life, 0.95f);
     }
 
     [Test]

@@ -1,18 +1,18 @@
 using UnityEngine;
 
 /// <summary>
-/// Shared cast-bound playback window for skill VFX (#3052). Extends per-emitter emission only when server
+/// Shared cast-bound playback for skill VFX (#3052). Extends per-emitter emission only when server
 /// <see cref="MagicCastData.HitTime"/> is shorter than the authored delay + time to the first particle.
-/// Does not scale start delays and does not apply the hitTime=0 presentation hold (3000 ms).
+/// Presentation lifetime includes particle drain after emission stops. Does not scale start delays.
 /// </summary>
 public static class CastEmitterPlaybackWindow
 {
     const float MinWindowSeconds = 0.01f;
 
     /// <summary>
-    /// Per emitter: max(server hit, startDelay + timeForFirstParticles). Unchanged when server hit already exceeds that.
+    /// Emission stops at max(server hit, startDelay + timeForFirstParticles). Unchanged when server hit already exceeds that.
     /// </summary>
-    public static float ResolveEmitterPlaybackWindowSeconds(
+    public static float ResolveEmitterEmissionStopSeconds(
         float serverHitSeconds,
         in L2EffectUcEmissionDuration.EmitterTiming timing)
     {
@@ -27,22 +27,39 @@ public static class CastEmitterPlaybackWindow
         return Mathf.Max(serverHitSeconds, minimumEnd);
     }
 
+    /// <summary>Alias used by tests and call sites that name the emission stop window.</summary>
+    public static float ResolveEmitterPlaybackWindowSeconds(
+        float serverHitSeconds,
+        in L2EffectUcEmissionDuration.EmitterTiming timing) =>
+        ResolveEmitterEmissionStopSeconds(serverHitSeconds, in timing);
+
+    /// <summary>Total presentation from cast start: emission stop + authored particle lifetime (drain after hit).</summary>
+    public static float ResolveEmitterPresentationSeconds(
+        float serverHitSeconds,
+        in L2EffectUcEmissionDuration.EmitterTiming timing,
+        float authoredParticleLifeSeconds)
+    {
+        float emissionStop = ResolveEmitterEmissionStopSeconds(serverHitSeconds, in timing);
+        float particleLife = Mathf.Max(MinWindowSeconds, authoredParticleLifeSeconds);
+        return emissionStop + particleLife;
+    }
+
     /// <summary>
-    /// Composite / settings lifetime: max(server hit, largest per-emitter minimum end on the prefab).
+    /// Composite / settings lifetime: largest per-emitter presentation on the prefab, or server hit when no emitters apply.
     /// </summary>
-    public static float ResolveCompositePresentationSeconds(float serverHitSeconds, float maxEmitterMinimumEndSeconds)
+    public static float ResolveCompositePresentationSeconds(float serverHitSeconds, float maxEmitterPresentationSeconds)
     {
         if (serverHitSeconds <= 0f)
         {
-            return maxEmitterMinimumEndSeconds > 0f ? maxEmitterMinimumEndSeconds : 0f;
+            return maxEmitterPresentationSeconds > 0f ? maxEmitterPresentationSeconds : 0f;
         }
 
-        if (maxEmitterMinimumEndSeconds <= 0f)
+        if (maxEmitterPresentationSeconds <= 0f)
         {
             return serverHitSeconds;
         }
 
-        return Mathf.Max(serverHitSeconds, maxEmitterMinimumEndSeconds);
+        return Mathf.Max(serverHitSeconds, maxEmitterPresentationSeconds);
     }
 
     public static bool PresentationExtendsPastServerHit(float serverHitSeconds, float presentationSeconds)
@@ -55,8 +72,8 @@ public static class CastEmitterPlaybackWindow
         return presentationSeconds > serverHitSeconds + 1e-4f;
     }
 
-    /// <summary>Max per-emitter cast-bound playback window across all groups on a prefab root.</summary>
-    public static float MaxCastBoundEmitterWindowSeconds(float serverHitSeconds, Component prefabRoot)
+    /// <summary>Max per-emitter presentation (emission + particle drain) across a prefab root.</summary>
+    public static float MaxCastPresentationSeconds(float serverHitSeconds, Component prefabRoot)
     {
         if (prefabRoot == null)
         {
@@ -68,16 +85,20 @@ public static class CastEmitterPlaybackWindow
         for (int i = 0; i < groups.Length; i++)
         {
             ParticleGroupV2 group = groups[i];
-            if (group == null || group.IsHostOwnedEmission)
+            if (group == null || group.IsHostOwnedEmission || group.HasFixedDuration)
             {
                 continue;
             }
 
-            maxEnd = Mathf.Max(maxEnd, group.ComputeCastBoundPlaybackWindowSeconds(serverHitSeconds));
+            maxEnd = Mathf.Max(maxEnd, group.ComputeCastPresentationSeconds(serverHitSeconds));
         }
 
         return maxEnd;
     }
+
+    /// <summary>Backward-compatible name for presentation seconds across emitters.</summary>
+    public static float MaxCastBoundEmitterWindowSeconds(float serverHitSeconds, Component prefabRoot) =>
+        MaxCastPresentationSeconds(serverHitSeconds, prefabRoot);
 
     static float TimeForFirstParticleSeconds(in L2EffectUcEmissionDuration.EmitterTiming timing)
     {
