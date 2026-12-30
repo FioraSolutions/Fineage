@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
@@ -62,10 +63,11 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
         L2ZoneRender.ResetForEditModeTests();
         StudioListenerLifecycle.ResetForEditModeTests();
         AudioListenerLifecycle.ResetForEditModeTests();
+        SceneLoader2718EditModeTestHelpers.ResetSceneLoaderStaticState();
     }
 
-    [Test]
-    public void Event_load_sw_map_listed_failure_logs_once_keeps_streaming_and_loads_next_tile()
+    [UnityTest]
+    public IEnumerator Event_load_sw_map_listed_failure_logs_once_keeps_streaming_and_loads_next_tile()
     {
         Assume.That(TileStreamingManifest.Contains(FailedTile), Is.True);
         Assume.That(TileStreamingManifest.Contains(NextTile), Is.True);
@@ -74,7 +76,7 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
         MapTileStreamingEditModeTestHooks.ForceRuntimeTileLoadFailure(FailedTile, FailureMessage);
         LogAssert.Expect(LogType.Error, FailureMessage);
 
-        RunEventLoadSwMap(FailedTile);
+        yield return RunEventLoadSwMap(FailedTile);
 
         Assert.IsTrue(GetBool(_loader, "_worldStreaming"));
         Assert.IsFalse(GetBool(_loader, "_streamingBusy"));
@@ -82,19 +84,19 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
         Assert.IsFalse(GetLoadedTiles().Contains(FailedTile));
 
         MapTileStreamingEditModeTestHooks.Reset();
-        RunEventLoadSwMap(NextTile);
+        yield return RunEventLoadSwMap(NextTile);
         Assert.IsFalse(GetBool(_loader, "_streamingBusy"));
         Assert.IsTrue(GetLoadedTiles().Contains(NextTile));
     }
 
-    [Test]
-    public void Event_load_sw_map_missing_terrain_prefab_fails_through_instantiate_path()
+    [UnityTest]
+    public IEnumerator Event_load_sw_map_missing_terrain_prefab_fails_through_instantiate_path()
     {
         Assume.That(TileStreamingManifest.Contains(FailedTile), Is.True);
         OpenGameScene();
         MapTileStreamingEditModeTestHooks.ForceTerrainPrefabMissing(FailedTile);
         LogAssert.Expect(LogType.Error, new Regex("Map tile '" + Regex.Escape(FailedTile) + "' is missing\\."));
-        RunEventLoadSwMap(FailedTile);
+        yield return RunEventLoadSwMap(FailedTile);
         Assert.AreEqual(MapTilePrefabTileLoadState.Phase.Failed, _loader.TileLoads.GetState(FailedTile).CurrentPhase);
         Assert.IsFalse(GetBool(_loader, "_streamingBusy"));
         Assert.IsTrue(GetBool(_loader, "_worldStreaming"));
@@ -122,14 +124,14 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
         Assert.IsTrue(_loader.AreSeamlessTilesReadyAt(unityPos));
     }
 
-    [Test]
-    public void Leaving_area_resets_failed_tile_and_allows_load()
+    [UnityTest]
+    public IEnumerator Leaving_area_resets_failed_tile_and_allows_load()
     {
         Assume.That(TileStreamingManifest.Contains(FailedTile), Is.True);
 
         MapTileStreamingEditModeTestHooks.ForceRuntimeTileLoadFailure(FailedTile, FailureMessage);
         LogAssert.Expect(LogType.Error, FailureMessage);
-        RunEventLoadSwMap(FailedTile);
+        yield return RunEventLoadSwMap(FailedTile);
         Assert.AreEqual(MapTilePrefabTileLoadState.Phase.Failed, _loader.TileLoads.GetState(FailedTile).CurrentPhase);
 
         PlacePawnOnTile(NextTile);
@@ -143,8 +145,8 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
         Assert.IsTrue(GetBool(_loader, "_streamingBusy"), "failed tile outside window should be eligible to load again");
     }
 
-    [Test]
-    public void Unexpected_exception_clears_streaming_busy_and_allows_next_tile()
+    [UnityTest]
+    public IEnumerator Unexpected_exception_clears_streaming_busy_and_allows_next_tile()
     {
         Assume.That(TileStreamingManifest.Contains(FailedTile), Is.True);
         Assume.That(TileStreamingManifest.Contains(NextTile), Is.True);
@@ -152,15 +154,15 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
 
         MapTileStreamingEditModeTestHooks.ForceRuntimeTileLoadException(
             FailedTile,
-            new System.InvalidOperationException("[EditMode] forced runtime tile exception"));
+            new InvalidOperationException("[EditMode] forced runtime tile exception"));
         LogAssert.Expect(LogType.Exception, new Regex("forced runtime tile exception"));
 
-        RunEventLoadSwMap(FailedTile);
+        yield return RunEventLoadSwMap(FailedTile);
         Assert.IsFalse(GetBool(_loader, "_streamingBusy"));
         Assert.IsTrue(GetBool(_loader, "_worldStreaming"));
 
         MapTileStreamingEditModeTestHooks.Reset();
-        RunEventLoadSwMap(NextTile);
+        yield return RunEventLoadSwMap(NextTile);
         Assert.IsFalse(GetBool(_loader, "_streamingBusy"));
         Assert.IsTrue(GetLoadedTiles().Contains(NextTile));
     }
@@ -209,8 +211,8 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
         Assert.AreNotEqual(MapTilePrefabTileLoadState.Phase.Failed, _loader.TileLoads.GetState(FailedTile).CurrentPhase);
     }
 
-    [Test]
-    public void Login_on_listed_broken_tile_fails_world_entry_then_next_login_succeeds()
+    [UnityTest]
+    public IEnumerator Login_on_listed_broken_tile_fails_world_entry_then_next_login_succeeds()
     {
         Assume.That(TileStreamingManifest.Contains(FailedTile), Is.True);
         Assume.That(TileStreamingManifest.Contains(NextTile), Is.True);
@@ -237,7 +239,7 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
             IEnumerator routine = (IEnumerator)loadTracked.Invoke(loader, new object[] { l2Failed });
 
             LogAssert.Expect(LogType.Error, FailureMessage);
-            NestedCoroutineRunner.RunToEndSynchronously(routine);
+            yield return AdvanceSceneLoaderRoutine(routine, nameof(SceneLoader) + ".LoadSWMapRoutineTracked", FailedTile);
 
             Assert.IsFalse(GetBool(loader, "_worldStreaming"));
             Assert.IsFalse(WorldTransitionOverlay.IsVisible);
@@ -247,7 +249,10 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
             MapTileStreamingEditModeTestHooks.Reset();
             AppFlow.CancelActiveWorldEntry();
             routine = (IEnumerator)loadTracked.Invoke(loader, new object[] { TileCenterL2(NextTile) });
-            NestedCoroutineRunner.RunToEndSynchronously(routine);
+            yield return AdvanceSceneLoaderRoutine(
+                routine,
+                nameof(SceneLoader) + ".LoadSWMapRoutineTracked",
+                NextTile);
             Assert.IsTrue(GetBool(loader, "_worldStreaming"));
             Assert.IsFalse(WorldTransitionOverlay.IsVisible);
         }
@@ -256,6 +261,7 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
             Object.DestroyImmediate(host);
             if (openedGameScene.IsValid() && openedGameScene.isLoaded)
                 EditorSceneManager.CloseScene(openedGameScene, removeScene: true);
+            SceneLoader2718EditModeTestHelpers.ResetSceneLoaderStaticState();
         }
     }
 
@@ -268,12 +274,20 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
         Assert.IsTrue(SceneManager.SetActiveScene(_openedGameScene));
     }
 
-    void RunEventLoadSwMap(string tile)
+    IEnumerator RunEventLoadSwMap(string tile)
     {
         MethodInfo eventLoad = typeof(SceneLoader).GetMethod("EventLoadSWMap", InstanceAny);
         Assert.IsNotNull(eventLoad);
         IEnumerator routine = (IEnumerator)eventLoad.Invoke(_loader, new object[] { tile });
-        NestedCoroutineRunner.RunToEndSynchronously(routine);
+        yield return AdvanceSceneLoaderRoutine(routine, nameof(SceneLoader) + ".EventLoadSWMap", tile);
+    }
+
+    static IEnumerator AdvanceSceneLoaderRoutine(IEnumerator routine, string coroutineName, string tile)
+    {
+        var run = new EditModeUnityCoroutineRunner.Run();
+        yield return SceneLoader2718EditModeTestHelpers.AdvanceCoroutine(routine, run, coroutineName, tile);
+        if (run.MoveNextException != null)
+            throw run.MoveNextException;
     }
 
     void InvokeUpdate()
