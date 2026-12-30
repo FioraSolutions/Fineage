@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
+using UnityEngine;
 
 /// <summary>
 /// Drills into nested <see cref="IEnumerator"/> graphs (e.g. <c>yield return OtherCoroutine()</c>).
