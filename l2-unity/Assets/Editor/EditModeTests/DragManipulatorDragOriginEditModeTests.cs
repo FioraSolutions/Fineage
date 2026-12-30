@@ -85,6 +85,11 @@ public sealed class DragManipulatorDragOriginEditModeTests
 
         ForceLayout();
         Vector2 visibleBefore = ParentTopLeft(root);
+        float percentAnchorLayoutX = root.layout.x;
+        Assert.That(
+            (double)visibleBefore.x,
+            Is.Not.EqualTo((double)percentAnchorLayoutX).Within(0.5d),
+            "precondition: percent left anchors layout.x away from visible top-left");
 
         var manipulator = new DragManipulator(root, root, onDragStarted: () =>
         {
@@ -104,8 +109,8 @@ public sealed class DragManipulatorDragOriginEditModeTests
         Assert.AreEqual((double)visibleBefore.y, (double)captured.y, 0.5d);
         Assert.That(
             (double)captured.x,
-            Is.Not.EqualTo((double)root.layout.x).Within(0.5d),
-            "opt-in path must not use stale layout.x");
+            Is.Not.EqualTo((double)percentAnchorLayoutX).Within(0.5d),
+            "opt-in path must not use stale pre-drag layout.x");
     }
 
     void EnsurePanel()
