@@ -6,7 +6,11 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-/// <summary>Refs #3052 PlayMode — SkillCastVisualOutlive requires runtime Update().</summary>
+/// <summary>
+/// Refs #3052 PlayMode — needs <c>Assembly-CSharp</c> (cast pipeline types have no asmdef) and a
+/// non-Editor script path so <c>-testPlatform playmode</c> discovers this fixture
+/// (<c>scripts/ci-unity-test-selection.py</c> predefined playmode assemblies).
+/// </summary>
 public sealed class SkillCastVisualDirector3052PlayModeTests
 {
     const string AuraBurnCaResource =
