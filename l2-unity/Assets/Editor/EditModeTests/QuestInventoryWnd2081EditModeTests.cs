@@ -147,6 +147,38 @@ public sealed class QuestInventoryWnd2081EditModeTests
         update.Invoke(dispatcher, null);
     }
 
+    UnityMainThreadDispatcher BindEditModeDispatcher(string name)
+    {
+        var dispatcherGo = new GameObject(name);
+        _spawned.Add(dispatcherGo);
+        UnityMainThreadDispatcher dispatcher = dispatcherGo.AddComponent<UnityMainThreadDispatcher>();
+        DispatcherPacketServices.Bind(dispatcher: dispatcher);
+        return dispatcher;
+    }
+
+    static void PinSystemMsgSingleton(SystemMsgWindow system)
+    {
+        FieldInfo instanceField = typeof(SystemMsgWindow).GetField("_instance", AnyStatic);
+        Assert.IsNotNull(instanceField, "SystemMsgWindow._instance");
+        instanceField.SetValue(null, system);
+        Assert.AreSame(system, SystemMsgWindow.Ensure());
+    }
+
+    static void DrainSystemMsgPending(SystemMsgWindow system)
+    {
+        var pending = (List<string>)GetField(system, "_pending");
+        if (pending == null || pending.Count == 0)
+            return;
+        Assert.IsTrue((bool)GetField(system, "_ready"), "SystemMsgWindow must stay ready while draining pending lines.");
+        Assert.IsNotNull(GetField(system, "_content"), "SystemMsgContent must stay wired while draining pending lines.");
+        MethodInfo appendNow = typeof(SystemMsgWindow).GetMethod("AppendLineNow", AnyInstance);
+        Assert.IsNotNull(appendNow, "SystemMsgWindow.AppendLineNow");
+        var batch = pending.ToArray();
+        pending.Clear();
+        foreach (string line in batch)
+            appendNow.Invoke(system, new object[] { line });
+    }
+
     VisualElement AttachHudRoot()
     {
         if (_panel == null)
@@ -387,6 +419,7 @@ public sealed class QuestInventoryWnd2081EditModeTests
     {
         var transport = new RecordingZoneTransport();
         ZoneCommands.Bind(transport);
+        UnityMainThreadDispatcher dispatcher = BindEditModeDispatcher("dispatcher-2081-use");
 
         var go = new GameObject("inv-2081-use");
         _spawned.Add(go);
@@ -396,6 +429,7 @@ public sealed class QuestInventoryWnd2081EditModeTests
         {
             Row(objectId, DarinsLetterId, "quest")
         }, 1);
+        DrainMainThreadDispatcher(dispatcher);
 
         Assert.True(inventory.UseItem(objectId));
         Assert.AreEqual(1, transport.Commands.Count);
@@ -411,7 +445,10 @@ public sealed class QuestInventoryWnd2081EditModeTests
 
         SystemMsgWindow system = SystemMsgWindow.Ensure();
         _spawned.Add(system.gameObject);
+        if (!system.gameObject.activeInHierarchy)
+            system.gameObject.SetActive(true);
         RunSystemMsgBuildWindow(system, AttachHudRoot());
+        PinSystemMsgSingleton(system);
 
         var chatGo = new GameObject("chat-2081");
         _spawned.Add(chatGo);
@@ -423,6 +460,7 @@ public sealed class QuestInventoryWnd2081EditModeTests
         SetField(dto, "_params", Array.Empty<SMParam>());
 
         apply.SystemMessage(dto);
+        DrainSystemMsgPending(system);
 
         FieldInfo linesField = typeof(SystemMsgWindow).GetField("_lines", AnyInstance);
         var lines = (List<Label>)linesField.GetValue(system);
@@ -442,10 +480,7 @@ public sealed class QuestInventoryWnd2081EditModeTests
         };
         ZoneCommands.Bind(transport);
 
-        var dispatcherGo = new GameObject("dispatcher-2081-count");
-        _spawned.Add(dispatcherGo);
-        UnityMainThreadDispatcher dispatcher = dispatcherGo.AddComponent<UnityMainThreadDispatcher>();
-        DispatcherPacketServices.Bind(dispatcher: dispatcher);
+        UnityMainThreadDispatcher dispatcher = BindEditModeDispatcher("dispatcher-2081-count");
 
         var go = new GameObject("inv-2081-count");
         _spawned.Add(go);
