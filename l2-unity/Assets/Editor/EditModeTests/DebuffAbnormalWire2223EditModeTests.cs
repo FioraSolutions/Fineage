@@ -27,6 +27,7 @@ public sealed class DebuffAbnormalWire2223EditModeTests
     PlayerStateMachine _previousMachine;
     TargetManager _previousTargets;
     IZoneTransport _previousTransport;
+    World _previousLocatorWorld;
 
     [TearDown]
     public void TearDown()
@@ -46,6 +47,7 @@ public sealed class DebuffAbnormalWire2223EditModeTests
         typeof(PlayerStatePacketServices).GetField("_playerState", Priv)?.SetValue(null, _previousMachine);
         ControllerPacketServices.Bind(targets: _previousTargets);
         ZoneCommands.Bind(_previousTransport);
+        RestoreLocatorGameWorld();
         ApplyServices.Reset();
     }
 
@@ -150,6 +152,7 @@ public sealed class DebuffAbnormalWire2223EditModeTests
         AbnormalStatusUpdateDto dto = DecodeWireDto(row.PeerHex);
         dto.ObjectId = PeerObjectId;
 
+        SaveLocatorGameWorld();
         var status = new StatusApplyService(new NullLateBound<BufferPanel>());
         ApplyServices.Bind(status: status);
         QueueApplyIncomingPacketServices.Bind(applyQueue: new PacketApplyQueue(new InlinePump()));
@@ -158,7 +161,6 @@ public sealed class DebuffAbnormalWire2223EditModeTests
         var worldGo = Track(new GameObject("aoi-world"));
         World world = worldGo.AddComponent<World>();
         InjectWorldEntities(world, registry);
-        NetworkingPacketServices.Bind(world: world);
 
         status.ApplyPeerAbnormalStatusUpdate(dto);
         AssertPendingPeerCount(status, 1);
@@ -170,6 +172,7 @@ public sealed class DebuffAbnormalWire2223EditModeTests
         head.transform.SetParent(peerGo.transform, false);
 
         registry.TryRegisterUser(PeerObjectId, peer);
+        LocatorApplyIncomingPacketServices.Bind(gameWorld: world);
         AbnormalStatusUpdateApplyIncomingPacketServices.FlushPendingPeerAbnormals(PeerObjectId);
 
         EntityAbnormalVisuals visuals = peerGo.GetComponent<EntityAbnormalVisuals>();
@@ -196,6 +199,7 @@ public sealed class DebuffAbnormalWire2223EditModeTests
         _previousMachine = PlayerStatePacketServices.PlayerState;
         _previousTargets = ControllerPacketServices.Targets;
         _previousTransport = ZoneCommands.Transport;
+        ConnectionHealth.ResetForTests();
 
         QueueApplyIncomingPacketServices.Bind(applyQueue: new PacketApplyQueue(new InlinePump()));
 
@@ -266,6 +270,18 @@ public sealed class DebuffAbnormalWire2223EditModeTests
     static void InjectWorldEntities(World world, WorldEntityRegistry<Entity> entities)
     {
         typeof(World).GetField("_entities", Priv)?.SetValue(world, entities);
+    }
+
+    void SaveLocatorGameWorld()
+    {
+        _previousLocatorWorld = (World)typeof(LocatorApplyIncomingPacketServices)
+            .GetField("_gameWorld", Priv)?.GetValue(null);
+    }
+
+    void RestoreLocatorGameWorld()
+    {
+        typeof(LocatorApplyIncomingPacketServices).GetField("_gameWorld", Priv)
+            ?.SetValue(null, _previousLocatorWorld);
     }
 
     static void AssertPendingPeerCount(StatusApplyService status, int expected)
