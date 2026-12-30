@@ -8,6 +8,17 @@ public sealed partial class NetSession
 {
     internal void ApplyEntitySpawn(EntitySpawnMsg spawn)
     {
+        if (spawn == null)
+            return;
+
+        if (!EntitySpawnWireValidate.TryAccept(spawn, out string rejectReason))
+        {
+            OnEntitySpawnRejected(spawn, rejectReason);
+            return;
+        }
+
+        EntitySpawnWireValidate.LogNonBlockingIssues(spawn);
+
         if (spawn.Kind == EntityKindNet.Npc)
         {
             ApplyNpcSpawn(spawn);
@@ -37,11 +48,7 @@ public sealed partial class NetSession
         };
         identity.SetL2jPos(spawn.X, spawn.Y, spawn.Z);
 
-        int maxHp = spawn.MaxHp > 0 ? spawn.MaxHp : 100;
-        if (spawn.MaxHp <= 0)
-            SpawnAppearanceApplyLog.LogDefaultMaxHp((int)spawn.EntityValue, spawn.MaxHp);
-        if (spawn.RunSpeed <= 0.001f || spawn.WalkSpeed <= 0.001f)
-            SpawnAppearanceApplyLog.LogDefaultMoveSpeed((int)spawn.EntityValue, spawn.RunSpeed, spawn.WalkSpeed);
+        int maxHp = spawn.MaxHp;
         var status = new PlayerStatus();
         status.SetHp(maxHp);
         status.PvpFlag = spawn.PvpFlag;
@@ -56,31 +63,22 @@ public sealed partial class NetSession
         };
         EntitySpawnCombatStatsApply.ApplyMandatoryPAtkSpd(stats, (int)spawn.EntityValue, spawn.PAtkSpd);
         EntitySpawnCombatStatsApply.ApplyMandatoryMAtkSpd(stats, (int)spawn.EntityValue, spawn.MAtkSpd);
-        // First sight of this pawn: the packet speed is the template. A missing
-        // speed stays 0 (logged above) instead of a silent 120.
         PawnMoveSpeed.Apply(stats, spawn.RunSpeed, spawn.WalkSpeed, templateChanged: true);
 
         var appearance = new PlayerAppearance
         {
-            Race = ResolveSpawnRace(spawn),
+            Race = EntitySpawnWireValidate.PlayerRaceOrDie(spawn),
             Sex = spawn.Sex,
             Running = spawn.Running,
-            // BaseClass is Fighter/Mystic (0/1), not L2 classId — ResolveRaceAnimation uses PlayerClass.
             BaseClass = CharacterClassParser.IsMage(spawn.ClassId)
                 ? (int)BaseClass.MMagic
                 : (int)BaseClass.Fighter
         };
-        // Same kit the server already equipped. Without this the local body
-        // spawns in the naked fighter mesh until a later UserInfo, so a mystic
-        // reads as a fighter.
         if (spawn.Paperdoll != null && spawn.Paperdoll.Length > 0)
             ApplySpawnPaperdollItemIds(appearance, spawn.Paperdoll);
         appearance.WeaponEnchant = EnchantGlow.Cap(spawn.WeaponEnchant);
         PlayerPawnCollisionApply.Ensure(appearance, spawn.ClassId, spawn.Sex);
 
-        // Stash PlayerInfo then OnCharacterSelect → LoadSWMap.
-        // Spawning happens in OnWorldSceneLoaded once the tile is ready.
-        // Without PlayerInfo.Identity, LoadSWMap returns immediately and loading never ends.
         IZoneTransport transport = ZoneCommands.Transport;
         if (transport != null)
         {
@@ -95,7 +93,6 @@ public sealed partial class NetSession
         else
             Debug.LogWarning("[Net] Zone transport missing on EntitySpawn — world load will stall");
 
-        // GamePacketServices.Manager already prefers NetGameHost then NetworkingPacketServices (A09).
         CharSelectEnterWorld.Succeeded();
         _lobbyFlow?.DisposeLobby();
 
@@ -117,7 +114,7 @@ public sealed partial class NetSession
         dto.Identity.SetL2jPos(spawn.X, spawn.Y, spawn.Z);
         dto.Identity.PlayerClass = spawn.ClassId;
         dto.Identity.IsRunning = spawn.Running;
-        dto.Appearance.Race = ResolveSpawnRace(spawn);
+        dto.Appearance.Race = EntitySpawnWireValidate.PlayerRaceOrDie(spawn);
         dto.Appearance.Sex = spawn.Sex;
         dto.Appearance.BaseClass = CharacterClassParser.IsMage(spawn.ClassId)
             ? (int)BaseClass.MMagic
@@ -125,13 +122,8 @@ public sealed partial class NetSession
         dto.Appearance.Running = spawn.Running;
         PawnMoveSpeed.Apply(dto.Stats, spawn.RunSpeed, spawn.WalkSpeed, templateChanged: true);
         dto.Stats.Level = spawn.Level > 0 ? spawn.Level : 1;
-        int maxHp = spawn.MaxHp > 0 ? spawn.MaxHp : 100;
-        if (spawn.MaxHp <= 0)
-            SpawnAppearanceApplyLog.LogDefaultMaxHp((int)spawn.EntityValue, spawn.MaxHp);
-        if (spawn.RunSpeed <= 0.001f || spawn.WalkSpeed <= 0.001f)
-            SpawnAppearanceApplyLog.LogDefaultMoveSpeed((int)spawn.EntityValue, spawn.RunSpeed, spawn.WalkSpeed);
-        dto.Stats.MaxHp = maxHp;
-        dto.Status.SetHp(ResolveSpawnCurHp(spawn, maxHp));
+        dto.Stats.MaxHp = spawn.MaxHp;
+        dto.Status.SetHp(ResolveSpawnCurHp(spawn, spawn.MaxHp));
         dto.SetCurHpAuthoritative(EntitySpawnRemoteHpAuthority.CurHpAuthoritative(spawn));
         dto.Status.SetMp(100);
         dto.Stats.MaxMp = 100;
@@ -139,8 +131,6 @@ public sealed partial class NetSession
         EntitySpawnCombatStatsApply.ApplyMandatoryMAtkSpd(dto.Stats, (int)spawn.EntityValue, spawn.MAtkSpd);
         dto.Stats.Karma = spawn.Karma;
         dto.Status.PvpFlag = spawn.PvpFlag;
-        // Paperdoll is what makes peers visible in gear: without it every other player spawns
-        // undressed while the wearer sees their own kit (UserInfo path).
         if (spawn.Paperdoll != null && spawn.Paperdoll.Length > 0)
             ApplySpawnPaperdollItemIds(dto.Appearance, spawn.Paperdoll);
         dto.Appearance.WeaponEnchant = EnchantGlow.Cap(spawn.WeaponEnchant);
