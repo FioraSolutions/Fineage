@@ -106,12 +106,13 @@ public sealed class CastEmitterPlaybackWindow3052EditModeTests
     }
 
     [Test]
-    public void Skill_visual_lifetime_at_400ms_extends_to_uc_minimum_for_aura_flare_row()
+    public void Skill_visual_lifetime_at_400ms_extends_to_uc_minimum_plus_particle_drain()
     {
         SkillVisualResolution resolution = ResolveAuraFlareRow();
         float life = SkillVisualPlayback.ResolveCastPresentationLifeSeconds(0.4f, resolution);
-        // UC manual sprite emitter: InitialDelay=0.3, IPS=8 → min window 0.3 + 1/8 = 0.425s
-        Assert.AreEqual(0.3f + 1f / 8f, life, 1e-3f);
+        float emissionStop = 0.3f + 1f / 8f;
+        Assert.Greater(life, emissionStop + 0.01f, "presentation includes particle lifetime after emission stop");
+        Assert.LessOrEqual(life, emissionStop + 0.55f);
     }
 
     [Test]

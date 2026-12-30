@@ -8,6 +8,21 @@ using UnityEngine;
 /// </summary>
 public static class EntityPawnAttachedSkillEffectCleanup
 {
+    public static void ClearForPawn(Entity entity)
+    {
+        if (entity == null)
+        {
+            return;
+        }
+
+        if (entity.Identity != null && entity.Identity.Id > 0)
+        {
+            SkillCastVisualOutlive.EndForCaster(entity.Identity.Id);
+        }
+
+        ClearUnderPawn(entity.transform);
+    }
+
     public static void ClearUnderPawn(Transform pawnRoot)
     {
         if (pawnRoot == null)

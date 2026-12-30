@@ -80,6 +80,7 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
 
         if (reason == SkillCastEndReason.CasterDied || reason == SkillCastEndReason.Despawned)
         {
+            SkillCastVisualOutlive.EndForCaster(castId.CasterObjectId);
             if (suppressPending)
                 handle.DiscardPendingParts();
             handle.AbortVisual();
@@ -94,8 +95,7 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
             return;
         }
 
-        handle.DrainEmissionKeepParticles();
-        if (handle.TryReleaseVisualToOutlive(reason, hitHappened))
+        if (handle.TryReleaseVisualToOutlive())
             return;
 
         handle.Teardown();
@@ -160,14 +160,9 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
 
         public SkillCastVisualHandle(SkillCastId castId) => CastId = castId;
 
-        public bool TryReleaseVisualToOutlive(SkillCastEndReason reason, bool hitHappened)
+        public bool TryReleaseVisualToOutlive()
         {
             if (VisualRoot == null || PresentationLifeSeconds <= 0f)
-            {
-                return false;
-            }
-
-            if (!ShouldOutliveAfterEnd(reason, hitHappened))
             {
                 return false;
             }
@@ -181,31 +176,9 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
 
             float remaining = Mathf.Max(0.01f, PresentationLifeSeconds - ServerHitSeconds);
             ParticleEmitterV2.SetVisible(VisualRoot.transform, true);
-            SkillCastVisualOutlive.AttachIfNeeded(VisualRoot, remaining);
+            SkillCastVisualOutlive.AttachIfNeeded(VisualRoot, remaining, CastId.CasterObjectId);
             VisualRoot = null;
             return true;
-        }
-
-        static bool ShouldOutliveAfterEnd(SkillCastEndReason reason, bool hitHappened)
-        {
-            switch (reason)
-            {
-                case SkillCastEndReason.Completed:
-                    return true;
-                case SkillCastEndReason.Superseded:
-                    return hitHappened;
-                case SkillCastEndReason.Interrupted:
-                    return hitHappened;
-                default:
-                    return false;
-            }
-        }
-
-        public void DrainEmissionKeepParticles()
-        {
-            if (VisualRoot == null)
-                return;
-            ParticleEmitterV2.StopAll(VisualRoot.transform);
         }
 
         public void AbortVisual()
