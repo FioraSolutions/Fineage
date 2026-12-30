@@ -19,13 +19,16 @@ public static partial class MagicSkillPresentation
         int skillLevel,
         Skillgrp grp,
         out WeaponChargeShot? chargeShot,
+        out ShotUser? chargeUser,
         out InterludePresentationKind presentation)
     {
         chargeShot = null;
+        chargeUser = null;
         presentation = InterludePresentationKind.None;
-        if (MagicSkillUseKindCatalog.TryGetCharge(skillId, out WeaponChargeShot shot, out _))
+        if (MagicSkillUseKindCatalog.TryGetCharge(skillId, out ShotUser user, out WeaponChargeShot shot, out _))
         {
             chargeShot = shot;
+            chargeUser = user;
             return MagicSkillUseKind.Charge;
         }
         if (MagicSkillUseKindCatalog.IsPotion(skillId))

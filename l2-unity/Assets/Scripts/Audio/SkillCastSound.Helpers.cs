@@ -65,6 +65,8 @@ public static partial class SkillCastSound
             " shot=" + (shotClip ?? "-") + " ok=" + shotOk +
             " voiceThrow=" + (throwVoiceKind ?? "-"));
 
+        WeaponChargePresentation.PlaySpiritshotConsumeOnMagicRelease(caster);
+
         // The spiritshot charge is spent by this release, whatever the orb launch does: cleared before the launch, so a launch
         // that throws does not leave the caster charged.
         if (caster != null && caster.IsSpiritshotCharged)
