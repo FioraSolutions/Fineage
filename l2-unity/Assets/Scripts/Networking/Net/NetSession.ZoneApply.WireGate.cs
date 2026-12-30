@@ -12,8 +12,17 @@ public sealed partial class NetSession
         {
             AttackHitNet row = extra[i];
             int targetId = row != null && row.TargetObjectId > 0 ? row.TargetObjectId : primaryTargetId;
-            if (targetId == primaryTargetId || ZoneWireGenerationGate.AllowsAttackSplashTarget(targetId))
-                kept++;
+            if (targetId != primaryTargetId && !ZoneWireGenerationGate.AllowsAttackSplashTarget(targetId))
+            {
+                ZoneWireGenerationDropLog.MaybeLog(
+                    "AttackState:splash",
+                    targetId,
+                    0,
+                    RelationForSplashDrop(targetId));
+                continue;
+            }
+
+            kept++;
         }
 
         if (kept == extra.Length)
@@ -35,10 +44,25 @@ public sealed partial class NetSession
 
         return filtered;
     }
+
+    static ZoneWireGenerationGate.Relation RelationForSplashDrop(int targetObjectId)
+    {
+        if (targetObjectId <= 0)
+            return ZoneWireGenerationGate.Relation.InvalidObjectId;
+        if (!ZoneWireEntityRegistry.HasSlot(targetObjectId))
+            return ZoneWireGenerationGate.Relation.NoSlot;
+        if (ZoneWireEntityRegistry.TryGetSlotOccupied(targetObjectId, out bool occupied) && !occupied)
+            return ZoneWireGenerationGate.Relation.Despawned;
+        return ZoneWireGenerationGate.Relation.Stale;
+    }
+
     bool TryGateEntityDelta(string packetName, int objectId, uint wireGeneration)
     {
         if (ZoneWireGenerationGate.AllowsEntityDelta(objectId, wireGeneration))
+        {
+            ZoneWireGenerationGateApplyProbe.NoteEntityDeltaApplied();
             return true;
+        }
 
         ZoneWireGenerationDropLog.MaybeLog(
             packetName,
@@ -64,6 +88,7 @@ public sealed partial class NetSession
         }
 
         ZoneWireEntityRegistry.NoteWirePresence(objectId, wireGeneration);
+        ZoneWireGenerationGateApplyProbe.NotePresenceRefreshApplied();
         return true;
     }
 }

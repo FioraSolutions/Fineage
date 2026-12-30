@@ -58,6 +58,7 @@ public static partial class NetShortCutReceiver
         }
 
         ZoneWireEntityRegistry.NoteWirePresence(objectId, wireGen);
+        ZoneWireGenerationGateApplyProbe.NotePresenceRefreshApplied();
         return true;
     }
 }

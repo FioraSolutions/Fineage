@@ -76,6 +76,8 @@ public static partial class NetShortCutReceiver
                 ZoneWireGenerationGate.Classify(objectId, msg.EntityGeneration));
             return;
         }
+
+        ZoneWireGenerationGateApplyProbe.NoteEntityDeltaApplied();
         World world = WorldApplyPacketServices.GameWorld ?? ControllerPacketServices.GameWorld;
         Entity entity = world != null ? world.GetEntityNoLockSync(objectId) : null;
         if (entity == null)

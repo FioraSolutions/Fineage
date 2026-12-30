@@ -60,15 +60,17 @@ public sealed partial class NetSession
         int targetId = (int)attack.TargetValue;
         if (!TryGateEntityDelta("AttackState", attackerId, attack.AttackerGeneration))
             return;
-        if (!TryGateEntityDelta("AttackState:target", targetId, attack.TargetGeneration))
-            return;
+
+        bool targetCurrent = ZoneWireGenerationGate.AllowsEntityDelta(targetId, attack.TargetGeneration);
+        int damage = targetCurrent ? attack.Damage : 0;
+        int flags = targetCurrent ? attack.Flags : attack.Flags | 0x80;
 
         AttackHitNet[] extraSrc = FilterAttackSplashHits(targetId, attack.ExtraHits);
         int extraCount = extraSrc != null ? extraSrc.Length : 0;
         if (CombatTrace.Enabled)
             CombatTrace.Write("rx.attack",
-                "atk=" + (int)attack.AttackerValue + " tgt=" + targetId + " dmg=" + attack.Damage +
-                " flags=" + attack.Flags + " extraHits=" + extraCount +
+                "atk=" + (int)attack.AttackerValue + " tgt=" + targetId + " dmg=" + damage +
+                " flags=" + flags + " extraHits=" + extraCount +
                 (extraCount > 0 && extraSrc[0] != null
                     ? " dmg2=" + extraSrc[0].Damage + " flags2=" + extraSrc[0].Flags +
                       " tgt2=" + extraSrc[0].TargetObjectId
@@ -77,20 +79,23 @@ public sealed partial class NetSession
         dto.InitFromNet(
             (int)attack.AttackerValue,
             targetId,
-            attack.Damage,
-            attack.Flags,
+            damage,
+            flags,
             attack.AttackerX,
             attack.AttackerY,
             attack.AttackerZ,
             attack.TargetX,
             attack.TargetY,
             attack.TargetZ);
-        Hit[] hitRows = AttackHitListBuild.FromAttackState(targetId, attack.Damage, attack.Flags, extraSrc);
+        Hit[] hitRows = AttackHitListBuild.FromAttackState(targetId, damage, flags, extraSrc);
         if (hitRows.Length > 1 || extraCount > 0)
             dto.SetHitList(hitRows);
+        LastAttackAppliedForTests = dto;
         if (_combatAttack != null) _combatAttack.Apply(dto);
         else AttackApplyIncomingPacketServices.ApplyAttack(dto);
     }
+
+    internal AttackDto LastAttackAppliedForTests { get; private set; }
 
     internal void ApplyAutoAttackStart(AttackStanceNetMsg msg)
     {

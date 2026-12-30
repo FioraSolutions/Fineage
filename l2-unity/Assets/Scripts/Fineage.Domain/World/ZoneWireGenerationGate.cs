@@ -10,6 +10,8 @@ public static class ZoneWireGenerationGate
         ZeroGeneration,
         NoSlot,
         Stale,
+        /// <summary>Wire generation matches the slot but the entity is not occupied (post-despawn).</summary>
+        Despawned,
         Current,
         Newer,
     }
@@ -23,7 +25,12 @@ public static class ZoneWireGenerationGate
         if (!ZoneWireEntityRegistry.TryGetSlotWireGeneration(objectId, out uint current))
             return Relation.NoSlot;
         if (wireGeneration == current)
-            return Relation.Current;
+        {
+            return ZoneWireEntityRegistry.TryGetSlotOccupied(objectId, out bool occupied) && occupied
+                ? Relation.Current
+                : Relation.Despawned;
+        }
+
         return wireGeneration < current ? Relation.Stale : Relation.Newer;
     }
 
@@ -45,7 +52,7 @@ public static class ZoneWireGenerationGate
     public static bool AllowsPresenceRefresh(int objectId, uint wireGeneration)
     {
         Relation rel = Classify(objectId, wireGeneration);
-        return rel == Relation.Current || rel == Relation.Newer || rel == Relation.NoSlot;
+        return rel == Relation.Current || rel == Relation.Newer || rel == Relation.NoSlot || rel == Relation.Despawned;
     }
 
     /// <summary>

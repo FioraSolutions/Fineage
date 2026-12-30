@@ -1,9 +1,22 @@
+using System;
 using System.Collections.Generic;
 
 /// <summary>Throttled drops for CL-4b wire-generation gates (#2758).</summary>
 public static class ZoneWireGenerationDropLog
 {
-    static readonly Dictionary<long, int> Counts = new Dictionary<long, int>();
+    const int LogIntervalMs = 2_000;
+    static readonly TimeSpan SessionWindow = TimeSpan.FromMinutes(10);
+
+    static readonly Dictionary<string, int> Counts = new Dictionary<string, int>();
+    static readonly Dictionary<string, long> LastLogTickMs = new Dictionary<string, long>();
+    static DateTime _sessionStartUtc = DateTime.UtcNow;
+
+    public static void Reset()
+    {
+        Counts.Clear();
+        LastLogTickMs.Clear();
+        _sessionStartUtc = DateTime.UtcNow;
+    }
 
     public static void MaybeLog(
         string packetName,
@@ -13,27 +26,38 @@ public static class ZoneWireGenerationDropLog
     {
         if (string.IsNullOrEmpty(packetName))
             packetName = "packet";
-        long key = Key(packetName, objectId, wireGeneration, relation);
-        Counts.TryGetValue(key, out int count);
-        Counts[key] = count + 1;
-        if (count > 1)
+
+        PruneSessionIfExpired();
+
+        string countKey = CountKey(packetName, relation);
+        Counts.TryGetValue(countKey, out int count);
+        Counts[countKey] = count + 1;
+
+        long nowMs = Environment.TickCount64;
+        if (LastLogTickMs.TryGetValue(countKey, out long lastMs) && nowMs - lastMs < LogIntervalMs)
             return;
+        LastLogTickMs[countKey] = nowMs;
 
         string message = "[WireGen] drop " + packetName + " objectId=" + objectId + " wireGen=" + wireGeneration
             + " relation=" + relation;
-        if (count == 1)
-            message += " (repeated; counted only)";
-        FineageLog.Error(FineageLogCategory.Net, message);
+        if (count > 0)
+            message += " (repeated; counted=" + (count + 1) + " for " + packetName + "+" + relation + ")";
+
+        if (relation == ZoneWireGenerationGate.Relation.ZeroGeneration)
+            FineageLog.Error(FineageLogCategory.Net, message);
+        else
+            FineageLog.Warn(FineageLogCategory.Net, message);
     }
 
-    static long Key(string packet, int objectId, uint wireGeneration, ZoneWireGenerationGate.Relation relation)
+    static void PruneSessionIfExpired()
     {
-        unchecked
-        {
-            ulong tail = (ulong)(uint)relation ^ ((ulong)wireGeneration << 8);
-            for (int i = 0; i < packet.Length; i++)
-                tail = tail * 31 + packet[i];
-            return ((long)objectId << 32) | (long)(tail & 0xffffffff);
-        }
+        if (DateTime.UtcNow - _sessionStartUtc < SessionWindow)
+            return;
+        Counts.Clear();
+        LastLogTickMs.Clear();
+        _sessionStartUtc = DateTime.UtcNow;
     }
+
+    static string CountKey(string packetName, ZoneWireGenerationGate.Relation relation) =>
+        packetName + "\0" + relation;
 }
