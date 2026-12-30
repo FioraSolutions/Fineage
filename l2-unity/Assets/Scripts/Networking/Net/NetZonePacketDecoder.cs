@@ -29,6 +29,7 @@ public static partial class NetZonePacketDecoder
             NetOpcode.TargetSelected => NetCodec.DecodeTargetSelected(payload),
             NetOpcode.TargetUnselected => NetCodec.DecodeTargetUnselected(payload),
             NetOpcode.AttackState => NetCodec.DecodeAttackState(payload),
+            NetOpcode.AttackRefused => NetCodec.DecodeAttackRefused(payload),
             NetOpcode.AutoAttackStart => NetCodec.DecodeAttackStance(payload),
             NetOpcode.AutoAttackStop => NetCodec.DecodeAttackStance(payload),
             NetOpcode.AutoSoulShot => NetCodec.DecodeAutoSoulShot(payload),
