@@ -94,7 +94,7 @@ public static class PlayerLocomotionMoveRefresh
         Animation grounded = walkPhase ? AnimationNames.WALK : AnimationNames.RUN;
         Animation play = ForRide(stateMachine, grounded);
         ControllerPacketServices.Animations.PlayAnimation(
-            stateMachine.GetObjectId(), play.ToString(), loop: true);
+            stateMachine.GetObjectId(), play.ToString(), disableTriggerAfterStart: true);
         local?.RefreshLocomotionAnimRates();
     }
 
