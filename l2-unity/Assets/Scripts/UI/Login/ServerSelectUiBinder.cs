@@ -173,6 +173,17 @@ public static class ServerSelectUiBinder
             label.text = caption;
     }
 
+    public static void UpdatePingLabel(VisualElement rowEle, string pingLabel, string pingToneClass)
+    {
+        if (rowEle == null)
+            return;
+        Label ping = rowEle.Q<Label>("Ping");
+        if (ping == null)
+            return;
+        ping.text = pingLabel;
+        ApplyTone(ping, pingToneClass);
+    }
+
     static void ApplyTone(Label label, string toneClass)
     {
         label.RemoveFromClassList("light");

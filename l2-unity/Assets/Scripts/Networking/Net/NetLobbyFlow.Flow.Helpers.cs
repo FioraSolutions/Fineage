@@ -17,7 +17,8 @@ public sealed partial class NetLobbyFlow
                 _authResult?.Invoke(result);
                 if (result.Ok)
                 {
-                    _ = RequestRoster();
+                    _serverRequiredRetried = false;
+                    _ = RequestServerListAsync();
                     break;
                 }
 
@@ -68,6 +69,18 @@ public sealed partial class NetLobbyFlow
                 _deleteResultReceived?.Invoke(deleted);
                 break;
             }
+            case NetOpcode.ServerList:
+            {
+                var list = NetCodec.DecodeServerList(envelope.Payload);
+                HandleServerList(list);
+                break;
+            }
+            case NetOpcode.SelectServerResult:
+            {
+                var selectResult = NetCodec.DecodeSelectServerResult(envelope.Payload);
+                HandleSelectServerResult(selectResult);
+                break;
+            }
             case NetOpcode.Handoff:
             {
                 var handoff = NetCodec.DecodeHandoff(envelope.Payload);
@@ -88,6 +101,14 @@ public sealed partial class NetLobbyFlow
                     break;
                 }
 
+                if (string.Equals(reject.Code, "server_required", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (HandleServerRequiredReject())
+                        break;
+                    ShowServerSelectError("Server selection is required.");
+                    break;
+                }
+
                 if (_awaitingLoginUi)
                 {
                     _awaitingLoginUi = false;
@@ -96,6 +117,12 @@ public sealed partial class NetLobbyFlow
                         line = string.IsNullOrWhiteSpace(reject.Message) ? "Login failed." : reject.Message;
                     ShowLoginFailure(line);
                     DisposeLobby();
+                    break;
+                }
+
+                if (_serverSelectUiVisible)
+                {
+                    ShowServerSelectError(LobbyCharacterText.ErrorMessage(reject.Code, reject.Message));
                     break;
                 }
 
@@ -120,6 +147,7 @@ public sealed partial class NetLobbyFlow
                 FeatureFlags = ProtocolCapabilities.FeatureSession
                     | ProtocolCapabilities.FeatureLobby
                     | ProtocolCapabilities.FeatureWorldPresence
+                    | ProtocolCapabilities.FeatureServerSelect
             }),
             _nextSeq());
     }

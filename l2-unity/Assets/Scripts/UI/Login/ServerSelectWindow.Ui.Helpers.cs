@@ -5,11 +5,12 @@ using UnityEngine;
 
 public partial class ServerSelectWindow : L2Window
 {
-    /// <summary>L2J ServerList path — still used by live lobby until #3037 PR3 wires Net.</summary>
+    /// <summary>L2J legacy ServerList path (Interlude LoginClient).</summary>
     public void UpdateServerList(int lastServer, List<ServerData> serverData, Dictionary<int, int> charsOnServers)
     {
         _ = charsOnServers;
-        _netPreviewList = null;
+        _netLiveList = null;
+        _netPingMsByServerId.Clear();
         ResetWindow();
 
         _serverData = serverData;
@@ -37,32 +38,7 @@ public partial class ServerSelectWindow : L2Window
             SelectServer(0);
 
         if (FineageDev.AutoAdvanceLobby && _serverData != null && _serverData.Count > 0)
-            StartCoroutine(AutoConfirm());
-    }
-
-    /// <summary>Native Net contract preview with stub ping samples — not hooked from live lobby in PR2.</summary>
-    internal void ApplyNetServerListPreview(
-        ServerListMsg message,
-        IReadOnlyDictionary<int, int> stubPingMsByServerId)
-    {
-        _netPreviewList = message;
-        _serverData = null;
-        _selectServerData = null;
-        ResetWindow();
-        ApplyPresentation(ServerSelectNetBinding.FromServerList(message, stubPingMsByServerId ?? new Dictionary<int, int>()));
-
-        int selectRow = 0;
-        for (int i = 0; i < _listPresentation.Rows.Count; i++)
-        {
-            if (_listPresentation.Rows[i].ServerId == message.LastServerId)
-            {
-                selectRow = i;
-                break;
-            }
-        }
-
-        if (_listPresentation.Rows.Count > 0)
-            SelectServer(selectRow);
+            StartCoroutine(AutoConfirmLegacy());
     }
 
     void ApplyPresentation(ServerSelectListPresentation presentation)
@@ -78,7 +54,7 @@ public partial class ServerSelectWindow : L2Window
             SelectServer);
     }
 
-    IEnumerator AutoConfirm()
+    IEnumerator AutoConfirmLegacy()
     {
         yield return null;
         yield return null;

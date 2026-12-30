@@ -10,6 +10,12 @@ public sealed partial class NetLobbyFlow
         // A new login attempt replaces the previous "Disconnected from server" banner (#2898).
         ConnectionHealth.OnLoginAttempt();
         _resetLobbySession();
+        BumpFlowSession();
+        _serverSelectUiVisible = false;
+        _selectServerInFlight = false;
+        _serverRequiredRetried = false;
+        _autoSelectServerId = 0;
+        _lobbyHelloFeatures = 0;
         // Dispose of a previous lobby may fire OnLobbyClosed — ignore until the new connect sticks.
         _awaitingLoginUi = false;
         try
@@ -27,6 +33,15 @@ public sealed partial class NetLobbyFlow
             _awaitingLoginUi = true;
             await SendHelloAsync(_lobby, "unity-net");
             await WaitUntil(() => _helloLobby, 5f);
+            if ((ProtocolCapabilities.FeatureServerSelect & _lobbyHelloFeatures) == 0)
+            {
+                Debug.LogError("[Net] Login HelloAck missing FeatureServerSelect");
+                _awaitingLoginUi = false;
+                ShowLoginFailure("Server list not supported by login server");
+                DisposeLobby();
+                return;
+            }
+
             await _lobby.SendAsync(
                 NetOpcode.Auth,
                 NetCodec.EncodeAuth(new AuthMsg

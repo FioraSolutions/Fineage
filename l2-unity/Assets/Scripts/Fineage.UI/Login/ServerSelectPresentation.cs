@@ -77,18 +77,18 @@ public static class ServerSelectPresentation
         };
     }
 
-    public static string FormatPingLabel(int? pingMs, bool serverOnline)
+    public static string FormatPingLabel(int? pingMs, bool serverPingable)
     {
-        if (!serverOnline)
+        if (!serverPingable)
             return PingUnavailableLabel;
         if (pingMs == null || pingMs <= 0)
             return PingUnavailableLabel;
         return pingMs.Value + " ms";
     }
 
-    public static string ToneForPingMs(int? pingMs, bool serverOnline)
+    public static string ToneForPingMs(int? pingMs, bool serverPingable)
     {
-        if (!serverOnline)
+        if (!serverPingable)
             return "down";
         if (pingMs == null || pingMs <= 0)
             return "unknown";
@@ -112,12 +112,42 @@ public static class ServerSelectPresentation
         };
     }
 
-    public static bool IsOnlineStatus(string statusToken)
+    public static bool IsOfflineStatus(string statusToken)
+    {
+        return string.Equals(statusToken, "offline", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static bool IsSelectableStatus(string statusToken)
     {
         if (string.IsNullOrEmpty(statusToken))
             return false;
-        return string.Equals(statusToken, "online", StringComparison.OrdinalIgnoreCase);
+        if (IsOfflineStatus(statusToken))
+            return false;
+        return string.Equals(statusToken, "online", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(statusToken, "traffic", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(statusToken, "unknown", StringComparison.OrdinalIgnoreCase);
     }
+
+    public static bool IsPingableStatus(string statusToken) => IsSelectableStatus(statusToken);
+
+    /// <summary>Traffic column for unknown-status rows stays neutral until login reports traffic.</summary>
+    public static string FormatTrafficColumnForStatus(string statusToken, string trafficToken)
+    {
+        if (string.Equals(statusToken, "unknown", StringComparison.OrdinalIgnoreCase))
+            return PingUnavailableLabel;
+        return FormatTrafficLabel(trafficToken);
+    }
+
+    public static string ToneForTrafficStatus(string statusToken, string trafficToken)
+    {
+        if (string.Equals(statusToken, "unknown", StringComparison.OrdinalIgnoreCase))
+            return "unknown";
+        return ToneForTrafficText(trafficToken);
+    }
+
+    [System.Obsolete("Use IsSelectableStatus")]
+    public static bool IsOnlineStatus(string statusToken) =>
+        IsSelectableStatus(statusToken) && !string.Equals(statusToken, "unknown", StringComparison.OrdinalIgnoreCase);
 
     static string CapitalizeToken(string token)
     {

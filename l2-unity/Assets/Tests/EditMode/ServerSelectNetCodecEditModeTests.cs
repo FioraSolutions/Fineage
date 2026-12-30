@@ -75,4 +75,15 @@ public sealed class ServerSelectNetCodecEditModeTests
         Assert.AreEqual("unknown", ServerSelectPresentation.ToneForPingMs(0, true));
         Assert.AreEqual("unknown", ServerSelectPresentation.ToneForPingMs(null, true));
     }
+
+    [Test]
+    public void Unknown_status_rows_stay_selectable_and_pingable()
+    {
+        Assert.IsTrue(ServerSelectPresentation.IsSelectableStatus("unknown"));
+        Assert.IsTrue(ServerSelectPresentation.IsPingableStatus("unknown"));
+        Assert.IsFalse(ServerSelectPresentation.IsSelectableStatus("offline"));
+        Assert.AreEqual(
+            ServerSelectPresentation.PingUnavailableLabel,
+            ServerSelectPresentation.FormatTrafficColumnForStatus("unknown", "good"));
+    }
 }

@@ -19,10 +19,13 @@ public partial class ServerSelectWindow : L2Window
     private List<VisualElement> _serverRowElements;
     private List<ServerData> _serverData;
     private ServerSelectListPresentation _listPresentation;
-    private ServerListMsg _netPreviewList;
+    private ServerListMsg _netLiveList;
+    private readonly Dictionary<int, int> _netPingMsByServerId = new Dictionary<int, int>();
     private int _selectedRowIndex = -1;
     private int _selectedServerId = -1;
     private ServerData _selectServerData;
+    private Button _confirmButton;
+    private Label _netStatusLabel;
 
     private static ServerSelectWindow _instance;
     [System.Obsolete("Use [Inject] or LoginPacketServices.ServerSelect instead")]

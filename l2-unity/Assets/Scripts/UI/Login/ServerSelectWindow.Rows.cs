@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
@@ -48,14 +49,21 @@ public partial class ServerSelectWindow
 
     void ConfirmButtonPressed()
     {
+        if (_netLiveList != null)
+        {
+            if (_selectedServerId <= 0 || !HasSelectableNetRow())
+                return;
+            if (_confirmButton != null && !_confirmButton.enabledSelf)
+                return;
+            NetSession session = NetSession.TryGetBound();
+            if (session != null)
+                _ = session.ConfirmServerSelection(_selectedServerId);
+            return;
+        }
+
         bool online = false;
         if (_selectServerData != null)
             online = _selectServerData.status != 0 && _selectedServerId >= 0;
-        else if (_netPreviewList != null && _selectedRowIndex >= 0)
-        {
-            LobbyFlowLog.Info("ServerSelect: Net preview confirm serverId=" + _selectedServerId + " (PR2 — no live handoff)");
-            return;
-        }
 
         LobbyFlowLog.Info("Confirm serverId=" + _selectedServerId +
                           " status=" + (_selectServerData != null ? _selectServerData.status.ToString() : "null") +
@@ -77,6 +85,13 @@ public partial class ServerSelectWindow
 
     void CancelButtonPressed()
     {
+        if (_netLiveList != null)
+        {
+            NetSession session = NetSession.TryGetBound();
+            session?.CancelServerSelection();
+            return;
+        }
+
         IZoneTransport transport = Transport;
         if (transport != null)
             transport.Disconnect();
