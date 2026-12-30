@@ -1,0 +1,220 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Fineage.Net.Contract;
+using NUnit.Framework;
+using UnityEngine;
+
+/// <summary>#3053 — beast soulshot / spiritshot MagicSkillUse: charge catalog, packet decode, SFX/VFX routing, lifecycle.</summary>
+public sealed class BeastWeaponCharge3053EditModeTests
+{
+    const int SummonId = 500_031;
+    const int RemoteSummonId = 500_099;
+    static readonly int[] ExpectedChargeSkillIds =
+    {
+        2008, 2009, 2033,
+        2039, 2047, 2061,
+        2150, 2151, 2152, 2153, 2154,
+        2155, 2156, 2157, 2158, 2159,
+        2160, 2161, 2162, 2163, 2164,
+    };
+
+    [OneTimeSetUp]
+    public void BindSkillgrp() => EditModeSkillgrp.Bind();
+
+    static MagicSkillUseDto BeastChargeFromNet(int skillId, int objectId)
+    {
+        var wire = new MagicSkillUseNetMsg
+        {
+            CasterObjectId = objectId,
+            TargetObjectId = objectId,
+            SkillId = skillId,
+            SkillLevel = 1,
+            HitTimeMs = 0,
+            CastTimeMs = 0,
+            ReuseDelayMs = 0,
+        };
+        return MagicSkillUseDto.FromNet(wire);
+    }
+
+    static MonsterEntity SummonAt(int objectId, Vector3 pos)
+    {
+        var go = new GameObject("summon-" + objectId);
+        go.transform.position = pos;
+        var summon = go.AddComponent<MonsterEntity>();
+        summon.Identity = new EntityIdentity { Id = objectId };
+        return summon;
+    }
+
+    [TestCase(2033, WeaponChargeShot.Soulshot)]
+    [TestCase(2008, WeaponChargeShot.Spiritshot)]
+    [TestCase(2009, WeaponChargeShot.BlessedSpiritshot)]
+    public void Beast_charge_packet_decodes_as_charge_without_cast_bar(int skillId, WeaponChargeShot shot)
+    {
+        MagicSkillUseDto dto = BeastChargeFromNet(skillId, SummonId);
+        Assert.AreEqual(MagicSkillUseKind.Charge, dto.Kind);
+        Assert.AreEqual(shot, dto.ChargeShot);
+        Assert.AreEqual(ShotUser.Beast, dto.ChargeUser);
+        Assert.IsFalse(MagicSkillPresentation.OpensCast(dto));
+    }
+
+    [TestCase(2033)]
+    [TestCase(2008)]
+    [TestCase(2009)]
+    public void Beast_charge_OnMagicSkillUse_does_not_schedule_cast_shot_audio(int skillId)
+    {
+        MonsterEntity summon = SummonAt(SummonId, new Vector3(12f, 0f, 8f));
+        try
+        {
+            MagicSkillUseDto dto = BeastChargeFromNet(skillId, SummonId);
+            int genBefore = SkillCastSound.ScheduleGenerationForTests(SummonId);
+            Assert.DoesNotThrow(() => SkillCastSound.OnMagicSkillUse(summon, dto));
+            Assert.AreEqual(genBefore, SkillCastSound.ScheduleGenerationForTests(SummonId));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(summon.gameObject);
+        }
+    }
+
+    [TestCase(2033, WeaponChargeShot.Soulshot)]
+    [TestCase(2008, WeaponChargeShot.Spiritshot)]
+    [TestCase(2009, WeaponChargeShot.BlessedSpiritshot)]
+    public void Beast_charge_apply_sets_flags_and_beast_effect_id(int skillId, WeaponChargeShot shot)
+    {
+        MonsterEntity summon = SummonAt(SummonId, new Vector3(5f, 0f, 3f));
+        try
+        {
+            MagicSkillUseDto dto = BeastChargeFromNet(skillId, SummonId);
+            Assert.IsTrue(EntityActionSkill.TryApplyWeaponCharge(summon, dto));
+            bool soul = shot == WeaponChargeShot.Soulshot;
+            Assert.AreEqual(soul, summon.IsSoulshotCharged);
+            Assert.AreEqual(!soul, summon.IsSpiritshotCharged);
+            int effectId = WeaponChargeSkill.EffectId(ShotUser.Beast, shot, skillId);
+            Assert.AreEqual(skillId, effectId);
+            Assert.AreEqual(skillId, summon.ActiveWeaponChargeSkillId);
+            Assert.AreEqual(ShotUser.Beast, summon.ActiveWeaponChargeUser);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(summon.gameObject);
+        }
+    }
+
+    [Test]
+    public void Beast_spiritshot_then_magic_release_clears_spirit_charge()
+    {
+        MonsterEntity summon = SummonAt(SummonId, Vector3.one);
+        try
+        {
+            MagicSkillUseDto spirit = BeastChargeFromNet(2008, SummonId);
+            EntityActionSkill.TryApplyWeaponCharge(summon, spirit);
+            Assert.IsTrue(summon.IsSpiritshotCharged);
+            SkillCastSound.PlayReleaseForTests(SummonId, summon, "", "Throw", "magic-hit-test");
+            Assert.IsFalse(summon.IsSpiritshotCharged);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(summon.gameObject);
+        }
+    }
+
+    [Test]
+    public void Beast_soulshot_melee_consume_uses_impact_path_not_activation()
+    {
+        WeaponChargePresentation.TestMeleeSoulshotConsumeCount = 0;
+        MonsterEntity summon = SummonAt(SummonId, Vector3.one * 2f);
+        try
+        {
+            MagicSkillUseDto soul = BeastChargeFromNet(2033, SummonId);
+            EntityActionSkill.TryApplyWeaponCharge(summon, soul);
+            Assert.DoesNotThrow(() => WeaponChargePresentation.PlayMeleeSoulshotConsume(summon));
+            Assert.AreEqual(1, WeaponChargePresentation.TestMeleeSoulshotConsumeCount);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(summon.gameObject);
+        }
+    }
+
+    [Test]
+    public void Remote_summon_charge_activation_uses_summon_object_id()
+    {
+        MonsterEntity remote = SummonAt(RemoteSummonId, new Vector3(40f, 0f, 40f));
+        try
+        {
+            MagicSkillUseDto dto = BeastChargeFromNet(2008, RemoteSummonId);
+            EntityActionSkill.TryApplyWeaponCharge(remote, dto);
+            Assert.DoesNotThrow(() =>
+                SkillCastSound.PlayWeaponChargeActivation(
+                    remote,
+                    ShotUser.Beast,
+                    WeaponChargeShot.Spiritshot,
+                    2008,
+                    1,
+                    remote.transform.position));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(remote.gameObject);
+        }
+    }
+
+    [Test]
+    public void Unsummon_clear_charges_leaves_no_stale_flags_on_reuse()
+    {
+        MonsterEntity summon = SummonAt(SummonId, Vector3.zero);
+        try
+        {
+            EntityActionSkill.TryApplyWeaponCharge(summon, BeastChargeFromNet(2033, SummonId));
+            Assert.IsTrue(summon.IsSoulshotCharged);
+            EntityWeaponChargeState.ClearCharges(summon);
+            Assert.IsFalse(summon.IsSoulshotCharged);
+            Assert.IsFalse(summon.IsSpiritshotCharged);
+            Assert.AreEqual(0, summon.ActiveWeaponChargeSkillId);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(summon.gameObject);
+        }
+    }
+
+    [Test]
+    public void Shipped_charge_catalog_lists_exactly_21_expected_skill_ids()
+    {
+        string path = Path.Combine(Application.streamingAssetsPath, MagicSkillUseKindCatalog.RelativePath);
+        string json = File.ReadAllText(path);
+        MagicSkillUseKindCatalog.Table table = MagicSkillUseKindCatalog.Parse(json, path);
+        Assert.AreEqual(21, table.ChargeCount);
+        var ids = new HashSet<int>();
+        foreach (int id in ExpectedChargeSkillIds)
+        {
+            Assert.IsTrue(MagicSkillUseKindCatalog.TryGetCharge(id, out _, out _, out _), "missing charge skillId=" + id);
+            Assert.IsTrue(ids.Add(id), "duplicate expected id " + id);
+        }
+        Assert.AreEqual(21, ids.Count);
+    }
+
+    [Test]
+    public void Player_weapon_charge_effect_ids_unchanged_except_blessed_spiritshot_uses_2061()
+    {
+        var playerShots = new (WeaponChargeShot shot, int[] skillIds, int[] effectIds)[]
+        {
+            (WeaponChargeShot.Soulshot, new[] { 2039, 2150, 2151, 2152, 2153, 2154 },
+                new[] { 2039, 2039, 2039, 2039, 2039, 2039 }),
+            (WeaponChargeShot.Spiritshot, new[] { 2047, 2155, 2156, 2157, 2158, 2159 },
+                new[] { 2047, 2047, 2047, 2047, 2047, 2047 }),
+            (WeaponChargeShot.BlessedSpiritshot, new[] { 2061, 2160, 2161, 2162, 2163, 2164 },
+                new[] { 2061, 2061, 2061, 2061, 2061, 2061 }),
+        };
+        foreach ((WeaponChargeShot shot, int[] skillIds, int[] effectIds) row in playerShots)
+        {
+            for (int i = 0; i < row.skillIds.Length; i++)
+            {
+                int effect = WeaponChargeSkill.EffectId(ShotUser.Player, row.shot, row.skillIds[i]);
+                Assert.AreEqual(row.effectIds[i], effect, "skillId=" + row.skillIds[i] + " shot=" + row.shot);
+            }
+        }
+    }
+}

@@ -34,6 +34,7 @@ public partial class World
         if (_npcDeco != null)
             _npcDeco.Stop(id);
 
+        EntityWeaponChargeState.ClearCharges(entity);
         UnregisterObject(id, entity);
         if (_appearFade != null)
             _appearFade.Cancel(id);

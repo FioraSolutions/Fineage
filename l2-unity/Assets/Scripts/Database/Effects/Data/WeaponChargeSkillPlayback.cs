@@ -6,28 +6,40 @@ using UnityEngine;
 /// </summary>
 public static class WeaponChargeSkillPlayback
 {
-    /// <summary>Plays the charge of the shot family <paramref name="chargeShot"/> that Classify resolved for this skill;
-    /// returns the weapon effect id of that family.</summary>
-    public static int Play(EffectManager effects, int skillId, WeaponChargeShot chargeShot, Transform weapon, Transform fallback)
+    /// <summary>Plays the charge of the shot family resolved for this <paramref name="dto"/>.</summary>
+    public static int Play(EffectManager effects, Entity entity, MagicSkillUseDto dto)
     {
-        int effectId = WeaponChargeSkill.EffectId(chargeShot);
-        Transform target = weapon != null ? weapon : fallback;
-        if (effects == null || target == null)
+        if (dto == null)
+            return 0;
+
+        ShotUser user = dto.ChargeUser;
+        WeaponChargeShot shot = dto.ChargeShot;
+        int skillId = dto.SkillId;
+        int effectId = WeaponChargeSkill.EffectId(user, shot, skillId);
+        if (effects == null || entity == null)
             return effectId;
 
-        // Interlude: charge SFX (cast) starts with the weapon glow — shot plays on AttackShot consume.
-        PlayChargeActivationSound(chargeShot, skillId, target.position);
-        effects.PlayEffect(effectId, target);
+        if (!WeaponChargeAttach.TryResolve(entity, skillId, out Transform attach))
+        {
+            WeaponChargeAttach.LogAttachFailureOnce(effectId, entity, skillId);
+            return effectId;
+        }
+
+        PlayChargeActivationSound(entity, user, shot, skillId, attach.position);
+        effects.PlayEffect(effectId, attach);
         return effectId;
     }
 
-    public static void PlayChargeActivationSound(WeaponChargeShot chargeShot, int skillId, Vector3 worldPos)
+    public static void PlayChargeActivationSound(Entity charger, ShotUser user, WeaponChargeShot shot, int skillId, Vector3 worldPos)
     {
-        SkillCastSound.PlayWeaponChargeActivation(chargeShot, skillId, 1, worldPos);
+        SkillCastSound.PlayWeaponChargeActivation(charger, user, shot, skillId, 1, worldPos);
     }
 
-    public static void PlayChargeImpactSound(WeaponChargeShot chargeShot, int skillId, Vector3 worldPos)
+    public static void PlayChargeImpactSound(Entity charger, WeaponChargeShot shot, int skillId, Vector3 worldPos)
     {
-        SkillCastSound.PlayWeaponChargeImpact(chargeShot, skillId, 1, worldPos);
+        ShotUser user = charger != null && charger.ActiveWeaponChargeSkillId == skillId
+            ? charger.ActiveWeaponChargeUser
+            : ShotUser.Player;
+        SkillCastSound.PlayWeaponChargeImpact(charger, user, shot, skillId, 1, worldPos);
     }
 }

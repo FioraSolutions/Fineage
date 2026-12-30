@@ -10,6 +10,8 @@ public sealed partial class EntityActionMachine
         if (entity == null)
             return;
 
+        EntityWeaponChargeState.ClearCharges(entity);
+
         string src = string.IsNullOrEmpty(source) ? "machine" : source;
 
         // EntityActionCombatLog.LogIfWatch(entity,

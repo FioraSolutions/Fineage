@@ -16,17 +16,15 @@ public static class WeaponChargePresentation
 
         TestMeleeSoulshotConsumeCount++;
 
-        int skillId = ResolveEquippedSoulshotSkill(entity);
+        int skillId = entity.ActiveWeaponChargeSkillId > 0
+            ? entity.ActiveWeaponChargeSkillId
+            : ResolveEquippedSoulshotSkill(entity);
         if (skillId <= 0)
             throw new InvalidOperationException(
                 "[WeaponCharge] melee soulshot consume without charge skill entity=" + entity.name +
                 " — check weapon grade / weapongrp (Data/Meta/interlude_magic_skill_use_kinds.json charge rows).");
 
-        // A melee consume is always the equipped weapon's soulshot charge.
-        WeaponChargeSkillPlayback.PlayChargeImpactSound(
-            WeaponChargeShot.Soulshot,
-            skillId,
-            entity.transform.position);
+        WeaponChargeSkillPlayback.PlayChargeImpactSound(entity, WeaponChargeShot.Soulshot, skillId, entity.transform.position);
     }
 
     static int ResolveEquippedSoulshotSkill(Entity entity)

@@ -38,11 +38,8 @@ public static class WeaponChargeApply
                     "[WeaponCharge] MagicSkillUse skillId=" + dto.SkillId + " has undefined shot family " + (int)shot);
         }
 
-        return WeaponChargeSkillPlayback.Play(
-            ControllerPacketServices.Effects,
-            dto.SkillId,
-            shot,
-            entity.GetWeaponTransform(),
-            entity.transform);
+        entity.ActiveWeaponChargeSkillId = dto.SkillId;
+        entity.ActiveWeaponChargeUser = dto.ChargeUser;
+        return WeaponChargeSkillPlayback.Play(ControllerPacketServices.Effects, entity, dto);
     }
 }
