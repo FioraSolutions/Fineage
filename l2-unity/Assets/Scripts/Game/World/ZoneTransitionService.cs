@@ -14,10 +14,12 @@ public sealed class ZoneTransitionService : MonoBehaviour
     string _lastMissingCell;
     float _nextSample;
     ILocalPlayerSlot _players;
-    ZoneNameBannerOverlay _banner;
+    IZoneTitleBanner _banner;
     InterludeZoneNameTable _table;
 
-    public void Use(ILocalPlayerSlot players, ZoneNameBannerOverlay banner)
+    public ZoneTitleTransitionTracker TrackerForTest => _tracker;
+
+    public void Use(ILocalPlayerSlot players, IZoneTitleBanner banner = null)
     {
         if (players == null)
         {
@@ -25,14 +27,11 @@ public sealed class ZoneTransitionService : MonoBehaviour
                 "[ZoneTransitionService] ILocalPlayerSlot missing — World.EnsureZoneTransition did not pass the slot, so zone changes were not tracked.");
         }
 
-        if (banner == null)
-        {
-            throw new InvalidOperationException(
-                "[ZoneTransitionService] ZoneNameBannerOverlay missing — World.EnsureZoneTransition did not pass the banner, so the zone name was not shown.");
-        }
-
         _players = players;
-        _banner = banner;
+        if (banner != null)
+            _banner = banner;
+        else if (_banner == null)
+            _banner = ZoneTransitionPacketServices.Banner;
         _table = InterludeZoneNameTable.Shared;
         _tracker.Reset();
         _lastMissingCell = null;
@@ -52,8 +51,24 @@ public sealed class ZoneTransitionService : MonoBehaviour
         if (Time.unscaledTime < _nextSample)
             return;
         _nextSample = Time.unscaledTime + MinResampleSeconds;
+        if (_players == null || !_players.TryGetPosition(out Vector3 position))
+            return;
+        SampleAtUnityPosition(position, Time.unscaledDeltaTime);
+    }
 
-        if (_players == null || _banner == null || _table == null || !_players.TryGetPosition(out Vector3 position))
+    /// <summary>EditMode/PlayMode: evaluate one sample at the given Unity feet position.</summary>
+    public void SampleAtUnityPositionForTest(Vector3 unityPosition, float unscaledDeltaTime = MinResampleSeconds)
+    {
+        _nextSample = 0f;
+        SampleAtUnityPosition(unityPosition, unscaledDeltaTime);
+    }
+
+    void SampleAtUnityPosition(Vector3 position, float unscaledDeltaTime)
+    {
+        IZoneTitleBanner banner = ResolveBanner();
+        if (_table == null)
+            _table = InterludeZoneNameTable.Shared;
+        if (_table == null)
             return;
 
         Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(position);
@@ -73,7 +88,17 @@ public sealed class ZoneTransitionService : MonoBehaviour
         }
 
         _lastMissingCell = null;
-        if (_tracker.Enter(row.Id))
-            _banner.Show(row.Name);
+        bool showRegion = AppliedGameOptions.ShowRegion();
+        _tracker.OnSample(row.Id, showRegion, out bool tryPresent);
+        if (!tryPresent || banner == null)
+            return;
+
+        banner.QueuePresentation(row.Name);
+        banner.Pump(0f);
+        if (banner.IsPresentationActive)
+            _tracker.MarkPresented(row.Id);
     }
+
+    IZoneTitleBanner ResolveBanner() =>
+        _banner != null ? _banner : ZoneTransitionPacketServices.Banner;
 }

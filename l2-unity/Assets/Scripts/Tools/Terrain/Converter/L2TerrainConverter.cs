@@ -16,9 +16,12 @@ public partial class TerrainConverter : MonoBehaviour {
     private static bool saveAssets = true;
     private static bool optimizeMesh = true;
     private static bool convertTerrain = true;
+    /// <summary>When false, only mesh/safenet/prefab collider are written; committed _Mat keeps layer arrays.</summary>
+    private static bool writeTerrainMaterial = true;
     private static bool convertDecoLayer = true;
     private static bool createMapSafenet = true;
 
+    private static GameObject converterBakeHost;
     private static TerrainToMesh terrainToMesh;
     private static Texture2DArrayGenerator texture2DArrayGenerator;
     private static Terrain terrainToConvert;

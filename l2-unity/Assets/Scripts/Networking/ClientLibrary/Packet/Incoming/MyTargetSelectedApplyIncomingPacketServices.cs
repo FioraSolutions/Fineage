@@ -25,7 +25,7 @@ public static class MyTargetSelectedApplyIncomingPacketServices
             }
             else
             {
-                Targets.NextTargetById(packet.ObjectId, packet.Color);
+                Targets.NextTargetById(packet.ObjectId, packet.ColorHint);
                 ApplyWorld(apply => apply.SendArrivedPosition());
             }
         });

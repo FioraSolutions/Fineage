@@ -21,6 +21,7 @@ public partial class InputManager : MonoBehaviour
         _playerInput = GetComponent<PlayerInput>();
 
         SetupInputActions();
+        ConfigurePointerInputSampling();
     }
 
     private void SetupInputActions()

@@ -116,6 +116,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
 
         L2ActorMeshPolicy.DisableSkeletonPlaceholders(transform);
         L2ActorMeshPolicy.DisableAlphaOverlays(gearContainer);
+        PurgeUnreferencedSynthesizedPartBones(_destSkinnedRenderer);
     }
 
     List<Transform> GetOrCreateOwnedProxyList(SkinnedMeshRenderer renderer)

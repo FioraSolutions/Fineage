@@ -9,6 +9,15 @@ using UnityEngine.UIElements.Experimental;
 
 public partial class World
 {
+    internal void RefreshLocalPlayerStatusUiAfterDeferredSpawnFlush(Entity entity)
+    {
+        if (entity is not PlayerEntity)
+            return;
+        if (_localPlayer == null || !_localPlayer.IsLocal(entity))
+            return;
+        _characterInfo?.UpdateValues();
+    }
+
     public void RegisterPlayer(IWorldEntity player)
     {
         PlayerEntity entity = player as PlayerEntity;
@@ -27,6 +36,7 @@ public partial class World
         int id = entity.Identity.Id;
         _entities.RegisterPlayer(id, entity);
         _entityWait.Notify(id, entity);
+        _worldApply?.OnEntityRegistered(id);
         L2ActorPointLights.SetGlobalOriginTransform(entity.transform);
         L2ActorPointLights.TryRegisterActorRoot(entity.transform);
         _visibility.Register(id, entity.transform, isLocalPlayer: true);
@@ -55,6 +65,7 @@ public partial class World
         }
 
         _entityWait.Notify(id, entity);
+        _worldApply?.OnEntityRegistered(id);
         L2ActorPointLights.TryRegisterActorRoot(entity.transform);
         _visibility.Register(id, entity.transform);
     }

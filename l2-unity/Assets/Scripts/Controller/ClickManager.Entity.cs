@@ -11,6 +11,15 @@ public partial class ClickManager
         _clickThroughMask = clickThroughMask;
     }
 
+    static Transform ResolveLocalPlayerRoot()
+    {
+        Entity local = DomainPacketServices.LocalPlayer;
+        if (local != null)
+            return local.transform;
+        PlayerController player = ControllerPacketServices.Player;
+        return player != null ? player.transform : null;
+    }
+
     static Camera ResolvePickCamera()
     {
         CameraController controller = CameraPacketServices.Controller;

@@ -272,6 +272,34 @@ public sealed class ItemEnchantWndLayoutAndStateEditModeTests
     }
 
     [Test]
+    public void InterludeItemGrid_second_build_preserves_cells_when_decorator_prepended()
+    {
+        var itemWndControl = new InterludeLayoutControl
+        {
+            name = "ItemWnd",
+            type = "ItemWindow",
+            col = 6,
+            row = 9,
+            iconWidth = 32,
+            iconHeight = 32,
+            gapX = 5,
+            gapY = 3,
+            width = 240,
+            height = 318,
+        };
+        var host = new VisualElement();
+        InterludeItemGrid.Build(host, itemWndControl);
+        VisualElement cell0 = host.Q(InterludeItemGrid.CellName(0));
+        Assert.IsNotNull(cell0);
+        cell0.AddToClassList("item");
+        host.Insert(0, new VisualElement { name = "layout-stamp" });
+        InterludeItemGrid.Build(host, itemWndControl);
+        Assert.IsTrue(
+            cell0.ClassListContains("item"),
+            "second Build must not clear cells when a non-grid child is prepended to ItemWnd");
+    }
+
+    [Test]
     public void Enchant_scroll_item_ids_resolve_expected_grades_from_client_tables()
     {
         BootstrapItemTables();

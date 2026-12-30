@@ -65,6 +65,8 @@ public static partial class SkillCastSound
             " shot=" + (shotClip ?? "-") + " ok=" + shotOk +
             " voiceThrow=" + (throwVoiceKind ?? "-"));
 
+        WeaponChargePresentation.PlaySpiritshotConsumeOnMagicRelease(caster);
+
         // The spiritshot charge is spent by this release, whatever the orb launch does: cleared before the launch, so a launch
         // that throws does not leave the caster charged.
         if (caster != null && caster.IsSpiritshotCharged)
@@ -82,7 +84,11 @@ public static partial class SkillCastSound
                 CombatTrace.Write("skill.orb.caster-gone", "caster=" + casterId + " skill=" + skillId + " reason=" + reason);
         }
         else
-            MagicSkillOrbLaunch.ForceAtRelease(caster, skillId);
+        {
+            SkillCastEndLedger.CastEndRecord releasingCast = SkillCastEndLedger.CurrentOf(casterId);
+            ulong castGeneration = releasingCast != null ? releasingCast.PipelineGeneration : 0;
+            MagicSkillOrbLaunch.ForceAtRelease(caster, skillId, castGeneration);
+        }
 
         SkillCastEndLedger.CastEndRecord pipelineCast = SkillCastEndLedger.CurrentOf(casterId);
         if (pipelineCast != null && pipelineCast.PipelineGeneration != 0)
@@ -290,6 +296,9 @@ public static partial class SkillCastSound
             return false;
         }
 
+        if (!AudioWorldGate.IsWithinHearRange(pos))
+            return false;
+
         float volume = overrideVolume >= 0f ? overrideVolume : VolumeFromTable(cue.Vol);
         InterludeSfx.PlayAt(clip, pos, volume, false, EffectiveImpactRadius(cue));
         return true;
@@ -331,13 +340,21 @@ public static partial class SkillCastSound
                 return false;
             }
 
+            if (!listener && !AudioWorldGate.IsWithinHearRange(pos))
+                return false;
+
             ClaimCastSfxChannel(casterId);
             InterludeSfx.PlayCast(casterId, pos, listener, clip, volume);
         }
         else if (listener)
             InterludeSfx.Play(clip, volume);
         else
+        {
+            if (!AudioWorldGate.IsWithinHearRange(pos))
+                return false;
             InterludeSfx.PlayAt(clip, pos, volume, listener, cue.Rad > 0f ? cue.Rad : float.NaN);
+        }
+
         return true;
     }
 

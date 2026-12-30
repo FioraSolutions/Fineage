@@ -7,12 +7,13 @@ using UnityEngine;
 /// Pure-CPU linear resizers for terrain <see cref="Texture2DArray"/> slices (no GPU/sRGB Graphics.Blit).
 /// <list type="bullet">
 /// <item><see cref="ResizeMode.MaskCornerAlignedClamped"/> (for <c>_Splatmaps</c>): corner-aligned
-///   bilinear with clamped edges matching <c>L2_TerrainSplatUv</c> (<c>srcX = x * srcW / dstW</c>).</item>
+///   bilinear with clamped edges matching <c>L2_TerrainSplatUv</c>
+///   (<c>srcX = min(x * srcW / dstW, srcW - 1)</c>, V-flip Y, clamped edges).</item>
 /// <item><see cref="ResizeMode.DiffuseCenterAlignedWrapped"/> (for <c>_Layers</c>): center-aligned
 ///   with repeating/wrapped edges when enlarging, and exact box/area averaging when shrinking so
 ///   1-pixel details are preserved instead of dropped.</item>
 /// </list>
-/// Both modes operate in Unity's bottom-up pixel row order with no extra flip.
+/// Mask resize matches <c>L2_TerrainSplatUv</c> texel-space V-flip (scale then flip Y) in Unity bottom-up row order.
 /// </summary>
 public static class L2TerrainMaskResizer
 {
@@ -39,7 +40,8 @@ public static class L2TerrainMaskResizer
 
         for (int y = 0; y < dstH; y++)
         {
-            double sy = (double)y * srcH / dstH;
+            double sy = (srcH - 1) - (double)(dstH - 1 - y) * srcH / dstH;
+            sy = Math.Min(Math.Max(sy, 0.0), maxSrcY);
             int y0, y1;
             double fy;
             if (sy >= maxSrcY)
@@ -61,7 +63,8 @@ public static class L2TerrainMaskResizer
 
             for (int x = 0; x < dstW; x++)
             {
-                double sx = (double)x * srcW / dstW;
+                // Grid-aligned with L2_TerrainSplatUv: texel dst = grid * maskDst / sheet => src = dst * srcW / dstW.
+                double sx = Math.Min(Math.Max((double)x * srcW / dstW, 0.0), maxSrcX);
                 int x0, x1;
                 double fx;
                 if (sx >= maxSrcX)

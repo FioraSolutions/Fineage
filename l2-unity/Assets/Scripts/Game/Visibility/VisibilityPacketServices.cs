@@ -11,6 +11,9 @@ public static class VisibilityPacketServices
     public static CrowdDetailTier GetTier(int entityId) =>
         _manager != null ? _manager.GetTier(entityId) : CrowdDetailTier.T1Near;
 
+    public static VisibilityCullReason GetCullReason(int entityId) =>
+        _manager != null ? _manager.GetCullReason(entityId) : VisibilityCullReason.None;
+
     public static bool ShouldShowNameplate(int entityId) =>
         _manager == null || _manager.ShouldShowNameplate(entityId);
 

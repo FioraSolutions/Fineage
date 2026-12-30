@@ -26,6 +26,7 @@ python3 scripts/gen_imported_mesh_folders.py --check
 # --check also fails when indexed meshes still have prefab/model stem collisions.
 python3 scripts/gen_npc_prefab_index.py --check
 python3 scripts/reconcile_npcgrp_interlude.py --check > /dev/null
+python3 scripts/check_npcgrp_interlude_coverage.py --check
 python3 scripts/strip_noninterlude_npcgrp_packages.py --check > /dev/null
 python3 scripts/strip_unimported_npcgrp_packages.py --check > /dev/null
 python3 scripts/gen-npc-quest-list.py --check
@@ -97,8 +98,13 @@ python3 scripts/check-npc-monster-meter-contract.py
 python3 scripts/check-weapon-mesh-topology.py
 python3 scripts/check-elven-bsp-csg-fixtures.py
 python3 scripts/check-terrain-layer-contract.py
+python3 scripts/check-terrain-prefab-root-y.py
+python3 scripts/check-terrain-alphamap-asset-names.py --self-test
+python3 scripts/check-terrain-alphamap-asset-names.py
 python3 scripts/check-bake-asset-write-in-place.py --self-test
 python3 scripts/check-bake-asset-write-in-place.py
+python3 scripts/audit-char-create-hair-prefabs.py --self-test
+python3 scripts/audit-char-create-hair-prefabs.py
 python3 scripts/audit-actor-alpha-materials.py
 python3 scripts/check-paperdoll-armor-shader.py
 python3 scripts/check-armor-material-coverage.py --self-test

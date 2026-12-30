@@ -16,14 +16,23 @@ public partial class TargetWindow : L2Window
 
         yield return new WaitForEndOfFrame();
 
+        _windowEle.style.visibility = Visibility.Hidden;
+
         VisualElement rail = InterludeHudLeftFrameRail.PaintRootGutter(_windowEle, "TargetStatusWnd");
         if (rail == null)
         {
             Debug.LogError("[TargetWindow] Failed to attach shared left frame rail (InterludeSmallWndLeftRail).");
         }
 
-        DragManipulator drag = new DragManipulator(_windowEle, _windowEle);
-        _windowEle.AddManipulator(drag);
+        PlaceHostOnceAtExtractedSlot();
+        LoadSavedTopLeft();
+        RegisterLayoutGeometryHooks();
+
+        yield return new WaitForEndOfFrame();
+
+        ApplyScreenPosition();
+
+        WireTargetWindowDragManipulator();
 
         Button closeBtnHandle = RequireButton("btnClose");
         if (closeBtnHandle != null)
@@ -86,6 +95,22 @@ public partial class TargetWindow : L2Window
         return button;
     }
 
+    static StyleColor StyleColorFromHex(string hex)
+    {
+        var style = new StyleColor();
+        if (ColorUtility.TryParseHtmlString(hex, out Color color))
+            style.value = color;
+        return style;
+    }
+
+    /// <summary>Shared TargetStatusWnd UserName tint path (FixedUpdate + EditMode parity tests).</summary>
+    internal static void ApplyUserNameLabelColor(Label nameLabel, TargetManager targets)
+    {
+        if (nameLabel == null || targets == null)
+            return;
+        nameLabel.style.color = StyleColorFromHex(targets.ResolveTargetDisplayNameHex());
+    }
+
     private void FixedUpdate()
     {
         if(_windowEle == null) {
@@ -100,7 +125,7 @@ public partial class TargetWindow : L2Window
             TargetData targetData = targets.Target;
             if(_nameLabel != null) {
                 _nameLabel.text = targetData.Identity.Name;
-                _nameLabel.style.color = targetData.GetColorName();
+                ApplyUserNameLabelColor(_nameLabel, targets);
             }
             if (CombatTrace.Enabled)
                 TraceTargetHp(targetData);

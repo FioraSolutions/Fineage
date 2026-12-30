@@ -234,6 +234,7 @@ public partial class L2GameUI
         }
 
         EnsureInterludeRadarHud();
+        EnsureZoneTitleBanner();
     }
 
     /// <summary>Quest HUD pieces with no window of their own: radar, overhead arrow (e_u088), tutorial overlay,

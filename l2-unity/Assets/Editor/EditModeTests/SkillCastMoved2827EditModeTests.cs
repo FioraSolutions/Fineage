@@ -164,6 +164,12 @@ public sealed class SkillCastMoved2827EditModeTests
         _pipeline.OnCastRunEnded(casterId, generation, skillId, SkillRunEnd.Moved);
     }
 
+    void EndRunCompleted(int casterId, int skillId, ulong generation)
+    {
+        AnimChannel.End(HoldOf(skillId));
+        _pipeline.OnCastRunEnded(casterId, generation, skillId, SkillRunEnd.Completed);
+    }
+
     void PresentationRelease(SkillCastSession session) =>
         _pipeline.NotifyLocalCastReleased(session.CastId.CasterObjectId, session.CastId.Generation);
 
@@ -351,6 +357,76 @@ public sealed class SkillCastMoved2827EditModeTests
     }
 
     [Test]
+    public void Moved_then_release_then_late_rows_session_stays_open_until_impact()
+    {
+        SkillCastSession session = StartSession(ObjectId, 1, SkillA, TimelineServerImpact(SkillA), new NoopFacing(), new NoopVisual());
+        EndRunMoved(ObjectId, SkillA, 1);
+        PresentationRelease(session);
+        Assert.IsFalse(session.Ended, "moved + release keeps the damage gate open");
+        Assert.AreEqual(1, _pipeline.BoundContextCount);
+
+        Rows(ObjectId, SkillA);
+        Assert.AreEqual(0, _deliveredSkills.Count, "late rows must not deliver before impact");
+        Assert.IsFalse(session.Ended, "late rows after moved must not close the session early");
+
+        _pipeline.NotifyProjectileImpact(ObjectId, 1UL, Environment.TickCount);
+        CollectionAssert.AreEqual(new[] { SkillA }, _deliveredSkills);
+        Assert.IsTrue(session.Ended);
+    }
+
+    [Test]
+    public void Hostile_server_impact_visual_survives_past_hit_wall_before_run_end_until_release()
+    {
+        var visual = new RecordingVisual();
+        int startedAt = Environment.TickCount;
+        SkillCastSession session = StartSession(ObjectId, 1, SkillA, TimelineServerImpact(SkillA), new NoopFacing(), visual);
+        _pipeline.TickTimeouts(startedAt + HitMs + 80);
+        Assert.AreEqual(0, visual.EndCount, "presentation must not end before run end and local release");
+        Assert.IsFalse(session.Ended);
+        EndRunCompleted(ObjectId, SkillA, 1);
+        PresentationRelease(session);
+        Assert.AreEqual(1, visual.DetachCount);
+    }
+
+    [Test]
+    public void Hostile_server_impact_visual_survives_completed_run_end_until_release_tick()
+    {
+        var visual = new RecordingVisual();
+        SkillCastSession session = StartSession(ObjectId, 1, SkillA, TimelineServerImpact(SkillA), new NoopFacing(), visual);
+        EndRunCompleted(ObjectId, SkillA, 1);
+        Assert.AreEqual(0, visual.EndCount, "deferred teardown must keep the visual through run end");
+        _pipeline.TickTimeouts(Environment.TickCount + HitMs + 80);
+        Assert.AreEqual(0, visual.EndCount, "tick past hit must not tear down before release");
+        PresentationRelease(session);
+        Assert.AreEqual(1, visual.DetachCount);
+        Assert.IsTrue(session.Ended);
+        Assert.AreEqual(SkillCastEndReason.Completed, session.EndReason);
+    }
+
+    [Test]
+    public void Release_reported_before_run_end_is_not_lost_on_completed_close()
+    {
+        var visual = new RecordingVisual();
+        SkillCastSession session = StartSession(ObjectId, 1, SkillA, TimelineServerImpact(SkillA), new NoopFacing(), visual);
+        PresentationRelease(session);
+        EndRunCompleted(ObjectId, SkillA, 1);
+        Assert.AreEqual(1, visual.DetachCount, "early local release must flush after completed run end");
+        Assert.IsTrue(session.Ended);
+        Assert.AreEqual(SkillCastEndReason.Completed, session.EndReason);
+    }
+
+    [Test]
+    public void Completed_cast_no_rows_no_release_deadline_closes_as_completed()
+    {
+        SkillCastSession session = StartSession(ObjectId, 1, SkillA, TimelineServerImpact(SkillA), new NoopFacing(), new NoopVisual());
+        EndRunCompleted(ObjectId, SkillA, 1);
+        Assert.IsFalse(session.Ended);
+        _pipeline.TickTimeouts(Environment.TickCount + HitMs + TimeoutMs + 500);
+        Assert.IsTrue(session.Ended);
+        Assert.AreEqual(SkillCastEndReason.Completed, session.EndReason);
+    }
+
+    [Test]
     public void Moved_then_cancel_death_and_despawn_close_all_contexts()
     {
         SkillCastSession cancelSession = StartSession(ObjectId, 1, SkillA, TimelineServerImpact(SkillA), new NoopFacing(), new NoopVisual());
@@ -535,7 +611,7 @@ public sealed class SkillCastMoved2827EditModeTests
         public int EndCount;
         public void BeginCast(SkillCastSession session) { }
         public void DetachAnimation(in SkillCastId castId) => DetachCount++;
-        public void EndCast(in SkillCastId castId) => EndCount++;
+        public void EndCast(in SkillCastId castId, SkillCastEndReason reason) => EndCount++;
     }
 
     sealed class NoopFacing : ISkillFacingDriver
@@ -548,6 +624,6 @@ public sealed class SkillCastMoved2827EditModeTests
     {
         public void BeginCast(SkillCastSession session) { }
         public void DetachAnimation(in SkillCastId castId) { }
-        public void EndCast(in SkillCastId castId) { }
+        public void EndCast(in SkillCastId castId, SkillCastEndReason reason) { }
     }
 }

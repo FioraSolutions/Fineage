@@ -23,8 +23,9 @@ public static class InterludeItemGrid
         if (host == null || control == null)
             return;
 
-        // A re-layout pass (resize, re-open) must not drop the icons the window already put in the cells.
-        if (host.childCount > 0 && host[0].name == CellName(0))
+        // A re-layout pass must not drop populated cells. Other layers (decorations, layout stamps)
+        // may be inserted ahead of il-cell-0 in hierarchy order; only the named grid cells matter.
+        if (host.Q<VisualElement>(CellName(0)) != null)
             return;
 
         host.Clear();

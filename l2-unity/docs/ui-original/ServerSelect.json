@@ -1,0 +1,320 @@
+{
+  "source": {
+    "file": "~/Downloads/L2_Interlude_Client/Lineage II/system/nwindow.dll",
+    "fileNote": "Worktree ref/l2-interlude-client has no nwindow.dll; extraction used the retail copy on this Mac (3_825_684 bytes, same as Login.json dllBytes). Read-only.",
+    "chronicle": "Interlude C6",
+    "imageBase": "0x10000000",
+    "dllBytes": 3825684,
+    "relatedBinaries": {
+      "engine.dll": "Exports ?RequestServerList@UNetworkHandler and ?RequestServerLogin@UNetworkHandler only; ServerList opcode layout not statically recovered (binary not disassembled in this pass).",
+      "core.dll": "Not searched for ServerList in this pass.",
+      "sek.utx": "List skin serial cbui141; decrypt with tools/interlude-extract/decrypt.py (Lineage2Ver121 XOR) before package parse.",
+      "L2UI_CH3.utx": "Texture names serverselect_back / serverinfo_back in l2-unity/docs/interlude-ref/packages/exports.part03.tsv"
+    },
+    "note": "Login server selection is built in nwindow.dll (not Interface.xdat): login builder 0x1013D810, NCLoginServerWnd, NCServerSelectListCtrl (sek.cbui141), NCServerSelectWnd (input/confirm shell). Facts vs inference are labeled in each section.",
+    "functions": {
+      "loginBuilder": "0x1013D810 — NCLoginServerWnd at login-root+0x1CC (ctor 0x1013D5B0 @ 0x1013E186); NCServerSelectListCtrl at +0x1EC (ctor 0x10184B50 @ 0x1013E238); NCServerSelectWnd at +0x1F4 (ctor 0x1017D310 @ 0x1013E307, create id push 0x1E0).",
+      "NCLoginServerWnd::ctor": "0x1013D5B0 — vtable 0x10279CDC",
+      "NCLoginServerWnd::OnCreate": "0x1017E5D0 (vtable 0x10279CDC slot 38)",
+      "NCLoginServerWnd::OnDestructOrHide": "0x1017E350 (vtable slot 39)",
+      "NCLoginServerWnd_childFactoryList": "0x1017E480 — band control native id 0x20C",
+      "NCLoginServerWnd_childFactoryInfo": "0x1017E4B0 — info panel native id 0x1D0",
+      "NCServerListHeaderChrome::ctor": "0x101A7C70 — vtable 0x10291DFC",
+      "NCServerListHeaderChrome::OnCreate": "0x101A7D80 (vtable 0x10291DFC slot 38) — assigns serverselect_back, column header FLV fields, bottom buttons",
+      "NCServerSelectListCtrl::ctor": "0x10184B50 — vtable 0x10289D8C",
+      "NCServerSelectListCtrl::OnCreate": "0x10184790 — loads sek.cbui141 (UTF-16 0x10289D0C)",
+      "NCServerSelectListCtrl::rowPaint": "0x10184920+ — server name via imul 0x5C table at 0x10184A0D; highlight 0xFFDCDCDC at 0x10184A98",
+      "NCServerSelectListCtrl::SetSelectedIndex": "0x10184880 — selection index at list+0x1D8",
+      "NCServerSelectListCtrl::OnNotify": "0x10184C98 — WM_COMMAND 0x501; skin button ids lea [edi-0xB01000] cmp 0x20",
+      "NCServerSelectWnd::ctor": "0x1017D310 — vtable 0x10287D6C",
+      "NCServerSelectWnd::OnNotify": "0x1017BAB0 — WM_COMMAND 0x501 id 0x10001 → vtable+0x1E4; custom 0xF0000003 → vtable+0x1E8",
+      "NCServerSelectWnd::OnKeyDown": "0x1017BFE0 — VK_RETURN 0x0D → vtable+0x1EC before base chain",
+      "NCServerSelectWnd::confirmOrCancel": "0x1017BE80 — arg!=0: RequestServerLogin handoff 0x10140560; arg==0: hide shells, clear selection +0x1770 on nested list ctrl",
+      "NCServerSelectWnd::pingTimer": "1.5f at 0x10269AEC; paths 0x1017BDAB / 0x1017BDFC; instance+0x1DC; record gates +0x3EC (byte) and +0x3F0 (dword) in 0x1017BC20",
+      "NCServerSelectWnd_recordStride": "0x314 (788) at 0x1017B904; server array base +0x3E4",
+      "infoPanel_childOnCreate": "0x101A70F0 — background 0x10291B40 Serverinfo_back; optional help 0x10291B08 server_help.htm"
+    },
+    "screenPlacement": {
+      "NCLoginServerWnd": {
+        "evidence": "0x1013E1C0-0x1013E1EE: anchor mode 5 CENTER (0,0); SetSize floats 0x1027A248 (316) × 0x1027A24C (542).",
+        "alignment": "CENTER",
+        "x": 0,
+        "y": 0,
+        "width": 316,
+        "height": 542
+      },
+      "NCServerSelectListCtrl": {
+        "evidence": "SetRect at 0x1013E249: x/y from parent NCServerSelectWnd fields +0x88/+0x8c via float→int at 0x1013D87C/0x1013D88A; vertical inset push 0x34; w/h from builder stack [ebp+0x44]/[ebp+0x4C] (same parent size helpers).",
+        "note": "Not a fixed pixel rect in builder; anchored to shell."
+      }
+    },
+    "output": "ServerSelect.json",
+    "referenceScreens": {
+      "note": "Optional Mac-local composites for human review only; not committed. Retail art path: systextures/L2UI_CH3.utx serverselect_back per exports.part03.tsv; Unity slice l2-unity/Assets/Resources/Data/UI/Windows/MISC_DF_SERVERSELECT_BACK.png"
+    }
+  },
+  "textures": {
+    "L2UI_CH3.Serverselectwnd.Serverselect_back": {
+      "evidence": "UTF-16 literal at nwindow.dll 0x10292068 (spelling Serverselectwnd); single code xref push at 0x101A7DCE inside NCServerListHeaderChrome::OnCreate 0x101A7D80",
+      "assigner": "NCServerListHeaderChrome::OnCreate 0x101A7D80 — not NCLoginServerWnd::OnCreate",
+      "innerChildRect": {
+        "evidence": "After texture load, child at header+0x1CC; SetRect immediates pushed 0x8, 0xA, 0x12C, 0x112 before call at 0x101A7E75 (stdcall order → x=8, y=10, width=300, height=274).",
+        "x": 8,
+        "y": 10,
+        "width": 300,
+        "height": 274
+      },
+      "exportsRow": "l2-unity/docs/interlude-ref/packages/exports.part03.tsv — serverselect_back, package ServerselectWnd",
+      "unityFineage": "l2-unity/Assets/Resources/Data/UI/Windows/MISC_DF_SERVERSELECT_BACK.png"
+    },
+    "L2UI_CH3.Serverselectwnd.Serverinfo_back": {
+      "evidence": "UTF-16 at 0x10291B40; push at 0x101A7102 in info panel OnCreate 0x101A70F0",
+      "exportsRow": "l2-unity/docs/interlude-ref/packages/exports.part03.tsv — serverinfo_back, package ServerselectWnd",
+      "unityFineage": "l2-unity/Assets/Resources/Data/UI/Windows/MISC_DF_SERVERINFO_BACK.png",
+      "unityNote": "512×256 .utx export cropped to opaque 316×205 (retail SetRect w=0x13C h=0xCD); 1:1 background-size in L2StyleSheet.uss"
+    },
+    "L2UI_CH3.Button.Btn1_normal": {
+      "evidence": "0x10291FF0 — OK/Cancel/3rd button chrome in 0x101A7D80"
+    },
+    "L2UI_CH3.Button.Btn1_normalOn": {
+      "evidence": "0x10292028 — pressed state for same buttons"
+    },
+    "sek.utx / cbui141": {
+      "evidence": "UTF-16 sek.cbui141 at 0x10289D0C; NCServerSelectListCtrl::OnCreate 0x1018479A",
+      "exportsRow": "exports.part03.tsv cbui141",
+      "binaryNote": "Decrypted serial ~65615 bytes; DXT-heavy. Column geometry not losslessly decoded without cbui loader reverse (see gaps)."
+    }
+  },
+  "listColumns": {
+    "status": "confirmed_partial",
+    "source": "Column title strings and pixel widths registered in NCServerListHeaderChrome::OnCreate 0x101A7F07-0x101A800B via FLVDataRecord + 0x10034580 / 0x10037a50 on child at header+0x1CC. Sysstring text from l2-unity/docs/interlude-ref/dats/sysstring-e.tsv (retail .dat XOR may differ for individual ids).",
+    "columns": [
+      {
+        "headerSysstringId": 451,
+        "headerText": "Name",
+        "widthPx": 143,
+        "widthEvidence": "add edx, 0x8f at 0x101A7F19 before push 0x1C3; alternate branch push 0x1A0 / store 0x20 at 0x101A7ED7-0x101A7ECB when global list style dword at 0x10229470 != 2",
+        "rowFieldEvidence": "NCServerSelectListCtrl row paint 0x10184A0D: selected row loads servername table entry imul 0x5C"
+      },
+      {
+        "headerSysstringId": 452,
+        "headerText": "Traffic",
+        "widthPx": 59,
+        "widthEvidence": "mov [esp+0x8068], 0x3B at 0x101A7F69; push 0x1C4",
+        "rowFieldEvidence": "unknown — no field offset traced from 0x314 record into Traffic column paint in this pass"
+      },
+      {
+        "headerSysstringId": 601,
+        "headerText": "Ping",
+        "widthPx": 49,
+        "widthEvidence": "mov [esp+0x38], 0x31 at 0x101A7FA5; push 0x259; mov [esp+0x48], 1 at 0x101A7FB1",
+        "rowFieldEvidence": "inferred client-measured ping timer 1.5f; numeric ms text / color thresholds not located"
+      },
+      {
+        "headerSysstringId": 602,
+        "headerText": "Type",
+        "widthPx": 49,
+        "widthEvidence": "mov [esp+0x10098], 0x31 at 0x101A7FE6; push 0x25A",
+        "rowFieldEvidence": "unknown — server type dword from L2J-shaped stubs not tied to this column in retail DLL"
+      }
+    ],
+    "notInThisOnCreate": {
+      "pvp453": "Sysstring 453 PvP exists in sysstring-e.tsv but no push 0x1C5 in 0x101A7D80-0x101A83FC",
+      "ageLimit454": "Sysstring 454 Age Limit — same; may appear only in sek.cbui141 or info panel text"
+    }
+  },
+  "buttons": {
+    "status": "confirmed",
+    "source": "NCServerListHeaderChrome::OnCreate 0x101A7D80; textures Btn1_normal / Btn1_normalOn; height 0x17 (23) shared",
+    "items": [
+      {
+        "notifyId": "0xF007",
+        "captionSysstringId": 140,
+        "captionText": "OK",
+        "rect": { "x": 121, "y": 297, "width": 76, "height": 23 },
+        "rectEvidence": "SetRect pushes 0x79, 0x129, 0x4C, 0x17 before call at 0x101A8119; SetSysString push 0x8C at 0x101A813D"
+      },
+      {
+        "notifyId": "0xF017",
+        "captionSysstringId": 141,
+        "captionText": "Cancel",
+        "rect": { "x": 201, "y": 297, "width": 76, "height": 23 },
+        "rectEvidence": "SetRect pushes 0xC9, 0x129, 0x4C, 0x17 at 0x101A8247-0x101A8253; SetSysString push 0x8D at 0x101A8277"
+      },
+      {
+        "notifyId": "0xF020",
+        "captionSysstringId": 603,
+        "captionText": "Quality",
+        "captionCaveat": "Only push 0x25B at 0x101A83AD; no sysstring 161 (Previous) in this function. Label may differ on retail client dat vs committed sysstring-e.tsv.",
+        "rect": { "x": 41, "y": 297, "width": 76, "height": 23 },
+        "rectEvidence": "SetRect pushes 0x29, 0x129, 0x4C, 0x17 at 0x101A8380-0x101A8389"
+      }
+    ],
+    "previousButton": "unknown — sysstring 161 not referenced in server-select RVAs disassembled"
+  },
+  "sysstrings": {
+    "449": {
+      "text": "Choose Server",
+      "uiUse": "NCLoginServerWnd::OnCreate SetSysString 0x1C1 on list band 0x20C at 0x1017E683"
+    },
+    "857": {
+      "text": "Server Selection Information",
+      "uiUse": "Info panel SetSysstring 0x359 at 0x1017E70C"
+    }
+  },
+  "wndDefPos": null,
+  "nativeWindows": [
+    {
+      "name": "NCLoginServerWnd",
+      "type": "NativeWindow",
+      "parent": "login root (builder 0x1013D810)",
+      "storageOffset": "login-root+0x1CC",
+      "anchorParentPoint": "CENTER",
+      "anchorThisPoint": "CENTER",
+      "x": 0,
+      "y": 0,
+      "width": 316,
+      "height": 542,
+      "backTexNote": "serverselect_back is assigned on inner list-header chrome (0x101A7D80), not as a literal in NCLoginServerWnd::OnCreate; outer frame art still maps to ServerselectWnd.serverselect_back in exports.",
+      "controls": [
+        {
+          "name": "ServerListHeader",
+          "type": "TitleBand + NCServerListHeaderChrome child",
+          "nativeId": "0x20C",
+          "x": 0,
+          "y": 0,
+          "width": 316,
+          "height": 330,
+          "sysstringId": 449,
+          "evidence": "NCLoginServerWnd::OnCreate 0x1017E61D-0x1017E68E; child chrome vtable 0x10291DFC OnCreate 0x101A7D80"
+        },
+        {
+          "name": "ServerInfoPanel",
+          "type": "NativeWindow",
+          "nativeId": "0x1D0",
+          "x": 0,
+          "y": 337,
+          "width": 316,
+          "height": 205,
+          "sysstringId": 857,
+          "backTex": "L2UI_CH3.Serverselectwnd.Serverinfo_back",
+          "evidence": "SetRect y=0x151 w=0x13C h=0xCD at 0x1017E6CD; OnCreate 0x101A70F0"
+        }
+      ]
+    },
+    {
+      "name": "NCServerSelectWnd",
+      "type": "Shell",
+      "parent": "login root",
+      "storageOffset": "login-root+0x1F4",
+      "createId": "0x1E0",
+      "vtable": "0x10287D6C",
+      "evidence": "Ctor 0x1017D310 at 0x1013E307; anchors sibling to list; owns OnNotify/Enter/cancel paths for server select (confirmed same login builder as NCLoginServerWnd).",
+      "note": "CharacterSelect.json cites 0x1017D410 as lobby OnCreate — that RVA is vtable slot 38 on this same class (0x10287D6C), reused in char-select context; login path still constructs the class at +0x1F4."
+    },
+    {
+      "name": "NCServerSelectListCtrl",
+      "type": "ListCtrl",
+      "parent": "login root",
+      "storageOffset": "login-root+0x1EC",
+      "nativeId": "0x1DC",
+      "listSkin": "sek.cbui141",
+      "rowHighlightColor": "#FFDCDCDC",
+      "internalRecordStrideBytes": 788,
+      "selectionIndexOffset": "list+0x1D8 (SetSelectedIndex); NCServerSelectWnd nested clear at +0x1770 on cancel path 0x1017BEDD"
+    }
+  ],
+  "behavior": {
+    "confirmed": {
+      "singleClickOk": "NCServerSelectWnd::OnNotify 0x1017BAB0: WM_COMMAND 0x501 and control id 0x10001 → vtable+0x1E4 at 0x1017BAEC",
+      "doubleClick": "Same OnNotify: message id 0xF0000003 → vtable+0x1E8 at 0x1017BB0D",
+      "enterKey": "NCServerSelectWnd::OnKeyDown 0x1017BFE0: cmp key 0x0D → vtable+0x1EC at 0x1017BFEF",
+      "cancelPath": "0x1017BE80: when stack arg==0, hides UI and clears selection; calls engine hide at vtable+0x5E0",
+      "confirmHandoff": "0x1017BE80: when arg!=0 and selected index valid, calls 0x10140560 (RequestServerLogin family)",
+      "listSkinButtons": "NCServerSelectListCtrl::OnNotify 0x10184C98 forwards WM_COMMAND 0x501 for cbui button id window 0xB01000.."
+    },
+    "inference": {
+      "escapeKey": "Likely routed through same 0x1017BE80 zero-arg path; explicit VK_ESCAPE compare not isolated in this pass",
+      "buttonIdTo10001": "Bottom buttons use ids 0xF007/0xF017/0xF020; mapping to OnNotify 0x10001 assumed via NC button notify layer — not single-step traced"
+    },
+    "ping": {
+      "clientMeasured": "Timer constant 1.5f at 0x10269AEC; NCServerSelectWnd+0x1DC",
+      "displayMs": "unknown",
+      "colorThresholds": "Row highlight selected fill 0xFFDCDCDC; non-selected path uses palette from 0x10229274 with ecx-0x64 at 0x10184AD8 region — tier breakpoints not decoded"
+    },
+    "lastServer": {
+      "packetField": "Not recovered from engine.dll/core.dll in this pass",
+      "uiMarker": "unknown — no last-server texture literal xrefs in server-select OnCreate range"
+    }
+  },
+  "retailDisplayedFields": {
+    "confirmed": {
+      "serverName": "List row paint 0x10184A0D servername table stride 0x5C",
+      "columnHeaders": "Name, Traffic, Ping, Type (sysstrings 451, 452, 601, 602 in header chrome OnCreate)"
+    },
+    "unknown": {
+      "playerCounts": "Traffic column likely load/display but record→column offset not traced",
+      "serverType": "Type column header present; packet field not tied",
+      "pvpFlag": "No PvP header in 0x101A7D80",
+      "ageLimit": "No Age Limit header in 0x101A7D80",
+      "characterCounts": "Not in nwindow server-select RVAs",
+      "infoPanelBody": "Server Selection Information title only confirmed; per-server detail lines not traced from selection change",
+      "hostPort": "Connection via RequestServerLogin — not list columns"
+    }
+  },
+  "gaps": [
+    {
+      "name": "sek.cbui141 column geometry",
+      "searched": "Decrypted serial from retail sek.utx; marker heuristics produced unreliable width table; no cbui parser tied to 0x1003F620 loader",
+      "why": "Column count/row height in skin may duplicate or extend FLV headers; need loader disassembly or lossless cbui catalog entry"
+    },
+    {
+      "name": "ServerList opcode 0x04 layout",
+      "searched": "nwindow RequestServerLogin helpers only; engine.dll string ?RequestServerList@UNetworkHandler; core.dll and L2.exe not disassembled",
+      "why": "Packed/Themida-era binaries; no static struct fill for 0x314-byte UI record found in nwindow"
+    },
+    {
+      "name": "Info panel dynamic text",
+      "searched": "NCServerSelectWnd cancel path hides info children; no selection→SetText trace completed",
+      "why": "Handlers may live in Interface.u or engine network callbacks outside disassembled RVAs"
+    },
+    {
+      "name": "Third button caption",
+      "searched": "Only sysstring 603 push on 0xF020; no 161 Previous in function",
+      "why": "May be misaligned sysstring-e.tsv vs retail dat, or button re-labeled in patch"
+    }
+  ],
+  "proposedFineageNetContract": {
+    "note": "Refs #3037 backend follow-ups. Mandatory fields only where retail UI evidence exists; optional fields need column/panel trace.",
+    "minimal": {
+      "messages": ["ListGameServers", "GameServerList", "SelectGameServer"],
+      "fields": {
+        "ServerId": "required — selection + login handoff",
+        "Name": "required — confirmed row display",
+        "Host": "required — 0x10140560 handoff",
+        "Port": "required",
+        "TrafficOrLoad": "required if Traffic column shows server-provided load — UI column confirmed; packet mapping unknown",
+        "ServerType": "optional until Type column tied to packet field",
+        "LastServerId": "optional until retail last-server UI found"
+      }
+    },
+    "doNotAddWithoutRetailEvidence": [
+      "PvpFlag",
+      "AgeLimit",
+      "CurrentPlayers",
+      "MaxPlayers",
+      "Brackets",
+      "CharacterCount",
+      "PingMsFromServer"
+    ],
+    "referenceOnlyNotRetail": {
+      "source": "tools/login-stub/Program.cs opcode 0x04",
+      "fields": "L2J-shaped per-server tuple — not used as catalog proof"
+    }
+  },
+  "fineageDevState": {
+    "Login.json": "NCLoginServerWnd gap points to this file",
+    "legacyUi": "ServerSelectWindow — not retail NC path",
+    "textures": "exports.part03.tsv + MISC_DF_SERVERSELECT_BACK.png + MISC_DF_SERVERINFO_BACK.png"
+  }
+}

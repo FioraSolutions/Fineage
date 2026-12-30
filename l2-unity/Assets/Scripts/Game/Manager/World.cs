@@ -26,6 +26,8 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
     [Inject] private IEventQueue _eventQueue;
     [Inject] private Geodata _geodata;
     [Inject] private WorldCombat _worldCombat;
+
+    internal WorldCombat WorldCombatForApply => _worldCombat;
     [Inject] private ObjectPoolManager _objectPool;
     [Inject] private GravityNpc _gravityNpc;
     [Inject] private DeadManager _deadManager;
@@ -138,6 +140,7 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
 
     public bool OfflineMode { get { return _offlineMode; } }
     public LayerMask GroundMask { get { return _groundMask; } }
+    public LayerMask ClickThroughMask { get { return _clickThroughMask; } }
 
     private static World _instance;
     [System.Obsolete("Use [Inject] instead")]

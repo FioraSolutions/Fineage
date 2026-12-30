@@ -14,7 +14,7 @@ public partial class EnchantWindow
         _scrollItem = null;
         _selectItem = null;
         _session.Close();
-        ClearGrid();
+        ClearGrid("HideWindow");
         UpdateControlsInteractivity(true);
         ItemEnchantPacketServices.ReleaseInventoryReveal();
         base.HideWindow();

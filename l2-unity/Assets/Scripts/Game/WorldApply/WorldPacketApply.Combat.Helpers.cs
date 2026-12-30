@@ -98,12 +98,19 @@ public sealed partial class WorldPacketApply
         if (entity == null)
             entity = LocalCasterOrNull(dto.AttackerObjId);
         if (entity == null)
+        {
+            Debug.LogError(
+                "[MagicSkillUse] dropped: no entity objectId=" + dto.AttackerObjId +
+                " skillId=" + dto.SkillId + " level=" + dto.SkillLvl);
             return;
+        }
 
         EntityWorldApply apply;
-        if (entity == null || !TryResolve(entity, out apply))
+        if (!TryResolve(entity, out apply))
         {
-
+            Debug.LogError(
+                "[MagicSkillUse] dropped: no world apply objectId=" + dto.AttackerObjId +
+                " skillId=" + dto.SkillId + " type=" + entity.GetType().Name);
             return;
         }
 

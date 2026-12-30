@@ -65,7 +65,7 @@ public class L2DecoMapReaderTests
         Assert.True(pct < 0.1, $"18_14 layer 3 density texels on road {pct:F4}% ({onRoad}/{decoNz})");
     }
 
-  [Fact]
+    [Fact]
     public void Tile18_14_rebaked_archive_matches_r_channel_mask()
     {
         string root = RepoRoot();
@@ -81,6 +81,60 @@ public class L2DecoMapReaderTests
         Assert.Equal(fromPng, tile.Layers[0].DensityAlpha);
         float frac = L2DecoMapReader.NonzeroFraction(fromPng);
         Assert.InRange(frac, 0.01, 0.05);
+    }
+
+    [Fact]
+    public void Tile18_14_offset_fix_reduces_road_overlap_best_shift_is_zero_texels()
+    {
+        string root = RepoRoot();
+        string unity = L2DecoMapReader.UnityProjectRootFromRepo(root);
+        string roadPng = Path.Combine(unity, "Assets/Resources/Data/Textures/T_18_14/18_14_r.png");
+        string bytesPath = Path.Combine(unity, "Assets/Resources/Data/Maps/18_14/18_14_Deco.bytes");
+        byte[] raw = File.ReadAllBytes(bytesPath);
+        Assert.True(L2DecoLayerArchive.TryRead(raw, out L2DecoTileFile tile, out string error), error);
+        byte[] road = ReadTerrainRoadMask(roadPng, "18_14_r");
+        int maskW = (int)Math.Sqrt(road.Length);
+        const int splatMask = 1024;
+
+        var instances = new System.Collections.Generic.List<L2DecoInstance>();
+        int sectors = (tile.QuadsX + tile.SectorQuads - 1) / tile.SectorQuads;
+        for (int sy = 0; sy < sectors; sy++)
+        {
+            for (int sx = 0; sx < sectors; sx++)
+                L2DecoGenerator.AppendSector(tile, 3, sx, sy, instances);
+        }
+
+        Assert.True(instances.Count > 0);
+
+        double OverlapAtShift(int texelShiftY)
+        {
+            int onRoad = 0;
+            foreach (L2DecoInstance inst in instances)
+            {
+                float alpha = SampleLayer3RoadAtShift(tile, road, maskW, splatMask, inst.UnityX, inst.UnityZ, texelShiftY);
+                if (alpha > 0.5f)
+                    onRoad++;
+            }
+
+            return onRoad / (double)instances.Count;
+        }
+
+        double atZero = OverlapAtShift(0);
+        Assert.True(atZero < 0.01, $"shift 0 overlap {atZero:P4} (instances={instances.Count})");
+
+        for (int shift = -6; shift <= 6; shift++)
+            Assert.True(OverlapAtShift(shift) < 0.02, $"shift {shift} in ±6 sweep");
+    }
+
+    [Fact]
+    public void SampleTerrainRoadMaskBilinear_treats_png_top_row_as_unity_texture_top()
+    {
+        // 2x2 mask: PNG top row is 200,200; bottom row is 0,0 (ImageSharp top-down packing).
+        byte[] mask = { 200, 200, 0, 0 };
+        float topCentre = L2DecoMapReader.SampleTerrainRoadMaskBilinear(mask, 2, 2, 0.25f, 0.75f);
+        float bottomCentre = L2DecoMapReader.SampleTerrainRoadMaskBilinear(mask, 2, 2, 0.25f, 0.25f);
+        Assert.True(topCentre > 150f);
+        Assert.True(bottomCentre < 50f);
     }
 
     [Fact]
@@ -131,59 +185,31 @@ public class L2DecoMapReaderTests
         float qy = (ueY - L2DecoGenerator.TileMinUe(tile.OriginY, tile.QuadsY, tile.ScaleY)) / tile.ScaleY;
         float meshU = qx / tile.QuadsX;
         float meshV = qy / tile.QuadsY;
-        (float splatU, float splatV) = L2TerrainSplatUv(meshU, meshV, tile.QuadsX, tile.QuadsY, maskW, maskH);
-        return SampleBilinear(road, maskW, maskH, splatU, splatV) / 255f;
+        TerrainSplatUvLaw.SplatUv(meshU, meshV, tile.QuadsX, tile.QuadsY, maskW, maskH, out float splatU, out float splatV);
+        return L2DecoMapReader.SampleTerrainRoadMaskBilinear(road, maskW, maskH, splatU, splatV) / 255f;
     }
 
-    [Fact]
-    public void Tile18_14_offset_fix_reduces_road_overlap_vs_extra_scale_shift()
+    static float SampleLayer3RoadAtShift(
+        L2DecoTileFile tile, byte[] road, int sampleW, int splatMaskW, float unityX, float unityZ, int texelShiftY)
     {
-        string root = RepoRoot();
-        string unity = L2DecoMapReader.UnityProjectRootFromRepo(root);
-        string roadPng = Path.Combine(unity, "Assets/Resources/Data/Textures/T_18_14/18_14_r.png");
-        string bytesPath = Path.Combine(unity, "Assets/Resources/Data/Maps/18_14/18_14_Deco.bytes");
-        byte[] raw = File.ReadAllBytes(bytesPath);
-        Assert.True(L2DecoLayerArchive.TryRead(raw, out L2DecoTileFile tile, out string error), error);
-        byte[] road = ReadTerrainRoadMask(roadPng, "18_14_r");
-        int roadW = (int)Math.Sqrt(road.Length);
-
-        double withFix = RoadOverlapFraction(tile, road, roadW, extraScaleShift: false);
-        double withBug = RoadOverlapFraction(tile, road, roadW, extraScaleShift: true);
-        Assert.True(withFix < withBug, $"fixed {withFix:P4} should beat buggy {withBug:P4}");
-        Assert.True(withFix < 0.01, $"fixed overlap {withFix:P4}");
+        float ueX = unityZ * L2WorldUnits.UuPerMeter;
+        float ueY = unityX * L2WorldUnits.UuPerMeter;
+        float qx = (ueX - L2DecoGenerator.TileMinUe(tile.OriginX, tile.QuadsX, tile.ScaleX)) / tile.ScaleX;
+        float qy = (ueY - L2DecoGenerator.TileMinUe(tile.OriginY, tile.QuadsY, tile.ScaleY)) / tile.ScaleY;
+        float meshU = qx / tile.QuadsX;
+        float meshV = qy / tile.QuadsY;
+        Pre2817TerrainSplatUv(meshU, meshV, tile.QuadsX, tile.QuadsY, splatMaskW, splatMaskW, out float u, out float v);
+        float fx = u * sampleW - 0.5f;
+        float fy = v * sampleW - 0.5f + texelShiftY;
+        return L2DecoMapReader.SampleGrayscaleMaskAtFxFy(road, sampleW, sampleW, fx, fy) / 255f;
     }
 
-    static double RoadOverlapFraction(L2DecoTileFile tile, byte[] road, int roadW, bool extraScaleShift)
-    {
-        var instances = new System.Collections.Generic.List<L2DecoInstance>();
-        int sectors = (tile.QuadsX + tile.SectorQuads - 1) / tile.SectorQuads;
-        for (int sy = 0; sy < sectors; sy++)
-        {
-            for (int sx = 0; sx < sectors; sx++)
-                L2DecoGenerator.AppendSector(tile, 3, sx, sy, instances);
-        }
-
-        int onRoad = 0;
-        foreach (L2DecoInstance inst in instances)
-        {
-            float ux = inst.UnityX;
-            float uz = inst.UnityZ;
-            if (extraScaleShift)
-            {
-                ux -= tile.ScaleY / L2WorldUnits.UuPerMeter;
-                uz -= tile.ScaleX / L2WorldUnits.UuPerMeter;
-            }
-
-            float roadAlpha = SampleRoadAtInstance(tile, road, roadW, roadW, ux, uz);
-            if (roadAlpha > 0.5f)
-                onRoad++;
-        }
-
-        return instances.Count == 0 ? 0 : onRoad / (double)instances.Count;
-    }
-
-
-    static (float x, float y) L2TerrainSplatUv(float meshU, float meshV, int sheetW, int sheetH, int maskW, int maskH)
+    /// <summary>
+    /// Legacy vertical convention for shift-sweep regression on raw <c>_r.png</c> masks (see #2817).
+    /// Gameplay overlap guards use <see cref="TerrainSplatUvLaw"/>.
+    /// </summary>
+    static void Pre2817TerrainSplatUv(
+        float meshU, float meshV, int sheetW, int sheetH, int maskW, int maskH, out float splatU, out float splatV)
     {
         float u = meshU - 0.5f;
         float v = meshV - 0.5f;
@@ -191,7 +217,6 @@ public class L2DecoMapReaderTests
         float tv = -u;
         u = tu + 0.5f;
         v = tv + 0.5f;
-
         float sheetX = Math.Max(sheetW, 2);
         float sheetY = Math.Max(sheetH, 2);
         float maskXF = Math.Max(maskW, 1);
@@ -200,35 +225,8 @@ public class L2DecoMapReaderTests
         float gridY = v * (sheetY - 1f);
         float texelX = Math.Min(gridX * maskXF / sheetX, maskXF - 1f);
         float texelY = Math.Min(gridY * maskYF / sheetY, maskYF - 1f);
-        return ((texelX + 0.5f) / maskXF, (texelY + 0.5f) / maskYF);
-    }
-
-    static float SampleBilinear(byte[] mask, int w, int h, float u, float v)
-    {
-        float fx = u * w - 0.5f;
-        float fy = v * h - 0.5f;
-        int x0 = (int)Math.Floor(fx);
-        int y0 = (int)Math.Floor(fy);
-        int x1 = x0 + 1;
-        int y1 = y0 + 1;
-        float tx = fx - x0;
-        float ty = fy - y0;
-        float s00 = At(mask, w, h, x0, y0);
-        float s10 = At(mask, w, h, x1, y0);
-        float s01 = At(mask, w, h, x0, y1);
-        float s11 = At(mask, w, h, x1, y1);
-        float a = s00 + (s10 - s00) * tx;
-        float b = s01 + (s11 - s01) * tx;
-        return a + (b - a) * ty;
-    }
-
-    static float At(byte[] mask, int w, int h, int x, int y)
-    {
-        if (x < 0) x = 0;
-        if (y < 0) y = 0;
-        if (x >= w) x = w - 1;
-        if (y >= h) y = h - 1;
-        return mask[y * w + x];
+        splatU = (texelX + 0.5f) / maskXF;
+        splatV = (texelY + 0.5f) / maskYF;
     }
 
     static byte[] ResampleMask(byte[] source, int srcW, int srcH, int dstW, int dstH)

@@ -59,9 +59,11 @@ public static class L2ActorMaterialSetupEditor
         mat.shaderKeywords = new string[0];
         mat.SetColor("_BaseColor", Color.white);
         mat.SetFloat("_ActorAlpha", 1f);
-        // Actor skins draw both faces (paperdoll/NPC meshes are not closed); the cull write
-        // goes through the shared helper like every UE2 material.
-        L2TwoSidedMaterials.Apply(mat, true, materialNameForResolve ?? mat.name);
+        string matId = materialNameForResolve ?? mat.name;
+        if (L2TwoSidedMaterials.TryResolve(matId, out bool retailTwoSided))
+            L2TwoSidedMaterials.Apply(mat, retailTwoSided, matId);
+        else
+            L2TwoSidedMaterials.Apply(mat, true, matId);
 
         if (resolve.mode == L2ActorMaterialSetup.SurfaceMode.HiddenCollisionOnly)
         {

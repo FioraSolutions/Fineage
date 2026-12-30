@@ -66,10 +66,7 @@ public class Texture2DArrayGenerator : MonoBehaviour {
 
     public static Texture2DArray SaveTexture2DArray(Texture2DArray textureArray, string path) {
         if (textureArray == null) return null;
-        if (AssetDatabase.LoadAssetAtPath<Texture2DArray>(path) != null) AssetDatabase.DeleteAsset(path);
-        AssetDatabase.CreateAsset(textureArray, path);
-        AssetDatabase.SaveAssets();
-        return textureArray;
+        return L2BakedAssetWriter.WriteInPlace(textureArray, path);
     }
 
     public Texture2DArray GenerateTexture2DArray(string path, int targetWidth = 0, int targetHeight = 0) {

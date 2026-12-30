@@ -64,8 +64,6 @@ public partial class HitManager
                     impactFx: playColliderImpactFx,
                     cueKind: "SoulshotConsume");
             }
-            else
-                attacker.IsSoulshotCharged = false;
         }
 
         CombatHitFlags flags = CombatPipelineRuntime.FlagsOf(hit);
@@ -86,7 +84,7 @@ public partial class HitManager
         if (playColliderImpactFx)
         {
             Vector3 hitPoint = ResolveTargetImpactCenter(target);
-            HandleHitCollider(attacker, attacker.transform, target, hitPoint, Vector3.zero, hit.isShielded());
+            HandleHitCollider(attacker, attacker.transform, target, hitPoint, Vector3.zero, hit.isShielded(), hit.hasSoulshot());
         }
 
         CombatPipelineRuntime.Pipeline.OnHit(attacker, attackerId, target, targetId, hitIndex, flags, hit.Damage);

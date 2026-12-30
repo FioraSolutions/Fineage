@@ -10,4 +10,23 @@ public partial class InputManager : MonoBehaviour
     {
         UpdateInputs();
     }
+
+    void OnDisable()
+    {
+        ClearRightClickPointerCapture();
+    }
+
+    void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus)
+            ClearRightClickPointerCapture();
+    }
+
+    void ClearRightClickPointerCapture()
+    {
+        _rightClickPointerOwnership.ResetOnFocusLoss();
+        TurnCamera = false;
+        _prevRightMouseHeldForSynthetic = Mouse.current != null && Mouse.current.rightButton.isPressed;
+        SystemUIPacketServices.Ui?.EnableMouse();
+    }
 }

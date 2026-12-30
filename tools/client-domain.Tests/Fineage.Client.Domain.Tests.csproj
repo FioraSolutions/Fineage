@@ -26,6 +26,8 @@
     <Compile Include="..\..\l2-unity\Assets\Scripts\Networking\Net\Contract\**\*.cs"
              Link="Client\Net.Contract\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\CharacterInventory.cs" Link="Client\CharacterInventory.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\EntitySpawnMsgWireMetadata.cs" Link="Client\EntitySpawnMsgWireMetadata.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\EntitySpawnRemoteHpAuthority.cs" Link="Client\EntitySpawnRemoteHpAuthority.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\FineageWireConfig.cs" Link="Client\FineageWireConfig.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\NetTlsSpki.cs" Link="Client\NetTlsSpki.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\NetTlsSpkiPins.cs" Link="Client\NetTlsSpkiPins.cs" />
@@ -88,10 +90,15 @@
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\Transport\ZoneConnectionState.cs" Link="Client\ZoneConnectionState.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\Transport\ZoneConnectionStateResolver.cs" Link="Client\ZoneConnectionStateResolver.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\ObjectIdWaitMap.cs" Link="Client\ObjectIdWaitMap.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\PendingSpawnAttributeMerge.cs" Link="Client\PendingSpawnAttributeMerge.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\PendingSpawnAttributeRow.cs" Link="Client\PendingSpawnAttributeRow.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\PendingSpawnEntityCombatState.cs" Link="Client\PendingSpawnEntityCombatState.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\Item\EnchantGlow.cs" Link="Client\EnchantGlow.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\Item\WeaponHeroEffect.cs" Link="Client\WeaponHeroEffect.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\Transport\ZoneEpochGate.cs" Link="Client\ZoneEpochGate.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\WorldEntityRegistry.cs" Link="Client\WorldEntityRegistry.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\WireEntityHandle.cs" Link="Client\WireEntityHandle.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\ZoneWireEntityRegistry.cs" Link="Client\ZoneWireEntityRegistry.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\Utils\L2PawnHeadingMath.cs" Link="Client\L2PawnHeadingMath.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\IMainThreadApplyPump.cs" Link="Client\IMainThreadApplyPump.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Networking\IPacketApplyQueue.cs" Link="Client\IPacketApplyQueue.cs" />
@@ -105,6 +112,7 @@
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoLayerArchive.cs" Link="Client\L2DecoLayerArchive.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoGenerator.cs" Link="Client\L2DecoGenerator.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoMapReader.cs" Link="Client\L2DecoMapReader.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\TerrainSplatUvLaw.cs" Link="Client\TerrainSplatUvLaw.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoTextureRefs.cs" Link="Client\L2DecoTextureRefs.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoMapPngCodec.cs" Link="Client\L2DecoMapPngCodec.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoTerrainInfo0Reader.cs" Link="Client\L2DecoTerrainInfo0Reader.cs" />

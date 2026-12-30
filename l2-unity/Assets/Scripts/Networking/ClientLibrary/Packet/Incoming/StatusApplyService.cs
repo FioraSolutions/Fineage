@@ -65,6 +65,21 @@ public sealed class StatusApplyService
             ApplyPeer(pending);
         });
 
+    public void ClearPeerPending(int objectId)
+    {
+        if (objectId > 0)
+            _pendingPeers.Remove(objectId);
+    }
+
+  public void ClearAllSessionPending()
+    {
+        _pendingPeers.Clear();
+        _pendingSelf = null;
+        _pendingSelfVisualEffects = null;
+        _etcStatus = null;
+        _etcWaitingForBuffer = false;
+    }
+
     void ApplySelf(AbnormalStatusUpdateDto packet)
     {
         if (packet == null)

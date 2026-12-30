@@ -129,5 +129,7 @@ public partial class TargetWindow
             _windowEle.AddToClassList("expanded");
         else
             _windowEle.RemoveFromClassList("expanded");
+
+        ApplyScreenPosition();
     }
 }

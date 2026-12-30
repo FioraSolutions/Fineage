@@ -18,6 +18,7 @@ public sealed partial class NetSession : MonoBehaviour
         _zoneClipAudio?.EndZoneSession();
         LocalCastStop.HaltQueuedLocomotion();
         QuestTargetService.Reset();
+        OutboundAttackRequestTracker.Reset();
 
         TargetManager targets = ControllerPacketServices.Targets;
         if (targets != null)
@@ -33,5 +34,17 @@ public sealed partial class NetSession : MonoBehaviour
             transport.PlayerInfo = new PlayerInfoInterlude();
 
         AppFlow.CancelActiveWorldEntry();
+
+        WorldApplyPacketServices.WorldApply?.ClearAllExpectedSpawnState();
+        ApplyServices.Status?.ClearAllSessionPending();
+        SpawnFrameBudget.ClearAllCancelled();
+        _mainThread.ResetDespawnBarriers();
+
+        World world = WorldApplyIncomingPacketServices.GameWorld;
+        if (world != null)
+        {
+            world.CancelPendingNpcSpawns();
+            world.CancelPendingEntityWaits();
+        }
     }
 }

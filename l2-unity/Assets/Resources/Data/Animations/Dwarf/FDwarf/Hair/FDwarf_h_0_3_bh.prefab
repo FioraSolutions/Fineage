@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 308372115095785301}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy04
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41,7 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4064861704234528778}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy05
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -73,7 +73,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1150883526290465467}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Sheath_L_Bone_Dummy
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -105,7 +105,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4370509579988862268}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_head
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -137,7 +137,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3848268956897207305}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Finger11
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -169,7 +169,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1460388748053014881}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Weapon_L_Bone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -201,7 +201,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1772292555547288582}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone15
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -233,7 +233,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6026077531908595304}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy07_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -264,7 +264,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 108336887141982489}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_Spine1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -296,7 +296,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7642094623902525255}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy06_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -328,7 +328,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6212584472991277747}
   - component: {fileID: 2722697780341590900}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: FDwarf_m000_m00_bh.mo
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -348,7 +348,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1777868457347912104}
+  m_Father: {fileID: 6471194675827081718}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &2722697780341590900
 SkinnedMeshRenderer:
@@ -360,7 +360,7 @@ SkinnedMeshRenderer:
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
-  m_DynamicOccludee: 0
+  m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
@@ -372,7 +372,7 @@ SkinnedMeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 2
+  m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 96a49e5fa0523c34987fe1ecf156491a, type: 2}
@@ -505,7 +505,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1018271367105536033}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Toe0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -537,7 +537,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 98310172625882925}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone12
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -569,7 +569,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1950236987815446486}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone63
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -601,7 +601,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7454534016367637260}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Shoulder_L_Bone_Dummy
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -633,7 +633,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1841708684530888457}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: bip01_l_foot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -665,7 +665,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7029745306403767003}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone62
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -697,7 +697,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7492710229224481723}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Thigh
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -729,7 +729,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7439240908853734757}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy10_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -760,7 +760,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4508363325893598852}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Finger1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -792,7 +792,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1685541859330764752}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Weapon_R_Bone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -824,7 +824,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5973875196036415577}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Finger0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -856,7 +856,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8748315914653821586}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone59
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -888,7 +888,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5137008578078317796}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Finger0R_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -919,7 +919,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2938863438016132786}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy06
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -951,7 +951,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6731948545508065765}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: bip01_r_foot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -983,7 +983,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8648987448104130666}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Finger1Nub_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1014,7 +1014,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8126604079695751086}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Finger0Nub
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1046,7 +1046,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6813761204421671750}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_HeadNub_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1077,7 +1077,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7273704149036949701}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Shoulder_R_Bone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1109,7 +1109,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7191705354850999750}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Shoulder_R_Bone_Dummy_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1140,7 +1140,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7890279443485311147}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy10
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1172,7 +1172,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4966623616606480058}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Finger11
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1204,7 +1204,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4189459800049023241}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone70
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1236,7 +1236,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8268492599176627560}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Shield_R_Bone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1268,7 +1268,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6051118143749357588}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Toe0Nub_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1299,7 +1299,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8282587013064093566}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone64
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1331,7 +1331,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2379482419525053518}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Hand
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1366,7 +1366,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1885017216432162844}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy04_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1397,7 +1397,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3431450678948411588}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Sheath_L_Bone_Dummy_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1428,7 +1428,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 630243731130396809}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone65
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1460,7 +1460,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2245478142500200508}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Sheath_L_Bone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1492,7 +1492,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6884499004112178609}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Finger01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1524,7 +1524,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1596703854887679596}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1547,6 +1547,39 @@ Transform:
   - {fileID: 8528413831182187328}
   m_Father: {fileID: 1910161483639845473}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4429706618499926319
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6471194675827081718}
+  m_Layer: 0
+  m_Name: FDwarf_m000_m00_bh(Clone)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6471194675827081718
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4429706618499926319}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5784933648262002800}
+  - {fileID: 6212584472991277747}
+  m_Father: {fileID: 1777868457347912104}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4431678210848888416
 GameObject:
   m_ObjectHideFlags: 0
@@ -1556,7 +1589,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1501341571996198085}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Forearm
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1588,7 +1621,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7155028594278736816}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone67
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1620,7 +1653,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7131553353179118538}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone05
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1652,7 +1685,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1342011813349747901}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Finger1R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1684,7 +1717,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1910161483639845473}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1724,7 +1757,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7482346216242827166}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_HeadNub
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1756,7 +1789,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8528413831182187328}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone02_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1787,7 +1820,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 636867601949321381}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone13
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1819,7 +1852,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7304349212736734189}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy09_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1850,7 +1883,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6757224060918164452}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone07
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1882,7 +1915,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3047883238566818892}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Shield_R_Bone_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1913,7 +1946,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5264639265692132730}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Toe0Nub
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1945,7 +1978,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4022848066370753890}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone06
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1977,7 +2010,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3174478929980037204}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Finger01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2009,7 +2042,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7711903971670544754}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Shoulder_L_Bone_Dummy_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2040,7 +2073,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3650024258386360662}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Finger1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2072,7 +2105,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3094499289718671832}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Clavicle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2105,7 +2138,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 438030053168948143}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone04
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2137,7 +2170,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4457068033350655116}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy03_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2168,7 +2201,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 317687285337608879}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: bip01_spine
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2204,7 +2237,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5558773946114376977}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone61
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2236,7 +2269,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3770590951948008092}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone60
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2268,7 +2301,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3680270665968149160}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy08
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2300,7 +2333,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8471454985300249453}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Cape_Bone_Dummy_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2331,7 +2364,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5179651025494569826}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Thigh
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2363,7 +2396,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2629489179561667433}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy07
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2395,7 +2428,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6843351934818622311}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Cape_Bone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2427,7 +2460,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1604091182486161196}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy08_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2458,7 +2491,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6110688219048956520}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Toe0Nub_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2489,7 +2522,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1237879129326579958}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_UpperArm
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2521,7 +2554,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7754552302550142656}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: bip01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2553,7 +2586,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1312067968091312052}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone10
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2585,7 +2618,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6449196400667894199}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy09
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2617,7 +2650,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2563084474491590272}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Clavicle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2650,7 +2683,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7670592514712144910}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Calf
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2682,7 +2715,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5616728033367210123}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_UpperArm
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2714,7 +2747,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5407399515626246125}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Finger1R_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2745,7 +2778,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7173286636169469573}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Cape_Bone_Dummy
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2777,7 +2810,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8705695283951830028}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy05_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2808,7 +2841,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6932417168085508054}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Weapon_R_Bone_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2839,7 +2872,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1358738589890549965}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Shield_L_Bone_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2870,7 +2903,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7269455368558118348}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone09
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2902,7 +2935,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8032524939063399688}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone71
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2934,7 +2967,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1660744706077772654}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Shoulder_R_Bone_Dummy
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2966,7 +2999,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3842053784928396551}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Shield_L_Bone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2998,7 +3031,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1968694452322273679}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Toe0Nub
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3030,7 +3063,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8355302158170454096}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Finger1Nub
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3082,8 +3115,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5784933648262002800}
-  - {fileID: 6212584472991277747}
+  - {fileID: 6471194675827081718}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7358404532161453586
@@ -3095,7 +3127,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3133761216048580851}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Hand
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3130,7 +3162,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1810484330817491881}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3162,7 +3194,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5784933648262002800}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: FDwarf_m000_m00_bh.ao
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3183,7 +3215,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7754552302550142656}
-  m_Father: {fileID: 1777868457347912104}
+  m_Father: {fileID: 6471194675827081718}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7574372353255631801
 GameObject:
@@ -3194,7 +3226,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 662694421467636629}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Finger0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3226,7 +3258,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 986475111086256500}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone08
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3258,7 +3290,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5558394612050841057}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Forearm
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3290,7 +3322,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3157197569541590716}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone11
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3322,7 +3354,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2399800120482801238}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Calf
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3354,7 +3386,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6520741416065490826}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Weapon_L_Bone_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3385,7 +3417,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 351974282307006870}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone68
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3417,7 +3449,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1256557367253055313}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3449,7 +3481,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 991880433834542281}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_Pelvis
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3481,7 +3513,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4878798616764251064}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: bip01_spine2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3514,7 +3546,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5509184377607299545}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone69
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3546,7 +3578,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3415434689971665704}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Shoulder_L_Bone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3578,7 +3610,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 715674931929961961}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Dummy03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3610,7 +3642,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5052633705645944047}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Finger0Nub_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3641,7 +3673,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7503343588104437005}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_R_Finger0R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3673,7 +3705,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8995193830667901898}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bone66
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3705,7 +3737,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4573838696792661475}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_Neck
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3739,7 +3771,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5522630850205938309}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Bip01_L_Toe0
   m_TagString: Untagged
   m_Icon: {fileID: 0}

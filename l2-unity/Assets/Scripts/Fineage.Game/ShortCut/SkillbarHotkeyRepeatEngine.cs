@@ -99,8 +99,23 @@ public static class SkillbarHotkeyRepeatEngine
 /// <summary>Shared gates for skillbar hotkeys (chat, text fields, focus loss).</summary>
 public static class SkillbarHotkeyRepeatGate
 {
-    public static bool IsSuppressed(bool applicationFocused, bool chatOpen, bool textInputFocused) =>
-        !applicationFocused || chatOpen || textInputFocused;
+    /// <summary>Matches <see cref="InputManager.SkillbarModifierFingerprint"/> Alt bit.</summary>
+    public const int AltModifierBit = 4;
+
+    /// <param name="modifierFingerprint">
+    /// <see cref="InputManager.SkillbarModifierFingerprint"/> (Shift=1, Ctrl=2, Alt=4).
+    /// Alt suppresses slot fire so Alt-composites (perf overlay, future page keys) do not use skills.
+    /// Ctrl and Shift are not suppressed (force-attack, cast-without-moving).
+    /// </param>
+    public static bool IsSuppressed(
+        bool applicationFocused,
+        bool chatOpen,
+        bool textInputFocused,
+        int modifierFingerprint = 0) =>
+        !applicationFocused
+        || chatOpen
+        || textInputFocused
+        || (modifierFingerprint & AltModifierBit) != 0;
 }
 
 /// <summary>

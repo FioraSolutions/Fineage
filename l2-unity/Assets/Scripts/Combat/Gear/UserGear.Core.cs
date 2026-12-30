@@ -60,7 +60,7 @@ public partial class UserGear : Gear
     {
         if (_skinnedMeshSync == null)
             _skinnedMeshSync = GetComponentInChildren<SkinnedMeshSync>(true);
-        _skinnedMeshSync?.SyncMesh();
+        SyncPaperdollMesh();
     }
 
     public void UnequipArmor(int itemId, ItemSlot slot)

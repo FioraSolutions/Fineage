@@ -386,6 +386,42 @@
       "compression": "Compressed"
     },
     {
+      "id": "editor-app-icon",
+      "pathGlobs": [
+        "Assets/Editor/Icons/**"
+      ],
+      "readable": false,
+      "mipmaps": true,
+      "streamingMipmaps": false,
+      "filterMode": "Bilinear",
+      "npotScale": "None",
+      "wrapMode": "Clamp",
+      "platforms": [
+        {
+          "name": "Standalone",
+          "overridden": true,
+          "format": "RGBA32",
+          "compression": "Uncompressed",
+          "maxTextureSize": 1024
+        },
+        {
+          "name": "Android",
+          "overridden": true,
+          "format": "RGBA32",
+          "compression": "Uncompressed",
+          "maxTextureSize": 1024
+        },
+        {
+          "name": "iPhone",
+          "overridden": true,
+          "format": "RGBA32",
+          "compression": "Uncompressed",
+          "maxTextureSize": 1024
+        }
+      ],
+      "compression": "Uncompressed"
+    },
+    {
       "id": "world-default",
       "pathGlobs": [
         "Assets/**"

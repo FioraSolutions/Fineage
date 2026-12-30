@@ -114,13 +114,6 @@ public static class L2ActorRaceMaterials
 
         var props = L2ActorMaterialSetup.CollectPropsIndex(null);
         L2ActorMaterialSetupEditor.ApplyToMaterial(mat, actor, tex, mat.name, props, logMissingTexture: false);
-        if (hair && !mat.IsKeywordEnabled("_ALPHATEST_ON"))
-        {
-            mat.SetFloat("_AlphaClip", 1f);
-            mat.EnableKeyword("_ALPHATEST_ON");
-            mat.SetOverrideTag("RenderType", "TransparentCutout");
-            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
-        }
     }
 
     public static void HideSkeletonPlaceholder(GameObject root)
