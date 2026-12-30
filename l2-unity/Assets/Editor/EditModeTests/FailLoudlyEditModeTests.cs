@@ -149,7 +149,7 @@ public sealed class FailLoudlyEditModeTests
     [Test]
     public void Orb_launch_at_release_without_a_caster_throws_with_the_skill()
     {
-        var ex = Assert.Throws<ArgumentNullException>(() => MagicSkillOrbLaunch.ForceAtRelease(null, 1177));
+        var ex = Assert.Throws<ArgumentNullException>(() => MagicSkillOrbLaunch.ForceAtRelease(null, 1177, 1UL));
 
         StringAssert.Contains("skill=1177", ex.Message);
     }

@@ -86,15 +86,9 @@ public static class CompositeEffectUtilities
             context.CasterEntity = casterEntity;
             context.CasterUserId = casterEntity.Identity != null ? casterEntity.Identity.Id : 0;
 
-            int resolvedTargetId = 0;
-            if (castData != null && castData.TargetObjectId > 0)
-            {
-                resolvedTargetId = castData.TargetObjectId;
-            }
-            else if (casterEntity.TargetId > 0)
-            {
-                resolvedTargetId = casterEntity.TargetId;
-            }
+            int resolvedTargetId = castData != null && castData.TargetObjectId > 0
+                ? castData.TargetObjectId
+                : 0;
 
             World world = WorldApplyPacketServices.GameWorld;
             if (resolvedTargetId > 0 && world != null)

@@ -10,6 +10,15 @@ public static class EntityPawnAttachedSkillEffectCleanup
 {
     public static void ClearUnderPawn(Transform pawnRoot)
     {
+        ClearCastTaggedUnderPawn(pawnRoot, casterObjectId: 0, generation: 0);
+    }
+
+    /// <summary>
+    /// Removes skill-cast VFX parented on the pawn. When <paramref name="generation"/> is non-zero, only that pipeline cast
+    /// (and optional <paramref name="casterObjectId"/>) is removed; otherwise every tagged skill-cast child is cleared.
+    /// </summary>
+    public static void ClearCastTaggedUnderPawn(Transform pawnRoot, int casterObjectId, ulong generation)
+    {
         if (pawnRoot == null)
         {
             return;
@@ -24,24 +33,35 @@ public static class EntityPawnAttachedSkillEffectCleanup
                 continue;
             }
 
-            ParticleEmitterV2.StopAll(effect);
-            GameObject go = effect.gameObject;
-            if (go == null)
+            if (generation != 0)
             {
-                continue;
+                if (!SkillCastVisualTag.BelongsToCast(effect.gameObject, casterObjectId, generation))
+                    continue;
             }
 
-            go.transform.SetParent(null, false);
-            go.SetActive(false);
+            DestroySkillCastEffect(effect);
+        }
+    }
 
-            if (Application.isPlaying)
-            {
-                Object.Destroy(go);
-            }
-            else
-            {
-                Object.DestroyImmediate(go);
-            }
+    static void DestroySkillCastEffect(BaseEffect effect)
+    {
+        ParticleEmitterV2.StopAll(effect);
+        GameObject go = effect.gameObject;
+        if (go == null)
+        {
+            return;
+        }
+
+        go.transform.SetParent(null, false);
+        go.SetActive(false);
+
+        if (Application.isPlaying)
+        {
+            Object.Destroy(go);
+        }
+        else
+        {
+            Object.DestroyImmediate(go);
         }
     }
 
