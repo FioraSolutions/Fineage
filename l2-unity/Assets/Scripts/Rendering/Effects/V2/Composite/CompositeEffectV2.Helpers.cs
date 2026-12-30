@@ -18,6 +18,9 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
 
     protected override void PlayV2()
     {
+        if (!SkillCastVisualTag.TryRequireForPlayback(gameObject, out _, out _))
+            return;
+
         RepairEmptyV2PartsIfNeeded();
         int partCount = _v2Parts != null ? _v2Parts.Length : 0;
         int spawnable = 0;

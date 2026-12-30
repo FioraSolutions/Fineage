@@ -78,6 +78,14 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
         // Projectiles already launched by this or an earlier cast are never touched (scoped by castId).
         if (SkillCastEndLedger.SuppressPendingPartsFor(castId.CasterObjectId, castId.Generation))
             handle.DiscardPendingParts();
+
+        Entity caster = EntityActionSkill.ResolveEntity(castId.CasterObjectId);
+        if (caster != null)
+        {
+            EntityPawnAttachedSkillEffectCleanup.ClearCastTaggedUnderPawn(
+                caster.transform, castId.CasterObjectId, castId.Generation);
+        }
+
         handle.Teardown();
     }
 
