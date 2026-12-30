@@ -24,8 +24,8 @@ public sealed class SkillCastVisualDirector3052PlayModeTests
     [UnitySetUp]
     public IEnumerator EnterPlayMode()
     {
-        EditModeSkillgrp.Bind();
         yield return new EnterPlayMode();
+        EditModeSkillgrp.Bind();
     }
 
     [UnityTearDown]
@@ -40,6 +40,7 @@ public sealed class SkillCastVisualDirector3052PlayModeTests
     [UnityTest]
     public IEnumerator Ten_fast_superseded_casts_each_keep_visual_until_finished()
     {
+        EditModeSkillgrp.Bind();
         MagicSkillUseDto magic = BuildMagic(1231);
         var director = new SkillCastProductionVisualDirector(magic, null, null);
         var live = (IDictionary)LiveByCastIdField.GetValue(null);

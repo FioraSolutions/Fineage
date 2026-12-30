@@ -86,11 +86,18 @@ public partial class ParticleGroupV2
             _duration);
 
     /// <summary>
-    /// Shader / slot particle fade duration. Must not use manual-rate emission span (_duration rebake) as fallback.
+    /// Shader particle fade for post-hit drain. Ignores lifetimes stretched to the UC manual emission span.
     /// </summary>
     float ReadAuthoredParticleLifeSeconds()
     {
         const float ShaderLifetimeFallback = 0.5f;
-        return L2FxAdjustParticleLife.ReadAuthoredMaxLife(ResolveSlotRenderer(), ShaderLifetimeFallback);
+        float shaderMax = L2FxAdjustParticleLife.ReadAuthoredMaxLife(ResolveSlotRenderer(), ShaderLifetimeFallback);
+        float manualSpan = ResolveAuthoredEmissionDurationSeconds();
+        if (shaderMax >= manualSpan - 0.05f)
+        {
+            return ShaderLifetimeFallback;
+        }
+
+        return shaderMax;
     }
 }
