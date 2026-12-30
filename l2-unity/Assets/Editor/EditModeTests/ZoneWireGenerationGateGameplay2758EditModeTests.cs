@@ -98,8 +98,8 @@ public sealed class ZoneWireGenerationGateGameplay2758EditModeTests
 
         EntitySpawnMsg spawn = RemotePlayerSpawn(id, gen);
         typeof(NetSession).GetMethod("ApplyEntitySpawn", Inst).Invoke(_session, new object[] { spawn });
-        Assert.IsTrue(
-            ZoneWireEntityRegistry.TryGetCurrentHandle(id, out uint registered) && registered == gen,
+        Assert.IsTrue(ZoneWireEntityRegistry.TryGetCurrentHandle(id, out WireEntityHandle registered));
+        Assert.AreEqual(gen, registered.WireGeneration,
             "ApplyRemotePlayerSpawn must NoteWirePresence before CharInfo is queued");
 
         ApplyStatusUpdate(id, gen, authoritativeHp);
@@ -138,8 +138,8 @@ public sealed class ZoneWireGenerationGateGameplay2758EditModeTests
             typeof(NetSession).GetMethod("ApplyEntitySpawn", Inst).Invoke(_session, new object[] { spawn });
 
             Assert.AreEqual(id, _session.SessionObjectId);
-            Assert.IsTrue(
-                ZoneWireEntityRegistry.TryGetCurrentHandle(id, out uint registered) && registered == gen,
+            Assert.IsTrue(ZoneWireEntityRegistry.TryGetCurrentHandle(id, out WireEntityHandle registered));
+            Assert.AreEqual(gen, registered.WireGeneration,
                 "self EntitySpawn must NoteWirePresence immediately after SessionObjectId");
 
             _harness.Apply.NoteExpectedSpawn(id);
