@@ -783,6 +783,7 @@ NEEDED = {
     "SummonedWnd": ["SummonedWnd"],
     "MenuWnd": ["MenuWnd"],
     "SystemMenuWnd": ["SystemMenuWnd"],
+    "ZoneTitleWnd": ["ZoneTitleWnd"],
 }
 
 

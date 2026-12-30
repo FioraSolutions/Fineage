@@ -22,6 +22,8 @@ from asset_import_policy import (  # noqa: E402
     load_rules,
     mesh_readable_expectation,
     resolve_audio_rule,
+    resolve_texture_rule,
+    texture_meta_matches,
 )
 
 L2_UNITY = _REPO / "l2-unity"
@@ -122,6 +124,26 @@ def test_audio_outside_sounds_has_an_explicit_rule() -> None:
     rules = load_rules()
     rule = resolve_audio_rule("Assets/Resources/Data/Audio/intro.ogg", rules)
     assert rule["id"] == "audio-outside-sounds", rule["id"]
+
+
+def test_editor_app_icon_resolves_before_world_default() -> None:
+    """PlayerSettings default icon: lossless RGBA32, no streaming mipmaps — not world-default BC7."""
+    rules = load_rules()
+    asset = "Assets/Editor/Icons/fineage-app-icon.png"
+    rule = resolve_texture_rule(asset, rules)
+    assert rule is not None and rule["id"] == "editor-app-icon", rule
+    icon_path = L2_UNITY / asset
+    if not icon_path.is_file():
+        return
+    expectation = build_texture_expectation(asset, rules, icon_path)
+    assert expectation is not None
+    assert expectation.rule_id == "editor-app-icon"
+    assert expectation.streaming_mipmaps is False
+    assert expectation.platforms["Standalone"]["format"] == "RGBA32"
+    meta_path = icon_path.with_suffix(icon_path.suffix + ".meta")
+    text = meta_path.read_text(encoding="utf-8")
+    fixed = apply_texture_meta(text, expectation)
+    assert texture_meta_matches(fixed, expectation)
 
 
 def test_plugin_textures_are_outside_the_scope() -> None:

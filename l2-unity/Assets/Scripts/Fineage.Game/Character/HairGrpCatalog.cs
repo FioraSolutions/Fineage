@@ -16,6 +16,26 @@ public static class HairGrpCatalog
     public const int RowBytes = 120;
     public const int IntsPerRow = StylesPerRace * 2;
 
+    public const int CharCreateStyleSlots = 7;
+
+    public static readonly CharacterRaceAnimation[] PlayableRaces =
+    {
+        CharacterRaceAnimation.MFighter,
+        CharacterRaceAnimation.FFighter,
+        CharacterRaceAnimation.MDarkElf,
+        CharacterRaceAnimation.FDarkElf,
+        CharacterRaceAnimation.MDwarf,
+        CharacterRaceAnimation.FDwarf,
+        CharacterRaceAnimation.MElf,
+        CharacterRaceAnimation.FElf,
+        CharacterRaceAnimation.MMagic,
+        CharacterRaceAnimation.FMagic,
+        CharacterRaceAnimation.MOrc,
+        CharacterRaceAnimation.FOrc,
+        CharacterRaceAnimation.MShaman,
+        CharacterRaceAnimation.FShaman,
+    };
+
     static readonly CharacterRaceAnimation[] DatRowOrder =
     {
         CharacterRaceAnimation.MFighter,
@@ -209,5 +229,27 @@ public static class HairGrpCatalog
         if (!TryGetSlot(race, hairStyle, out HairSlotPair pair))
             return false;
         return backHair ? pair.HasBack : pair.HasFront;
+    }
+
+    /// <summary>
+    /// Char-creation UI exposes styles <c>0..count-1</c> per body; derived from retail
+    /// <c>hairgrp</c> — highest style index in <c>0..CharCreateStyleSlots-1</c> with ah or bh &gt;= 0.
+    /// </summary>
+    public static int CharCreateStyleCount(CharacterRaceAnimation race)
+    {
+        int count = 0;
+        for (byte style = 0; style < CharCreateStyleSlots; style++)
+        {
+            if (TryGetSlot(race, style, out HairSlotPair pair) && (pair.HasFront || pair.HasBack))
+                count = style + 1;
+        }
+        return count;
+    }
+
+    public static int MeshIndexForSlot(CharacterRaceAnimation race, byte hairStyle, bool backHair)
+    {
+        if (!TryGetSlot(race, hairStyle, out HairSlotPair pair))
+            return -1;
+        return backHair ? pair.BackBhIndex : pair.FrontAhIndex;
     }
 }

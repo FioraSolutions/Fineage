@@ -906,4 +906,27 @@ public sealed class NetReceiveEditModeTests
         Assert.AreEqual(1, pump.GetCoalescedCount(NetOpcode.StatusUpdate));
         Assert.AreEqual(40, hp40.Values[0]);
     }
+
+    [Test]
+    public void InvalidateEntityPendingCoalesce_suppresses_pending_MoveState()
+    {
+        var pump = new NetMainThreadPump();
+        int applied = 0;
+        const ulong entity = 808;
+
+        var moveAnchor = new ZoneApplyPacket
+        {
+            Opcode = NetOpcode.MoveState,
+            Body = new MoveStateMsg { EntityValue = entity, DestX = 99 },
+        };
+        pump.Post(
+            () => applied++,
+            NetOpcode.MoveState,
+            moveAnchor.Body,
+            moveAnchor);
+
+        pump.InvalidateEntityPendingCoalesce(entity);
+        pump.DrainFrame();
+        Assert.AreEqual(0, applied, "Rejected spawn invalidation must drop coalesced MoveState for that entity.");
+    }
 }

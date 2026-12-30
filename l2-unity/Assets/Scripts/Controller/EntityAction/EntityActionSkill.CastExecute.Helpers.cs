@@ -97,31 +97,53 @@ public partial class EntityActionSkill
         Entity entity = creature.Entity;
         SkillExecutionPlanResolver.CastComboOf(magic); // the skillgrp row is required, as for every cast
 
+        if (creature.Identity == null)
+        {
+            Debug.LogError(
+                "[Skill] creature cast without Identity objectId=" +
+                (entity.Identity != null ? entity.Identity.Id : 0) +
+                " skillId=" + magic.SkillId +
+                " on " + (entity != null ? entity.name : "null"));
+        }
+
+        int npcId = creature.Identity != null ? creature.Identity.NpcId : 0;
+        string sequence = null;
+        bool hasCreatureSequence = npcId > 0 &&
+            TablePacketServices.MobSkillAnimGrps.NamesBodySequence(npcId, magic.SkillId, out sequence);
+        CreatureSequencePlayback bodyPlayback = default;
+        bool playBody = false;
+        if (hasCreatureSequence)
+        {
+            if (creature.Identity == null || creature.Animator == null || creature.Animations == null)
+            {
+                LogCreatureBodySequenceUnavailable(
+                    entity, npcId, magic.SkillId, sequence,
+                    "identity=" + (creature.Identity != null) + " animator=" + (creature.Animator != null ? creature.Animator.name : "null") +
+                    " animations=" + (creature.Animations != null));
+            }
+            else
+            {
+                bodyPlayback = new CreatureSequencePlayback(creature.Identity, creature.Animator, creature.Animations);
+                if (!TryResolveCreatureAnimatorState(bodyPlayback, sequence, out _))
+                {
+                    LogCreatureBodySequenceUnavailable(
+                        entity, npcId, magic.SkillId, sequence,
+                        "animator=" + creature.Animator.name);
+                }
+                else
+                {
+                    playBody = true;
+                    EntityActionVisual.CancelMove(entity);
+                }
+            }
+        }
+
         SkillExecutionPlan plan = ExecuteCast(entity, magic, SkillPlanKind.Magic,
             SkillExecutionPlanResolver.NoBodyAnimationCombo(magic.SkillGrp.Animation), ResolveEvents(entity), "creature-cast");
         if (plan == null)
-            return; // ended Broken (logged with id + path); no visuals from stale cast data
+            return; // ended Broken (logged with id + path)
 
-        int npcId = creature.Identity.NpcId;
-        bool hasCreatureSequence = TablePacketServices.MobSkillAnimGrps.NamesBodySequence(npcId, magic.SkillId, out string sequence);
-
-        if (hasCreatureSequence)
-            EntityActionVisual.CancelMove(entity);
-
-        // The retail row names a body sequence: the playback targets resolved at Enter must all be present. Checked
-        // before the effect plays, so a creature that cannot play its sequence throws here and spawns no effect.
-        CreatureSequencePlayback playback = default;
-        if (hasCreatureSequence)
-        {
-            playback = creature.RequireSequencePlayback(magic, sequence);
-            RequireCreatureSkillSequence(playback, magic.SkillId, sequence);
-        }
-
-        // Magic and physical creature visuals + combat delivery: SkillExecutor.ExecuteCast after ApplyCastTiming.
-
-        if (hasCreatureSequence)
-        {
-            playback.Animations.PlayCreatureAnimation(playback.Identity.Id, sequence);
-        }
+        if (playBody)
+            bodyPlayback.Animations.PlayCreatureAnimation(bodyPlayback.Identity.Id, sequence);
     }
 }

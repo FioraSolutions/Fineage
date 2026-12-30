@@ -50,10 +50,10 @@ The socket accepts a DNS name, not only a dotted IP. IPv4 is preferred. The clie
 Highest priority first. An empty field does not clear a lower layer.
 
 1. Command line: `-fineageHost` / `--fineage-host` (landing only), `-fineageLoginHost`, `-fineageGameHost`, `-fineageLoginPort`, `-fineageGamePort` (space or `=`).
-2. `fineage-endpoint.json` in Unity's `persistentDataPath` (survives updates). For company `DefaultCompany` and product `L2-Unity`:
-   - Windows: `%USERPROFILE%\AppData\LocalLow\DefaultCompany\L2-Unity\fineage-endpoint.json`
-   - macOS: `~/Library/Application Support/DefaultCompany/L2-Unity/fineage-endpoint.json`
-   - Linux: `~/.config/unity3d/DefaultCompany/L2-Unity/fineage-endpoint.json`
+2. `fineage-endpoint.json` in Unity's `persistentDataPath` (survives updates). For company `DefaultCompany` and product `Fineage`:
+   - Windows: `%USERPROFILE%\AppData\LocalLow\DefaultCompany\Fineage\fineage-endpoint.json`
+   - macOS: `~/Library/Application Support/DefaultCompany/Fineage/fineage-endpoint.json`
+   - Linux: `~/.config/unity3d/DefaultCompany/Fineage/fineage-endpoint.json`
 3. `fineage-endpoint.json` next to the executable (Windows/Linux), or next to `Fineage.app` (macOS). Also checked in the folder that contains `Fineage_Data`.
 4. Environment: `FINEAGE_PUBLIC_HOST`, `FINEAGE_LOGIN_HOST`, `FINEAGE_GAME_HOST`, `FINEAGE_LOGIN_PORT`, `FINEAGE_GAME_PORT`.
 5. `StreamingAssets/fineage-endpoint.json` inside the build.

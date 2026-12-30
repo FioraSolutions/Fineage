@@ -14,20 +14,12 @@ public partial class PlayerController
             Vector3 self = VectorUtils.To2D(transform.position);
             Vector3 targetPosition = VectorUtils.To2D(_movementTarget.GetTarget());
             float stop = _movementTarget.GetDistance();
-            if (ChaseStopRing.NeedsApproach(self, targetPosition, stop))
+            if (_movementTarget.IsPawnChaseTarget()
+                && _movementTarget.NeedsApproach(self, targetPosition))
             {
                 // Debug.Log("IsMoveToPawn запуск повтора т.е IsMoveToPawn " + PlayerStatePacketServices.PlayerState.IsMoveToPawn + " state " + PlayerStatePacketServices.PlayerState.State + " Distance " + distance);
                 _isMove = true;
             }
-        }
-    }
-
-    private void SetPositionServer(MovementTarget _movementTarget , Vector3 targetPosition)
-    {
-        if (_movementTarget.GetDistance() == 0.1f)
-        {
-            var _targetPosition = new Vector3(targetPosition.x, transform.position.y, targetPosition.z);
-            transform.position = _targetPosition;
         }
     }
 

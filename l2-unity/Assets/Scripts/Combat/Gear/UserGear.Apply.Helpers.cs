@@ -4,27 +4,28 @@ public partial class UserGear : Gear
 {
     public void EquipFace(GameObject facePiece)
     {
-        if (Face != null)
-            Destroy(Face);
+        DestroyPaperdollPart(Face);
 
         Face = facePiece;
         if (Face != null)
             Face.transform.SetParent(_container.transform, false);
 
-        _skinnedMeshSync?.SyncMesh();
+        SyncPaperdollMesh();
     }
 
     public void OnDestroyGameObject(GameObject go)
     {
+        if (go == null)
+            return;
         IPoolManager pool = ObjectPoolPacketServices.Pool;
         if (pool != null && pool.ReturnToPool(ObjectType.Armor, go))
             return;
-        Destroy(go);
+        DestroyPaperdollPartImmediate(go);
     }
 
     void OnSyncMesh()
     {
-        _skinnedMeshSync?.SyncMesh();
+        SyncPaperdollMesh();
     }
 
     public void AddUserGearLink(GameObject face, GameObject hair1, GameObject hair2) {

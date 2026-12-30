@@ -40,6 +40,7 @@ public partial class HitManager
             return;
         }
 
+        int targetId = targetEntity.Identity != null ? targetEntity.Identity.Id : 0;
         Vector3 impactDir = ResolveSoulshotImpactDirection(attaker, targetEntity, hitCollider);
         Vector3 spawnPoint = ResolveSoulshotSpawnPoint(targetEntity, impactDir, hitCollider);
 
@@ -53,7 +54,7 @@ public partial class HitManager
         if (attaker != null && attaker.IsSoulshotCharged)
         {
             LogSoulshotImpactOrientation(attaker, targetEntity, hitCollider, spawnPoint, impactDir);
-            effects.PlayerImpactEffect(SoulshotImpactEffectId, spawnPoint, impactDir);
+            effects.PlayerImpactEffect(SoulshotImpactEffectId, spawnPoint, impactDir, targetId);
             attaker.IsSoulshotCharged = false;
             return;
         }
@@ -65,11 +66,11 @@ public partial class HitManager
         if (shielded)
         {
             spawnPoint = CombatShieldBlockPresentation.ResolveShieldImpactPoint(targetEntity, spawnPoint);
-            effects.PlayerImpactEffect(CombatShieldBlockPresentation.ShieldBlockImpactEffectId, spawnPoint, impactDir);
+            effects.PlayerImpactEffect(CombatShieldBlockPresentation.ShieldBlockImpactEffectId, spawnPoint, impactDir, targetId);
             return;
         }
 
-        effects.PlayerImpactEffect(NormalImpactEffectId, spawnPoint, impactDir);
+        effects.PlayerImpactEffect(NormalImpactEffectId, spawnPoint, impactDir, targetId);
     }
 
     private Entity ResolveEntityFromWorld(int entityId)

@@ -30,6 +30,9 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         (typeof(ServicePacketServices), Array.Empty<string>()),
         (typeof(StatsConverterPacketServices), Array.Empty<string>()),
         (typeof(ActionAvailabilityPacketServices), Array.Empty<string>()),
+        (typeof(ControllerPacketServices), Array.Empty<string>()),
+        (typeof(GamePacketServices), new[] { "_bus", "_manager" }),
+        (typeof(DomainPacketServices), Array.Empty<string>()),
     };
 
     [SetUp]
@@ -49,6 +52,9 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         ServicePacketServices.UnbindGameScope();
         StatsConverterPacketServices.UnbindGameScope();
         ActionAvailabilityPacketServices.UnbindGameScope();
+        ControllerPacketServices.UnbindGameScope();
+        GamePacketServices.UnbindGameScope();
+        DomainPacketServices.UnbindGameScope();
         ApplyServices.Reset();
         EventProcessor.ClearGameScopeWorldApplyWire();
     }
@@ -375,6 +381,166 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         yield return new ExitPlayMode();
     }
 
+    [UnityTest]
+    public IEnumerator PlayMode_double_restart_rebinds_controller_game_domain_paths()
+    {
+        yield return new EnterPlayMode();
+
+        for (int round = 0; round < 2; round++)
+        {
+            RestartHarness harness = RestartHarness.CreateForRound(round);
+            AssertRestartPathsAlive(harness, round);
+
+            GameLifetimeScope scope = CreateScope("restart-" + round);
+            int id = GameScopeBindingOwner.BeginScope(scope);
+            GameScopeBindingOwner.MarkBuildCompleted(scope, id);
+            GameScopePacketServicesRegistry.TeardownIfOwner(scope);
+
+            UnityEngine.Object.Destroy(scope.gameObject);
+            harness.DestroyWorld();
+            yield return null;
+
+            harness.SimulateSecondGameStart();
+            AssertRestartPathsAlive(harness, round);
+            harness.Dispose();
+            yield return null;
+        }
+
+        yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
+    public IEnumerator PlayMode_late_world_packet_after_teardown_does_not_throw()
+    {
+        yield return new EnterPlayMode();
+
+        GameLifetimeScope scope = CreateScope("late-packet");
+        int id = GameScopeBindingOwner.BeginScope(scope);
+        var worldGo = new GameObject("late-world");
+        World world = worldGo.AddComponent<World>();
+        NetworkingPacketServices.Bind(world: world);
+        ControllerPacketServices.Bind(gameWorld: world);
+        GameScopeBindingOwner.MarkBuildCompleted(scope, id);
+
+        bool queued = false;
+        ControllerPacketServices.Queue(() => queued = true);
+        GameScopePacketServicesRegistry.TeardownIfOwner(scope);
+        UnityEngine.Object.Destroy(worldGo);
+        yield return null;
+
+        LogAssert.NoUnexpectedReceived();
+        Assert.IsTrue(ReferenceEquals((object)ControllerPacketServices.GameWorld, null));
+        Assert.IsTrue(ReferenceEquals((object)NetworkingPacketServices.GameWorld, null));
+
+        Assert.DoesNotThrow(() =>
+        {
+            ControllerPacketServices.Queue(() =>
+            {
+                Assert.IsTrue(ReferenceEquals((object)ControllerPacketServices.GameWorld, null));
+            });
+        });
+
+        var eventsGo = new GameObject("late-events");
+        EventProcessor events = eventsGo.AddComponent<EventProcessor>();
+        NetworkingPacketServices.Bind(events: events);
+        for (int i = 0; i < 4 && !queued; i++)
+        {
+            events.SendMessage("Update");
+            yield return null;
+        }
+
+        Assert.IsFalse(queued, "game-scoped queue must be dropped after teardown");
+
+        UnityEngine.Object.Destroy(scope.gameObject);
+        UnityEngine.Object.Destroy(eventsGo);
+        yield return new ExitPlayMode();
+    }
+
+    static void AssertRestartPathsAlive(RestartHarness harness, int round)
+    {
+        Assert.IsNotNull(ControllerPacketServices.Player, "round " + round + " movement pawn");
+        Assert.IsNotNull(ControllerPacketServices.Targets, "round " + round + " targeting");
+        Assert.IsNotNull(ControllerPacketServices.Input, "round " + round + " input");
+        Assert.IsNotNull(DomainPacketServices.LocalPlayer, "round " + round + " local player");
+        Assert.IsNotNull(GamePacketServices.GameWorld, "round " + round + " game world");
+        Assert.IsNotNull(GamePacketServices.Bus, "round " + round + " event bus");
+        Assert.IsNotNull(InventoryPacketServices.Inventory, "round " + round + " inventory");
+        Assert.IsNotNull(MessagePacketServices.Chat, "round " + round + " chat");
+    }
+
+    sealed class RestartHarness
+    {
+        GameObject _root;
+        GameObject _busGo;
+
+        public static RestartHarness CreateForRound(int round)
+        {
+            var harness = new RestartHarness();
+            harness.Build($"restart-root-{round}");
+            return harness;
+        }
+
+        void Build(string name)
+        {
+            _root = new GameObject(name);
+            World world = _root.AddComponent<World>();
+            PlayerController player = _root.AddComponent<PlayerController>();
+            player.Initialize();
+            TargetManager targets = _root.AddComponent<TargetManager>();
+            InputManager input = _root.AddComponent<InputManager>();
+            ClickManager clicks = _root.AddComponent<ClickManager>();
+            MoveAllCharacters moves = _root.AddComponent<MoveAllCharacters>();
+            EffectManager effects = _root.AddComponent<EffectManager>();
+            BufferPanel buffer = _root.AddComponent<BufferPanel>();
+            DeadWindow dead = _root.AddComponent<DeadWindow>();
+            PositionValidationController position = _root.AddComponent<PositionValidationController>();
+            PlayerInventory inventory = _root.AddComponent<PlayerInventory>();
+            PlayerEntity local = _root.AddComponent<PlayerEntity>();
+            AnimationManager anim = new AnimationManager();
+            _busGo = new GameObject("restart-bus");
+            _busGo.transform.SetParent(_root.transform);
+            EventBus bus = _busGo.AddComponent<EventBus>();
+
+            InventoryPacketServices.Bind(inventory: inventory);
+            MessagePacketServices.Bind(chat: _root.AddComponent<ChatWindow>());
+
+            ControllerPacketServices.Bind(
+                gameWorld: world,
+                player: player,
+                targets: targets,
+                input: input,
+                clicks: clicks,
+                animations: anim,
+                moves: moves,
+                effects: effects,
+                buffer: buffer,
+                dead: dead,
+                bus: bus,
+                positionValidation: position);
+            GamePacketServices.Bind(gameWorld: world, bus: bus, animations: anim);
+            DomainPacketServices.Bind(localPlayer: local);
+            targets.SendMessage("Start");
+        }
+
+        public void SimulateSecondGameStart()
+        {
+            Build(_root != null ? _root.name : "restart-root-rebind");
+        }
+
+        public void DestroyWorld()
+        {
+            if (_root != null)
+                UnityEngine.Object.Destroy(_root);
+            _root = null;
+            _busGo = null;
+        }
+
+        public void Dispose()
+        {
+            DestroyWorld();
+        }
+    }
+
     static void PopulateAllAuditedStaticFields()
     {
         s_auditWorldGo = new GameObject("audit-world");
@@ -410,6 +576,26 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         ServicePacketServices.Bind(statsConverter: stats);
         StatsConverterPacketServices.Bind(converter: stats);
         ActionAvailabilityPacketServices.Bind(availability: InterludeActionAvailabilityService.Instance);
+
+        var busGo = new GameObject("audit-bus");
+        busGo.transform.SetParent(s_auditWorldGo.transform);
+        var bus = busGo.AddComponent<EventBus>();
+        var localPlayer = s_auditWorldGo.AddComponent<PlayerEntity>();
+        ControllerPacketServices.Bind(
+            gameWorld: world,
+            player: player,
+            targets: targets,
+            input: s_auditWorldGo.AddComponent<InputManager>(),
+            clicks: s_auditWorldGo.AddComponent<ClickManager>(),
+            animations: anim,
+            moves: s_auditWorldGo.AddComponent<MoveAllCharacters>(),
+            effects: effects,
+            buffer: s_auditWorldGo.AddComponent<BufferPanel>(),
+            dead: s_auditWorldGo.AddComponent<DeadWindow>(),
+            bus: bus,
+            positionValidation: position);
+        GamePacketServices.Bind(gameWorld: world, bus: bus, manager: null, animations: anim);
+        DomainPacketServices.Bind(localPlayer: localPlayer);
     }
 
     static IWorldDomainSink CreateDomainSink(World world) =>

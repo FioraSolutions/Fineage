@@ -44,4 +44,21 @@ public partial class DragManipulator : PointerManipulator
         }
         return false;
     }
+
+    /// <summary>Visible top-left in parent space (worldBound), before layout catches up to new styles.</summary>
+    static bool TryReadVisibleTopLeftInParent(VisualElement root, out Vector2 topLeft)
+    {
+        topLeft = default;
+        VisualElement parent = root.parent;
+        if (parent == null)
+            return false;
+
+        Rect world = root.worldBound;
+        Vector2 local = parent.WorldToLocal(new Vector2(world.xMin, world.yMin));
+        if (float.IsNaN(local.x) || float.IsNaN(local.y))
+            return false;
+        topLeft = local;
+        return true;
+    }
+
 }

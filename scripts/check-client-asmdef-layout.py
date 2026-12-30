@@ -17,6 +17,7 @@ EXPECTED: dict[str, list[str]] = {
     "Fineage.Networking": ["Fineage.Domain", "Fineage.Net.Contract"],
     "Fineage.Game": [
         "Fineage.Domain",
+        "Fineage.Net.Contract",
         "Fineage.Networking",
         "Unity.Burst",
         "Unity.Collections",
@@ -25,7 +26,7 @@ EXPECTED: dict[str, list[str]] = {
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Core.Runtime",
     ],
-    "Fineage.Controller": ["Fineage.Domain", "Fineage.Game"],
+    "Fineage.Controller": ["Fineage.Domain", "Fineage.Game", "Unity.InputSystem"],
     # Domain is the shared leaf (ChatTypeData, etc.); UI may reference it directly.
     "Fineage.UI": ["Fineage.Game", "Fineage.Controller", "Fineage.Domain"],
     "Fineage.Di": [

@@ -45,6 +45,7 @@ public partial class EnchantWindow
         }
         else
         {
+            RepopulateEnchantGridAfterResult();
             UpdateControlsInteractivity(true);
         }
     }

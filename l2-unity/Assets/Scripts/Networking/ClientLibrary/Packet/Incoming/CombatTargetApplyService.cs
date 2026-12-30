@@ -33,7 +33,7 @@ public sealed class CombatTargetApplyService
             }
             else
             {
-                targets.NextTargetById(packet.ObjectId, packet.Color);
+                targets.NextTargetById(packet.ObjectId, packet.ColorHint);
                 QueueApplyIncomingPacketServices.ApplyWorld(apply => apply.SendArrivedPosition());
             }
         });

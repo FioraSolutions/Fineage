@@ -26,7 +26,7 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
 
     public void BeginCast(SkillCastSession session)
     {
-        if (session == null || _plan == null || _plan.Phases.Count == 0 || _magic == null)
+        if (session == null || _plan == null || _magic == null)
             return;
 
         Entity entity = EntityActionSkill.ResolveEntity(session.CastId.CasterObjectId);

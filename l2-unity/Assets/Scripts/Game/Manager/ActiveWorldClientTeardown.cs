@@ -23,6 +23,7 @@ public static class ActiveWorldClientTeardown
         StorageNpc.getInstance().ClearKnownlist();
 
         WorldSessionGeneration.Bump();
+        ZoneWireEntityRegistry.Clear();
 
         World world = GamePacketServices.GameWorld;
         if (world != null)

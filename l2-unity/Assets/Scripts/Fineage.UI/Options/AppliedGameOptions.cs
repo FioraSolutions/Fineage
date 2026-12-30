@@ -10,6 +10,8 @@ public static class AppliedGameOptions
 {
     public const string PartyLootKey = "opt.optionwnd.partyloot";
     public const string DeclineDuelsKey = "opt.optionwnd.declineduels";
+    /// <summary>Interlude <c>ShowZoneTitle</c> / OptionWnd <c>ZoneNameBox</c> (LiveOptionWndStore <c>region</c>).</summary>
+    public const string ShowRegionKey = "opt.optionwnd.region";
 
     /// <summary>PartyLooting 0 Finders Keepers .. 4 By turn including spoil.</summary>
     public const int MinPartyLoot = 0;
@@ -39,4 +41,13 @@ public static class AppliedGameOptions
 
     /// <summary>The applied Decline Duels flag (Interlude <c>IsRejectingDuel</c>).</summary>
     public static bool DeclineDuels() => Prefs.GetInt(DeclineDuelsKey, 0) == 1;
+
+    /// <summary>Whether zone region titles are shown (default on, matching <see cref="OptionWndState.CreateDefault"/>).</summary>
+    public static bool ShowRegion() => Prefs.GetInt(ShowRegionKey, 1) == 1;
+
+#if UNITY_INCLUDE_TESTS
+    public static void SetTestPreferences(IOptionPreferences prefs) => _prefs = prefs;
+
+    public static void ClearTestPreferences() => _prefs = null;
+#endif
 }

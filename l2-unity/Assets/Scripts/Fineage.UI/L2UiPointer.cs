@@ -11,6 +11,13 @@ public static class L2UiPointer
         if (root == null || root.panel == null)
             return screenPosition;
 
+        if (!Application.isPlaying)
+        {
+            // CreateEditorPanel uses the same top-left space as Input System mouse.position in EditMode tests;
+            // RuntimePanelUtils.ScreenToPanel throws InvalidCastException on editor panels.
+            return screenPosition;
+        }
+
         return RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(screenPosition.x, Screen.height - screenPosition.y));
     }
 

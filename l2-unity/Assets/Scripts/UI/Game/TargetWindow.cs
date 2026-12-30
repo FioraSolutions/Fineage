@@ -60,4 +60,20 @@ public partial class TargetWindow : L2Window
             return false;
         return identity.IsHideHpBar;
     }
+
+    /// <summary>
+    /// Mirrors TargetStatusWnd.uc: level-diff tint applies only with the red HP gauge (attackable pawn),
+    /// not for village NPCs / self / players on the default name path.
+    /// </summary>
+    internal static bool ShouldApplyLevelDiffNameColor(TargetData targetData)
+    {
+        if (targetData?.Identity == null)
+            return false;
+        if (ShouldHideHpBar(targetData))
+            return false;
+        Entity entity = targetData.GetEntity();
+        if (entity != null && !EntityInteraction.IsAttackable(entity))
+            return false;
+        return true;
+    }
 }

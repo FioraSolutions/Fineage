@@ -828,7 +828,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 776331017101535290}
+  m_Father: {fileID: 5306290874034777052}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &179095186896750397
 SkinnedMeshRenderer:
@@ -852,7 +852,7 @@ SkinnedMeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 2
+  m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 300b29cf894fe2540b260595cc401b22, type: 2}
@@ -1809,6 +1809,39 @@ Transform:
   m_Children:
   - {fileID: 4196787949091187078}
   m_Father: {fileID: 7575122273221906595}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3560156260487566802
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5306290874034777052}
+  m_Layer: 0
+  m_Name: FDwarf_m005_m00_ah(Clone)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5306290874034777052
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3560156260487566802}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4445703410108519814}
+  - {fileID: 856065441571444982}
+  m_Father: {fileID: 776331017101535290}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3670100637548669917
 GameObject:
@@ -3547,9 +3580,9 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 776331017101535290}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: FDwarf_h_5_3_ah
-  m_TagString: Untagged
+  m_TagString: User
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -3567,8 +3600,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 4445703410108519814}
-  - {fileID: 856065441571444982}
+  - {fileID: 5306290874034777052}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8694647684079624269
@@ -3665,7 +3697,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7476153994247714281}
-  m_Father: {fileID: 776331017101535290}
+  m_Father: {fileID: 5306290874034777052}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8732967681919151725
 GameObject:

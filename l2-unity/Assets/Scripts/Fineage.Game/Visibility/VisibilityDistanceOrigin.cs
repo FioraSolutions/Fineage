@@ -17,4 +17,24 @@ public static class VisibilityDistanceOrigin
     }
 
     public static Vector3 Resolve(Vector3 cameraPosition) => _hasPlayer ? _player : cameraPosition;
+
+    /// <summary>Player pawn when published (#2459); otherwise the main camera position.</summary>
+    public static bool TryGetDrawDistanceOrigin(out Vector3 origin)
+    {
+        if (_hasPlayer)
+        {
+            origin = _player;
+            return true;
+        }
+
+        Camera cam = Camera.main;
+        if (cam != null)
+        {
+            origin = cam.transform.position;
+            return true;
+        }
+
+        origin = default;
+        return false;
+    }
 }

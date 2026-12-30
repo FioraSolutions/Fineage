@@ -69,13 +69,8 @@ public readonly struct TerrainGridSpec
     /// </summary>
     public Vector2 MaskUv(Vector2 uv, int maskWidth, int maskHeight)
     {
-        float gridX = uv.x * QuadsX;
-        float gridY = uv.y * QuadsY;
-        float texelX = Mathf.Min(gridX * maskWidth / (float)Width, maskWidth - 1);
-        float texelY = Mathf.Min(gridY * maskHeight / (float)Height, maskHeight - 1);
-        return new Vector2(
-            (texelX + 0.5f) / maskWidth,
-            (texelY + 0.5f) / maskHeight);
+        TerrainSplatUvLaw.SplatUv(uv.x, uv.y, Width, Height, maskWidth, maskHeight, out float splatU, out float splatV);
+        return new Vector2(splatU, splatV);
     }
 
     /// <summary>UE2 heightmap vertical span constant (65536 / 256 = 256); never follows heightmap width/height.</summary>
@@ -170,6 +165,12 @@ public readonly struct TerrainGridSpec
     /// tile and the path instead of guessing a size.
     /// </summary>
     static string ResolveExistingPath(string assetRelativePath)
+    {
+        return ResolveExistingPathForRead(assetRelativePath);
+    }
+
+    /// <summary>Absolute filesystem path for a committed heightmap, or null.</summary>
+    public static string ResolveExistingPathForRead(string assetRelativePath)
     {
         string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
         string resolved = L2AssetPathCase.ResolveExisting(root, assetRelativePath);

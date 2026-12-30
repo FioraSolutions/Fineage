@@ -169,6 +169,15 @@ public sealed class SkillCastSession
         EndDrivers();
     }
 
+    /// <summary>Release the cast lease only; presentation drivers stay alive for deferred shoot/hit parts.</summary>
+    public void ReleaseResourcesOnly()
+    {
+        if (!_resourcesHeld)
+            return;
+        _resources.Release(CastId);
+        _resourcesHeld = false;
+    }
+
     public void Complete()
     {
         if (State == SkillCastState.Completed || State == SkillCastState.Faulted || State == SkillCastState.Canceled)

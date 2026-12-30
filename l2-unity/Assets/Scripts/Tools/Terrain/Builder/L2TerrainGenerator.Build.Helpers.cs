@@ -44,12 +44,8 @@ public partial class L2TerrainGenerator
 
         terrainData.terrainLayers = terrainLayers;
 
-        // Flip vertically
-        Texture2D[] flippedAlphaMaps = new Texture2D[painted.Count];
-        for (int k = 0; k < painted.Count; k++) {
-            if (painted[k].alphaMap != null)
-                flippedAlphaMaps[k] = TextureUtils.FlipTextureVertically(painted[k].alphaMap);
-        }
+        // V-flip is in TerrainSplatUvLaw / L2_TerrainSplatUv (MaskUv delegates there). Do not
+        // flip AlphaMap textures here or sampling doubles the vertical flip.
 
         // TerrainData alphamap texel (x,y) sits at sheet fraction (x+0.5)/size; the
         // AlphaMap of that layer is sampled at the texel centre its own size puts there.
@@ -69,10 +65,11 @@ public partial class L2TerrainGenerator
 
                     float weight = 0;
 
-                    if (flippedAlphaMaps[i] != null) {
+                    if (painted[i].alphaMap != null) {
+                        Texture2D alphaMap = painted[i].alphaMap;
                         Vector2 maskUv = grid.MaskUv(
-                            new Vector2(u, v), flippedAlphaMaps[i].width, flippedAlphaMaps[i].height);
-                        float maskValue = flippedAlphaMaps[i].GetPixelBilinear(maskUv.x, maskUv.y).grayscale;
+                            new Vector2(u, v), alphaMap.width, alphaMap.height);
+                        float maskValue = alphaMap.GetPixelBilinear(maskUv.x, maskUv.y).grayscale;
 
                         // Calculate the weight for this layer, ensuring that it doesn't exceed the remaining available weight
                         weight = Mathf.Min(maskValue, remainingWeight);

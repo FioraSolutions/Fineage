@@ -448,6 +448,14 @@
       "imported": false
     },
     {
+      "unreal": "L2ui_ch3.PlayerStatusWnd.fontdeco",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Status/fontdeco.png"
+      ],
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
       "unreal": "L2UI_CH3.PlayerStatusWnd.ps_cpbar",
       "unityPaths": [
         "l2-unity/Assets/Resources/Data/UI/Status/Interlude/Status_Interlude_Ps_CpBar.png"
@@ -625,6 +633,17 @@
       "height": 108,
       "imported": true,
       "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.ServerselectWnd.serverselect_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Windows/MISC_DF_SERVERSELECT_BACK.png"
+      ],
+      "width": 325,
+      "height": 335,
+      "imported": true,
+      "importRule": "ui",
+      "note": "Export table 512×512 DXT3 in exports.part03.tsv; Unity slice 325×335 used by legacy ServerList UXML."
     },
     {
       "unreal": "L2UI.Control.CheckBox",
