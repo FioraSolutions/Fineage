@@ -53,14 +53,14 @@ public sealed class CastEmitterPlaybackWindow3052EditModeTests
 
             float meshLife = 0.5f;
             float spriteLife = 0.4f;
+            float playOrigin = Time.realtimeSinceStartup;
             PlayGroup(mesh, meshLife, serverHit);
             PlayGroup(sprite, spriteLife, serverHit);
-
             int meshSpawned = 0;
             int spriteSpawned = 0;
             for (int tick = 0; tick < 90; tick++)
             {
-                float now = tick * Dt;
+                float now = playOrigin + tick * Dt;
                 TickGroup(mesh, now);
                 TickGroup(sprite, now);
                 meshSpawned = Mathf.Max(meshSpawned, ReadSpawnedTotal(mesh));
@@ -146,10 +146,11 @@ public sealed class CastEmitterPlaybackWindow3052EditModeTests
             var cast = new MagicCastData { HitTime = 0f };
             part.ConfigurePlayback(instance.GetComponent<BaseEffect>(), settings, cast, default);
             ParticleGroupV2 mesh = FindGroupByStartDelay(instance, 0.2f);
-            FieldInfo external = typeof(ParticleGroupV2).GetField(
-                "_hasExternalEmissionWindow",
+            FieldInfo windowField = typeof(ParticleGroupV2).GetField(
+                "_emissionWindow",
                 BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.IsFalse((bool)external.GetValue(mesh), "HitTime=0 must not apply cast-bound per-emitter windows");
+            float window = (float)windowField.GetValue(mesh);
+            Assert.AreEqual(2f, window, 1e-3f, "HitTime=0 must use EffectCastDurationResolver / settings lifetime");
         }
         finally
         {

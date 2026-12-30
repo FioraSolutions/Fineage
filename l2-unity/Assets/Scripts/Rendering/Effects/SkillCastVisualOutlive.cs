@@ -98,19 +98,31 @@ public sealed class SkillCastVisualOutlive : MonoBehaviour
     {
         if (_stopAfterRealtime > 0f && Time.realtimeSinceStartup >= _stopAfterRealtime)
         {
-            Destroy(gameObject);
+            DestroyOutliveRoot();
             return;
         }
 
         if (ParticleEmitterV2.TryAllComplete(transform, out bool anyEnabled) && anyEnabled)
         {
-            Destroy(gameObject);
+            DestroyOutliveRoot();
         }
     }
 
     void StopAndDestroy()
     {
         ParticleEmitterV2.StopAll(transform);
-        Destroy(gameObject);
+        DestroyOutliveRoot();
+    }
+
+    void DestroyOutliveRoot()
+    {
+        if (Application.isPlaying)
+        {
+            Destroy(gameObject);
+        }
+        else
+        {
+            DestroyImmediate(gameObject);
+        }
     }
 }

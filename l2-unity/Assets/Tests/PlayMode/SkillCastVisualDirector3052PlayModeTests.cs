@@ -3,38 +3,42 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 /// <summary>Refs #3052 PlayMode — SkillCastVisualOutlive requires runtime Update().</summary>
 public sealed class SkillCastVisualDirector3052PlayModeTests
 {
-    const string AuraBurnCaPrefab =
-        "Assets/Resources/Data/Effects/el_aura_burn_v1231/el_aura_burn_ca/el_aura_burn_ca.prefab";
+    const string AuraBurnCaResource =
+        "Data/Effects/el_aura_burn_v1231/el_aura_burn_ca/el_aura_burn_ca";
 
     static readonly FieldInfo LiveByCastIdField = typeof(SkillCastProductionVisualDirector).GetField(
         "LiveByCastId", BindingFlags.NonPublic | BindingFlags.Static);
 
-    [UnitySetUp]
-    public IEnumerator EnterPlayMode()
+    [OneTimeSetUp]
+    public void BindSkillTables()
     {
-        yield return new EnterPlayMode();
+        var skillGrps = new SkillgrpTable();
+        skillGrps.Initialize();
+        TablePacketServices.Bind(skillGrps: skillGrps);
+        SkillgrpTable.Bind(skillGrps);
+        var names = new SkillNameTable();
+        names.Initialize();
+        TablePacketServices.Bind(skillNames: names);
+        SkillNameTable.Bind(names);
     }
 
-    [UnityTearDown]
-    public IEnumerator ExitPlayMode()
+    [TearDown]
+    public void TearDown()
     {
         var live = (IDictionary)LiveByCastIdField.GetValue(null);
         live?.Clear();
         SkillCastEndLedger.ClearAll();
-        yield return new ExitPlayMode();
     }
 
     [UnityTest]
     public IEnumerator Ten_fast_superseded_casts_each_keep_visual_until_finished()
     {
-        EditModeSkillgrp.Bind();
         MagicSkillUseDto magic = BuildMagic(1231);
         var director = new SkillCastProductionVisualDirector(magic, null, null);
         var live = (IDictionary)LiveByCastIdField.GetValue(null);
@@ -42,7 +46,8 @@ public sealed class SkillCastVisualDirector3052PlayModeTests
         var roots = new List<GameObject>();
         for (ulong gen = 1; gen <= 10; gen++)
         {
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AuraBurnCaPrefab);
+            GameObject prefab = Resources.Load<GameObject>(AuraBurnCaResource);
+            Assert.IsNotNull(prefab, AuraBurnCaResource);
             GameObject root = UnityEngine.Object.Instantiate(prefab);
             roots.Add(root);
             RegisterHandle(live, new SkillCastId(7001, gen), root, 0.08f, 0.925f, hasReleased: true);
