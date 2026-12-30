@@ -46,8 +46,10 @@ public sealed class WeaponChargeAttach3053EditModeTests
         PlayerEntity servitor = root.AddComponent<PlayerEntity>();
         Gear gear = root.AddComponent<Gear>();
         SetEntityGear(servitor, gear);
+        var hand = new GameObject("Sword Bone");
+        hand.transform.SetParent(root.transform);
         var weapon = new GameObject(Gear.weaponName + "_test");
-        weapon.transform.SetParent(root.transform);
+        weapon.transform.SetParent(hand.transform);
         weapon.transform.position = new Vector3(0f, 1.1f, 0.3f);
         try
         {

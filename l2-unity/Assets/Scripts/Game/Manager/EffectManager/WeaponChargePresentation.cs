@@ -71,6 +71,9 @@ public static class WeaponChargePresentation
             entity.ActiveWeaponChargeShot == WeaponChargeShot.Soulshot)
             return entity.ActiveWeaponChargeSkillId;
 
+        if (entity.ActiveWeaponChargeUser == ShotUser.Beast)
+            return MagicSkillUseKindCatalog.ChargeSkillId(ShotUser.Beast, WeaponChargeShot.Soulshot, ItemGrade.none);
+
         int skillId = ResolveEquippedSoulshotSkill(entity);
         if (skillId <= 0)
             throw new InvalidOperationException(

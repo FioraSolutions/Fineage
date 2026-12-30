@@ -47,29 +47,30 @@ public static class WeaponChargeSkillPlayback
 
     static ShotUser ResolveChargeImpactUser(Entity charger, WeaponChargeShot shot, int skillId)
     {
-        if (charger != null &&
-            charger.ActiveWeaponChargeSkillId == skillId &&
-            charger.ActiveWeaponChargeShot == shot)
-            return charger.ActiveWeaponChargeUser;
-
-        if (MagicSkillUseKindCatalog.TryGetCharge(skillId, out ShotUser catalogUser, out WeaponChargeShot catalogShot, out _))
+        switch (shot)
         {
-            if (catalogShot == shot)
-                return catalogUser;
-            Debug.LogError(
-                "[WeaponCharge] charge impact skillId=" + skillId +
-                " shot=" + shot +
-                " catalog shot=" + catalogShot +
-                " entity=" + (charger != null ? charger.name : "null"));
-            throw new InvalidOperationException(
-                "[WeaponCharge] charge impact shot mismatch skillId=" + skillId + " requested=" + shot);
+            case WeaponChargeShot.Soulshot:
+            case WeaponChargeShot.Spiritshot:
+            case WeaponChargeShot.BlessedSpiritshot:
+                break;
+            default:
+                throw new InvalidOperationException("[WeaponCharge] undefined shot family " + (int)shot);
         }
 
-        Debug.LogError(
-            "[WeaponCharge] charge impact skillId=" + skillId +
-            " shot=" + shot +
-            " has no catalog user (Data/Meta/interlude_magic_skill_use_kinds.json)");
+        if (charger == null)
+            throw new InvalidOperationException("[WeaponCharge] charge impact without charger skillId=" + skillId);
+
+        if (charger.ActiveWeaponChargeUser == ShotUser.Beast)
+            return ShotUser.Beast;
+
+        if (charger.ActiveWeaponChargeSkillId == skillId && charger.ActiveWeaponChargeShot == shot)
+            return charger.ActiveWeaponChargeUser;
+
+        if (charger is PlayerEntity)
+            return ShotUser.Player;
+
         throw new InvalidOperationException(
-            "[WeaponCharge] charge impact without catalog row skillId=" + skillId);
+            "[WeaponCharge] charge impact cannot resolve ShotUser for " + charger.name +
+            " skillId=" + skillId + " shot=" + shot);
     }
 }

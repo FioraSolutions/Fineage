@@ -64,8 +64,6 @@ public partial class HitManager
                     impactFx: playColliderImpactFx,
                     cueKind: "SoulshotConsume");
             }
-            else
-                attacker.IsSoulshotCharged = false;
         }
 
         CombatHitFlags flags = CombatPipelineRuntime.FlagsOf(hit);
