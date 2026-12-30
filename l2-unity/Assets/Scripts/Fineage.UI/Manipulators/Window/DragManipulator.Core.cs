@@ -35,11 +35,17 @@ public partial class DragManipulator : PointerManipulator
             return;
 
         dragged = false;
-        _onDragStarted?.Invoke();
         _startMousePosition = evt.position;
-        _startPosition = _onDragStarted != null
-            ? ReadRootDragOriginAfterDragStarted(_root)
-            : new Vector2(_root.layout.x, _root.layout.y);
+        if (_onDragStarted != null)
+        {
+            // Callback materializes pixel left/top from this visible origin; layout.x/y is still
+            // the pre-translate anchor until the next layout pass (e.g. 640 vs 552 for TOP_CENTER).
+            if (!TryReadVisibleTopLeftInParent(_root, out _startPosition))
+                _startPosition = new Vector2(_root.layout.x, _root.layout.y);
+            _onDragStarted.Invoke();
+        }
+        else
+            _startPosition = new Vector2(_root.layout.x, _root.layout.y);
         target.CapturePointer(evt.pointerId);
         evt.StopPropagation();
     }

@@ -45,45 +45,20 @@ public partial class DragManipulator : PointerManipulator
         return false;
     }
 
-    /// <summary>
-    /// Opt-in via <see cref="DragManipulator"/> <c>onDragStarted</c> only (e.g. TargetWindow).
-    /// Reads explicit pixel left/top when the StyleLength keyword is defined, else visible top-left.
-    /// </summary>
-    static Vector2 ReadRootDragOriginAfterDragStarted(VisualElement root)
-    {
-        if (TryReadDefinedPixelTopLeft(root, out Vector2 pixel))
-            return pixel;
-
-        VisualElement parent = root.parent;
-        if (parent != null)
-        {
-            Rect world = root.worldBound;
-            Vector2 local = parent.WorldToLocal(new Vector2(world.xMin, world.yMin));
-            if (!float.IsNaN(local.x) && !float.IsNaN(local.y))
-                return local;
-        }
-
-        return new Vector2(root.layout.x, root.layout.y);
-    }
-
-    static bool TryReadDefinedPixelTopLeft(VisualElement root, out Vector2 topLeft)
+    /// <summary>Visible top-left in parent space (worldBound), before layout catches up to new styles.</summary>
+    static bool TryReadVisibleTopLeftInParent(VisualElement root, out Vector2 topLeft)
     {
         topLeft = default;
-        if (!TryReadDefinedPixelLength(root.style.left, out float left)
-            || !TryReadDefinedPixelLength(root.style.top, out float top))
+        VisualElement parent = root.parent;
+        if (parent == null)
             return false;
-        topLeft = new Vector2(left, top);
+
+        Rect world = root.worldBound;
+        Vector2 local = parent.WorldToLocal(new Vector2(world.xMin, world.yMin));
+        if (float.IsNaN(local.x) || float.IsNaN(local.y))
+            return false;
+        topLeft = local;
         return true;
     }
 
-    static bool TryReadDefinedPixelLength(StyleLength length, out float pixels)
-    {
-        pixels = 0f;
-        if (length.keyword == StyleKeyword.Undefined || length.keyword == StyleKeyword.Auto)
-            return false;
-        if (length.value.unit != LengthUnit.Pixel)
-            return false;
-        pixels = length.value.value;
-        return true;
-    }
 }
