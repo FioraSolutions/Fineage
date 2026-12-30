@@ -90,4 +90,21 @@ public partial class ParticleGroupV2
         float authoredEmission = ResolveAuthoredEmissionDurationSeconds();
         return L2FxAdjustParticleLife.ReadAuthoredMaxLife(ResolveSlotRenderer(), authoredEmission);
     }
+
+    /// <summary>
+    /// UC timeline end for this emitter from effect start (delay + life span), including fixed-duration
+    /// burst emitters that cast-bound windows skip (#3057).
+    /// </summary>
+    public float ComputeAuthoredCastPresentationEndSeconds()
+    {
+        if (_hostOwnedEmission)
+        {
+            return 0f;
+        }
+
+        float delay = Mathf.Max(0f, _startDelay);
+        float particleEnd = delay + ReadAuthoredParticleLifeSeconds();
+        float emissionEnd = ResolveAuthoredEmissionDurationSeconds();
+        return Mathf.Max(emissionEnd, particleEnd);
+    }
 }

@@ -100,6 +100,58 @@ public static class CastEmitterPlaybackWindow
     public static float MaxCastBoundEmitterWindowSeconds(float serverHitSeconds, Component prefabRoot) =>
         MaxCastPresentationSeconds(serverHitSeconds, prefabRoot);
 
+    /// <summary>
+    /// Longest authored cast timeline on a prefab, including <see cref="ParticleGroupV2.HasFixedDuration"/>
+    /// emitters excluded from <see cref="MaxCastPresentationSeconds"/> (#3057).
+    /// </summary>
+    public static float MaxAuthoredCastPresentationSeconds(Component prefabRoot)
+    {
+        if (prefabRoot == null)
+        {
+            Debug.LogError("[CastEmitterPlayback] MaxAuthoredCastPresentationSeconds: prefabRoot is null");
+            return 0f;
+        }
+
+        float maxEnd = 0f;
+        bool sawEmitter = false;
+        ParticleGroupV2[] groups = prefabRoot.GetComponentsInChildren<ParticleGroupV2>(true);
+        for (int i = 0; i < groups.Length; i++)
+        {
+            ParticleGroupV2 group = groups[i];
+            if (group == null || group.IsHostOwnedEmission)
+            {
+                continue;
+            }
+
+            sawEmitter = true;
+            maxEnd = Mathf.Max(maxEnd, group.ComputeAuthoredCastPresentationEndSeconds());
+        }
+
+        if (!sawEmitter)
+        {
+            Debug.LogError(
+                "[CastEmitterPlayback] MaxAuthoredCastPresentationSeconds: prefab '" +
+                prefabRoot.name + "' has no ParticleGroupV2 emitters");
+        }
+
+        return maxEnd;
+    }
+
+    /// <summary>
+    /// True when UC-authored cast FX (e.g. bard *_ta fixed-duration sword) must outlive the #3052 cast-bound window.
+    /// </summary>
+    public static bool CastPresentationNeedsAuthoredTail(float serverHitSeconds, Component prefabRoot)
+    {
+        if (prefabRoot == null || serverHitSeconds <= 0f)
+        {
+            return false;
+        }
+
+        float authoredEnd = MaxAuthoredCastPresentationSeconds(prefabRoot);
+        float castBoundPresentation = MaxCastPresentationSeconds(serverHitSeconds, prefabRoot);
+        return authoredEnd > castBoundPresentation + 1e-4f && authoredEnd > serverHitSeconds + 1e-4f;
+    }
+
     static float TimeForFirstParticleSeconds(in L2EffectUcEmissionDuration.EmitterTiming timing)
     {
         if (L2EffectUcEmissionDuration.UsesManualRateEmissionWindow(in timing))

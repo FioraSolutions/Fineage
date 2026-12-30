@@ -5,6 +5,10 @@ using System;
 [System.Serializable]
 public sealed class StationaryPart : CompositePart
 {
+    bool _outlivesForAuthoredCastTail;
+
+    public override bool OutlivesComposite => _outlivesForAuthoredCastTail;
+
     public override void ConfigurePlayback(
         BaseEffect instance,
         EffectSettings settings,
@@ -20,6 +24,14 @@ public sealed class StationaryPart : CompositePart
         if (serverHit <= 0f)
         {
             ConfigureLegacyPlayback(instance, settings, castData);
+            return;
+        }
+
+        if (CastEmitterPlaybackWindow.CastPresentationNeedsAuthoredTail(serverHit, instance))
+        {
+            _outlivesForAuthoredCastTail = true;
+            instance.BindLifetimeToAuthoredStreams();
+            ParticleEmitterV2.BindAuthoredTiming(instance);
             return;
         }
 

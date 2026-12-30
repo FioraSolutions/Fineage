@@ -175,9 +175,17 @@ public static class SkillVisualPlayback
                     continue;
                 }
 
-                maxEmitterEnd = Mathf.Max(
-                    maxEmitterEnd,
-                    CastEmitterPlaybackWindow.MaxCastPresentationSeconds(serverHitSeconds, prefab));
+                float castPresentation =
+                    CastEmitterPlaybackWindow.MaxCastPresentationSeconds(serverHitSeconds, prefab);
+                float authoredPresentation =
+                    CastEmitterPlaybackWindow.MaxAuthoredCastPresentationSeconds(prefab);
+                float prefabPresentation = castPresentation;
+                if (authoredPresentation > castPresentation + 1e-4f)
+                {
+                    prefabPresentation = Mathf.Max(castPresentation, authoredPresentation);
+                }
+
+                maxEmitterEnd = Mathf.Max(maxEmitterEnd, prefabPresentation);
             }
         }
 
