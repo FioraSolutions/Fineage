@@ -96,6 +96,11 @@ public sealed class PooledNpcPickVolumeCheckoutEditModeTests
         LogAssert.NoUnexpectedReceived();
     }
 
+    /// <summary>
+    /// Spawner-bind regression only: checkout leaves <see cref="Entity.GetDead"/> true on a corpse,
+    /// so the fix under test (no pick sync in <c>PrepareLivingAnimatorReuse</c>) is not exercised here;
+    /// restoration goes through <see cref="Entity.SetDead"/> and explicit <see cref="EntitySpawnShared.ApplyNpcPickVolume"/>.
+    /// </summary>
     [Test]
     public void Living_reuse_after_corpse_pool_cycle_restores_standing_pick_after_spawner_bind()
     {
