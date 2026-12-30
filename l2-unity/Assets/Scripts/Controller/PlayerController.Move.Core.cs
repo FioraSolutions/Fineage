@@ -34,7 +34,9 @@ public partial class PlayerController
         PawnIntention.ChangeState(PlayerState.RUNNING);
         Entity local = DomainPacketServices.LocalPlayer;
         local?.RefreshLocomotionAnimRates();
-        PlayerLocomotionMoveRefresh.RefreshLocalMoveAnimation(PawnIntention);
+        PlayerStateMachine machine = PlayerStatePacketServices.PlayerState;
+        if (machine != null)
+            PlayerLocomotionMoveRefresh.RefreshLocalMoveAnimation(machine);
     }
 
     private bool RunMode()
