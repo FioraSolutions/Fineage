@@ -43,4 +43,51 @@ public partial class ParticleGroupV2
         _instantKillAtCastEnd = stopMode == EmitterStopMode.Kill;
         _lifetimePolicy = ParticleLifetimePolicy.EmissionWindowFromCast;
     }
+
+    public bool IsHostOwnedEmission => _hostOwnedEmission;
+
+    /// <summary>Cast-bound emission stop for this group (#3052 shared policy).</summary>
+    public float ComputeCastBoundPlaybackWindowSeconds(float serverHitSeconds)
+    {
+        if (_hostOwnedEmission)
+        {
+            return ResolveAuthoredEmissionDurationSeconds();
+        }
+
+        L2EffectUcEmissionDuration.EmitterTiming timing = BuildEmitterTiming();
+        return CastEmitterPlaybackWindow.ResolveEmitterPlaybackWindowSeconds(serverHitSeconds, in timing);
+    }
+
+    /// <summary>Emission stop plus authored particle lifetime (post-hit drain).</summary>
+    public float ComputeCastPresentationSeconds(float serverHitSeconds)
+    {
+        if (_hostOwnedEmission)
+        {
+            float authored = ResolveAuthoredEmissionDurationSeconds();
+            float life = L2FxAdjustParticleLife.ReadAuthoredMaxLife(ResolveSlotRenderer(), authored);
+            return authored + life;
+        }
+
+        L2EffectUcEmissionDuration.EmitterTiming timing = BuildEmitterTiming();
+        float emission = CastEmitterPlaybackWindow.ResolveEmitterPresentationSeconds(
+            serverHitSeconds,
+            in timing,
+            ReadAuthoredParticleLifeSeconds());
+        return emission;
+    }
+
+    L2EffectUcEmissionDuration.EmitterTiming BuildEmitterTiming() =>
+        L2EffectUcEmissionDuration.FromParticleGroupV2(
+            _startDelay,
+            _maxCount,
+            _countPerSecond,
+            _automaticInitialSpawning,
+            _respawnDeadParticles,
+            _duration);
+
+    float ReadAuthoredParticleLifeSeconds()
+    {
+        float authoredEmission = ResolveAuthoredEmissionDurationSeconds();
+        return L2FxAdjustParticleLife.ReadAuthoredMaxLife(ResolveSlotRenderer(), authoredEmission);
+    }
 }
