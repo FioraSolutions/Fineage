@@ -37,7 +37,9 @@ public partial class DragManipulator : PointerManipulator
         dragged = false;
         _onDragStarted?.Invoke();
         _startMousePosition = evt.position;
-        _startPosition = new Vector2(_root.layout.x, _root.layout.y);
+        // layout.x/y can lag behind a percent+translate placement until the next pass; after
+        // onDragStarted materializes pixel left/top, read those (or worldBound) instead.
+        _startPosition = ReadRootDragOrigin(_root);
         target.CapturePointer(evt.pointerId);
         evt.StopPropagation();
     }

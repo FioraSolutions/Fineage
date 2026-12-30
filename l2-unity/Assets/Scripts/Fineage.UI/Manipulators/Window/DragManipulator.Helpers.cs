@@ -44,4 +44,27 @@ public partial class DragManipulator : PointerManipulator
         }
         return false;
     }
+
+    /// <summary>
+    /// Drag anchor in the root's parent space: explicit pixel style if set, else visible top-left
+    /// (worldBound), else pre-layout <see cref="VisualElement.layout"/>.
+    /// </summary>
+    static Vector2 ReadRootDragOrigin(VisualElement root)
+    {
+        Length leftLen = root.style.left.value;
+        Length topLen = root.style.top.value;
+        if (leftLen.unit == LengthUnit.Pixel && topLen.unit == LengthUnit.Pixel)
+            return new Vector2(leftLen.value, topLen.value);
+
+        VisualElement parent = root.parent;
+        if (parent != null)
+        {
+            Rect world = root.worldBound;
+            Vector2 local = parent.WorldToLocal(new Vector2(world.xMin, world.yMin));
+            if (!float.IsNaN(local.x) && !float.IsNaN(local.y))
+                return local;
+        }
+
+        return new Vector2(root.layout.x, root.layout.y);
+    }
 }
