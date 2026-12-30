@@ -326,7 +326,7 @@ public sealed class DebuffAbnormalWire2223EditModeTests
         }
     }
 
-    enum DebuffVisualExpectation
+    public enum DebuffVisualExpectation
     {
         ActiveLoopPrefab,
         PeriodicBurstPrefab,
