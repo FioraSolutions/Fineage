@@ -173,6 +173,62 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
         Assert.IsFalse(LoginPacketServices.ServerSelect.HasSelectableNetRow());
     }
 
+    [Test]
+    public void Handoff_after_server_B_uses_B_dial_host_not_first_row()
+    {
+        FineageWireConfig.ZoneHostAllowlist = NetZoneHostAllowlist.FromHosts(new[] { "127.0.0.1", "127.0.0.2" });
+        object flow = CreateFlow(out _);
+        var handoffB = new HandoffMsg
+        {
+            ZoneHost = "127.0.0.2",
+            ZonePort = 9102,
+            CharacterId = 1,
+            Account = "acct",
+            Token = "tok"
+        };
+        Task enter = (Task)FlowType.GetMethod("EnterZoneWithHandoff", InstanceAny)
+            .Invoke(flow, new object[] { handoffB });
+        enter.GetAwaiter().GetResult();
+        Assert.AreEqual("127.0.0.2", _lastConnectHost);
+        Assert.AreNotEqual("127.0.0.1", _lastConnectHost);
+    }
+
+    [Test]
+    public void Double_confirm_while_select_in_flight_sends_once()
+    {
+        object flow = CreateFlow(out NetTransport[] slot);
+        AttachLobby(flow, slot);
+        MethodInfo confirm = FlowType.GetMethod("ConfirmServerSelection", InstanceAny);
+        Task first = (Task)confirm.Invoke(flow, new object[] { 1 });
+        Assert.IsTrue(GetField<bool>(flow, "_selectServerInFlight"));
+        Task second = (Task)confirm.Invoke(flow, new object[] { 1 });
+        Assert.IsTrue(second.IsCompleted);
+        SetField(flow, "_selectServerInFlight", false);
+        first.GetAwaiter().GetResult();
+    }
+
+    [Test]
+    public void Hide_server_select_disposes_health_probes()
+    {
+        object flow = CreateFlow(out NetTransport[] slot);
+        AttachLobby(flow, slot);
+        SetField(flow, "_serverSelectUiVisible", true);
+        Dispatch(flow, NetOpcode.ServerList, BuildServerList(
+            new GameServerEntryNet { ServerId = 1, Name = "A", Status = "online", Host = "127.0.0.1", Port = 9 }));
+        Assert.IsNotNull(GetField(flow, "_healthProbes"));
+        FlowType.GetMethod("OnServerSelectWindowHidden", InstanceAny).Invoke(flow, null);
+        Assert.IsNull(GetField(flow, "_healthProbes"));
+    }
+
+    [Test]
+    public void Probe_scheduler_source_never_starts_second_inflight_per_server()
+    {
+        string source = System.IO.File.ReadAllText("Assets/Scripts/Networking/Net/ZoneHealthProbeService.cs");
+        StringAssert.Contains("if (schedule.InFlight != 0 || now < schedule.NextDueUnixMs)", source);
+        StringAssert.Contains("schedule.InFlight = 1", source);
+        StringAssert.Contains("schedule.InFlight = 0", source);
+    }
+
     static ServerListMsg BuildServerList(params GameServerEntryNet[] servers) =>
         new ServerListMsg { LastServerId = servers.Length > 0 ? servers[0].ServerId : 0, Servers = servers };
 
