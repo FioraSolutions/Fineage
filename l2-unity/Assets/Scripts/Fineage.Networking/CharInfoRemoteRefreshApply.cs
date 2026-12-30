@@ -29,17 +29,7 @@ public static class CharInfoRemoteRefreshApply
         {
             if (ShouldPreserveHpOverStaleAuthoritativeSpawn(incoming, existingStatus))
             {
-                int maxHp = incoming.Stats.MaxHp > 0 ? incoming.Stats.MaxHp : existingStats.MaxHp;
-                if (maxHp <= 0)
-                    maxHp = 100;
-                incoming.Stats.MaxHp = maxHp;
-                double preservedHp = Math.Min(existingStatus.GetHp(), maxHp);
-                incoming.Status.SetHp(preservedHp);
-                incoming.Status.SetMp(existingStatus.GetMp());
-                PlayerStatus incomingPlayer = incoming.Status as PlayerStatus;
-                PlayerStatus existingPlayer = existingStatus as PlayerStatus;
-                if (incomingPlayer != null && existingPlayer != null)
-                    incomingPlayer.Cp = existingPlayer.Cp;
+                ApplyPreservedRemoteVitals(incoming, existingStatus, existingStats);
                 return;
             }
 
@@ -47,6 +37,11 @@ public static class CharInfoRemoteRefreshApply
             return;
         }
 
+        ApplyPreservedRemoteVitals(incoming, existingStatus, existingStats);
+    }
+
+    static void ApplyPreservedRemoteVitals(CharInfoDto incoming, Status existingStatus, Stats existingStats)
+    {
         int maxHp = incoming.Stats.MaxHp > 0 ? incoming.Stats.MaxHp : existingStats.MaxHp;
         if (maxHp <= 0)
             maxHp = 100;
