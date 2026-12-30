@@ -31,7 +31,7 @@ public sealed class ZoneWireGenerationGatePacketTable2758EditModeTests
     public void TearDown()
     {
         if (_session != null)
-            Object.DestroyImmediate(_session.gameObject);
+            UnityEngine.Object.DestroyImmediate(_session.gameObject);
         ZoneWireEntityRegistry.Clear();
     }
 
