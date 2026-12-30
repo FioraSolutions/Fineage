@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using Fineage.Net.Contract;
@@ -236,7 +235,7 @@ public sealed class ZoneHealthProbeService : IDisposable
             }
 
             state.HelloAckSeen = true;
-            state.PingSentTicks = Stopwatch.GetTimestamp();
+            state.PingSentTicks = System.Diagnostics.Stopwatch.GetTimestamp();
             uint nonce = (uint)Environment.TickCount;
             long clientTimestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             try
@@ -257,8 +256,8 @@ public sealed class ZoneHealthProbeService : IDisposable
         if (envelope.Opcode == NetOpcode.Pong && state.HelloAckSeen)
         {
             NetCodec.DecodePong(envelope.Payload);
-            long elapsedTicks = Stopwatch.GetTimestamp() - state.PingSentTicks;
-            double ms = elapsedTicks * 1000.0 / Stopwatch.Frequency;
+            long elapsedTicks = System.Diagnostics.Stopwatch.GetTimestamp() - state.PingSentTicks;
+            double ms = elapsedTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             int rounded = ms < 0 ? -1 : (int)Math.Round(ms);
             resultTcs.TrySetResult(rounded < 0 ? (int?)null : rounded);
         }
