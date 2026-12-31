@@ -6,6 +6,8 @@ using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using VContainer;
+using VContainer.Unity;
 
 /// <summary>#2758 CL-4b: wire-gen ordering and real apply outcomes (HP, death, attack swing).</summary>
 public sealed class ZoneWireGenerationGateGameplay2758EditModeTests
@@ -17,6 +19,9 @@ public sealed class ZoneWireGenerationGateGameplay2758EditModeTests
     NetSession _session;
     PacketApplyQueue _previousQueue;
     GameObject _sessionGo;
+    GameObject _userBuilderHost;
+    GameObject _usersContainerGo;
+    IObjectResolver _userBuilderResolver;
 
     [SetUp]
     public void SetUp()
@@ -24,11 +29,15 @@ public sealed class ZoneWireGenerationGateGameplay2758EditModeTests
         ZoneWireEntityRegistry.Clear();
         ZoneWireGenerationDropLog.Reset();
         _harness = new PendingSpawnCl3EditModeWorldHarness();
+        WireUserSpawnSupport();
         _previousQueue = (PacketApplyQueue)typeof(QueueApplyIncomingPacketServices)
             .GetField("_applyQueue", BindingFlags.Static | BindingFlags.NonPublic)
             ?.GetValue(null);
         QueueApplyIncomingPacketServices.Bind(applyQueue: _harness.ApplyQueue);
-        LocatorApplyIncomingPacketServices.Bind(gameWorld: _harness.World, worldApply: _harness.Apply);
+        LocatorApplyIncomingPacketServices.Bind(
+            gameWorld: _harness.World,
+            worldApply: _harness.Apply,
+            manager: _harness.Manager);
         _sessionGo = new GameObject("wire-gen-gameplay-session");
         _session = _sessionGo.AddComponent<NetSession>();
     }
@@ -40,9 +49,36 @@ public sealed class ZoneWireGenerationGateGameplay2758EditModeTests
         LocatorApplyIncomingPacketServices.Bind(gameWorld: null, worldApply: null);
         if (_sessionGo != null)
             UnityEngine.Object.DestroyImmediate(_sessionGo);
+        _userBuilderResolver?.Dispose();
+        _userBuilderResolver = null;
+        if (_userBuilderHost != null)
+            UnityEngine.Object.DestroyImmediate(_userBuilderHost);
+        if (_usersContainerGo != null)
+            UnityEngine.Object.DestroyImmediate(_usersContainerGo);
         _harness?.Dispose();
         ZoneWireEntityRegistry.Clear();
     }
+
+    void WireUserSpawnSupport()
+    {
+        _usersContainerGo = new GameObject("wire-gen-users");
+        _usersContainerGo.transform.SetParent(_harness.World.transform, false);
+        SetWorldField("_usersContainer", _usersContainerGo);
+        SetWorldField("_localPlayer", new WireGenNoopLocalPlayerSlot());
+
+        var models = (ModelTable)typeof(World).GetField("_models", Inst).GetValue(_harness.World);
+        _userBuilderHost = new GameObject("wire-gen-char-builder");
+        CharacterBuilder builder = _userBuilderHost.AddComponent<CharacterBuilder>();
+        var builderContainer = new ContainerBuilder();
+        builderContainer.RegisterInstance(models);
+        builderContainer.RegisterComponent(builder);
+        _userBuilderResolver = builderContainer.Build();
+        _userBuilderResolver.Inject(builder);
+        SetWorldField("_userSpawner", new UserSpawner(builder, null, null));
+    }
+
+    void SetWorldField(string fieldName, object value) =>
+        typeof(World).GetField(fieldName, Inst).SetValue(_harness.World, value);
 
     static EntitySpawnMsg RemotePlayerSpawn(int objectId, uint generation, int maxHp = 1000)
     {
@@ -103,7 +139,6 @@ public sealed class ZoneWireGenerationGateGameplay2758EditModeTests
             "ApplyRemotePlayerSpawn must NoteWirePresence before CharInfo is queued");
 
         ApplyStatusUpdate(id, gen, authoritativeHp);
-        _harness.DeferredPump.Drain();
 
         _harness.Manager.WorldSpawnReady = true;
         SpawnFrameBudget.ForceResetFrameCountersForEditModeTests();
@@ -129,6 +164,9 @@ public sealed class ZoneWireGenerationGateGameplay2758EditModeTests
         GameObject gmGo = new GameObject("self-spawn-gm");
         GameManager gm = gmGo.AddComponent<GameManager>();
         gm.WorldSpawnReady = true;
+        var lobby = new WireGenNoOpLobbySession();
+        lobby.Attach(gm);
+        typeof(GameManager).GetField("_lobbyFlow", Inst).SetValue(gm, lobby);
         GamePacketServices.Bind(gameWorld: _harness.World, manager: gm, animations: null);
 
         try
@@ -225,9 +263,6 @@ public sealed class ZoneWireGenerationGateGameplay2758EditModeTests
             Assert.AreEqual(0, fx.LastPacket.Damage);
             Assert.IsFalse(fx.LastPacket.FirstHit.isMiss());
 
-            LogAssert.Expect(
-                LogType.Error,
-                new System.Text.RegularExpressions.Regex("\\[SkillCastSound\\] missing clip .*skill=2039 phase=shot"));
             fx.FireAttackShot(fx.AttackerMob);
             Assert.AreEqual(0, fx.Rec.Count(CombatCueKind.Miss));
             Assert.AreEqual(100, fx.Victim.Status.GetHp());
@@ -237,6 +272,53 @@ public sealed class ZoneWireGenerationGateGameplay2758EditModeTests
             fx?.Dispose();
             ZoneWireEntityRegistry.Clear();
         }
+    }
+
+    sealed class WireGenNoopLocalPlayerSlot : ILocalPlayerSlot
+    {
+        public void Attach(IWorldEntity player) { }
+
+        public bool IsLocalId(int objectId) => false;
+
+        public bool IsLocal(IWorldEntity entity) => false;
+
+        public void SetRunning(bool running) { }
+
+        public bool TryGetPosition(out Vector3 position)
+        {
+            position = default;
+            return false;
+        }
+
+        public bool TryGetName(out string name)
+        {
+            name = null;
+            return false;
+        }
+    }
+
+    sealed class WireGenNoOpLobbySession : ILobbySession
+    {
+        public void Attach(IGameManager game) { }
+        public void LogIn() { }
+        public void LogOut() { }
+        public void OnLoginServerConnected() { }
+        public void OnLoginServerAuthAllowed() { }
+        public void OnLoginServerPlayOk() { }
+        public void OnConnectingToGameServer() { }
+        public void OnReceivedServerList(byte lastServer, List<ServerData> serverData, Dictionary<int, int> charsOnServers) { }
+        public void OnAuthAllowed() { }
+        public void OnCharacterSelect() { }
+        public void OnCreateUser(List<PlayerTemplates> playerTemplates) { }
+        public void OnCreateUserFail(string text) { }
+        public void OnWorldSceneLoaded() { }
+        public void OnWorldLoading() { }
+        public void OnRelogin() { }
+        public void OnDisconnect() { }
+        public void OnGameserverSelected() { }
+        public void OnStartingGame() { }
+        public void OnGameLaunched() { }
+        public void CancelPendingStartupTransitions() { }
     }
 
     sealed class RecordingZoneTransport : IZoneTransport

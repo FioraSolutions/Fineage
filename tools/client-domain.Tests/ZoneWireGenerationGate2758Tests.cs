@@ -4,6 +4,7 @@ using Xunit;
 namespace Fineage.Client.Domain.Tests;
 
 /// <summary>#2758 CL-4b: wire-generation apply gates.</summary>
+[Collection(nameof(ZoneWireRegistry2758Collection))]
 public sealed class ZoneWireGenerationGate2758Tests
 {
     public ZoneWireGenerationGate2758Tests()

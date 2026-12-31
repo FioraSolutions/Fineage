@@ -149,6 +149,8 @@ public sealed partial class NetSession
             ApplySpawnPaperdollItemIds(dto.Appearance, spawn.Paperdoll);
         dto.Appearance.WeaponEnchant = EnchantGlow.Cap(spawn.WeaponEnchant);
         PlayerPawnCollisionApply.Ensure(dto.Appearance, spawn.ClassId, spawn.Sex);
+        // Ingress before queued UpdateUser: StatusUpdate on the wire can follow EntitySpawn on the same thread before the queue drains.
+        QueueApplyIncomingPacketServices.ApplyWorld(apply => apply.OnCharInfoWireApplied(dto));
         if (_presence != null) _presence.ApplyCharInfo(dto);
         else CharInfoApplyIncomingPacketServices.ApplyCharInfo(dto);
     }
