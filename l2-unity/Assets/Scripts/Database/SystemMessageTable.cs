@@ -19,6 +19,7 @@ public partial class SystemMessageTable
     }
 
     private Dictionary<int, SystemMessageDat> _systemMessages;
+    private HashSet<int> _loggedMissingIds = new HashSet<int>();
     public Dictionary<int, SystemMessageDat> SystemMessages { get { return _systemMessages; } }
 
 

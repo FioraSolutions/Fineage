@@ -99,9 +99,7 @@ public sealed class SystemMenuRestartExitConfirmEditModeTests
         Assert.AreEqual(126, SystemMenuExitConfirmFlow.RestartQuestionSysMsg);
         Assert.AreEqual(125, SystemMenuExitConfirmFlow.ExitQuestionSysMsg);
 
-        string table = File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "Data/Meta/SystemMsg_Classic-eu.txt"));
-        Assert.That(table, Does.Contain("id=126\tUNK_0=1\tmessage=[Do you wish to exit to the character select screen?"));
-        Assert.That(table, Does.Contain("id=125\tUNK_0=1\tmessage=[Do you wish to exit the game?"));
+        // Exit/restart question copy is golden-tested in SystemMsgC6Parity3140EditModeTests.
     }
 
     [Test]

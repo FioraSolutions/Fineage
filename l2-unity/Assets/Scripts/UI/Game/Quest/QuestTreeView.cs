@@ -413,13 +413,10 @@ public sealed class QuestTreeView : IDisposable
         dialog.OnButtonClosed -= CancelAbort;
     }
 
-    static string SystemMessage(int id)
-    {
-        SystemMessageDat msg = TablePacketServices.SystemMessages?.GetSystemMessage(id);
-        if (msg == null || string.IsNullOrEmpty(msg.Message))
-            throw new InvalidDataException($"[QuestTree] systemmsg {id} is missing (systemmsg-e.dat).");
-        return msg.Message;
-    }
+    static string SystemMessage(int id) =>
+        TablePacketServices.SystemMessages != null
+            ? TablePacketServices.SystemMessages.GetSystemMessage(id).Message
+            : "[text " + id + "]";
 
     // ---- tooltip (InitQuestTooltip: icons 1..5 with sysstrings 861..865) ----
 

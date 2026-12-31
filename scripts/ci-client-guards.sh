@@ -29,6 +29,7 @@ python3 scripts/test_gen_npc_prefab_index.py
 python3 scripts/gen_npc_prefab_index.py --check --fail-on-resolvable-gap
 python3 scripts/reconcile_npcgrp_interlude.py --check > /dev/null
 python3 scripts/check_sysstring_c6_parity.py --check
+python3 scripts/check_systemmsg_c6_parity.py --check
 python3 scripts/check_npcgrp_interlude_coverage.py --check
 python3 scripts/strip_noninterlude_npcgrp_packages.py --check > /dev/null
 python3 scripts/strip_unimported_npcgrp_packages.py --check > /dev/null
