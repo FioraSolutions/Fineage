@@ -68,17 +68,28 @@ public partial class L2LoginUI : L2UI
         LicenseWin.DevAutoAgreeIfEnabled();
     }
 
-    public void ShowCharSelectWindow() {
-        LoginWin.ShowErrorText("");
+    public virtual void PrepareCharSelectTransition()
+    {
         LoginWin.HideWindow();
         CharCreateWin.HideWindow();
         CharCreateWin.ReleaseCreatePawns();
-        CharSelectWin.ShowWindow();
+    }
+
+    public virtual void RevealCharSelectWindow()
+    {
+        LoginWin.ShowErrorText("");
         ServerWin.HideWindow();
+        CharSelectWin.ShowWindow();
         LoginForestMusic.PlayCharSelect();
     }
 
-    public void ShowLoginWindow() {
+    public void ShowCharSelectWindow()
+    {
+        PrepareCharSelectTransition();
+        RevealCharSelectWindow();
+    }
+
+    public virtual void ShowLoginWindow() {
         CharSelectWin.HideWindow();
         LoginWin.ShowWindow();
         CharCreateWin.HideWindow();

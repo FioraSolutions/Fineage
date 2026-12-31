@@ -103,7 +103,8 @@ public partial class CharacterSelector : MonoBehaviour
         if (_lobbyRosterBatchReveal != null)
             ReleaseLobbyRosterBatchReveal(_lobbyRosterBatchReveal);
 
-        LobbyCharSelectHallPresentation.ScheduleCharSelectHallWatchdogIfNeeded();
+        LobbyCharSelectHallPresentation.ScheduleCharSelectHallWatchdogIfNeeded(
+            LobbyCharSelectEntryPresentation.ActiveEntryGeneration);
     }
 
     void OnDestroy()

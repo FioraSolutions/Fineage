@@ -101,7 +101,8 @@ public partial class CharacterSelector
                 if (!_lobbyRosterBuild.IsCurrent(buildGeneration))
                     yield break;
                 if (Time.realtimeSinceStartup - containerWaitStart > 0.5f)
-                    LobbyCharSelectHallPresentation.TrySwitchToCharSelectHall();
+                    LobbyCharSelectEntryPresentation.TryEarlyHallSwitchForContainerWait(
+                        LobbyCharSelectEntryPresentation.ActiveEntryGeneration);
                 yield return null;
             }
 

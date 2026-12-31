@@ -9,6 +9,7 @@ public static class LobbyCharSelectHallPresentation
     public const float CharSelectHallWatchdogSeconds = 10f;
 
     static bool s_watchdogActive;
+    static int s_watchdogEntryGeneration;
     static LobbyRosterWorkHost.Handle s_watchdogHandle;
     static bool s_loggedMissingLoginCamera;
 
@@ -16,15 +17,16 @@ public static class LobbyCharSelectHallPresentation
     static void ResetOnSubsystemRegistration()
     {
         s_watchdogActive = false;
+        s_watchdogEntryGeneration = 0;
         s_watchdogHandle = default;
         s_loggedMissingLoginCamera = false;
     }
 
-    public static void TrySwitchToCharSelectHall()
+    public static bool TrySwitchToCharSelectHall()
     {
         GameManager gm = GameManager.Instance;
         if (gm == null || !LobbyCharSelectHallGate.ShouldPresentCharSelectHall(gm.GameState))
-            return;
+            return false;
 
         LoginCameraManager camera = LoginPacketServices.LoginCamera;
         if (camera == null)
@@ -36,34 +38,42 @@ public static class LobbyCharSelectHallPresentation
                     "[LobbyCharSelectHallPresentation] LoginCameraManager missing — cannot show character hall.");
             }
 
-            return;
+            return false;
         }
 
         s_loggedMissingLoginCamera = false;
         if (camera.IsCharSelectCameraActive())
-            return;
+            return true;
 
         camera.SwitchCamera("CharSelect");
         CancelHallWatchdog();
+        return camera.IsCharSelectCameraActive();
     }
 
-    public static void ScheduleCharSelectHallWatchdogIfNeeded()
+    public static void ScheduleCharSelectHallWatchdogIfNeeded(int entryGeneration)
     {
         GameManager gm = GameManager.Instance;
         if (gm == null || !LobbyCharSelectHallGate.ShouldPresentCharSelectHall(gm.GameState))
+            return;
+
+        if (!LobbyCharSelectEntryPresentation.IsEntryCurrent(entryGeneration))
             return;
 
         LoginCameraManager camera = LoginPacketServices.LoginCamera;
         if (camera != null && camera.IsCharSelectCameraActive())
             return;
 
-        if (s_watchdogActive)
+        if (s_watchdogActive && s_watchdogEntryGeneration == entryGeneration)
             return;
 
-        if (!LobbyRosterWorkHost.TryStartOnBoundHost(RunHallWatchdog(), out LobbyRosterWorkHost.Handle started))
+        if (s_watchdogHandle.IsValid)
+            CancelHallWatchdog();
+
+        if (!LobbyRosterWorkHost.TryStartOnBoundHost(RunHallWatchdog(entryGeneration), out LobbyRosterWorkHost.Handle started))
             return;
 
         s_watchdogActive = true;
+        s_watchdogEntryGeneration = entryGeneration;
         s_watchdogHandle = started;
     }
 
@@ -72,16 +82,29 @@ public static class LobbyCharSelectHallPresentation
         CancelHallWatchdog();
         if (!generationStillCurrent)
             return;
-        TrySwitchToCharSelectHall();
+
+        LobbyCharSelectEntryPresentation.OnRosterBuildFinished(LobbyCharSelectEntryPresentation.ActiveEntryGeneration);
     }
 
-    static IEnumerator RunHallWatchdog()
+    public static void CancelHallWatchdog()
+    {
+        if (s_watchdogHandle.IsValid)
+            LobbyRosterWorkHost.Stop(s_watchdogHandle);
+        s_watchdogActive = false;
+        s_watchdogEntryGeneration = 0;
+        s_watchdogHandle = default;
+    }
+
+    static IEnumerator RunHallWatchdog(int entryGeneration)
     {
         try
         {
             float deadline = Time.realtimeSinceStartup + CharSelectHallWatchdogSeconds;
             while (Time.realtimeSinceStartup < deadline)
             {
+                if (!LobbyCharSelectEntryPresentation.IsEntryCurrent(entryGeneration))
+                    yield break;
+
                 GameManager gm = GameManager.Instance;
                 if (gm == null || !LobbyCharSelectHallGate.ShouldPresentCharSelectHall(gm.GameState))
                     yield break;
@@ -93,6 +116,9 @@ public static class LobbyCharSelectHallPresentation
                 yield return null;
             }
 
+            if (!LobbyCharSelectEntryPresentation.IsEntryCurrent(entryGeneration))
+                yield break;
+
             GameManager gmTimeout = GameManager.Instance;
             LoginCameraManager camTimeout = LoginPacketServices.LoginCamera;
             if (gmTimeout != null
@@ -103,22 +129,16 @@ public static class LobbyCharSelectHallPresentation
                 Debug.LogError(
                     "[LobbyCharSelectHallPresentation] CharSelect hall camera watchdog fired after "
                     + CharSelectHallWatchdogSeconds
-                    + "s — roster presentation did not switch the hall camera (coroutine stopped without finally, build never started, or presentation still in flight). Forcing hall camera.");
-                TrySwitchToCharSelectHall();
+                    + "s — roster presentation did not switch the hall camera (coroutine stopped without finally, build never started, or presentation still in flight). Forcing hall presentation.");
             }
+
+            LobbyCharSelectEntryPresentation.OnHallWatchdogExpired(entryGeneration);
         }
         finally
         {
             s_watchdogActive = false;
+            s_watchdogEntryGeneration = 0;
             s_watchdogHandle = default;
         }
-    }
-
-    static void CancelHallWatchdog()
-    {
-        if (s_watchdogHandle.IsValid)
-            LobbyRosterWorkHost.Stop(s_watchdogHandle);
-        s_watchdogActive = false;
-        s_watchdogHandle = default;
     }
 }

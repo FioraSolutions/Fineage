@@ -216,8 +216,7 @@ public sealed partial class NetLobbyFlow
             _chosenServerId = result.ServerId > 0 ? result.ServerId : _chosenServerId;
             _autoSelectServerId = 0;
             StopHealthProbes();
-            HideServerSelectUi();
-            _serverSelectUiVisible = false;
+            LockServerSelectForRosterPending();
             _ = RequestRoster();
             return;
         }
@@ -314,6 +313,14 @@ public sealed partial class NetLobbyFlow
     static void HideServerSelectUi()
     {
         LoginPacketServices.ServerSelect?.HideWindow();
+    }
+
+    static void LockServerSelectForRosterPending()
+    {
+        ServerSelectWindow window = LoginPacketServices.ServerSelect;
+        if (window == null)
+            return;
+        window.SetCharSelectEntryLock(true, "Loading characters…");
     }
 
     static void ShowServerSelectEmpty(string message)

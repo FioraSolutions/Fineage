@@ -49,6 +49,9 @@ public partial class ServerSelectWindow
 
     void ConfirmButtonPressed()
     {
+        if (_charSelectEntryLock)
+            return;
+
         if (_netLiveList != null)
         {
             if (_selectedServerId <= 0 || !IsSelectedServerSelectableForNet())

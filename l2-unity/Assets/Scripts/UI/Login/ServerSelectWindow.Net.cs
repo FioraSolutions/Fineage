@@ -176,6 +176,7 @@ public partial class ServerSelectWindow
 
     public override void HideWindow()
     {
+        _charSelectEntryLock = false;
         base.HideWindow();
         NotifyNetServerSelectHidden();
     }
