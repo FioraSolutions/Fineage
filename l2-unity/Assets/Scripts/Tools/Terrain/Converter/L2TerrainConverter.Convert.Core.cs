@@ -65,7 +65,12 @@ public partial class TerrainConverter
                     }
                 }
 
-                GameObject destObject = GenerateMesh(terrainToConvert, committedMat, true, applyHoles: true);
+                if (writeTerrainMaterial)
+                    EnsureBaseLayerReadyForMaterialWrite(mapToConvert, terrainInfo);
+
+                GameObject destObject = null;
+                try {
+                destObject = GenerateMesh(terrainToConvert, committedMat, true, applyHoles: true);
                 try {
                     Material terrainMat = committedMat;
                     if (writeTerrainMaterial) {
@@ -105,7 +110,14 @@ public partial class TerrainConverter
                                 destRenderer.sharedMaterial = committedMat;
                         }
                         SaveTerrain(saveFolder, destObject);
+                        UnityEngine.Object.DestroyImmediate(destObject);
+                        destObject = null;
                     }
+                } catch {
+                    if (destObject != null)
+                        UnityEngine.Object.DestroyImmediate(destObject);
+                    throw;
+                }
                 } catch {
                     if (destObject != null)
                         UnityEngine.Object.DestroyImmediate(destObject);

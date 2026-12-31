@@ -10,6 +10,16 @@ public partial class TerrainConverter
     private static GameObject GenerateMesh(Terrain map, Material terrainMat, bool generateHeightmap, bool applyHoles) {
         // Generate mesh
         GameObject destObject = new GameObject(terrainToConvert.gameObject.name);
+        try {
+            return GenerateMeshCore(map, terrainMat, generateHeightmap, applyHoles, destObject);
+        } catch {
+            if (destObject != null)
+                UnityEngine.Object.DestroyImmediate(destObject);
+            throw;
+        }
+    }
+
+    private static GameObject GenerateMeshCore(Terrain map, Material terrainMat, bool generateHeightmap, bool applyHoles, GameObject destObject) {
         Vector3 initialPosition = map.transform.position;
         map.transform.position = Vector3.zero;
         TerrainRetailVertexGrid retail = TerrainRetailVertexGrid.FromHeightmap(grid);

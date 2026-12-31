@@ -21,6 +21,19 @@ public partial class TerrainConverter
         return MeshSaverEditor.SaveMeshToPath(convertedTerrainMesh, saveMeshPath, false, optimizeOnSave);
     }
 
+    internal static void EnsureBaseLayerReadyForMaterialWrite(string mapToConvert, L2TerrainInfo terrainInfo)
+    {
+        L2TerrainLayer[] slots = L2TerrainSourceSlotRule.PlaceBySourceSlot(mapToConvert, terrainInfo.uvLayers);
+        int slotCount = slots.Length;
+        if (slotCount == 0 || L2TerrainSourceSlotRule.IsEmptyInSource(slots[0]))
+        {
+            string msg = "[TerrainUv] " + mapToConvert
+                + ": base layer slot 0 is missing or empty (Texture=None). The terrain material is not written.";
+            Debug.LogError(msg);
+            throw new InvalidOperationException(msg);
+        }
+    }
+
     private static Material GenerateMaterial(string saveFolder, L2TerrainInfo terrainInfo) {
         // Opaque base + L2TerrainLayerStack overlays (Modulate2X). The Lit
         // Shader Graphs/TerrainAlphamapDouble path does not attach the stack, so
@@ -36,14 +49,9 @@ public partial class TerrainConverter
 
         // Slots are addressed by their source Layers(N) index, never by position in the parsed list:
         // the dump can skip slots (22_22 lists 0..9 and 31), and renumbering would move masks.
+        EnsureBaseLayerReadyForMaterialWrite(mapToConvert, terrainInfo);
         L2TerrainLayer[] slots = L2TerrainSourceSlotRule.PlaceBySourceSlot(mapToConvert, terrainInfo.uvLayers);
         int slotCount = slots.Length;
-        if (slotCount == 0 || L2TerrainSourceSlotRule.IsEmptyInSource(slots[0])) {
-            string msg = "[TerrainUv] " + mapToConvert
-                + ": base layer slot 0 is missing or empty (Texture=None). The terrain material is not written.";
-            Debug.LogError(msg);
-            throw new InvalidOperationException(msg);
-        }
 
         // Generate alphamap
         Texture2D[] alphaMaps = new Texture2D[Math.Max(slotCount - 1, 0)];
