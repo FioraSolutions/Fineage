@@ -117,6 +117,33 @@ public sealed class L2EffectGeneratorWindow : EditorWindow
     }
 
     /// <summary>
+    /// Batch entry: Unity.exe -executeMethod L2EffectGeneratorWindow.GenerateWeaponEnchantCuCli
+    /// Weapon +4..+16 aura LineageEffect.c_u000..c_u008 (weapongrp effA index).
+    /// </summary>
+    public static void GenerateWeaponEnchantCuCli()
+    {
+        AssetDatabase.Refresh();
+        for (int i = 0; i <= 8; i++)
+        {
+            string name = "c_u00" + i;
+            L2EffectGeneratorFolderBuilder.BuildResult result =
+                L2EffectGeneratorFolderBuilder.CreateDecoFromFolder(
+                    "Assets/Resources/Data/Effects/" + name,
+                    name);
+            for (int j = 0; j < result.LogLines.Count; j++)
+                Debug.Log("[L2EffectGenerator] " + result.LogLines[j]);
+            if (!result.Success)
+            {
+                Debug.LogError("[L2EffectGenerator] " + name + ": " + result.ErrorMessage);
+                EditorApplication.Exit(1);
+                return;
+            }
+        }
+
+        EditorApplication.Exit(0);
+    }
+
+    /// <summary>
     /// Batch entry: Unity.exe -executeMethod L2EffectGeneratorWindow.GenerateWindStrikeCli
     /// </summary>
     public static void GenerateWindStrikeCli()
