@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 /// Shared overlay text for xdat gauge controls (<see cref="InterludeWindowLayout"/> StatusBar / BarCtrl / Progress).
 /// Interlude does not store fontColor on those controls in interface.xdat; the client draws the retail HUD
 /// face in one place (light text + dark outline/shadow). StatusWnd CP/HP/MP/EXP, target/party/pet bars all
-/// use the same path.
+/// use the same path. UITK text outline at 9px blobs on Unity 6000.x; halo comes from USS <c>text-shadow</c> (#3183).
 /// </summary>
 public static class InterludeHudGaugeBarLabelStyle
 {
@@ -23,10 +23,16 @@ public static class InterludeHudGaugeBarLabelStyle
     /// <summary>Matches <c>DetailStatusWnd</c> / StatusWnd bar height constant (12 px).</summary>
     public const float RetailFontSizePx = 9f;
 
-    public const float RetailOutlineWidthPx = 1f;
+    /// <summary>No UITK outline on 9px HUD captions; readability uses USS text-shadow (same as native StatusWnd).</summary>
+    public const float RetailOutlineWidthPx = 0f;
+
+    public const float RetailTextShadowOffsetXPx = 1f;
+    public const float RetailTextShadowOffsetYPx = 1f;
+    public const float RetailTextShadowBlurRadiusPx = 0f;
+    public const float RetailTextShadowAlpha = 0.95f;
 
     public static readonly Color RetailTextColor = new Color(220f / 255f, 220f / 255f, 220f / 255f, 1f);
-    public static readonly Color RetailOutlineColor = Color.black;
+    public static readonly Color RetailTextShadowColor = new Color(0f, 0f, 0f, RetailTextShadowAlpha);
 
     /// <summary>
     /// Paints the shared retail gauge label look. Call from the layout pass only; do not duplicate per window.
@@ -41,7 +47,6 @@ public static class InterludeHudGaugeBarLabelStyle
         label.style.fontSize = RetailFontSizePx;
         label.style.unityTextAlign = TextAnchor.MiddleCenter;
         label.style.unityTextOutlineWidth = RetailOutlineWidthPx;
-        label.style.unityTextOutlineColor = RetailOutlineColor;
         label.style.letterSpacing = 0f;
         label.style.paddingLeft = 0f;
         label.style.unityFont = StyleKeyword.None;
