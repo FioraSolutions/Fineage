@@ -15,6 +15,7 @@ public sealed class PetInventorySlot : L2DraggableSlot
     Label _countLabel;
     VisualElement _equippedOverlay;
     float _lastClickTime = -1f;
+    int _count;
     int _objectId;
 
     public PetInventorySlot(int index, VisualElement cell, Action<int> onUseItem)
@@ -106,7 +107,7 @@ public sealed class PetInventorySlot : L2DraggableSlot
         if (_countLabel == null)
         {
             _countLabel = new Label { name = "count", pickingMode = PickingMode.Ignore };
-            _countLabel.style.position = Position.Absolute;
+            _countLabel.style.position = UnityEngine.UIElements.Position.Absolute;
             _countLabel.style.right = 1f;
             _countLabel.style.bottom = -1f;
             _countLabel.style.fontSize = 9f;
@@ -122,7 +123,7 @@ public sealed class PetInventorySlot : L2DraggableSlot
 
     void PaintTooltip(AbstractItem data, int count)
     {
-        string text = L2ItemSlotTooltip.Format(_name, count, data.Category);
+        string text = L2ItemSlotTooltip.Format(_name, count, ItemCategoryFor(data));
         if (_tooltipManipulator == null)
         {
             _tooltipManipulator = new TooltipManipulator(_slotElement, text);
@@ -152,7 +153,7 @@ public sealed class PetInventorySlot : L2DraggableSlot
             }
 
             _equippedOverlay = new VisualElement { name = "pet-equipped", pickingMode = PickingMode.Ignore };
-            _equippedOverlay.style.position = Position.Absolute;
+            _equippedOverlay.style.position = UnityEngine.UIElements.Position.Absolute;
             _equippedOverlay.style.left = 0;
             _equippedOverlay.style.top = 0;
             _equippedOverlay.style.width = 32;
@@ -162,6 +163,15 @@ public sealed class PetInventorySlot : L2DraggableSlot
         }
 
         _equippedOverlay.style.display = DisplayStyle.Flex;
+    }
+
+    static ItemCategory ItemCategoryFor(AbstractItem data)
+    {
+        if (data is Weapon)
+            return ItemCategory.Weapon;
+        if (data is Armor)
+            return ItemCategory.ShieldArmor;
+        return ItemCategory.Item;
     }
 
     void OnPointerDown(PointerDownEvent evt)
