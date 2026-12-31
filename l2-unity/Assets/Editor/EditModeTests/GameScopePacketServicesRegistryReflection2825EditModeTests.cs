@@ -22,6 +22,9 @@ public sealed class GameScopePacketServicesRegistryReflection2825EditModeTests
         "CombatPacketServices",
         "ServicePacketServices",
         "QueueApplyIncomingPacketServices",
+        "SkillCastPipelinePacketServices",
+        "VisibilityPacketServices",
+        "ZoneTransitionPacketServices",
     };
 
     /// <summary>Static *PacketServices with bind fields not yet wired through <see cref="GameScopePacketServicesRegistry"/>.</summary>

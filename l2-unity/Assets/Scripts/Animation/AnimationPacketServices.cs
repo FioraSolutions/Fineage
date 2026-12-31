@@ -23,10 +23,7 @@ public static partial class AnimationPacketServices
     {
         get
         {
-            IAnimationManager cached = UnityStaticRef.Alive(_animations);
-            if (cached != null)
-                return cached;
-            return GamePacketServices.Animations;
+            return UnityStaticRef.Alive(_animations);
         }
     }
 
