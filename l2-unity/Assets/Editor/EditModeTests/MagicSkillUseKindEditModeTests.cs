@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// Skill-flow step 6: what a MagicSkillUse is comes from data, classified once by MagicSkillPresentation.Classify into
@@ -239,7 +240,9 @@ public sealed class MagicSkillUseKindEditModeTests
                 SkillCastSound.PlayWeaponChargeActivation(pawn, ShotUser.Player, (WeaponChargeShot)99, 2039, 1, Vector3.zero));
             Assert.Throws<InvalidOperationException>(() =>
                 SkillCastSound.PlayWeaponChargeImpact(pawn, ShotUser.Player, (WeaponChargeShot)99, 2039, 1, Vector3.zero));
-            Assert.Throws<InvalidOperationException>(() =>
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+                "\\[WeaponCharge\\] charge impact undefined shot family="));
+            Assert.DoesNotThrow(() =>
                 WeaponChargeSkillPlayback.PlayChargeImpactSound(pawn, (WeaponChargeShot)99, 2039, Vector3.zero));
         }
         finally
