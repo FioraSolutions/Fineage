@@ -7,7 +7,8 @@ Rows whose mesh package is in ImportedMeshFolders.tsv go to Npcgrp_Classic.txt; 
 pending file (same row format) until those ukx packages are imported — strip_unimported_npcgrp_packages
 must not see unmapped packages in the Classic table.
 
-Existing Classic rows are never touched. Idempotent.
+Runtime npcname-e.tsv is kept byte-identical to docs/interlude-ref/dats/npcname-e.tsv (#3140).
+Existing Classic npcgrp rows are never touched. Idempotent.
 """
 import json
 import os
@@ -18,7 +19,8 @@ DATS = os.path.join(ROOT, "docs", "interlude-ref", "dats")
 META = os.path.join(ROOT, "Assets", "StreamingAssets", "Data", "Meta")
 GRP = os.path.join(META, "Npcgrp_Classic.txt")
 PENDING = os.path.join(META, "Npcgrp_Interlude_pending_import.txt")
-NAME = os.path.join(META, "NpcName_Classic-eu.txt")
+REF_NAME = os.path.join(DATS, "npcname-e.tsv")
+RUNTIME_NAME = os.path.join(META, "npcname-e.tsv")
 FOLDERS = os.path.join(META, "ImportedMeshFolders.tsv")
 
 
@@ -33,7 +35,7 @@ def arr(cell):
     return "{" + ";".join("[%s]" % s for s in v if s != "") + "}"
 
 
-def existing_ids(path, key):
+def existing_grp_ids(path, key):
     ids = set()
     if not os.path.isfile(path):
         return ids
@@ -42,6 +44,18 @@ def existing_ids(path, key):
             for part in line.split("\t"):
                 if part.startswith(key + "="):
                     ids.add(part.split("=", 1)[1].strip())
+    return ids
+
+
+def existing_name_ids(path):
+    ids = set()
+    if not os.path.isfile(path):
+        return ids
+    with open(path, encoding="utf-8") as f:
+        next(f, None)
+        for line in f:
+            if line.strip():
+                ids.add(line.split("\t", 1)[0])
     return ids
 
 
@@ -77,19 +91,24 @@ def grp_line(r):
     return "\t".join(parts)
 
 
-def name_line(r):
-    """One NpcName_Classic-eu.txt row from an npcname-e.tsv row."""
-    npc_id, name, desc, rgb = r[0], r[1], r[2], json.loads(r[3])
-    color = "%02X%02X%02XFF" % tuple(rgb)
-    return "\t".join([
-        "npc_begin", "id=" + npc_id, "name=[%s]" % name, "nick=[%s]" % desc,
-        "nickcolor=" + color, "npc_end"])
+def name_tsv_line(r):
+    """One npcname-e.tsv data row."""
+    return "\t".join(r)
+
+
+def append_name_lines(lines):
+    if not lines:
+        return
+    payload = "\n".join(lines) + "\n"
+    for path in (REF_NAME, RUNTIME_NAME):
+        with open(path, "a", encoding="utf-8", newline="\n") as f:
+            f.write(payload)
 
 
 def main():
     mapped = load_mapped_packages()
-    have_grp = existing_ids(GRP, "npc_id") | existing_ids(PENDING, "npc_id")
-    have_name = existing_ids(NAME, "id")
+    have_grp = existing_grp_ids(GRP, "npc_id") | existing_grp_ids(PENDING, "npc_id")
+    have_name = existing_name_ids(REF_NAME) | existing_name_ids(RUNTIME_NAME)
     grp_lines, pending_lines, name_lines = [], [], []
     for r in tsv(os.path.join(DATS, "npcgrp.tsv")):
         if r[0] in have_grp:
@@ -100,13 +119,14 @@ def main():
             grp_lines.append(line)
         else:
             pending_lines.append(line)
-    for r in tsv(os.path.join(DATS, "npcname-e.tsv")):
+    for r in tsv(REF_NAME):
         if r[0] not in have_name:
-            name_lines.append(name_line(r))
-    for path, lines in ((GRP, grp_lines), (PENDING, pending_lines), (NAME, name_lines)):
+            name_lines.append(name_tsv_line(r))
+    for path, lines in ((GRP, grp_lines), (PENDING, pending_lines)):
         if lines:
             with open(path, "a", encoding="utf-8", newline="\n") as f:
                 f.write("\n".join(lines) + "\n")
+    append_name_lines(name_lines)
     print(
         "appended npcgrp=%d pending=%d npcname=%d"
         % (len(grp_lines), len(pending_lines), len(name_lines))

@@ -18,7 +18,7 @@ public static partial class EntitySpawnShared
         Debug.LogError("[NpcSpawn] Interlude data missing: cannot spawn npcId=" + npcId
             + " objectId=" + (identity != null ? identity.Id : 0)
             + " name='" + (identity != null ? identity.Name : "") + "'"
-            + " (Npcgrp_Classic.txt / NpcName_Classic-eu.txt / imported mesh folders): " + reason
+            + " (Npcgrp_Classic.txt / npcname-e.tsv / imported mesh folders): " + reason
             + ". This NPC is skipped; the rest of the knownlist keeps spawning.");
     }
 
