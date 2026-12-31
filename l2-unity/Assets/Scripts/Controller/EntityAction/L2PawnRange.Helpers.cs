@@ -58,6 +58,14 @@ public sealed partial class L2PawnRange
         if (!farMoved && yDrift <= 0.05f)
             return false;
 
+        if (!farMoved)
+        {
+            Vector3 yOnly = entity.transform.position;
+            yOnly.y = resolved.Root.y;
+            EntitySpawnShared.ApplyGroundedTransform(entity.gameObject, yOnly, entity.transform.rotation);
+            return true;
+        }
+
         EntitySpawnShared.ApplyGroundedTransform(entity.gameObject, resolved.Root, entity.transform.rotation);
         // EntityActionCombatLog.LogGap(entity, "SNAP " + reason, EntityPawnLookup.PawnOf(entity),
             // " snapD=" + d.ToString("F2") +
