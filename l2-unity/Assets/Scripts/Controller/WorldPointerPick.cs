@@ -58,8 +58,8 @@ public static class WorldPointerPick
 
         if (dropPicker != null
             && dropPicker.TryPick(ray, maxDist, stickyDrop, out ItemEntity drop, out float dropAlong)
-            && IsInteractiveHitClear(dropAlong, blockerDist, hasBlocker)
-            && !IsSubjectBelowWalkSurfaceHit(ray, maxDist, clickThroughMask, drop.transform.position))
+            && IsDropHitClear(ray, maxDist, dropAlong, drop, localPlayerRoot)
+            && !IsSubjectBelowWalkSurfaceHit(ray, maxDist, clickThroughMask, drop.transform.position, null))
         {
             result.PickKind = Kind.Drop;
             result.Drop = drop;
@@ -68,8 +68,8 @@ public static class WorldPointerPick
         }
 
         if (TryGetNearestEntityHit(ray, maxDist, out Entity entity, out RaycastHit entityHit, out float entityAlong)
-            && IsEntityHitClear(entityAlong, entityHit, hasBlocker, blockerDist, blockerHit)
-            && !IsSubjectBelowWalkSurfaceHit(ray, maxDist, clickThroughMask, entity.transform.position))
+            && IsEntityHitClear(ray, maxDist, entityAlong, entity, localPlayerRoot)
+            && !IsSubjectBelowWalkSurfaceHit(ray, maxDist, clickThroughMask, entity.transform.position, entity))
         {
             result.PickKind = Kind.Entity;
             result.Entity = entity;
@@ -97,17 +97,103 @@ public static class WorldPointerPick
     }
 
     static bool IsEntityHitClear(
+        Ray ray,
+        float maxDistance,
         float entityAlongRay,
-        RaycastHit entityHit,
-        bool hasBlocker,
-        float blockerAlongRay,
-        RaycastHit blockerHit)
+        Entity entity,
+        Transform localPlayerRoot)
     {
-        if (IsInteractiveHitClear(entityAlongRay, blockerAlongRay, hasBlocker))
-            return true;
-        if (!hasBlocker)
+        return !HasOccludingBlockerBefore(ray, maxDistance, entityAlongRay, entity, localPlayerRoot);
+    }
+
+    static bool IsDropHitClear(
+        Ray ray,
+        float maxDistance,
+        float dropAlongRay,
+        ItemEntity drop,
+        Transform localPlayerRoot)
+    {
+        if (drop == null)
             return false;
-        return entityHit.point.y > blockerHit.point.y + BlockerClearanceMeters;
+        float footprint = 0.35f;
+        var col = drop.GetComponent<Collider>();
+        if (col != null)
+            footprint = Mathf.Max(col.bounds.extents.x, col.bounds.extents.z);
+
+        return !HasOccludingBlockerBeforeSubject(
+            ray,
+            maxDistance,
+            dropAlongRay,
+            drop.transform.position,
+            footprint,
+            localPlayerRoot);
+    }
+
+    /// <summary>
+    /// True when a solid along the ray lies closer than the interactive hit and is not
+    /// ignorable walk geometry directly under the subject's feet (#3184).
+    /// </summary>
+    static bool HasOccludingBlockerBefore(
+        Ray ray,
+        float maxDistance,
+        float interactiveAlongRay,
+        Entity entity,
+        Transform localPlayerRoot)
+    {
+        float footprint = WorldPointerFootBlockerPolicy.ResolveFootprintRadiusMeters(entity);
+        return HasOccludingBlockerBeforeSubject(
+            ray,
+            maxDistance,
+            interactiveAlongRay,
+            entity != null ? entity.transform.position : Vector3.zero,
+            footprint,
+            localPlayerRoot,
+            entity);
+    }
+
+    static bool HasOccludingBlockerBeforeSubject(
+        Ray ray,
+        float maxDistance,
+        float interactiveAlongRay,
+        Vector3 subjectWorldPosition,
+        float footprintRadiusMeters,
+        Transform localPlayerRoot,
+        Entity entityForFootIgnore = null)
+    {
+        if (!WorldPointerBlockerMask.TryGetMask(out LayerMask mask))
+            return false;
+
+        int count = Physics.RaycastNonAlloc(
+            ray,
+            RayHits,
+            maxDistance,
+            mask,
+            QueryTriggerInteraction.Ignore);
+        if (count <= 0)
+            return false;
+
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit candidate = RayHits[i];
+            Collider col = candidate.collider;
+            if (col == null || ShouldIgnoreBlocker(col, localPlayerRoot))
+                continue;
+            if (candidate.distance >= interactiveAlongRay - BlockerClearanceMeters)
+                continue;
+
+            bool ignorable = entityForFootIgnore != null
+                ? WorldPointerFootBlockerPolicy.IsIgnorableFootAdjacentWalkBlocker(candidate, entityForFootIgnore)
+                : WorldPointerFootBlockerPolicy.IsIgnorableFootAdjacentWalkBlocker(
+                    candidate,
+                    subjectWorldPosition,
+                    footprintRadiusMeters);
+            if (ignorable)
+                continue;
+
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -118,13 +204,24 @@ public static class WorldPointerPick
         Ray ray,
         float maxDistance,
         LayerMask clickThroughMask,
-        Vector3 subjectWorldPosition)
+        Vector3 subjectWorldPosition,
+        Entity subjectEntity)
     {
         if (!EntityPick.TryPickMove(ray, maxDistance, clickThroughMask, out RaycastHit moveHit)
             || EntityPick.IsLobbyPresentation(moveHit.collider))
             return false;
 
-        return moveHit.point.y - subjectWorldPosition.y > WalkSurfaceAboveSubjectMeters;
+        if (!WorldPointerFootBlockerPolicy.TryGetWalkSurfaceYUnder(subjectWorldPosition, out float subjectGroundY))
+            subjectGroundY = subjectWorldPosition.y;
+
+        float footprint = subjectEntity != null
+            ? WorldPointerFootBlockerPolicy.ResolveFootprintRadiusMeters(subjectEntity)
+            : 0.5f;
+
+        if (WorldPointerFootBlockerPolicy.HorizontalDistance(moveHit.point, subjectWorldPosition) > footprint)
+            return false;
+
+        return moveHit.point.y - subjectGroundY > WalkSurfaceAboveSubjectMeters;
     }
 
     static bool TryGetNearestBlocker(
