@@ -8,6 +8,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
+using GoldenDebuffRow = DebuffAbnormalWire2223EditModeTests.GoldenDebuffRow;
 
 /// <summary>
 /// #2906: Sleep and other host-lived looping abnormal VFX must emit until the debuff flag clears.
@@ -40,7 +41,7 @@ public sealed class SleepAve2906EditModeTests
     [UnityTest]
     public IEnumerator Sleep_1069_wire_on_gremlin_skeleton_stays_live_for_ten_seconds_without_manual_tick()
     {
-        GoldenDebuffRow sleepRow = DebuffAbnormalWire2223EditModeTests.GoldenDebuffRow.BySkillId(1069);
+        GoldenDebuffRow sleepRow = GoldenDebuffRow.BySkillId(1069);
         GameObject pawn = Track(BuildGremlinPawn());
         Entity entity = pawn.GetComponent<Entity>();
 
@@ -69,7 +70,7 @@ public sealed class SleepAve2906EditModeTests
     {
         GameObject pawn = Track(BuildGremlinPawn());
         Entity entity = pawn.GetComponent<Entity>();
-        ApplyWireRow(entity, DebuffAbnormalWire2223EditModeTests.GoldenDebuffRow.BySkillId(1069));
+        ApplyWireRow(entity, GoldenDebuffRow.BySkillId(1069));
         EntityAbnormalVisuals visuals = pawn.GetComponent<EntityAbnormalVisuals>();
         Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject sleepFx));
 
@@ -112,7 +113,7 @@ public sealed class SleepAve2906EditModeTests
     {
         GameObject pawn = Track(BuildGremlinPawn());
         Entity entity = pawn.GetComponent<Entity>();
-        ApplyWireRow(entity, DebuffAbnormalWire2223EditModeTests.GoldenDebuffRow.BySkillId(1069));
+        ApplyWireRow(entity, GoldenDebuffRow.BySkillId(1069));
         EntityAbnormalVisuals visuals = pawn.GetComponent<EntityAbnormalVisuals>();
         Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out _));
 
@@ -126,7 +127,7 @@ public sealed class SleepAve2906EditModeTests
     {
         GameObject pawn = Track(BuildGremlinPawn());
         Entity entity = pawn.GetComponent<Entity>();
-        ApplyWireRow(entity, DebuffAbnormalWire2223EditModeTests.GoldenDebuffRow.BySkillId(1069));
+        ApplyWireRow(entity, GoldenDebuffRow.BySkillId(1069));
         EntityAbnormalVisuals visuals = pawn.GetComponent<EntityAbnormalVisuals>();
         Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Sleep, out GameObject sleepFx));
 
@@ -142,7 +143,7 @@ public sealed class SleepAve2906EditModeTests
     {
         GameObject pawn = Track(BuildGremlinPawn());
         Entity entity = pawn.GetComponent<Entity>();
-        GoldenDebuffRow row = DebuffAbnormalWire2223EditModeTests.GoldenDebuffRow.BySkillId(1069);
+        GoldenDebuffRow row = GoldenDebuffRow.BySkillId(1069);
 
         ApplyWireRow(entity, row);
         EntityAbnormalVisuals visuals = pawn.GetComponent<EntityAbnormalVisuals>();
@@ -158,8 +159,8 @@ public sealed class SleepAve2906EditModeTests
     {
         GameObject pawn = Track(BuildGremlinPawn());
         Entity entity = pawn.GetComponent<Entity>();
-        var sleepRow = DebuffAbnormalWire2223EditModeTests.GoldenDebuffRow.BySkillId(1069);
-        var rootRow = DebuffAbnormalWire2223EditModeTests.GoldenDebuffRow.BySkillId(1201);
+        var sleepRow = GoldenDebuffRow.BySkillId(1069);
+        var rootRow = GoldenDebuffRow.BySkillId(1201);
 
         var both = BuildEffectsFromRow(sleepRow);
         both.AddRange(BuildEffectsFromRow(rootRow));
@@ -308,12 +309,12 @@ public sealed class SleepAve2906EditModeTests
         return pawn;
     }
 
-    static void ApplyWireRow(Entity entity, DebuffAbnormalWire2223EditModeTests.GoldenDebuffRow row)
+    static void ApplyWireRow(Entity entity, GoldenDebuffRow row)
     {
         entity.ReplaceTargetEffects(BuildEffectsFromRow(row));
     }
 
-    static List<EffectHolder> BuildEffectsFromRow(DebuffAbnormalWire2223EditModeTests.GoldenDebuffRow row)
+    static List<EffectHolder> BuildEffectsFromRow(GoldenDebuffRow row)
     {
         return DecodeWireDto(row.PeerHex).ListEffect;
     }
