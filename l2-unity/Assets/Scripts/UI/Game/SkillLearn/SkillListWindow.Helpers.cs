@@ -7,6 +7,17 @@ using UnityEngine.UIElements;
 
 public partial class SkillListWindow : L2PopupWindow
 {
+    protected override void InitWindow(VisualElement root)
+    {
+        if (_windowEle == null || _windowEle.parent == null)
+            ResetSkillsPanelMountState();
+
+        base.InitWindow(root);
+
+        if (_windowEle != null && _skillsPanelRoot == null)
+            TryBindSkillsPanelRootFromWindowShell();
+    }
+
     public bool IsWindowContain(Vector2 vector2)
     {
         return  _windowEle.worldBound.Contains(vector2);
@@ -29,7 +40,20 @@ public partial class SkillListWindow : L2PopupWindow
         if (_windowEle == null)
             return;
         _windowEle.style.display = DisplayStyle.None;
-        VisualElement body = GetElementById("content") ?? _windowEle;
+        VisualElement body = ResolveSkillsPanelRoot();
+        if (body == null)
+        {
+            TryBindSkillsPanelRootFromWindowShell();
+            body = ResolveSkillsPanelRoot();
+        }
+
+        if (body == null)
+        {
+            LogSkillsPanelRootFaultOnce("EmbedInto");
+            return;
+        }
+
+        _skillsPanelRoot = body;
         body.AddToClassList("skills-panel");
         body.AddToClassList("skills-embed");
         VisualElement cancelRow = body.Q("Buttons");
@@ -64,6 +88,7 @@ public partial class SkillListWindow : L2PopupWindow
 
     private void OnDestroy()
     {
+        ResetSkillsPanelMountState();
         SkillToggleState.Changed -= OnToggleStateChanged;
         if (_instance == this)
             _instance = null;
