@@ -6,7 +6,7 @@ using VContainer.Unity;
 /// Minimal lobby VContainer scope for EditMode/PlayMode tests that activate lobby pawns
 /// (<see cref="SelectableCharacterEntity"/>) without <see cref="LoginLifetimeScope"/>.
 /// </summary>
-public sealed class EditModeLobbyScopeHarness
+public sealed class EditModeLobbyScopeHarness : System.IDisposable
 {
     public ModelTable Models { get; private set; }
     public CharacterCreator Creator { get; private set; }
