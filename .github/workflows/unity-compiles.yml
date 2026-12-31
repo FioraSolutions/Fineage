@@ -1,0 +1,204 @@
+# Required PR gate: compile runtime, editor, and test assemblies without running the EditMode suite.
+# Uses -executeMethod FineageUnityCompileGateCli.Run (marker file + PlayerBuildInterface.CompilePlayerScripts).
+# No workflow-level paths: — scope runs inside the job; final unity-compiles job fails if scope/compile did not succeed.
+
+name: unity-compiles
+
+on:
+  pull_request:
+    branches: [dev]
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scope:
+    name: scope
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      unity: ${{ steps.scope.outputs.unity }}
+    steps:
+      - name: Fetch path resolver script
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESOLVER_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p scripts
+          curl -fsSL \
+            -H "Accept: application/vnd.github.raw" \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/contents/scripts/ci_pr_changed_paths.py?ref=${RESOLVER_REF}" \
+            -o scripts/ci_pr_changed_paths.py \
+          || curl -fsSL \
+            -H "Accept: application/vnd.github.raw" \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/contents/scripts/ci_pr_changed_paths.py?ref=${GITHUB_BASE_REF:-dev}" \
+            -o scripts/ci_pr_changed_paths.py
+
+      - name: Resolve PR changed paths
+        if: github.event_name == 'pull_request'
+        id: prpaths
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/ci_pr_changed_paths.py resolve \
+            --owner "${{ github.repository_owner }}" \
+            --repo-name "${{ github.event.repository.name }}" \
+            --pull-number "${{ github.event.pull_request.number }}" \
+            --base-sha "${{ github.event.pull_request.base.sha }}" \
+            --head-sha "${{ github.event.pull_request.head.sha }}" \
+            --out "$RUNNER_TEMP/changed-paths.json"
+
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request' && steps.prpaths.outputs.need_git == 'true'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+
+      - name: Resolve PR changed paths (git)
+        if: github.event_name == 'pull_request' && steps.prpaths.outputs.need_git == 'true'
+        run: |
+          python3 scripts/ci_pr_changed_paths.py resolve \
+            --owner "${{ github.repository_owner }}" \
+            --repo-name "${{ github.event.repository.name }}" \
+            --pull-number "${{ github.event.pull_request.number }}" \
+            --base-sha "${{ github.event.pull_request.base.sha }}" \
+            --head-sha "${{ github.event.pull_request.head.sha }}" \
+            --out "$RUNNER_TEMP/changed-paths.json" \
+            --git-only
+
+      - name: Scope — did Unity project input change?
+        id: scope
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PATHS_ARG=""
+          PR_ARG=""
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            PATHS_ARG="--paths-file $RUNNER_TEMP/changed-paths.json"
+            PR_ARG="--pull-number ${{ github.event.pull_request.number }}"
+          fi
+          python3 scripts/ci_pr_changed_paths.py unity-scope \
+            --owner "${{ github.repository_owner }}" \
+            --repo-name "${{ github.event.repository.name }}" \
+            --event "${{ github.event_name }}" \
+            $PR_ARG \
+            --before-sha "${{ github.event.before }}" \
+            --head-sha "${{ github.sha }}" \
+            --selection-out "$RUNNER_TEMP/selection-input.json" \
+            $PATHS_ARG
+
+  unity-compile-batch:
+    name: unity-compile-batch
+    needs: scope
+    if: needs.scope.outputs.unity == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      FINEAGE_COMPILE_MARKER: ${{ github.workspace }}/l2-unity/Temp/FineageUnityCompileGate.ok
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Hash Unity project for Library cache
+        id: cachekey
+        env:
+          LIBRARY_KEY_PREFIX: unity-library-${{ hashFiles('l2-unity/Packages/manifest.json', 'l2-unity/ProjectSettings/ProjectVersion.txt') }}-
+        run: |
+          set -euo pipefail
+          tree=$(git rev-parse "HEAD:l2-unity")
+          echo "prefix=${LIBRARY_KEY_PREFIX}" >> "$GITHUB_OUTPUT"
+          echo "key=${LIBRARY_KEY_PREFIX}${tree}" >> "$GITHUB_OUTPUT"
+          echo "Library cache key=${LIBRARY_KEY_PREFIX}${tree}"
+
+      - name: Restore Unity Library
+        id: library
+        uses: actions/cache/restore@v4
+        with:
+          path: l2-unity/Library
+          key: ${{ steps.cachekey.outputs.key }}
+          restore-keys: |
+            ${{ steps.cachekey.outputs.prefix }}
+
+      - name: Require Unity Personal secrets
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "::error::UNITY_EMAIL and UNITY_PASSWORD repo secrets are required for unity-compiles."
+            exit 1
+          fi
+
+      - name: Unity compile gate (-executeMethod)
+        id: unity
+        uses: game-ci/unity-builder@v6.0.0
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          cliVersion: v0.1.77
+          projectPath: l2-unity
+          targetPlatform: StandaloneLinux64
+          unityVersion: auto
+          buildMethod: FineageUnityCompileGateCli.Run
+          customParameters: -fineageCompileMarker ${{ env.FINEAGE_COMPILE_MARKER }}
+
+      - name: Require compile gate marker file
+        if: always() && steps.unity.outcome == 'success'
+        run: |
+          set -euo pipefail
+          MARKER="${FINEAGE_COMPILE_MARKER}"
+          if [ ! -f "$MARKER" ]; then
+            echo "::error::Unity exited 0 but compile gate marker is missing: $MARKER"
+            exit 1
+          fi
+          echo "Compile gate marker present:"
+          cat "$MARKER"
+
+      - name: Fail when Unity step did not succeed
+        if: always() && steps.unity.outcome != 'success'
+        run: |
+          echo "::error::Unity compile gate step outcome: ${{ steps.unity.outcome }}"
+          exit 1
+
+  unity-compiles:
+    name: unity-compiles
+    needs: [scope, unity-compile-batch]
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify scope and compile results
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          UNITY: ${{ needs.scope.outputs.unity }}
+          COMPILE_RESULT: ${{ needs.unity-compile-batch.result }}
+        run: |
+          set -euo pipefail
+          if [ "$SCOPE_RESULT" != "success" ]; then
+            echo "::error::scope job result was '$SCOPE_RESULT' (expected success)"
+            exit 1
+          fi
+          if [ "$UNITY" = "true" ]; then
+            if [ "$COMPILE_RESULT" != "success" ]; then
+              echo "::error::Unity compile required but unity-compile-batch result was '$COMPILE_RESULT'"
+              exit 1
+            fi
+            echo "::notice::unity-compiles passed (Unity batch compile succeeded)"
+          else
+            echo "::notice::unity-compiles passed (no l2-unity input changed; Unity not run)"
+          fi
