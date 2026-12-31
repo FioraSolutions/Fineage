@@ -23,6 +23,22 @@
 
 **Required status check name:** `build-and-test`
 
+### Workflow: `unity-compiles`
+
+**File:** `.github/workflows/unity-compiles.yml`
+
+**Triggers:** Pull request and push to `dev`, plus `workflow_dispatch`. No workflow-level `paths:` filter.
+
+**Required status check name:** `unity-compiles` (final gate job).
+
+**What it does:**
+
+1. **scope** — same `ci_pr_changed_paths.py unity-scope` rules as `unity-compile` (including this workflow file).
+2. **unity-compile-batch** — when Unity input changed: restores the shared `unity-library-*` cache, runs `game-ci/unity-builder` with `buildMethod: FineageUnityCompileGateCli.Run` (`-executeMethod`), which verifies `Fineage.EditModeTests` / `Fineage.PlayModeTests` are in the compilation graph, calls `PlayerBuildInterface.CompilePlayerScripts`, and writes `l2-unity/Temp/FineageUnityCompileGate.ok`. Missing `UNITY_EMAIL` / `UNITY_PASSWORD`, timeout, or a non-zero Unity exit fails the job; the marker step refuses a false green if Unity exited 0 without writing the file.
+3. **unity-compiles** — `if: always()` gate: fails when `scope` did not succeed, or when Unity was required and `unity-compile-batch` did not succeed. Docs-only PRs pass without starting Unity (skipped batch job is not treated as success when Unity was required).
+
+Does **not** run the EditMode / PlayMode test suites.
+
 ### Workflow: `pr-sanity`
 
 **File:** `.github/workflows/pr-sanity.yml`
