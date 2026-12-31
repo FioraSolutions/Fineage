@@ -51,11 +51,21 @@ public sealed class ZoneSessionAudioPlayModeExitTests
         _cameraHost = new GameObject("MainCamera");
         _cameraHost.tag = "MainCamera";
         _cameraHost.AddComponent<Camera>();
+
         Assert.IsTrue(AudioListenerLifecycle.TryPrepare());
         Assert.NotNull(AudioPacketServices.Service, "AudioSessionBootstrap must bind AudioPacketServices.Service in play mode");
+        Assert.IsTrue(App.HasContainer, "AppLifetimeScope must publish App.Container after EnterPlayMode");
 
-        GameObject sessionHost = NetSession.CreateForCompositionRoot(AudioPacketServices.Service).gameObject;
-        NetworkingPacketServices.Bind(session: sessionHost.GetComponent<NetSession>());
+        IZoneSessionClipAudio resolved = App.Resolve<IZoneSessionClipAudio>();
+        Assert.NotNull(resolved, "IZoneSessionClipAudio must resolve from the app container");
+        Assert.AreNotSame(
+            AudioPacketServices.Service,
+            resolved,
+            "Production binds LivePacketZoneClipAudio forwarder, not the AudioService reference.");
+
+        NetSession session = NetworkingPacketServices.Session;
+        Assert.NotNull(session, "AppLifetimeScope must bind a single NetSession host");
+        Assert.AreSame(session, NetSession.CreateForCompositionRoot(resolved));
 
         QuestInterludeSound.Play("tutorial_voice_001a", 0);
         Assert.IsTrue(AnyTutorialVoiceClipPlaying(), "precondition: tutorial voice is playing");
