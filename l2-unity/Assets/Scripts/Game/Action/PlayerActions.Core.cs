@@ -8,15 +8,13 @@ public partial class PlayerActions : MonoBehaviour
 {
     private void Awake()
     {
-        if (_instance == null)
-        {
-            _instance = this;
-        }
-        else
+        if (_instance != null && _instance != this)
         {
             Destroy(this);
+            return;
         }
 
+        _instance = this;
         WireActionPacketServices();
         ShortcutPacketServices.Bind(actions: this);
 

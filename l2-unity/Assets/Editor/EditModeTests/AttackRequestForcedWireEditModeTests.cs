@@ -48,6 +48,7 @@ public sealed class AttackRequestForcedWireEditModeTests
     [SetUp]
     public void SetUp()
     {
+        ResetPlayerActionsSingletonForEditMode();
         _testKeyboard = InputSystem.AddDevice<Keyboard>();
         _previousFocusOverride = GetGameCtrlApplicationFocusedForTests();
         SetGameCtrlApplicationFocusedForTests(true);
@@ -176,6 +177,7 @@ public sealed class AttackRequestForcedWireEditModeTests
     {
         var selfGo = NewObject("LocalPlayer");
         var self = selfGo.AddComponent<PlayerEntity>();
+        self.Identity = new EntityIdentity { Id = 1, EntityType = EntityType.Player };
         DomainPacketServices.Bind(localPlayer: self);
     }
 
@@ -188,7 +190,8 @@ public sealed class AttackRequestForcedWireEditModeTests
     void PrepareChatAttackCommandHarness()
     {
         WireMinimalLocalPlayer();
-        CreateWiredPlayerActionsForChat();
+        PlayerActions actions = CreateWiredPlayerActionsForChat();
+        ShortcutPacketServices.Bind(actions: actions);
     }
 
     PlayerActions CreateWiredPlayerActionsForChat()
@@ -216,6 +219,12 @@ public sealed class AttackRequestForcedWireEditModeTests
             return;
 
         PlayerActionsInstanceField.SetValue(null, null);
+    }
+
+    static void ResetPlayerActionsSingletonForEditMode()
+    {
+        if (PlayerActionsInstanceField != null)
+            PlayerActionsInstanceField.SetValue(null, null);
     }
 
     GameObject SpawnAttackableMonster(int objectId)
@@ -362,7 +371,7 @@ public sealed class AttackRequestForcedWireEditModeTests
         WireMinimalLocalPlayer();
         GameObject memberGo = NewObject("PartyMember");
         var member = memberGo.AddComponent<PlayerEntity>();
-        member.Identity = new EntityIdentity { Id = PartyMemberId };
+        member.Identity = new EntityIdentity { Id = PartyMemberId, EntityType = EntityType.Player };
         member.TargetId = TargetId;
         _registry.TryRegisterUser(PartyMemberId, memberGo.GetComponent<Entity>());
 

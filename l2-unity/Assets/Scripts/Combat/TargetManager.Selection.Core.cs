@@ -70,8 +70,25 @@ public partial class TargetManager
         RememberLevelDiffSnapshotAtSelection(newEntity, serverColorHint);
         _target.SetColor(hexColor);
 
-        DomainPacketServices.LocalPlayer.TargetId = _target.Identity.Id;
-        DomainPacketServices.LocalPlayer.Target = _target.Data.ObjectTransform;
+        if (_target.Identity == null)
+        {
+            Debug.LogError(
+                "[TargetManager] SetTarget: entity '" + (target.ObjectTransform != null ? target.ObjectTransform.name : "?")
+                + "' has no Identity; cannot mirror selection on the local player.");
+            return;
+        }
+
+        PlayerEntity local = DomainPacketServices.LocalPlayer;
+        if (local == null)
+        {
+            Debug.LogError(
+                "[TargetManager] SetTarget: LocalPlayer is not bound; cannot mirror selection for objectId="
+                + _target.Identity.Id);
+            return;
+        }
+
+        local.TargetId = _target.Identity.Id;
+        local.Target = _target.Data.ObjectTransform;
     }
 
 
