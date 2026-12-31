@@ -92,6 +92,16 @@ public sealed class NameplateOcclusionEditModeTests
         Assert.Greater(mask.value, 0);
     }
 
+    [Test]
+    public void Occlusion_mask_excludes_EntityClick_pick_triggers()
+    {
+        int entityClick = LayerMask.NameToLayer("EntityClick");
+        Assert.GreaterOrEqual(entityClick, 0, "Physics layer EntityClick is missing");
+
+        Assert.IsTrue(L2NameplateOcclusionMask.TryGetMask(out LayerMask mask));
+        Assert.AreEqual(0, mask.value & (1 << entityClick), "EntityClick triggers must not occlude nameplates (#3048)");
+    }
+
     // #1987: a rebake put every tile terrain on Default, so the camera→head ray never met the ground. The bake sets
     // the layer now (L2TerrainLayerContract) and this test keeps the committed prefabs on the same contract.
     [Test]

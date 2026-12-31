@@ -2,6 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Layer mask for camera→head nameplate occlusion (world geometry + character bodies).
+/// <c>EntityClick</c> triggers are pick volumes only — not solid occluders (#3048).
 /// </summary>
 public static class L2NameplateOcclusionMask
 {
@@ -13,7 +14,6 @@ public static class L2NameplateOcclusionMask
         "Brush",
         "Obstacle",
         "Entity",
-        "EntityClick",
         "Player",
     };
 

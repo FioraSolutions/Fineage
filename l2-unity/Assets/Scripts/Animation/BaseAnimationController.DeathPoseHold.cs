@@ -45,6 +45,8 @@ public partial class BaseAnimationController
         if (entity.ActionSlot != null)
             entity.ActionSlot.DeathPoseHeld = true;
 
+        NpcCorpseCharacterControllerLifeSync.OnCorpseLanded(entity);
+
         _animator.Play(hash, 0, holdNorm);
         _animator.Update(0f);
         _castPlayable?.SnapToState(hash, holdNorm);
