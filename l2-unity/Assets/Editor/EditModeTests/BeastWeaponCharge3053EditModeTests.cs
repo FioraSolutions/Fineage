@@ -6,6 +6,8 @@ using System.Reflection;
 using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
+using System.Text.RegularExpressions;
 
 /// <summary>#3053 — beast soulshot / spiritshot MagicSkillUse: charge catalog, packet decode, SFX/VFX routing, lifecycle.</summary>
 public sealed class BeastWeaponCharge3053EditModeTests
@@ -187,6 +189,14 @@ public sealed class BeastWeaponCharge3053EditModeTests
             MagicSkillUseDto spirit = BeastChargeFromNet(2008, SummonId);
             EntityActionSkill.TryApplyWeaponCharge(summon, spirit);
             Assert.IsTrue(summon.IsSpiritshotCharged);
+            const int magicSkillId = 1177;
+            var castDto = new MagicSkillUseDto();
+            castDto.InitFromNet(SummonId, SummonId, magicSkillId, 1, 1500, 1500, 0, 0, 0, 0, 0, 0, 0);
+            LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=" + magicSkillId + " phase=cast"));
+            LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + magicSkillId));
+            SkillCastSound.OnMagicSkillUse(summon, castDto);
+            SkillCastEndLedger.BindPipelineCast(SummonId, 1UL, magicSkillId);
+            LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=" + magicSkillId + " phase=shot"));
             SkillCastSound.PlayReleaseForTests(SummonId, summon, "", "Throw", "magic-hit-test");
             Assert.IsFalse(summon.IsSpiritshotCharged);
         }

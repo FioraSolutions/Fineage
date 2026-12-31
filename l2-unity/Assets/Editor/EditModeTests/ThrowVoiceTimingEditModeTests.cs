@@ -19,11 +19,13 @@ public sealed class ThrowVoiceTimingEditModeTests
     Action<float, Action> _previousDelayed;
     GameObject _root;
     PlayerEntity _caster;
+    ulong _nextPipelineGen = 1;
 
     [SetUp]
     public void SetUp()
     {
         SkillCastEndLedger.ClearAll();
+        _nextPipelineGen = 1;
         _played.Clear();
         _stopped.Clear();
         _delayed.Clear();
@@ -76,7 +78,12 @@ public sealed class ThrowVoiceTimingEditModeTests
         if (skillId != 1206)
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + skillId + " "));
         SkillCastSound.OnMagicSkillUse(_caster, dto);
+        BindEditModePipelineCast(skillId);
     }
+
+    /// <summary>Production binds pipeline cast after audio; PlayRelease requires non-zero castGen (#3122).</summary>
+    void BindEditModePipelineCast(int skillId) =>
+        SkillCastEndLedger.BindPipelineCast(CasterId, _nextPipelineGen++, skillId);
 
     void Begin(int skillId, string kind, float release)
     {
@@ -84,6 +91,7 @@ public sealed class ThrowVoiceTimingEditModeTests
         int gen = SkillCastSound.ScheduleGenerationForTests(CasterId);
         SkillCastEndLedger.BeginAudioCast(CasterId, gen, skillId);
         SkillCastEndLedger.NoteNewCast(CasterId);
+        BindEditModePipelineCast(skillId);
     }
 
     void Release() => SkillCastSound.ThrowVoiceReleaseForTests(CasterId);
