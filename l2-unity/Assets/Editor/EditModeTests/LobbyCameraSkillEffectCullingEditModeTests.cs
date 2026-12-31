@@ -48,6 +48,7 @@ public sealed class LobbyCameraSkillEffectCullingEditModeTests
         _spawned.Clear();
         LobbyAccountRenderSettings.Release();
         ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.None);
+        ClientPresentationLightingEditModeTestState.ReleaseLobbyTerrainSheetForVistaProbe();
     }
 
     [Test]
@@ -84,6 +85,7 @@ public sealed class LobbyCameraSkillEffectCullingEditModeTests
         var loginCam = loginGo.AddComponent<Camera>();
         loginCam.cullingMask = BakedCharSelectCullingMask;
 
+        ClientPresentationLightingEditModeTestState.EnsureLobbyTerrainSheetForVistaProbe();
         LoginLobbyPresentation.EnterForestLogin(loginCam);
         Assert.AreEqual(ExpectedWithSkillEffect, loginCam.cullingMask);
 
