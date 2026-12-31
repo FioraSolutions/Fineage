@@ -10,6 +10,7 @@ public partial class CompositePrefabEffect : TimedCompositeEffectBase
     {
         WireRenderingPacketServices();
         base.Setup(settings, castData, owner);
+        _visualOwnership = CompositeEffectVisualOwnership.SkillCastPipeline;
         InitializeTimedComposite(settings, castData);
         _context = CompositeEffectUtilities.BuildContext(owner, castData);
         _spawnedPartInstances.Clear();
@@ -33,7 +34,7 @@ public partial class CompositePrefabEffect : TimedCompositeEffectBase
             return;
         }
 
-        if (!SkillCastVisualTag.TryRequireForPlayback(gameObject, out _, out _))
+        if (!TryBeginCompositePlayback())
             return;
 
         if (_parts == null || _parts.Length == 0)

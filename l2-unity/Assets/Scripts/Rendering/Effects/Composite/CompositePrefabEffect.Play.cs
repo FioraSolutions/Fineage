@@ -24,4 +24,15 @@ public partial class CompositePrefabEffect : TimedCompositeEffectBase
         CompositeEffectUtilities.ApplyImpactHit(_context, hitPoint, hitDirection);
     }
 
+    /// <summary>Melee hit impacts are not skill-cast visuals; they must not require <see cref="SkillCastVisualTag"/>.</summary>
+    public void BindStandaloneMeleeImpactPlayback() =>
+        _visualOwnership = CompositeEffectVisualOwnership.StandaloneMeleeImpact;
+
+    protected bool TryBeginCompositePlayback()
+    {
+        if (_visualOwnership == CompositeEffectVisualOwnership.StandaloneMeleeImpact)
+            return true;
+        return SkillCastVisualTag.TryRequireForPlayback(gameObject, out _, out _);
+    }
+
 }
