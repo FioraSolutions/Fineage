@@ -36,6 +36,7 @@ public partial class AudioService : MonoBehaviour
     VCA _tutorialVoiceVca;
 
     AudioEmitterPool _pool;
+    WorldClipMixLedger _clipMixLedger;
     Transform _clipRoot;
     AudioSource _oneShot2D;
     AudioSource _voice2D;
@@ -62,6 +63,7 @@ public partial class AudioService : MonoBehaviour
         public AudioCategory Category;
         public float ReleaseAt;
         public int VoiceIndex = -1;
+        public int ClipInstanceId;
     }
 
     sealed class AudioServiceRunner : MonoBehaviour { }
@@ -76,6 +78,7 @@ public partial class AudioService : MonoBehaviour
 
         _instance = this;
         _pool = new AudioEmitterPool();
+        _clipMixLedger = new WorldClipMixLedger();
         EnsureClipHierarchy();
         AudioPacketServices.Bind(service: this);
         BindLegacyAudioManager();
