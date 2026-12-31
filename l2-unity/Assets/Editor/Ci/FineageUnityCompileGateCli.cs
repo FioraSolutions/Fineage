@@ -32,7 +32,11 @@ public static class FineageUnityCompileGateCli
             VerifyRequiredAssemblies();
             CompilePlayerScripts();
             WriteMarker(ResolveMarkerPath());
-            WriteGameCiBuildStub();
+            if (!string.IsNullOrEmpty(ReadCommandLineArg("-customBuildPath")))
+            {
+                WriteGameCiBuildStub();
+            }
+
             Debug.Log("[FineageUnityCompileGate] compile gate passed");
         }
         catch (Exception ex)
