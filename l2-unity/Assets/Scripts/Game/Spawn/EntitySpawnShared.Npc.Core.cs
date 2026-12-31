@@ -117,7 +117,7 @@ public static partial class EntitySpawnShared
         catch
         {
             npcGo.SetActive(false);
-            UnityEngine.Object.Destroy(npcGo);
+            FineageObjectDestroy.Destroy(npcGo);
             throw;
         }
     }

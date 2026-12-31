@@ -256,7 +256,7 @@ public static class NpcPickVolumeBounds
         {
             if (probeAnimator != null)
                 probeAnimator.enabled = probeAnimatorWasEnabled;
-            UnityEngine.Object.DestroyImmediate(probe);
+            FineageObjectDestroy.Destroy(probe);
         }
     }
 
@@ -532,14 +532,7 @@ public static class NpcPickVolumeBounds
 
     static void DestroyBakedMesh(Mesh baked)
     {
-        if (baked == null)
-            return;
-#if UNITY_EDITOR
-        if (!Application.isPlaying)
-            UnityEngine.Object.DestroyImmediate(baked);
-        else
-#endif
-            UnityEngine.Object.Destroy(baked);
+        FineageObjectDestroy.Destroy(baked);
     }
 
     static void EncapsulateWorldBoundsInRootLocal(

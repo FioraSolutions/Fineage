@@ -65,14 +65,7 @@ public static class EntityPawnAttachedSkillEffectCleanup
         go.transform.SetParent(null, false);
         go.SetActive(false);
 
-        if (Application.isPlaying)
-        {
-            Object.Destroy(go);
-        }
-        else
-        {
-            Object.DestroyImmediate(go);
-        }
+        FineageObjectDestroy.Destroy(go);
     }
 
     static bool CarriesSkillCastVisualTag(GameObject go)
