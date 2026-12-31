@@ -46,8 +46,19 @@ public sealed class NpcLocomotionAnimAndVoiceEditModeTests
         string meshAnim = InterludeAnimationClipResolver.ResolveCreatureMeshAnimation("goblin_m00", null);
         Assert.AreEqual("Goblin_animation", meshAnim);
 
+        // AnimTween.txt (LineageMonsters Goblin_animation): plain locomotion is Wait / Walk / run only — no wait_1HS row.
+        Assert.IsFalse(
+            AnimTweenTable.Instance.TryResolveLocomotionSequence(meshAnim, "wait", "1HS", out _),
+            "Goblin_animation has no 1HS wait stance in Interlude AnimTween.");
+        Assert.IsFalse(
+            AnimTweenTable.Instance.HasLocomotionForWeapon(meshAnim, "1HS"));
+        Assert.IsFalse(
+            InterludeAnimResourceTakeTable.TryGetResourcesTakeNameForMesh(
+                "goblin_m00", meshAnim, "wait_1HS", out _));
+
         Assert.IsTrue(
-            AnimTweenTable.Instance.TryResolveLocomotionSequence(meshAnim, "wait", "1HS", out string waitSeq));
+            AnimTweenTable.Instance.TryResolveLocomotionSequence(meshAnim, "wait", null, out string waitSeq));
+        Assert.AreEqual("Wait", waitSeq);
         Assert.IsTrue(
             InterludeAnimResourceTakeTable.TryGetResourcesTakeNameForMesh("goblin_m00", meshAnim, waitSeq, out string take));
         Assert.AreEqual("Wait", take);

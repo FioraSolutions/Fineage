@@ -138,22 +138,8 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         ControllerGameWorldField.SetValue(null, world);
     }
 
-    /// <summary>
-    /// MotionBoneScale.BindBones needs at least one child bone; SkillPlanRealTiming builds only a generic
-    /// avatar root (same gap as SharedMotionPipelineEditModeTests / SkillRunLifecycleEditModeTests).
-    /// Call before the first cast graph bind on this pawn.
-    /// </summary>
-    static void EnsureMotionPipelineRig(BaseAnimationController body)
-    {
-        Animator animator = body.GetComponent<Animator>();
-        Assert.IsNotNull(animator, "motion rig: pawn has no Animator");
-        Transform root = animator.transform;
-        if (root.Find("Bone") == null)
-        {
-            var bone = new GameObject("Bone");
-            bone.transform.SetParent(root, false);
-        }
-    }
+    static void EnsureMotionPipelineRig(BaseAnimationController body) =>
+        EditModeMotionPipelineHarness.EnsureBarePawnRig(body);
 
     IEnumerator WaitUntilCastOverlayReleased(BaseAnimationController body, float maxSeconds = 2f)
     {

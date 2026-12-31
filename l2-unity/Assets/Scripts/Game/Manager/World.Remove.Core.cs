@@ -121,6 +121,11 @@ public partial class World
 
     void BeginActorDisappear(int id, Entity entity, Action<GameObject> onFinished)
     {
+        if (entity != null && entity.Identity != null && entity.Identity.Id > 0)
+        {
+            SkillCastCasterVisualCleanup.EndDetachedCastPresentationForCaster(entity.Identity.Id, entity.transform);
+        }
+
         EntityActionVisual.CancelMove(entity);
         EntityActionVisual.PlayDisappearWait(entity);
         GameObject go = entity != null ? entity.gameObject : null;

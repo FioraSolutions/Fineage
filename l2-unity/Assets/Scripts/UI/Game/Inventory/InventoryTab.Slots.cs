@@ -21,33 +21,31 @@ public partial class InventoryTab
 
     private void CreateEmptyInventory(bool initEmty)
     {
-        if (_contentContainer != null && initEmty)
+        if (_contentContainer == null || !initEmty || _inventorySlots != null)
+            return;
+
+        _contentContainer.Clear();
+
+        int slotCount = SlotCapacity;
+        _inventorySlots = new InventorySlot[slotCount];
+        bool disableLastSlot = !IsQuestBag;
+
+        VisualTreeAsset template = InventoryPacketServices.Window.InventorySlotTemplate;
+        for (int i = 0; i < _inventorySlots.Length; i++)
         {
-
-            _contentContainer.Clear();
-
-            int slotCount = InventoryWindow.PLAYER_INVENTORY_SIZE;
-            _inventorySlots = new InventorySlot[slotCount];
-            //SlotType slotType = GetSlotType(MainTab);
-
-            VisualTreeAsset template = InventoryPacketServices.Window.InventorySlotTemplate;
-            for (int i = 0; i < _inventorySlots.Length; i++)
+            if (disableLastSlot && i == _inventorySlots.Length - 1)
             {
-                if (i == _inventorySlots.Length - 1)
-                {
-                    VisualElement disabledElement = CreateVisualElementDisabled(template);
-                    _contentContainer.Add(disabledElement);
-                }
-                else
-                {
-                    VisualElement slotElement = L2SlotGridLayout.InstantiateSlot(template, _contentContainer);
-                    _inventorySlots[i] = CreateInventorySlot(i, slotElement, SlotType.Inventory);
-                }
-
+                VisualElement disabledElement = CreateVisualElementDisabled(template);
+                _contentContainer.Add(disabledElement);
             }
-            UpdateInventorySlots(_inventorySlots);
+            else
+            {
+                VisualElement slotElement = L2SlotGridLayout.InstantiateSlot(template, _contentContainer);
+                _inventorySlots[i] = CreateInventorySlot(i, slotElement, SlotType.Inventory);
+            }
         }
 
+        UpdateInventorySlots(_inventorySlots);
     }
 
     private VisualElement CreateVisualElementDisabled(VisualTreeAsset template)

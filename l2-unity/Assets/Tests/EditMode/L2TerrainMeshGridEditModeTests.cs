@@ -8,16 +8,12 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// Terrain sheet meshes are baked from a 256x256-bit QuadVisibilityBitmap and a 256x256
-/// heightmap. A 257x257 bake (subdivisions = 256) addresses vertex 65,536, which a 16-bit
-/// index buffer cannot represent: Unity wraps it and the shipped mesh draws needles across
-/// the tile — the default <c>m_IndexFormat: 0</c> with 65,536 vertices and index 65,535
-/// present is exactly that state.
+/// Retail Interlude terrain sheets (#2937): a 256×256 heightmap is meshed as a 257×257 vertex
+/// lattice (66049 vertices, 256×256 quads, UInt32 indices). Legacy 65536-vertex sheets left
+/// one-quad gaps at tile borders; they must not ship again.
 ///
 /// These checks read the shipped mesh assets straight from YAML, so they run without opening
-/// a scene and catch a bad bake before it ships. The law under test is
-/// <see cref="TerrainGridSpec"/>: one heightmap pixel is one vertex, quads are W-1 by H-1,
-/// and the index format follows the vertex count.
+/// a scene and catch a bad bake before it ships.
 /// </summary>
 public class L2TerrainMeshGridEditModeTests
 {
@@ -210,19 +206,11 @@ public class L2TerrainMeshGridEditModeTests
                 var grid = TerrainGridSpec.ReadHeightmap(TerrainMapAssetPath(info), tile);
                 byte[] rawMesh = ReadAsset(mesh);
                 int vertexCount = IntField(rawMesh, "m_VertexCount", mesh);
-                int retailVerts = (grid.Width + 1) * (grid.Height + 1);
-                if (vertexCount == retailVerts)
-                {
-                    var retail = TerrainRetailVertexGrid.FromHeightmap(grid);
-                    Assert.AreEqual(256, retail.QuadsX, tile + ": retail grid quads");
-                    Assert.AreEqual(retailVerts, vertexCount, tile);
-                }
-                else
-                {
-                    Assert.AreEqual(grid.Width * grid.Height, grid.VertexCount, tile);
-                    Assert.AreEqual(grid.Width - 1, grid.QuadsX, tile);
-                    Assert.AreEqual(grid.Height - 1, grid.QuadsY, tile);
-                }
+                var retail = TerrainRetailVertexGrid.FromHeightmap(grid);
+                int retailVerts = retail.VertexCount;
+                Assert.AreEqual(retailVerts, vertexCount, tile + ": expected 257×257 retail vertex lattice");
+                Assert.AreEqual(256, retail.QuadsX, tile + ": retail grid quads");
+                Assert.AreEqual(256, retail.QuadsY, tile);
                 checkedTiles++;
             }
             catch (Exception error)

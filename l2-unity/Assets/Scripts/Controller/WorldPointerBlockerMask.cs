@@ -19,7 +19,6 @@ public static class WorldPointerBlockerMask
         "Terrain",
         "StaticMesh",
         "StaticMeshBuildings",
-        "Brush",
         "AllowWalk",
         "Unwalkable",
     };

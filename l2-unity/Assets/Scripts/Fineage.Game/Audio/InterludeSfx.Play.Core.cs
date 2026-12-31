@@ -21,14 +21,22 @@ public static partial class InterludeSfx
     public static void Play(AudioClip clip, float volume = 0.85f) =>
         InterludeSfxBridge.PlayClip2D?.Invoke(clip, AudioCategory.Sfx, volume);
 
-    public static void PlayAt(AudioClip clip, Vector3 worldPos, float volume, bool listener, float innerRadiusUu = float.NaN)
+    public static void PlayAt(
+        AudioClip clip,
+        Vector3 worldPos,
+        float volume,
+        bool listener,
+        float innerRadiusUu = float.NaN,
+        int ownerId = 0,
+        int soundSlot = Ue2SoundAudibility.SlotMisc)
     {
         if (InterludeSfxBridge.PlayClipAtRanged != null)
         {
-            InterludeSfxBridge.PlayClipAtRanged(clip, worldPos, AudioCategory.Sfx, volume, listener, innerRadiusUu);
+            InterludeSfxBridge.PlayClipAtRanged(
+                clip, worldPos, AudioCategory.Sfx, volume, listener, ownerId, soundSlot, innerRadiusUu);
             return;
         }
 
-        InterludeSfxBridge.PlayClipAt?.Invoke(clip, worldPos, AudioCategory.Sfx, volume, listener);
+        InterludeSfxBridge.PlayClipAt?.Invoke(clip, worldPos, AudioCategory.Sfx, volume, listener, ownerId, soundSlot);
     }
 }

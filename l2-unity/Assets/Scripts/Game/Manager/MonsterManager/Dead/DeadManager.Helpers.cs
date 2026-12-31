@@ -8,11 +8,12 @@ public partial class DeadManager : MonoBehaviour, IDead
 {
     private void Finish(DeadData data)
     {
-        int id = data.GetIdEntity();
-        if (id != 0)
-        {
-            OnReadyToRemove?.Invoke(id);
-        }
+        OnCorpseFadeFinished?.Invoke(data);
+    }
+
+    void CompleteFadeVisualImmediately(DeadData data)
+    {
+        Finish(data);
     }
 
     private void Remove(List<int> remove)
@@ -25,14 +26,21 @@ public partial class DeadManager : MonoBehaviour, IDead
         remove.Clear();
     }
 
-    /// <summary>Stops corpse fade timers without invoking <see cref="OnReadyToRemove"/> (world session is ending).</summary>
-    public void HaltCorpseTimersForWorldTeardown()
+    public void ClearAllFadingCorpsesImmediately()
     {
         if (_dict == null || _dict.Count == 0)
+        {
             return;
+        }
 
+        var snapshot = new List<DeadData>(_dict.Values);
         _dict.Clear();
         _remove.Clear();
+
+        for (int i = 0; i < snapshot.Count; i++)
+        {
+            Finish(snapshot[i]);
+        }
     }
 
     private void WireManagerInteractionPacketServices()

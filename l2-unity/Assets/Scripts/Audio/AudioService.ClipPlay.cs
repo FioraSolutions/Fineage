@@ -142,6 +142,7 @@ public partial class AudioService
         ApplyAudibleFalloff(emitter.Source, innerRadiusUu);
         emitter.Source.PlayOneShot(clip, CategoryVolume(category) * volumeScale * attenuation);
         emitter.ReleaseAt = Time.unscaledTime + clip.length + 0.15f;
+        UnityClipMixMetrics.RecordWorldPlayAttempt(ownerId, _pool.ActiveWorld, _pool.ActiveVoice);
         Trace(replaced ? "steal" : "play", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, slot, replaced ? "stolen" : "audible");
         return true;
     }

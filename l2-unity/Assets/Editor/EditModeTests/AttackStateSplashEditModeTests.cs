@@ -21,18 +21,26 @@ public sealed class AttackStateSplashEditModeTests
     const byte FlagMiss = 0x80;
     const byte FlagSoulshot = 0x10;
 
+    /// <summary>Matches <see cref="SplashSwing"/> AttackState wire generations (post-EntitySpawn registry row).</summary>
+    const uint WireGen = 1;
+
     static readonly BindingFlags Inst = BindingFlags.Instance | BindingFlags.NonPublic;
 
     SplashFixture _fx;
 
     [SetUp]
-    public void SetUp() => _fx = new SplashFixture();
+    public void SetUp()
+    {
+        ZoneWireEntityRegistry.Clear();
+        _fx = new SplashFixture();
+    }
 
     [TearDown]
     public void TearDown()
     {
         _fx?.Dispose();
         _fx = null;
+        ZoneWireEntityRegistry.Clear();
     }
 
     [Test]
@@ -255,9 +263,9 @@ public sealed class AttackStateSplashEditModeTests
     static AttackStateMsg SplashSwing() => new()
     {
         AttackerValue = AttackerId,
-        AttackerGeneration = 1,
+        AttackerGeneration = WireGen,
         TargetValue = PrimaryId,
-        TargetGeneration = 1,
+        TargetGeneration = WireGen,
         Damage = 10,
         Flags = 0
     };
@@ -338,6 +346,7 @@ public sealed class AttackStateSplashEditModeTests
             monster.Status = new Status();
             monster.Status.SetHp(100);
             _entities.RegisterNpc(objectId, monster);
+            NoteWireSpawn(objectId);
             _spawned.Add(go);
             return monster;
         }
@@ -351,6 +360,7 @@ public sealed class AttackStateSplashEditModeTests
             player.Status = new Status();
             player.Status.SetHp(100);
             _entities.RegisterPlayer(objectId, player);
+            NoteWireSpawn(objectId);
             _spawned.Add(go);
             return player;
         }
@@ -364,8 +374,15 @@ public sealed class AttackStateSplashEditModeTests
             entity.Status = new Status();
             entity.Status.SetHp(100);
             _entities.TryRegisterUser(objectId, entity);
+            NoteWireSpawn(objectId);
             _spawned.Add(go);
             return entity;
+        }
+
+        static void NoteWireSpawn(int objectId)
+        {
+            ZoneWireEntityRegistry.NoteWirePresence(objectId, WireGen);
+            ZoneWireEntityRegistry.NoteLocalInstanceBound(objectId);
         }
 
         public void ApplyAttackState(AttackStateMsg msg)

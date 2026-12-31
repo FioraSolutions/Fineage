@@ -45,6 +45,9 @@ public partial class L2SlotManager
                 Equip();
                 break;
             case SlotType.Inventory:
+                if (_hoverSlot is InventorySlot hoverBag
+                    && InventoryBagDragRules.BlocksCrossTab(inventorySlot, hoverBag))
+                    return;
                 ChangeItemOrder();
                 break;
             case SlotType.Trash:

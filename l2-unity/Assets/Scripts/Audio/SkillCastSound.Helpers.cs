@@ -144,10 +144,10 @@ public static partial class SkillCastSound
         Vector3 impactPos = string.Equals(reason, "projectile", StringComparison.Ordinal)
             ? pos
             : ResolveImpactWorldPosition(pending);
-        bool ok = PlayImpactCue(pending.ExplodeCue, pending.SkillId, impactPos);
-        ok = PlayImpactCueList(pending.ExpEffects, pending.SkillId, impactPos) || ok;
+        bool ok = PlayImpactCue(pending.ExplodeCue, pending.SkillId, impactPos, casterId);
+        ok = PlayImpactCueList(pending.ExpEffects, pending.SkillId, impactPos, casterId) || ok;
         if (!ok && !pending.ExplodeCue.HasClip && !string.IsNullOrEmpty(pending.ExplodeClip))
-            ok = PlayImpactCue(CueFromStem(pending.ExplodeClip), pending.SkillId, impactPos);
+            ok = PlayImpactCue(CueFromStem(pending.ExplodeClip), pending.SkillId, impactPos, casterId);
         float barRem = CastBarOverlay.Remaining01;
         Debug.Log(
             "[CastSync] PIPELINE.hit EXPLODE reason=" + reason +
@@ -267,17 +267,17 @@ public static partial class SkillCastSound
         return any;
     }
 
-    static bool PlayImpactCueList(SkillSoundCue[] cues, int skillId, Vector3 pos)
+    static bool PlayImpactCueList(SkillSoundCue[] cues, int skillId, Vector3 pos, int casterId)
     {
         if (cues == null || cues.Length == 0)
             return false;
         bool any = false;
         for (int i = 0; i < cues.Length; i++)
-            any = PlayImpactCue(cues[i], skillId, pos) || any;
+            any = PlayImpactCue(cues[i], skillId, pos, casterId) || any;
         return any;
     }
 
-    static bool PlayImpactCue(SkillSoundCue cue, int skillId, Vector3 pos, float overrideVolume = -1f)
+    static bool PlayImpactCue(SkillSoundCue cue, int skillId, Vector3 pos, int casterId, float overrideVolume = -1f)
     {
         if (!cue.HasClip)
             return false;
@@ -300,7 +300,7 @@ public static partial class SkillCastSound
             return false;
 
         float volume = overrideVolume >= 0f ? overrideVolume : VolumeFromTable(cue.Vol);
-        InterludeSfx.PlayAt(clip, pos, volume, false, EffectiveImpactRadius(cue));
+        InterludeSfx.PlayAt(clip, pos, volume, false, EffectiveImpactRadius(cue), casterId);
         return true;
     }
 
@@ -352,7 +352,8 @@ public static partial class SkillCastSound
         {
             if (!AudioWorldGate.IsWithinHearRange(pos))
                 return false;
-            InterludeSfx.PlayAt(clip, pos, volume, listener, cue.Rad > 0f ? cue.Rad : float.NaN);
+            InterludeSfx.PlayAt(
+                clip, pos, volume, listener, cue.Rad > 0f ? cue.Rad : float.NaN, casterId);
         }
 
         return true;

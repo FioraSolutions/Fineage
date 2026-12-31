@@ -1,5 +1,7 @@
-# NPC textures that npcgrp names (first row of a loadable mesh, what ModelTable.CacheNpcs resolves) and
-# that have no actor material. Each is reported once per session by ArmorMaterialSlots; the prefab keeps
-# its own materials. scripts/check-npc-material-coverage.py fails on a missing texture that is not here
-# and on a line here that has a material now. Fix the cause, then delete the line.
+# NPC textures that any loadable npcgrp row names and that have no actor material under SysTextures.
+# Each is reported once per session by ArmorMaterialSlots; spawn keeps the renderer slot material.
+# scripts/check-npc-material-coverage.py fails on a missing texture that is not here and on a line
+# here that has a material now. Fix the cause, then delete the line.
 #
+LineageMonstersTex.stone_golem_t00_b
+LineageMonstersTex.stone_golem_t01_b

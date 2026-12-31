@@ -109,10 +109,10 @@ public sealed partial class NetZoneDispatch
                 _session.ApplyAttackRefused((AttackRefusedNetMsg)packet.Body);
                 break;
             case NetOpcode.AutoAttackStart:
-                _session.ApplyAutoAttackStart((int)((AttackStanceNetMsg)packet.Body).EntityValue);
+                _session.ApplyAutoAttackStart((AttackStanceNetMsg)packet.Body);
                 break;
             case NetOpcode.AutoAttackStop:
-                _session.ApplyAutoAttackStop((int)((AttackStanceNetMsg)packet.Body).EntityValue);
+                _session.ApplyAutoAttackStop((AttackStanceNetMsg)packet.Body);
                 break;
             case NetOpcode.AutoSoulShot:
             {

@@ -14,11 +14,23 @@ public sealed class PooledMonsterDeath2124PlayModeTests
     const string GremlinPrefab =
         "Assets/Resources/Data/Animations/LineageMonsters/gremlin_m00/gremlin_m00.prefab";
 
+    ModelTable _models;
+    ModelTable _savedModelsBinding;
+    EditModeNpcMetaTablesBootstrap.SavedBindings _savedNpcMeta;
+
     [UnitySetUp]
     public IEnumerator EnterPlayMode()
     {
-        InterludeAnimResourceTakeTable.EnsureLoaded();
         yield return new EnterPlayMode();
+        _savedNpcMeta = EditModeNpcMetaTablesBootstrap.CaptureBindings();
+        EditModeNpcMetaTablesBootstrap.BindFreshAndInitialize();
+        AnimTweenTable.Instance.Initialize();
+        InterludeAnimResourceTakeTable.EnsureLoaded();
+        _savedModelsBinding = TablePacketServices.Models;
+        _models = new ModelTable();
+        _models.InitializeCharacterSpawnTables();
+        _models.BuildNpcMaterialCatalog();
+        TablePacketServices.Bind(models: _models);
     }
 
     [UnityTearDown]
@@ -26,6 +38,9 @@ public sealed class PooledMonsterDeath2124PlayModeTests
     {
         AbnormalAnimFreezeGate.ClearAll();
         ObjectPoolPacketServices.Bind(pool: null);
+        TablePacketServices.RestoreModelsBinding(_savedModelsBinding);
+        EditModeNpcMetaTablesBootstrap.RestoreBindings(_savedNpcMeta);
+        _models = null;
         yield return new ExitPlayMode();
     }
 

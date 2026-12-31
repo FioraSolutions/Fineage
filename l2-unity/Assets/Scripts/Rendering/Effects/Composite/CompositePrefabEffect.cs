@@ -47,6 +47,7 @@ public partial class CompositePrefabEffect : TimedCompositeEffectBase
     string _lastShootChannel;
     float _lastShootAt = -1f;
     string _lastShootStack;
+    CompositeEffectVisualOwnership _visualOwnership = CompositeEffectVisualOwnership.SkillCastPipeline;
 
     protected IHomeProjectileService HomeProjectiles =>
         CompositeHomeProjectileAccess.Resolve(ref _homeProjectiles);

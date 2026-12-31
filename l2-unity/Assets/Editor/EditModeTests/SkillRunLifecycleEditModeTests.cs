@@ -385,6 +385,7 @@ public sealed class SkillRunLifecycleEditModeTests
         _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
         BaseAnimationController body = _pawn.AddComponent<BaseAnimationController>();
+        EditModeMotionPipelineHarness.EnsureBarePawnRig(body);
         _pawn.SetActive(true);
         body.SetInt(AnimatorUtils.OBJECT_ID, ObjectId);
 

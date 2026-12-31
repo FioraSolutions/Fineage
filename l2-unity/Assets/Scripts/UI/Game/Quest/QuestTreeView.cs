@@ -107,13 +107,10 @@ public sealed class QuestTreeView : IDisposable
     VisualElement Control(string name) =>
         _host.Q<VisualElement>(name) ?? throw new InvalidDataException($"[QuestTree] control {Wnd}.{name} was not created by the layout.");
 
-    static string Sys(int id)
-    {
-        string s = TablePacketServices.SysStrings?.GetInterlude(id);
-        if (string.IsNullOrEmpty(s))
-            throw new InvalidDataException($"[QuestTree] sysstring {id} is missing (sysstring-e.dat).");
-        return s;
-    }
+    static string Sys(int id) =>
+        TablePacketServices.SysStrings != null
+            ? TablePacketServices.SysStrings.Get(id)
+            : "[text " + id + "]";
 
     Texture2D Tex(string name)
     {

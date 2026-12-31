@@ -14,4 +14,11 @@ public static class ZoneTransitionPacketServices
 
     public static ZoneTransitionService Service => _service;
     public static IZoneTitleBanner Banner => _banner;
+
+    /// <summary>Clears game-scene zone runner and title banner (#2825).</summary>
+    public static void UnbindGameScope()
+    {
+        _service = null;
+        _banner = null;
+    }
 }

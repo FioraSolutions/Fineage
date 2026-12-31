@@ -146,6 +146,27 @@ public partial class ModelTable : AbstractCache
         npc.allMaterials[mesh] = materials;
     }
 
+    /// <summary>
+    /// Resolve spawn-time skin materials for a specific npcgrp row (not the first-row mesh cache).
+    /// </summary>
+    public Material[] ResolveNpcSpawnMaterials(int npcgrpId, Npcgrp grp)
+    {
+        if (grp == null)
+            return System.Array.Empty<Material>();
+
+        if (grp.Materials == null || grp.Materials.Length == 0)
+            return System.Array.Empty<Material>();
+
+        ArmorMaterialSlots.SlotSet slots = ArmorMaterialSlots.Resolve(
+            "npcgrp " + npcgrpId + " mesh '" + grp.Mesh + "'",
+            0,
+            grp.Materials,
+            LoadArmorMaterial);
+        for (int i = 0; i < slots.Errors.Count; i++)
+            Debug.LogError(slots.Errors[i]);
+        return slots.Materials;
+    }
+
     public bool TryGetLoadedNpcPrefab(string mesh, out GameObject prefab)
     {
         prefab = null;

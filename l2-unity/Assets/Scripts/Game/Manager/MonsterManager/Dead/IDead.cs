@@ -1,5 +1,7 @@
 ﻿
 public interface IDead
 {
-    public void AddDeadAndRemove(int id, DeadData data);
+    void BeginDetachedCorpseFade(CorpseFadeSession session);
+
+    void ClearAllFadingCorpsesImmediately();
 }
