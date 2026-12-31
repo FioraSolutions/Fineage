@@ -32,8 +32,23 @@ public sealed partial class EntityActionStop : IEntityActionProcess
         if (entity == null || entity.Identity == null || dto == null)
             return;
 
-        entity.Identity.SetServerPosition(dto.StopPos);
-        Vector3 stop = GroundSnapHelper.SnapToGroundOrKeep(dto.StopPos);
+        Vector3 stop;
+        if (entity is UserEntity || entity is PlayerEntity)
+        {
+            entity.Identity.SetServerPosition(dto.StopPos);
+            stop = GroundSnapHelper.SnapToGroundOrKeep(dto.StopPos);
+        }
+        else
+        {
+            NpcPawnGroundingAuthority.GroundResolveResult stopResolved =
+                NpcPawnGroundingAuthority.ResolveWalkRoot(
+                    entity.Identity,
+                    dto.StopPos,
+                    entity.transform.position.y,
+                    entity);
+            entity.Identity.SetServerPosition(stopResolved.ReplicatedServer);
+            stop = stopResolved.Root;
+        }
         float snapD = Vector3.Distance(entity.transform.position, stop);
         float skipM = pawnRange != null
             ? pawnRange.AdjustSkipMeters()

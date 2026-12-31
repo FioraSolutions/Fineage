@@ -1,0 +1,174 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Shared NPC/monster/pet/servitor grounding: mesh snap, server-authority Y replication, last-valid height,
+/// multi-deck pick, and flying/swimming exemptions (#3118).
+/// </summary>
+public static class NpcPawnGroundingAuthority
+{
+    static readonly Dictionary<int, string> _mismatchLoggedTileByObject = new Dictionary<int, string>(64);
+    static readonly List<float> _probeYs = new List<float>(32);
+
+    public static bool ExemptFromWalkGroundClamp(Entity entity)
+    {
+        if (entity == null)
+            return false;
+        if (entity.BodyType == EntityBodyType.Flying)
+            return true;
+        EntityIdentity id = entity.Identity;
+        if (id == null)
+            return false;
+        if (id.ServerReportsFlying)
+            return true;
+        if (id.InsideZone == 1 || id.InsideZone == 2)
+            return true;
+        return false;
+    }
+
+    public static Vector3 ReplicateGroundedServerPosition(Vector3 wireUnity, Vector3 groundedRootUnity)
+    {
+        return new Vector3(wireUnity.x, groundedRootUnity.y, wireUnity.z);
+    }
+
+    public readonly struct GroundResolveResult
+    {
+        public readonly Vector3 Root;
+        public readonly bool WalkableFound;
+        public readonly Vector3 ReplicatedServer;
+
+        public GroundResolveResult(Vector3 root, bool walkableFound, Vector3 replicatedServer)
+        {
+            Root = root;
+            WalkableFound = walkableFound;
+            ReplicatedServer = replicatedServer;
+        }
+    }
+
+    /// <summary>
+    /// Resolve a grounded root from a wire packet at XY. On miss keeps last-valid / anchor height.
+    /// </summary>
+    public static GroundResolveResult ResolveWalkRoot(
+        EntityIdentity identity,
+        Vector3 wireUnity,
+        float anchorRootY,
+        Entity entity = null,
+        LayerMask? groundMask = null)
+    {
+        if (identity == null)
+            return new GroundResolveResult(wireUnity, false, wireUnity);
+
+        if (entity != null && ExemptFromWalkGroundClamp(entity))
+            return new GroundResolveResult(wireUnity, false, wireUnity);
+
+        if (identity.ServerReportsFlying || identity.InsideZone == 1 || identity.InsideZone == 2)
+            return new GroundResolveResult(wireUnity, false, wireUnity);
+
+        float anchorY = identity.HasLastValidGroundY ? identity.LastValidGroundY : anchorRootY;
+        Vector3 probeRef = new Vector3(wireUnity.x, anchorY, wireUnity.z);
+        WorldPlacement.ProbeWalkableYs(probeRef, _probeYs);
+
+        float rootY = anchorY;
+        bool found = false;
+        if (_probeYs.Count > 0)
+        {
+            if (WorldGrounding.TryPick(anchorY, _probeYs, out float withinTol))
+            {
+                rootY = withinTol;
+                found = true;
+            }
+            else if (WorldGrounding.TryGetNearestWalkableY(anchorY, _probeYs, out float nearest))
+            {
+                rootY = nearest;
+                found = true;
+            }
+        }
+
+        Vector3 root = new Vector3(wireUnity.x, rootY, wireUnity.z);
+        if (found)
+            identity.NoteLastValidGroundY(rootY);
+
+        Vector3 replicated = ReplicateGroundedServerPosition(wireUnity, root);
+        if (found && Mathf.Abs(wireUnity.y - rootY) > WorldGrounding.SnapToleranceMeters)
+            LogWireGroundMismatchOnce(identity, wireUnity, rootY, found);
+
+        return new GroundResolveResult(root, found, replicated);
+    }
+
+    /// <summary>
+    /// Packet snap for non-user pawns: ground the root, replicate Y into server authority, apply pose.
+    /// </summary>
+    public static bool TryApplyPacketGrounding(Entity entity, Vector3 wireUnity, out Vector3 groundedRoot)
+    {
+        groundedRoot = wireUnity;
+        if (entity == null || entity.Identity == null || entity is PlayerEntity)
+            return false;
+
+        if (ExemptFromWalkGroundClamp(entity))
+        {
+            entity.Identity.SetServerPosition(wireUnity);
+            entity.Identity.Position = wireUnity;
+            groundedRoot = wireUnity;
+            return true;
+        }
+
+        GroundResolveResult resolved = ResolveWalkRoot(
+            entity.Identity,
+            wireUnity,
+            entity.transform.position.y,
+            entity);
+        groundedRoot = resolved.Root;
+        entity.Identity.SetServerPosition(resolved.ReplicatedServer);
+        entity.Identity.Position = resolved.Root;
+        return resolved.WalkableFound;
+    }
+
+    public static Vector3 KeepOnWalkGround(Entity entity, Vector3 feet)
+    {
+        if (entity == null || entity.Identity == null)
+            return feet;
+        if (ExemptFromWalkGroundClamp(entity))
+            return feet;
+
+        float anchorY = entity.Identity.GroundHeightAuthority(feet.y);
+        Vector3 stood = WorldPlacement.KeepOnBrushForPawn(feet, anchorY);
+        if (Mathf.Abs(stood.y - feet.y) > 0.001f)
+            entity.Identity.NoteLastValidGroundY(stood.y);
+        return stood;
+    }
+
+    public static float LocomotionGroundReferenceY(Entity entity, float currentRootY)
+    {
+        if (entity == null || entity.Identity == null)
+            return currentRootY;
+        if (ExemptFromWalkGroundClamp(entity))
+            return entity.Identity.ServerPosition.y;
+        entity.Identity.RememberServerPosition();
+        return entity.Identity.GroundHeightAuthority(currentRootY);
+    }
+
+    static void LogWireGroundMismatchOnce(EntityIdentity identity, Vector3 wireUnity, float groundedY, bool found)
+    {
+        if (identity == null || !found)
+            return;
+        Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(wireUnity);
+        string tile = VectorUtils.GetSwMapName(l2);
+        if (_mismatchLoggedTileByObject.TryGetValue(identity.Id, out string logged) && logged == tile)
+            return;
+        _mismatchLoggedTileByObject[identity.Id] = tile;
+        Debug.LogError(
+            "[NpcGrounding] wire Y diverged from walk mesh (>"
+            + WorldGrounding.SnapToleranceMeters.ToString("F1")
+            + " m) objectId=" + identity.Id
+            + " npcId=" + identity.NpcId
+            + " name='" + identity.Name + "'"
+            + " tile=" + tile
+            + " wireY=" + wireUnity.y.ToString("F3")
+            + " groundedY=" + groundedY.ToString("F3"));
+    }
+
+    public static void ForgetMismatchLog(int objectId)
+    {
+        _mismatchLoggedTileByObject.Remove(objectId);
+    }
+}
