@@ -12,6 +12,7 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
 
     ModelTable _models;
     ModelTable _savedModelsBinding;
+    EditModeNpcMetaTablesBootstrap.SavedBindings _savedNpcMeta;
     GameObject _poolHost;
     ObjectPoolManager _pool;
     GameObject _prototype;
@@ -19,6 +20,9 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
     [SetUp]
     public void SetUp()
     {
+        _savedNpcMeta = EditModeNpcMetaTablesBootstrap.CaptureBindings();
+        EditModeNpcMetaTablesBootstrap.BindFreshAndInitialize();
+        AnimTweenTable.Instance.Initialize();
         InterludeAnimResourceTakeTable.EnsureLoaded();
         _savedModelsBinding = TablePacketServices.Models;
         _models = new ModelTable();
@@ -39,6 +43,7 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
     public void TearDown()
     {
         TablePacketServices.RestoreModelsBinding(_savedModelsBinding);
+        EditModeNpcMetaTablesBootstrap.RestoreBindings(_savedNpcMeta);
         ObjectPoolPacketServices.Bind(pool: null);
         if (_prototype != null)
             Object.DestroyImmediate(_prototype);
