@@ -123,19 +123,60 @@ public sealed partial class WorldPacketApply
             // skill run is started by the apply below (#2226 5b S5: same hold + lease cycle, no local-player special case).
             if (MagicSkillPresentation.OpensCast(dto))
                 SkillCastPipelinePacketServices.Pipeline.PrepareIncomingCast(dto);
-            // Local player: presentation is inside PlayerWorldApply → MagicSkillPresentation.
-            // CharInfo / NPC: apply only (EntityActionSkill owns remote anim + SkillCastSound there).
-            apply.OnMagicSkillUse(entity, dto);
-            if (entity != DomainPacketServices.LocalPlayer)
+
+            bool remote = entity != DomainPacketServices.LocalPlayer;
+            int casterId = entity.Identity != null ? entity.Identity.Id : 0;
+            bool beganRemoteCastAudio = false;
+            // Shared ledger contract: audio begins before the pipeline binds (SkillCastEndLedger). The hero follows that
+            // through PlayerWorldApply → MagicSkillPresentation.PresentLocal; remote casters must match here.
+            if (remote && ShouldScheduleRemoteCastAudio(entity, dto))
             {
-                try { SkillCastSound.OnMagicSkillUse(entity, dto); }
-                catch (Exception sfx) { Debug.LogWarning("[SkillCastSound] " + sfx.Message); }
+                try
+                {
+                    SkillCastSound.OnMagicSkillUse(entity, dto);
+                    beganRemoteCastAudio = SkillCastEndLedger.HasUnendedAudioCast(casterId);
+                }
+                catch (Exception sfx)
+                {
+                    Debug.LogWarning("[SkillCastSound] " + sfx.Message);
+                }
             }
+
+            try
+            {
+                apply.OnMagicSkillUse(entity, dto);
+            }
+            catch
+            {
+                if (beganRemoteCastAudio)
+                    SkillCastSound.EndCast(casterId, "apply-failed");
+                throw;
+            }
+
+            if (beganRemoteCastAudio)
+                RollbackRemoteCastAudioIfPipelineUnbound(casterId, dto.SkillId);
         }
         finally
         {
             MagicSkillUseTrace.End();
         }
+    }
+
+    /// <summary>Remote cast audio: a normal cast that is not on a dead pawn (charges/potions/toggles skip in SkillCastSound).</summary>
+    static bool ShouldScheduleRemoteCastAudio(Entity entity, MagicSkillUseDto dto) =>
+        entity != null && !entity.IsDead() && dto != null && MagicSkillPresentation.OpensCast(dto);
+
+    /// <summary>Apply aborted without binding a pipeline generation — drop the release timers opened for this packet.</summary>
+    static void RollbackRemoteCastAudioIfPipelineUnbound(int casterId, int skillId)
+    {
+        if (casterId <= 0)
+            return;
+        SkillCastEndLedger.CastEndRecord record = SkillCastEndLedger.CurrentOf(casterId);
+        if (record == null || record.Ended || record.PipelineGeneration != 0)
+            return;
+        if (record.SkillId != 0 && skillId != 0 && record.SkillId != skillId)
+            return;
+        SkillCastSound.EndCast(casterId, "apply-aborted");
     }
 
     public void MagicSkillLaunched(MagicSkillLaunchedDto dto)
