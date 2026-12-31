@@ -47,6 +47,7 @@ public static class InterludeHudGaugeBarLabelStyle
         label.style.fontSize = RetailFontSizePx;
         label.style.unityTextAlign = TextAnchor.MiddleCenter;
         label.style.unityTextOutlineWidth = RetailOutlineWidthPx;
+        ApplyRetailTextShadow(label);
         label.style.letterSpacing = 0f;
         label.style.paddingLeft = 0f;
         label.style.unityFont = StyleKeyword.None;
@@ -61,6 +62,32 @@ public static class InterludeHudGaugeBarLabelStyle
         {
             label.style.unityFontDefinition = new StyleFontDefinition(font);
         }
+    }
+
+    /// <summary>Interlude HUD gauge/name captions: USS text-shadow plus inline so Unity 600 resolves the halo.</summary>
+    public static void ApplyRetailTextShadow(Label label)
+    {
+        if (label == null)
+            return;
+
+        label.style.textShadow = new TextShadow
+        {
+            offset = new Vector2(RetailTextShadowOffsetXPx, RetailTextShadowOffsetYPx),
+            blurRadius = RetailTextShadowBlurRadiusPx,
+            color = RetailTextShadowColor
+        };
+    }
+
+    /// <summary>Native StatusWnd gauge captions and player name (USS classes set layout; inline shadow matches retail halo).</summary>
+    public static void WireNativeStatusWndCaptionShadows(VisualElement statusWndRoot)
+    {
+        if (statusWndRoot == null)
+            return;
+
+        statusWndRoot.Query<Label>(className: "il-native-gauge-text").ForEach(ApplyRetailTextShadow);
+        Label userName = statusWndRoot.Q<Label>("UserName");
+        if (userName != null)
+            ApplyRetailTextShadow(userName);
     }
 
     /// <summary>
