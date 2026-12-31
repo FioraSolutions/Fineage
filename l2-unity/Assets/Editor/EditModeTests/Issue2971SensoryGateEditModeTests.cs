@@ -208,7 +208,7 @@ public sealed class Issue2971SensoryGateEditModeTests
         int rangedCalls = 0;
         var prevRanged = InterludeSfxBridge.PlayClipAtRanged;
         var prevLoad = InterludeSfxBridge.LoadClip;
-        InterludeSfxBridge.PlayClipAtRanged = (clip, pos, cat, vol, listener, rad) => rangedCalls++;
+        InterludeSfxBridge.PlayClipAtRanged = (clip, pos, cat, vol, listener, ownerId, slot, rad) => rangedCalls++;
         InterludeSfxBridge.LoadClip = _ => AudioClip.Create("lvl", 100, 1, 1000, false);
 
         bool played = LevelUpCelebrationAudio.TryPlay(remoteGo.transform.position, isLocalHero: false);
