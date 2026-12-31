@@ -18,7 +18,7 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
 
     protected override void PlayV2()
     {
-        if (!SkillCastVisualTag.TryRequireForPlayback(gameObject, out _, out _))
+        if (!TryBeginCompositePlayback())
             return;
 
         RepairEmptyV2PartsIfNeeded();
