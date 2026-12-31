@@ -39,6 +39,11 @@ public sealed class ShotOrbRemoteCastAttribution3122EditModeTests
     SkillExecutor _prevExecutor;
     IAnimationManager _prevAnimPacket;
     IAnimationManager _prevCtrlAnim;
+    CombatFacingService _facing;
+    CombatFacingService _prevFacing;
+
+    static readonly BindingFlags InstanceNonPublic =
+        BindingFlags.Instance | BindingFlags.NonPublic;
 
     [OneTimeSetUp]
     public void BindTables()
@@ -52,6 +57,15 @@ public sealed class ShotOrbRemoteCastAttribution3122EditModeTests
     [SetUp]
     public void SetUp()
     {
+        _prevFacing = PeekBoundFacing();
+        ClearCombatFacingLocator();
+        var facingGo = new GameObject("shotorb-3122-facing");
+        _spawned.Add(facingGo);
+        _facing = facingGo.AddComponent<CombatFacingService>();
+        typeof(CombatFacingService).GetField("_pawnYaw", InstanceNonPublic)
+            ?.SetValue(_facing, new L2PawnYaw());
+        CombatPacketServices.Bind(facing: _facing);
+
         _delayed.Clear();
         _prevDelayed = InterludeSfxBridge.PlayDelayed;
         _prevLoad = InterludeSfxBridge.LoadClip;
@@ -111,6 +125,8 @@ public sealed class ShotOrbRemoteCastAttribution3122EditModeTests
         ControllerPacketServices.Bind(animations: _prevCtrlAnim, gameWorld: null);
         ControllerPacketServices.EditorClearGameWorldBinding();
         DomainPacketServices.Bind(localPlayer: _previousLocal);
+        RestoreFacing(_prevFacing);
+        ClearCombatFacingLocator();
         _pipeline?.Clear();
         CastLease.Clear();
         AnimChannel.Clear();
@@ -127,6 +143,30 @@ public sealed class ShotOrbRemoteCastAttribution3122EditModeTests
     {
         FieldInfo field = typeof(World).GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
         field?.SetValue(world, value);
+    }
+
+    static CombatFacingService PeekBoundFacing() =>
+        (CombatFacingService)typeof(CombatPacketServices)
+            .GetField("_facing", BindingFlags.Static | BindingFlags.NonPublic)
+            ?.GetValue(null);
+
+    static void RestoreFacing(CombatFacingService previous)
+    {
+        if (previous != null)
+            CombatPacketServices.Bind(facing: previous);
+        else
+            typeof(CombatPacketServices).GetField("_facing", BindingFlags.Static | BindingFlags.NonPublic)
+                ?.SetValue(null, null);
+    }
+
+    static void ClearCombatFacingLocator()
+    {
+        FieldInfo instField = typeof(CombatFacingService).GetField(
+            "_instance", BindingFlags.Static | BindingFlags.NonPublic);
+        var stale = instField?.GetValue(null) as CombatFacingService;
+        instField?.SetValue(null, null);
+        if (stale != null && stale.gameObject != null)
+            UnityEngine.Object.DestroyImmediate(stale.gameObject);
     }
 
     MagicSkillUseDto Use(int casterId, int skillId, int hitMs = HitMs)
