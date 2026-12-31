@@ -29,7 +29,14 @@ public sealed class InterludeHudGaugeBarLabelEditModeTests
         string uss = File.ReadAllText(StyleSheetAssetPath);
         StringAssert.Contains("." + InterludeHudGaugeBarLabelStyle.ClassName, uss);
         StringAssert.Contains("color: rgb(220, 220, 220);", uss);
-        StringAssert.Contains("-unity-text-outline-width: 1px;", uss);
+        StringAssert.Contains("text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.95);", uss);
+        StringAssert.DoesNotContain(
+            ".il-hud-gauge-bar-label,\n.il-native-gauge-text",
+            uss.Replace("\r\n", "\n"),
+            "native StatusWnd labels must not share the layout gauge rule with 1px outline (#3183)");
+        StringAssert.Contains("-unity-text-outline-width: 0;", RuleBody(uss, ".il-hud-gauge-bar-label {"));
+        StringAssert.Contains("-unity-text-outline-width: 0;", RuleBody(uss, ".il-native-gauge-text {"));
+        StringAssert.Contains("text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.95);", RuleBody(uss, ".il-native-hud-name {"));
         StringAssert.Contains("Legacy UXML gauges (char select, inventory weight)", uss);
         StringAssert.Contains(".il-char-select .bar-label-numbers", uss);
         StringAssert.Contains(".bar-label-numbers {", uss);
@@ -88,6 +95,15 @@ public sealed class InterludeHudGaugeBarLabelEditModeTests
         Assert.IsNotNull(top);
         Assert.IsNotNull(mid);
         Assert.IsNotNull(bottom);
+    }
+
+    static string RuleBody(string uss, string selector)
+    {
+        string normalized = uss.Replace("\r\n", "\n");
+        int start = normalized.IndexOf(selector, System.StringComparison.Ordinal);
+        Assert.GreaterOrEqual(start, 0, "missing USS rule " + selector);
+        int end = normalized.IndexOf('}', start);
+        return normalized.Substring(start, end - start);
     }
 
     static VisualElement InstantiateNativeStatusWnd()
