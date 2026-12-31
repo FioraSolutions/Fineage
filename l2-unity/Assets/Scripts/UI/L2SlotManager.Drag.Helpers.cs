@@ -65,6 +65,9 @@ public partial class L2SlotManager
                 // is not duplicated.
                 OfferToTrade(inventorySlot, _hoverSlot);
                 break;
+            case SlotType.PetInventory:
+                PetWindowPacketServices.RequestGiveFromBag(inventorySlot.ItemInstance);
+                break;
             default:
                 if (!SystemUIPacketServices.Ui.MouseOverUI)
                 {
@@ -149,5 +152,20 @@ public partial class L2SlotManager
             return;
 
         ShortcutPacketServices.Shortcuts.AddShortcut(position, sourceSlot.Id, Shortcut.TYPE_SKILL, sourceSlot.Level);
+    }
+
+    /// <summary>InventoryWnd.uc: drag from PetInvenWnd onto the bag → RequestGetItemFromPet.</summary>
+    private void HandlePetInventoryDrag()
+    {
+        if (_hoverSlot == null)
+            return;
+
+        if (!PetInventoryDragRules.TryResolveTakeToBag(_draggedSlot.Type, _hoverSlot.Type, out _))
+            return;
+
+        if (_draggedSlot is not PetInventorySlot petSlot || petSlot.IsEmpty)
+            return;
+
+        PetWindowPacketServices.RequestTakeFromPet(petSlot);
     }
 }

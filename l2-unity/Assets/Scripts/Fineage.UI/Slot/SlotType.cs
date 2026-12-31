@@ -18,5 +18,7 @@ public enum SlotType
     Trash,
     PriceBuy,
     PriceSell,
-    Trade
+    Trade,
+    /// <summary>PetWnd.PetInvenWnd cells (#3003).</summary>
+    PetInventory
 }

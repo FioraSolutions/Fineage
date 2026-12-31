@@ -47,4 +47,7 @@ public static class DialogBoxIds
 
     /// <summary>DuelManager.uc <c>DIALOG_ASK_START</c> — accepts / declines an incoming duel challenge.</summary>
     public const int DuelAsk = 3;
+
+    /// <summary>PetWnd.uc <c>DIALOG_GIVEITEMTOPET</c> (2222) — stack count when giving / taking pet items.</summary>
+    public const int PetGiveItemCount = 4;
 }
