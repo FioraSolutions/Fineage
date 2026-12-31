@@ -204,10 +204,20 @@ public sealed class SkillCastMoved2827EditModeTests
 
     void BeginMagicSoundFromOnMagicSkillUse(int skillId)
     {
-        MagicSkillUseDto dto = Use(ObjectId, skillId);
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=" + skillId + " phase=cast"));
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + skillId + " "));
-        SkillCastSound.OnMagicSkillUse(_caster, dto);
+        EditModeWindStrike1177Voice.ConfigureHumanMageCaster(_caster);
+        Func<string, AudioClip> previousLoad = InterludeSfxBridge.LoadClip;
+        InterludeSfxBridge.LoadClip = path =>
+            path != null && path.Contains("SkillVoice") ? AudioClip.Create("voice-stub", 100, 1, 1000, false) : previousLoad(path);
+        try
+        {
+            MagicSkillUseDto dto = Use(ObjectId, skillId);
+            EditModeWindStrike1177Voice.ExpectCastVoiceFromGrp(skillId);
+            SkillCastSound.OnMagicSkillUse(_caster, dto);
+        }
+        finally
+        {
+            InterludeSfxBridge.LoadClip = previousLoad;
+        }
     }
 
     int LaunchTaggedProjectile(int casterId, ulong generation, bool unparented = false)

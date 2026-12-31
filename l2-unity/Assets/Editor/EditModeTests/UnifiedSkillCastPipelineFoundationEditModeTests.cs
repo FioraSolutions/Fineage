@@ -377,7 +377,7 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
         int hitMs = SkillgrpHitMs(skillId);
         SkillCastId id = _coordinator.NewCastId(ObjectId);
         MagicSkillUseDto use = Use(skillId, ObjectId, hitMs, targetId);
-        SkillTimelinePlan timeline = BuildTimeline(use);
+        SkillTimelinePlan timeline = BuildCoordinatorTimeline(use);
         return _coordinator.StartCast(
             SkillCastSnapshot.Capture(id, use, Actor(false), () => SkillCastTargetCapture.FromMagic(use, ObjectId)),
             timeline,
@@ -393,6 +393,23 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
         AnimationCombo combo = SkillExecutionPlanResolver.CastComboOf(use);
         SkillExecutionPlan plan = fixture.Build(use, kind, combo.GetAnimCycle(), () => DualBody(fixture));
         return SkillTimelinePlanResolver.Build(Snapshot(use, 1, false), plan);
+    }
+
+    /// <summary>Coordinator lifecycle tests do not need SpAtk body playback — empty magic plan avoids animator coupling.</summary>
+    static SkillTimelinePlan BuildCoordinatorTimeline(MagicSkillUseDto use)
+    {
+        int hitMs = use.HitTime;
+        int castMs = use.CastTime > 0 ? use.CastTime : SkillgrpCastMs(use.SkillId, hitMs);
+        SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
+            use.SkillId, use.SkillLvl, SkillPlanKind.Magic, System.Array.Empty<string>(),
+            _ => new SkillPlanTiming(hitMs, 0f, SkillPlanPhaseLength.Clips(System.Array.Empty<float>()), 0f, 1, false, use.TargetId, castMs)));
+        return SkillTimelinePlanResolver.Build(
+            SkillCastSnapshot.Capture(
+                new SkillCastId(ObjectId, 1),
+                use,
+                new SkillActorProfile(new EntityHandle(ObjectId, 1), "MFighter", "dual", false),
+                () => SkillCastTargetCapture.FromMagic(use, ObjectId)),
+            plan);
     }
 
     static SkillBodyProfile DualBody(SkillPlanRealTiming fixture) =>

@@ -85,7 +85,7 @@ public static partial class SkillCastSound
         int impactTargetId = impactTargetEntity != null && impactTargetEntity.Identity != null
             ? impactTargetEntity.Identity.Id
             : dto.TargetId > 0 ? dto.TargetId : 0;
-        Vector3 impactFallback = targetTf != null ? targetTf.position : pos;
+        Vector3 impactFallback = ResolveImpactPositionAtCapture(impactTargetEntity, targetTf, pos);
 
         Debug.Log(
             "[CastSync] PIPELINE.start skill=" + dto.SkillId +
