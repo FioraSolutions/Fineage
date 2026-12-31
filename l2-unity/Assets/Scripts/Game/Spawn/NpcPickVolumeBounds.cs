@@ -215,6 +215,9 @@ public static class NpcPickVolumeBounds
             probeAnimator.enabled = false;
         try
         {
+            deathClip.SampleAnimation(probe, deathClip.length * MonsterStateDeath.HoldFrom);
+            Physics.SyncTransforms();
+
             Renderer[] bodyRenderers = CollectBodyRenderers(probe);
             if (bodyRenderers.Length == 0)
             {
@@ -306,6 +309,14 @@ public static class NpcPickVolumeBounds
             return false;
         }
 
+        bool animatorWasEnabled = animator != null && animator.enabled;
+        if (animator != null)
+            animator.enabled = false;
+
+        // First SampleAnimation after Instantiate updates skinned meshes; measuring before that yields retail-only pick.
+        wait.SampleAnimation(pawnRoot, 0f);
+        Physics.SyncTransforms();
+
         Renderer[] bodyRenderers = CollectBodyRenderers(pawnRoot);
         if (bodyRenderers.Length == 0)
         {
@@ -314,10 +325,6 @@ public static class NpcPickVolumeBounds
                 + ": no body mesh renderer for Wait pick bounds, using retail collision cylinder only");
             return false;
         }
-
-        bool animatorWasEnabled = animator != null && animator.enabled;
-        if (animator != null)
-            animator.enabled = false;
 
         Transform root = pawnRoot.transform;
         bool any = false;
