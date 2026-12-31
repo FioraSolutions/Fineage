@@ -160,7 +160,7 @@ public static class L2EffectGeneratorMaterialConfigurator
             emitter.VelocityLossRange.Y.Max,
             emitter.VelocityLossRange.Z.Max,
             0f));
-        ConfigureLocationShape(material, emitter);
+        ApplyStartLocationShapeToMaterial(material, emitter, effectClassName);
         ConfigureRevolution(material, emitter);
         if (!IsBeamEmitter(emitter.ClassName))
         {
@@ -216,7 +216,6 @@ public static class L2EffectGeneratorMaterialConfigurator
         UcEmitterDefinition emitter)
     {
         SetFloat(material, "_SpawnMode", 2f);
-        SetFloat(material, "_FullTlsShape", emitter.IsPolarShape ? 1f : 0f);
         SetFloat(material, "_PtvdMode", ResolvePtvdMode(emitter.GetVelocityDirectionFrom));
         SetFloat(material, "_MotionMode", ResolveMotionMode(emitter));
         SetFloat(material, "_TransformMode",
@@ -386,7 +385,6 @@ public static class L2EffectGeneratorMaterialConfigurator
         UcEmitterDefinition emitter)
     {
         SetFloat(material, "_SpawnMode", 3f);
-        SetFloat(material, "_FullTlsShape", emitter.IsPolarShape ? 1f : 0f);
         SetFloat(material, "_MotionMode", ResolveMotionMode(emitter));
         SetFloat(material, "_OrientationMode", ResolveOrientationMode(emitter.UseDirectionAs));
         SetFloat(material, "_PtvdMode", ResolvePtvdMode(emitter.GetVelocityDirectionFrom));
@@ -455,7 +453,6 @@ public static class L2EffectGeneratorMaterialConfigurator
         UcEmitterDefinition emitter)
     {
         SetFloat(material, "_L2FxWorldCalibration", 1.4f);
-        SetFloat(material, "_UsePolar", emitter.IsPolarShape ? 1f : 0f);
         SetFloat(material, "_BeamEndpointMode", ResolveBeamEndpointMode(emitter.DetermineEndPointBy));
         SetFloat(material, "_OpacityRatio", 1f);
         SetVector(material, "_SizeRange", RangeVector(
@@ -966,19 +963,46 @@ public static class L2EffectGeneratorMaterialConfigurator
         material.EnableKeyword("_USE_SECOND_TEX");
     }
 
-    static void ConfigureLocationShape(Material material, UcEmitterDefinition emitter)
+    /// <summary>
+    /// Writes <c>_HeLocationShape</c> (0–3) and legacy <c>_FullTlsShape</c> / <c>_UsePolar</c> from UC.
+    /// Also applies <c>_SphereRadiusRangeUc</c> when the UC defines it (sphere / All).
+    /// </summary>
+    public static void ApplyStartLocationShapeToMaterial(
+        Material material,
+        UcEmitterDefinition emitter,
+        string effectClassName = null)
     {
-        float shape = 0f;
-        if (emitter.IsSphereShape)
+        if (material == null || emitter == null)
         {
-            shape = 1f;
-        }
-        else if (emitter.IsPolarShape)
-        {
-            shape = 2f;
+            return;
         }
 
-        SetFloat(material, "_HeLocationShape", shape);
+        int ordinal = L2EffectStartLocationShapeUtil.Box;
+        if (!L2EffectStartLocationShapeUtil.TryResolveHeLocationShapeOrdinal(emitter, out ordinal, out _))
+        {
+            L2EffectStartLocationShapeUtil.LogUnknownShape(effectClassName, emitter);
+            ordinal = L2EffectStartLocationShapeUtil.Box;
+        }
+
+        if (ordinal == L2EffectStartLocationShapeUtil.Polar &&
+            !L2EffectStartLocationShapeUtil.PolarRadiusIsNonempty(emitter))
+        {
+            L2EffectStartLocationShapeUtil.LogPolarRadiusMissing(effectClassName, emitter);
+        }
+
+        float legacyPolar = L2EffectStartLocationShapeUtil.LegacyPolarTlsFlag(ordinal);
+        SetFloat(material, "_HeLocationShape", ordinal);
+        if (material.HasProperty("_FullTlsShape"))
+        {
+            SetFloat(material, "_FullTlsShape", legacyPolar);
+        }
+
+        if (material.HasProperty("_UsePolar") &&
+            IsBeamEmitter(emitter.ClassName))
+        {
+            SetFloat(material, "_UsePolar", legacyPolar);
+        }
+
         if (emitter.HasSphereRadiusRange)
         {
             SetVector(material, "_SphereRadiusRangeUc", RangeVector(

@@ -162,9 +162,8 @@ public sealed class IceDaggerVertMeshEditModeTests
 
         string configurator = File.ReadAllText(Path.Combine(
             Application.dataPath, "..", "Assets/Editor/L2EffectGenerator/Materials/L2EffectGeneratorMaterialConfigurator.cs"));
-        Assert.IsTrue(
-            Regex.IsMatch(configurator, @"_FullTlsShape""\s*,\s*\w+\.IsPolarShape\s*\?\s*1"),
-            "Configurator writes _FullTlsShape = IsPolarShape ? 1 : 0");
+        StringAssert.Contains("ApplyStartLocationShapeToMaterial", configurator);
+        StringAssert.Contains("LegacyPolarTlsFlag", configurator);
     }
 
     [Test]
