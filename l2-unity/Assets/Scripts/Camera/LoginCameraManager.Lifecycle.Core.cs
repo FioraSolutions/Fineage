@@ -25,6 +25,12 @@ public partial class LoginCameraManager : MonoBehaviour
         SwitchCamera("Login");
     }
 
+    void OnDestroy()
+    {
+        if (_instance == this)
+            _instance = null;
+    }
+
     private void Start() {
         // Cameras wired in Awake so StudioListener exists before FMOD's first Update.
         // Forest login vista: SwitchCamera("Login") → LoginForestPresenter.Present.

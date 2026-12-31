@@ -229,12 +229,36 @@ public sealed partial class WorldPacketApply
         {
             if (MagicSkillPresentation.OpensCast(dto))
                 SkillCastPipelinePacketServices.Pipeline.PrepareIncomingCast(dto);
-            apply.OnMagicSkillUse(entity, dto);
-            if (entity != DomainPacketServices.LocalPlayer)
+
+            bool remote = entity != DomainPacketServices.LocalPlayer;
+            int casterId = entity.Identity != null ? entity.Identity.Id : 0;
+            bool beganRemoteCastAudio = false;
+            if (remote && ShouldScheduleRemoteCastAudio(entity, dto))
             {
-                try { SkillCastSound.OnMagicSkillUse(entity, dto); }
-                catch (Exception sfx) { Debug.LogWarning("[SkillCastSound] " + sfx.Message); }
+                try
+                {
+                    SkillCastSound.OnMagicSkillUse(entity, dto);
+                    beganRemoteCastAudio = SkillCastEndLedger.HasUnendedAudioCast(casterId);
+                }
+                catch (Exception sfx)
+                {
+                    Debug.LogWarning("[SkillCastSound] " + sfx.Message);
+                }
             }
+
+            try
+            {
+                apply.OnMagicSkillUse(entity, dto);
+            }
+            catch
+            {
+                if (beganRemoteCastAudio)
+                    SkillCastSound.EndCast(casterId, "apply-failed");
+                throw;
+            }
+
+            if (beganRemoteCastAudio)
+                RollbackRemoteCastAudioIfPipelineUnbound(casterId, dto.SkillId);
         }
         finally
         {

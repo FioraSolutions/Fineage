@@ -178,6 +178,17 @@ public static partial class LocomotionGait
         return avatar == null || !avatar.isValid;
     }
 
+    /// <summary>EditMode/probe sampling that respects humanoid avatars and UKX .ao rig roots.</summary>
+    public static void SampleClipForMeasurement(GameObject go, AnimationClip clip, float time, Animator animator)
+    {
+        if (go == null || clip == null)
+            return;
+        GameObject sampleRoot = ResolveSampleGameObject(go.transform, clip);
+        if (sampleRoot == null)
+            sampleRoot = go;
+        EvaluateClip(sampleRoot, clip, time, animator);
+    }
+
     static void EvaluateClip(GameObject go, AnimationClip clip, float time, Animator animator)
     {
         if (!Application.isPlaying || UseTransformSampling(clip, animator))

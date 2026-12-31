@@ -434,6 +434,14 @@ public sealed class SkillCastPipeline
     /// <summary>Unified pipeline end of the caster's live cast with an explicit reason. First end wins (idempotent).</summary>
     public void CancelCast(int casterObjectId, SkillCastEndReason endReason, string reason)
     {
+        if (endReason == SkillCastEndReason.CasterDied || endReason == SkillCastEndReason.Despawned)
+        {
+            Entity caster = EntityActionSkill.ResolveEntity(casterObjectId);
+            SkillCastCasterVisualCleanup.EndDetachedCastPresentationForCaster(
+                casterObjectId,
+                caster != null ? caster.transform : null);
+        }
+
         List<SkillCastLiveContext> detached = DetachedContextsOf(casterObjectId);
         if (!_liveByCaster.TryGetValue(casterObjectId, out SkillCastLiveContext live) || live == null)
         {

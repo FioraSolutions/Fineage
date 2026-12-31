@@ -11,6 +11,7 @@ python3 scripts/check-anim-rotation-hygiene.py
 # but unity-editmode is not a PR gate, so a new prefab without a re-run of build_skill_visual_runtime.py
 # used to land red on dev (#2106 did).
 python3 scripts/check-effect-prefab-index.py
+python3 scripts/check-effect-start-location-shape.py
 python3 scripts/check-runtime-effect-prefab-table-only.py
 python3 tools/interlude-extract/test_effect_prefab_resolver.py
 python3 scripts/test_prefab_nested_references.py
@@ -23,9 +24,11 @@ python3 scripts/check-frozen-net-domain-maps.py
 python3 scripts/check-no-os-vault-login.py
 python3 scripts/check-net-zone-inbound-opcodes.py
 python3 scripts/gen_imported_mesh_folders.py --check
+python3 scripts/test_gen_npc_prefab_index.py
 # --check also fails when indexed meshes still have prefab/model stem collisions.
-python3 scripts/gen_npc_prefab_index.py --check
+python3 scripts/gen_npc_prefab_index.py --check --fail-on-resolvable-gap
 python3 scripts/reconcile_npcgrp_interlude.py --check > /dev/null
+python3 scripts/check_sysstring_c6_parity.py --check
 python3 scripts/check_npcgrp_interlude_coverage.py --check
 python3 scripts/strip_noninterlude_npcgrp_packages.py --check > /dev/null
 python3 scripts/strip_unimported_npcgrp_packages.py --check > /dev/null
@@ -40,6 +43,9 @@ python3 scripts/pack-client.py --self-test
 
 python3 scripts/check-client-asmdef-layout.py
 python3 scripts/check-deco-archive-fixture.py
+python3 scripts/check-terrain-deco-mesh-gap.py --self-test
+python3 -m unittest -q scripts/test_check_terrain_deco_mesh_gap.py
+python3 scripts/check-terrain-deco-mesh-gap.py --check
 python3 scripts/check-unity-meta-guids.py
 python3 scripts/test_unity_meta_integrity.py
 python3 scripts/check-unity-meta-integrity.py

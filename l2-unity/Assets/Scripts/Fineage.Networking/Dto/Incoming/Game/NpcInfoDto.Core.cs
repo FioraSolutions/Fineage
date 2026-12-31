@@ -90,6 +90,7 @@ public partial class NpcInfoDto : IWireDto
         int allyId = reader.ReadI();
         int allyCrest = reader.ReadI();
         byte insideZone = reader.ReadB(); //(_npc.isInsideZone(ZoneId.WATER) ? 1 : _npc.isFlying() ? 2 : 0); // C2
+        Identity.InsideZone = insideZone;
         byte teamId = reader.ReadB();
         double _collisionRadius = reader.ReadD();
         double _collisionHeight = reader.ReadD();
@@ -97,6 +98,7 @@ public partial class NpcInfoDto : IWireDto
         Appearance.CollisionRadius = (float)_collisionRadius;
         int _enchantEffect = reader.ReadI();
         int isFlying = reader.ReadI();
+        Identity.ServerReportsFlying = isFlying != 0;
 
         if (Identity.NpcId == 31775)
         {

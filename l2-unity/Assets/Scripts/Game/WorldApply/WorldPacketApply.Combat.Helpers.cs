@@ -116,6 +116,23 @@ public sealed partial class WorldPacketApply
         ApplyMagicSkillUseNow(entity, dto);
     }
 
+    /// <summary>Remote cast audio: a normal cast that is not on a dead pawn (charges/potions/toggles skip in SkillCastSound).</summary>
+    static bool ShouldScheduleRemoteCastAudio(Entity entity, MagicSkillUseDto dto) =>
+        entity != null && !entity.IsDead() && dto != null && MagicSkillPresentation.OpensCast(dto);
+
+    /// <summary>Apply aborted without binding a pipeline generation — drop the release timers opened for this packet.</summary>
+    static void RollbackRemoteCastAudioIfPipelineUnbound(int casterId, int skillId)
+    {
+        if (casterId <= 0)
+            return;
+        SkillCastEndLedger.CastEndRecord record = SkillCastEndLedger.CurrentOf(casterId);
+        if (record == null || record.Ended || record.PipelineGeneration != 0)
+            return;
+        if (record.SkillId != 0 && skillId != 0 && record.SkillId != skillId)
+            return;
+        SkillCastSound.EndCast(casterId, "apply-aborted");
+    }
+
     public void MagicSkillLaunched(MagicSkillLaunchedDto dto)
     {
         if (dto == null)

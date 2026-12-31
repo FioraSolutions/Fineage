@@ -45,7 +45,7 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
 
     void OnDestroy() {
         if (_deadManager != null)
-            _deadManager.OnReadyToRemove -= RemoveObject;
+            _deadManager.OnCorpseFadeFinished -= CompleteCorpseFadeVisual;
         _entityWait.CancelAll();
         if (_instance == this)
             ClearPerfMetricsContext();

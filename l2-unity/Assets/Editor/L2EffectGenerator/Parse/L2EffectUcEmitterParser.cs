@@ -789,6 +789,12 @@ public static class L2EffectUcEmitterParser
     public static string NormalizeStartLocationShape(string value)
     {
         string trimmed = (value ?? string.Empty).Trim();
+        if (trimmed.Length == 0)
+        {
+            // UE2 enum default: PTLS_Box (Engine.u EParticleStartLocationShape).
+            return "PTLS_Box";
+        }
+
         switch (trimmed)
         {
             case "0": return "PTLS_Box";

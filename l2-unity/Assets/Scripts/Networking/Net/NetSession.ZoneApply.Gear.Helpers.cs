@@ -8,7 +8,10 @@ public sealed partial class NetSession
 {
     internal void ApplyUserInfo(UserInfoNetMsg msg)
     {
-        ZoneWireEntityRegistry.NoteWirePresence((int)msg.EntityValue, msg.EntityGeneration);
+        if (msg == null)
+            return;
+        if (!TryGatePresenceRefresh("UserInfo", msg.EntityValue, msg.EntityGeneration, allowSelfWithoutGen: true))
+            return;
 
         // The zone server sends UserInfo right after the self EntitySpawn, while the
         // world scene is still loading. NoteUserInfo stashes it and overlays the live
@@ -64,8 +67,13 @@ public sealed partial class NetSession
 
     internal void ApplyMoveState(MoveStateMsg move)
     {
-        MoveStateApplyCountForTests++;
+        if (move == null)
+            return;
         int objectId = (int)move.EntityValue;
+        if (!TryGateEntityDelta("MoveState", objectId, move.EntityGeneration))
+            return;
+
+        MoveStateApplyCountForTests++;
         Vector3 dest = VectorUtils.ConvertPosToUnity(new Vector3(move.DestX, move.DestY, move.DestZ));
         Vector3 origin = VectorUtils.ConvertPosToUnity(new Vector3(move.OriginX, move.OriginY, move.OriginZ));
         World world = WorldApplyPacketServices.GameWorld ?? ControllerPacketServices.GameWorld;
@@ -103,7 +111,11 @@ public sealed partial class NetSession
 
     internal void ApplyCorrection(PositionCorrectionMsg corr)
     {
+        if (corr == null)
+            return;
         int objectId = (int)corr.EntityValue;
+        if (!TryGateEntityDelta("PositionCorrection", objectId, corr.EntityGeneration))
+            return;
         Vector3 pos = VectorUtils.ConvertPosToUnity(new Vector3(corr.X, corr.Y, corr.Z));
         // Mobius StopRotation (Bluff / turn effects) ships as PositionCorrection with a real heading; plain
         // ValidatePosition drift leaves it 0, and heading 0 is also a valid "north" yaw — so only trust it when

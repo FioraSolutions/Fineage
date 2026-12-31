@@ -41,6 +41,10 @@ public partial class SkillListWindow : L2PopupWindow
     bool _skillListTabsReady;
     string _loggedDeferReason;
 
+    VisualElement _skillsPanelRoot;
+    bool _skillsPanelRootFaultLogged;
+    bool _skillsPanelRootPermanentlyMissing;
+
 
 
    

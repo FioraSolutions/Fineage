@@ -119,11 +119,5 @@ public static class QuestTreeJournal
         return new QuestTreeTargetInfo(questId, step.QuestWorldX, step.QuestWorldY, step.QuestWorldZ, full, full);
     }
 
-    static string Sys(Func<int, string> sysString, int id)
-    {
-        string s = sysString(id);
-        if (string.IsNullOrEmpty(s))
-            throw new InvalidOperationException($"[QuestTree] sysstring {id} is missing (sysstring-e.dat).");
-        return s;
-    }
+    static string Sys(Func<int, string> sysString, int id) => sysString(id);
 }

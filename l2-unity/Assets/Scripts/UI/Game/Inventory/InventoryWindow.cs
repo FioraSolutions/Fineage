@@ -10,6 +10,12 @@ public partial class InventoryWindow : L2PopupWindow
 {
     public static int PLAYER_INVENTORY_SIZE = 81;
 
+    /// <summary>Interlude classic bag limit (81 slots include one disabled tail cell).</summary>
+    public const int PlayerInventoryLimit = 80;
+
+    /// <summary>Interlude InventoryWnd QuestItem ItemWindow maxItemNum (xdat).</summary>
+    public const int QuestItemWindowMax = 250;
+
     /// <summary>Interlude InventoryWnd bag columns (ItemWindow). Classic expand used 9/12.</summary>
     public const int BagColumns = 6;
 

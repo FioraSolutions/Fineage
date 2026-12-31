@@ -7,6 +7,64 @@ using UnityEngine.UIElements;
 
 public partial class SkillListWindow : L2PopupWindow
 {
+    void ResetSkillsPanelMountState()
+    {
+        if (_builderTabs != null)
+            _builderTabs.EventSwitchOut -= OnSwitchEventOut;
+
+        _builderTabs = new BuilderTabs();
+        _skillsPanelRoot = null;
+        _skillListTabsReady = false;
+        _skillsPanelRootFaultLogged = false;
+        _skillsPanelRootPermanentlyMissing = false;
+        _loggedDeferReason = null;
+    }
+
+    VisualElement ResolveSkillsPanelRoot()
+    {
+        if (_skillsPanelRoot != null)
+        {
+            if (_skillsPanelRoot.panel != null)
+                return _skillsPanelRoot;
+
+            _skillsPanelRoot = null;
+        }
+
+        return TryBindSkillsPanelRootFromWindowShell() ? _skillsPanelRoot : null;
+    }
+
+    bool TryBindSkillsPanelRootFromWindowShell()
+    {
+        if (_windowEle == null)
+            return false;
+
+        VisualElement found = _windowEle.Q<VisualElement>("content");
+        if (found == null)
+            return false;
+
+        _skillsPanelRoot = found;
+        return true;
+    }
+
+    void LogSkillsPanelRootFaultOnce(string phase)
+    {
+        if (_skillsPanelRootFaultLogged)
+            return;
+
+        _skillsPanelRootFaultLogged = true;
+        _skillsPanelRootPermanentlyMissing = true;
+        _pendingSkills = null;
+        Debug.LogError(
+            "[SkillList] " + phase +
+            ": SkillListWindow.uxml control 'content' missing under this window shell — cannot refresh skill list layout.");
+    }
+
+    VisualElement QuerySkillsPanelElement(string name)
+    {
+        VisualElement panelRoot = ResolveSkillsPanelRoot();
+        return panelRoot != null ? panelRoot.Q<VisualElement>(name) : null;
+    }
+
     public SkillInstance GetSkillInstanceBySkillId(int skillId)
     {
         if (_allSkills == null)

@@ -173,6 +173,23 @@ public sealed class UcEmitterDefinition
         }
     }
 
+    public bool IsAllLocationShape
+    {
+        get
+        {
+            return string.Equals(L2EffectUcEmitterParser.NormalizeStartLocationShape(StartLocationShape), "PTLS_All", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    /// <summary>Sprite/mesh TLS polar branch or beam polar spawn (PTLS_Polar or PTLS_All).</summary>
+    public bool UsesLegacyPolarTlsPath
+    {
+        get
+        {
+            return IsPolarShape || IsAllLocationShape;
+        }
+    }
+
     public int ResolveNativeCoordinateSystem()
     {
         return L2ParticleCoordinateSystemUtil.ParseNative(CoordinateSystem);

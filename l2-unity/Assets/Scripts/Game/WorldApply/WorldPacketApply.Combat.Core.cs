@@ -47,6 +47,8 @@ public sealed partial class WorldPacketApply
             // " id=" + dto.ObjectId +
             // " dead=" + entity.IsDead() +
             // " type=" + entity.GetType().Name);
+        // Detached cast outlives and pawn-tagged cast roots end before corpse fade / death presentation (#3052, #3116).
+        SkillCastCasterVisualCleanup.EndDetachedCastPresentationForCaster(dto.ObjectId, entity.transform);
         // A dead caster's cast ends here, once, through the one outside end (lease, hold, track): its run's final
         // transition is Dead (Mobius Creature.doDie, Creature.java:2451).
         MagicSkillPresentation.CasterDied(dto.ObjectId);

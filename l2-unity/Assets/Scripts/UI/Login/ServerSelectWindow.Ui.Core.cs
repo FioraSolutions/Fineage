@@ -35,14 +35,16 @@ public partial class ServerSelectWindow : L2Window
 
     void WireNativeButtons(VisualElement shell)
     {
-        Button confirmButton = shell.Q<Button>("ConfirmButton");
-        if (confirmButton != null)
+        _confirmButton = shell.Q<Button>("ConfirmButton");
+        if (_confirmButton != null)
         {
-            confirmButton.AddManipulator(new ButtonClickSoundManipulator(confirmButton));
-            confirmButton.RegisterCallback<ClickEvent>(_ => ConfirmButtonPressed());
+            _confirmButton.AddManipulator(new ButtonClickSoundManipulator(_confirmButton));
+            _confirmButton.RegisterCallback<ClickEvent>(_ => ConfirmButtonPressed());
         }
         else
             Debug.LogError("[ServerSelect] ConfirmButton missing in UXML");
+
+        _netStatusLabel = shell.Q<Label>("InfoTitle");
 
         Button cancelButton = shell.Q<Button>("CancelButton");
         if (cancelButton != null)

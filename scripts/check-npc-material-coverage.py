@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Fail CI when npcgrp names an NPC texture that has no actor material and is not a known gap.
 
-ModelTable.CacheNpcs resolves the texture list of the first npcgrp row of every mesh whose prefab is
-imported, through ArmorMaterialSlots -> LoadArmorMaterial (``SysTextures/<pkg>/Materials/<asset>``). A
-texture without that .mat is a [ModelTable] error in the Unity console. The question "which textures
-does the NPC cache need and which are missing" has ONE definition,
+Spawn-time NPC skin binding resolves every loadable npcgrp row's texture list through
+ArmorMaterialSlots -> LoadArmorMaterial (``SysTextures/<pkg>/Materials/<asset>``). A texture without
+that .mat is a [ModelTable] / [NpcSpawnSkin] error in the Unity console. The question "which textures
+do loadable npcgrp rows need and which are missing" has ONE definition,
 ``tools/interlude/import_npc_materials.py`` (npc_texture_refs / missing_npc_materials); this guard and
 the importer both call it.
 
@@ -74,14 +74,21 @@ def self_test(mod) -> None:
             "npc_begin\tnpc_id=3\tmesh_name=[LineageMonsters.nope_m00]\ttexture_name={[LineageMonstersTex.nope_t00]}\tx=1\n"  # no prefab
         )
         refs = mod.npc_texture_refs(grp, folders, anim)
-        assert refs == {"LineageMonstersTex.orc_t00": "1", "LineageMonstersTex.orc_t01": "1"}, refs
+        assert refs == {
+            "LineageMonstersTex.orc_t00": "1",
+            "LineageMonstersTex.orc_t01": "1",
+            "LineageMonstersTex.orc_t09": "2",
+        }, refs
         missing = mod.missing_npc_materials(grp, folders, anim, sysr)
-        assert missing == {"LineageMonstersTex.orc_t01": "1"}, missing
+        assert missing == {
+            "LineageMonstersTex.orc_t01": "1",
+            "LineageMonstersTex.orc_t09": "2",
+        }, missing
         errs = check(refs, missing, set(), "m.txt")
-        assert len(errs) == 1 and "orc_t01" in errs[0], errs
-        assert check(refs, missing, {"LineageMonstersTex.orc_t01"}, "m.txt") == []
+        assert len(errs) == 2 and any("orc_t01" in e for e in errs) and any("orc_t09" in e for e in errs), errs
+        assert check(refs, missing, {"LineageMonstersTex.orc_t01", "LineageMonstersTex.orc_t09"}, "m.txt") == []
         errs = check(refs, missing, {"LineageMonstersTex.orc_t01", "LineageMonstersTex.orc_t00", "X.gone"}, "m.txt")
-        assert len(errs) == 2 and any("orc_t00" in e and "has a material" in e for e in errs) \
+        assert len(errs) == 3 and any("orc_t00" in e and "has a material" in e for e in errs) \
             and any("X.gone" in e for e in errs), errs
     assert mod.naming_implies_cutout("orc_t01") and not mod.naming_implies_cutout("orc_t00")
     assert mod.props_cutout("AlphaTest = true\nAlphaRef = 160\n") == (True, 160)

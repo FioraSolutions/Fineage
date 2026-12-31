@@ -192,6 +192,7 @@ public sealed class EntitySpawnWireValidate1824EditModeTests
             Assert.IsNotNull(apply);
             EntitySpawnMsg bad = ValidPlayer(objectId: 7001);
             bad.IsSelf = true;
+            bad.EntityGeneration = 1;
             bad.MaxHp = 0;
             LogAssert.Expect(LogType.Error, new Regex("EntitySpawn: rejecting objectId=7001 invalid MaxHp"));
             apply.Invoke(session, new object[] { bad });

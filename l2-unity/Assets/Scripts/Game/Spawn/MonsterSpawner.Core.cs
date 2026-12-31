@@ -20,6 +20,8 @@ public sealed partial class MonsterSpawner
         if (npcGo == null)
             return null;
 
+        EntitySpawnShared.ApplyNpcSpawnSkinMaterials(npcGo, identity.NpcId, request.Npcgrp);
+
         npcGo.transform.SetParent(world.MonstersContainer);
         MonsterEntity npc = EntitySpawnShared.FindOnPrefab<MonsterEntity>(npcGo);
         if (npc == null)

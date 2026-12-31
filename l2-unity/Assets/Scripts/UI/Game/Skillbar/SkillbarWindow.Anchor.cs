@@ -180,9 +180,9 @@ public partial class SkillbarWindow
             parentWidth,
             parentHeight);
 
-        _windowEle.style.translate = StyleKeyword.Null;
-        _windowEle.style.right = StyleKeyword.Null;
-        _windowEle.style.bottom = StyleKeyword.Null;
+        _windowEle.style.translate = new Translate(0f, 0f);
+        _windowEle.style.right = StyleKeyword.Auto;
+        _windowEle.style.bottom = StyleKeyword.Auto;
         _windowEle.style.left = pos.x;
         _windowEle.style.top = pos.y;
         _windowEle.style.visibility = Visibility.Visible;

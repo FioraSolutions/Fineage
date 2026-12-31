@@ -1,0 +1,116 @@
+using System.Reflection;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+/// <summary>
+/// #2994: native StatusWnd gauge captions and UserName keep layout metrics but pick up the shared
+/// retail HUD 1px black text outline from <c>L2StyleSheet.uss</c>.
+/// </summary>
+public sealed class StatusWindowReadableText2994EditModeTests
+{
+    const string StyleSheetAssetPath = "Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss";
+
+    IPanel _panel;
+    PanelSettings _panelSettings;
+
+    [TearDown]
+    public void TearDown()
+    {
+        if (_panelSettings != null)
+            Object.DestroyImmediate(_panelSettings);
+        _panel = null;
+        _panelSettings = null;
+    }
+
+    [Test]
+    public void Native_StatusWnd_labels_resolve_retail_outline_on_panel()
+    {
+        VisualElement root = InstantiateStatusWnd();
+        AttachToPanel(root);
+
+        AssertOutlineAndMetrics(root.Q<Label>("UserName"), 10f, Position.Relative);
+
+        foreach (string name in new[] { "CPBar__text", "HPBar__text", "MPBar__text", "EXPBar__text" })
+        {
+            AssertOutlineAndMetrics(root.Q<Label>(name), 9f, Position.Absolute);
+        }
+    }
+
+    static VisualElement InstantiateStatusWnd()
+    {
+        VisualTreeAsset uxml = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/StatusWindow");
+        Assert.IsNotNull(uxml, "StatusWindow.uxml must load from Resources");
+        VisualElement root = uxml.Instantiate().Q("StatusWnd");
+        Assert.IsNotNull(root, "StatusWnd root element");
+        root.style.width = 176f;
+        root.style.height = 84f;
+        return root;
+    }
+
+    VisualElement AttachToPanel(VisualElement root)
+    {
+        if (_panel == null)
+        {
+            System.Type panelType = typeof(IPanel).Assembly.GetType("UnityEngine.UIElements.Panel");
+            Assert.IsNotNull(panelType, "UI Toolkit Panel type not found");
+            MethodInfo createEditorPanel = panelType.GetMethod(
+                "CreateEditorPanel",
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            Assert.IsNotNull(createEditorPanel, "UI Toolkit Panel.CreateEditorPanel not found");
+            _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+            ThemeStyleSheet theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(
+                "Assets/Resources/Unity/UI Toolkit/UnityDefaultRuntimeTheme.tss");
+            Assert.IsNotNull(theme, "Unity default runtime theme");
+            _panelSettings.themeStyleSheet = theme;
+            _panel = (IPanel)createEditorPanel.Invoke(null, new object[] { _panelSettings });
+            _panel.visualTree.style.width = 640;
+            _panel.visualTree.style.height = 480;
+
+            StyleSheet sheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(StyleSheetAssetPath);
+            Assert.IsNotNull(sheet, "L2StyleSheet.uss");
+            if (!_panel.visualTree.styleSheets.Contains(sheet))
+                _panel.visualTree.styleSheets.Add(sheet);
+        }
+
+        _panel.visualTree.Add(root);
+        ForceLayout(root);
+        return root;
+    }
+
+    void ForceLayout(VisualElement root)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        MethodInfo applyStyles = _panel.GetType().GetMethod("ApplyStyles", flags);
+        MethodInfo validateLayout = _panel.GetType().GetMethod("ValidateLayout", flags);
+        Assert.IsNotNull(applyStyles, "UI Toolkit panel ApplyStyles not found");
+        Assert.IsNotNull(validateLayout, "UI Toolkit panel ValidateLayout not found");
+        applyStyles.Invoke(_panel, null);
+        validateLayout.Invoke(_panel, null);
+        Assert.IsNotNull(root.panel, "StatusWnd root must be on a panel after attach");
+    }
+
+    static void AssertOutlineAndMetrics(Label label, float expectedFontSizePx, Position expectedPosition)
+    {
+        Assert.IsNotNull(label, "missing label");
+
+        IResolvedStyle resolved = label.resolvedStyle;
+        Assert.AreEqual(1f, resolved.unityTextOutlineWidth, 0.01f, label.name + " outline width");
+        Assert.AreEqual(Color.black, resolved.unityTextOutlineColor, label.name + " outline color");
+        Assert.AreEqual(expectedFontSizePx, resolved.fontSize, 0.01f, label.name + " font-size");
+        Assert.AreEqual(expectedPosition, resolved.position, label.name + " position");
+        Assert.AreEqual(0f, resolved.marginLeft, 0.01f, label.name + " margin-left");
+        Assert.AreEqual(0f, resolved.marginTop, 0.01f, label.name + " margin-top");
+        Assert.AreEqual(0f, resolved.paddingLeft, 0.01f, label.name + " padding-left");
+        Assert.AreEqual(0f, resolved.letterSpacing, 0.01f, label.name + " letter-spacing");
+
+        if (expectedPosition == Position.Absolute)
+        {
+            Assert.AreEqual(0f, label.resolvedStyle.left, 0.01f, label.name + " left");
+            Assert.AreEqual(0f, label.resolvedStyle.top, 0.01f, label.name + " top");
+            Assert.AreEqual(0f, label.resolvedStyle.right, 0.01f, label.name + " right");
+            Assert.AreEqual(0f, label.resolvedStyle.bottom, 0.01f, label.name + " bottom");
+        }
+    }
+}

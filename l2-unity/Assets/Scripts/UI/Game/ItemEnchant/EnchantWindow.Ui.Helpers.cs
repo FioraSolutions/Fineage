@@ -113,7 +113,7 @@ public partial class EnchantWindow : L2PopupWindow
     private string GetChooseTargetPrompt()
     {
         string sys = TablePacketServices.SysStrings != null
-            ? TablePacketServices.SysStrings.GetInterlude(ItemEnchantSessionState.SysStringChooseTarget)
+            ? TablePacketServices.SysStrings.Get(ItemEnchantSessionState.SysStringChooseTarget)
             : null;
         return !string.IsNullOrEmpty(sys) ? sys : "Choose Enchant Target";
     }

@@ -62,6 +62,10 @@ public partial class InventoryWindow
     {
         if (_activeTab != switchTo)
         {
+            L2SlotManager slots = HudCorePacketServices.Slots;
+            if (slots != null)
+                slots.CancelInventoryDragIfAny();
+
             if (_activeTab != null)
             {
                 _activeTab.TabContainer.AddToClassList("unselected-tab");
