@@ -217,7 +217,7 @@ public static class NpcPickVolumeBounds
                 float t = i == samples
                     ? holdT
                     : Mathf.Lerp(deathClip.length * MonsterStateDeath.HoldFrom, holdT, i / (float)samples);
-                deathClip.SampleAnimation(probe, t);
+                LocomotionGait.SampleClipForMeasurement(probe, deathClip, t, probeAnimator);
                 Physics.SyncTransforms();
                 for (int r = 0; r < bodyRenderers.Length; r++)
                 {
@@ -311,7 +311,7 @@ public static class NpcPickVolumeBounds
         for (int i = 0; i <= samples; i++)
         {
             float t = wait.length * i / samples;
-            wait.SampleAnimation(pawnRoot, t);
+            LocomotionGait.SampleClipForMeasurement(pawnRoot, wait, t, animator);
             Physics.SyncTransforms();
             for (int r = 0; r < bodyRenderers.Length; r++)
             {
@@ -369,15 +369,16 @@ public static class NpcPickVolumeBounds
         if (box == null || clickArea == null)
             return;
 
-        Vector3 lossy = clickArea.lossyScale;
+        // Use click_area localScale only — parent draw scale enlarges world pick via Transform (not by shrinking local size).
+        Vector3 div = clickArea.localScale;
         box.center = new Vector3(
-            SafeDiv(rootLocal.center.x, lossy.x),
-            SafeDiv(rootLocal.center.y, lossy.y),
-            SafeDiv(rootLocal.center.z, lossy.z));
+            SafeDiv(rootLocal.center.x, div.x),
+            SafeDiv(rootLocal.center.y, div.y),
+            SafeDiv(rootLocal.center.z, div.z));
         box.size = new Vector3(
-            SafeDiv(Mathf.Max(rootLocal.size.x, 0.001f), Mathf.Abs(lossy.x) < 0.0001f ? 1f : Mathf.Abs(lossy.x)),
-            SafeDiv(Mathf.Max(rootLocal.size.y, 0.001f), Mathf.Abs(lossy.y) < 0.0001f ? 1f : Mathf.Abs(lossy.y)),
-            SafeDiv(Mathf.Max(rootLocal.size.z, 0.001f), Mathf.Abs(lossy.z) < 0.0001f ? 1f : Mathf.Abs(lossy.z)));
+            SafeDiv(Mathf.Max(rootLocal.size.x, 0.001f), Mathf.Abs(div.x) < 0.0001f ? 1f : Mathf.Abs(div.x)),
+            SafeDiv(Mathf.Max(rootLocal.size.y, 0.001f), Mathf.Abs(div.y) < 0.0001f ? 1f : Mathf.Abs(div.y)),
+            SafeDiv(Mathf.Max(rootLocal.size.z, 0.001f), Mathf.Abs(div.z) < 0.0001f ? 1f : Mathf.Abs(div.z)));
     }
 
     public static Renderer[] CollectBodyRenderers(GameObject pawnRoot)

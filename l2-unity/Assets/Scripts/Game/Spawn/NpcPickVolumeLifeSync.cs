@@ -14,11 +14,28 @@ public static class NpcPickVolumeLifeSync
         if (grp == null)
             return;
 
-        GameObject pawnRoot = entity.gameObject;
+        GameObject pawnRoot = ResolvePawnRootWithClickArea(entity);
+        if (pawnRoot == null)
+            return;
         if (entity.IsDead())
             EntitySpawnShared.ApplyNpcCorpsePickVolume(pawnRoot, entity, grp);
         else
             EntitySpawnShared.ApplyNpcPickVolume(pawnRoot, entity, grp);
+    }
+
+    static GameObject ResolvePawnRootWithClickArea(Entity entity)
+    {
+        if (entity == null)
+            return null;
+        Transform t = entity.transform;
+        while (t != null)
+        {
+            if (t.Find(EntitySpawnShared.ClickAreaName) != null)
+                return t.gameObject;
+            t = t.parent;
+        }
+
+        return entity.gameObject;
     }
 
     static Npcgrp ResolveNpcgrp(Entity entity)

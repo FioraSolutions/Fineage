@@ -66,16 +66,16 @@ public sealed class DeadMobPickVolume3048EditModeTests
         instance.SetActive(true);
         _tearDown.Add(instance);
 
-        Entity entity = instance.GetComponentInChildren<Entity>(true);
-        if (entity == null)
-            entity = instance.AddComponent<MonsterEntity>();
-        EntitySpawnShared.EnsureEntityClickArea(instance);
-        EntitySpawnShared.ApplyNpcPickVolume(instance, entity, grp);
-        Physics.SyncTransforms();
-
-        var monster = entity as MonsterEntity ?? entity.gameObject.AddComponent<MonsterEntity>();
+        var monster = instance.GetComponentInChildren<MonsterEntity>(true);
+        if (monster == null)
+            monster = instance.GetComponentInChildren<Entity>(true) as MonsterEntity;
+        if (monster == null)
+            monster = instance.AddComponent<MonsterEntity>();
         monster.NpcData = new NpcData(new NpcName { Name = "Wolf" }, grp);
         EnsureRuntime(monster);
+        EntitySpawnShared.EnsureEntityClickArea(instance);
+        EntitySpawnShared.ApplyNpcPickVolume(instance, monster, grp);
+        Physics.SyncTransforms();
         return monster;
     }
 

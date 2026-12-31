@@ -7,6 +7,9 @@ using UnityEngine;
 public static class WorldPointerPick
 {
     public const float BlockerClearanceMeters = 0.3f;
+
+    /// <summary>Walk hit this far above the subject ⇒ underground for move-only clicks (#3054).</summary>
+    public const float WalkSurfaceAboveSubjectMeters = 1f;
     public const int MaxRaycastHits = 32;
 
     static readonly RaycastHit[] RayHits = new RaycastHit[MaxRaycastHits];
@@ -49,13 +52,14 @@ public static class WorldPointerPick
             return;
 
         float maxDist = Mathf.Min(maxDistance, EntityPick.DefaultMaxDistance);
-        TryGetNearestBlocker(ray, maxDist, localPlayerRoot, out bool hasBlocker, out float blockerDist);
+        TryGetNearestBlocker(ray, maxDist, localPlayerRoot, out bool hasBlocker, out float blockerDist, out RaycastHit blockerHit);
         result.HasBlocker = hasBlocker;
         result.BlockerAlongRay = hasBlocker ? blockerDist : float.PositiveInfinity;
 
         if (dropPicker != null
             && dropPicker.TryPick(ray, maxDist, stickyDrop, out ItemEntity drop, out float dropAlong)
-            && IsInteractiveHitClear(dropAlong, blockerDist, hasBlocker))
+            && IsInteractiveHitClear(dropAlong, blockerDist, hasBlocker)
+            && !IsSubjectBelowWalkSurfaceHit(ray, maxDist, clickThroughMask, drop.transform.position))
         {
             result.PickKind = Kind.Drop;
             result.Drop = drop;
@@ -64,7 +68,8 @@ public static class WorldPointerPick
         }
 
         if (TryGetNearestEntityHit(ray, maxDist, out Entity entity, out RaycastHit entityHit, out float entityAlong)
-            && IsInteractiveHitClear(entityAlong, blockerDist, hasBlocker))
+            && IsEntityHitClear(entityAlong, entityHit, hasBlocker, blockerDist, blockerHit)
+            && !IsSubjectBelowWalkSurfaceHit(ray, maxDist, clickThroughMask, entity.transform.position))
         {
             result.PickKind = Kind.Entity;
             result.Entity = entity;
@@ -91,13 +96,46 @@ public static class WorldPointerPick
         return interactiveAlongRay <= blockerAlongRay + BlockerClearanceMeters;
     }
 
+    static bool IsEntityHitClear(
+        float entityAlongRay,
+        RaycastHit entityHit,
+        bool hasBlocker,
+        float blockerAlongRay,
+        RaycastHit blockerHit)
+    {
+        if (IsInteractiveHitClear(entityAlongRay, blockerAlongRay, hasBlocker))
+            return true;
+        if (!hasBlocker)
+            return false;
+        return entityHit.point.y > blockerHit.point.y + BlockerClearanceMeters;
+    }
+
+    /// <summary>
+    /// Drops and mobs under the walk surface along this ray (e.g. catacomb floor below clicked terrain)
+    /// stay move-only even when a tall pick volume is hit above (#3054).
+    /// </summary>
+    static bool IsSubjectBelowWalkSurfaceHit(
+        Ray ray,
+        float maxDistance,
+        LayerMask clickThroughMask,
+        Vector3 subjectWorldPosition)
+    {
+        if (!EntityPick.TryPickMove(ray, maxDistance, clickThroughMask, out RaycastHit moveHit)
+            || EntityPick.IsLobbyPresentation(moveHit.collider))
+            return false;
+
+        return moveHit.point.y - subjectWorldPosition.y > WalkSurfaceAboveSubjectMeters;
+    }
+
     static bool TryGetNearestBlocker(
         Ray ray,
         float maxDistance,
         Transform localPlayerRoot,
         out bool hasBlocker,
-        out float alongRay)
+        out float alongRay,
+        out RaycastHit hit)
     {
+        hit = default;
         alongRay = float.PositiveInfinity;
         hasBlocker = false;
         if (!WorldPointerBlockerMask.TryGetMask(out LayerMask mask))
@@ -113,6 +151,7 @@ public static class WorldPointerPick
             return false;
 
         float best = float.PositiveInfinity;
+        int bestIndex = -1;
         for (int i = 0; i < count; i++)
         {
             RaycastHit candidate = RayHits[i];
@@ -122,12 +161,14 @@ public static class WorldPointerPick
             if (candidate.distance >= best)
                 continue;
             best = candidate.distance;
+            bestIndex = i;
         }
 
-        if (best >= float.PositiveInfinity)
+        if (bestIndex < 0)
             return false;
 
-        alongRay = best;
+        hit = RayHits[bestIndex];
+        alongRay = hit.distance;
         hasBlocker = true;
         return true;
     }
