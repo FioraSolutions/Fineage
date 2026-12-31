@@ -23,10 +23,14 @@ static class EditModeWindStrike1177Voice
 
     public static void ExpectCastVoiceFromGrp(int skillId)
     {
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=" + skillId + " phase=cast"));
         if (skillId == SkillId)
+        {
             LogAssert.Expect(LogType.Log, new Regex("\\[CastSync\\] VOICE play=" + MageCastVoiceClip));
-        else if (skillId != 1206)
+            return;
+        }
+
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=" + skillId + " phase=cast"));
+        if (skillId != 1206)
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + skillId + " "));
     }
 }
