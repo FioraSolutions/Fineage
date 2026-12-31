@@ -46,10 +46,36 @@ public static class SkillVisualEffectDispatch
     static GameObject PlayReturning(Entity entity, int skillId, int level, MagicCastData cast, int targetId)
     {
         SkillVisualCatalog catalog = SkillVisualRuntime.Catalog();
-        SkillVisualResolution resolution = catalog.Resolve(skillId, level, HasPrefab);
+        SkillVisualResolution resolution = ResolveForCast(catalog, skillId, level);
         SkillVisualRuntime.ReportOfficialFlightGap(catalog, resolution);
         ReportResolutionGaps(catalog, resolution, skillId, level);
         return SkillVisualPlayback.Play(entity, resolution, cast, targetId);
+    }
+
+    /// <summary>Production cast VFX resolve: data gaps return a resolution and log; they must not abort the cast session.</summary>
+    public static SkillVisualResolution ResolveForCast(SkillVisualCatalog catalog, int skillId, int level)
+    {
+        if (catalog == null)
+            catalog = SkillVisualRuntime.Catalog();
+        try
+        {
+            return catalog.Resolve(skillId, level, HasPrefab);
+        }
+        catch (System.Exception ex)
+        {
+            UnityEngine.Debug.LogError(
+                "[SkillVisual] skillId=" + skillId + " level=" + level +
+                " Resolve threw (cast visuals skipped): " + ex.Message);
+            var failed = new SkillVisualResolution
+            {
+                SkillId = skillId,
+                Level = level,
+                Status = SkillVisualStatus.Unresolved,
+                Source = SkillVisualCatalog.SourceTable
+            };
+            failed.MissingAssets.Add(ex.Message);
+            return failed;
+        }
     }
 
     public static void ReportResolutionGaps(SkillVisualCatalog catalog, SkillVisualResolution resolution, int skillId, int level)
@@ -70,6 +96,14 @@ public static class SkillVisualEffectDispatch
             Debug.LogError(
                 "[SkillVisual] skillId=" + skillId + " level=" + level + " visualKey=" +
                 (resolution.VisualKey ?? string.Empty) + " missing: " +
+                string.Join("; ", resolution.MissingAssets));
+        }
+
+        if (resolution.Status == SkillVisualStatus.Unresolved && resolution.MissingAssets.Count > 0)
+        {
+            Debug.LogError(
+                "[SkillVisual] skillId=" + skillId + " level=" + level + " visualKey=" +
+                (resolution.VisualKey ?? string.Empty) + " unresolved: " +
                 string.Join("; ", resolution.MissingAssets));
         }
     }

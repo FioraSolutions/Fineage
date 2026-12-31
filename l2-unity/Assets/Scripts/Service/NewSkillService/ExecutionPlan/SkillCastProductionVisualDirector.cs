@@ -53,6 +53,14 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
             handle.ServerHitSeconds = cast != null ? Mathf.Max(0f, cast.HitTime) : 0f;
             handle.PresentationLifeSeconds = ResolvePresentationLifeSeconds(cast, skill);
         }
+        catch (System.Exception ex)
+        {
+            Debug.LogError(
+                "[SkillVisualDirector] skillId=" + skill.Id + " level=" + skill.Level +
+                " cast visuals failed soft: " + ex.Message);
+            handle.VisualRoot = null;
+            handle.PresentationLifeSeconds = 0f;
+        }
         finally
         {
             SkillCastVisualTag.EndStarting();
@@ -149,15 +157,7 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
         }
 
         SkillVisualCatalog catalog = SkillVisualRuntime.Catalog();
-        SkillVisualResolution resolution = catalog.Resolve(
-            skill.Id,
-            skill.Level,
-            assetKey =>
-            {
-                BaseEffect prefab;
-                string path;
-                return SkillVisualRuntime.TryLoadPrefab(assetKey, out prefab, out path);
-            });
+        SkillVisualResolution resolution = SkillVisualEffectDispatch.ResolveForCast(catalog, skill.Id, skill.Level);
         return SkillVisualPlayback.ResolveCastPresentationLifeSeconds(cast.HitTime, resolution);
     }
 
