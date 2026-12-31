@@ -106,9 +106,9 @@ jobs:
     permissions:
       contents: read
     env:
-      # Host path for verification; Unity inside game-ci Docker must use /github/workspace.
-      FINEAGE_COMPILE_MARKER: ${{ github.workspace }}/l2-unity/Temp/FineageUnityCompileGate.ok
-      FINEAGE_COMPILE_MARKER_DOCKER: /github/workspace/l2-unity/Temp/FineageUnityCompileGate.ok
+      # Written under repo-root artifacts/ (mounted at /github/workspace in game-ci Docker).
+      FINEAGE_COMPILE_MARKER: ${{ github.workspace }}/artifacts/FineageUnityCompileGate.ok
+      FINEAGE_COMPILE_MARKER_DOCKER: /github/workspace/artifacts/FineageUnityCompileGate.ok
     steps:
       - uses: actions/checkout@v4
         with:
@@ -163,6 +163,7 @@ jobs:
       - name: Require compile gate marker file
         run: |
           set -euo pipefail
+          ls -la artifacts l2-unity/Temp build/StandaloneLinux64 2>/dev/null || true
           MARKER="${FINEAGE_COMPILE_MARKER}"
           if [ ! -f "$MARKER" ]; then
             echo "::error::Compile gate marker missing — Unity did not complete FineageUnityCompileGateCli.Run (compile error, crash, timeout, or license)."
