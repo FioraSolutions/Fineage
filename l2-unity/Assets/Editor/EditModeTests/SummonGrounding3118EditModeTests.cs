@@ -20,6 +20,11 @@ public sealed class SummonMoveToPawnGrounding3118EditModeTests
         }
 
         _created.Clear();
+        NpcPawnGroundingAuthority.ForgetMismatchLog(880_311_800);
+        NpcPawnGroundingAuthority.ForgetMismatchLog(880_311_801);
+        NpcPawnGroundingAuthority.ForgetMismatchLog(880_311_802);
+        NpcPawnGroundingAuthority.ForgetMismatchLog(880_311_803);
+        NpcPawnGroundingAuthority.ForgetMismatchLog(880_311_804);
     }
 
     GameObject Track(GameObject go)
@@ -51,6 +56,7 @@ public sealed class SummonMoveToPawnGrounding3118EditModeTests
             NpcId = 12077,
             Name = "TestPet"
         };
+        identity.EntityType = EntityType.Monster;
         identity.SetServerPosition(new Vector3(0f, rootY, 0f));
         identity.NoteLastValidGroundY(rootY);
         var entity = go.AddComponent<MonsterEntity>();
@@ -126,7 +132,10 @@ public sealed class SummonMoveToPawnGrounding3118EditModeTests
         summon.transform.position = new Vector3(0f, 15f, 0f);
 
         Vector3 wireOnLower = new Vector3(0f, 5f, 0f);
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            @"\[NpcGrounding\] wire Y diverged from walk mesh \(>4\.2 m\) objectId=8803118\d+"));
         NpcPawnGroundingAuthority.TryApplyPacketGrounding(summon, wireOnLower, out Vector3 grounded);
+        NpcPawnGroundingAuthority.TryApplyPacketGrounding(summon, wireOnLower, out _);
         Assert.AreEqual(15f, grounded.y, 1e-3f);
         Assert.AreEqual(15f, summon.Identity.ServerPosition.y, 1e-3f);
     }
@@ -155,6 +164,8 @@ public sealed class SummonMoveToPawnGrounding3118EditModeTests
         Physics.SyncTransforms();
         MonsterEntity summon = NewSummon(10f);
 
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            @"\[NpcGrounding\] wire Y diverged from walk mesh \(>4\.2 m\)"));
         for (int i = 0; i < 6; i++)
         {
             Vector3 badWire = new Vector3(i * 0.3f, 3f, i * 0.2f);

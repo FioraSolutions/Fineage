@@ -26,17 +26,16 @@ public static partial class EntitySpawnShared
 
         identity.RememberServerPosition();
         Vector3 from = go.transform.position;
-        // Current XY + original server Y.
-        Vector3 reference = new Vector3(from.x, identity.ServerPosition.y, from.z);
-        if (!WorldPlacement.TryResolveMeshY(reference, null, out float meshY))
+        Entity entity = go.GetComponent<Entity>();
+        Vector3 wire = new Vector3(from.x, identity.ServerPosition.y, from.z);
+        NpcPawnGroundingAuthority.GroundResolveResult resolved =
+            NpcPawnGroundingAuthority.ResolveWalkRoot(identity, wire, from.y, entity);
+        if (!resolved.WalkableFound)
             return false;
 
-        Vector3 snapped = new Vector3(reference.x, meshY, reference.z);
-        identity.NoteLastValidGroundY(snapped.y);
-        Vector3 wire = new Vector3(reference.x, identity.ServerPosition.y, reference.z);
-        identity.SetServerPosition(NpcPawnGroundingAuthority.ReplicateGroundedServerPosition(wire, snapped));
-        identity.Position = snapped;
-        WorldPlacement.ApplyPose(go, snapped, identity.Heading);
+        identity.SetServerPosition(resolved.ReplicatedServer);
+        identity.Position = resolved.Root;
+        WorldPlacement.ApplyPose(go, resolved.Root, identity.Heading);
 
         L2OverheadAnchor.Invalidate(identity.Id);
         return true;
