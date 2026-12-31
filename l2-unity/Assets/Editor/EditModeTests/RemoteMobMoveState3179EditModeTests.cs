@@ -30,6 +30,15 @@ public sealed class RemoteMobMoveState3179EditModeTests
     object _savedControllerMoves;
     readonly List<GameObject> _created = new List<GameObject>();
 
+    sealed class NoopVisibilityRoster : IVisibilityRoster
+    {
+        public int TrackedPawnCount => 0;
+
+        public void Register(int entityId, Transform root, bool isLocalPlayer = false) { }
+
+        public void Unregister(int entityId) { }
+    }
+
     sealed class RecordingMoves : IMoveAllCharacters
     {
         public int AddCount;
@@ -75,7 +84,7 @@ public sealed class RemoteMobMoveState3179EditModeTests
         EntityActionPacketServices.Bind(actions: _actions);
         var monsterApply = new MonsterWorldApply(_actions);
         var npcApply = new NpcWorldApply(null, _actions);
-        _apply = new WorldPacketApply(null, npcApply, null, null, monsterApply, null, manager, null, null);
+        _apply = new WorldPacketApply(null, null, null, npcApply, monsterApply, null, manager, null, null);
         InjectWorld("_worldApply", _apply);
 
         _sink = new WorldDomainSink(_apply, _world, null);

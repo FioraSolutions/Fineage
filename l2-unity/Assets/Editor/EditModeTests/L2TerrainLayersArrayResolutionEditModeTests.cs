@@ -59,7 +59,7 @@ public class L2TerrainLayersArrayResolutionEditModeTests
             Assert.AreEqual(512, arr.height);
             Assert.AreEqual(2, arr.depth);
             Assert.AreEqual(TextureFormat.BC7, arr.format);
-            Assert.IsFalse(arr.isLinear, "_Layers diffuse array must be sRGB (linear=false)");
+            Assert.IsTrue(arr.isDataSRGB, "_Layers diffuse array must be sRGB (linear=false)");
 
             Color32[] expectedHi = L2TerrainMaskResizer.ResizeTexture(
                 t512, 512, 512, L2TerrainMaskResizer.ResizeMode.DiffuseCenterAlignedWrapped);
@@ -138,7 +138,7 @@ public class L2TerrainLayersArrayResolutionEditModeTests
             arr = L2TerrainLayerArrayBuilder.TryBuildBc7LayersArray(
                 _folder + "/solid.asset", "solid_tile", new[] { tex }, 64, 64);
             Assert.IsNotNull(arr);
-            Assert.IsFalse(arr.isLinear);
+            Assert.IsTrue(arr.isDataSRGB);
             Color sampled = SampleArraySliceCenter(arr, 0);
             Assert.AreEqual(200, sampled.r, 12);
             Assert.AreEqual(96, sampled.g, 12);
@@ -158,7 +158,7 @@ public class L2TerrainLayersArrayResolutionEditModeTests
         for (int y = 0; y < 4; y++)
         for (int x = 0; x < 4; x++)
             src[y * 4 + x] = new Color32(colVals[x], colVals[x], colVals[x], 255);
-        Texture2D tex = CreateImportedFromPixels("seam.png", 4, 4, src);
+        Texture2D tex = CreateImportedFromPixels(_folder, "seam.png", 4, 4, src);
         Color32[] enlarged = L2TerrainMaskResizer.ResizeDiffuseCenterAlignedWrapped(src, 4, 4, 8, 8);
         Assert.AreEqual(50, enlarged[0].r, "sanity: wrapped resize before BC7");
         Texture2DArray arr = null;
