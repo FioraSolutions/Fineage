@@ -213,14 +213,7 @@ public sealed class AttackRequestForcedWireEditModeTests
 
     static void ReleaseLivePlayerActionsSingleton()
     {
-        if (PlayerActionsInstanceField == null)
-            return;
-
-        var instance = (PlayerActions)PlayerActionsInstanceField.GetValue(null);
-        if (instance != null && (UnityEngine.Object)instance != null)
-            UnityEngine.Object.DestroyImmediate(instance.gameObject);
-
-        PlayerActionsInstanceField.SetValue(null, null);
+        PlayerActionsInstanceField?.SetValue(null, null);
     }
 
     void RestorePlayerActionsInstance()
@@ -229,8 +222,12 @@ public sealed class AttackRequestForcedWireEditModeTests
             return;
 
         var live = (PlayerActions)PlayerActionsInstanceField.GetValue(null);
-        if (live != null && (UnityEngine.Object)live != null)
+        if (live != null &&
+            (UnityEngine.Object)live != null &&
+            !ReferenceEquals(live, _previousPlayerActionsInstance))
+        {
             UnityEngine.Object.DestroyImmediate(live.gameObject);
+        }
 
         PlayerActionsInstanceField.SetValue(null, _previousPlayerActionsInstance);
     }
