@@ -121,7 +121,7 @@ public partial class ServerSelectWindow
         return ServerSelectPresentation.IsSelectableStatus(FindNetStatus(_selectedServerId));
     }
 
-    public void ClearNetStatusMessage() => ShowNetStatusMessage(string.Empty);
+    public void ClearNetStatusMessage() => SetConnectionStatusMessage(string.Empty);
 
     public void SetNetConfirmEnabled(bool enabled)
     {
@@ -133,16 +133,24 @@ public partial class ServerSelectWindow
     {
         ShowNetServerSelectUiChrome();
         ResetWindow();
-        ShowNetStatusMessage(message);
+        SetConnectionStatusMessage(message);
         SetNetConfirmEnabled(false);
     }
 
-    public void ShowNetStatusMessage(string message)
+    /// <summary>Public entry for net/lobby callers; all connection text goes through <see cref="SetConnectionStatusMessage"/>.</summary>
+    public void ShowNetStatusMessage(string message) => SetConnectionStatusMessage(message);
+
+    void SetConnectionStatusMessage(string message)
     {
+        string body = message ?? string.Empty;
         if (_netStatusLabel != null)
-            _netStatusLabel.text = message;
-        else if (LoginWin != null)
-            LoginWin.ShowErrorText(message);
+        {
+            _netStatusLabel.text = body;
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(body) && LoginWin != null)
+            LoginWin.ShowErrorText(body);
     }
 
     void ShowNetServerSelectUiChrome()
