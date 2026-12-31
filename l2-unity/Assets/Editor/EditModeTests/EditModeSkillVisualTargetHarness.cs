@@ -8,7 +8,7 @@ using UnityEngine;
 public sealed class EditModeSkillVisualTargetHarness : System.IDisposable
 {
     readonly List<GameObject> _objects = new List<GameObject>();
-    readonly IGameWorld _savedGameWorld;
+    readonly World _savedGameWorld;
 
     public World World { get; }
 

@@ -103,7 +103,7 @@ public sealed class NpcSpawnSkinMaterials3117EditModeTests
 
         MonsterEntity entity = RequireMonster(go);
         var fade = new L2ActorFade();
-        Assert.IsTrue(fade.TryBegin(entity, 0, out Renderer[] _, out Material[][] _));
+        Assert.IsTrue(fade.TryBegin(entity, 0, out Renderer[] _, out Material[][] _, out Material[][] _));
 
         go.SetActive(false);
         Assert.IsTrue(_pool.ReturnToPool(ObjectType.Monster, go));

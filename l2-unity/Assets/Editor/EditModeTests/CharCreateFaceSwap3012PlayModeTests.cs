@@ -32,20 +32,15 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
     [UnityTearDown]
     public IEnumerator ExitPlayModeAndLobbyScope()
     {
-        try
+        TablePacketServices.RestoreModelsBinding(_savedModelsBinding);
+        ObjectPoolPacketServices.Bind(pool: null);
+        if (_harness != null)
         {
-            TablePacketServices.RestoreModelsBinding(_savedModelsBinding);
-            ObjectPoolPacketServices.Bind(pool: null);
-            if (_harness != null)
-            {
-                _harness.Dispose();
-                _harness = null;
-            }
+            _harness.Dispose();
+            _harness = null;
         }
-        finally
-        {
-            yield return new ExitPlayMode();
-        }
+
+        yield return new ExitPlayMode();
     }
 
     [UnityTest]

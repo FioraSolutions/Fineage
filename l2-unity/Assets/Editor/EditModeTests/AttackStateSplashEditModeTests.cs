@@ -49,8 +49,8 @@ public sealed class AttackStateSplashEditModeTests
         AudioClip stub = AudioClip.Create("splash-soulshot-impact-stub", 4410, 1, 44100, false);
         int chargeImpactClipPlays = 0;
         System.Func<string, AudioClip> prevLoad = InterludeSfxBridge.LoadClip;
-        System.Action<AudioClip, Vector3, AudioCategory, float, bool> prevAt = InterludeSfxBridge.PlayClipAt;
-        System.Action<AudioClip, Vector3, AudioCategory, float, bool, float> prevAtRanged =
+        System.Action<AudioClip, Vector3, AudioCategory, float, bool, int, int> prevAt = InterludeSfxBridge.PlayClipAt;
+        System.Action<AudioClip, Vector3, AudioCategory, float, bool, int, int, float> prevAtRanged =
             InterludeSfxBridge.PlayClipAtRanged;
         InterludeSfxBridge.LoadClip = _ => stub;
         System.Action<AudioClip> countStub = clip =>
@@ -58,8 +58,8 @@ public sealed class AttackStateSplashEditModeTests
             if (clip == stub)
                 chargeImpactClipPlays++;
         };
-        InterludeSfxBridge.PlayClipAt = (clip, pos, cat, vol, listener) => countStub(clip);
-        InterludeSfxBridge.PlayClipAtRanged = (clip, pos, cat, vol, listener, _) => countStub(clip);
+        InterludeSfxBridge.PlayClipAt = (clip, pos, cat, vol, listener, _, _) => countStub(clip);
+        InterludeSfxBridge.PlayClipAtRanged = (clip, pos, cat, vol, listener, _, _, _) => countStub(clip);
         try
         {
             WeaponChargePresentation.TestMeleeSoulshotConsumeCount = 0;

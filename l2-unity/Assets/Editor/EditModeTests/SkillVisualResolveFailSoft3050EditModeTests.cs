@@ -249,5 +249,5 @@ public sealed class SkillVisualResolveFailSoft3050EditModeTests
     }
 
     static void ClearLiveVisualHandles() =>
-        (LiveByCastIdField?.GetValue(null) as IDictionary)?.Clear();
+        (LiveByCastIdField?.GetValue(null) as System.Collections.IDictionary)?.Clear();
 }
