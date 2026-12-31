@@ -2,29 +2,33 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Admit/deny and gain scaling for pooled world clips (#3096): per-clip concurrency, tier priority boost,
-/// and soft crowd gain when many voices are active. Configuration is explicit; callers pass context in
-/// <see cref="WorldClipMixRequest"/>.
+/// Admit/deny and gain scaling for pooled world clips (#3096): per-clip concurrency with eviction,
+/// tier priority boost, and soft crowd gain when many voices are active. Configuration is explicit;
+/// callers pass context in <see cref="WorldClipMixRequest"/>.
 /// </summary>
 public static class WorldClipMixPolicy
 {
-    /// <summary>Max simultaneous copies of one <see cref="AudioClip"/> instance.</summary>
+    /// <summary>Max simultaneous capped copies of one <see cref="AudioClip"/> instance.</summary>
     public const int MaxSimultaneousPerClip = 4;
 
-    /// <summary>Sliding window for burst starts of the same clip (seconds).</summary>
-    public const float BurstWindowSeconds = 0.08f;
+    /// <summary>
+    /// Non-hero player casts within this horizontal range use <see cref="WorldClipMixTier.NearbyPlayer"/>.
+    /// Intentionally below <see cref="AudioWorldConstants.HearMaxMeters"/> (28m): spawn crowds at 15–25m stay
+    /// <see cref="WorldClipMixTier.DistantCrowd"/> while party / duel range (&lt;12m) keeps priority.
+    /// </summary>
+    public const float NearbyPlayerMaxDistanceMeters = 12f;
 
-    /// <summary>Max play starts per clip inside <see cref="BurstWindowSeconds"/>.</summary>
-    public const int MaxBurstStartsPerClipPerWindow = 4;
+    /// <summary>
+    /// World one-shots begin soft gain scaling above this count (<see cref="AudioEmitterPool.DefaultMaxWorldOneShots"/> is 24).
+    /// At or below this count, party-sized groups (5–8) keep unity gain.
+    /// </summary>
+    public const int CrowdGainSoftStartVoices = 8;
 
-    /// <summary>Active world voices above this begin crowd gain scaling (soft limiter).</summary>
-    public const int CrowdGainSoftStartVoices = 14;
-
-    /// <summary>Floor for crowd output gain on the lowest tier.</summary>
+    /// <summary>Floor for crowd output gain on the lowest tier at full pool load.</summary>
     public const float MinCrowdOutputGain = 0.35f;
 
-    /// <summary>Horizontal distance at or below which a non-hero player cast is <see cref="WorldClipMixTier.NearbyPlayer"/>.</summary>
-    public const float NearbyPlayerMaxDistanceMeters = AudioWorldConstants.HearMaxMeters;
+    /// <summary>Unity + Fineage default world emitter pool; crowd curve is tuned against this.</summary>
+    public const int ReferenceWorldVoicePool = AudioEmitterPool.DefaultMaxWorldOneShots;
 
     public const float LocalHeroPriorityMultiplier = 8f;
     public const float CurrentTargetPriorityMultiplier = 5f;
@@ -34,7 +38,7 @@ public static class WorldClipMixPolicy
 
     public const string ReasonAdmitted = "mix-admitted";
     public const string ReasonPerClipCap = "per-clip-cap";
-    public const string ReasonBurstCap = "burst-cap";
+    public const string ReasonEvict = "mix-evict";
 
     public readonly struct WorldClipMixRequest
     {
@@ -78,13 +82,15 @@ public static class WorldClipMixPolicy
             WorldClipMixTier tier,
             float adjustedPriority,
             float outputGainScale,
-            string reason)
+            string reason,
+            long evictPlayId)
         {
             Admit = admit;
             Tier = tier;
             AdjustedPriority = adjustedPriority;
             OutputGainScale = outputGainScale;
             Reason = reason;
+            EvictPlayId = evictPlayId;
         }
 
         public bool Admit { get; }
@@ -92,7 +98,14 @@ public static class WorldClipMixPolicy
         public float AdjustedPriority { get; }
         public float OutputGainScale { get; }
         public string Reason { get; }
+        public long EvictPlayId { get; }
     }
+
+    public static bool IsMixLimitExemptCategory(AudioCategory category) =>
+        category == AudioCategory.Voice;
+
+    public static bool IsCapExemptTier(WorldClipMixTier tier) =>
+        tier == WorldClipMixTier.LocalHero || tier == WorldClipMixTier.CurrentTarget;
 
     public static WorldClipMixTier ResolveTier(in WorldClipMixRequest request)
     {
@@ -131,23 +144,47 @@ public static class WorldClipMixPolicy
             throw new ArgumentNullException(nameof(ledger));
 
         WorldClipMixTier tier = ResolveTier(in request);
-        if (tier != WorldClipMixTier.LocalHero)
-        {
-            if (ledger.ActiveCountForClip(request.ClipInstanceId) >= MaxSimultaneousPerClip)
-                return new WorldClipMixAdmission(false, tier, 0f, 1f, ReasonPerClipCap);
-
-            if (ledger.BurstStartsInWindow(request.ClipInstanceId, request.TimeUnscaled) >= MaxBurstStartsPerClipPerWindow)
-                return new WorldClipMixAdmission(false, tier, 0f, 1f, ReasonBurstCap);
-        }
-
         float multiplier = TierPriorityMultiplier(tier);
         float adjusted = request.BasePriority * multiplier;
         float outputGain = CrowdOutputGainScale(request.ActiveWorldVoices, tier);
-        return new WorldClipMixAdmission(true, tier, adjusted, outputGain, ReasonAdmitted);
+
+        if (IsCapExemptTier(tier))
+            return new WorldClipMixAdmission(true, tier, adjusted, outputGain, ReasonAdmitted, evictPlayId: 0);
+
+        if (ledger.CappedActiveCountForClip(request.ClipInstanceId) < MaxSimultaneousPerClip)
+            return new WorldClipMixAdmission(true, tier, adjusted, outputGain, ReasonAdmitted, evictPlayId: 0);
+
+        if (ledger.TryFindEvictionVictim(
+                request.ClipInstanceId, tier, request.DistanceMeters, adjusted, out long evictId))
+            return new WorldClipMixAdmission(true, tier, adjusted, outputGain, ReasonEvict, evictId);
+
+        return new WorldClipMixAdmission(false, tier, 0f, 1f, ReasonPerClipCap, evictPlayId: 0);
+    }
+
+    public static bool IncomingBeatsExisting(
+        WorldClipMixTier incomingTier,
+        float incomingDistanceMeters,
+        float incomingAdjustedPriority,
+        WorldClipMixTier existingTier,
+        float existingDistanceMeters,
+        float existingAdjustedPriority)
+    {
+        if (IsCapExemptTier(existingTier))
+            return false;
+
+        if (incomingTier < existingTier)
+            return true;
+        if (incomingTier > existingTier)
+            return false;
+        if (incomingDistanceMeters + 0.01f < existingDistanceMeters)
+            return true;
+        if (incomingDistanceMeters > existingDistanceMeters + 0.01f)
+            return false;
+        return incomingAdjustedPriority > existingAdjustedPriority + 1e-6f;
     }
 
     /// <summary>
-    /// Inverse voice-count scaling for tiers that may be trimmed under siege load. Hero/target keep full scale.
+    /// Inverse voice-count scaling for tiers that may be trimmed under siege load. Hero, target, and voice keep full scale.
     /// </summary>
     public static float CrowdOutputGainScale(int activeWorldVoices, WorldClipMixTier tier)
     {

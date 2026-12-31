@@ -29,55 +29,45 @@ public sealed class WorldClipMix3096EditModeTests
     }
 
     [Test]
-    public void Per_clip_cap_rejects_fifth_simultaneous_copy_but_keeps_local_hero()
+    public void Per_clip_cap_allows_eviction_or_exempt_tiers()
     {
         var distant = Request(ownerId: 42, distance: 50f, basePriority: 0.3f, localPlayerId: LocalHeroId, targetId: 0,
             time: 1f, activeWorld: 0);
 
-        int admitted = 0;
         for (int i = 0; i < WorldClipMixPolicy.MaxSimultaneousPerClip; i++)
         {
             var admission = WorldClipMixPolicy.Evaluate(in distant, _ledger);
             Assert.IsTrue(admission.Admit, "admit #" + i);
-            _ledger.RegisterPlay(SharedClipId, distant.TimeUnscaled);
-            admitted++;
+            _ledger.RegisterPlay(SharedClipId, admission.Tier, distant.DistanceMeters, admission.AdjustedPriority);
         }
 
-        var blocked = WorldClipMixPolicy.Evaluate(in distant, _ledger);
-        Assert.IsFalse(blocked.Admit);
-        Assert.AreEqual(WorldClipMixPolicy.ReasonPerClipCap, blocked.Reason);
-        Assert.AreEqual(admitted, WorldClipMixPolicy.MaxSimultaneousPerClip);
+        var nearer = Request(ownerId: 43, distance: 5f, basePriority: 0.5f, localPlayerId: LocalHeroId, targetId: 0,
+            time: 1f, activeWorld: 4);
+        var evicted = WorldClipMixPolicy.Evaluate(in nearer, _ledger);
+        Assert.IsTrue(evicted.Admit);
+        Assert.AreEqual(WorldClipMixPolicy.ReasonEvict, evicted.Reason);
+        Assert.Greater(evicted.EvictPlayId, 0L);
 
         var hero = Request(ownerId: LocalHeroId, distance: 2f, basePriority: 0.9f, localPlayerId: LocalHeroId,
-            targetId: 0, time: 1f, activeWorld: admitted);
+            targetId: 0, time: 1f, activeWorld: 4);
         var heroAdmission = WorldClipMixPolicy.Evaluate(in hero, _ledger);
-        Assert.IsTrue(heroAdmission.Admit, "local hero bypasses per-clip cap");
-        Assert.AreEqual(WorldClipMixTier.LocalHero, heroAdmission.Tier);
+        Assert.IsTrue(heroAdmission.Admit, "local hero is cap-exempt");
+        Assert.AreEqual(0L, heroAdmission.EvictPlayId);
+
+        var target = Request(ownerId: TargetId, distance: 50f, basePriority: 0.4f, localPlayerId: LocalHeroId,
+            targetId: TargetId, time: 1f, activeWorld: 4);
+        Assert.IsTrue(WorldClipMixPolicy.Evaluate(in target, _ledger).Admit, "current target is cap-exempt");
     }
 
     [Test]
-    public void Burst_window_blocks_starts_beyond_cap_within_eighty_ms()
+    public void Distant_crowd_tier_starts_beyond_nearby_player_radius()
     {
-        var req = Request(ownerId: 7, distance: 40f, basePriority: 0.2f, localPlayerId: 0, targetId: 0, time: 0f,
-            activeWorld: 0);
+        Assert.Less(WorldClipMixPolicy.NearbyPlayerMaxDistanceMeters, AudioWorldConstants.HearMaxMeters);
 
-        for (int i = 0; i < WorldClipMixPolicy.MaxBurstStartsPerClipPerWindow; i++)
-        {
-            float t = i * 0.01f;
-            var burstReq = Request(req.OwnerId, req.DistanceMeters, req.BasePriority, 0, 0, t, 0);
-            Assert.IsTrue(WorldClipMixPolicy.Evaluate(in burstReq, _ledger).Admit);
-            _ledger.RegisterPlay(SharedClipId, t);
-            _ledger.UnregisterPlay(SharedClipId, t);
-        }
-
-        var overBurst = Request(req.OwnerId, req.DistanceMeters, req.BasePriority, 0, 0, 0.05f, 0);
-        var blocked = WorldClipMixPolicy.Evaluate(in overBurst, _ledger);
-        Assert.IsFalse(blocked.Admit);
-        Assert.AreEqual(WorldClipMixPolicy.ReasonBurstCap, blocked.Reason);
-
-        var afterWindow = Request(req.OwnerId, req.DistanceMeters, req.BasePriority, 0, 0,
-            WorldClipMixPolicy.BurstWindowSeconds + 0.01f, 0);
-        Assert.IsTrue(WorldClipMixPolicy.Evaluate(in afterWindow, _ledger).Admit);
+        var nearby = Request(99, WorldClipMixPolicy.NearbyPlayerMaxDistanceMeters, 0.5f, LocalHeroId, 0, 1f, 0);
+        var distant = Request(99, WorldClipMixPolicy.NearbyPlayerMaxDistanceMeters + 3f, 0.5f, LocalHeroId, 0, 1f, 0);
+        Assert.AreEqual(WorldClipMixTier.NearbyPlayer, WorldClipMixPolicy.ResolveTier(in nearby));
+        Assert.AreEqual(WorldClipMixTier.DistantCrowd, WorldClipMixPolicy.ResolveTier(in distant));
     }
 
     [Test]
@@ -117,13 +107,14 @@ public sealed class WorldClipMix3096EditModeTests
     [Test]
     public void Current_target_gets_higher_tier_than_distant_caster()
     {
-        var targetReq = Request(ownerId: TargetId, distance: 15f, basePriority: 0.4f, localPlayerId: LocalHeroId,
+        float mid = WorldClipMixPolicy.NearbyPlayerMaxDistanceMeters + 5f;
+        var targetReq = Request(ownerId: TargetId, distance: mid, basePriority: 0.4f, localPlayerId: LocalHeroId,
             targetId: TargetId, time: 1f, activeWorld: 0);
-        var crowdReq = Request(ownerId: 99, distance: 15f, basePriority: 0.4f, localPlayerId: LocalHeroId,
+        var crowdReq = Request(ownerId: 99, distance: mid, basePriority: 0.4f, localPlayerId: LocalHeroId,
             targetId: TargetId, time: 1f, activeWorld: 0);
 
         Assert.AreEqual(WorldClipMixTier.CurrentTarget, WorldClipMixPolicy.ResolveTier(in targetReq));
-        Assert.AreEqual(WorldClipMixTier.NearbyPlayer, WorldClipMixPolicy.ResolveTier(in crowdReq));
+        Assert.AreEqual(WorldClipMixTier.DistantCrowd, WorldClipMixPolicy.ResolveTier(in crowdReq));
         Assert.Greater(
             WorldClipMixPolicy.Evaluate(in targetReq, _ledger).AdjustedPriority,
             WorldClipMixPolicy.Evaluate(in crowdReq, _ledger).AdjustedPriority);
@@ -135,7 +126,6 @@ public sealed class WorldClipMix3096EditModeTests
         var pool = new AudioEmitterPool(maxWorld: 24, maxVoice: 3);
         int admitted = 0;
         int refusedCap = 0;
-        int refusedPool = 0;
         float radiusUu = 50f;
         WorldSoundMix.Decision decision = WorldSoundMix.Evaluate(5f, radiusUu, 1f);
 
@@ -146,40 +136,62 @@ public sealed class WorldClipMix3096EditModeTests
             var admission = WorldClipMixPolicy.Evaluate(in req, _ledger);
             if (!admission.Admit)
             {
-                if (admission.Reason == WorldClipMixPolicy.ReasonPerClipCap
-                    || admission.Reason == WorldClipMixPolicy.ReasonBurstCap)
+                if (admission.Reason == WorldClipMixPolicy.ReasonPerClipCap)
                     refusedCap++;
                 continue;
             }
 
+            if (admission.EvictPlayId != 0)
+                _ledger.UnregisterPlay(admission.EvictPlayId);
+
             if (!pool.TryClaim(AudioCategory.Sfx, admission.AdjustedPriority, caster, Ue2SoundAudibility.SlotMisc,
                     out _, out _, out _))
-            {
-                refusedPool++;
                 continue;
-            }
 
-            _ledger.RegisterPlay(SharedClipId, 0f);
+            _ledger.RegisterPlay(SharedClipId, admission.Tier, req.DistanceMeters, admission.AdjustedPriority);
             admitted++;
         }
 
         Assert.LessOrEqual(admitted, WorldClipMixPolicy.MaxSimultaneousPerClip);
-        Assert.Greater(refusedCap, 40, "identical clip mass cast must hit per-clip / burst caps");
+        Assert.Greater(refusedCap, 40, "identical clip mass cast must hit per-clip cap");
         Assert.AreEqual(admitted, pool.ActiveWorld);
-
-        float crowdGain = WorldClipMixPolicy.CrowdOutputGainScale(pool.ActiveWorld, WorldClipMixTier.DistantCrowd);
-        Assert.LessOrEqual(crowdGain, 1f);
-        Assert.GreaterOrEqual(crowdGain, WorldClipMixPolicy.MinCrowdOutputGain);
-        Assert.AreEqual(1f, WorldClipMixPolicy.CrowdOutputGainScale(pool.ActiveWorld, WorldClipMixTier.LocalHero));
     }
 
     [Test]
-    public void Crowd_gain_scales_down_when_active_voices_exceed_soft_start()
+    public void Small_party_sizes_keep_unity_crowd_gain()
     {
-        int hot = WorldClipMixPolicy.CrowdGainSoftStartVoices + 10;
-        float distant = WorldClipMixPolicy.CrowdOutputGainScale(hot, WorldClipMixTier.DistantCrowd);
-        float hero = WorldClipMixPolicy.CrowdOutputGainScale(hot, WorldClipMixTier.LocalHero);
-        Assert.Less(distant, 1f);
-        Assert.AreEqual(1f, hero);
+        for (int voices = 1; voices <= 8; voices++)
+        {
+            Assert.AreEqual(1f, WorldClipMixPolicy.CrowdOutputGainScale(voices, WorldClipMixTier.DistantCrowd), 1e-5f,
+                "voices=" + voices);
+        }
+    }
+
+    [Test]
+    public void Full_world_pool_reaches_min_crowd_gain_floor()
+    {
+        float atPool = WorldClipMixPolicy.CrowdOutputGainScale(
+            WorldClipMixPolicy.ReferenceWorldVoicePool, WorldClipMixTier.DistantCrowd);
+        Assert.AreEqual(WorldClipMixPolicy.MinCrowdOutputGain, atPool, 0.02f,
+            "tuned for " + WorldClipMixPolicy.ReferenceWorldVoicePool + " voice pool");
+        Assert.Less(
+            WorldClipMixPolicy.CrowdGainSoftStartVoices / (float)WorldClipMixPolicy.ReferenceWorldVoicePool,
+            WorldClipMixPolicy.MinCrowdOutputGain);
+    }
+
+    [Test]
+    public void Player_count_gain_table_for_measurement_baseline()
+    {
+        // Documented baseline for playtest comparison (1 / 10 / 50 casters, distant tier).
+        Assert.AreEqual(1f, WorldClipMixPolicy.CrowdOutputGainScale(1, WorldClipMixTier.DistantCrowd), 1e-5f);
+        Assert.AreEqual(1f, WorldClipMixPolicy.CrowdOutputGainScale(10, WorldClipMixTier.DistantCrowd), 1e-5f);
+        float fifty = WorldClipMixPolicy.CrowdOutputGainScale(50, WorldClipMixTier.DistantCrowd);
+        Assert.AreEqual(WorldClipMixPolicy.MinCrowdOutputGain, fifty, 1e-5f);
+    }
+
+    [Test]
+    public void Voice_category_skips_mix_limits()
+    {
+        Assert.IsTrue(WorldClipMixPolicy.IsMixLimitExemptCategory(AudioCategory.Voice));
     }
 }

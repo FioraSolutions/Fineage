@@ -64,6 +64,7 @@ public partial class AudioService : MonoBehaviour
         public float ReleaseAt;
         public int VoiceIndex = -1;
         public int ClipInstanceId;
+        public long MixPlayId;
     }
 
     sealed class AudioServiceRunner : MonoBehaviour { }

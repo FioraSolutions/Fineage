@@ -20,8 +20,8 @@ public static class UnityClipMixMetrics
     public static int LastActiveVoiceVoices;
 
     public static long MixRefusedPerClipCap;
-    public static long MixRefusedBurstCap;
     public static long MixAdmitted;
+    public static long MixEvictions;
     public static float LastCrowdOutputGainScale = 1f;
     public static WorldClipMixTier LastAdmittedTier;
 
@@ -40,9 +40,9 @@ public static class UnityClipMixMetrics
     {
         if (reason == WorldClipMixPolicy.ReasonPerClipCap)
             MixRefusedPerClipCap++;
-        else if (reason == WorldClipMixPolicy.ReasonBurstCap)
-            MixRefusedBurstCap++;
     }
+
+    public static void RecordMixEviction() => MixEvictions++;
 
     public static void RecordMixAdmission(WorldClipMixTier tier, float crowdOutputGainScale)
     {
