@@ -24,6 +24,8 @@ public static class ActiveWorldClientTeardown
 
         WorldSessionGeneration.Bump();
         ZoneWireEntityRegistry.Clear();
+        ZoneWireGenerationDropLog.Reset();
+        ZoneWireGenerationGateApplyProbe.Reset();
 
         World world = GamePacketServices.GameWorld;
         if (world != null)

@@ -833,9 +833,10 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         File.WriteAllBytes(hmPath, BuildMinimalBmp(8, 8));
         AssetDatabase.ImportAsset(hmPath);
         Directory.CreateDirectory(_tempMapFolder + "/Meta");
-        File.WriteAllText(_tempMapFolder + "/Meta/TerrainInfo0.txt",
-            "TerrainMap=Texture'T_" + bakeTile + ".Height." + bakeTile + "'\n"
-            + "TerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
+        File.WriteAllText(
+            _tempMapFolder + "/Meta/TerrainInfo0.txt",
+            L2TerrainRetailSheetHeightBuilderEditModeTests.SyntheticTerrainInfo0Text(
+                "Texture'T_" + bakeTile + ".Height." + bakeTile + "'"));
 
         var td = new TerrainData();
         td.heightmapResolution = 9;

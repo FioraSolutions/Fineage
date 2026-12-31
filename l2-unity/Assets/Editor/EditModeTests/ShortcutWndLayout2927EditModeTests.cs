@@ -565,4 +565,43 @@ public sealed class ShortcutWndLayout2927EditModeTests
         Assert.AreEqual(10f + VW, SavedRight(), 0.01f, "drag end saves the dragged anchor");
         Assert.GreaterOrEqual(Left(_window) - VW, 0f, "expanded column re-clamped right after drag end");
     }
+
+    [Test]
+    public void ApplyLayout_zeros_translate_when_conflicting_uss_class_present()
+    {
+        const float expectedLeft = 430f;
+        const float expectedTop = 670f;
+        Legacy(0, expectedLeft, expectedTop);
+        _panel = CreatePanel();
+        try
+        {
+            var host = Host();
+            _panel.visualTree.Add(host);
+            _window.BuildForEditModeTests(host);
+            ForceLayout();
+            var ele = Ele(_window);
+            Assert.AreEqual(expectedLeft, Left(_window), 0.01f);
+            Assert.AreEqual(expectedTop, Top(_window), 0.01f);
+
+            // USS translate (e.g. TargetWnd) is applied after layout; worldBound catches a -50% shift.
+            ele.AddToClassList("il-native-target-window");
+            _window.ApplyLayout();
+            ForceLayout();
+
+            Assert.AreNotEqual(StyleKeyword.Null, ele.style.translate.keyword, "pixel placement must set explicit zero translate");
+            Assert.AreEqual(0f, ele.style.translate.value.x.value, 0.01f);
+            Assert.AreEqual(0f, ele.style.translate.value.y.value, 0.01f);
+            Assert.AreEqual(expectedLeft, ele.worldBound.x, 0.5f, "visible left must match saved left/top without USS translate bleed");
+            Assert.AreEqual(expectedTop, ele.worldBound.y, 0.5f, "visible top must match saved left/top without USS translate bleed");
+            Assert.AreEqual(StyleKeyword.Auto, ele.style.right.keyword, "pixel placement must clear USS right anchor");
+            Assert.AreEqual(StyleKeyword.Auto, ele.style.bottom.keyword, "pixel placement must clear USS bottom anchor");
+        }
+        finally
+        {
+            _panel.visualTree.Clear();
+            (_panel as System.IDisposable)?.Dispose();
+            Object.DestroyImmediate(_panelSettings);
+            _panel = null;
+        }
+    }
 }

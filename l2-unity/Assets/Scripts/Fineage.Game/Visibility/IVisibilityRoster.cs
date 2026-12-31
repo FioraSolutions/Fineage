@@ -6,6 +6,8 @@ using UnityEngine;
 /// </summary>
 public interface IVisibilityRoster
 {
+    int TrackedPawnCount { get; }
+
     void Register(int entityId, Transform root, bool isLocalPlayer = false);
     void Unregister(int entityId);
 }

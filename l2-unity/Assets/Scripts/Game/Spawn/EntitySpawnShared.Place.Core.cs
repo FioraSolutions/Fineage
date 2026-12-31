@@ -29,6 +29,8 @@ public static partial class EntitySpawnShared
             ? WorldPlacement.PlacementKind.MonsterSpawn
             : WorldPlacement.PlacementKind.NpcSpawn;
         Vector3 placePos = WorldPlacement.Resolve(kind, serverPos);
+        identity.NoteLastValidGroundY(placePos.y);
+        identity.SetServerPosition(NpcPawnGroundingAuthority.ReplicateGroundedServerPosition(serverPos, placePos));
         identity.Position = placePos;
         if (poolType.HasValue && pool != null)
         {

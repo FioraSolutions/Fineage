@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using Object = UnityEngine.Object;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -8,6 +10,9 @@ using VContainer;
 public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
 {
     const int ObjectId = 92001;
+    const int WarCrySkillId = 4092;
+    const int HitMs = 2000;
+    const int CastMs = 2500;
 
     static readonly FieldInfo ControllerMovesField = typeof(ControllerPacketServices).GetField(
         "_moves",
@@ -15,6 +20,8 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
 
     sealed class NoopVisibilityRoster : IVisibilityRoster
     {
+        public int TrackedPawnCount => 0;
+
         public void Register(int entityId, Transform root, bool isLocalPlayer = false) { }
 
         public void Unregister(int entityId) { }
@@ -52,6 +59,9 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
     RecordingMoves _recordingMoves;
     object _savedControllerMoves;
     IObjectResolver _savedGameContainer;
+
+    [OneTimeSetUp]
+    public void BindSkillgrp() => EditModeSkillgrp.Bind();
 
     [SetUp]
     public void SetUp()
@@ -172,6 +182,156 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         Assert.AreEqual(0, _recordingMoves.AddCount);
     }
 
+    [Test]
+    public void MagicSkillUse_while_spawn_pending_replays_with_remaining_hit_time()
+    {
+        _apply.NoteExpectedSpawn(ObjectId);
+        MagicSkillUseDto use = MakeUse(HitMs, CastMs);
+        _apply.MagicSkillUse(use);
+        Assert.AreEqual(1, GetPendingCastEventCount(ObjectId));
+        SetCastEventArrival(ObjectId, 0, Time.realtimeSinceStartupAsDouble - 0.5d);
+
+        RegisterMob();
+
+        Assert.AreEqual(EntityActionKind.Skill, _entity.ActionSlot.Action);
+        var payload = _entity.ActionSlot.Payload as MagicSkillUseDto;
+        Assert.IsNotNull(payload);
+        Assert.GreaterOrEqual(payload.HitTime, 1400);
+        Assert.LessOrEqual(payload.HitTime, 1600);
+    }
+
+    [Test]
+    public void MagicSkillUse_after_cast_window_expires_does_not_play_skill()
+    {
+        _apply.NoteExpectedSpawn(ObjectId);
+        _apply.MagicSkillUse(MakeUse(HitMs, CastMs));
+        SetCastEventArrival(ObjectId, 0, Time.realtimeSinceStartupAsDouble - 3d);
+
+        RegisterMob();
+
+        Assert.AreEqual(EntityActionKind.Idle, _entity.ActionSlot.Action);
+    }
+
+    [Test]
+    public void MagicSkillUse_only_latest_still_running_cast_is_replayed()
+    {
+        _apply.NoteExpectedSpawn(ObjectId);
+        _apply.MagicSkillUse(MakeUse(HitMs, CastMs, skillId: 1177));
+        _apply.MagicSkillUse(MakeUse(HitMs, CastMs, skillId: 3));
+        _apply.MagicSkillUse(MakeUse(HitMs, CastMs));
+
+        double now = Time.realtimeSinceStartupAsDouble;
+        SetCastEventArrival(ObjectId, 0, now - 5d);
+        SetCastEventArrival(ObjectId, 1, now - 4d);
+        SetCastEventArrival(ObjectId, 2, now - 0.5d);
+
+        RegisterMob();
+
+        Assert.AreEqual(EntityActionKind.Skill, _entity.ActionSlot.Action);
+        var payload = _entity.ActionSlot.Payload as MagicSkillUseDto;
+        Assert.IsNotNull(payload);
+        Assert.AreEqual(WarCrySkillId, payload.SkillId);
+    }
+
+    [Test]
+    public void MagicSkillUse_then_Canceled_before_register_plays_nothing()
+    {
+        _apply.NoteExpectedSpawn(ObjectId);
+        _apply.MagicSkillUse(MakeUse());
+        _apply.MagicSkillCanceled(MagicSkillCanceledDto.FromNet(ObjectId));
+        Assert.AreEqual(2, GetPendingCastEventCount(ObjectId));
+
+        RegisterMob();
+
+        Assert.AreEqual(EntityActionKind.Idle, _entity.ActionSlot.Action);
+    }
+
+    [Test]
+    public void MagicSkillUse_then_Die_before_register_leaves_mob_dead_without_cast()
+    {
+        _apply.NoteExpectedSpawn(ObjectId);
+        _apply.MagicSkillUse(MakeUse());
+        _apply.Die(DieDto.FromZoneWire(ObjectId));
+
+        RegisterMob();
+
+        Assert.IsTrue(_entity.GetDead());
+        Assert.AreEqual(EntityActionKind.Idle, _entity.ActionSlot.Action);
+    }
+
+    [Test]
+    public void CancelNpcSpawnRetry_clears_deferred_cast_before_same_id_respawns()
+    {
+        _apply.NoteExpectedSpawn(ObjectId);
+        _apply.MagicSkillUse(MakeUse());
+        Assert.AreEqual(1, GetPendingCastEventCount(ObjectId));
+
+        _apply.CancelNpcSpawnRetry(ObjectId);
+        Assert.AreEqual(0, GetPendingCastEventCount(ObjectId));
+
+        RegisterMob();
+        Assert.AreEqual(EntityActionKind.Idle, _entity.ActionSlot.Action);
+    }
+
+    [Test]
+    public void MagicSkillUse_unknown_caster_logs_throttled_warning_and_does_not_queue()
+    {
+        ClearNpcSpawnPending(_world, ObjectId);
+        LogAssert.Expect(
+            LogType.Warning,
+            new System.Text.RegularExpressions.Regex(
+                "\\[MagicSkillUse\\] caster not in world objectId=" + ObjectId + " skillId=" + WarCrySkillId));
+
+        _apply.MagicSkillUse(MakeUse());
+        Assert.AreEqual(0, GetPendingCastEventCount(ObjectId));
+    }
+
+    [Test]
+    public void MagicSkillLaunched_with_missing_target_does_not_error()
+    {
+        RegisterMob();
+        GameObject hitsGo = new GameObject("hitmgr");
+        HitManager hitManager = hitsGo.AddComponent<HitManager>();
+        HitPacketServices.Bind(hits: hitManager);
+        GamePacketServices.Bind(gameWorld: _world);
+        try
+        {
+            var launched = new MagicSkillLaunchedDto();
+            launched.InitFromNet(
+                ObjectId,
+                WarCrySkillId,
+                1,
+                new[] { 88002 },
+                new[] { new Hit(88002, 12, 0) });
+
+            LogAssert.NoUnexpectedReceived();
+            _apply.MagicSkillLaunched(launched);
+        }
+        finally
+        {
+            HitPacketServices.Bind(hits: null);
+            GamePacketServices.Bind(gameWorld: null);
+            Object.DestroyImmediate(hitsGo);
+        }
+    }
+
+    MagicSkillUseDto MakeUse(int hitMs = HitMs, int castMs = CastMs, int skillId = WarCrySkillId)
+    {
+        var dto = new MagicSkillUseDto();
+        dto.InitFromNet(ObjectId, 0, skillId, 1, hitMs, castMs, 0, 0, 0, 0, 0, 0, 0);
+        return dto;
+    }
+
+    void RegisterMob()
+    {
+        RegisterEntity();
+        ClearNpcSpawnPending(_world, ObjectId);
+        if (!_apply.IsExpectedSpawn(ObjectId))
+            _apply.NoteExpectedSpawn(ObjectId);
+        _world.RegisterNpc(_entity);
+        _apply.CompleteAsyncNpcSpawn(ObjectId);
+    }
+
     void RegisterEntity()
     {
         if (_entity.Status == null)
@@ -238,5 +398,41 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
             BindingFlags.Instance | BindingFlags.NonPublic);
         var dict = (Dictionary<int, List<System.Action>>)field.GetValue(_apply);
         return dict.TryGetValue(objectId, out List<System.Action> list) ? list.Count : 0;
+    }
+
+    int GetPendingCastEventCount(int objectId)
+    {
+        IDictionary tracks = GetPendingCastTracks();
+        if (!tracks.Contains(objectId))
+            return 0;
+        object track = tracks[objectId];
+        FieldInfo eventsField = track.GetType().GetField("Events", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        var events = (IList)eventsField.GetValue(track);
+        return events.Count;
+    }
+
+    void SetCastEventArrival(int objectId, int eventIndex, double arrivalRealtime)
+    {
+        IList events = GetCastEvents(objectId);
+        Assert.IsTrue(eventIndex >= 0 && eventIndex < events.Count);
+        object entry = events[eventIndex];
+        FieldInfo arrivalField = entry.GetType().GetField("ArrivalRealtime", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        arrivalField.SetValue(entry, arrivalRealtime);
+    }
+
+    IList GetCastEvents(int objectId)
+    {
+        IDictionary tracks = GetPendingCastTracks();
+        object track = tracks[objectId];
+        FieldInfo eventsField = track.GetType().GetField("Events", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        return (IList)eventsField.GetValue(track);
+    }
+
+    IDictionary GetPendingCastTracks()
+    {
+        FieldInfo field = typeof(WorldPacketApply).GetField(
+            "_pendingCastTracks",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        return (IDictionary)field.GetValue(_apply);
     }
 }

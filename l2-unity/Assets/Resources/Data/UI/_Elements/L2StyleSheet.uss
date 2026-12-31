@@ -134,10 +134,16 @@
     letter-spacing: 0;
     font-size: 9px;
     color: rgb(220, 220, 220);
-    -unity-text-outline-width: 1px;
-    -unity-text-outline-color: black;
     -unity-text-align: middle-center;
     -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
+}
+
+.il-hud-gauge-bar-label,
+.il-native-gauge-text,
+.il-native-hud-name {
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: black;
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
 }
 
 /* HUD windows that draw gauges through InterludeWindowLayout (target / party / pet). StatusWnd is native UXML (.il-native-gauge-text). */
@@ -145,8 +151,6 @@
 .party-window .il-hud-gauge-bar-label,
 .pet-status-window .il-hud-gauge-bar-label {
     color: rgb(220, 220, 220);
-    -unity-text-outline-width: 1px;
-    -unity-text-outline-color: black;
 }
 
 .character-info-window .bar-label {
@@ -5005,8 +5009,6 @@
     letter-spacing: 0;
     color: rgb(255, 255, 255);
     -unity-text-align: middle-left;
-    -unity-text-outline-width: 0;
-    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
     white-space: nowrap;
     overflow: hidden;
 }
@@ -5067,7 +5069,7 @@
     background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar');
 }
 
-/* Gauge caption: same readable face as the CharSelect bar labels (.il-char-select .bar-label-numbers): #F2F2F2 + soft shadow, no outline. */
+/* Gauge caption: native StatusWnd CP/HP/MP/EXP overlay (#F2F2F2); outline via .il-hud-gauge-bar-label shared rule. */
 .il-native-gauge-text {
     position: absolute;
     left: 0;
@@ -5082,8 +5084,6 @@
     -unity-font: resource('Data/UI/Font/tahoma');
     -unity-font-definition: initial;
     -unity-text-align: middle-center;
-    -unity-text-outline-width: 0;
-    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
     white-space: nowrap;
 }
 

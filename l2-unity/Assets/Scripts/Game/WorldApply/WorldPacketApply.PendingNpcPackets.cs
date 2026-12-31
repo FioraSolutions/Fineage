@@ -37,11 +37,13 @@ public sealed partial class WorldPacketApply
     public void ClearPendingNpcPackets(int objectId)
     {
         _pendingNpcPackets.Remove(objectId);
+        ClearPendingCastTrack(objectId);
     }
 
     void ClearAllPendingNpcPackets()
     {
         _pendingNpcPackets.Clear();
+        ClearAllPendingCastTracks();
     }
 
     public bool DeferNpcStatusUpdate(

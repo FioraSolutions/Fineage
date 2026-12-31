@@ -9,24 +9,26 @@ using UnityEngine;
 /// <summary>#2937: per-tile orientation evidence for Claude review (logs table, does not gate CI).</summary>
 public sealed class L2TerrainHeightmapOrientationEvidenceEditModeTests
 {
+    const int RetailVertexSide = 257;
+    const int RetailVertexCount = RetailVertexSide * RetailVertexSide;
     const double SymmetryEpsilonM = 0.02;
     const double FlatHeightSpanM = 0.25;
 
     [Test]
-    public void Log_orientation_outlier_evidence_table_for_legacy_meshes()
+    public void Log_orientation_outlier_evidence_table_for_retail_sheet_meshes()
     {
         var rows = new List<string>();
         rows.Add("tile|best_o|med_best_m|second_o|med_second_m|hm_span_m|class|notes");
 
-        foreach (string tile in LegacyTiles())
+        foreach (string tile in RetailSheetTiles())
         {
-            if (!TryLoadLegacyTile(tile, out L2TerrainInfo meta, out TerrainHeightmapSamples heights, out float[] meshY))
+            if (!TryLoadRetailSheetTile(tile, out L2TerrainInfo meta, out TerrainHeightmapSamples heights, out float[] meshY))
                 continue;
 
             float cornerY = L2Ue2Terrain.UnityCorner(
                 meta.location, new TerrainGridSpec(256, 256).SheetSizeUu(meta.terrainScale)).y;
             var scores = TerrainHeightmapMeshBinding.ScoreAllOrientationsAgainstMeshHeights(
-                heights, meshY, 256, meta.location.z, meta.terrainScale.z, cornerY, L2WorldUnits.UuToUnity);
+                heights, meshY, RetailVertexSide, meta.location.z, meta.terrainScale.z, cornerY, L2WorldUnits.UuToUnity);
 
             int bestO = 0;
             double bestMed = scores[0].MedianAbsErrM;
@@ -72,7 +74,7 @@ public sealed class L2TerrainHeightmapOrientationEvidenceEditModeTests
         Assert.Greater(rows.Count, 12, "need orientation evidence rows");
     }
 
-    static IEnumerable<string> LegacyTiles()
+    static IEnumerable<string> RetailSheetTiles()
     {
         string root = "Assets/Resources/Data/Maps";
         return AssetDatabase.FindAssets("t:Mesh", new[] { root })
@@ -84,7 +86,7 @@ public sealed class L2TerrainHeightmapOrientationEvidenceEditModeTests
             .OrderBy(t => t, System.StringComparer.Ordinal);
     }
 
-    static bool TryLoadLegacyTile(string tile, out L2TerrainInfo meta, out TerrainHeightmapSamples heights, out float[] meshY)
+    static bool TryLoadRetailSheetTile(string tile, out L2TerrainInfo meta, out TerrainHeightmapSamples heights, out float[] meshY)
     {
         meta = null;
         heights = null;
@@ -94,7 +96,7 @@ public sealed class L2TerrainHeightmapOrientationEvidenceEditModeTests
 
         string meshPath = "Assets/Resources/Data/Maps/" + tile + "/" + tile + "_Mesh.asset";
         var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
-        if (mesh == null || mesh.vertexCount != 65536)
+        if (mesh == null || mesh.vertexCount != RetailVertexCount)
             return false;
 
         meta = L2TerrainInfoParser.ParseTerrainInfo0Geometry(tile);

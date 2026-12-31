@@ -33,7 +33,7 @@ public sealed class QuestTreeWndParity2076EditModeTests
     public void QuestTreeView_UsesInterludeStringsLocationLabelAndSharedScrollbar()
     {
         string src = Read(Application.dataPath, "Scripts", "UI", "Game", "Quest", "QuestTreeView.cs");
-        StringAssert.Contains("GetInterlude(id)", src);
+        StringAssert.Contains("SysStrings.Get(id)", src);
         StringAssert.Contains("Sys(860)", src);
         StringAssert.Contains("AddToClassList(\"l2-scroll-view\")", src);
         StringAssert.DoesNotContain("fontSize = 11", src);

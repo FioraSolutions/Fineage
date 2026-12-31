@@ -230,6 +230,8 @@ public sealed class Issue2719RelogEditModeTests
 
     sealed class NullVisibilityRoster : IVisibilityRoster
     {
+        public int TrackedPawnCount => 0;
+
         public void Register(int entityId, Transform root, bool isLocalPlayer = false) { }
 
         public void Unregister(int entityId) { }

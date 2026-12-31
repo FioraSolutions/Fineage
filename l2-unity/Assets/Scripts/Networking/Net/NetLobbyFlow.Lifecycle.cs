@@ -50,6 +50,7 @@ public sealed partial class NetLobbyFlow
 
     public void DisposeLobby()
     {
+        StopHealthProbes();
         NetTransport previous = _lobby;
         _lobby = null;
         previous?.Dispose();
@@ -60,6 +61,8 @@ public sealed partial class NetLobbyFlow
         _awaitingLoginUi = false;
         _helloLobby = false;
         _handoff = null;
+        BumpFlowSession();
+        _serverSelectUiVisible = false;
         LoginPacketServices.Characters?.CancelLobbyRosterBuild();
         LobbyRosterLoginWarmup.Cancel();
         DisposeLobby();
@@ -73,6 +76,7 @@ public sealed partial class NetLobbyFlow
         _lobby = null;
         closed?.Dispose();
         Debug.Log("[Net] lobby " + reason);
+        OnServerSelectLobbyClosed(reason);
         _awaitingLoginUi = false;
         // Login commonly drops the lobby socket after Handoff. Zone enter is already
         // in flight — aborting it here left Start appearing to do nothing.

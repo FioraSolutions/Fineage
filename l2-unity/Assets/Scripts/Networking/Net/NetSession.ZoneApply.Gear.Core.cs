@@ -27,7 +27,10 @@ public sealed partial class NetSession
 
     internal void ApplyDropItem(DropItemNetMsg drop)
     {
-        ZoneWireEntityRegistry.NoteWirePresence((int)drop.EntityValue, drop.EntityGeneration);
+        if (drop == null)
+            return;
+        if (!TryGatePresenceRefresh("DropItem", drop.EntityValue, drop.EntityGeneration, allowSelfWithoutGen: false))
+            return;
 
         DropItemDto dto = DropItemDto.FromNet(
             drop.DropperObjectId,
@@ -91,7 +94,10 @@ public sealed partial class NetSession
 
     internal void ApplyPlayerStats(PlayerStatsMsg msg)
     {
-        ZoneWireEntityRegistry.NoteWirePresence((int)msg.EntityValue, msg.EntityGeneration);
+        if (msg == null)
+            return;
+        if (!TryGatePresenceRefresh("PlayerStats", msg.EntityValue, msg.EntityGeneration, allowSelfWithoutGen: true))
+            return;
 
         // Prefer live entity; if world tile not loaded yet, patch stashed PlayerInfo for spawn.
         PlayerEntity local = DomainPacketServices.LocalPlayer;

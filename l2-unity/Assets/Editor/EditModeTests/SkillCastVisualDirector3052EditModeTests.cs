@@ -170,7 +170,7 @@ public sealed class SkillCastVisualDirector3052EditModeTests
         {
             SkillCastVisualOutlive.AttachIfNeeded(root, 2f, CasterId);
             Assert.IsNotNull(root.GetComponent<SkillCastVisualOutlive>());
-            SkillCastVisualOutlive.EndForCaster(CasterId);
+            SkillCastCasterVisualCleanup.EndDetachedCastPresentationForCaster(CasterId);
             Assert.IsTrue(root == null);
         }
         finally

@@ -195,10 +195,30 @@ public static partial class SkillCastSound
     /// the pending release / explode timers and stops this cast's *_cast and cast / throw voices — only if the shared
     /// channel still belongs to this cast. After release (or on Completed) nothing playing is touched.
     /// </summary>
-    public static void EndCastWithReason(int casterId, SkillCastEndReason reason, string detail)
+    public static void EndCastWithReason(int casterId, SkillCastEndReason reason, string detail) =>
+        EndCastWithReason(casterId, reason, detail, 0);
+
+    /// <param name="scopePipelineGeneration">
+    /// When non-zero, audio teardown runs only if this pipeline cast is still the caster's current ledger entry
+    /// (prevents a superseded session from ending a newer cast by caster id alone).
+    /// </param>
+    public static void EndCastWithReason(int casterId, SkillCastEndReason reason, string detail, ulong scopePipelineGeneration)
     {
         if (casterId <= 0)
             return;
+        if (scopePipelineGeneration != 0)
+        {
+            SkillCastEndLedger.CastEndRecord scoped =
+                SkillCastEndLedger.ForPipelineCast(casterId, scopePipelineGeneration);
+            SkillCastEndLedger.CastEndRecord current = SkillCastEndLedger.CurrentOf(casterId);
+            if (scoped == null || !ReferenceEquals(scoped, current))
+            {
+                Debug.Log(
+                    "[CastSync] CAST.end SKIP pipeline-scope caster=" + casterId +
+                    " gen=" + scopePipelineGeneration + " reason=" + reason + " detail=" + (detail ?? "-"));
+                return;
+            }
+        }
         SkillCastEndLedger.CastEndRecord record = SkillCastEndLedger.CurrentOf(casterId);
         if (record != null && record.Ended)
         {

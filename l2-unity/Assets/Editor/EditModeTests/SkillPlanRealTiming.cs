@@ -58,6 +58,7 @@ public sealed class SkillPlanRealTiming : IDisposable
         animator.runtimeAnimatorController = body;
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         BaseAnimationController controller = _pawn.AddComponent<BaseAnimationController>();
+        EditModeMotionPipelineHarness.EnsureBarePawnRig(controller);
         _pawn.SetActive(true);
         controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
 

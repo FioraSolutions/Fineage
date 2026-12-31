@@ -17,6 +17,14 @@ public sealed partial class EntityActionAttack : IEntityActionProcess
 
         if (payload is AttackDto attack)
         {
+            if (attack.TargetId <= 0)
+            {
+                entity.ActionSlot.AttackSwingId++;
+                EntityActionVisual.PlayMeleeAttack(entity);
+                CombatPacketServices.Hits?.ArmRemoteMeleeHit(entity, null, attack);
+                return;
+            }
+
             Entity target = ControllerPacketServices.GameWorld != null
                 ? ControllerPacketServices.GameWorld.GetEntityNoLockSync(attack.TargetId)
                 : null;

@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Guard: every shipped terrain sheet mesh is a 256x256-vertex grid, not a needle fan.
+"""Guard: every shipped terrain sheet mesh is a 257x257 retail vertex lattice (#2937).
 
-The UE2 TerrainInfo sheet is the heightmap: 1 heightmap pixel = 1 terrain vertex, so a
-256x256 heightmap has 256x256 = 65,536 vertices and 255x255 = 65,025 quads. A 16-bit index
-buffer addresses at most 65,535 vertices (0xFFFF is unsafe), so a full sheet must be baked
-with ``m_IndexFormat: 1`` (UInt32). When it is not, Unity wraps index 65,535 back to 0 and
-the tile draws needles across the map -- the regression these checks pin down.
+Interlude ships a 256x256 heightmap meshed as 257x257 = 66,049 vertices (256x256 quads).
+Legacy 65,536-vertex sheets left tile-border holes and must not return. UInt32 indices are
+required (m_IndexFormat: 1).
 
 Checks, per shipped sheet (every ``<tile>_Mesh.asset``, ``Safenet_Mesh.asset`` and the lobby
 ``l2_lobby_Mesh.asset``):
@@ -30,7 +28,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 MAPS = REPO / "l2-unity" / "Assets" / "Resources" / "Data" / "Maps"
-UINT16_MAX_VERTICES = 0xFFFF
+RETAIL_VERTEX_COUNT = 257 * 257
+RETAIL_SIDE = 257
 
 
 def sheet_meshes() -> list[Path]:
@@ -142,7 +141,11 @@ def check(mesh: Path) -> list[str]:
     name = mesh.name
     vertex_count = int_field(raw, "m_VertexCount")
     fmt = int_field(raw, "m_IndexFormat")
-    expected = 0 if vertex_count <= UINT16_MAX_VERTICES else 1
+    expected = 1 if vertex_count >= RETAIL_VERTEX_COUNT else 0
+    if vertex_count != RETAIL_VERTEX_COUNT:
+        problems.append(
+            f"{name}: expected {RETAIL_VERTEX_COUNT} retail vertices (257x257), asset has {vertex_count}"
+        )
     if fmt != expected:
         problems.append(
             f"{name}: {vertex_count} vertices needs m_IndexFormat {expected} "
@@ -172,6 +175,10 @@ def check(mesh: Path) -> list[str]:
     if steps is None:
         return problems + [f"{name}: positions are not a regular sheet grid"]
     sides_x, sides_z, step_x, step_z = steps
+    if sides_x != RETAIL_SIDE or sides_z != RETAIL_SIDE:
+        problems.append(
+            f"{name}: position grid is {sides_x}x{sides_z}, expected {RETAIL_SIDE}x{RETAIL_SIDE} retail lattice"
+        )
 
     bad = degenerate = 0
     first_bad = -1
@@ -231,7 +238,7 @@ def main() -> int:
         )
         return 1
 
-    print(f"check-terrain-mesh-grid: {len(meshes)} sheet meshes are 1 heightmap pixel = 1 vertex.")
+    print(f"check-terrain-mesh-grid: {len(meshes)} sheet meshes are 257x257 retail vertex lattices.")
     return 0
 
 

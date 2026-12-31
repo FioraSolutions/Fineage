@@ -76,6 +76,7 @@ public partial class L2TerrainInfoParser
         terrainInfo.mapName = mapID;
         terrainInfo.uvLayers = new List<L2TerrainLayer>();
         terrainInfo.decoLayers = new List<L2DecoLayer>();
+        var quadWords = new Dictionary<int, int>();
 
         using (StreamReader reader = new StreamReader(dataPath))
         {
@@ -91,6 +92,8 @@ public partial class L2TerrainInfoParser
                     terrainInfo.terrainScale = ParseVector3(line);
                 else if (line.StartsWith("Location="))
                     terrainInfo.location = ParseVector3(line);
+                else if (TryParseQuadVisibilityLine(line, out int qi, out int qw))
+                    quadWords[qi] = qw;
             }
         }
 
@@ -100,6 +103,7 @@ public partial class L2TerrainInfoParser
                 "[Interlude terrain] " + mapID + ": TerrainInfo0.txt has no GeneratedSectorCounter line (" + dataPath + ").");
         }
 
+        terrainInfo.quadVisibilityBitmap = FinalizeQuadVisibility(dataPath, quadWords);
         return terrainInfo;
     }
 

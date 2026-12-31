@@ -87,6 +87,32 @@ public sealed partial class NetSession : MonoBehaviour
     public Task EnterZoneWithHandoff(HandoffMsg handoff) =>
         _lobbyFlow.EnterZoneWithHandoff(handoff);
 
+    public Task ConfirmServerSelection(int serverId)
+    {
+        if (_lobbyFlow == null)
+        {
+            LogMissingLobbyFlow(nameof(ConfirmServerSelection));
+            return Task.CompletedTask;
+        }
+
+        return _lobbyFlow.ConfirmServerSelection(serverId);
+    }
+
+    public void CancelServerSelection()
+    {
+        if (_lobbyFlow == null)
+        {
+            LogMissingLobbyFlow(nameof(CancelServerSelection));
+            return;
+        }
+
+        _lobbyFlow.CancelServerSelection();
+    }
+
+    public void NotifyServerSelectWindowHidden() => _lobbyFlow?.OnServerSelectWindowHidden();
+
+    public int LastChosenServerId => _lobbyFlow != null ? _lobbyFlow.ChosenServerId : 0;
+
 
     void OnZonePacket(PacketEnvelope envelope)
     {

@@ -96,6 +96,7 @@ public partial class EffectManager
         // so ResolvePartSpawnRotation orients meshes even when proxy rotation would be ignored.
         if (instance is CompositePrefabEffect composite)
         {
+            composite.BindStandaloneMeleeImpactPlayback();
             composite.SetImpactHit(point, dir);
         }
 

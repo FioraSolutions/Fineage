@@ -17,7 +17,8 @@ public static class ServerSelectNetBinding
         for (int i = 0; i < servers.Length; i++)
         {
             GameServerEntryNet entry = servers[i];
-            bool online = ServerSelectPresentation.IsOnlineStatus(entry.Status);
+            bool pingable = ServerSelectPresentation.IsPingableStatus(entry.Status);
+            bool selectable = ServerSelectPresentation.IsSelectableStatus(entry.Status);
             int? pingSample = null;
             if (pingMsByServerId != null
                 && pingMsByServerId.TryGetValue(entry.ServerId, out int pingMs)
@@ -28,12 +29,12 @@ public static class ServerSelectNetBinding
             {
                 ServerId = entry.ServerId,
                 Name = string.IsNullOrEmpty(entry.Name) ? "?" : entry.Name,
-                TrafficLabel = ServerSelectPresentation.FormatTrafficLabel(entry.Traffic),
+                TrafficLabel = ServerSelectPresentation.FormatTrafficColumnForStatus(entry.Status, entry.Traffic),
                 TypeLabel = ServerSelectPresentation.FormatTypeLabel(entry.Type),
-                PingLabel = ServerSelectPresentation.FormatPingLabel(pingSample, online),
-                TrafficToneClass = ServerSelectPresentation.ToneForTrafficText(entry.Traffic),
-                PingToneClass = ServerSelectPresentation.ToneForPingMs(pingSample, online),
-                Selectable = online,
+                PingLabel = ServerSelectPresentation.FormatPingLabel(pingSample, pingable),
+                TrafficToneClass = ServerSelectPresentation.ToneForTrafficStatus(entry.Status, entry.Traffic),
+                PingToneClass = ServerSelectPresentation.ToneForPingMs(pingSample, pingable),
+                Selectable = selectable,
                 OddStriped = i % 2 == 1,
             });
         }

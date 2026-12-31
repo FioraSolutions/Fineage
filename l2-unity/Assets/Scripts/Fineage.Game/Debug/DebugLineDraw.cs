@@ -24,6 +24,9 @@ public class DebugLineDraw
 
     public static void ShowDrawLineDebugNpc(int objId, Vector3 source, Vector3 targetObj, Color color)
     {
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+        return;
+#endif
         if (!TryGetDrawLine(out DrawLine debugLine))
             return;
 
@@ -32,11 +35,12 @@ public class DebugLineDraw
 
     public static void RemoveDrawLineDebug(int objId)
     {
-        if (!TryGetDrawLine(out DrawLine _))
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+        return;
+#endif
+        if (!TryGetDrawLine(out DrawLine debugLine))
             return;
 
-        //var vector1 = new Vector3(transform.x, transform.y, transform.z);
-        //var vector2 = new Vector3(targetObj.x, transform.y, targetObj.z);
-        //_debugLine.RemoveDebugLines(objId);
+        debugLine.RemoveDebugLines(objId);
     }
 }

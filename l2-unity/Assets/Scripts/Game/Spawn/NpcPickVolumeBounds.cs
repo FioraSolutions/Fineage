@@ -26,6 +26,7 @@ public static class NpcPickVolumeBounds
         WaitBodyBoundsCache.Clear();
         DeathBodyBoundsCache.Clear();
         DeathClipMissingLogged.Clear();
+        NpcPickVolumeDistortedRigs.ResetLoggedMeshKeys();
     }
 
     public static string BuildCacheKey(GameObject pawnRoot, Npcgrp npcgrp)
@@ -87,6 +88,7 @@ public static class NpcPickVolumeBounds
             corpse = RetailCorpseFallbackBoundsLocal(radiusMeters);
 
         EnsureCorpseClickability(ref corpse, radiusMeters);
+        CapCorpseHeightVersusRetail(ref corpse, halfHeightMeters);
         return corpse;
     }
 
@@ -102,8 +104,8 @@ public static class NpcPickVolumeBounds
     {
         Vector3 min = local.min;
         Vector3 max = local.max;
-        min.y = Mathf.Min(min.y, 0f);
-        max.y = Mathf.Max(max.y, CorpsePickMinHeightMeters);
+        if (max.y - min.y < CorpsePickMinHeightMeters)
+            max.y = min.y + CorpsePickMinHeightMeters;
 
         float minXZ = radiusMeters * 2f;
         float sizeX = max.x - min.x;
@@ -123,6 +125,21 @@ public static class NpcPickVolumeBounds
         }
 
         local.SetMinMax(min, max);
+    }
+
+    /// <summary>Living pick is ~retail cylinder (+ Wait body); corpse must stay shorter (#3048).</summary>
+    static void CapCorpseHeightVersusRetail(ref Bounds local, float halfHeightMeters)
+    {
+        float retailFull = Mathf.Max(halfHeightMeters * 2f, 0.001f);
+        float maxH = retailFull * 0.6f;
+        if (maxH < CorpsePickMinHeightMeters)
+            return;
+        if (local.size.y <= maxH + 0.0001f)
+            return;
+
+        float minY = local.min.y;
+        float maxY = minY + maxH;
+        local.SetMinMax(new Vector3(local.min.x, minY, local.min.z), new Vector3(local.max.x, maxY, local.max.z));
     }
 
     public static string BuildDeathCacheKey(GameObject pawnRoot, Npcgrp npcgrp, string deathClipName)
@@ -156,6 +173,14 @@ public static class NpcPickVolumeBounds
         if (!TryMeasureDeathPoseBodyBoundsOnHiddenCopy(pawnRoot, npcId, death, DefaultDeathSamples, out localBounds))
             return false;
 
+        string meshKey = npcgrp != null ? npcgrp.Mesh : pawnRoot.name;
+        if (npcgrp != null
+            && npcgrp.CollisionRadius > 0f
+            && npcgrp.CollisionHeight > 0f
+            && NpcPickVolumeDistortedRigs.ShouldDiscardMeasuredBodyBounds(
+                meshKey, localBounds, npcgrp.CollisionRadius, npcgrp.CollisionHeight, npcId))
+            return false;
+
         DeathBodyBoundsCache[key] = localBounds;
         return true;
     }
@@ -184,8 +209,15 @@ public static class NpcPickVolumeBounds
         GameObject probe = UnityEngine.Object.Instantiate(visiblePawnRoot, HiddenMeasurePosition, Quaternion.identity);
         probe.name = visiblePawnRoot.name + "_pick_probe";
         probe.SetActive(true);
+        Animator probeAnimator = probe.GetComponentInChildren<Animator>(true);
+        bool probeAnimatorWasEnabled = probeAnimator != null && probeAnimator.enabled;
+        if (probeAnimator != null)
+            probeAnimator.enabled = false;
         try
         {
+            deathClip.SampleAnimation(probe, deathClip.length * MonsterStateDeath.HoldFrom);
+            Physics.SyncTransforms();
+
             Renderer[] bodyRenderers = CollectBodyRenderers(probe);
             if (bodyRenderers.Length == 0)
             {
@@ -222,6 +254,8 @@ public static class NpcPickVolumeBounds
         }
         finally
         {
+            if (probeAnimator != null)
+                probeAnimator.enabled = probeAnimatorWasEnabled;
             UnityEngine.Object.DestroyImmediate(probe);
         }
     }
@@ -241,6 +275,14 @@ public static class NpcPickVolumeBounds
             return true;
 
         if (!TryMeasureWaitPoseBodyBoundsLocal(pawnRoot, npcId, DefaultWaitSamples, out localBounds))
+            return false;
+
+        string meshKey = npcgrp != null ? npcgrp.Mesh : pawnRoot.name;
+        if (npcgrp != null
+            && npcgrp.CollisionRadius > 0f
+            && npcgrp.CollisionHeight > 0f
+            && NpcPickVolumeDistortedRigs.ShouldDiscardMeasuredBodyBounds(
+                meshKey, localBounds, npcgrp.CollisionRadius, npcgrp.CollisionHeight, npcId))
             return false;
 
         WaitBodyBoundsCache[key] = localBounds;
@@ -267,6 +309,16 @@ public static class NpcPickVolumeBounds
             return false;
         }
 
+        bool animatorWasEnabled = animator != null && animator.enabled;
+        if (animator != null)
+            animator.enabled = false;
+
+        // After Instantiate, skinned bounds are unreliable until Wait has been sampled once on the pawn root.
+        float midT = wait.length * 0.5f;
+        wait.SampleAnimation(pawnRoot, midT);
+        Physics.SyncTransforms();
+        PrimeBodyRenderersForBoundsSampling(pawnRoot);
+
         Renderer[] bodyRenderers = CollectBodyRenderers(pawnRoot);
         if (bodyRenderers.Length == 0)
         {
@@ -279,6 +331,8 @@ public static class NpcPickVolumeBounds
         Transform root = pawnRoot.transform;
         bool any = false;
         int samples = Mathf.Max(1, waitSamples);
+        try
+        {
         for (int i = 0; i <= samples; i++)
         {
             float t = wait.length * i / samples;
@@ -294,6 +348,12 @@ public static class NpcPickVolumeBounds
                 else
                     EncapsulateWorldBoundsInRootLocal(ref localBounds, renderer.bounds, root, ref any);
             }
+        }
+        }
+        finally
+        {
+            if (animator != null)
+                animator.enabled = animatorWasEnabled;
         }
 
         return any;
@@ -334,15 +394,28 @@ public static class NpcPickVolumeBounds
         if (box == null || clickArea == null)
             return;
 
-        Vector3 lossy = clickArea.lossyScale;
+        // Use click_area localScale only — parent draw scale enlarges world pick via Transform (not by shrinking local size).
+        Vector3 div = clickArea.localScale;
         box.center = new Vector3(
-            SafeDiv(rootLocal.center.x, lossy.x),
-            SafeDiv(rootLocal.center.y, lossy.y),
-            SafeDiv(rootLocal.center.z, lossy.z));
+            SafeDiv(rootLocal.center.x, div.x),
+            SafeDiv(rootLocal.center.y, div.y),
+            SafeDiv(rootLocal.center.z, div.z));
         box.size = new Vector3(
-            SafeDiv(Mathf.Max(rootLocal.size.x, 0.001f), Mathf.Abs(lossy.x) < 0.0001f ? 1f : Mathf.Abs(lossy.x)),
-            SafeDiv(Mathf.Max(rootLocal.size.y, 0.001f), Mathf.Abs(lossy.y) < 0.0001f ? 1f : Mathf.Abs(lossy.y)),
-            SafeDiv(Mathf.Max(rootLocal.size.z, 0.001f), Mathf.Abs(lossy.z) < 0.0001f ? 1f : Mathf.Abs(lossy.z)));
+            SafeDiv(Mathf.Max(rootLocal.size.x, 0.001f), Mathf.Abs(div.x) < 0.0001f ? 1f : Mathf.Abs(div.x)),
+            SafeDiv(Mathf.Max(rootLocal.size.y, 0.001f), Mathf.Abs(div.y) < 0.0001f ? 1f : Mathf.Abs(div.y)),
+            SafeDiv(Mathf.Max(rootLocal.size.z, 0.001f), Mathf.Abs(div.z) < 0.0001f ? 1f : Mathf.Abs(div.z)));
+    }
+
+    static void PrimeBodyRenderersForBoundsSampling(GameObject pawnRoot)
+    {
+        if (pawnRoot == null)
+            return;
+        SkinnedMeshRenderer[] skinned = pawnRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        for (int i = 0; i < skinned.Length; i++)
+        {
+            if (skinned[i] != null)
+                skinned[i].enabled = true;
+        }
     }
 
     public static Renderer[] CollectBodyRenderers(GameObject pawnRoot)
@@ -431,6 +504,12 @@ public static class NpcPickVolumeBounds
             skinned.BakeMesh(baked, true);
             Transform meshRoot = skinned.transform;
             Vector3[] vertices = baked.vertices;
+            if (vertices == null || vertices.Length == 0)
+            {
+                EncapsulateWorldBoundsInRootLocal(ref local, skinned.bounds, root, ref any);
+                return;
+            }
+
             for (int i = 0; i < vertices.Length; i++)
             {
                 Vector3 localCorner = root.InverseTransformPoint(meshRoot.TransformPoint(vertices[i]));

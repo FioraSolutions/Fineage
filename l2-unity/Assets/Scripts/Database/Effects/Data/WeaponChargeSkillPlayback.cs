@@ -69,6 +69,11 @@ public static class WeaponChargeSkillPlayback
         if (charger is PlayerEntity)
             return ShotUser.Player;
 
+        // World NPC melee soulshot uses the no-grade player charge skill (see WeaponChargePresentation).
+        if (shot == WeaponChargeShot.Soulshot
+            && skillId == WeaponChargeSkill.SoulshotSkillIdForGrade(ItemGrade.none))
+            return ShotUser.Player;
+
         throw new InvalidOperationException(
             "[WeaponCharge] charge impact cannot resolve ShotUser for " + charger.name +
             " skillId=" + skillId + " shot=" + shot);

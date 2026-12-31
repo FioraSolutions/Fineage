@@ -3,6 +3,8 @@ using UnityEngine;
 
 public partial class InventorySlot : L2DraggableSlot
 {
+    public InventoryTab OwningTab => _currentTab as InventoryTab;
+
     public InventorySlot(int position, VisualElement slotElement, L2Tab tab, SlotType slotType , bool rightMouseup, bool leftMouseUp = false)
     : base(position, slotElement, slotType, leftMouseUp, rightMouseup)
     {

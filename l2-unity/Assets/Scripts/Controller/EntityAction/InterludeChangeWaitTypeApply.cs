@@ -117,7 +117,7 @@ public static class InterludeChangeWaitTypeApply
         if (!IsSitStand(waitType))
             return packetUnityPos;
 
-        return new Vector3(packetUnityPos.x, groundedRootUnityPos.y, packetUnityPos.z);
+        return NpcPawnGroundingAuthority.ReplicateGroundedServerPosition(packetUnityPos, groundedRootUnityPos);
     }
 
     /// <summary>

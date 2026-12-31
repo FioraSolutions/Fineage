@@ -35,4 +35,33 @@
         }
         // Debug.Log("");
     }
+
+    public MagicSkillLaunchedDto CloneSnapshot()
+    {
+        var copy = new MagicSkillLaunchedDto();
+        copy.InitFromNet(_objectId, _skillId, _skillLvl, CloneIntArray(_targetArray), CloneHits(_hits));
+        return copy;
+    }
+
+    static int[] CloneIntArray(int[] source)
+    {
+        if (source == null || source.Length == 0)
+            return System.Array.Empty<int>();
+        var copy = new int[source.Length];
+        System.Array.Copy(source, copy, source.Length);
+        return copy;
+    }
+
+    static Hit[] CloneHits(Hit[] source)
+    {
+        if (source == null || source.Length == 0)
+            return System.Array.Empty<Hit>();
+        var copy = new Hit[source.Length];
+        for (int i = 0; i < source.Length; i++)
+        {
+            Hit row = source[i];
+            copy[i] = row == null ? null : new Hit(row.TargetId, row.Damage, row.Flags);
+        }
+        return copy;
+    }
 }

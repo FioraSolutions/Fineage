@@ -190,7 +190,9 @@ Remaining for #2080: layering/rotation rules of the parts, zone colour fade + mo
 
 **What Fineage has.** Quest rewards and the item count lines in the old `QuestWindow` (`QuestJournalResolver.CountInBag`); no quest-item tab in the Fineage inventory (to be checked in the inventory code).
 
-**Gaps.** Quest tab / list in the inventory, original tab texture states, drag rules (quest items can be reordered, not dropped), sysmsg 148.
+**Drag (InventoryWnd.uc).** `QuestItem` accepts reorder only from another `QuestItem` (`OnDropItem` when `strTarget == "QuestItem"` and `DragSrcName == "QuestItem"`). Trash and ground drop go through the same dialogs/packets as regular bag items; the server accepts or refuses. There is no client-only shortcut/enchant special case in `InventoryWnd.uc` for quest rows.
+
+**Gaps (Fineage).** Quest tab slot host (`QuestItem` page) and tab split — see #2081. Original tab texture states. Quest-item use shows **systemmsg 148** from the server after `RequestUseItem` (client does not hard-block use).
 
 ## 6. Sounds
 

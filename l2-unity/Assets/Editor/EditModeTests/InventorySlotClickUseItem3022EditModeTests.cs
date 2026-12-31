@@ -380,7 +380,7 @@ public sealed class InventorySlotClickUseItem3022EditModeTests
             }
         };
         _inventory.ReplaceFromServer(rows, 1);
-        DrainMainThreadDispatcher(_dispatcher);
+        EditModeMainThreadDispatcherHarness.Drain(_dispatcher);
         MethodInfo rebuild = typeof(PlayerInventory).GetMethod("RebuildViews", AnyInstance);
         Assert.IsNotNull(rebuild);
         rebuild.Invoke(_inventory, null);
@@ -462,13 +462,4 @@ public sealed class InventorySlotClickUseItem3022EditModeTests
         return count;
     }
 
-    /// <summary>EditMode does not tick <see cref="UnityMainThreadDispatcher.Update"/>; drain after <see cref="PlayerInventory.ReplaceFromServer"/>.</summary>
-    static void DrainMainThreadDispatcher(UnityMainThreadDispatcher dispatcher)
-    {
-        MethodInfo update = typeof(UnityMainThreadDispatcher).GetMethod(
-            "Update",
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-        Assert.IsNotNull(update);
-        update.Invoke(dispatcher, null);
-    }
 }

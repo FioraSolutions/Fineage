@@ -27,9 +27,21 @@ public sealed class NetZoneHostAllowlist
         return _hosts.Contains(host.Trim());
     }
 
-    public string ValidateOrThrow(string host)
+    public bool TryValidate(string host, out string normalized)
     {
         if (!IsAllowed(host))
+        {
+            normalized = null;
+            return false;
+        }
+
+        normalized = host.Trim();
+        return true;
+    }
+
+    public string ValidateOrThrow(string host)
+    {
+        if (!TryValidate(host, out string normalized))
         {
             string displayHost = string.IsNullOrWhiteSpace(host) ? "<empty>" : host.Trim();
             string message = "Zone host '" + displayHost + "' is not in the allowed host list [" +
@@ -38,7 +50,7 @@ public sealed class NetZoneHostAllowlist
             throw new InvalidOperationException(message);
         }
 
-        return host.Trim();
+        return normalized;
     }
 
     public static NetZoneHostAllowlist Parse(string commaSeparated)
