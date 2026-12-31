@@ -306,12 +306,9 @@ public sealed class SocialAfterCastChannelEditModeTests
         _real = null;
     }
 
-    MagicSkillUseDto RealUse(int skillId, int targetId)
-    {
-        MagicSkillUseDto use = _real.Use(skillId, HitMs, CastTimeMs, targetId, 1);
-        use.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
-        return use;
-    }
+    /// <summary>Unbound DTO for ExecuteCast (hold opens in session <see cref="SkillCastResourceRegistry.Acquire"/>, same as production).</summary>
+    MagicSkillUseDto RealUse(int skillId, int targetId) =>
+        _real.Use(skillId, HitMs, CastTimeMs, targetId, 1);
 
     static System.Collections.IEnumerator SettleRun(System.Threading.Tasks.Task task)
     {
@@ -465,7 +462,6 @@ public sealed class SocialAfterCastChannelEditModeTests
         {
             var use = new MagicSkillUseDto();
             use.InitFromNet(ObjectId, ObjectId, SkillA, 1, 80, CastTimeMs, 0, 0, 0, 0, 0, 0, 0);
-            use.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
             Skillgrp row = TablePacketServices.SkillGrps.GetSkill(SkillA, 1);
             SkillExecutionPlan plan = _executor.ExecuteCast(
                 use, _real.Caster, SkillPlanKind.Magic,
@@ -475,7 +471,8 @@ public sealed class SocialAfterCastChannelEditModeTests
             Assert.AreEqual(0, plan.Phases.Count);
             yield return SettleRun(run);
             CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, _ends);
-            Assert.IsFalse(CastHeld);
+            Assert.IsFalse(CastHeld, "cast hold released when the empty-plan run ends");
+            Assert.IsFalse(CastLease.IsHeldBy(ObjectId), "cast lease released when the run ends");
             AssertSocialAllowed();
         }
         finally
