@@ -50,17 +50,42 @@ public readonly struct SkillActorProfile : IEquatable<SkillActorProfile>
     public readonly string WeaponToken;
     public readonly bool IsCreatureBody;
 
-    public SkillActorProfile(EntityHandle pawn, string raceToken, string weaponToken, bool isCreatureBody)
+    /// <summary>
+    /// The cast snapshot has no registered animation body (race/weapon tokens are empty). Sound and VFX use
+    /// <see cref="WorldPosition"/> and <see cref="PresentationHalfHeightMeters"/> instead.
+    /// </summary>
+    public readonly bool HasNoRegisteredBody;
+
+    /// <summary>Feet/root position frozen at capture for body-less casts.</summary>
+    public readonly Vector3 WorldPosition;
+
+    /// <summary>Retail cylinder half-height in meters for body-less VFX/sound anchoring; 0 when unknown.</summary>
+    public readonly float PresentationHalfHeightMeters;
+
+    public SkillActorProfile(
+        EntityHandle pawn, string raceToken, string weaponToken, bool isCreatureBody,
+        bool hasNoRegisteredBody = false, Vector3 worldPosition = default, float presentationHalfHeightMeters = 0f)
     {
         Pawn = pawn;
         RaceToken = raceToken ?? string.Empty;
         WeaponToken = weaponToken ?? string.Empty;
         IsCreatureBody = isCreatureBody;
+        HasNoRegisteredBody = hasNoRegisteredBody;
+        WorldPosition = worldPosition;
+        PresentationHalfHeightMeters = presentationHalfHeightMeters;
     }
+
+    public static SkillActorProfile WithoutRegisteredBody(
+        EntityHandle pawn, bool isCreatureBody, Vector3 worldPosition, float presentationHalfHeightMeters) =>
+        new SkillActorProfile(
+            pawn, string.Empty, string.Empty, isCreatureBody,
+            hasNoRegisteredBody: true, worldPosition, presentationHalfHeightMeters);
 
     public bool Equals(SkillActorProfile other) =>
         Pawn.Equals(other.Pawn) && RaceToken == other.RaceToken && WeaponToken == other.WeaponToken &&
-        IsCreatureBody == other.IsCreatureBody;
+        IsCreatureBody == other.IsCreatureBody && HasNoRegisteredBody == other.HasNoRegisteredBody &&
+        WorldPosition == other.WorldPosition &&
+        PresentationHalfHeightMeters.Equals(other.PresentationHalfHeightMeters);
 
     public override bool Equals(object obj) => obj is SkillActorProfile other && Equals(other);
 
@@ -72,6 +97,9 @@ public readonly struct SkillActorProfile : IEquatable<SkillActorProfile>
             hash = (hash * 397) ^ (RaceToken != null ? RaceToken.GetHashCode() : 0);
             hash = (hash * 397) ^ (WeaponToken != null ? WeaponToken.GetHashCode() : 0);
             hash = (hash * 397) ^ IsCreatureBody.GetHashCode();
+            hash = (hash * 397) ^ HasNoRegisteredBody.GetHashCode();
+            hash = (hash * 397) ^ WorldPosition.GetHashCode();
+            hash = (hash * 397) ^ PresentationHalfHeightMeters.GetHashCode();
             return hash;
         }
     }
