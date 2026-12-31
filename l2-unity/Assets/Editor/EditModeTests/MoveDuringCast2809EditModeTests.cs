@@ -116,16 +116,8 @@ public sealed class MoveDuringCast2809EditModeTests
         return _fixture.Build(use, SkillPlanKind.Magic, WindStrikeCycle, null);
     }
 
-    static void EnsureMotionPipelineRig(BaseAnimationController body)
-    {
-        Animator animator = body.GetComponent<Animator>();
-        Transform root = animator.transform;
-        if (root.Find("Bone") == null)
-        {
-            var bone = new GameObject("Bone");
-            bone.transform.SetParent(root, false);
-        }
-    }
+    static void EnsureMotionPipelineRig(BaseAnimationController body) =>
+        EditModeMotionPipelineHarness.EnsureBarePawnRig(body);
 
     void Advance(BaseAnimationController body, float seconds)
     {
