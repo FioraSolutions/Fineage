@@ -980,7 +980,11 @@ public static class L2EffectGeneratorMaterialConfigurator
         int ordinal = L2EffectStartLocationShapeUtil.Box;
         if (!L2EffectStartLocationShapeUtil.TryResolveHeLocationShapeOrdinal(emitter, out ordinal, out _))
         {
-            L2EffectStartLocationShapeUtil.LogUnknownShape(effectClassName, emitter);
+            if (!string.IsNullOrWhiteSpace(emitter.StartLocationShape))
+            {
+                L2EffectStartLocationShapeUtil.LogUnknownShape(effectClassName, emitter);
+            }
+
             ordinal = L2EffectStartLocationShapeUtil.Box;
         }
 

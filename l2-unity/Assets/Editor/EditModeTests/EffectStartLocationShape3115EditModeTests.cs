@@ -30,6 +30,7 @@ public sealed class EffectStartLocationShape3115EditModeTests
     [TestCase("3", 3, 1f)]
     [TestCase("PTLS_Polar", 2, 1f)]
     [TestCase("PTLS_All", 3, 1f)]
+    [TestCase("", 0, 0f)]
     public void Legacy_polar_tls_flag_matches_all_four_uc_shapes(
         string rawShape,
         int expectedHe,

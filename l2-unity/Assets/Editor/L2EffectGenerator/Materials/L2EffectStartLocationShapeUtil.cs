@@ -63,7 +63,7 @@ public static class L2EffectStartLocationShapeUtil
     {
         Debug.LogError(
             "[L2EffectGenerator] " + (effectClassName ?? "?") + "/" + (emitter?.EmitterName ?? "?") +
-            ": unknown or missing StartLocationShape '" + (emitter?.StartLocationShape ?? "") +
+            ": unknown StartLocationShape '" + (emitter?.StartLocationShape ?? "") +
             "'; treating as PTLS_Box (0).");
     }
 

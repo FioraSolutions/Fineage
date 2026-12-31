@@ -22,6 +22,14 @@ public sealed class UcEmitterNumericDrawStyleEditModeTests
     }
 
     [Test]
+    public void NormalizeStartLocationShape_omitted_means_ue_default_box()
+    {
+        Assert.AreEqual("PTLS_Box", L2EffectUcEmitterParser.NormalizeStartLocationShape(null));
+        Assert.AreEqual("PTLS_Box", L2EffectUcEmitterParser.NormalizeStartLocationShape(""));
+        Assert.AreEqual("PTLS_Box", L2EffectUcEmitterParser.NormalizeStartLocationShape("   "));
+    }
+
+    [Test]
     public void ParseText_normalizes_numeric_ue2_emitter_enums()
     {
         const string uc = @"
