@@ -71,6 +71,13 @@ public static class SkillCastEndLedger
         if (casterId <= 0)
             return null;
         Current.TryGetValue(casterId, out CastEndRecord previous);
+        if (previous != null && !previous.Ended && previous.PipelineGeneration != 0)
+        {
+            UnityEngine.Debug.LogError(
+                "[SkillCastEndLedger] BeginAudioCast overwrote active pipeline-bound cast casterId=" + casterId +
+                " skillId=" + previous.SkillId + " pipelineGeneration=" + previous.PipelineGeneration +
+                " (contract: SkillCastSound.OnMagicSkillUse before SkillCastPipeline.OnCastPlanned)");
+        }
         Current[casterId] = new CastEndRecord
         {
             CasterId = casterId,
