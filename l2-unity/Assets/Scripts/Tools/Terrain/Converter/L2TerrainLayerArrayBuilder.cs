@@ -199,7 +199,7 @@ public static class L2TerrainLayerArrayBuilder
     {
         for (int mip = 0; mip < compressedSlice.mipmapCount; mip++)
         {
-            NativeArray<byte> src = compressedSlice.GetPixelData<byte>(0, mip);
+            NativeArray<byte> src = compressedSlice.GetPixelData<byte>(mip);
             if (!src.IsCreated || src.Length == 0)
             {
                 Debug.LogError("[Interlude terrain] " + mapName + ": empty BC7 mip " + mip + " on slice " + arraySlice + " for " + label);
@@ -208,7 +208,7 @@ public static class L2TerrainLayerArrayBuilder
 
             try
             {
-                array.SetPixelData(src, arraySlice, mip);
+                array.SetPixelData(src, mip, arraySlice);
             }
             catch (Exception ex)
             {
