@@ -39,4 +39,25 @@ public sealed class LobbyWorldClickEditModeTests
             Object.DestroyImmediate(go);
         }
     }
+
+    [Test]
+    public void Gameplay_camera_is_not_a_world_click_view_while_login_presentation_is_active()
+    {
+        var lobbyGo = new GameObject("Login");
+        Camera lobbyCam = lobbyGo.AddComponent<Camera>();
+        var playGo = new GameObject("Gameplay");
+        Camera playCam = playGo.AddComponent<Camera>();
+        try
+        {
+            LoginLobbyPresentation.OnSwitchCamera(lobbyCam);
+            Assert.IsFalse(EntityPick.IsWorldView(lobbyCam));
+            Assert.IsFalse(EntityPick.IsWorldView(playCam));
+        }
+        finally
+        {
+            LoginLobbyPresentation.LeaveLoginFlow();
+            Object.DestroyImmediate(lobbyGo);
+            Object.DestroyImmediate(playGo);
+        }
+    }
 }
