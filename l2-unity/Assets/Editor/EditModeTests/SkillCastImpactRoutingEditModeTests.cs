@@ -277,6 +277,8 @@ public sealed class SkillCastImpactRoutingEditModeTests
     {
         Vector3 start = new Vector3(1f, 0f, 2f);
         Vector3 moved = new Vector3(50f, 0f, -8f);
+        const float halfHeightM = 1.0f;
+        _target.Appearance = new Appearance { CollisionRadius = 0.3f, CollisionHeight = halfHeightM };
         _targetGo.transform.position = start;
 
         var dto = Use(LocalCasterId, 1177, 2500, TargetId);
@@ -289,8 +291,10 @@ public sealed class SkillCastImpactRoutingEditModeTests
         RunExplodeTimer(dto);
 
         float rad = ExplodeRadiusFromSkillSoundGrp(1177);
+        Vector3 expectedCenter = moved + new Vector3(0f, halfHeightM, 0f);
         Assert.GreaterOrEqual(_ranged.Count, 1);
-        AssertRangedAt(_ranged[0], moved, rad, LocalCasterId, "timer after move");
+        AssertRangedAt(_ranged[0], expectedCenter, rad, LocalCasterId, "timer after move (TargetCenter, not feet)");
+        Assert.Greater(_ranged[0].Pos.y, moved.y + 0.01f, "explode must not sit on target feet");
     }
 
     [Test]
