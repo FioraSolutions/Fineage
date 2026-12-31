@@ -1,20 +1,35 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 public class DeadData
 {
     private readonly Entity _entity;
+    private readonly ObjectType _poolType;
     private float _elapsed;
     private Material[][] _instances;
+    private Material[][] _sharedBackup;
+    private Renderer[] _renderers;
     private bool _begun;
 
-    public DeadData(Entity entity)
+    public DeadData(Entity entity, ObjectType poolType)
     {
         _entity = entity;
+        _poolType = poolType;
     }
 
     public Entity GetEntity()
     {
         return _entity;
+    }
+
+    public ObjectType PoolType
+    {
+        get { return _poolType; }
+    }
+
+    public int FadeKey
+    {
+        get { return _entity != null && _entity.gameObject != null ? _entity.gameObject.GetInstanceID() : 0; }
     }
 
     public int GetIdEntity()
@@ -37,7 +52,7 @@ public class DeadData
         _elapsed += dt;
     }
 
-    public bool TryBeginFade(L2ActorFade fade)
+    public bool TryBeginFade(L2ActorFade fade, List<Renderer> effectRecoveredScratch)
     {
         if (_begun)
         {
@@ -49,7 +64,13 @@ public class DeadData
             return false;
         }
 
-        _begun = fade.TryBegin(_entity, out Renderer[] _, out _instances);
+        if (effectRecoveredScratch != null)
+        {
+            effectRecoveredScratch.Clear();
+        }
+
+        CorpseFadeDespawnPrep.Prepare(_entity, effectRecoveredScratch);
+        _begun = fade.TryBegin(_entity, 255, out _renderers, out _instances, out _sharedBackup);
         return _begun;
     }
 
@@ -61,5 +82,19 @@ public class DeadData
         }
 
         fade.SetAlphaByte(_instances, alphaByte);
+    }
+
+    public void RestoreFadeMaterials(L2ActorFade fade)
+    {
+        if (!_begun || fade == null || _renderers == null)
+        {
+            return;
+        }
+
+        fade.Restore(_renderers, _sharedBackup, _instances);
+        _begun = false;
+        _renderers = null;
+        _instances = null;
+        _sharedBackup = null;
     }
 }

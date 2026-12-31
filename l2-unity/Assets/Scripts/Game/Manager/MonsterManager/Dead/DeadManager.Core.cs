@@ -39,6 +39,11 @@ public partial class DeadManager : MonoBehaviour, IDead
             DeadData data = kvp.Value;
             if (data == null || !data.IsValid())
             {
+                if (data != null)
+                {
+                    Finish(data);
+                }
+
                 _remove.Add(kvp.Key);
                 continue;
             }
@@ -46,6 +51,7 @@ public partial class DeadManager : MonoBehaviour, IDead
             L2ActorFade fade = ActorFade;
             if (fade == null)
             {
+                Finish(data);
                 _remove.Add(kvp.Key);
                 continue;
             }
@@ -64,27 +70,48 @@ public partial class DeadManager : MonoBehaviour, IDead
         Remove(_remove);
     }
 
-    public void AddDeadAndRemove(int id, DeadData data)
+    public void BeginDetachedCorpseFade(CorpseFadeSession session)
     {
-        if (data == null || _dict.ContainsKey(id))
+        if (session == null || session.Entity == null)
+        {
+            return;
+        }
+
+        DeadData data = new DeadData(session.Entity, session.PoolType);
+        int fadeKey = data.FadeKey;
+        if (fadeKey == 0 || _dict.ContainsKey(fadeKey))
         {
             return;
         }
 
         L2ActorFade fade = ActorFade;
-        if (fade == null || !data.TryBeginFade(fade))
+        if (fade == null)
         {
-            OnReadyToRemove?.Invoke(id);
+            CompleteFadeVisualImmediately(data);
             return;
         }
 
-        NameplatesManager nameplates = NameplatePacketServices.Nameplates;
-        if (nameplates != null)
+        if (!data.TryBeginFade(fade, _effectRecoveredScratch))
         {
-            nameplates.Remove(data.GetIdEntity());
+            if (session.WasVisibilityCulled)
+            {
+                CompleteFadeVisualImmediately(data);
+                return;
+            }
+
+            int objectId = session.FormerObjectId;
+            string label = session.Entity.name;
+            Debug.LogError(
+                "[DeadManager] Corpse fade could not start for objectId="
+                + objectId
+                + " name="
+                + label
+                + " after VFX teardown; corpse will despawn without fade.");
+            CompleteFadeVisualImmediately(data);
+            return;
         }
 
         data.SetAlphaByte(fade, 255);
-        _dict.Add(id, data);
+        _dict.Add(fadeKey, data);
     }
 }
