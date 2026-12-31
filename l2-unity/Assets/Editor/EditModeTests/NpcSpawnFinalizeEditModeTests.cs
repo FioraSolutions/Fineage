@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -26,8 +25,6 @@ public sealed class NpcSpawnFinalizeEditModeTests
         _tearDownGo = go;
         var identity = new EntityIdentity { Id = 42, Name = "probe", EntityType = EntityType.Monster };
 
-        LogAssert.Expect(LogType.Error, new Regex("Destroy may not be called from edit mode"));
-
         var ex = Assert.Throws<InvalidOperationException>(() =>
             EntitySpawnShared.FinalizeNpcSpawnAfterInit(
                 go,
@@ -39,6 +36,7 @@ public sealed class NpcSpawnFinalizeEditModeTests
 
         StringAssert.Contains("probe init failure", ex.Message);
         Assert.IsFalse(go.activeInHierarchy, "Failed spawn must not leave a visible active instance");
+        Assert.IsTrue(go == null, "Failed spawn must destroy the probe via FineageObjectDestroy");
     }
 
     [Test]

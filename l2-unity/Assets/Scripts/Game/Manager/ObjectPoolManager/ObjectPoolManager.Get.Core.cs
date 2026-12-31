@@ -41,8 +41,8 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
 
         GameObject objectToSpawn = objectPool.Dequeue();
         EnsurePooledMeta(objectToSpawn, tag, prefab);
-        if (PooledNpcAnimatorLifecycle.AppliesTo(tag))
-            PooledNpcAnimatorLifecycle.ResetAnimators(objectToSpawn);
+        // Checkout does not reset animators — corpse Death/speed 0 must survive until spawn binds
+        // identity (SetDead / status) and InitializeNpcSpawn runs (#2124, #3095).
         // Debug.Log(
             // $"[ObjectPool] Spawn REUSED {tag}/{prefab.name} " +
             // $"queue={objectPool.Count}/{objectTypePoolLimits[tag]}");
