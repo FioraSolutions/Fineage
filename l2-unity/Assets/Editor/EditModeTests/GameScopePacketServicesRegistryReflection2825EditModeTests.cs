@@ -163,10 +163,10 @@ public sealed class GameScopePacketServicesRegistryReflection2825EditModeTests
                 continue;
             if (field.IsLiteral)
                 continue;
-            if (!field.FieldType.IsClass)
-                continue;
-            if (field.Name.StartsWith("_", StringComparison.Ordinal))
-                return true;
+                if (!field.FieldType.IsClass && !field.FieldType.IsInterface)
+                    continue;
+                if (field.Name.StartsWith("_", StringComparison.Ordinal))
+                    return true;
         }
 
         return false;

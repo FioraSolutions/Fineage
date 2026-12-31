@@ -8,11 +8,13 @@ using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using VContainer;
 
 /// <summary>#2825: game-scope static *PacketServices teardown and Unity-safe interface getters.</summary>
 public sealed class GameScopePacketServicesTeardown2825EditModeTests
 {
     static GameObject s_auditWorldGo;
+    IObjectResolver _savedGameContainer;
 
     static readonly (Type Type, string[] PreservedStaticFields)[] AuditTypes =
     {
@@ -37,6 +39,31 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
 
     [SetUp]
     public void SetUp() => TearDownAll();
+
+    [UnitySetUp]
+    public IEnumerator PlayModeSetUp()
+    {
+        yield return new EnterPlayMode();
+        _savedGameContainer = App.GameContainer;
+        App.GameContainer = null;
+    }
+
+    [UnityTearDown]
+    public IEnumerator PlayModeTearDown()
+    {
+        DestroyAuditWorld();
+        GameLifetimeScope[] scopes = UnityEngine.Object.FindObjectsByType<GameLifetimeScope>(
+            FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < scopes.Length; i++)
+        {
+            if (scopes[i] != null)
+                UnityEngine.Object.Destroy(scopes[i].gameObject);
+        }
+
+        (App.GameContainer as IDisposable)?.Dispose();
+        App.GameContainer = _savedGameContainer;
+        yield return new ExitPlayMode();
+    }
 
     [TearDown]
     public void TearDownAll()
@@ -67,6 +94,13 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         scope.autoRun = false;
         go.SetActive(true);
         return scope;
+    }
+
+    static World CreateInactiveWorld(string name)
+    {
+        var go = new GameObject(name);
+        go.SetActive(false);
+        return go.AddComponent<World>();
     }
 
     [Test]
@@ -267,8 +301,6 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
     [UnityTest]
     public IEnumerator PlayMode_game_scoped_queue_dropped_lobby_queue_runs_after_teardown()
     {
-        yield return new EnterPlayMode();
-
         var host = new GameObject("events");
         EventProcessor events = host.AddComponent<EventProcessor>();
         NetworkingPacketServices.Bind(events: events);
@@ -297,14 +329,12 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
 
         UnityEngine.Object.Destroy(host);
         UnityEngine.Object.Destroy(scope.gameObject);
-        yield return new ExitPlayMode();
+        yield return null;
     }
 
     [UnityTest]
     public IEnumerator PlayMode_restart_cycle_preserves_lobby_and_rebinds_world()
     {
-        yield return new EnterPlayMode();
-
         var eventsGo = new GameObject("events");
         EventProcessor events = eventsGo.AddComponent<EventProcessor>();
         var charGo = new GameObject("char-select");
@@ -317,8 +347,8 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
 
         GameLifetimeScope scopeA = CreateScope("cycle-a");
         int idA = GameScopeBindingOwner.BeginScope(scopeA);
-        var goA = new GameObject("world-a");
-        World worldA = goA.AddComponent<World>();
+        World worldA = CreateInactiveWorld("world-a");
+        GameObject goA = worldA.gameObject;
         NetworkingPacketServices.Bind(world: worldA);
         LocatorApplyIncomingPacketServices.Bind(gameWorld: worldA);
         GameScopeBindingOwner.MarkBuildCompleted(scopeA, idA);
@@ -363,8 +393,8 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
 
         GameLifetimeScope scopeB = CreateScope("cycle-b");
         int idB = GameScopeBindingOwner.BeginScope(scopeB);
-        var goB = new GameObject("world-b");
-        World worldB = goB.AddComponent<World>();
+        World worldB = CreateInactiveWorld("world-b");
+        GameObject goB = worldB.gameObject;
         NetworkingPacketServices.Bind(world: worldB);
         LocatorApplyIncomingPacketServices.Bind(gameWorld: worldB);
         GameScopeBindingOwner.MarkBuildCompleted(scopeB, idB);
@@ -378,14 +408,12 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         UnityEngine.Object.Destroy(selectorGo);
         UnityEngine.Object.Destroy(goA);
         UnityEngine.Object.Destroy(goB);
-        yield return new ExitPlayMode();
+        yield return null;
     }
 
     [UnityTest]
     public IEnumerator PlayMode_double_restart_rebinds_controller_game_domain_paths()
     {
-        yield return new EnterPlayMode();
-
         for (int round = 0; round < 2; round++)
         {
             RestartHarness harness = RestartHarness.CreateForRound(round);
@@ -406,18 +434,16 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
             yield return null;
         }
 
-        yield return new ExitPlayMode();
+        yield return null;
     }
 
     [UnityTest]
     public IEnumerator PlayMode_late_world_packet_after_teardown_does_not_throw()
     {
-        yield return new EnterPlayMode();
-
+        World world = CreateInactiveWorld("late-world");
+        GameObject worldGo = world.gameObject;
         GameLifetimeScope scope = CreateScope("late-packet");
         int id = GameScopeBindingOwner.BeginScope(scope);
-        var worldGo = new GameObject("late-world");
-        World world = worldGo.AddComponent<World>();
         NetworkingPacketServices.Bind(world: world);
         ControllerPacketServices.Bind(gameWorld: world);
         GameScopeBindingOwner.MarkBuildCompleted(scope, id);
@@ -453,7 +479,7 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
 
         UnityEngine.Object.Destroy(scope.gameObject);
         UnityEngine.Object.Destroy(eventsGo);
-        yield return new ExitPlayMode();
+        yield return null;
     }
 
     static void AssertRestartPathsAlive(RestartHarness harness, int round)
@@ -483,6 +509,7 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         void Build(string name)
         {
             _root = new GameObject(name);
+            _root.SetActive(false);
             World world = _root.AddComponent<World>();
             PlayerController player = _root.AddComponent<PlayerController>();
             player.Initialize();
@@ -519,7 +546,6 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
                 positionValidation: position);
             GamePacketServices.Bind(gameWorld: world, bus: bus, animations: anim);
             DomainPacketServices.Bind(localPlayer: local);
-            targets.SendMessage("Start");
         }
 
         public void SimulateSecondGameStart()
@@ -544,10 +570,12 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
     static void PopulateAllAuditedStaticFields()
     {
         s_auditWorldGo = new GameObject("audit-world");
+        s_auditWorldGo.SetActive(false);
         World world = s_auditWorldGo.AddComponent<World>();
         var worldApply = new WorldPacketApply(null, null, null, null, null, null, null, null, null);
         IWorldDomainSink domain = new WorldDomainSink(worldApply, world, null);
         AnimationManager anim = new AnimationManager();
+        var manager = s_auditWorldGo.AddComponent<GameManager>();
         var player = s_auditWorldGo.AddComponent<PlayerController>();
         var targets = s_auditWorldGo.AddComponent<TargetManager>();
         var effects = s_auditWorldGo.AddComponent<EffectManager>();
@@ -558,9 +586,18 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         var html = s_auditWorldGo.AddComponent<HtmlWindow>();
         var trade = s_auditWorldGo.AddComponent<TradeWindow>();
         var clan = s_auditWorldGo.AddComponent<ClanWindow>();
+        var busGo = new GameObject("audit-bus");
+        busGo.transform.SetParent(s_auditWorldGo.transform);
+        var bus = busGo.AddComponent<EventBus>();
 
-        NetworkingPacketServices.Bind(world: world, domain: domain, worldApply: worldApply, player: player);
-        WorldApplyPacketServices.Bind(gameWorld: world, domain: domain, player: player, worldApply: worldApply);
+        NetworkingPacketServices.Bind(world: world, domain: domain, worldApply: worldApply, player: player, manager: manager);
+        WorldApplyPacketServices.Bind(
+            gameWorld: world,
+            domain: domain,
+            player: player,
+            worldApply: worldApply,
+            bus: bus,
+            manager: manager);
         ItemPacketServices.Bind(gameWorld: world, animations: anim, effects: effects);
         AnimationPacketServices.Bind(animations: anim);
         LocatorApplyIncomingPacketServices.Bind(
@@ -579,9 +616,6 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         StatsConverterPacketServices.Bind(converter: stats);
         ActionAvailabilityPacketServices.Bind(availability: InterludeActionAvailabilityService.Instance);
 
-        var busGo = new GameObject("audit-bus");
-        busGo.transform.SetParent(s_auditWorldGo.transform);
-        var bus = busGo.AddComponent<EventBus>();
         var localPlayer = s_auditWorldGo.AddComponent<PlayerEntity>();
         ControllerPacketServices.Bind(
             gameWorld: world,
@@ -596,7 +630,7 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
             dead: s_auditWorldGo.AddComponent<DeadWindow>(),
             bus: bus,
             positionValidation: position);
-        GamePacketServices.Bind(gameWorld: world, bus: bus, manager: null, animations: anim);
+        GamePacketServices.Bind(gameWorld: world, bus: bus, manager: manager, animations: anim);
         DomainPacketServices.Bind(localPlayer: localPlayer);
     }
 
