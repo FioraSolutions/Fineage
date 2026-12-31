@@ -72,6 +72,14 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
 
     public void EndCast(in SkillCastId castId, SkillCastEndReason reason)
     {
+        if (reason == SkillCastEndReason.CasterDied || reason == SkillCastEndReason.Despawned)
+        {
+            Entity caster = EntityActionSkill.ResolveEntity(castId.CasterObjectId);
+            SkillCastCasterVisualCleanup.EndDetachedCastPresentationForCaster(
+                castId.CasterObjectId,
+                caster != null ? caster.transform : null);
+        }
+
         if (!TryGetHandle(castId, out SkillCastVisualHandle handle))
             return;
 
@@ -83,7 +91,6 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
 
         if (reason == SkillCastEndReason.CasterDied || reason == SkillCastEndReason.Despawned)
         {
-            SkillCastVisualOutlive.EndForCaster(castId.CasterObjectId);
             if (suppressPending)
                 handle.DiscardPendingParts();
             ClearCastTaggedForCast(castId);

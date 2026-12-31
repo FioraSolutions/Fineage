@@ -10,17 +10,12 @@ public static class EntityPawnAttachedSkillEffectCleanup
 {
     public static void ClearForPawn(Entity entity)
     {
-        if (entity == null)
+        if (entity == null || entity.Identity == null || entity.Identity.Id <= 0)
         {
             return;
         }
 
-        if (entity.Identity != null && entity.Identity.Id > 0)
-        {
-            SkillCastVisualOutlive.EndForCaster(entity.Identity.Id);
-        }
-
-        ClearUnderPawn(entity.transform);
+        SkillCastCasterVisualCleanup.EndDetachedCastPresentationForCaster(entity.Identity.Id, entity.transform);
     }
 
     public static void ClearUnderPawn(Transform pawnRoot)
