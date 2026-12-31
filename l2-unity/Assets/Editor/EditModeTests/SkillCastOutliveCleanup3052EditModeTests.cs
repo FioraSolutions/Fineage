@@ -6,6 +6,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 /// <summary>Refs #3052: detached cast outlive cleanup on death, despawn, and pool return.</summary>
 public sealed class SkillCastOutliveCleanup3052EditModeTests
