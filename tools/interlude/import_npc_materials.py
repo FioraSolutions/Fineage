@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """NPC/monster skin materials: which textures npcgrp needs, which are missing, import them.
 
-Runtime (ModelTable.CacheNpcs) resolves the texture list of the FIRST npcgrp row of every mesh whose
-prefab is imported, through ArmorMaterialSlots -> LoadArmorMaterial
-(``Data/SysTextures/<pkg>/Materials/<asset>``). A texture without that .mat is a [ModelTable] error.
-The question "which textures does the NPC cache need and which are missing" has ONE definition here
-(npc_texture_refs / missing_npc_materials); scripts/check-npc-material-coverage.py calls the same code.
+Spawn-time skin binding (#3117) resolves each npcgrp row's texture list through ArmorMaterialSlots ->
+LoadArmorMaterial (``Data/SysTextures/<pkg>/Materials/<asset>``). A texture without that .mat is a
+[ModelTable] / [NpcSpawnSkin] error at runtime. The question "which textures do loadable npcgrp rows
+need and which are missing" has ONE definition here (npc_texture_refs / missing_npc_materials);
+scripts/check-npc-material-coverage.py calls the same code.
 
 Import (``--missing-materials``) looks every missing texture up in the umodel exports of the original
 packages and writes what the Unity actor importer (L2ActorMaterialSetup) would:
@@ -75,23 +75,23 @@ def prefab_index(anim_root: Path = ANIM) -> set[tuple[str, str]]:
     return have
 
 
+def row_has_loadable_mesh(mesh: str, mf: dict[str, list[str]], prefabs: set[tuple[str, str]]) -> bool:
+    pkg, _, asset = mesh.partition(".")
+    return bool(any((f.lower(), asset.lower()) in prefabs for f in mf.get(pkg.lower(), [])))
+
+
 def npc_texture_refs(npcgrp: Path = NPCGRP, folders: Path = MESH_FOLDERS, anim_root: Path = ANIM) -> dict[str, str]:
-    """texture ref -> first npc id, for what CacheNpcs resolves: first row per loadable mesh."""
+    """texture ref -> one npc id that uses it (every loadable npcgrp row, not only the first per mesh)."""
     mf = mesh_folders(folders)
     prefabs = prefab_index(anim_root)
-    seen: set[str] = set()
     refs: dict[str, str] = {}
     for line in npcgrp.read_text(encoding="utf-8-sig").splitlines():
         m = re.search(r"mesh_name=\[([^\]]+)\]", line)
         if not m:
             continue
         mesh = m.group(1)
-        if mesh in seen:
+        if not row_has_loadable_mesh(mesh, mf, prefabs):
             continue
-        pkg, _, asset = mesh.partition(".")
-        if not any((f.lower(), asset.lower()) in prefabs for f in mf.get(pkg.lower(), [])):
-            continue
-        seen.add(mesh)
         tex = re.search(r"texture_name=\{(.*?)\}\t", line)
         nid = re.search(r"npc_id=(\d+)", line)
         if not tex or not nid:
@@ -100,6 +100,41 @@ def npc_texture_refs(npcgrp: Path = NPCGRP, folders: Path = MESH_FOLDERS, anim_r
             if ref.lower() != "none":
                 refs.setdefault(ref, nid.group(1))
     return refs
+
+
+def mesh_npc_skin_changes(npcgrp: Path = NPCGRP, folders: Path = MESH_FOLDERS, anim_root: Path = ANIM) -> list[dict]:
+    """Meshes whose npcgrp rows disagree on texture_name (spawn binding changes vs first-row default)."""
+    mf = mesh_folders(folders)
+    prefabs = prefab_index(anim_root)
+    by_mesh: dict[str, list[tuple[str, str]]] = {}
+    for line in npcgrp.read_text(encoding="utf-8-sig").splitlines():
+        m_mesh = re.search(r"mesh_name=\[([^\]]+)\]", line)
+        if not m_mesh:
+            continue
+        mesh = m_mesh.group(1)
+        if not row_has_loadable_mesh(mesh, mf, prefabs):
+            continue
+        tex = re.search(r"texture_name=\{(.*?)\}\t", line)
+        nid = re.search(r"npc_id=(\d+)", line)
+        if not tex or not nid:
+            continue
+        refs = tuple(
+            x.lower()
+            for x in re.findall(r"\[([^\]]+)\]", tex.group(1))
+            if x.lower() != "none"
+        )
+        by_mesh.setdefault(mesh, []).append((nid.group(1), refs))
+    out: list[dict] = []
+    for mesh, rows in sorted(by_mesh.items()):
+        unique = {refs for _, refs in rows}
+        if len(unique) <= 1:
+            continue
+        first = rows[0][1]
+        changed = [nid for nid, refs in rows if refs != first]
+        if not changed:
+            continue
+        out.append({"mesh": mesh, "rows": rows, "changed_npc_ids": changed})
+    return out
 
 
 def split_ref(ref: str) -> tuple[str, str]:

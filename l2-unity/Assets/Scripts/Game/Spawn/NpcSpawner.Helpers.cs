@@ -15,6 +15,8 @@ public sealed partial class NpcSpawner
         if (npcGo == null)
             return null;
 
+        EntitySpawnShared.ApplyNpcSpawnSkinMaterials(npcGo, identity.NpcId, request.Npcgrp);
+
         npcGo.transform.SetParent(world.NpcsContainer);
         NpcEntity npc = EntitySpawnShared.EnsureNpcEntity(npcGo);
         if (npc == null)
