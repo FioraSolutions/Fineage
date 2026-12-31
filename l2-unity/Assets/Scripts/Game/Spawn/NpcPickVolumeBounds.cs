@@ -313,9 +313,11 @@ public static class NpcPickVolumeBounds
         if (animator != null)
             animator.enabled = false;
 
-        // First SampleAnimation after Instantiate updates skinned meshes; measuring before that yields retail-only pick.
-        wait.SampleAnimation(pawnRoot, 0f);
+        // After Instantiate, skinned bounds are unreliable until Wait has been sampled once on the pawn root.
+        float midT = wait.length * 0.5f;
+        wait.SampleAnimation(pawnRoot, midT);
         Physics.SyncTransforms();
+        PrimeBodyRenderersForBoundsSampling(pawnRoot);
 
         Renderer[] bodyRenderers = CollectBodyRenderers(pawnRoot);
         if (bodyRenderers.Length == 0)
@@ -402,6 +404,18 @@ public static class NpcPickVolumeBounds
             SafeDiv(Mathf.Max(rootLocal.size.x, 0.001f), Mathf.Abs(div.x) < 0.0001f ? 1f : Mathf.Abs(div.x)),
             SafeDiv(Mathf.Max(rootLocal.size.y, 0.001f), Mathf.Abs(div.y) < 0.0001f ? 1f : Mathf.Abs(div.y)),
             SafeDiv(Mathf.Max(rootLocal.size.z, 0.001f), Mathf.Abs(div.z) < 0.0001f ? 1f : Mathf.Abs(div.z)));
+    }
+
+    static void PrimeBodyRenderersForBoundsSampling(GameObject pawnRoot)
+    {
+        if (pawnRoot == null)
+            return;
+        SkinnedMeshRenderer[] skinned = pawnRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        for (int i = 0; i < skinned.Length; i++)
+        {
+            if (skinned[i] != null)
+                skinned[i].enabled = true;
+        }
     }
 
     public static Renderer[] CollectBodyRenderers(GameObject pawnRoot)
