@@ -372,6 +372,7 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
         VisualElement shell = root.Q("NCLoginServerWnd") ?? root;
         SetPrivate(serverWin, "_listContentContainer", shell.Q<VisualElement>("ServerContainer"));
         SetPrivate(serverWin, "_confirmButton", shell.Q<Button>("ConfirmButton"));
+        SetPrivate(serverWin, "_netStatusLabel", shell.Q<Label>("InfoMessage"));
     }
 
     static void AttachFakeConnectedStream(NetTransport transport, Stream stream)

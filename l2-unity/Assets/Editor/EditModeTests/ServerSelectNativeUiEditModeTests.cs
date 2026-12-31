@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Fineage.Net.Contract;
 using NUnit.Framework;
@@ -157,6 +158,251 @@ public sealed class ServerSelectNativeUiEditModeTests
         Assert.AreEqual(1, rows.Count);
         Assert.AreEqual("120 ms", rows[0].Q<Label>("Ping").text);
         Assert.AreEqual("Preview", rows[0].Q<Label>("ServerName").text);
+    }
+
+    [Test]
+    public void Uxml_server_select_buttons_match_dialog_native_pattern()
+    {
+        VisualElement shell = BuildLaidOutServerSelectShell();
+        try
+        {
+            foreach (string name in new[] { "QualityButton", "ConfirmButton", "CancelButton" })
+            {
+                Button button = shell.Q<Button>(name);
+                Assert.IsNotNull(button, name);
+                Assert.IsTrue(button.ClassListContains("il-native-btn-sm"), name + " must use il-native-btn-sm");
+                Assert.IsFalse(button.ClassListContains("l2-button"), name + " must not use legacy l2-button");
+                Label label = button.Q<Label>("ButtonLabel");
+                Assert.IsNotNull(label, name + " ButtonLabel");
+                Assert.IsTrue(label.ClassListContains("il-native-btn-label"));
+                Assert.IsFalse(label.ClassListContains("button-label"));
+            }
+        }
+        finally
+        {
+            TearDownMeasureHost(shell);
+        }
+    }
+
+    [Test]
+    public void Uxml_declares_info_message_label()
+    {
+        VisualElement shell = BuildLaidOutServerSelectShell();
+        try
+        {
+            Assert.IsNotNull(shell.Q<Label>("InfoMessage"));
+            Assert.IsNotNull(shell.Q<Label>("InfoTitle"));
+        }
+        finally
+        {
+            TearDownMeasureHost(shell);
+        }
+    }
+
+    [Test]
+    public void Uss_button_positions_match_catalog()
+    {
+        string uss = ReadStyleSheetText();
+        AssertCssPx(uss, ".il-native-server-select-btn-quality", "left", ServerSelectCatalog.QualityButtonLeftPx);
+        AssertCssPx(uss, ".il-native-server-select-btn-confirm", "left", ServerSelectCatalog.ConfirmButtonLeftPx);
+        AssertCssPx(uss, ".il-native-server-select-btn-cancel", "left", ServerSelectCatalog.CancelButtonLeftPx);
+        AssertCssPx(uss, ".il-native-server-select-buttons", "top", ServerSelectCatalog.ButtonBarTopPx);
+        AssertCssPx(uss, ".il-native-server-select-list-title", "height", ServerSelectCatalog.ChromeTitleBandHeightPx);
+        AssertCssContains(uss, ".il-native-server-select-info-message", "white-space: normal");
+    }
+
+    [Test]
+    public void Layout_list_title_visible_without_overlapping_headers_or_rows()
+    {
+        VisualElement shell = BuildLaidOutServerSelectShell();
+        try
+        {
+            Label listTitle = shell.Q<Label>("ListTitle");
+            VisualElement listChrome = shell.Q("ListChrome");
+            VisualElement columnHeader = shell.Q("ColumnHeader");
+            VisualElement serverScroll = shell.Q("ServerScroll");
+            Assert.IsNotNull(listTitle);
+            Assert.IsNotNull(listChrome);
+            Assert.AreSame(listChrome, listTitle.parent, "ListTitle must live inside ListChrome");
+            Assert.AreEqual(PickingMode.Ignore, listTitle.pickingMode);
+
+            VisualTreeAsset rowAsset = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Login/ServerSelectRow");
+            var list = new ServerListMsg
+            {
+                LastServerId = 1,
+                Servers = new[]
+                {
+                    new GameServerEntryNet
+                    {
+                        ServerId = 1,
+                        Name = "Alpha",
+                        Status = "online",
+                        Traffic = "good",
+                        Type = "normal",
+                    },
+                },
+            };
+            ServerSelectListPresentation model = ServerSelectNetBinding.FromServerList(list, new Dictionary<int, int> { { 1, 42 } });
+            VisualElement container = shell.Q("ServerContainer");
+            ServerSelectUiBinder.BindRows(container, rowAsset, model, _ => { });
+            ForceLayout(shell);
+
+            Rect titleRect = listTitle.worldBound;
+            Rect headerRect = columnHeader.worldBound;
+            Rect scrollRect = serverScroll.worldBound;
+            Assert.Greater(titleRect.width, 1f, "ListTitle width");
+            Assert.Greater(titleRect.height, 1f, "ListTitle height");
+            Assert.IsFalse(RectsOverlap(titleRect, headerRect), "ListTitle must not overlap column headers");
+            Assert.IsFalse(RectsOverlap(titleRect, scrollRect), "ListTitle must not overlap server list");
+            Assert.LessOrEqual(titleRect.yMax, headerRect.yMin + 0.5f, "ListTitle must sit above column header band");
+        }
+        finally
+        {
+            TearDownMeasureHost(shell);
+        }
+    }
+
+    [Test]
+    public void Layout_button_captions_centered_on_button_face()
+    {
+        VisualElement shell = BuildLaidOutServerSelectShell();
+        try
+        {
+            foreach (string name in new[] { "QualityButton", "ConfirmButton", "CancelButton" })
+            {
+                Button button = shell.Q<Button>(name);
+                Label label = button.Q<Label>("ButtonLabel");
+                AssertCenteredWithinOnePx(button.worldBound, label.worldBound, name);
+            }
+        }
+        finally
+        {
+            TearDownMeasureHost(shell);
+        }
+    }
+
+    [Test]
+    public void ClearNetStatusMessage_keeps_info_title_and_clears_info_message()
+    {
+        VisualElement shell = BuildLaidOutServerSelectShell();
+        GameObject host = null;
+        try
+        {
+            ServerSelectUiBinder.ApplyChromeLabels(shell);
+            Label infoTitle = shell.Q<Label>("InfoTitle");
+            Label infoMessage = shell.Q<Label>("InfoMessage");
+            host = new GameObject("ServerSelectNativeUiEditModeTests");
+            ServerSelectWindow window = host.AddComponent<ServerSelectWindow>();
+            SetPrivate(window, "_netStatusLabel", infoMessage);
+
+            window.ShowNetStatusMessage("Login connection lost.");
+            Assert.AreEqual(ServerSelectCatalog.InfoTitleFallback, infoTitle.text);
+            Assert.AreEqual("Login connection lost.", infoMessage.text);
+
+            window.ClearNetStatusMessage();
+            Assert.AreEqual(ServerSelectCatalog.InfoTitleFallback, infoTitle.text);
+            Assert.AreEqual(string.Empty, infoMessage.text);
+        }
+        finally
+        {
+            if (host != null)
+                Object.DestroyImmediate(host);
+            TearDownMeasureHost(shell);
+        }
+    }
+
+    static IPanel s_measurePanel;
+    static PanelSettings s_measureOwner;
+
+    static VisualElement BuildLaidOutServerSelectShell()
+    {
+        StyleSheet sheet = Resources.Load<StyleSheet>("Data/UI/_Elements/L2StyleSheet");
+        Assert.IsNotNull(sheet, "L2StyleSheet.uss");
+        VisualTreeAsset windowAsset = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Login/ServerSelectWindow");
+        Assert.IsNotNull(windowAsset, "ServerSelectWindow.uxml");
+
+        TemplateContainer tree = windowAsset.Instantiate();
+        VisualElement shell = tree.Q("NCLoginServerWnd");
+        Assert.IsNotNull(shell, "NCLoginServerWnd");
+        tree.style.position = Position.Absolute;
+        tree.style.left = 0;
+        tree.style.top = 0;
+        tree.styleSheets.Add(sheet);
+
+        DisposeMeasurePanel();
+        System.Type panelType = typeof(IPanel).Assembly.GetType("UnityEngine.UIElements.Panel");
+        Assert.IsNotNull(panelType, "UI Toolkit Panel type not found");
+        MethodInfo createEditorPanel = panelType.GetMethod(
+            "CreateEditorPanel",
+            BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+        Assert.IsNotNull(createEditorPanel, "Panel.CreateEditorPanel");
+        s_measureOwner = ScriptableObject.CreateInstance<PanelSettings>();
+        s_measurePanel = (IPanel)createEditorPanel.Invoke(null, new object[] { s_measureOwner });
+        VisualElement panelRoot = s_measurePanel.visualTree;
+        panelRoot.style.width = 640;
+        panelRoot.style.height = 720;
+        panelRoot.styleSheets.Add(sheet);
+        panelRoot.Add(tree);
+        ForceLayout(shell);
+        return shell;
+    }
+
+    static void TearDownMeasureHost(VisualElement shell)
+    {
+        shell?.parent?.RemoveFromHierarchy();
+        DisposeMeasurePanel();
+    }
+
+    static void DisposeMeasurePanel()
+    {
+        (s_measurePanel as System.IDisposable)?.Dispose();
+        s_measurePanel = null;
+        if (s_measureOwner != null)
+        {
+            Object.DestroyImmediate(s_measureOwner);
+            s_measureOwner = null;
+        }
+    }
+
+    static void ForceLayout(VisualElement root)
+    {
+        IPanel panel = root.panel;
+        Assert.IsNotNull(panel, "element must be attached to a panel for layout");
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        MethodInfo applyStyles = panel.GetType().GetMethod("ApplyStyles", flags);
+        MethodInfo validateLayout = panel.GetType().GetMethod("ValidateLayout", flags);
+        Assert.IsNotNull(applyStyles, "ApplyStyles");
+        Assert.IsNotNull(validateLayout, "ValidateLayout");
+        applyStyles.Invoke(panel, null);
+        validateLayout.Invoke(panel, null);
+    }
+
+    static bool RectsOverlap(Rect a, Rect b, float tolerance = 0.5f)
+    {
+        return a.xMax > b.xMin + tolerance
+            && b.xMax > a.xMin + tolerance
+            && a.yMax > b.yMin + tolerance
+            && b.yMax > a.yMin + tolerance;
+    }
+
+    static void AssertCenteredWithinOnePx(Rect buttonRect, Rect labelRect, string who)
+    {
+        Assert.Greater(buttonRect.width, 1f, who + " button width");
+        Assert.Greater(labelRect.width, 1f, who + " label width");
+        Vector2 buttonCenter = buttonRect.center;
+        Vector2 labelCenter = labelRect.center;
+        Assert.AreEqual(buttonCenter.x, labelCenter.x, 1f, who + " caption horizontal center");
+        Assert.AreEqual(buttonCenter.y, labelCenter.y, 1f, who + " caption vertical center");
+    }
+
+    static string ReadStyleSheetText() =>
+        File.ReadAllText(Path.Combine(Application.dataPath, "Resources/Data/UI/_Elements/L2StyleSheet.uss"));
+
+    static void SetPrivate(object target, string name, object value)
+    {
+        FieldInfo field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(field, "field " + name + " on " + target.GetType().Name);
+        field.SetValue(target, value);
     }
 
     static void AssertCssPx(string uss, string selector, string property, float expectedPx)
