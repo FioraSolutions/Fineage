@@ -114,8 +114,7 @@ public sealed class L2BrushBuilderTwoSided2447EditModeTests
 
         Assert.AreEqual(8, verts.Count);
         Assert.AreEqual(12, tris.Count);
-        Assert.Greater(Vector3.Dot(norms[0], norms[4]), -0.99f);
-        Assert.Less(Vector3.Dot(norms[0], norms[4]), -0.9f);
+        Assert.AreEqual(-1f, Vector3.Dot(norms[0], norms[4]), 0.01f);
         Assert.AreEqual(0, colliderStart);
     }
 

@@ -28,7 +28,7 @@ public static class L2BrushBspFaceEmitter
         bool secondForCollider = L2BrushBspWindingPolicy.ShouldEmitColliderBackCopy(solidCollider);
 
         AppendFan(localVerts, worldVerts, poly, textureWidth, textureHeight, faceNormal,
-            reverseWinding: false, vertices, normals, uvs, secondForRender ? renderTriangles : null);
+            reverseWinding: false, vertices, normals, uvs, renderTriangles);
 
         if (secondForRender || secondForCollider)
         {

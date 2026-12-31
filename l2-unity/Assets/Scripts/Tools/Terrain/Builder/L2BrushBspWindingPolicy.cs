@@ -29,6 +29,10 @@ public static class L2BrushBspWindingPolicy
             Vector3 authored = authoredNormal.normalized;
             if (Vector3.Dot(nrm, authored) < 0f)
                 nrm = -nrm;
+            // Retail polys store the UE2 plane normal; fan winding from CSG pieces can be
+            // perpendicular to that vector on quads — trust authored when still misaligned.
+            if (Vector3.Dot(nrm, authored) < 0.99f)
+                nrm = authored;
         }
 
         return nrm;
