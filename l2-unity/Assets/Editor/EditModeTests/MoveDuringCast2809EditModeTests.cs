@@ -66,7 +66,7 @@ public sealed class MoveDuringCast2809EditModeTests
     public void SetUp()
     {
         _phaseFinishCount = 0;
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
         AnimationManager.EditModeMagicPhaseFinished = (_, __) => _phaseFinishCount++;
 #endif
 
@@ -92,7 +92,7 @@ public sealed class MoveDuringCast2809EditModeTests
     [TearDown]
     public void TearDown()
     {
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
         AnimationManager.EditModeMagicPhaseFinished = null;
 #endif
         AnimationPacketServices.Bind(animations: _previousAnimations);
@@ -176,7 +176,7 @@ public sealed class MoveDuringCast2809EditModeTests
         _fixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
         AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
         var finishedPhases = new List<string>();
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
         AnimationManager.EditModeMagicPhaseFinished = (_, name) => finishedPhases.Add(name);
 #endif
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), ObjectId, _fixture.Manager, (_, __) => { });
