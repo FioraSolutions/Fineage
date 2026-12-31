@@ -12,7 +12,7 @@ public interface ISkillVisualDirector
 {
     void BeginCast(SkillCastSession session);
     void DetachAnimation(in SkillCastId castId);
-    void EndCast(in SkillCastId castId);
+    void EndCast(in SkillCastId castId, SkillCastEndReason reason);
 }
 
 /// <summary>Exactly-once authoritative damage / hit-row delivery contract for one cast.</summary>

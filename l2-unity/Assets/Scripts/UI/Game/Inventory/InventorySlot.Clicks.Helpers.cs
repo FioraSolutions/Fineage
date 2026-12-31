@@ -4,8 +4,27 @@ using UnityEngine.UIElements;
 
 public partial class InventorySlot
 {
+    /// <summary>
+    /// Interlude bag/equipment double-click and right-click use items; merchant, trade grids, skill bar, etc. do not.
+    /// </summary>
+    protected bool CanUseItemOnClick()
+    {
+        return _slotType == SlotType.Inventory
+            || _slotType == SlotType.InventoryBis
+            || _slotType == SlotType.Gear;
+    }
+
+    protected void ResetItemClickTiming()
+    {
+        _useClickAt = float.NegativeInfinity;
+        ResetDoubleClickTiming();
+    }
+
     protected override void HandleRightClick()
     {
+        if (!CanUseItemOnClick())
+            return;
+
         UseItem();
     }
 

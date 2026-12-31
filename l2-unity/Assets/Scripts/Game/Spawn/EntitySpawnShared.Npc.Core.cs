@@ -62,12 +62,11 @@ public static partial class EntitySpawnShared
             return;
 
         npc.ClearAbnormalState();
-        EntityPawnAttachedSkillEffectCleanup.ClearUnderPawn(npc.transform);
+        EntityPawnAttachedSkillEffectCleanup.ClearForPawn(npc);
 
         npc.Running = npc.Identity != null && npc.Identity.IsRunning;
         npc.InCombat = false;
-        npc.IsSoulshotCharged = false;
-        npc.IsSpiritshotCharged = false;
+        EntityWeaponChargeState.ClearCharges(npc);
         npc.TargetId = 0;
         npc.Target = null;
         npc.LastTarget = null;

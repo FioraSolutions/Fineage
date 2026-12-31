@@ -115,6 +115,12 @@ public partial class Entity : MonoBehaviour, IWorldEntity
     public bool IsSoulshotCharged { get; set; }
     /// <summary>Spiritshot / blessed spiritshot charge — weapon glow only; no melee SS impact on the mob.</summary>
     public bool IsSpiritshotCharged { get; set; }
+    /// <summary>Last MagicSkillUse charge skill id (player or beast catalog row) for consume SFX/VFX.</summary>
+    public int ActiveWeaponChargeSkillId { get; set; }
+    /// <summary>Shot family of <see cref="ActiveWeaponChargeSkillId"/> (soul vs spirit); required for consume routing.</summary>
+    public WeaponChargeShot ActiveWeaponChargeShot { get; set; }
+    /// <summary>Who the last weapon charge applied to (player weapon vs beast).</summary>
+    public ShotUser ActiveWeaponChargeUser { get; set; }
     public int TargetId { get => _targetId; set => _targetId = value; }
 
     public Transform LastTarget { get { return _lastTarget; } set { _lastTarget = value; } }

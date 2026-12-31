@@ -6,6 +6,9 @@ public partial class InventorySlot
 {
     public void AssignEmpty()
     {
+        if (_objectId != 0 || _id != 0)
+            ResetItemClickTiming();
+
         //_slotElement.AddToClassList("empty");
         _empty = true;
         _id = 0;
@@ -45,7 +48,11 @@ public partial class InventorySlot
     public void AssignProduct(Product item)
     {
         _slotElement.RemoveFromClassList("empty");
-        
+
+        int nextObjectId = item != null ? item.ObjId : 0;
+        int nextItemId = item != null ? item.ItemId : 0;
+        if (nextObjectId != _objectId || nextItemId != _id)
+            ResetItemClickTiming();
 
         if (item != null)
         {

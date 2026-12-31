@@ -45,6 +45,7 @@ public partial class MagicSkillUseDto : INetworkModel
     /// <summary>What this MagicSkillUse is (charge, potion, celebration, toggle or a cast), classified once from data (skill-flow step 6).</summary>
     MagicSkillUseKind _kind;
     WeaponChargeShot? _chargeShot;
+    ShotUser _chargeUser;
     InterludePresentationKind _presentation;
 
     /// <summary>What this MagicSkillUse is, classified once by <see cref="MagicSkillPresentation.Classify"/> in InitFromNet;
@@ -69,6 +70,18 @@ public partial class MagicSkillUseDto : INetworkModel
                 throw new System.InvalidOperationException(
                     "[MagicSkillUse] skillId=" + _skillId + " is " + Kind + ", it has no weapon charge shot");
             return _chargeShot.Value;
+        }
+    }
+
+    /// <summary>Player weapon vs beast (pet/servitor) charge; throws unless <see cref="Kind"/> is Charge.</summary>
+    public ShotUser ChargeUser
+    {
+        get
+        {
+            if (Kind != MagicSkillUseKind.Charge)
+                throw new System.InvalidOperationException(
+                    "[MagicSkillUse] skillId=" + _skillId + " is " + Kind + ", it has no weapon charge user");
+            return _chargeUser;
         }
     }
 

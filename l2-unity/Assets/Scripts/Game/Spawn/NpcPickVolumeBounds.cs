@@ -447,9 +447,20 @@ public static class NpcPickVolumeBounds
         }
         finally
         {
-            if (baked != null)
-                UnityEngine.Object.Destroy(baked);
+            DestroyBakedMesh(baked);
         }
+    }
+
+    static void DestroyBakedMesh(Mesh baked)
+    {
+        if (baked == null)
+            return;
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+            UnityEngine.Object.DestroyImmediate(baked);
+        else
+#endif
+            UnityEngine.Object.Destroy(baked);
     }
 
     static void EncapsulateWorldBoundsInRootLocal(
