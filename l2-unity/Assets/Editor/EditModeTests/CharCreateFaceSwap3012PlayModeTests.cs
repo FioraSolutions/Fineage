@@ -6,8 +6,6 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
-using VContainer;
-using VContainer.Unity;
 
 /// <summary>
 /// #3012 PlayMode — face paperdoll must not coexist across <see cref="UserGear.EquipFace"/>
@@ -18,52 +16,36 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
     const float MaxHeadFaceVertexDistanceMeters = 0.22f;
     const int AnimatedSampleFrames = 24;
 
-    ModelTable _models;
+    EditModeLobbyScopeHarness _harness;
     ModelTable _savedModelsBinding;
-    GameObject _builderHost;
-    CharacterBuilder _builder;
-    IObjectResolver _builderResolver;
-
-    [SetUp]
-    public void SetUpModels()
-    {
-        _savedModelsBinding = TablePacketServices.Models;
-        _models = new ModelTable();
-        _models.InitializeCharacterSpawnTables();
-        TablePacketServices.Bind(models: _models);
-        ObjectPoolPacketServices.Bind(pool: null);
-
-        _builderHost = new GameObject("character-builder-3012");
-        _builder = _builderHost.AddComponent<CharacterBuilder>();
-
-        var builderContainer = new ContainerBuilder();
-        builderContainer.RegisterInstance(_models);
-        builderContainer.RegisterComponent(_builder);
-        _builderResolver = builderContainer.Build();
-        _builderResolver.Inject(_builder);
-    }
-
-    [TearDown]
-    public void TearDownModels()
-    {
-        TablePacketServices.RestoreModelsBinding(_savedModelsBinding);
-        ObjectPoolPacketServices.Bind(pool: null);
-        if (_builderResolver != null)
-            _builderResolver.Dispose();
-        if (_builderHost != null)
-            UnityEngine.Object.DestroyImmediate(_builderHost);
-    }
 
     [UnitySetUp]
-    public IEnumerator EnterPlayMode()
+    public IEnumerator EnterPlayModeAndLobbyScope()
     {
         yield return new EnterPlayMode();
+        _harness = EditModeLobbyScopeHarness.Create("character-builder-3012");
+        _savedModelsBinding = TablePacketServices.Models;
+        TablePacketServices.Bind(models: _harness.Models);
+        ObjectPoolPacketServices.Bind(pool: null);
     }
 
     [UnityTearDown]
-    public IEnumerator ExitPlayMode()
+    public IEnumerator ExitPlayModeAndLobbyScope()
     {
-        yield return new ExitPlayMode();
+        try
+        {
+            TablePacketServices.RestoreModelsBinding(_savedModelsBinding);
+            ObjectPoolPacketServices.Bind(pool: null);
+            if (_harness != null)
+            {
+                _harness.Dispose();
+                _harness = null;
+            }
+        }
+        finally
+        {
+            yield return new ExitPlayMode();
+        }
     }
 
     [UnityTest]
@@ -136,11 +118,11 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
             UserGear gear = actor.GetComponent<UserGear>();
             yield return null;
 
-            gear.EquipAppearanceHair(_models, CharacterRaceAnimation.MFighter, hairStyle: 1, hairColor: 2);
+            gear.EquipAppearanceHair(_harness.Models, CharacterRaceAnimation.MFighter, hairStyle: 1, hairColor: 2);
             Assert.AreEqual(1, CountFacePaperdollRoots(gear), "single face after hair");
-            CycleFaces(_builder, gear, CharacterRaceAnimation.MFighter, 0, 1, 2);
+            CycleFaces(_harness.Builder, gear, CharacterRaceAnimation.MFighter, 0, 1, 2);
 
-            gear.EquipAppearanceHair(_models, CharacterRaceAnimation.MFighter, hairStyle: 2, hairColor: 0);
+            gear.EquipAppearanceHair(_harness.Models, CharacterRaceAnimation.MFighter, hairStyle: 2, hairColor: 0);
             Assert.AreEqual(1, CountFacePaperdollRoots(gear));
             yield return RunAnimatedFaceAttachmentOnActor(actor, CharacterRaceAnimation.MFighter);
         }
@@ -160,13 +142,13 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
         {
             fighter = SpawnLobbyPawn(CharacterRaceAnimation.MFighter);
             UserGear fighterGear = fighter.GetComponent<UserGear>();
-            CycleFaces(_builder, fighterGear, CharacterRaceAnimation.MFighter, 0, 2);
+            CycleFaces(_harness.Builder, fighterGear, CharacterRaceAnimation.MFighter, 0, 2);
             yield return null;
 
             elf = SpawnLobbyPawn(CharacterRaceAnimation.FElf);
             UserGear elfGear = elf.GetComponent<UserGear>();
             elf.transform.position = fighter.transform.position + Vector3.right * 2f;
-            CycleFaces(_builder, elfGear, CharacterRaceAnimation.FElf, 1, 0);
+            CycleFaces(_harness.Builder, elfGear, CharacterRaceAnimation.FElf, 1, 0);
             yield return null;
 
             Assert.AreEqual(1, CountFacePaperdollRoots(fighterGear), "first pawn face count");
@@ -192,10 +174,10 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
             UserGear gear = actor.GetComponent<UserGear>();
             yield return null;
 
-            Assert.IsTrue(_builder.TryEquipFace(gear, race, 0));
+            Assert.IsTrue(_harness.Builder.TryEquipFace(gear, race, 0));
             Assert.AreEqual(1, CountFacePaperdollRoots(gear));
 
-            Assert.IsTrue(_builder.TryEquipFace(gear, race, 1));
+            Assert.IsTrue(_harness.Builder.TryEquipFace(gear, race, 1));
             Assert.AreEqual(
                 1,
                 CountFacePaperdollRoots(gear),
@@ -214,7 +196,7 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
         try
         {
             actor = SpawnLobbyPawn(race);
-            CycleFaces(_builder, actor.GetComponent<UserGear>(), race, 0, 1, 2, 0);
+            CycleFaces(_harness.Builder, actor.GetComponent<UserGear>(), race, 0, 1, 2, 0);
             yield return RunAnimatedFaceAttachmentOnActor(actor, race);
         }
         finally
@@ -254,14 +236,14 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
             SkinnedMeshSync sync = actor.GetComponentInChildren<SkinnedMeshSync>(true);
             Assert.IsNotNull(sync);
 
-            CycleFaces(_builder, gear, race, 0);
+            CycleFaces(_harness.Builder, gear, race, 0);
             yield return null;
             int baseline = GetSynthesizedPartBoneCount(sync);
 
             for (int i = 0; i < 20; i++)
             {
                 byte face = (byte)(i % 3);
-                Assert.IsTrue(_builder.TryEquipFace(gear, race, face));
+                Assert.IsTrue(_harness.Builder.TryEquipFace(gear, race, face));
                 yield return null;
             }
 
@@ -280,13 +262,13 @@ public sealed class CharCreateFaceSwap3012PlayModeTests
     GameObject SpawnLobbyPawn(CharacterRaceAnimation race)
     {
         var appearance = new PlayerAppearance { Face = 0, HairStyle = 0, HairColor = 0 };
-        GameObject entity = _builder.BuildCharacterBaseInterlude(race, appearance, EntityType.Pawn);
+        GameObject entity = _harness.Builder.BuildCharacterBaseInterlude(race, appearance, EntityType.Pawn);
         Assert.IsNotNull(entity, "container missing for " + race);
 
         UserGear gear = entity.GetComponent<UserGear>();
         Assert.IsNotNull(gear);
         gear.Initialize(-1, race);
-        _builder.AttachFaceAndHair(gear, race, appearance);
+        _harness.Builder.AttachFaceAndHair(gear, race, appearance);
         gear.SyncSkinnedMeshes();
 
         entity.SetActive(true);
