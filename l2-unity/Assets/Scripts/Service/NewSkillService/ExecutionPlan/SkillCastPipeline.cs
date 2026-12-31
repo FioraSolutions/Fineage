@@ -61,7 +61,7 @@ public sealed class SkillCastPipeline
         SkillCastId castId = _coordinator.NewCastId(casterId);
         SkillCastEndLedger.BindPipelineCast(casterId, castId.Generation, magic.SkillId);
         SkillCastEndLedger.NoteNewCast(casterId);
-        SkillActorProfile actor = CaptureActor(entity);
+        SkillActorProfile actor = CaptureActor(entity, plan);
         SkillCastSnapshot snapshot = SkillCastSnapshot.Capture(
             castId,
             magic,
@@ -796,10 +796,13 @@ public sealed class SkillCastPipeline
         return animations != null && animations.TryGetEntityHandle(casterId, out EntityHandle _);
     }
 
-    static SkillActorProfile CaptureActor(Entity entity)
+    static SkillActorProfile CaptureActor(Entity entity, SkillExecutionPlan plan)
     {
         int objectId = entity.Identity.Id;
-        IAnimationManager animations = ControllerPacketServices.Animations;
+        if (plan != null && !plan.RequiresRegisteredAnimationBody())
+            return CaptureActorWithoutRegisteredBody(entity, objectId);
+
+        IAnimationManager animations = ControllerPacketServices.Animations ?? AnimationPacketServices.Animations;
         if (animations == null)
             throw new InvalidOperationException(
                 "[SkillCastPipeline] caster objectId=" + objectId + " has no animation manager");
@@ -807,6 +810,35 @@ public sealed class SkillCastPipeline
         SkillBodyProfile body = animations.BodyProfileOf(objectId);
         bool creature = !(entity is UserEntity);
         return new SkillActorProfile(body.Pawn, body.Race, body.Weapon, creature);
+    }
+
+    static SkillActorProfile CaptureActorWithoutRegisteredBody(Entity entity, int objectId)
+    {
+        IAnimationManager animations = ControllerPacketServices.Animations ?? AnimationPacketServices.Animations;
+        EntityHandle pawn;
+        if (animations != null && animations.TryGetEntityHandle(objectId, out EntityHandle registered))
+            pawn = registered;
+        else
+            pawn = new EntityHandle(objectId, 1);
+
+        Transform root = entity.transform;
+        Vector3 worldPosition = root != null ? root.position : default;
+        float halfHeight = 0f;
+        if (root == null)
+        {
+            Debug.LogError(
+                "[SkillCastPipeline] caster objectId=" + objectId +
+                " body-less cast has no transform for VFX/sound anchoring");
+        }
+        else if (!RetailPawnCylinder.TryGet(entity, root, out _, out halfHeight, out string failure))
+        {
+            Debug.LogError(
+                "[SkillCastPipeline] caster objectId=" + objectId +
+                " body-less cast has no retail cylinder for VFX/sound anchoring: " + failure);
+        }
+
+        bool creature = !(entity is UserEntity);
+        return SkillActorProfile.WithoutRegisteredBody(pawn, creature, worldPosition, halfHeight);
     }
 
     sealed class SkillCastLiveContext

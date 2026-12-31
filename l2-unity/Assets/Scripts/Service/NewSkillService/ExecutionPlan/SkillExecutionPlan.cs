@@ -216,6 +216,23 @@ public sealed class SkillExecutionPlan
     }
 
     /// <summary>
+    /// True when <see cref="SkillCastPipeline"/> must resolve a registered animation body for this plan
+    /// (<see cref="Body"/> or a combat phase). Empty body-less presentation plans return false.
+    /// </summary>
+    public bool RequiresRegisteredAnimationBody()
+    {
+        if (Body != null)
+            return true;
+        for (int i = 0; i < Phases.Count; i++)
+        {
+            if (Phases[i].Playback == SkillPlanPlayback.CombatTrigger)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// The one rule that binds a plan to its pawn generation (#2168 review): the combat states of a plan were
     /// resolved from one registered pawn, so it plays on that generation only. Another generation (the pawn was
     /// re-registered) or no registered pawn is refused with the skill, objectId and both generations — the stale

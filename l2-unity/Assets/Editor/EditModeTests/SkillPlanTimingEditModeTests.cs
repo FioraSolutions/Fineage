@@ -241,7 +241,6 @@ public sealed class SkillPlanTimingEditModeTests
         Skillgrp row = TablePacketServices.SkillGrps.GetSkill(WindStrike, 1);
 
         MagicSkillUseDto use1 = Use(WindStrike, OtherId, 80);
-        use1.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
         SkillExecutionPlan plan = executor.ExecuteCast(
             use1, _caster, SkillPlanKind.Magic,
             SkillExecutionPlanResolver.NoBodyAnimationCombo(row.Animation), null, out Task run);
