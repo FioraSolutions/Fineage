@@ -36,6 +36,8 @@ public partial class Entity
         // A living entity (spawn, wake-up, reused object id) is alive for the combat pipeline too.
         else CombatPipelineRuntime.SyncAlive(this);
         NpcPickVolumeLifeSync.SyncForEntity(this);
+        if (!_dead)
+            NpcCorpseCharacterControllerLifeSync.RestoreLivingCollision(this);
     }
 
     public bool GetDead()

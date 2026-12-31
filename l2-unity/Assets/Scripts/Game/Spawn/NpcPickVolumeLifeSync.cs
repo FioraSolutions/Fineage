@@ -1,10 +1,12 @@
 using UnityEngine;
 
 /// <summary>
-/// Keeps NPC/monster <c>click_area</c> pick volumes aligned with <see cref="Entity.IsDead"/> (#3048).
+/// Keeps NPC/monster <c>click_area</c> pick volumes aligned with <see cref="Entity.SetDead"/> (#3048).
 /// </summary>
 public static class NpcPickVolumeLifeSync
 {
+    public static GameObject ResolvePawnRootForEntity(Entity entity) => ResolvePawnRootWithClickArea(entity);
+
     public static void SyncForEntity(Entity entity)
     {
         if (entity == null)

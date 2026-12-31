@@ -93,6 +93,14 @@ public sealed class DeadMobPickVolume3048EditModeTests
         return area.GetComponent<BoxCollider>();
     }
 
+    static CharacterController LivingController(MonsterEntity entity)
+    {
+        CharacterController cc = entity.GetCharacterController();
+        Assert.IsNotNull(cc, "wolf prefab must have CharacterController");
+        Assert.IsTrue(cc.enabled, "precondition: living wolf uses CharacterController");
+        return cc;
+    }
+
     static Entity PickEntity(Ray ray)
     {
         Assert.IsTrue(EntityPick.TryPick(ray, 200f, out Entity entity, out _), "EntityPick ray missed EntityClick");
@@ -179,6 +187,45 @@ public sealed class DeadMobPickVolume3048EditModeTests
         Physics.SyncTransforms();
         float respawnHeight = PickBox(entity.gameObject).bounds.size.y;
         Assert.AreEqual(livingHeight, respawnHeight, 0.05f, "pool-style respawn must restore living pick volume");
+    }
+
+    [Test]
+    public void Living_corpse_keeps_CharacterController_enabled_until_death_pose_holds()
+    {
+        MonsterEntity entity = SpawnWolf(Vector3.zero);
+        CharacterController cc = LivingController(entity);
+        entity.SetDead(true);
+        Assert.IsTrue(cc.enabled, "CC stays up while the death clip falls to the floor");
+        entity.ActionSlot.DeathPoseHeld = true;
+        NpcCorpseCharacterControllerLifeSync.OnCorpseLanded(entity);
+        Assert.IsFalse(cc.enabled, "landed corpse must disable CharacterController");
+    }
+
+    [Test]
+    public void Already_corpse_play_death_disables_CharacterController_immediately()
+    {
+        MonsterEntity entity = SpawnWolf(Vector3.zero);
+        CharacterController cc = LivingController(entity);
+        KillViaPlayDeath(entity, alreadyCorpse: true);
+        Assert.IsFalse(cc.enabled);
+    }
+
+    [Test]
+    public void Revive_and_pool_reuse_re_enable_CharacterController()
+    {
+        MonsterEntity entity = SpawnWolf(Vector3.zero);
+        CharacterController cc = LivingController(entity);
+        KillViaPlayDeath(entity, alreadyCorpse: true);
+        Assert.IsFalse(cc.enabled);
+
+        entity.SetDead(false);
+        Assert.IsTrue(cc.enabled, "SetDead(false) must re-enable CharacterController");
+
+        KillViaPlayDeath(entity, alreadyCorpse: true);
+        entity.SetDead(false);
+        EntitySpawnShared.ResetNpcRuntimeForSpawn(entity);
+        EntitySpawnShared.ApplyNpcPickVolume(entity.gameObject, entity, entity.NpcData.Npcgrp);
+        Assert.IsTrue(cc.enabled, "pool-style respawn must re-enable CharacterController");
     }
 
     [Test]
