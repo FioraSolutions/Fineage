@@ -31,7 +31,6 @@ public static class AbnormalStatusTooltipBinder
 
         int level = AbnormalEffectTooltipBuilder.ResolveSkillLevel(skillId, wireLevel);
         SkillNameData nameData = skillNames?.GetName(skillId, level);
-        _ = skillGrps;
 
         var nameLabel = template.Q<Label>("abnormalName");
         if (nameLabel != null)
