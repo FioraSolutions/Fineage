@@ -56,15 +56,15 @@ public static class WeaponChargePresentation
         if (effects == null)
             return;
 
-        if (!WeaponChargeAttach.TryResolve(entity, skillId, out Transform attach))
-        {
+        bool hasAttach = WeaponChargeAttach.TryResolve(entity, skillId, out Transform attach);
+        if (!hasAttach)
             WeaponChargeAttach.LogAttachFailureOnce(effectId, entity, skillId);
-            return;
-        }
 
+        Vector3 audioPos = hasAttach ? attach.position : entity.transform.position;
         WeaponChargeSkillPlayback.PlayChargeImpactSound(
-            entity, shot, skillId, attach.position, WeaponChargeAudioPhase.MagicSpiritConsume);
-        effects.PlayEffect(effectId, attach);
+            entity, shot, skillId, audioPos, WeaponChargeAudioPhase.MagicSpiritConsume);
+        if (hasAttach)
+            effects.PlayEffect(effectId, attach);
     }
 
     static int ResolveMeleeSoulshotImpactSkillId(Entity entity)
