@@ -185,6 +185,12 @@ public sealed class AttackRequestForcedWireEditModeTests
         DomainPacketServices.LocalPlayer.TargetId = targetId;
     }
 
+    void PrepareChatAttackCommandHarness()
+    {
+        WireMinimalLocalPlayer();
+        CreateWiredPlayerActionsForChat();
+    }
+
     PlayerActions CreateWiredPlayerActionsForChat()
     {
         var actions = NewObject("PlayerActions").AddComponent<PlayerActions>();
@@ -325,7 +331,7 @@ public sealed class AttackRequestForcedWireEditModeTests
     public void Chat_attack_command_sends_forced_zero_even_when_ctrl_held()
     {
         GameObject monster = SpawnAttackableMonster(TargetId);
-        CreateWiredPlayerActionsForChat();
+        PrepareChatAttackCommandHarness();
         _targets.SetTarget(new ObjectData(monster), "#ffffff");
 
         PressLeftCtrl();
@@ -340,7 +346,7 @@ public sealed class AttackRequestForcedWireEditModeTests
     public void Chat_attackforce_command_sends_forced_one_without_ctrl()
     {
         GameObject monster = SpawnAttackableMonster(TargetId);
-        CreateWiredPlayerActionsForChat();
+        PrepareChatAttackCommandHarness();
         _targets.SetTarget(new ObjectData(monster), "#ffffff");
 
         InvokeExecuteAttack(force: true);
