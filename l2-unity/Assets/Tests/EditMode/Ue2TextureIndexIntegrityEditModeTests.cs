@@ -43,11 +43,11 @@ public sealed class Ue2TextureIndexIntegrityEditModeTests
         return keys;
     }
 
-    static bool TextureFileExists(string resourcePathWithoutDataPrefix)
+    static bool TextureFileExists(string resourcePath)
     {
-        string rel = resourcePathWithoutDataPrefix.StartsWith("Data/", StringComparison.Ordinal)
-            ? resourcePathWithoutDataPrefix["Data/".Length..]
-            : resourcePathWithoutDataPrefix;
+        string rel = resourcePath.StartsWith("Data/", StringComparison.Ordinal)
+            ? resourcePath
+            : "Data/" + resourcePath;
         string basePath = Path.Combine(Application.dataPath, "Resources", rel.Replace('/', Path.DirectorySeparatorChar));
         for (int i = 0; i < TextureExtensions.Length; i++)
         {
