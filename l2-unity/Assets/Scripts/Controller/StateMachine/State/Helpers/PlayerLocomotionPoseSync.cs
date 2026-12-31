@@ -36,20 +36,24 @@ public static class PlayerLocomotionPoseSync
         if (family == null)
             return null;
 
-        string suffix = EquipSuffix(entity);
-        if (suffix == null)
+        if (!(ControllerPacketServices.Animations is BaseAnimationManager animations))
             return null;
 
-        string target = PlayerLocomotionPose.Resolve(suffix, family);
-        if (string.IsNullOrEmpty(target))
+        string equipSuffix = EquipSuffix(entity);
+        if (equipSuffix == null)
             return null;
 
-        if (PlayerLocomotionCrossFade.IsAlreadyPlaying(controller, target))
+        // Same token concatenation as AnimationManager.GetFinalNameAnim (e.g. run_ + hand → run_hand).
+        string animRequest = family + "_";
+        string finalAnimName = animations.GetFinalNameAnim(entity.Identity.Id, animRequest);
+        if (!PlayerLocomotionAnim.TryResolve(finalAnimName, out string locoStateName, out _))
             return null;
 
-        ControllerPacketServices.Animations.PlayAnimation(
-            entity.Identity.Id, PlayerLocomotionPose.FamilyOf(target).ToString(), true);
-        return target;
+        if (PlayerLocomotionCrossFade.IsAlreadyPlaying(controller, locoStateName))
+            return null;
+
+        animations.PlayAnimation(entity.Identity.Id, animRequest, true);
+        return locoStateName;
     }
 
     /// <summary>

@@ -1,7 +1,5 @@
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.TestTools;
 using VContainer;
 using VContainer.Unity;
 
@@ -98,7 +96,6 @@ public sealed class SkinnedMeshSyncRestCaptureEditModeTests
 
         Assert.That(() => sync.CaptureAnimRestPose(), Throws.InstanceOf<SkinnedMeshBoneBindingException>());
 
-        ExpectRendererMaterialRestoreLogs(first);
         Assert.IsTrue(pool.ReturnToPool(ObjectType.User, first), "return user to pool");
 
         GameObject second = _builder.BuildCharacterBase(race, new PlayerAppearance(), EntityType.User);
@@ -107,24 +104,6 @@ public sealed class SkinnedMeshSyncRestCaptureEditModeTests
         Assert.That(() => sync.CaptureAnimRestPose(), Throws.InstanceOf<SkinnedMeshBoneBindingException>());
 
         Object.DestroyImmediate(poolHost);
-    }
-
-    static void ExpectEditModeMaterialDestroyLogs()
-    {
-        LogAssert.Expect(LogType.Error, new Regex("Instantiating material due to calling renderer\\.material"));
-        LogAssert.Expect(LogType.Error, new Regex("Destroy may not be called from edit mode"));
-    }
-
-    static void ExpectRendererMaterialRestoreLogs(GameObject entity)
-    {
-        Assert.IsNotNull(entity);
-        Renderer[] renderers = entity.GetComponentsInChildren<Renderer>(true);
-        for (int i = 0; i < renderers.Length; i++)
-        {
-            if (renderers[i] == null)
-                continue;
-            ExpectEditModeMaterialDestroyLogs();
-        }
     }
 
     static void AssertFreshCaptureBeforeSync(GameObject entity, string nestedAnimPrefabName)
