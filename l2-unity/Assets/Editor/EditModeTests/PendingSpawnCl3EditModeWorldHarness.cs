@@ -221,6 +221,8 @@ public sealed class PendingSpawnCl3EditModeWorldHarness : IDisposable
 
     sealed class NoopVisibilityRoster : IVisibilityRoster
     {
+        public int TrackedPawnCount => 0;
+
         public void Register(int entityId, Transform root, bool isLocalPlayer = false) { }
         public void Unregister(int entityId) { }
     }

@@ -27,6 +27,8 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     readonly Dictionary<int, VisibilityCullReason> _cullReasonById = new Dictionary<int, VisibilityCullReason>(256);
     readonly int[] _histogram = new int[5];
 
+    public int TrackedPawnCount => _entries.Count;
+
     CrowdLodProfile _profile;
     string _histogramLine;
     float _terrainAppliedMeters;
@@ -45,7 +47,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         VisibilityPacketServices.Bind(this);
         VisibilityTierRegistry.Bind(GetTier, ShouldShowNameplate, () => _histogramLine);
         WorldHearRangeGate.Bind(AudioWorldGate.IsWithinHearRange);
-        FineageVisibilityPawnCountRegistry.Bind(() => _entries.Count);
+        PublishTrackedPawnCount();
         VisibilityTerrainRegistry.PublishTerrainDecoDrawMeters(InterludeVisibilityOptions.TerrainDrawDistanceMeters);
     }
 
@@ -82,6 +84,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         // Do not wait for LateUpdate / a valid audio listener: pooled pawns can still carry
         // forceRenderingOff from a previous culled life (#2518).
         ApplyTierDrawState(root, CrowdDetailTier.T1Near);
+        PublishTrackedPawnCount();
     }
 
     public void Unregister(int entityId)
@@ -104,10 +107,12 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             Entry moved = _entries[lastIndex];
             _entries[removeIndex] = moved;
             _indexById[moved.Id] = removeIndex;
+            CopyStepScratchSlot(lastIndex, removeIndex);
         }
 
         _entries.RemoveAt(lastIndex);
         _indexById.Remove(entityId);
+        PublishTrackedPawnCount();
     }
 
     public CrowdDetailTier GetTier(int entityId)
@@ -263,7 +268,8 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             int culledNow = 0;
             for (int i = 0; i < count; i++)
             {
-                int id = entityIds[i];
+                Entry entry = _entries[i];
+                int id = entry.Id;
                 var tier = tierScratch[i];
                 if (tier == CrowdDetailTier.TCulled)
                 {
@@ -274,7 +280,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
                     _cullReasonById.Remove(id);
 
                 _tierById[id] = tier;
-                Transform root = _entries[i].Root;
+                Transform root = entry.Root;
                 if (root != null)
                     ApplyTierDrawState(root, tier);
             }
@@ -326,6 +332,33 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             _beforeFrustumScratch = new CrowdDetailTier[count];
             _reasonScratch = new VisibilityCullReason[count];
         }
+    }
+
+    /// <summary>
+    /// Keep StepTiers scratch slots aligned with swap-remove in <see cref="Unregister"/> for indices still in roster.
+    /// Indices at or above <see cref="TrackedPawnCount"/> may remain stale until the next <see cref="StepTiers"/> refill.
+    /// </summary>
+    void CopyStepScratchSlot(int fromIndex, int toIndex)
+    {
+        if (_entityIdsScratch == null)
+            return;
+        if (fromIndex < 0 || toIndex < 0)
+            return;
+        if (fromIndex >= _entityIdsScratch.Length || toIndex >= _entityIdsScratch.Length)
+            return;
+
+        _entityIdsScratch[toIndex] = _entityIdsScratch[fromIndex];
+        _distSqScratch[toIndex] = _distSqScratch[fromIndex];
+        _tierScratch[toIndex] = _tierScratch[fromIndex];
+        _reasonScratch[toIndex] = _reasonScratch[fromIndex];
+        _beforeCapScratch[toIndex] = _beforeCapScratch[fromIndex];
+        _beforeFrustumScratch[toIndex] = _beforeFrustumScratch[fromIndex];
+    }
+
+    void PublishTrackedPawnCount()
+    {
+        if (VisibilityPacketServices.Manager == this)
+            FineageVisibilityPawnCountRegistry.Bind(() => _entries.Count);
     }
 
     static int CountCulled(CrowdDetailTier[] tiers, int count)
