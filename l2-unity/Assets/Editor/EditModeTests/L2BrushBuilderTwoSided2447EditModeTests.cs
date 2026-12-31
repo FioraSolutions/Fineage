@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using Fineage.TerrainBsp;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 /// <summary>#2447: BSP brush render windings — PF_TwoSided and material cull, colliders unchanged.</summary>
 public sealed class L2BrushBuilderTwoSided2447EditModeTests
@@ -20,12 +19,14 @@ public sealed class L2BrushBuilderTwoSided2447EditModeTests
         _cleanup.Clear();
     }
 
-    Material MakeLitMaterial(float cull)
+    /// <summary>Synthetic brush materials use the same cull path as production binds.</summary>
+    Material MakeLitMaterial(bool shaderTwoSided)
     {
         Shader shader = Shader.Find("Universal Render Pipeline/Lit");
         Assert.IsNotNull(shader, "URP Lit shader missing");
         var mat = new Material(shader) { name = "brush_test_mat" };
-        mat.SetFloat("_Cull", cull);
+        Assert.IsTrue(L2TwoSidedMaterials.Apply(mat, shaderTwoSided, mat.name),
+            "URP Lit must accept _Cull via L2TwoSidedMaterials.Apply");
         _cleanup.Add(mat);
         return mat;
     }
@@ -88,7 +89,7 @@ public sealed class L2BrushBuilderTwoSided2447EditModeTests
     [Test]
     public void One_sided_cull_back_emits_single_render_winding_matching_face_normal()
     {
-        Material mat = MakeLitMaterial(L2TwoSidedMaterials.CullBack);
+        Material mat = MakeLitMaterial(shaderTwoSided: false);
         Vector3[] local = DefaultQuadVerts();
         Vector3 authored = Vector3.forward;
         EmitQuad(new[] { "PF_Default" }, authored, local, mat, solidCollider: false,
@@ -106,7 +107,7 @@ public sealed class L2BrushBuilderTwoSided2447EditModeTests
     [Test]
     public void Pf_two_sided_with_cull_back_emits_two_windings_with_reversed_back_normals()
     {
-        Material mat = MakeLitMaterial(L2TwoSidedMaterials.CullBack);
+        Material mat = MakeLitMaterial(shaderTwoSided: false);
         EmitQuad(new[] { "PF_TwoSided" }, Vector3.forward, DefaultQuadVerts(), mat, solidCollider: false,
             out List<Vector3> verts, out List<Vector3> norms, out List<int> tris,
             out _, out int colliderStart);
@@ -121,8 +122,7 @@ public sealed class L2BrushBuilderTwoSided2447EditModeTests
     [Test]
     public void Two_sided_shader_material_cull_off_emits_single_render_winding()
     {
-        Material mat = MakeLitMaterial(L2TwoSidedMaterials.CullOff);
-        mat.doubleSidedGI = true;
+        Material mat = MakeLitMaterial(shaderTwoSided: true);
         EmitQuad(new[] { "PF_Default" }, Vector3.forward, DefaultQuadVerts(), mat, solidCollider: false,
             out _, out _, out List<int> tris, out _, out _);
         Assert.AreEqual(6, tris.Count, "Cull Off materials must not double-draw with a second fan");
@@ -146,7 +146,7 @@ public sealed class L2BrushBuilderTwoSided2447EditModeTests
     [Test]
     public void Pf_two_sided_plus_cull_off_material_still_single_render_winding()
     {
-        Material mat = MakeLitMaterial(L2TwoSidedMaterials.CullOff);
+        Material mat = MakeLitMaterial(shaderTwoSided: true);
         EmitQuad(new[] { "PF_TwoSided" }, Vector3.forward, DefaultQuadVerts(), mat, solidCollider: false,
             out List<Vector3> verts, out _, out List<int> tris, out _, out _);
         Assert.AreEqual(4, verts.Count);
@@ -156,7 +156,7 @@ public sealed class L2BrushBuilderTwoSided2447EditModeTests
     [Test]
     public void Mirrored_vertex_order_aligns_front_winding_to_authored_normal()
     {
-        Material mat = MakeLitMaterial(L2TwoSidedMaterials.CullBack);
+        Material mat = MakeLitMaterial(shaderTwoSided: false);
         // Wound for +Z geometric normal but authored normal points -Z (mirrored brush case).
         Vector3[] local =
         {
@@ -176,7 +176,7 @@ public sealed class L2BrushBuilderTwoSided2447EditModeTests
     [Test]
     public void Solid_one_sided_face_keeps_dual_collider_vertices()
     {
-        Material mat = MakeLitMaterial(L2TwoSidedMaterials.CullBack);
+        Material mat = MakeLitMaterial(shaderTwoSided: false);
         EmitQuad(new[] { "PF_Default" }, Vector3.forward, DefaultQuadVerts(), mat, solidCollider: true,
             out List<Vector3> verts, out _, out List<int> tris, out List<int> collider, out int colliderStart);
 
@@ -191,7 +191,7 @@ public sealed class L2BrushBuilderTwoSided2447EditModeTests
     [Test]
     public void Null_or_empty_poly_flags_treated_as_one_sided_without_error()
     {
-        Material mat = MakeLitMaterial(L2TwoSidedMaterials.CullBack);
+        Material mat = MakeLitMaterial(shaderTwoSided: false);
         EmitQuad(null, Vector3.forward, DefaultQuadVerts(), mat, solidCollider: false,
             out _, out _, out List<int> trisNull, out _, out _);
         EmitQuad(new string[0], Vector3.forward, DefaultQuadVerts(), mat, solidCollider: false,
