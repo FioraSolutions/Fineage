@@ -17,6 +17,12 @@ public sealed class LobbyCameraSkillEffectCullingEditModeTests
 
     readonly List<GameObject> _spawned = new List<GameObject>();
 
+    GameObject Track(GameObject go)
+    {
+        _spawned.Add(go);
+        return go;
+    }
+
     static void IgnoreEditModeAudioBootstrap(Action action)
     {
         try { action(); }
@@ -26,9 +32,19 @@ public sealed class LobbyCameraSkillEffectCullingEditModeTests
     [TearDown]
     public void TearDown()
     {
-        foreach (GameObject go in _spawned)
-            if (go != null)
-                Object.DestroyImmediate(go);
+        LoginLobbyPresentation.LeaveLoginFlow();
+        for (int i = 0; i < _spawned.Count; i++)
+        {
+            GameObject go = _spawned[i];
+            if (go == null)
+                continue;
+            foreach (Camera cam in go.GetComponentsInChildren<Camera>(true))
+            {
+                if (cam != null)
+                    cam.enabled = false;
+            }
+            Object.DestroyImmediate(go);
+        }
         _spawned.Clear();
         LobbyAccountRenderSettings.Release();
         ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.None);
@@ -50,7 +66,7 @@ public sealed class LobbyCameraSkillEffectCullingEditModeTests
     [Test]
     public void EnsureCameraSeesSkillEffect_on_camera_matches_mask_helper()
     {
-        var go = new GameObject("CharSelect");
+        var go = Track(new GameObject("CharSelect"));
         var cam = go.AddComponent<Camera>();
         cam.cullingMask = BakedCharSelectCullingMask;
 
@@ -59,14 +75,12 @@ public sealed class LobbyCameraSkillEffectCullingEditModeTests
 
         LobbyPresentation.EnsureCameraSeesSkillEffect(cam);
         Assert.AreEqual(ExpectedWithSkillEffect, cam.cullingMask);
-
-        Object.DestroyImmediate(go);
     }
 
     [Test]
     public void LoginForestPresenter_restore_keeps_skill_effect_after_vista_round_trip()
     {
-        var loginGo = new GameObject("Login");
+        var loginGo = Track(new GameObject("Login"));
         var loginCam = loginGo.AddComponent<Camera>();
         loginCam.cullingMask = BakedCharSelectCullingMask;
 
@@ -76,8 +90,6 @@ public sealed class LobbyCameraSkillEffectCullingEditModeTests
         LoginLobbyPresentation.EnterAccountLobby(loginCam);
         LoginLobbyPresentation.EnterForestLogin(loginCam);
         Assert.AreEqual(ExpectedWithSkillEffect, loginCam.cullingMask);
-
-        Object.DestroyImmediate(loginGo);
     }
 
     [Test]
