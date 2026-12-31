@@ -74,7 +74,7 @@ public sealed class ShotOrbRemoteCastAttribution3122EditModeTests
         EntityActionPacketServices.Bind(actions: _actions);
         var playerApply = new PlayerWorldApply();
         _apply = new WorldPacketApply(
-            null, null, playerApply, new NpcWorldApply(_actions), new MonsterWorldApply(_actions),
+            null, null, playerApply, new NpcWorldApply(null, _actions), new MonsterWorldApply(_actions),
             new UserWorldApply(_actions), null, null, null);
         WorldApplyPacketServices.Bind(gameWorld: _world, worldApply: _apply);
 
