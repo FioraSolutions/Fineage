@@ -46,7 +46,7 @@ CLASSIC_TABLES = (
     "Weapongrp_Classic.txt",
     "Armorgrp_Classic.txt",
     "EtcItemgrp_Classic.txt",
-    "Skillgrp_Classic.txt",
+    "Skillgrp_Supplement.txt",
 )
 
 
