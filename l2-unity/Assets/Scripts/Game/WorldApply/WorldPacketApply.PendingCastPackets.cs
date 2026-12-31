@@ -148,6 +148,13 @@ public sealed partial class WorldPacketApply
                     launchedRows.Clear();
                     break;
                 case PendingCastEventKind.Use:
+                    if (entry.Use != null && entry.Use.Kind == MagicSkillUseKind.Charge)
+                    {
+                        int chargeElapsedMs = (int)((now - entry.ArrivalRealtime) * 1000d);
+                        WeaponChargeApply.TryApplyDeferred(entity, entry.Use, chargeElapsedMs);
+                        continue;
+                    }
+
                     candidate = entry.Use;
                     candidateArrival = entry.ArrivalRealtime;
                     launchedRows.Clear();

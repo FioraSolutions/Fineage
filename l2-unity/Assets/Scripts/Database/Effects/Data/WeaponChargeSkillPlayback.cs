@@ -14,7 +14,7 @@ public static class WeaponChargeSkillPlayback
     /// <summary>EditMode-only: phase of the last impact SFX request.</summary>
     internal static WeaponChargeAudioPhase TestLastImpactPhase;
     /// <summary>Plays the charge of the shot family resolved for this <paramref name="dto"/>.</summary>
-    public static int Play(EffectManager effects, Entity entity, MagicSkillUseDto dto)
+    public static int Play(EffectManager effects, Entity entity, MagicSkillUseDto dto, bool playActivationPresentation = true)
     {
         if (dto == null)
             return 0;
@@ -23,17 +23,21 @@ public static class WeaponChargeSkillPlayback
         WeaponChargeShot shot = dto.ChargeShot;
         int skillId = dto.SkillId;
         int effectId = WeaponChargeSkill.EffectId(user, shot, skillId);
-        if (effects == null || entity == null)
+        if (entity == null)
             return effectId;
 
-        if (!WeaponChargeAttach.TryResolve(entity, skillId, out Transform attach))
-        {
+        bool hasAttach = WeaponChargeAttach.TryResolve(entity, skillId, out Transform attach);
+        if (!hasAttach)
             WeaponChargeAttach.LogAttachFailureOnce(effectId, entity, skillId);
-            return effectId;
+
+        if (playActivationPresentation)
+        {
+            Vector3 audioPos = hasAttach ? attach.position : entity.transform.position;
+            PlayChargeSound(entity, user, shot, skillId, audioPos, WeaponChargeAudioPhase.Activation);
+            if (hasAttach && effects != null)
+                effects.PlayEffect(effectId, attach);
         }
 
-        PlayChargeSound(entity, user, shot, skillId, attach.position, WeaponChargeAudioPhase.Activation);
-        effects.PlayEffect(effectId, attach);
         return effectId;
     }
 
