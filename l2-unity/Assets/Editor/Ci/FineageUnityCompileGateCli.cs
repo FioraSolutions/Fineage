@@ -32,14 +32,35 @@ public static class FineageUnityCompileGateCli
             VerifyRequiredAssemblies();
             CompilePlayerScripts();
             WriteMarker(ResolveMarkerPath());
+            WriteGameCiBuildStub();
             Debug.Log("[FineageUnityCompileGate] compile gate passed");
-            EditorApplication.Exit(0);
         }
         catch (Exception ex)
         {
             Debug.LogError("[FineageUnityCompileGate] failed: " + ex);
             EditorApplication.Exit(1);
         }
+    }
+
+    /// <summary>game-ci/unity-builder validateBuild requires the custom build artifact path to exist.</summary>
+    static void WriteGameCiBuildStub()
+    {
+        string buildPath = ReadCommandLineArg("-customBuildPath");
+        if (string.IsNullOrEmpty(buildPath))
+        {
+            throw new InvalidOperationException(
+                "Missing -customBuildPath (required for unity-builder compile gate stub).");
+        }
+
+        buildPath = Path.GetFullPath(buildPath);
+        string dir = Path.GetDirectoryName(buildPath);
+        if (!string.IsNullOrEmpty(dir))
+        {
+            Directory.CreateDirectory(dir);
+        }
+
+        File.WriteAllText(buildPath, "fineage-unity-compiles-gate-stub\n", Encoding.UTF8);
+        Debug.Log("[FineageUnityCompileGate] game-ci build stub written: " + buildPath);
     }
 
     static void VerifyRequiredAssemblies()
