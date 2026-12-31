@@ -33,6 +33,16 @@ public static class L2EffectGeneratorMaterialConfigurator
         if (material == null || emitter == null)
             return "material configuration skipped";
 
+        if (!IsBeamEmitter(emitter.ClassName) &&
+            emitter.UseVelocityScale &&
+            emitter.VelocityScaleKeys.Count == 0)
+        {
+            Debug.LogError(
+                "[L2EffectGenerator] UseVelocityScale=true but VelocityScale keys are missing for emitter " +
+                emitter.EmitterName + " in effect " + (effectClassName ?? "(unknown)"));
+            return "ERROR: missing VelocityScale keys for " + emitter.EmitterName;
+        }
+
         bool isMesh = IsMeshEmitter(emitter.ClassName);
         bool isBeam = IsBeamEmitter(emitter.ClassName);
         Shader shader = ResolveShader(emitter.ClassName);
@@ -218,10 +228,15 @@ public static class L2EffectGeneratorMaterialConfigurator
         SetFloat(material, "_SpawnMode", 2f);
         SetFloat(material, "_PtvdMode", ResolvePtvdMode(emitter.GetVelocityDirectionFrom));
         SetFloat(material, "_MotionMode", ResolveMotionMode(emitter));
-        SetFloat(material, "_TransformMode",
+        float transformMode =
             string.Equals(L2EffectUcEmitterParser.NormalizeUseRotationFrom(emitter.UseRotationFrom), "PTRS_Actor", StringComparison.OrdinalIgnoreCase)
                 ? 1f
-                : 0f);
+                : 0f;
+        SetFloat(material, "_TransformMode", transformMode);
+        Debug.Assert(
+            Mathf.Abs(material.GetFloat("_TransformMode") - transformMode) < 1e-5f,
+            "[L2EffectGenerator] ConfigureMesh _TransformMode mismatch for " + emitter.EmitterName +
+            " (UC UseRotationFrom=" + emitter.UseRotationFrom + ")");
         SetFloat(material, "_OffsetSource", 0f);
         SetFloat(material, "_SizeMode", emitter.UniformSize ? 0f : 2f);
         SetFloat(material, "_SpinSpsMode", 1f);
