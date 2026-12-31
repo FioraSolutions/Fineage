@@ -163,7 +163,6 @@ jobs:
       - name: Require compile gate marker file
         run: |
           set -euo pipefail
-          ls -la artifacts l2-unity/Temp build/StandaloneLinux64 2>/dev/null || true
           MARKER="${FINEAGE_COMPILE_MARKER}"
           if [ ! -f "$MARKER" ]; then
             echo "::error::Compile gate marker missing — Unity did not complete FineageUnityCompileGateCli.Run (compile error, crash, timeout, or license)."
