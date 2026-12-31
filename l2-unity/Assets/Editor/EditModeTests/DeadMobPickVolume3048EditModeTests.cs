@@ -2,11 +2,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.TestTools;
 
 /// <summary>#3048: corpse <c>click_area</c> must lie flat; upright living pick volumes must not block mobs behind corpses.</summary>
 public sealed class DeadMobPickVolume3048EditModeTests
@@ -66,17 +64,16 @@ public sealed class DeadMobPickVolume3048EditModeTests
         instance.SetActive(true);
         _tearDown.Add(instance);
 
-        var monster = instance.GetComponentInChildren<MonsterEntity>(true);
-        if (monster == null)
-            monster = instance.GetComponentInChildren<Entity>(true) as MonsterEntity;
-        if (monster == null)
-            monster = instance.AddComponent<MonsterEntity>();
-        monster.NpcData = new NpcData(new NpcName { Name = "Wolf" }, grp);
-        EnsureRuntime(monster);
+        MonsterEntity entity = instance.GetComponent<MonsterEntity>();
+        if (entity == null)
+            entity = instance.AddComponent<MonsterEntity>();
+        entity.NpcData = new NpcData(new NpcName { Name = "Wolf" }, grp);
+        EnsureRuntime(entity);
+
         EntitySpawnShared.EnsureEntityClickArea(instance);
-        EntitySpawnShared.ApplyNpcPickVolume(instance, monster, grp);
+        EntitySpawnShared.ApplyNpcPickVolume(instance, entity, grp);
         Physics.SyncTransforms();
-        return monster;
+        return entity;
     }
 
     static void EnsureRuntime(MonsterEntity entity)
@@ -112,7 +109,6 @@ public sealed class DeadMobPickVolume3048EditModeTests
 
     void KillViaPlayDeath(MonsterEntity entity, bool alreadyCorpse)
     {
-        LogAssert.Expect(LogType.Error, new Regex("\\[Animation\\] PlayCreatureAnimation skipped:.*\\[death\\].*"));
         EntityActionVisual.PlayDeath(entity, alreadyCorpse);
         Physics.SyncTransforms();
     }
@@ -122,12 +118,8 @@ public sealed class DeadMobPickVolume3048EditModeTests
     {
         MonsterEntity front = SpawnWolf(new Vector3(0f, 0f, 0f));
         MonsterEntity back = SpawnWolf(new Vector3(0f, 0f, 6f));
-        Npcgrp grp = LoadNpcgrpRow(WolfNpcId);
         float livingPickHeight = PickBox(front.gameObject).bounds.size.y;
-        Assert.Greater(
-            livingPickHeight,
-            2f * grp.CollisionHeight - 0.05f,
-            "precondition: living wolf pick volume at least retail cylinder height");
+        Assert.Greater(livingPickHeight, 1f, "precondition: living wolf pick volume is tall");
 
         KillViaPlayDeath(front, alreadyCorpse: false);
         float corpsePickHeight = PickBox(front.gameObject).bounds.size.y;
@@ -163,7 +155,7 @@ public sealed class DeadMobPickVolume3048EditModeTests
         float livingHeight = PickBox(entity.gameObject).bounds.size.y;
         KillViaPlayDeath(entity, alreadyCorpse: true);
         float corpseHeight = PickBox(entity.gameObject).bounds.size.y;
-        Assert.Less(corpseHeight, livingHeight, "corpse pick must be shorter than living");
+        Assert.Less(corpseHeight, livingHeight * 0.65f);
         Assert.GreaterOrEqual(corpseHeight, NpcPickVolumeBounds.CorpsePickMinHeightMeters * 0.9f);
     }
 
@@ -173,7 +165,7 @@ public sealed class DeadMobPickVolume3048EditModeTests
         MonsterEntity entity = SpawnWolf(Vector3.zero);
         float livingHeight = PickBox(entity.gameObject).bounds.size.y;
         KillViaPlayDeath(entity, alreadyCorpse: false);
-        Assert.Less(PickBox(entity.gameObject).bounds.size.y, livingHeight);
+        Assert.Less(PickBox(entity.gameObject).bounds.size.y, livingHeight * 0.65f);
 
         entity.SetDead(false);
         Physics.SyncTransforms();

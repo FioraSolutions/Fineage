@@ -6,6 +6,7 @@ using UnityEngine;
 /// <summary>
 /// NPC meshes whose Wait/death skinned bounds are structurally corrupted (bind pose inflated too).
 /// Pick volumes fall back to the retail collision cylinder (#3054). Catalog measured 2025-12-30.
+/// <see cref="Catalog"/> is sorted by <see cref="CatalogEntry.MeshKey"/> (ordinal, case-insensitive).
 /// </summary>
 public static class NpcPickVolumeDistortedRigs
 {
@@ -26,27 +27,27 @@ public static class NpcPickVolumeDistortedRigs
     /// <summary>EditMode catalog: measured Wait AABB (m) before retail-cylinder fallback.</summary>
     public static readonly CatalogEntry[] Catalog =
     {
-        new("LineageMonsters2.nephilim_slayer_m00", "wait bounds ~162m (rig scale)", new Vector3(162.74f, 121.81f, 68.10f)),
-        new("LineageMonsters2.nephilim_lord_m00", "wait bounds ~148m (rig scale)", new Vector3(99.86f, 148.20f, 67.13f)),
-        new("LineageMonsters2.lilim_knight_m00", "wait bounds ~142m (rig scale)", new Vector3(71.82f, 141.68f, 94.11f)),
-        new("LineageMonsters2.nephilim_priest_m00", "wait bounds ~135m (rig scale)", new Vector3(135.46f, 114.94f, 50.75f)),
-        new("LineageMonsters2.temple_guard_b_m00", "wait bounds ~117m (rig scale)", new Vector3(29.00f, 116.68f, 62.96f)),
-        new("LineageMonsters2.lilim_assassin_m00", "wait bounds ~112m (rig scale)", new Vector3(76.89f, 85.17f, 112.22f)),
-        new("LineageMonsters2.temple_guard_a_m00", "wait bounds ~103m (rig scale)", new Vector3(29.66f, 103.26f, 57.80f)),
-        new("LineageMonsters2.ifrit_m00", "wait bounds ~94m (rig scale)", new Vector3(68.83f, 78.07f, 93.65f)),
-        new("LineageMonsters2.temple_savant_a_m00", "wait bounds ~92m (rig scale)", new Vector3(45.91f, 92.03f, 53.86f)),
         new("LineageMonsters2.apostle_warrior_m00", "wait bounds ~91m (rig scale)", new Vector3(90.68f, 82.23f, 48.81f)),
-        new("LineageMonsters2.tomb_guard_b_m00", "wait bounds ~81m (rig scale)", new Vector3(45.10f, 64.86f, 80.88f)),
-        new("LineageMonsters2.tomb_guard_a_m00", "wait bounds ~67m (rig scale)", new Vector3(43.04f, 53.96f, 66.79f)),
-        new("LineageMonsters2.brain_buster_m00", "wait bounds ~66m (rig scale)", new Vector3(51.17f, 59.81f, 66.21f)),
-        new("LineageMonsters2.bandersnatch_m00", "wait bounds ~66m (rig scale)", new Vector3(47.30f, 66.07f, 58.25f)),
-        new("LineageMonsters2.tomb_savant_a_m00", "wait bounds ~65m (rig scale)", new Vector3(46.30f, 64.79f, 55.75f)),
-        new("LineageMonsters2.lilim_wizard_m00", "wait bounds ~41m (rig scale)", new Vector3(29.45f, 41.19f, 34.27f)),
-        new("LineageMonsters2.baby_tiger_m00", "wait bounds ~41m (rig scale)", new Vector3(32.83f, 40.91f, 31.22f)),
         new("LineageMonsters2.baby_buffalo_m00", "wait bounds ~40m (rig scale)", new Vector3(29.95f, 39.72f, 38.41f)),
         new("LineageMonsters2.baby_ostrich_m00", "wait bounds ~35m (rig scale)", new Vector3(22.73f, 28.14f, 35.07f)),
-        new("LineageMonsters2.vampire_soldier_m00", "wait bounds ~35m (rig scale)", new Vector3(18.90f, 35.04f, 18.34f)),
+        new("LineageMonsters2.baby_tiger_m00", "wait bounds ~41m (rig scale)", new Vector3(32.83f, 40.91f, 31.22f)),
+        new("LineageMonsters2.bandersnatch_m00", "wait bounds ~66m (rig scale)", new Vector3(47.30f, 66.07f, 58.25f)),
+        new("LineageMonsters2.brain_buster_m00", "wait bounds ~66m (rig scale)", new Vector3(51.17f, 59.81f, 66.21f)),
+        new("LineageMonsters2.ifrit_m00", "wait bounds ~94m (rig scale)", new Vector3(68.83f, 78.07f, 93.65f)),
+        new("LineageMonsters2.lilim_assassin_m00", "wait bounds ~112m (rig scale)", new Vector3(76.89f, 85.17f, 112.22f)),
+        new("LineageMonsters2.lilim_knight_m00", "wait bounds ~142m (rig scale)", new Vector3(71.82f, 141.68f, 94.11f)),
+        new("LineageMonsters2.lilim_wizard_m00", "wait bounds ~41m (rig scale)", new Vector3(29.45f, 41.19f, 34.27f)),
+        new("LineageMonsters2.nephilim_lord_m00", "wait bounds ~148m (rig scale)", new Vector3(99.86f, 148.20f, 67.13f)),
+        new("LineageMonsters2.nephilim_priest_m00", "wait bounds ~135m (rig scale)", new Vector3(135.46f, 114.94f, 50.75f)),
+        new("LineageMonsters2.nephilim_slayer_m00", "wait bounds ~162m (rig scale)", new Vector3(162.74f, 121.81f, 68.10f)),
         new("LineageMonsters2.northern_goblin_m00", "wait bounds ~31m (rig scale)", new Vector3(19.40f, 31.01f, 22.27f)),
+        new("LineageMonsters2.temple_guard_a_m00", "wait bounds ~103m (rig scale)", new Vector3(29.66f, 103.26f, 57.80f)),
+        new("LineageMonsters2.temple_guard_b_m00", "wait bounds ~117m (rig scale)", new Vector3(29.00f, 116.68f, 62.96f)),
+        new("LineageMonsters2.temple_savant_a_m00", "wait bounds ~92m (rig scale)", new Vector3(45.91f, 92.03f, 53.86f)),
+        new("LineageMonsters2.tomb_guard_a_m00", "wait bounds ~67m (rig scale)", new Vector3(43.04f, 53.96f, 66.79f)),
+        new("LineageMonsters2.tomb_guard_b_m00", "wait bounds ~81m (rig scale)", new Vector3(45.10f, 64.86f, 80.88f)),
+        new("LineageMonsters2.tomb_savant_a_m00", "wait bounds ~65m (rig scale)", new Vector3(46.30f, 64.79f, 55.75f)),
+        new("LineageMonsters2.vampire_soldier_m00", "wait bounds ~35m (rig scale)", new Vector3(18.90f, 35.04f, 18.34f)),
     };
 
     static readonly HashSet<string> DistortedMeshKeys = BuildMeshKeySet();

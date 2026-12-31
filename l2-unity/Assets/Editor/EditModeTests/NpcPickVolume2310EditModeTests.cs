@@ -107,10 +107,11 @@ public sealed class NpcPickVolume2310EditModeTests
 
         float radius = 10f / L2WorldUnits.UuPerMeter;
         float halfHeight = 33.5f / L2WorldUnits.UuPerMeter;
-        Bounds cylinder = NpcPickVolumeBounds.RetailCylinderBoundsLocal(radius, halfHeight);
-        Assert.GreaterOrEqual(b.size.x, cylinder.size.x - 1e-3f);
-        Assert.GreaterOrEqual(b.size.z, cylinder.size.z - 1e-3f);
-        Assert.GreaterOrEqual(b.size.y, cylinder.size.y - 1e-3f);
+        Assert.AreEqual(2f * radius, b.size.x, 1e-3f);
+        Assert.AreEqual(2f * radius, b.size.z, 1e-3f);
+        Assert.AreEqual(2f * halfHeight, b.size.y, 1e-3f);
+        Assert.AreEqual(0f, b.min.y, 1e-3f, "cylinder stands on the pawn root");
+        Assert.AreEqual(halfHeight, b.center.y, 1e-3f);
     }
 
     [Test]
@@ -144,8 +145,8 @@ public sealed class NpcPickVolume2310EditModeTests
         Npcgrp grp = LoadNpcgrpRow(GremlinId);
         GameObject gremlin = SpawnLikeRuntime(GremlinPrefab, grp);
         Bounds b = PickBox(gremlin).bounds;
-        Assert.GreaterOrEqual(b.size.y, 2f * grp.CollisionHeight - 1e-3f);
-        Assert.GreaterOrEqual(b.size.x, 2f * grp.CollisionRadius - 1e-3f);
+        Assert.AreEqual(2f * grp.CollisionHeight, b.size.y, 1e-3f);
+        Assert.AreEqual(2f * grp.CollisionRadius, b.size.x, 1e-3f);
         Assert.IsTrue(PickHits(gremlin, new Vector3(0f, grp.CollisionHeight, 0f), Vector3.forward));
     }
 

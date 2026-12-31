@@ -203,10 +203,10 @@ public sealed class QuadrupedPickVolume3017EditModeTests
         };
         // Force a non-1 draw scale via Ue2NpcDrawScale substitute: scale root manually after pick path key.
         GameObject at1 = SpawnWithPickVolume(WolfPrefab, grpScaled, Quaternion.identity, 1f);
-        Vector3 size1 = PickBox(at1).bounds.size;
+        Vector3 size1 = PickBox(at1).size;
         NpcPickVolumeBounds.ClearForTests();
         GameObject at2 = SpawnWithPickVolume(WolfPrefab, grpScaled, Quaternion.identity, 2f);
-        Vector3 size2 = PickBox(at2).bounds.size;
+        Vector3 size2 = PickBox(at2).size;
         Assert.AreEqual(size1.x * 2f, size2.x, size1.x * 0.05f + 0.01f);
         Assert.AreEqual(size1.y * 2f, size2.y, size1.y * 0.05f + 0.01f);
         Assert.AreEqual(size1.z * 2f, size2.z, size1.z * 0.05f + 0.01f);
@@ -375,7 +375,7 @@ public sealed class QuadrupedPickVolume3017EditModeTests
             Npcgrp = grp,
             NpcName = new NpcName { Name = "pick_test" },
             Prefab = prefab,
-            Stats = new Stats { Level = 1, MaxHp = 100, BaseWalkingSpeed = 50, BaseRunSpeed = 120 },
+            Stats = new Stats { Level = 1, MaxHp = 100 },
             Status = new NpcStatusInterlude(),
         };
     }

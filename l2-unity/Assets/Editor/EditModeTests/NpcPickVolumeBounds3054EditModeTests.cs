@@ -139,6 +139,17 @@ public sealed class NpcPickVolumeBounds3054EditModeTests
     {
         Assert.AreEqual(21, NpcPickVolumeDistortedRigs.Catalog.Length);
         var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 1; i < NpcPickVolumeDistortedRigs.Catalog.Length; i++)
+        {
+            Assert.Less(
+                string.Compare(
+                    NpcPickVolumeDistortedRigs.Catalog[i - 1].MeshKey,
+                    NpcPickVolumeDistortedRigs.Catalog[i].MeshKey,
+                    StringComparison.OrdinalIgnoreCase),
+                0,
+                "catalog must stay sorted by mesh key");
+        }
+
         foreach (NpcPickVolumeDistortedRigs.CatalogEntry entry in NpcPickVolumeDistortedRigs.Catalog)
         {
             Assert.IsTrue(keys.Add(entry.MeshKey), "duplicate catalog mesh " + entry.MeshKey);
