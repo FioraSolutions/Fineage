@@ -545,7 +545,8 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
     {
         s_auditWorldGo = new GameObject("audit-world");
         World world = s_auditWorldGo.AddComponent<World>();
-        IWorldDomainSink domain = CreateDomainSink(world);
+        var worldApply = new WorldPacketApply(null, null, null, null, null, null, null, null, null);
+        IWorldDomainSink domain = new WorldDomainSink(worldApply, world, null);
         AnimationManager anim = new AnimationManager();
         var player = s_auditWorldGo.AddComponent<PlayerController>();
         var targets = s_auditWorldGo.AddComponent<TargetManager>();
@@ -558,12 +559,13 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         var trade = s_auditWorldGo.AddComponent<TradeWindow>();
         var clan = s_auditWorldGo.AddComponent<ClanWindow>();
 
-        NetworkingPacketServices.Bind(world: world, domain: domain, player: player);
-        WorldApplyPacketServices.Bind(gameWorld: world, domain: domain, player: player);
+        NetworkingPacketServices.Bind(world: world, domain: domain, worldApply: worldApply, player: player);
+        WorldApplyPacketServices.Bind(gameWorld: world, domain: domain, player: player, worldApply: worldApply);
         ItemPacketServices.Bind(gameWorld: world, animations: anim, effects: effects);
         AnimationPacketServices.Bind(animations: anim);
         LocatorApplyIncomingPacketServices.Bind(
             gameWorld: world,
+            worldApply: worldApply,
             domain: domain,
             inventory: inventory,
             targets: targets,

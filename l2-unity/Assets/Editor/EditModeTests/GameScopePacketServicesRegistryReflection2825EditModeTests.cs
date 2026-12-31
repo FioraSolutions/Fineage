@@ -38,6 +38,8 @@ public sealed class GameScopePacketServicesRegistryReflection2825EditModeTests
         "ClanPacketServices",
         "CraftPacketServices",
         "DialogBoxPacketServices",
+        "DiRuntimePacketServices",
+        "DispatcherPacketServices",
         "DragIconPacketServices",
         "EntityActionPacketServices",
         "EntityPacketServices",
