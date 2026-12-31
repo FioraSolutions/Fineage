@@ -33,6 +33,9 @@ public partial class CompositePrefabEffect : TimedCompositeEffectBase
             return;
         }
 
+        if (!SkillCastVisualTag.TryRequireForPlayback(gameObject, out _, out _))
+            return;
+
         if (_parts == null || _parts.Length == 0)
         {
             // Debug.LogWarning("CompositePrefabEffect: no parts configured.");
