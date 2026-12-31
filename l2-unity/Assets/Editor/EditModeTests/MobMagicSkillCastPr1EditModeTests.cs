@@ -256,9 +256,9 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         return use;
     }
 
+    /// <summary>Production path: unbound <see cref="MagicSkillUseDto"/>; hold opens in <see cref="SkillCastResourceRegistry.Acquire"/> via <see cref="EntityActionSkill.Enter"/> → ExecuteCast.</summary>
     void EnterMonsterCast(MonsterEntity monster, MagicSkillUseDto use)
     {
-        use.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(monster.Identity.Id, 1)));
         var entry = new EntityActionSkill(new L2PawnYaw());
         entry.Enter(monster, use);
     }
@@ -266,7 +266,6 @@ public sealed class MobMagicSkillCastPr1EditModeTests
     SkillExecutionPlan ExecutePlayerBodyLess(MagicSkillUseDto use, PlayerEntity caster, out System.Threading.Tasks.Task run)
     {
         Skillgrp row = TablePacketServices.SkillGrps.GetSkill(use.SkillId, use.SkillLvl);
-        use.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(caster.Identity.Id, 1)));
         return _executor.ExecuteCast(
             use, caster, SkillPlanKind.Magic,
             SkillExecutionPlanResolver.NoBodyAnimationCombo(row.Animation), null,
@@ -628,7 +627,6 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         ServicePacketServices.Bind(animations: timing.Manager, effects: _effects);
         Skillgrp row = TablePacketServices.SkillGrps.GetSkill(PlayerNoneAnimCast, 1);
         MagicSkillUseDto use = Use(ObjectId, PlayerNoneAnimCast, HitMs);
-        use.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
         SkillExecutionPlan plan = _executor.ExecuteCast(
             use, timing.Caster, SkillPlanKind.Magic,
             SkillExecutionPlanResolver.NoBodyAnimationCombo(row.Animation), null,
