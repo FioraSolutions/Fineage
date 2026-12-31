@@ -27,10 +27,6 @@ public abstract partial class EntityWorldApply
                 drive.Stop();
         }
 
-        CharacterController cc = entity.GetComponent<CharacterController>();
-        if (cc != null && cc.enabled)
-            cc.enabled = false;
-
         // Heading-only turns (Mobius StopRotation / Bluff) reuse this packet with the pawn's
         // current server cell. Snapping that cell over the client's grounded pose looks like a toss.
         bool snapPosition = true;
@@ -41,8 +37,30 @@ public abstract partial class EntityWorldApply
             if (delta.sqrMagnitude <= 0.4f * 0.4f)
                 snapPosition = false;
         }
+
+        Quaternion rotation = entity.transform.rotation;
         if (snapPosition)
-            entity.transform.position = position;
+        {
+            if (entity is PlayerEntity || entity is UserEntity)
+            {
+                PawnGroundingAuthority.ApplyAuthorityGroundedPose(entity, position, rotation);
+            }
+            else if (entity.Identity != null && !PawnGroundingAuthority.ExemptFromWalkGroundClamp(entity))
+            {
+                PawnGroundingAuthority.GroundResolveResult resolved = PawnGroundingAuthority.ResolveWalkRoot(
+                    entity.Identity,
+                    position,
+                    entity.transform.position.y,
+                    entity,
+                    null,
+                    PawnGroundingAuthority.GroundingWirePolicy.DeckAnchorWins);
+                entity.Identity.SetServerPosition(resolved.ReplicatedServer);
+                entity.Identity.Position = resolved.Root;
+                PawnGroundingAuthority.ApplyGroundedPose(entity.gameObject, resolved.Root, rotation);
+            }
+            else
+                PawnGroundingAuthority.ApplyGroundedPose(entity.gameObject, position, rotation);
+        }
 
         if (heading >= 0)
         {
@@ -57,8 +75,6 @@ public abstract partial class EntityWorldApply
                     CombatPacketServices.Facing?.EndFollow(entity.Identity.Id, "server-heading-snap");
             }
         }
-        if (cc != null)
-            cc.enabled = true;
     }
 
     public virtual void OnStopMove(Entity entity, StopMoveDto dto)

@@ -32,6 +32,7 @@ public static partial class EntitySpawnShared
 
         if (placed.Grounded)
         {
+            identity.NoteLastValidGroundY(placed.Root.y);
             _pendingUserGround.Remove(identity.Id);
             return true;
         }
@@ -49,7 +50,10 @@ public static partial class EntitySpawnShared
         GameObject go, EntityIdentity identity, CharacterRaceAnimation race, Vector3 serverUnityPos, Quaternion rotation)
     {
         if (identity != null)
+        {
+            identity.ClearLastValidGroundY();
             identity.SetServerPosition(serverUnityPos);
+        }
         return PlaceUserPawn(go, identity, race, serverUnityPos, rotation);
     }
 

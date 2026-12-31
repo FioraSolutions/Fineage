@@ -43,7 +43,7 @@ public static partial class EntitySpawnShared
 
     public static void ApplyGroundedTransform(GameObject go, Vector3 position, Quaternion rotation)
     {
-        WorldPlacement.ApplyPose(go, position, rotation);
+        PawnGroundingAuthority.ApplyGroundedPose(go, position, rotation);
     }
 
     public static void SanitizeCharacterControllerStepOffset(GameObject root)

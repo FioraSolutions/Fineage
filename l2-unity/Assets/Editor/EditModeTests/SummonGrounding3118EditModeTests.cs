@@ -133,7 +133,7 @@ public sealed class SummonMoveToPawnGrounding3118EditModeTests
 
         Vector3 wireOnLower = new Vector3(0f, 5f, 0f);
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
-            @"\[NpcGrounding\] wire Y diverged from walk mesh \(>4\.2 m\) objectId=8803118\d+"));
+            @"\[PawnGrounding\] wire Y diverged from walk mesh \(>4\.2 m\) objectId=8803118\d+"));
         PawnGroundingAuthority.TryApplyPacketGrounding(summon, wireOnLower, out Vector3 grounded);
         PawnGroundingAuthority.TryApplyPacketGrounding(summon, wireOnLower, out _);
         Assert.AreEqual(15f, grounded.y, 1e-3f);
@@ -165,7 +165,7 @@ public sealed class SummonMoveToPawnGrounding3118EditModeTests
         MonsterEntity summon = NewSummon(10f);
 
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
-            @"\[NpcGrounding\] wire Y diverged from walk mesh \(>4\.2 m\)"));
+            @"\[PawnGrounding\] wire Y diverged from walk mesh \(>4\.2 m\)"));
         for (int i = 0; i < 6; i++)
         {
             Vector3 badWire = new Vector3(i * 0.3f, 3f, i * 0.2f);

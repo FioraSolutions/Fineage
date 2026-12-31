@@ -11,6 +11,9 @@ public class PlayerTeleport : MonoBehaviour
     public Vector3 ResolveGroundedTeleport(Vector3 teleportPosition)
     {
         CancelTerrainResnap();
+        Entity entity = GetComponent<Entity>();
+        if (entity != null && entity.Identity != null)
+            entity.Identity.ClearLastValidGroundY();
         _serverPosition = teleportPosition;
         _teleportPosition = WorldPlacement.Resolve(
             WorldPlacement.PlacementKind.PlayerTeleport,
