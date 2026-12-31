@@ -65,6 +65,7 @@ def main() -> int:
             "ActionName_Classic",
             "--",
             ":(exclude)scripts/check_sysstring_c6_parity.py",
+            ":(exclude)l2-unity/Assets/Editor/EditModeTests/SysStringC6Parity3140EditModeTests.cs",
         ],
         cwd=REPO,
         capture_output=True,
