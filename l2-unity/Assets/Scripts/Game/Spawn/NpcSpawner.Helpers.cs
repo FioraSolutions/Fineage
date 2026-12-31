@@ -42,7 +42,7 @@ public sealed partial class NpcSpawner
             npcGo,
             identity,
             npc,
-            () => animationController = InitNpc(npc, request.Npcgrp, npcGo),
+            () => animationController = InitNpc(npc, request.Npcgrp, npcGo, world),
             entity =>
             {
                 EntitySpawnShared.RegisterAnimation(world, entity.Identity.Id, animationController, entity);
@@ -54,10 +54,18 @@ public sealed partial class NpcSpawner
             world.RegisterNpc);
     }
 
-    private static NetworkAnimationController InitNpc(Entity npc, Npcgrp npcgrp, GameObject npcGo)
+    private static NetworkAnimationController InitNpc(
+        Entity npc,
+        Npcgrp npcgrp,
+        GameObject npcGo,
+        IWorldSpawnRegistration world)
     {
         NetworkAnimationController animationController =
             EntitySpawnShared.RequireAnimation<NetworkAnimationController>("NpcSpawner", EntitySpawnShared.NpcSubject(npc, npcgrp), npcGo);
+        EntitySpawnShared.BindPawnAnimationManager(
+            animationController,
+            EntitySpawnShared.ResolveSpawnAnimations(world),
+            npc.Identity.Id);
         EntitySpawnShared.InitializeNpcAnimation(animationController);
         EntitySpawnShared.LogStriderAppear("spawn", npc);
         EntitySpawnShared.BindGearAndAnimation(npc, npcGo, animationController);

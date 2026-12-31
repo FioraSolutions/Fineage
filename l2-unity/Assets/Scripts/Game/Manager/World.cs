@@ -68,6 +68,8 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
         get { return _animations; }
     }
 
+    public IAnimationManager SpawnAnimations => _animations;
+
     public void RegisterSpawnAnimation(int objectId, ISpawnAnimator animator, IWorldEntity entity)
     {
         if (animator == null)

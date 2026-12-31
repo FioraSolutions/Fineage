@@ -31,6 +31,7 @@ public abstract partial class BaseAnimationManager
         if (controller is BaseAnimationController body)
         {
             body.SetObjectId(objectId);
+            body.SetAnimationManager(this);
             if (actor is UserEntity || actor is PlayerEntity)
                 body.SetCharacterRace(((Entity)actor).RaceId);
         }

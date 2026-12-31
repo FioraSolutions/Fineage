@@ -16,7 +16,7 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
     {
         if (!string.IsNullOrEmpty(parameterName) && animator.GetBool(parameterName))
         {
-            Animations.StopCurrentAnimation(AnimatorUtils.GetObjectId(animator), parameterName, "player");
+            Animations(animator).StopCurrentAnimation(AnimatorUtils.GetObjectId(animator), parameterName, "player");
         }
     }
 }

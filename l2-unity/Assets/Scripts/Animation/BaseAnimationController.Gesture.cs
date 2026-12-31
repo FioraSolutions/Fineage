@@ -79,14 +79,15 @@ public partial class BaseAnimationController
         _gestureStandRequestedTime = Time.time;
 
         int objectId = ObjectId;
-        IAnimationManager animations = AnimationPacketServices.Animations;
-        if (animations == null || objectId == 0)
+        if (_animationManager == null || objectId == 0)
         {
             Debug.LogError(
                 "[MotionPipeline] RequestStandAfterGesture on '" + name + "': cannot play wait — "
-                + (animations == null ? "no IAnimationManager" : "ObjectId==0") + ".");
+                + (_animationManager == null ? "no IAnimationManager" : "ObjectId==0") + ".");
             return;
         }
+
+        IAnimationManager animations = _animationManager;
 
         if (EntityActionVisual.IsSitPoseHeld(objectId))
         {

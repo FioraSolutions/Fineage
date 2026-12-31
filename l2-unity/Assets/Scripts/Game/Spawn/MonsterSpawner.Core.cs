@@ -50,7 +50,7 @@ public sealed partial class MonsterSpawner
             npcGo,
             identity,
             npc,
-            () => animationController = InitMonster(npc, request.Npcgrp, npcGo, _gravity),
+            () => animationController = InitMonster(npc, request.Npcgrp, npcGo, _gravity, world),
             entity =>
             {
                 EntitySpawnShared.RegisterAnimation(world, entity.Identity.Id, animationController, entity);

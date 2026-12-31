@@ -3,12 +3,11 @@ using UnityEngine;
 
 public class MonsterStateSpWait : StateMachineBehaviour
 {
-
-    static IAnimationManager Animations => AnimationPacketServices.Animations;
+    static IAnimationManager Animations(Animator animator) => BaseAnimationController.RequireAnimationManager(animator);
     public string parameterName;
 
     override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex) {
-        Animations.StopMonsterCurrentAnimation(AnimatorUtils.GetObjectId(animator), parameterName);
+        Animations(animator).StopMonsterCurrentAnimation(AnimatorUtils.GetObjectId(animator), parameterName);
     }
 
     override public void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex) {

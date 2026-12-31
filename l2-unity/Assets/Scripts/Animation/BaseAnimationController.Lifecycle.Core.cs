@@ -167,9 +167,9 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     void StepRunWatchdog()
     {
-        IAnimationManager animations = AnimationPacketServices.Animations;
-        if (animations == null || !TryGetAnimator())
+        if (_animationManager == null || !TryGetAnimator())
             return;
+        IAnimationManager animations = _animationManager;
         if (!_animator.isActiveAndEnabled || _animator.runtimeAnimatorController == null)
             return;
         if (!_objectIdParameterCached)

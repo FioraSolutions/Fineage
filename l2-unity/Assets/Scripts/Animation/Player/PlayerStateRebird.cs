@@ -2,8 +2,7 @@
 
 public class PlayerStateRebird : PlayerStateBase
 {
-
-    static IAnimationManager Animations => AnimationPacketServices.Animations;
+    static IAnimationManager Animations(Animator animator) => BaseAnimationController.RequireAnimationManager(animator);
     public string parameterName;
 
     // Player_Basic <c>rebirth</c> has no graph exit (every player state is CrossFade-driven), so without this hand-off
@@ -18,7 +17,7 @@ public class PlayerStateRebird : PlayerStateBase
         // CrossFade path does not set the rebirth bool; clear leftover AnyState bool if any.
         if (!string.IsNullOrEmpty(parameterName) && animator.GetBool(parameterName))
         {
-            Animations.StopCurrentAnimation(
+            Animations(animator).StopCurrentAnimation(
                 AnimatorUtils.GetObjectId(animator), parameterName);
         }
     }
@@ -30,7 +29,7 @@ public class PlayerStateRebird : PlayerStateBase
 
         _switched = true;
         int objectId = AnimatorUtils.GetObjectId(animator);
-        IAnimationManager animations = AnimationPacketServices.Animations;
+        IAnimationManager animations = BaseAnimationController.RequireAnimationManager(animator);
         if (animations == null || objectId == 0)
             return;
 
