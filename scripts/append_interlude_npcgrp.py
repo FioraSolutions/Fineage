@@ -2,8 +2,8 @@
 """Append Interlude npcgrp / npcname rows missing from the runtime Classic tables.
 
 Source of truth: l2-unity/docs/interlude-ref/dats/npcgrp.tsv and npcname-e.tsv (decrypted Interlude dats).
-Only ids absent from Npcgrp_Classic.txt **and** Npcgrp_Interlude_pending_import.txt are written.
-Rows whose mesh package is in ImportedMeshFolders.tsv go to Npcgrp_Classic.txt; the rest go to the
+Only ids absent from Npcgrp.txt **and** Npcgrp_Interlude_pending_import.txt are written.
+Rows whose mesh package is in ImportedMeshFolders.tsv go to Npcgrp.txt; the rest go to the
 pending file (same row format) until those ukx packages are imported — strip_unimported_npcgrp_packages
 must not see unmapped packages in the Classic table.
 
@@ -17,7 +17,7 @@ import sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "l2-unity")
 DATS = os.path.join(ROOT, "docs", "interlude-ref", "dats")
 META = os.path.join(ROOT, "Assets", "StreamingAssets", "Data", "Meta")
-GRP = os.path.join(META, "Npcgrp_Classic.txt")
+GRP = os.path.join(META, "Npcgrp.txt")
 PENDING = os.path.join(META, "Npcgrp_Interlude_pending_import.txt")
 REF_NAME = os.path.join(DATS, "npcname-e.tsv")
 RUNTIME_NAME = os.path.join(META, "npcname-e.tsv")
@@ -77,7 +77,7 @@ def mesh_package(mesh):
 
 
 def grp_line(r):
-    """One Npcgrp_Classic.txt row from an npcgrp.tsv row (only fields the Interlude dat carries)."""
+    """One Npcgrp.txt row from an npcgrp.tsv row (only fields the Interlude dat carries)."""
     npc_id, cls, mesh = r[0], r[1], r[2]
     props = ";".join(str(x) for x in json.loads(r[8]))
     speed = float(r[9])

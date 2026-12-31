@@ -11,7 +11,7 @@ public sealed class DeadMobPickVolume3048EditModeTests
 {
     const string WolfPrefab = "Assets/Resources/Data/Animations/LineageMonsters/wolf_m00/wolf_m00.prefab";
     const string WolfDeathClip = "Assets/Resources/Data/Animations/LineageMonsters/wolf_m00/wolf_m00.ao_death.anim";
-    const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt";
+    const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp.txt";
     const int WolfNpcId = 20120;
 
     readonly List<GameObject> _tearDown = new List<GameObject>();

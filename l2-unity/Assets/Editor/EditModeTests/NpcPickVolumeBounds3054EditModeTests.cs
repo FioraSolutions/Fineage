@@ -17,7 +17,7 @@ public sealed class NpcPickVolumeBounds3054EditModeTests
         "Assets/Resources/Data/Animations/LineageMonsters2/lilim_knight_m00/lilim_knight_m00_npc.prefab";
     const string NephilimPrefab =
         "Assets/Resources/Data/Animations/LineageMonsters2/nephilim_priest_m00/nephilim_priest_m00_npc.prefab";
-    const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt";
+    const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp.txt";
 
     const int LilimCourtKnightNpcId = 21186;
     const int NephilimArchbishopNpcId = 21203;

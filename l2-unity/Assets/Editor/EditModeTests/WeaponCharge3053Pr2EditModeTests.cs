@@ -160,7 +160,7 @@ public sealed class WeaponCharge3053Pr2EditModeTests
     public void All_pet_and_summon_prefabs_expose_soulshot_alias_or_report()
     {
         string npcgrp = WeaponChargeBeastMeshCatalog.ReadNpcgrpText();
-        Assume.That(!string.IsNullOrEmpty(npcgrp), "Npcgrp_Classic.txt missing");
+        Assume.That(!string.IsNullOrEmpty(npcgrp), "Npcgrp.txt missing");
         string indexPath = Path.Combine(Application.streamingAssetsPath, NpcPrefabIndex.RelativePath);
         Assume.That(File.Exists(indexPath), "NpcPrefabIndex.json missing");
         NpcPrefabIndex.ClearForTests();

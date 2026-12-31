@@ -10,7 +10,7 @@ using UnityEngine;
 public sealed class CatacombSurfaceEntityPick3054EditModeTests
 {
     const string WolfPrefab = "Assets/Resources/Data/Animations/LineageMonsters/wolf_m00/wolf_m00.prefab";
-    const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt";
+    const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp.txt";
     const int WolfNpcId = 20120;
     static readonly LayerMask TestClickThroughMask = 23158;
 

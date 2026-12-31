@@ -36,7 +36,7 @@ REPO = Path(__file__).resolve().parents[2]
 RES = REPO / "l2-unity/Assets/Resources"
 SYS = RES / "Data/SysTextures"
 ANIM = RES / "Data/Animations"
-NPCGRP = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt"
+NPCGRP = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Npcgrp.txt"
 MESH_FOLDERS = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/ImportedMeshFolders.tsv"
 
 # Existing actor-shader materials in the repo: the opaque and the cutout shape the Unity importer writes.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """NPC/monster mesh gap per animation package, against the Interlude originals.
 
-`Npcgrp_Classic.txt` is the base table the client loads (see issue #2032), so it names meshes
+`Npcgrp.txt` is the base table the client loads (see issue #2032), so it names meshes
 that only later chronicles shipped. Those must never be counted as "missing Interlude mesh":
 the original animation package is the authority for what exists. A mesh the table names but
 the original package does not export is reported as `not-in-original` with the package it
@@ -28,7 +28,7 @@ META = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta"
 ANIM = REPO / "l2-unity/Assets/Resources/Data/Animations"
 CLIENT = REPO / "ref/l2-interlude-client/Lineage II/animations"
 EXPORTS = REPO / "l2-unity/Docs/interlude-ref/packages"
-TABLE = META / "Npcgrp_Classic.txt"
+TABLE = META / "Npcgrp.txt"
 
 
 def original_objects() -> dict[str, set[str]]:

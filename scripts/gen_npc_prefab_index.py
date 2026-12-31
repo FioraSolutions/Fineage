@@ -11,7 +11,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 RES = os.path.join(REPO, "l2-unity/Assets/Resources/")
 META = os.path.join(REPO, "l2-unity/Assets/StreamingAssets/Data/Meta/")
 FOLDERS_TSV = os.path.join(META, "ImportedMeshFolders.tsv")
-NPCGRP_CLASSIC = os.path.join(META, "Npcgrp_Classic.txt")
+NPCGRP_RUNTIME = os.path.join(META, "Npcgrp.txt")
 NPCGRP_TSV = os.path.join(REPO, "l2-unity/docs/interlude-ref/dats/npcgrp.tsv")
 OUT_JSON = os.path.join(META, "NpcPrefabIndex.json")
 MISSING_ALLOWLIST = os.path.join(META, "NpcPrefabIndex.missingMeshes.allowlist.json")
@@ -86,9 +86,9 @@ def meshes_from_npcgrp_tsv() -> set[str]:
     return meshes
 
 
-def meshes_from_npcgrp_classic() -> set[str]:
+def meshes_from_npcgrp_runtime() -> set[str]:
     meshes: set[str] = set()
-    with open(NPCGRP_CLASSIC, encoding="utf-8") as f:
+    with open(NPCGRP_RUNTIME, encoding="utf-8") as f:
         for line in f:
             match = CLASSIC_MESH_RE.search(line)
             if not match:
@@ -100,8 +100,8 @@ def meshes_from_npcgrp_classic() -> set[str]:
 
 
 def npcgrp_meshes() -> set[str]:
-    """Union of runtime Classic table and Interlude npcgrp.tsv (no mesh dropped)."""
-    return meshes_from_npcgrp_classic() | meshes_from_npcgrp_tsv()
+    """Union of runtime Npcgrp.txt and Interlude npcgrp.tsv (pending-import meshes included)."""
+    return meshes_from_npcgrp_runtime() | meshes_from_npcgrp_tsv()
 
 
 def resources_rel_from_abs(abs_path: str) -> str:

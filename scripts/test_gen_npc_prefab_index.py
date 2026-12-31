@@ -83,14 +83,14 @@ class FixtureIndexTests(unittest.TestCase):
         self.mod.RES = self.res + "/"
         self.mod.META = self.meta + "/"
         self.mod.FOLDERS_TSV = os.path.join(self.meta, "ImportedMeshFolders.tsv")
-        self.mod.NPCGRP_CLASSIC = os.path.join(self.meta, "Npcgrp_Classic.txt")
+        self.mod.NPCGRP_RUNTIME = os.path.join(self.meta, "Npcgrp.txt")
         self.mod.NPCGRP_TSV = os.path.join(self.meta, "npcgrp.tsv")
         self.mod.OUT_JSON = os.path.join(self.meta, "NpcPrefabIndex.json")
         self.mod.MISSING_ALLOWLIST = os.path.join(self.meta, "NpcPrefabIndex.missingMeshes.allowlist.json")
 
         with open(self.mod.NPCGRP_TSV, "w", encoding="utf-8") as f:
             f.write("id\tclass\tmesh\n1\tc\tLineageNPCs.case_npc_m00\n")
-        with open(self.mod.NPCGRP_CLASSIC, "w", encoding="utf-8") as f:
+        with open(self.mod.NPCGRP_RUNTIME, "w", encoding="utf-8") as f:
             f.write("npc_begin\tmesh_name=[LineageNPCs.flat_npc_m00]\tnpc_end\n")
 
     def tearDown(self) -> None:

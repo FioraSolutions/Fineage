@@ -7,12 +7,12 @@ using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
-/// #3027 step 2: Interlude npcgrp.dat ids and mesh parity in Npcgrp_Classic.txt (C6 authority).
+/// #3027 step 2: Interlude npcgrp.dat ids and mesh parity in Npcgrp.txt (C6 authority).
 /// </summary>
 public sealed class NpcgrpInterludeCoverage3027EditModeTests
 {
     const string InterludeNpcgrpTsv = "docs/interlude-ref/dats/npcgrp.tsv";
-    const string ClassicNpcgrp = "Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt";
+    const string ClassicNpcgrp = "Assets/StreamingAssets/Data/Meta/Npcgrp.txt";
     const string PendingNpcgrp = "Assets/StreamingAssets/Data/Meta/Npcgrp_Interlude_pending_import.txt";
 
     static readonly (int NpcId, string ClassicClass, string InterludeClass)[] KnownClassNameDeltas =

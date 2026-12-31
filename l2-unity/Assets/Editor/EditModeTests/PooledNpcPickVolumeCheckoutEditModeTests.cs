@@ -15,7 +15,7 @@ public sealed class PooledNpcPickVolumeCheckoutEditModeTests
 {
     const string GremlinPrefab =
         "Assets/Resources/Data/Animations/LineageMonsters/gremlin_m00/gremlin_m00.prefab";
-    const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt";
+    const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp.txt";
     const int GremlinNpcId = 20001;
 
     ModelTable _models;

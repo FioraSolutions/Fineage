@@ -2,8 +2,8 @@
 """CI guard: Interlude npcgrp coverage in Classic + pending import staging file.
 
 Source of truth: l2-unity/docs/interlude-ref/dats/npcgrp.tsv (decrypted Interlude C6 npcgrp.dat).
-Runtime: Npcgrp_Classic.txt (loaded by the client) and Npcgrp_Interlude_pending_import.txt (same row
-format; not loaded until mesh packages are imported and rows are promoted into Classic).
+Runtime: Npcgrp.txt (loaded by the client) and Npcgrp_Interlude_pending_import.txt (same row
+format; not loaded until mesh packages are imported and rows are promoted into Npcgrp.txt).
 
 --check exits 1 when:
   - any Interlude npc id is missing from Classic ∪ pending
@@ -115,7 +115,7 @@ def main() -> int:
             print(f"  {nid}", file=sys.stderr)
 
     if mesh_diffs:
-        print(f"Npcgrp_Classic mesh_name differs from Interlude npcgrp: {len(mesh_diffs)}", file=sys.stderr)
+        print(f"Npcgrp.txt mesh_name differs from Interlude npcgrp: {len(mesh_diffs)}", file=sys.stderr)
         for nid, cur, exp in mesh_diffs[:20]:
             print(f"  {nid}: classic={cur!r} interlude={exp!r}", file=sys.stderr)
 

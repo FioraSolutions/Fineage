@@ -125,7 +125,7 @@ public final class ExportSkeletalMeshAnimations {
             }
         }
 
-        // Classic Npcgrp_Classic.txt renames young_fox_m00 to keltir_m00 while keeping Fox_anim takes.
+        // Classic Npcgrp.txt renames young_fox_m00 to keltir_m00 while keeping Fox_anim takes.
         if (byLowerMesh.containsKey("young_fox_m00") && !byLowerMesh.containsKey("keltir_m00")) {
             Row yf = byLowerMesh.get("young_fox_m00");
             byLowerMesh.put("keltir_m00", new Row("keltir_m00", yf.meshAnimation, yf.meshPackage, yf.animPackage));

@@ -9,9 +9,9 @@ public partial class NpcgrpTable
 {
     private void ReadNpcgrps() {
         _npcgrps = new Dictionary<int, Npcgrp>();
-        string dataPath = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Npcgrp_Classic.txt");
+        string dataPath = Path.Combine(Application.streamingAssetsPath, InterludeNpcgrpRelativePath);
         if (!File.Exists(dataPath)) {
-            // Debug.LogWarning("File not found: " + dataPath);
+            Debug.LogError("NpcgrpTable: missing Interlude npcgrp table path=\"" + dataPath + "\"");
             return;
         }
 

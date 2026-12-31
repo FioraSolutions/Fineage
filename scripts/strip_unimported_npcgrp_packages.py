@@ -4,7 +4,7 @@
 ModelTable.CacheNpcs requires every distinct npcgrp mesh package to appear in
 ``ImportedMeshFolders.tsv`` (ukx column, lower case). Rows that name a valid Interlude
 package we have not imported yet cannot resolve and must not remain in
-``Npcgrp_Classic.txt``. Idempotent. ``--check`` exits 1 when any row would be removed.
+``Npcgrp.txt``. Idempotent. ``--check`` exits 1 when any row would be removed.
 """
 import os
 import re
@@ -15,7 +15,7 @@ FOLDERS = os.path.join(
     ROOT, "l2-unity", "Assets", "StreamingAssets", "Data", "Meta", "ImportedMeshFolders.tsv"
 )
 GRP = os.path.join(
-    ROOT, "l2-unity", "Assets", "StreamingAssets", "Data", "Meta", "Npcgrp_Classic.txt"
+    ROOT, "l2-unity", "Assets", "StreamingAssets", "Data", "Meta", "Npcgrp.txt"
 )
 
 MESH = re.compile(r"\tmesh_name=\[(.*?)\]")

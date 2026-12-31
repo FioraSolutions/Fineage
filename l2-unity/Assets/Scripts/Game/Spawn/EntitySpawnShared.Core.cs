@@ -34,7 +34,7 @@ public static partial class EntitySpawnShared
         {
             ReportUnresolved(
                 identity,
-                "no entry in Npcgrp_Classic.txt / npcname-e.tsv");
+                "no entry in Npcgrp.txt / npcname-e.tsv");
             return false;
         }
 
