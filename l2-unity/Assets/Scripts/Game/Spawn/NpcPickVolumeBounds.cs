@@ -504,6 +504,12 @@ public static class NpcPickVolumeBounds
             skinned.BakeMesh(baked, true);
             Transform meshRoot = skinned.transform;
             Vector3[] vertices = baked.vertices;
+            if (vertices == null || vertices.Length == 0)
+            {
+                EncapsulateWorldBoundsInRootLocal(ref local, skinned.bounds, root, ref any);
+                return;
+            }
+
             for (int i = 0; i < vertices.Length; i++)
             {
                 Vector3 localCorner = root.InverseTransformPoint(meshRoot.TransformPoint(vertices[i]));
