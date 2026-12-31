@@ -59,6 +59,11 @@ public sealed class QuestItemCategory2892EditModeTests
     public void Other_kinds_keep_their_categories()
     {
         Assert.AreEqual(ItemCategory.Item, Map(HealingPotionId, "etc").Category);
+        // Empty Kind is a malformed inventory row: category falls back to Item but must log fail-loud.
+        LogAssert.Expect(
+            LogType.Error,
+            new System.Text.RegularExpressions.Regex(
+                "\\[CategoryFromZone\\].*itemId=" + HealingPotionId + ".*missing Kind"));
         Assert.AreEqual(ItemCategory.Item, Map(HealingPotionId, "").Category);
         Assert.AreEqual(ItemCategory.Adena, Map(57, "etc").Category);
     }

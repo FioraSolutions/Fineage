@@ -79,6 +79,8 @@ public sealed class LobbyRotateZoomButtons2347EditModeTests
     public void TearDown()
     {
         UnityEngine.TestTools.LogAssert.ignoreFailingMessages = false;
+        if (_camera != null)
+            _camera.DisableLoginCameras();
         foreach (GameObject go in _spawned)
             if (go != null)
                 Object.DestroyImmediate(go);
