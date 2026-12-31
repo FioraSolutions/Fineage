@@ -7,6 +7,20 @@ using UnityEngine;
 /// </summary>
 public static class MovementGaitApply
 {
+    /// <summary>
+    /// Zone spawn applies <see cref="PawnMoveSpeed"/> to real speeds first; Unity m/s may be filled later at mesh init.
+    /// Before locomotion, mirror any missing Unity speeds from the wire real speeds.
+    /// </summary>
+    public static void EnsureUnityLocomotionSpeedsFromReal(Entity entity)
+    {
+        if (entity == null || entity.Stats == null)
+            return;
+        if (entity.Stats.UnitySpeedRun < 0.001f && entity.Stats.RunRealSpeed > 0.001f)
+            entity.UpdateRunSpeed(entity.Stats.RunRealSpeed);
+        if (entity.Stats.UnitySpeedWalking < 0.001f && entity.Stats.WalkRealSpeed > 0.001f)
+            entity.UpdateWalkSpeed(entity.Stats.WalkRealSpeed);
+    }
+
     public static void Apply(Entity entity, bool running, float runSpeed = 0f, float walkSpeed = 0f)
     {
         if (entity == null || entity.IsDead())
@@ -20,6 +34,8 @@ public static class MovementGaitApply
             entity.UpdateRunSpeed(runSpeed);
         if (walkSpeed > 0.001f)
             entity.UpdateWalkSpeed(walkSpeed);
+        if (runSpeed <= 0.001f || walkSpeed <= 0.001f)
+            EnsureUnityLocomotionSpeedsFromReal(entity);
         if (runSpeed <= 0.001f && walkSpeed <= 0.001f)
             entity.RefreshLocomotionAnimRates();
 

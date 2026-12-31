@@ -80,9 +80,7 @@ public sealed partial class NetSession
         Entity mover = world != null ? world.GetEntityNoLockSync(objectId) : null;
         if (mover != null)
         {
-            if (mover.Identity != null)
-                mover.Identity.IsRunning = move.Running;
-            mover.UpdateMoveType(move.Running);
+            MovementGaitApply.Apply(mover, move.Running);
             if (mover.Stats != null)
             {
                 EntitySpawnZeroSpeedMoveLog.MaybeLogDisallowedMove(
