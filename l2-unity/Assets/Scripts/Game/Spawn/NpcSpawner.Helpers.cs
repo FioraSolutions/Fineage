@@ -21,7 +21,7 @@ public sealed partial class NpcSpawner
         NpcEntity npc = EntitySpawnShared.EnsureNpcEntity(npcGo);
         if (npc == null)
         {
-            UnityEngine.Object.Destroy(npcGo);
+            FineageObjectDestroy.Destroy(npcGo);
             return null;
         }
         npc.NpcData = new NpcData(request.NpcName, request.Npcgrp);
