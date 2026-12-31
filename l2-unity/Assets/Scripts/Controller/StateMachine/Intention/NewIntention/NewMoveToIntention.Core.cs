@@ -46,6 +46,10 @@ public partial class NewMoveToIntention : IntentionBase
             // PositionCorrection — treating that as "arrived" left run-anim with no locomotion.
             if (packetSpan <= 0.12f)
             {
+                if (MoveTrace2972.Enabled)
+                    MoveTrace2972Snapshot.Record(
+                        "intention.move_to.zero_length",
+                        "dist2d=" + distToDest.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
                 L2PawnRange.ClearIgnoredPawn(DomainPacketServices.LocalPlayer);
                 if (distToDest <= 0.12f)
                 {
@@ -71,6 +75,11 @@ public partial class NewMoveToIntention : IntentionBase
 
             
             player.MoveToPoint(new MovementTarget(newPosition, 0.1f, DomainPacketServices.LocalPlayer != null && DomainPacketServices.LocalPlayer.Running));
+            if (MoveTrace2972.Enabled)
+                MoveTrace2972Snapshot.Record(
+                    "intention.move_to",
+                    "span2d=" + packetSpan.ToString("F3", System.Globalization.CultureInfo.InvariantCulture)
+                    + " dist2d=" + distToDest.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
             StartAnimMoveTo();
         }
     }
@@ -105,6 +114,11 @@ public partial class NewMoveToIntention : IntentionBase
                 _stateMachine.ChangeState(PlayerState.RUNNING);
             else
                 _stateMachine.ChangeState(PlayerState.WALKING);
+            if (MoveTrace2972.Enabled)
+                MoveTrace2972Snapshot.Record(
+                    "anim.move_start",
+                    "before=" + before
+                    + " keepsRun=" + (mover != null && mover.KeepsRunGait() ? 1 : 0));
             _stateMachine.NotifyEvent(Event.MOVE_TO);
         }
         else if (_stateMachine.State == PlayerState.RUNNING ||
@@ -116,13 +130,14 @@ public partial class NewMoveToIntention : IntentionBase
                 // $"[SS_CHARGE_SM] MoveTo.StartAnimMoveTo beforeState={before} " +
                 // $"player.Running={runningFlag} → keep state, re-Notify MOVE_TO (refresh anim)");
 
+            if (MoveTrace2972.Enabled)
+                MoveTrace2972Snapshot.Record("anim.move_refresh", "before=" + before);
             _stateMachine.NotifyEvent(Event.MOVE_TO);
         }
         else
         {
-            // Debug.Log(
-                // $"[SS_CHARGE_SM] MoveTo.StartAnimMoveTo beforeState={before} " +
-                // $"player.Running={runningFlag} → NO anim refresh");
+            if (MoveTrace2972.Enabled)
+                MoveTrace2972Snapshot.Record("anim.move_skip", "before=" + before);
         }
     }
 

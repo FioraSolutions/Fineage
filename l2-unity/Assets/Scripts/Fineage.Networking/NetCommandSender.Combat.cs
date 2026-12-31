@@ -8,6 +8,8 @@ public sealed partial class NetCommandSender
     {
         if (CombatTrace.Enabled)
             CombatTrace.Write("tx.move", "dest=" + destX + "," + destY + "," + destZ);
+        if (MoveTrace2972.Enabled)
+            MoveTrace2972.Record("move.input_sent", "dest=" + destX + "," + destY + "," + destZ);
         if (!TryGetZone(out NetTransport zone))
             return Task.CompletedTask;
         return zone.SendAsync(

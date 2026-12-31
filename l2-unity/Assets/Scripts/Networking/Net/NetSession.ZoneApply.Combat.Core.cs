@@ -83,6 +83,31 @@ public sealed partial class NetSession
         else AttackApplyIncomingPacketServices.ApplyAttack(dto);
     }
 
+    internal void ApplyAttackRefused(AttackRefusedNetMsg msg)
+    {
+        if (msg == null)
+        {
+            Debug.LogError("[Net] AttackRefused missing body — NetZonePacketDecoder did not decode it.");
+            return;
+        }
+
+        if (CombatTrace.Enabled)
+        {
+            CombatTrace.Write(
+                "rx.attack.refused",
+                "tgt=" + msg.TargetObjectId + " forced=" + msg.Forced + " attackActive=" + msg.AttackActive);
+        }
+
+        if (msg.AttackActive != 0)
+            return;
+
+        PlayerEntity local = DomainPacketServices.LocalPlayer;
+        if (local?.Identity == null)
+            return;
+
+        ApplyAutoAttackStop(local.Identity.Id);
+    }
+
     internal void ApplyAutoAttackStart(int entityId)
     {
         AutoAttackStartDto dto = AutoAttackStartDto.FromNet(entityId);

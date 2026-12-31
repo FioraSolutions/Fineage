@@ -18,6 +18,8 @@ public partial class PlayerController
                 && _movementTarget.NeedsApproach(self, targetPosition))
             {
                 // Debug.Log("IsMoveToPawn запуск повтора т.е IsMoveToPawn " + PlayerStatePacketServices.PlayerState.IsMoveToPawn + " state " + PlayerStatePacketServices.PlayerState.State + " Distance " + distance);
+                if (!_isMove && MoveTrace2972.Enabled)
+                    MoveTrace2972Snapshot.Record("chase.follow_resume");
                 _isMove = true;
             }
         }

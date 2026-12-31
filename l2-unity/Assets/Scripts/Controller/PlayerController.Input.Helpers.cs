@@ -67,6 +67,10 @@ public partial class PlayerController : MonoBehaviour
     private void NotifyEvent(PlayerState state)
     {
         if (state == PlayerState.RUNNING | state == PlayerState.WALKING)
+        {
+            if (MoveTrace2972.Enabled)
+                MoveTrace2972Snapshot.Record("arrival.local", "ps=" + state);
             PawnIntention.NotifyEvent(Event.ARRIVED);
+        }
     }
 }
