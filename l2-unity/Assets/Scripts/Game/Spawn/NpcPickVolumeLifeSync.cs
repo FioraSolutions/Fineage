@@ -17,7 +17,8 @@ public static class NpcPickVolumeLifeSync
         GameObject pawnRoot = ResolvePawnRootWithClickArea(entity);
         if (pawnRoot == null)
             return;
-        if (entity.IsDead())
+        // Pick volume follows SetDead (#3048), not HP-only death (edit-mode revive uses SetDead(false) before HP restore).
+        if (entity.GetDead())
             EntitySpawnShared.ApplyNpcCorpsePickVolume(pawnRoot, entity, grp);
         else
             EntitySpawnShared.ApplyNpcPickVolume(pawnRoot, entity, grp);

@@ -88,6 +88,7 @@ public static class NpcPickVolumeBounds
             corpse = RetailCorpseFallbackBoundsLocal(radiusMeters);
 
         EnsureCorpseClickability(ref corpse, radiusMeters);
+        CapCorpseHeightVersusRetail(ref corpse, halfHeightMeters);
         return corpse;
     }
 
@@ -124,6 +125,21 @@ public static class NpcPickVolumeBounds
         }
 
         local.SetMinMax(min, max);
+    }
+
+    /// <summary>Living pick is ~retail cylinder (+ Wait body); corpse must stay shorter (#3048).</summary>
+    static void CapCorpseHeightVersusRetail(ref Bounds local, float halfHeightMeters)
+    {
+        float retailFull = Mathf.Max(halfHeightMeters * 2f, 0.001f);
+        float maxH = retailFull * 0.6f;
+        if (maxH < CorpsePickMinHeightMeters)
+            return;
+        if (local.size.y <= maxH + 0.0001f)
+            return;
+
+        float minY = local.min.y;
+        float maxY = minY + maxH;
+        local.SetMinMax(new Vector3(local.min.x, minY, local.min.z), new Vector3(local.max.x, maxY, local.max.z));
     }
 
     public static string BuildDeathCacheKey(GameObject pawnRoot, Npcgrp npcgrp, string deathClipName)
@@ -217,7 +233,7 @@ public static class NpcPickVolumeBounds
                 float t = i == samples
                     ? holdT
                     : Mathf.Lerp(deathClip.length * MonsterStateDeath.HoldFrom, holdT, i / (float)samples);
-                LocomotionGait.SampleClipForMeasurement(probe, deathClip, t, probeAnimator);
+                deathClip.SampleAnimation(probe, t);
                 Physics.SyncTransforms();
                 for (int r = 0; r < bodyRenderers.Length; r++)
                 {
@@ -311,7 +327,7 @@ public static class NpcPickVolumeBounds
         for (int i = 0; i <= samples; i++)
         {
             float t = wait.length * i / samples;
-            LocomotionGait.SampleClipForMeasurement(pawnRoot, wait, t, animator);
+            wait.SampleAnimation(pawnRoot, t);
             Physics.SyncTransforms();
             for (int r = 0; r < bodyRenderers.Length; r++)
             {
