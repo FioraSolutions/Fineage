@@ -110,17 +110,24 @@ public sealed class AbnormalStatusTooltip3015EditModeTests
             UnityEngine.Object.DestroyImmediate(_tooltipGo);
     }
 
-    static string ReadProjectFile(string relativeFromRepoRoot)
+    static string ReadAssetsFile(string relativeFromAssets)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Application.dataPath)!, relativeFromRepoRoot);
+        string path = Path.Combine(Application.dataPath, relativeFromAssets);
         Assert.IsTrue(File.Exists(path), "missing " + path);
         return File.ReadAllText(path);
+    }
+
+    static IEnumerator WaitForTooltipBuilt(ToolTipSimple tooltip, int maxFrames = 120)
+    {
+        for (int i = 0; i < maxFrames && (tooltip == null || !tooltip.IsWindowBuilt); i++)
+            yield return null;
+        Assert.IsTrue(tooltip != null && tooltip.IsWindowBuilt, "ToolTipSimple window did not finish building");
     }
 
     [Test]
     public void BuffPanel_hover_switches_to_abnormal_template_not_ToolTipSkill()
     {
-        string switchCore = ReadProjectFile("l2-unity/Assets/Scripts/UI/Game/ToolTip/ToolTipSimple.Switch.Core.cs");
+        string switchCore = ReadAssetsFile("Scripts/UI/Game/ToolTip/ToolTipSimple.Switch.Core.cs");
         StringAssert.Contains("SwitchToAbnormalStatus()", switchCore);
         StringAssert.DoesNotContain("GetSkillContainer(instance)", switchCore);
 
@@ -128,13 +135,15 @@ public sealed class AbnormalStatusTooltip3015EditModeTests
         var skill = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/ToolTips/ToolTipSkill");
         Assert.NotNull(abnormal);
         Assert.NotNull(skill);
-        string uxml = ReadProjectFile("l2-unity/Assets/Resources/Data/UI/_Elements/Game/ToolTips/ToolTipAbnormalStatus.uxml");
+        string uxml = ReadAssetsFile("Resources/Data/UI/_Elements/Game/ToolTips/ToolTipAbnormalStatus.uxml");
         StringAssert.Contains(AbnormalStatusTooltipBinder.AbnormalTooltipClass, uxml);
     }
 
     [UnityTest]
     public IEnumerator Hover_shows_exactly_one_tooltip_and_not_L2ToolTip()
     {
+        yield return WaitForTooltipBuilt(_tooltip);
+
         _tray.SetTrayCell(new SkillInstance(1068, 1, false, false), 59f);
         using (var enter = MouseOverEvent.GetPooled())
         {
@@ -184,6 +193,8 @@ public sealed class AbnormalStatusTooltip3015EditModeTests
     [UnityTest]
     public IEnumerator Buff_expiring_while_hovered_closes_or_updates_remaining_time()
     {
+        yield return WaitForTooltipBuilt(_tooltip);
+
         _tray.SetTrayCell(new SkillInstance(1068, 1, false, false), 1f);
         using (var enter = MouseOverEvent.GetPooled())
         {
@@ -207,16 +218,9 @@ public sealed class AbnormalStatusTooltip3015EditModeTests
         if (visible == 0)
             yield break;
 
-        var abnormal = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/ToolTips/ToolTipAbnormalStatus");
-        var tree = abnormal.CloneTree();
-        AbnormalStatusTooltipBinder.Bind(
-            tree,
-            1204,
-            1,
-            45f,
-            id => TablePacketServices.SysStrings.Get(id),
-            TablePacketServices.SkillNames);
-        Assert.AreEqual("45s", tree.Q<Label>("remainValue")?.text);
+        Label remainValue = root.Q<Label>("remainValue");
+        Assert.IsNotNull(remainValue, "hover tooltip must expose remainValue after buff shift");
+        Assert.AreEqual("45s", remainValue.text);
     }
 
     [Test]
@@ -231,7 +235,9 @@ public sealed class AbnormalStatusTooltip3015EditModeTests
             0f,
             id => TablePacketServices.SysStrings.Get(id),
             TablePacketServices.SkillNames);
-        Assert.AreEqual(DisplayStyle.None, tree.Q<VisualElement>("remainRow")?.style.display);
+        var remainRow = tree.Q<VisualElement>("remainRow");
+        Assert.IsNotNull(remainRow, "remainRow must exist in ToolTipAbnormalStatus");
+        Assert.AreEqual(DisplayStyle.None, remainRow.style.display.value);
     }
 
     [Test]
@@ -293,16 +299,16 @@ public sealed class AbnormalStatusTooltip3015EditModeTests
     [Test]
     public void Skill_window_tooltip_still_uses_ToolTipSkill_provider()
     {
-        string skillProvider = ReadProjectFile("l2-unity/Assets/Scripts/UI/Game/ToolTip/Support/AbstractDataProvider.Skill.cs");
+        string skillProvider = ReadAssetsFile("Scripts/UI/Game/ToolTip/Support/AbstractDataProvider.Skill.cs");
         StringAssert.Contains("TimeUtils.FormatTime(timeleft)", skillProvider);
-        string binding = ReadProjectFile("l2-unity/Assets/Scripts/UI/Game/ToolTip/ToolTipSimple.BindingCore.Helpers.cs");
+        string binding = ReadAssetsFile("Scripts/UI/Game/ToolTip/ToolTipSimple.BindingCore.Helpers.cs");
         StringAssert.DoesNotContain("TimeUtils.FormatTime", binding);
     }
 
     [Test]
     public void DataCell_does_not_register_TooltipManipulator()
     {
-        string dataCell = ReadProjectFile("l2-unity/Assets/Scripts/UI/Game/Buffer/Model/DataCell.Core.cs");
+        string dataCell = ReadAssetsFile("Scripts/UI/Game/Buffer/Model/DataCell.Core.cs");
         StringAssert.DoesNotContain("new TooltipManipulator", dataCell);
         StringAssert.Contains("ClearAbnormalTooltipManipulator", dataCell);
     }

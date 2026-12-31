@@ -13,6 +13,9 @@ public partial class ToolTipSimple
 
     private TemplateContainer SwitchToAbnormalStatus()
     {
+        if (_content == null || _windowTemplateAbnormal == null)
+            return null;
+
         _content.Clear();
         var template = _windowTemplateAbnormal.CloneTree();
         _content.Add(template);
