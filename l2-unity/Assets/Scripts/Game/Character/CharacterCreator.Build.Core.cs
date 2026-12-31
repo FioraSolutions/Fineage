@@ -97,6 +97,7 @@ public partial class CharacterCreator
         pawnObject.transform.name = name;
         pawnObject.transform.SetParent(container.transform, true);
         InjectLobbyPawn(pawnObject);
+        WireLobbyPawnAnimationManagerBeforeActivate(pawnObject);
         UserGear gear = pawnObject.GetComponent<UserGear>();
         if (gear != null && LobbyPawnAnimationPolicy.IsLobbyPresentationPawn(pawnObject))
         {
@@ -128,5 +129,32 @@ public partial class CharacterCreator
         }
 
         HierarchyScopeInjection.Inject(_lobbyScope, pawnObject);
+    }
+
+    /// <summary>
+    /// Lobby SMBs and cast playables read <see cref="BaseAnimationController.RequireAnimationManager"/> before the first wait enter.
+    /// </summary>
+    void WireLobbyPawnAnimationManagerBeforeActivate(GameObject pawnObject)
+    {
+        if (!LobbyPawnAnimationPolicy.IsLobbyPresentationPawn(pawnObject))
+            return;
+
+        BaseAnimationController body = pawnObject.GetComponent<BaseAnimationController>();
+        SelectableCharacterEntity selectable = pawnObject.GetComponent<SelectableCharacterEntity>();
+        if (body == null || selectable == null)
+        {
+            throw new InvalidOperationException(
+                "[LobbyMotion] pawn '" + pawnObject.name
+                + "' missing BaseAnimationController or SelectableCharacterEntity — animation manager was not wired before activation.");
+        }
+
+        IAnimationManager manager = Animations;
+        if (manager == null)
+        {
+            throw new InvalidOperationException(
+                "[LobbyMotion] IAnimationManager missing — LoginLifetimeScope did not register AnimationManager, so the lobby pawn was not wired before activation.");
+        }
+
+        EntitySpawnShared.BindPawnAnimationManager(body, manager, selectable.AnimationObjectId);
     }
 }

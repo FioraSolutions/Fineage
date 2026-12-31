@@ -39,7 +39,7 @@ public partial class PlayerStateJAtk
         // After a chase, current clip is still run_* — do not use that length for patkspd.
         if (_rateFromSwingClip)
         {
-            _linearPatkSpd = Animations.ApplyLinearMeleePAtkSpeed(
+            _linearPatkSpd = Animations(animator).ApplyLinearMeleePAtkSpeed(
                 objectId, parameterName, timeAnimation);
         }
 

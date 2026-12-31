@@ -37,11 +37,8 @@ public sealed partial class CastClipPlayable
     float ResolveStanceExitBlendOut(int skillId, bool crossfadeBaseLayer)
     {
         float blendOut = LocomotionCrossFadeDefaults.RemoteStopDuration;
-        if (Animations == null)
-            return blendOut;
-
-        string stance = Animations.ResolveSkillRunStanceState(_objectId);
-        IAnimationController controller = Animations.GetRegisteredController(_objectId);
+        string stance = PhaseManager.ResolveSkillRunStanceState(_objectId);
+        IAnimationController controller = PhaseManager.GetRegisteredController(_objectId);
         if (string.IsNullOrEmpty(stance) || controller == null)
             return blendOut;
 
@@ -53,20 +50,17 @@ public sealed partial class CastClipPlayable
 
     bool ResolveIsFinalPlanPhase(int objectId, SkillPlanPhase? knownPhase = null)
     {
-        if (Animations == null)
-            return false;
-
         SkillPlanPhase phase;
         if (knownPhase.HasValue)
         {
             phase = knownPhase.Value;
         }
-        else if (Animations.TryGetLivePhase(objectId, out phase) != RunPhaseSpeedStatus.Found)
+        else if (PhaseManager.TryGetLivePhase(objectId, out phase) != RunPhaseSpeedStatus.Found)
         {
             return false;
         }
 
-        if (Animations.TryGetLivePlanPhaseCount(objectId, out int count) != RunPhaseSpeedStatus.Found)
+        if (PhaseManager.TryGetLivePlanPhaseCount(objectId, out int count) != RunPhaseSpeedStatus.Found)
             return false;
 
         return phase.Index == count - 1;

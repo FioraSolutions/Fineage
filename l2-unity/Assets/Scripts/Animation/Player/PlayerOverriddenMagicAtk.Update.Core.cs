@@ -5,7 +5,8 @@ public partial class PlayerOverriddenMagicAtk
     override public void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         int objectId = AnimatorUtils.GetObjectId(animator);
-        if (_graphOwnedVisit || MagicCastMotionOwnership.CastGraphOwnsPhases(objectId))
+        IAnimationManager roster = Animations(animator);
+        if (_graphOwnedVisit || MagicCastMotionOwnership.CastGraphOwnsPhases(objectId, roster))
         {
             _graphOwnedVisit = true;
             return;

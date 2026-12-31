@@ -189,6 +189,48 @@ public static partial class EntitySpawnShared
             + " (" + ImportedMeshFolders.Where(npcgrp.Mesh) + ")";
     }
 
+    static IAnimationManager _editModeSpawnAnimationsFallback;
+
+    /// <summary>Non-<see cref="World"/> spawn registrations may register a fallback roster manager (EditMode fakes).</summary>
+    public static void SetEditModeSpawnAnimationFallback(IAnimationManager manager)
+    {
+        _editModeSpawnAnimationsFallback = manager;
+    }
+
+    public static IAnimationManager ResolveSpawnAnimations(IWorldSpawnRegistration world)
+    {
+        if (world is World unityWorld)
+            return unityWorld.SpawnAnimations;
+
+        if (_editModeSpawnAnimationsFallback != null)
+            return _editModeSpawnAnimationsFallback;
+
+        throw new InvalidOperationException(
+            "[EntitySpawnShared] ResolveSpawnAnimations: spawn world is not "
+            + typeof(World).Name
+            + " and no EditMode spawn animation fallback is set — the animation manager for this pawn was not resolved.");
+    }
+
+    public static void BindPawnAnimationManager(
+        BaseAnimationController body,
+        IAnimationManager manager,
+        int objectId)
+    {
+        if (body == null)
+            throw new ArgumentNullException(nameof(body));
+        if (manager == null)
+        {
+            throw new InvalidOperationException(
+                "[EntitySpawnShared] BindPawnAnimationManager objectId=" + objectId
+                + " pawn=" + (body != null ? body.name : "<null>")
+                + ": no IAnimationManager — AppLifetimeScope did not register AnimationManager.");
+        }
+
+        body.SetAnimationManager(manager);
+        if (objectId != 0)
+            body.SetObjectId(objectId);
+    }
+
     public static void RegisterAnimation(IWorldSpawnRegistration world, int objectId, IAnimationController controller, Entity entity)
     {
         // Every spawner returns before spawning when it has no world (NpcSpawner.Helpers:7, MonsterSpawner.Core:14,
@@ -198,6 +240,12 @@ public static partial class EntitySpawnShared
             throw new System.InvalidOperationException(
                 "[EntitySpawnShared] RegisterAnimation objectId=" + objectId + " entity=" + (entity != null ? entity.name : "<null>")
                 + ": no world to register the animation in");
+        if (controller is BaseAnimationController body)
+        {
+            IAnimationManager spawnAnimations = ResolveSpawnAnimations(world);
+            if (spawnAnimations != null)
+                BindPawnAnimationManager(body, spawnAnimations, objectId);
+        }
         world.RegisterSpawnAnimation(objectId, controller, entity);
     }
 

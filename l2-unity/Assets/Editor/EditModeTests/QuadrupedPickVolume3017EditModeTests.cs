@@ -24,9 +24,12 @@ public sealed class QuadrupedPickVolume3017EditModeTests
 
     readonly List<GameObject> _tearDown = new List<GameObject>();
     readonly List<GameObject> _worldRoots = new List<GameObject>();
-
     [SetUp]
-    public void SetUp() => NpcPickVolumeBounds.ClearForTests();
+    public void SetUp()
+    {
+        NpcPickVolumeBounds.ClearForTests();
+        EntitySpawnShared.SetEditModeSpawnAnimationFallback(new AnimationManager());
+    }
 
     [TearDown]
     public void TearDown()
@@ -46,6 +49,7 @@ public sealed class QuadrupedPickVolume3017EditModeTests
         _tearDown.Clear();
         _worldRoots.Clear();
         NpcPickVolumeBounds.ClearForTests();
+        EntitySpawnShared.SetEditModeSpawnAnimationFallback(null);
     }
 
     static Npcgrp LoadNpcgrpRow(int npcId)

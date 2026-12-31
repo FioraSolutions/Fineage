@@ -23,7 +23,7 @@ public sealed partial class CastClipPlayable
         }
 
         if (_active && _finished && _heldSince >= 0f && Now - _heldSince > HandoffGraceSeconds
-            && (Animations == null || !Animations.HasLiveSkillRun(_objectId)))
+            && !PhaseManager.HasLiveSkillRun(_objectId))
         {
             _heldSince = -1f;
             Stop(LocomotionCrossFadeDefaults.RemoteStopDuration, CastClipExitReason.Completed);
@@ -93,14 +93,14 @@ public sealed partial class CastClipPlayable
         {
             SwitchToIdle();
         }
-        else if (_spAtkCombat && Animations != null)
+        else if (_spAtkCombat)
         {
-            Animations.SetStatePAtkSpeed(_objectId, 1f, "CastClipPlayable.phaseDone");
+            PhaseManager.SetStatePAtkSpeed(_objectId, 1f, "CastClipPlayable.phaseDone");
         }
 
         _spAtkCombat = false;
         int skillId = EntityActionSkill.RequireCastData(_objectId, "CastClip.phaseDone").SkillId;
-        IAnimationManager animations = Animations;
+        IAnimationManager animations = PhaseManager;
         PhaseToken completedToken = _phaseToken;
         // Remote stance crossfade is owned by CompleteSkillRunPresentation (#2291); local final shot uses SwitchToIdle.
         bool crossfadeBase = finalPhase && EntityActionSkill.IsLocalPlayer(_objectId) && !finishedShot;

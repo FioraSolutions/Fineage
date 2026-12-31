@@ -298,7 +298,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         for (int phase = 0; phase < 3; phase++)
         {
             Assert.IsFalse(run.IsCompleted, "precondition: phase " + phase + " is still playing");
-            Assert.IsTrue(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId));
+            Assert.IsTrue(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId, _fixture.Manager));
             Assert.IsTrue(Body.IsCastClipActive, "phase " + phase + " plays on the overlay graph");
             Advance(Body, phase + 2f);
             yield return null;
@@ -380,7 +380,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     {
         SkillExecutionPlan plan = WindStrikePlan();
         _fixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
-        Assert.IsFalse(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId));
+        Assert.IsFalse(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId, _fixture.Manager));
 
         _phaseFinishCount = 0;
         PlayerOverriddenMagicAtk smb = CreateSmb("CastEnd", 1);
@@ -433,13 +433,13 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         Assert.IsTrue(Time.realtimeSinceStartup < cancelDeadline, "timed out waiting for CastEnd phase");
 
         Assert.IsTrue(IsCastEndPhase(_fixture.Manager, ObjectId), "precondition: cancel lands on CastEnd");
-        Assert.IsTrue(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId));
+        Assert.IsTrue(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId, _fixture.Manager));
 
         MagicSkillPresentation.CancelCastChannel(ObjectId, "movement-interrupt");
         yield return Settle(run);
         yield return WaitUntilCastOverlayReleased(Body);
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends);
-        Assert.IsFalse(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId));
+        Assert.IsFalse(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId, _fixture.Manager));
         Assert.IsFalse(Body.IsCastClipActive, "cancel must release the cast overlay clip");
     }
 

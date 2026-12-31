@@ -51,14 +51,14 @@ public sealed partial class CastClipPlayable
 
         bool continuousHandoff = ShouldUseContinuousOverlayHandoff();
         PreemptActivePlaybackIfNeeded();
-        _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
+        _phaseToken = PhaseManager.CapturePlaybackToken(_objectId);
         _castData = EntityActionSkill.RequireCastData(_objectId, "CastClip.TryPlay phase=" + phaseTriggerName);
         SkillAnimationResolver.SetActiveSkill(_castData.SkillId);
         _stateIndex = StateIndex(phaseTriggerName);
         _finalShot = _stateIndex == 2;
         _finalPhase = ResolveIsFinalPlanPhase(_objectId);
         // The phase's own speed from the plan of the run that plays it (#2178); a phase outside a run throws (RunPhaseSpeedLookup).
-        _speed = RunPhaseSpeedLookup.ReadPhase(Animations, _objectId, "CastClip.TryPlay " + phaseTriggerName).Speed;
+        _speed = RunPhaseSpeedLookup.ReadPhase(PhaseManager, _objectId, "CastClip.TryPlay " + phaseTriggerName).Speed;
         _clipLength = clip.length;
         BindClock();
         _enterTime = Now;

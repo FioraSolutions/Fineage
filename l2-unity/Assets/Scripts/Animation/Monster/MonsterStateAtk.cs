@@ -2,8 +2,7 @@
 
 public partial class MonsterStateAtk : MonsterStateBase
 {
-
-    static IAnimationManager Animations => AnimationPacketServices.Animations;
+    static IAnimationManager Animations(Animator animator) => BaseAnimationController.RequireAnimationManager(animator);
     private float _startTime = -1;
     private float _endTime = -1;
 

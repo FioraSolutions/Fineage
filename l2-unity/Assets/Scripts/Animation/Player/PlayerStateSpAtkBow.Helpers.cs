@@ -4,7 +4,7 @@ public partial class PlayerStateSpAtkBow : StateMachineBehaviour
 {
     public override void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        Animations.SetStatePAtkSpeed(AnimatorUtils.GetObjectId(animator), 1f, "PlayerStateSpAtkBow.Helpers.cs");
+        Animations(animator).SetStatePAtkSpeed(AnimatorUtils.GetObjectId(animator), 1f, "PlayerStateSpAtkBow.Helpers.cs");
     }
 
     private void SwitchToIdle(Animator animator)
@@ -17,13 +17,13 @@ public partial class PlayerStateSpAtkBow : StateMachineBehaviour
             DomainPacketServices.LocalPlayer.IsAttack = false;
 
         int objectId = AnimatorUtils.GetObjectId(animator);
-        string phaseName = Animations != null
-            ? Animations.GetCurrentAnimationName(objectId)
+        string phaseName = true
+            ? Animations(animator).GetCurrentAnimationName(objectId)
             : null;
         if (string.IsNullOrEmpty(phaseName))
             phaseName = !string.IsNullOrEmpty(parameterName) ? parameterName : motionName;
 
-        Animations?.NotifyMagicPhaseFinished(_phaseToken, phaseName);
+        Animations(animator).NotifyMagicPhaseFinished(_phaseToken, phaseName);
 
         if (PlayerStatePacketServices.PlayerState != null && PlayerStatePacketServices.PlayerState.ShouldKeepLocomotion())
             return;
