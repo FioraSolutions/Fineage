@@ -13,6 +13,7 @@ public sealed class ClientPresentationLightingEditModeTests
         L2ActorPointLights.PushEmptyGlobals();
         LobbyAccountRenderSettings.Release();
         ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.None);
+        ClientPresentationLightingEditModeTestState.ReleaseLobbyTerrainSheetForVistaProbe();
     }
 
     [Test]
@@ -106,6 +107,7 @@ public sealed class ClientPresentationLightingEditModeTests
         var loginGo = new GameObject("Login");
         var loginCam = loginGo.AddComponent<Camera>();
 
+        ClientPresentationLightingEditModeTestState.EnsureLobbyTerrainSheetForVistaProbe();
         LoginLobbyPresentation.EnterForestLogin(loginCam);
         Assert.IsTrue(ClientPresentationLightingEditModeTestState.IsLobbyOutdoorSunEnabled());
 
