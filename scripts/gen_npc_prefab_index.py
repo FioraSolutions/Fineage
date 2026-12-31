@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 RES = os.path.join(REPO, "l2-unity/Assets/Resources/")
 META = os.path.join(REPO, "l2-unity/Assets/StreamingAssets/Data/Meta/")
 FOLDERS_TSV = os.path.join(META, "ImportedMeshFolders.tsv")
+NPCGRP_CLASSIC = os.path.join(META, "Npcgrp_Classic.txt")
 NPCGRP_TSV = os.path.join(REPO, "l2-unity/docs/interlude-ref/dats/npcgrp.tsv")
 OUT_JSON = os.path.join(META, "NpcPrefabIndex.json")
+MISSING_ALLOWLIST = os.path.join(META, "NpcPrefabIndex.missingMeshes.allowlist.json")
 MONSTER_META = os.path.join(REPO, "l2-unity/Assets/Scripts/Game/Entity/MonsterEntity.cs.meta")
 NPC_META = os.path.join(REPO, "l2-unity/Assets/Scripts/Game/Entity/NpcEntity.cs.meta")
 
@@ -20,6 +23,21 @@ STATIC_ROOT = "Data/StaticMeshes/"
 MESHLESS = {"none"}
 MODEL_EXTS = frozenset({".fbx", ".obj", ".dae", ".blend", ".glb", ".gltf"})
 _COLLISIONS: list[str] = []
+
+CLASSIC_MESH_RE = re.compile(
+    r"mesh_name=\{\[\s*([^\]]+?)\s*\]\}|mesh_name=\[([^\]]+)\]"
+)
+
+
+class AmbiguousAssetFolderError(RuntimeError):
+    def __init__(self, parent_disk: str, asset: str, matches: list[str]) -> None:
+        self.parent_disk = parent_disk
+        self.asset = asset
+        self.matches = matches
+        super().__init__(
+            "ambiguous asset folder for %r under %s: %s"
+            % (asset, parent_disk, ", ".join(matches))
+        )
 
 
 def read_guid(meta_path: str) -> str:
@@ -52,7 +70,7 @@ def load_folder_map():
     return by_package
 
 
-def npcgrp_meshes():
+def meshes_from_npcgrp_tsv() -> set[str]:
     meshes: set[str] = set()
     with open(NPCGRP_TSV, encoding="utf-8") as f:
         f.readline()
@@ -66,6 +84,24 @@ def npcgrp_meshes():
             if mesh and mesh.lower() not in MESHLESS:
                 meshes.add(mesh)
     return meshes
+
+
+def meshes_from_npcgrp_classic() -> set[str]:
+    meshes: set[str] = set()
+    with open(NPCGRP_CLASSIC, encoding="utf-8") as f:
+        for line in f:
+            match = CLASSIC_MESH_RE.search(line)
+            if not match:
+                continue
+            full = (match.group(1) or match.group(2)).strip()
+            if full and full.lower() not in MESHLESS:
+                meshes.add(full)
+    return meshes
+
+
+def npcgrp_meshes() -> set[str]:
+    """Union of runtime Classic table and Interlude npcgrp.tsv (no mesh dropped)."""
+    return meshes_from_npcgrp_classic() | meshes_from_npcgrp_tsv()
 
 
 def resources_rel_from_abs(abs_path: str) -> str:
@@ -145,6 +181,29 @@ def iter_prefabs_under(folder_rel: str) -> list[str]:
     return found
 
 
+def find_asset_subdirectory_name(
+    parent_disk: str, asset: str, listdir=os.listdir
+) -> str | None:
+    """Return on-disk folder basename for npcgrp asset stem, case-insensitively."""
+    if not os.path.isdir(parent_disk):
+        return None
+    exact = os.path.join(parent_disk, asset)
+    if os.path.isdir(exact):
+        return asset
+    matches: list[str] = []
+    for name in listdir(parent_disk):
+        path = os.path.join(parent_disk, name)
+        if not os.path.isdir(path):
+            continue
+        if name.lower() == asset.lower():
+            matches.append(name)
+    if not matches:
+        return None
+    if len(matches) > 1:
+        raise AmbiguousAssetFolderError(parent_disk, asset, sorted(matches))
+    return matches[0]
+
+
 def best_in_folder(folder_rel: str, asset: str) -> tuple[str | None, bool]:
     best_path: str | None = None
     best_score = -1
@@ -204,8 +263,16 @@ def resolve_mesh(
     if not entries:
         return None, False
     for folder, res_root in entries:
-        folder_rel = res_root + folder + "/" + asset
-        hit, collision = best_in_folder(folder_rel, asset)
+        parent_disk = os.path.join(RES, res_root + folder)
+        sub = find_asset_subdirectory_name(parent_disk, asset)
+        if sub is not None:
+            folder_rel = res_root + folder + "/" + sub
+            hit, collision = best_in_folder(folder_rel, asset)
+            if hit is not None:
+                return hit, collision
+        # Some packages store prefabs directly under the package folder (no per-asset subdir).
+        package_rel = res_root + folder
+        hit, collision = best_in_folder(package_rel, asset)
         if hit is not None:
             return hit, collision
     return None, False
@@ -258,6 +325,78 @@ def build_index():
     }
 
 
+def load_missing_allowlist() -> list[str]:
+    with open(MISSING_ALLOWLIST, encoding="utf-8") as f:
+        data = json.load(f)
+    meshes = data.get("meshes")
+    if not isinstance(meshes, list):
+        raise SystemExit("invalid missing allowlist: missing meshes array")
+    return meshes
+
+
+def write_missing_allowlist(meshes: list[str]) -> None:
+    payload = {
+        "version": 1,
+        "generator": "scripts/gen_npc_prefab_index.py",
+        "meshes": sorted(meshes, key=str.lower),
+    }
+    with open(MISSING_ALLOWLIST, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, sort_keys=True)
+        f.write("\n")
+
+
+def check_missing_allowlist(built: dict) -> None:
+    if not os.path.isfile(MISSING_ALLOWLIST):
+        print("NpcPrefabIndex.missingMeshes.allowlist.json is missing; run scripts/gen_npc_prefab_index.py")
+        sys.exit(1)
+    allowed = load_missing_allowlist()
+    built_missing = built["missingNoPrefab"]
+    if allowed != built_missing:
+        print(
+            "NpcPrefabIndex missingNoPrefab (%d) does not match allowlist (%d)"
+            % (len(built_missing), len(allowed))
+        )
+        only_built = sorted(set(built_missing) - set(allowed), key=str.lower)
+        only_allowed = sorted(set(allowed) - set(built_missing), key=str.lower)
+        if only_built:
+            print("  in index missingNoPrefab but not allowlisted:", only_built[:10])
+        if only_allowed:
+            print("  allowlisted but not in index missingNoPrefab:", only_allowed[:10])
+        sys.exit(1)
+    by_package = load_folder_map()
+    for mesh in allowed:
+        path, _ = resolve_mesh(mesh, by_package)
+        if path is not None:
+            print(
+                "allowlisted missing mesh now resolves to a prefab; shrink allowlist and regenerate: "
+                + mesh
+            )
+            sys.exit(1)
+
+
+def check_resolvable_gaps(built: dict) -> None:
+    by_package = load_folder_map()
+    entries = {row["mesh"]: row["path"] for row in built["entries"]}
+    gaps: list[str] = []
+    for mesh in sorted(npcgrp_meshes(), key=str.lower):
+        if mesh in entries:
+            continue
+        path, _ = resolve_mesh(mesh, by_package)
+        if path is not None:
+            gaps.append(mesh)
+    if gaps:
+        print(
+            "ERROR: %d npcgrp meshes resolve to a prefab on disk but are absent from entries:"
+            % len(gaps),
+            file=sys.stderr,
+        )
+        for mesh in gaps[:20]:
+            print("  " + mesh, file=sys.stderr)
+        if len(gaps) > 20:
+            print("  ... and %d more" % (len(gaps) - 20), file=sys.stderr)
+        sys.exit(1)
+
+
 def main():
     global _COLLISIONS
     _COLLISIONS = []
@@ -274,10 +413,14 @@ def main():
         if current != serialized:
             print("NpcPrefabIndex.json is stale; run scripts/gen_npc_prefab_index.py")
             sys.exit(1)
+        check_missing_allowlist(built)
+        if "--fail-on-resolvable-gap" in sys.argv:
+            check_resolvable_gaps(built)
         return
     os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
     with open(OUT_JSON, "w", encoding="utf-8") as f:
         f.write(serialized)
+    write_missing_allowlist(built["missingNoPrefab"])
     print(
         "Wrote %s (%d entries, %d unmapped, %d no prefab, %d indexed collision stems, %d collision files)"
         % (

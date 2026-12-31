@@ -19,6 +19,24 @@ public sealed class NpcPrefabIndexEditModeTests
     }
 
     [Test]
+    public void Issue3121_case_mismatch_npc_meshes_resolve_and_load_prefab()
+    {
+        NpcPrefabIndex.ClearForTests();
+        AssertIndexedMeshLoads("LineageNPCs.a_fighterguild_master_Mhuman_m00");
+        AssertIndexedMeshLoads("LineageNPCs.a_common_peopleB_FHuman_m00");
+    }
+
+    static void AssertIndexedMeshLoads(string mesh)
+    {
+        Assert.IsTrue(
+            NpcPrefabIndex.TryGetResourcesPath(mesh, out string resourcesPath),
+            "index must map exact npcgrp spelling for " + mesh);
+        GameObject prefab = NpcPrefabResources.LoadGameObject(resourcesPath);
+        Assert.IsNotNull(prefab, "Resources prefab must load for " + mesh + " at " + resourcesPath);
+        Assert.IsTrue(NpcPrefabResources.LooksLikeNpcPrefab(prefab));
+    }
+
+    [Test]
     public void TryGetResourcesPath_rejects_null_or_empty()
     {
         Assert.IsFalse(NpcPrefabIndex.TryGetResourcesPath(null, out _));
