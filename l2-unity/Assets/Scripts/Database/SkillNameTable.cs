@@ -10,6 +10,8 @@ public partial class SkillNameTable : ISkillNameTable
 {
     private static SkillNameTable _instance;
     private static Dictionary<int, Dictionary<int, SkillNameData>> _names;
+    private readonly HashSet<long> _loggedMissingKeys = new HashSet<long>();
+
     public Dictionary<int, Dictionary<int, SkillNameData>> Names { get { return _names; } }
 
     [Obsolete("Use [Inject] SkillNameTable instead")]

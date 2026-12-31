@@ -1,89 +1,77 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using UnityEngine;
-using static UnityEngine.Rendering.DebugUI;
 
 public partial class SkillNameTable
 {
+    /// <summary>Interlude C6 English skill name table (<c>skillname-e.dat</c>).</summary>
+    public const string InterludeSkillNameRelativePath = "Data/Meta/skillname-e.tsv";
+
     public void Initialize()
     {
-        _names = new Dictionary<int, Dictionary<int, SkillNameData>>();
-        ReadActions();
-        ReadNameInterlude();
-        // Debug.Log("");
+        _loggedMissingKeys.Clear();
+        ReadInterludeSkillNames();
     }
 
-    private void ReadActions()
+    private void ReadInterludeSkillNames()
     {
-        string dataPath = Path.Combine(Application.streamingAssetsPath, "Data/Meta/SkillName_Classic-eu.txt");
-
+        _names = new Dictionary<int, Dictionary<int, SkillNameData>>();
+        string dataPath = Path.Combine(Application.streamingAssetsPath, InterludeSkillNameRelativePath);
         if (!File.Exists(dataPath))
         {
-            // Debug.LogWarning("File not found: " + dataPath);
+            Debug.LogError(
+                "SkillNameTable: missing Interlude skillname table path=\"" + dataPath + "\"");
             return;
         }
 
-        ReadActionsFromText(File.ReadAllText(dataPath));
+        _names = ParseInterludeTsvText(File.ReadAllText(dataPath));
     }
 
-    void ReadActionsFromText(string text)
+    internal static Dictionary<int, Dictionary<int, SkillNameData>> ParseInterludeTsvText(string text)
     {
+        var names = new Dictionary<int, Dictionary<int, SkillNameData>>();
         if (string.IsNullOrEmpty(text))
-            return;
+            return names;
 
-        using (StringReader reader = new StringReader(text))
+        using var reader = new StringReader(text);
+        if (reader.ReadLine() == null)
+            return names;
+
+        string line;
+        while ((line = reader.ReadLine()) != null)
         {
-            string line;
-            while ((line = reader.ReadLine()) != null)
+            if (string.IsNullOrWhiteSpace(line))
+                continue;
+            string[] cells = line.Split('\t');
+            if (cells.Length <= IndexDescription)
+                continue;
+            if (!int.TryParse(cells[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
+                || !int.TryParse(cells[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int level))
+                continue;
+
+            var row = new SkillNameData
             {
-                SkillNameData nameData = new SkillNameData();
-
-                string[] keyvals = line.Split('\t');
-
-                for (int i = 0; i < keyvals.Length; i++)
-                {
-                    if (!keyvals[i].Contains("="))
-                    {
-                        continue;
-                    }
-
-                    string[] keyval = keyvals[i].Split("=");
-                    string key = keyval[0];
-                    string value = keyval[1];
-                    
-                    switch (key)
-                    {
-                        case "skill_id":
-                            nameData.Id = int.Parse(value);
-                            if (nameData.Id.Equals(410))
-                            {
-                                //Debug.Log("");
-                            }
-                           break;
-                        case "skill_level":
-                            nameData.Level = int.Parse(value);
-                            break;
-                        case "skill_sublevel":
-                            nameData.SubLevel = int.Parse(value);
-                            break;
-                        case "name":
-                            nameData.Name = DatUtils.CleanupString(value);
-                            break;
-                        case "desc":
-                            nameData.Desc = DatUtils.CleanupString(value);
-                            break;
-                        case "prev_skill_id":
-                            nameData.PrevSkillId = int.Parse(value);
-                            break;
-                    }
-                }
-
-                TryAdd(nameData);
-            }
-
-            // Debug.Log($"Successfully imported {_names.Count} actionName(s)");
+                Id = id,
+                Level = level,
+                Name = DatUtils.CleanupString(cells[IndexName]),
+                Desc = DatUtils.CleanupString(cells[IndexDescription]),
+            };
+            TryAddTo(names, row);
         }
+
+        return names;
+    }
+
+    static void TryAddTo(Dictionary<int, Dictionary<int, SkillNameData>> names, SkillNameData row)
+    {
+        if (!names.TryGetValue(row.Id, out Dictionary<int, SkillNameData> byLevel))
+        {
+            byLevel = new Dictionary<int, SkillNameData>();
+            names[row.Id] = byLevel;
+        }
+
+        byLevel.TryAdd(row.Level, row);
     }
 }
