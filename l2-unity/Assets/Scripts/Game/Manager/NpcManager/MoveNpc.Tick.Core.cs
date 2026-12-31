@@ -38,7 +38,7 @@ public partial class MoveNpc : MonoBehaviour
                     if (L2PawnWalk.TryStep(transform.position, dest, monsterSpeed, Time.deltaTime, out Vector3 stepped))
                     {
                         transform.position = _entity != null
-                            ? NpcPawnGroundingAuthority.KeepOnWalkGround(_entity, stepped)
+                            ? PawnGroundingAuthority.KeepOnWalkGround(_entity, stepped)
                             : stepped;
                     }
 
@@ -71,7 +71,7 @@ public partial class MoveNpc : MonoBehaviour
 
         Vector3 dest = new Vector3(target.x, transform.position.y, target.z);
         transform.position = _entity != null
-            ? NpcPawnGroundingAuthority.KeepOnWalkGround(_entity, dest)
+            ? PawnGroundingAuthority.KeepOnWalkGround(_entity, dest)
             : dest;
         _detectedIsMove = false;
         if (EntityActionPacketServices.Actions != null)

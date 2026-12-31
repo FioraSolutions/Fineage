@@ -40,8 +40,8 @@ public sealed partial class EntityActionStop : IEntityActionProcess
         }
         else
         {
-            NpcPawnGroundingAuthority.GroundResolveResult stopResolved =
-                NpcPawnGroundingAuthority.ResolveWalkRoot(
+            PawnGroundingAuthority.GroundResolveResult stopResolved =
+                PawnGroundingAuthority.ResolveWalkRoot(
                     entity.Identity,
                     dto.StopPos,
                     entity.transform.position.y,

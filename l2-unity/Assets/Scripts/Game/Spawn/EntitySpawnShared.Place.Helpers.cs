@@ -28,8 +28,8 @@ public static partial class EntitySpawnShared
         Vector3 from = go.transform.position;
         Entity entity = go.GetComponent<Entity>();
         Vector3 wire = new Vector3(from.x, identity.ServerPosition.y, from.z);
-        NpcPawnGroundingAuthority.GroundResolveResult resolved =
-            NpcPawnGroundingAuthority.ResolveWalkRoot(identity, wire, from.y, entity);
+        PawnGroundingAuthority.GroundResolveResult resolved =
+            PawnGroundingAuthority.ResolveWalkRoot(identity, wire, from.y, entity);
         if (!resolved.WalkableFound)
             return false;
 

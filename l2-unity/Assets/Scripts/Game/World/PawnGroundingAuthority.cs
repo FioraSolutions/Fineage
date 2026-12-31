@@ -2,10 +2,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Shared NPC/monster/pet/servitor grounding: mesh snap, server-authority Y replication, last-valid height,
-/// multi-deck pick, and flying/swimming exemptions (#3118).
+/// Shared walk-pawn grounding: mesh snap, server-authority Y replication, last-valid height,
+/// multi-deck pick, and flying/swimming exemptions (#3118, #3180).
 /// </summary>
-public static class NpcPawnGroundingAuthority
+public static class PawnGroundingAuthority
 {
     static readonly Dictionary<int, string> _mismatchLoggedTileByObject = new Dictionary<int, string>(64);
     static readonly List<float> _probeYs = new List<float>(32);

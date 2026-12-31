@@ -43,7 +43,7 @@ public partial class GravityNpc
       Entity entity = data.Entity;
       float refY = feet.y;
       if (entity != null && entity.Identity != null)
-        refY = NpcPawnGroundingAuthority.LocomotionGroundReferenceY(entity, feet.y);
+        refY = PawnGroundingAuthority.LocomotionGroundReferenceY(entity, feet.y);
 
       _gravityBatchKeys.Add(kvp.Key);
       _gravityFeet.Add(feet);
@@ -71,7 +71,7 @@ public partial class GravityNpc
         ? entity.Identity.ServerPosition
         : new Vector3(feet.x, serverY, feet.z);
 
-      if (entity != null && NpcPawnGroundingAuthority.ExemptFromWalkGroundClamp(entity))
+      if (entity != null && PawnGroundingAuthority.ExemptFromWalkGroundClamp(entity))
         continue;
 
       bool locomotion = false;
@@ -81,7 +81,7 @@ public partial class GravityNpc
       if (data != null && !data.RestingAtFloor.ShouldProbeFloor(locomotion, serverAuth))
         continue;
 
-      Vector3 stood = NpcPawnGroundingAuthority.KeepOnWalkGround(entity, feet);
+      Vector3 stood = PawnGroundingAuthority.KeepOnWalkGround(entity, feet);
 
       if (stood != feet)
       {

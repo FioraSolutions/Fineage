@@ -20,11 +20,11 @@ public sealed class SummonMoveToPawnGrounding3118EditModeTests
         }
 
         _created.Clear();
-        NpcPawnGroundingAuthority.ForgetMismatchLog(880_311_800);
-        NpcPawnGroundingAuthority.ForgetMismatchLog(880_311_801);
-        NpcPawnGroundingAuthority.ForgetMismatchLog(880_311_802);
-        NpcPawnGroundingAuthority.ForgetMismatchLog(880_311_803);
-        NpcPawnGroundingAuthority.ForgetMismatchLog(880_311_804);
+        PawnGroundingAuthority.ForgetMismatchLog(880_311_800);
+        PawnGroundingAuthority.ForgetMismatchLog(880_311_801);
+        PawnGroundingAuthority.ForgetMismatchLog(880_311_802);
+        PawnGroundingAuthority.ForgetMismatchLog(880_311_803);
+        PawnGroundingAuthority.ForgetMismatchLog(880_311_804);
     }
 
     GameObject Track(GameObject go)
@@ -106,8 +106,8 @@ public sealed class SummonMoveToPawnGrounding3118EditModeTests
         summon.transform.position = new Vector3(0f, 10f, 0f);
         Vector3 badWire = new Vector3(0f, 1f, 0f);
 
-        NpcPawnGroundingAuthority.GroundResolveResult before =
-            NpcPawnGroundingAuthority.ResolveWalkRoot(
+        PawnGroundingAuthority.GroundResolveResult before =
+            PawnGroundingAuthority.ResolveWalkRoot(
                 summon.Identity, badWire, summon.transform.position.y, summon);
         Assert.AreEqual(10f, before.Root.y, 1e-3f, "keep last valid height without mesh");
 
@@ -134,8 +134,8 @@ public sealed class SummonMoveToPawnGrounding3118EditModeTests
         Vector3 wireOnLower = new Vector3(0f, 5f, 0f);
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
             @"\[NpcGrounding\] wire Y diverged from walk mesh \(>4\.2 m\) objectId=8803118\d+"));
-        NpcPawnGroundingAuthority.TryApplyPacketGrounding(summon, wireOnLower, out Vector3 grounded);
-        NpcPawnGroundingAuthority.TryApplyPacketGrounding(summon, wireOnLower, out _);
+        PawnGroundingAuthority.TryApplyPacketGrounding(summon, wireOnLower, out Vector3 grounded);
+        PawnGroundingAuthority.TryApplyPacketGrounding(summon, wireOnLower, out _);
         Assert.AreEqual(15f, grounded.y, 1e-3f);
         Assert.AreEqual(15f, summon.Identity.ServerPosition.y, 1e-3f);
     }
@@ -151,8 +151,8 @@ public sealed class SummonMoveToPawnGrounding3118EditModeTests
         summon.Identity.ServerReportsFlying = true;
 
         Vector3 wire = new Vector3(0f, 25f, 0f);
-        NpcPawnGroundingAuthority.TryApplyPacketGrounding(summon, wire, out _);
-        Vector3 afterStep = NpcPawnGroundingAuthority.KeepOnWalkGround(summon, wire);
+        PawnGroundingAuthority.TryApplyPacketGrounding(summon, wire, out _);
+        Vector3 afterStep = PawnGroundingAuthority.KeepOnWalkGround(summon, wire);
         Assert.AreEqual(25f, afterStep.y, 1e-3f);
         Assert.AreEqual(25f, summon.Identity.ServerPosition.y, 1e-3f);
     }
@@ -172,7 +172,7 @@ public sealed class SummonMoveToPawnGrounding3118EditModeTests
             L2PawnRange.TrySnapUserToPacket(summon, badWire, "MoveToPawn origin");
             Vector3 stepped = summon.transform.position;
             stepped.x += 0.2f;
-            stepped = NpcPawnGroundingAuthority.KeepOnWalkGround(summon, stepped);
+            stepped = PawnGroundingAuthority.KeepOnWalkGround(summon, stepped);
             summon.transform.position = stepped;
         }
 
