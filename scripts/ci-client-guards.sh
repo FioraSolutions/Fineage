@@ -40,6 +40,9 @@ python3 scripts/pack-client.py --self-test
 
 python3 scripts/check-client-asmdef-layout.py
 python3 scripts/check-deco-archive-fixture.py
+python3 scripts/check-terrain-deco-mesh-gap.py --self-test
+python3 -m unittest -q scripts/test_check_terrain_deco_mesh_gap.py
+python3 scripts/check-terrain-deco-mesh-gap.py --check
 python3 scripts/check-unity-meta-guids.py
 python3 scripts/test_unity_meta_integrity.py
 python3 scripts/check-unity-meta-integrity.py
