@@ -22,12 +22,12 @@ public partial class NewMoveToPawnIntention : IntentionBase
                 && DomainPacketServices.LocalPlayer.Running
                 && mover != null && mover.KeepsRunGait();
             _stateMachine.ChangeState(keepRun ? PlayerState.RUNNING : PlayerState.WALKING);
-            _stateMachine.NotifyEvent(Event.MOVE_TO);
+            PlayerLocomotionMoveRefresh.RefreshLocalMoveAnimation(_stateMachine);
         }
         else if (_stateMachine.State == PlayerState.WALKING ||
                  _stateMachine.State == PlayerState.RUNNING)
         {
-            _stateMachine.NotifyEvent(Event.MOVE_TO);
+            PlayerLocomotionMoveRefresh.RefreshLocalMoveAnimation(_stateMachine);
         }
     }
 

@@ -94,13 +94,30 @@ public partial class Entity : ILocomotionActor
 
     bool ILocomotionActor.UsesNpcLocomotionClipNames => UsesNpcLocomotionClipNames;
 
-    /// <summary>Speeds from the server template (Stats), same planar speeds movement uses.</summary>
+    /// <summary>
+    /// Authored speed is still the Interlude GroundSpeed template; <see cref="ResolveLivePlanarSpeedMeters"/>
+    /// is the planar speed at this moment (movement controller / MoveTo step), including haste on walk-start.
+    /// </summary>
     bool ILocomotionActor.TryResolveSpeeds(
         bool walk, Animator animator, string clipName, out float currentMetersPerSecond, out float authoredMetersPerSecond)
     {
-        currentMetersPerSecond = walk ? UnityWalkSpeedMeters : UnityRunSpeedMeters;
+        currentMetersPerSecond = ResolveLivePlanarSpeedMeters();
         authoredMetersPerSecond = AuthoredSpeedMeters(walk);
         return authoredMetersPerSecond > 0.001f;
+    }
+
+    /// <summary>
+    /// Override on <see cref="PlayerEntity"/> / <see cref="UserEntity"/>; default uses stats gait speeds.
+    /// </summary>
+    protected virtual float ResolveLivePlanarSpeedMeters()
+    {
+        bool npc = !(this is PlayerEntity || this is UserEntity);
+        return L2PlayerMoveGait.Speed(
+            LocomotionTimer,
+            Running,
+            npc,
+            UnityWalkSpeedMeters,
+            UnityRunSpeedMeters);
     }
 
     /// <summary>
