@@ -71,6 +71,11 @@ public sealed class SkillHitPresentationKindEditModeTests
 
         Assert.IsTrue(_fx.Caster.IsSoulshotCharged, "spell rows must not consume soulshot on the mob impact path");
         _fx.AssertSpellRowsOnly(rowCount: 1);
+        Assert.IsTrue(
+            CombatPipelineRuntime.Pipeline.OnClipNotify(
+                _fx.Caster, CasterId, CombatCueKind.AttackerVoice, "Atk01_1HS_FFighter", cycle: 1, float.NaN, float.NaN));
+        foreach (CombatSoundCue cue in _fx.Rec.Cues)
+            Assert.IsFalse(cue.Flags.Soulshot, "spell rows must not arm melee swing soulshot for clip notifies");
     }
 
     [Test]
@@ -142,21 +147,21 @@ public sealed class SkillHitPresentationKindEditModeTests
     }
 
     [Test]
-    public void T7_Creature_server_impact_npc_skill_spell_on_both_paths()
+    public void T7_Creature_physical_npc_skill_weapon_strike_on_both_paths()
     {
         MonsterEntity monster = _fx.SpawnMonster(CasterId + 11);
         MagicSkillUseDto use = _fx.CreatureUse(monster, NpcStrike);
         SkillDeliveryPlan delivery = _fx.TimelineOf(use, creature: true).Delivery;
         Assert.AreEqual(SkillDeliveryShape.ServerImpact, delivery.Shape);
-        Assert.AreEqual(SkillHitPresentation.Spell, _fx.Resolve(monster, NpcStrike, 1));
+        Assert.AreEqual(SkillHitPresentation.WeaponStrike, _fx.Resolve(monster, NpcStrike, 1));
 
         _fx.ResetRecorder();
         _fx.Hits.DeliverSkillCastRows(monster, NpcStrike, 1, _fx.DamageRows(), delivery);
-        _fx.AssertSpellRowsOnly(1);
+        _fx.AssertWeaponRows(1);
 
         _fx.ResetRecorder();
         _fx.Hits.ApplySkillHitRows(monster, NpcStrike, 1, _fx.DamageRows());
-        _fx.AssertSpellRowsOnly(1);
+        _fx.AssertWeaponRows(1);
     }
 
     [Test]
@@ -289,7 +294,7 @@ public sealed class SkillHitPresentationKindEditModeTests
                     _fx.Hits.DeliverSkillCastRows(caster.Caster, kind.SkillId, 1, _fx.DamageRows(), delivery);
                     deliveries++;
 
-                    bool weapon = caster.PlayerPawn && kind.Name == "Physical";
+                    bool weapon = kind.Name == "Physical";
                     if (weapon)
                         _fx.AssertWeaponRows(1);
                     else

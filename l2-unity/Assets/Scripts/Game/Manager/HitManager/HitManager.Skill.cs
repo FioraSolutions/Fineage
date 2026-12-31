@@ -49,10 +49,13 @@ public partial class HitManager
                 nameof(rows));
         }
 
-        AttackDto packet = BuildSkillHitPacket(caster.Identity.Id, rows);
-        CombatPipelineRuntime.OnAttackPacket(caster, packet);
-
         SkillHitPresentation kind = SkillHitPresentationResolver.Resolve(caster, skillId, skillLevel, out string reason);
+
+        AttackDto packet = BuildSkillHitPacket(caster.Identity.Id, rows);
+        if (kind == SkillHitPresentation.Spell)
+            CombatPipelineRuntime.OnSpellCastPacket(caster, packet);
+        else
+            CombatPipelineRuntime.OnAttackPacket(caster, packet);
         if (CombatTrace.Enabled)
             CombatTrace.Write("hit.skill.presentation",
                 "caster=" + caster.Identity.Id + " skill=" + skillId + " lvl=" + skillLevel + " kind=" + kind +

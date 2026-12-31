@@ -11,11 +11,11 @@ public enum SkillHitPresentation
 }
 
 /// <summary>
-/// Resolves <see cref="SkillHitPresentation"/> from caster type and skillgrp; used by gated and fallback row delivery.
+/// Resolves <see cref="SkillHitPresentation"/> from skillgrp (magic vs physical), not caster type.
 /// </summary>
 public static class SkillHitPresentationResolver
 {
-    /// <summary>Local hero and remote players are the only casters that can weapon-strike with skill rows.</summary>
+    /// <summary>Local hero and remote players (player pawns with gear/weapongrp semantics).</summary>
     public static bool IsPlayerPawn(Entity caster) => caster is PlayerEntity || caster is UserEntity;
 
     public static SkillHitPresentation Resolve(Entity caster, int skillId, int skillLevel, out string reason)
@@ -23,23 +23,27 @@ public static class SkillHitPresentationResolver
         if (caster == null)
             throw new System.ArgumentNullException(nameof(caster));
 
-        if (!IsPlayerPawn(caster))
-        {
-            reason = "creature-caster";
-            return SkillHitPresentation.Spell;
-        }
-
         Skillgrp grp = TablePacketServices.SkillGrps?.GetSkill(skillId, skillLevel);
         if (grp == null)
         {
             reason = "missing-skillgrp";
-            Debug.LogError(
-                "[Skill] hit rows for skillId=" + skillId + " level=" + skillLevel +
-                " caster=" + (caster.Identity != null ? caster.Identity.Id : 0) +
-                ": no skillgrp row (Data/Meta/Skillgrp_Interlude.txt); presenting as spell rows");
+            if (IsPlayerPawn(caster))
+            {
+                Debug.LogError(
+                    "[Skill] hit rows for skillId=" + skillId + " level=" + skillLevel +
+                    " caster=" + (caster.Identity != null ? caster.Identity.Id : 0) +
+                    ": no skillgrp row (Data/Meta/Skillgrp_Interlude.txt); presenting as spell rows");
+            }
+
             return SkillHitPresentation.Spell;
         }
 
+        return ResolveFromSkillgrp(grp, skillId, skillLevel, out reason);
+    }
+
+    /// <summary>Shared skillgrp rule: magic / cast-style combo → spell rows; is_magic 0 physical → weapon strike.</summary>
+    public static SkillHitPresentation ResolveFromSkillgrp(Skillgrp grp, int skillId, int skillLevel, out string reason)
+    {
         if (grp.IsMagic != 0)
         {
             reason = "is-magic-" + grp.IsMagic;

@@ -37,6 +37,34 @@ public static class CombatPipelineRuntime
         int attackerId = IdOf(attacker);
         if (attackerId == 0 || packet == null)
             return;
+        Pipeline.OnAttackPacket(attackerId, BuildRows(packet));
+    }
+
+    /// <summary>MagicSkillLaunched spell rows: expected-damage booking and per-cast row dedup only (no melee swing).</summary>
+    public static void OnSpellCastPacket(Entity caster, AttackDto packet)
+    {
+        int casterId = IdOf(caster);
+        if (casterId == 0 || packet == null)
+            return;
+        Pipeline.OnSpellCastPacket(casterId, BuildRows(packet));
+    }
+
+    public static CombatHitRow[] BuildRowsFromHits(Hit[] hits)
+    {
+        if (hits == null || hits.Length == 0)
+            return System.Array.Empty<CombatHitRow>();
+        var rows = new CombatHitRow[hits.Length];
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Hit hit = hits[i];
+            rows[i] = hit == null ? default : new CombatHitRow(hit.TargetId, hit.Damage, FlagsOf(hit));
+        }
+
+        return rows;
+    }
+
+    static CombatHitRow[] BuildRows(AttackDto packet)
+    {
         int count = AttackHitPresentation.CountHits(packet);
         var rows = new CombatHitRow[count];
         for (int i = 0; i < count; i++)
@@ -47,7 +75,7 @@ public static class CombatPipelineRuntime
                 : new CombatHitRow(hit.TargetId, hit.Damage, FlagsOf(hit));
         }
 
-        Pipeline.OnAttackPacket(attackerId, rows);
+        return rows;
     }
 
     public static bool OnDeath(Entity entity, bool alreadyCorpse)

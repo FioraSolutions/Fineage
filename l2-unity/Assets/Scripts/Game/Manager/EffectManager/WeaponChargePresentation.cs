@@ -19,7 +19,8 @@ public static class WeaponChargePresentation
         TestMeleeSoulshotConsumeCount++;
 
         int skillId = ResolveMeleeSoulshotImpactSkillId(entity);
-        WeaponChargeSkillPlayback.PlayChargeImpactSound(entity, WeaponChargeShot.Soulshot, skillId, entity.transform.position);
+        WeaponChargeSkillPlayback.PlayChargeImpactSound(
+            entity, WeaponChargeShot.Soulshot, skillId, entity.transform.position, WeaponChargeAudioPhase.MeleeImpactConsume);
     }
 
     /// <summary>Interlude spiritshot consume on magic cast release (weapon glow flash), before the charge flag clears.</summary>
@@ -61,7 +62,8 @@ public static class WeaponChargePresentation
             return;
         }
 
-        WeaponChargeSkillPlayback.PlayChargeImpactSound(entity, shot, skillId, attach.position);
+        WeaponChargeSkillPlayback.PlayChargeImpactSound(
+            entity, shot, skillId, attach.position, WeaponChargeAudioPhase.MagicSpiritConsume);
         effects.PlayEffect(effectId, attach);
     }
 
