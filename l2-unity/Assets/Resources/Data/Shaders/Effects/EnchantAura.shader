@@ -25,7 +25,8 @@ Shader "L2/Effects/EnchantAura"
             Blend One One
             ZWrite On
             ZTest LEqual
-            Cull Back
+            // LineageWeapons.rangesample hull material is two-sided (_Cull Off on import mat).
+            Cull Off
             ColorMask RGB
 
             HLSLPROGRAM

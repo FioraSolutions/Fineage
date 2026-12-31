@@ -207,7 +207,7 @@ public static class L2EffectGeneratorMaterialConfigurator
         SetFloat(material, "_ColorScaleRepeats", emitter.ColorScaleRepeats);
         SetFloat(material, "_ColorScaleParam", emitter.ColorScaleRepeats);
         SetColorMultiplier(material, emitter, effectClassName);
-        ConfigureColorKeys(material, emitter);
+        ConfigureColorKeys(material, emitter, effectClassName);
         ConfigureSizeKeys(material, emitter);
     }
 
@@ -593,9 +593,26 @@ public static class L2EffectGeneratorMaterialConfigurator
         }
     }
 
+    static bool IsWeaponEnchantCuEffect(string effectClassName)
+    {
+        if (string.IsNullOrEmpty(effectClassName) || effectClassName.Length != 6)
+        {
+            return false;
+        }
+
+        if (!effectClassName.StartsWith("c_u00", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        char last = effectClassName[5];
+        return last >= '0' && last <= '8';
+    }
+
     static void ConfigureColorKeys(
         Material material,
-        UcEmitterDefinition emitter)
+        UcEmitterDefinition emitter,
+        string effectClassName)
     {
         var keys = new List<UcColorScaleKey>(emitter.ColorScaleKeys);
         keys.Sort((a, b) => a.Index.CompareTo(b.Index));
@@ -615,7 +632,11 @@ public static class L2EffectGeneratorMaterialConfigurator
         // UParticleEmitter: ColorScale is skipped unless UseColorScale=True.
         // SpriteEmitter30 Aura dumps keys black→white→black + Repeats=100 without
         // the flag; applying them makes additive fire spend most of life at RGB=0.
-        int count = emitter.UseColorScale ? Math.Min(keys.Count, capacity) : 0;
+        // Retail lineageeffect.u c_u000..c_u008 weapon-enchant emitters always carry
+        // ColorScale keys (teal→white→orange) without a UseColorScale property.
+        bool applyColorScale = emitter.UseColorScale ||
+                               (IsWeaponEnchantCuEffect(effectClassName) && keys.Count > 0);
+        int count = applyColorScale ? Math.Min(keys.Count, capacity) : 0;
         SetFloat(material, "_ColorScaleCount", count);
         for (int i = 0; i < capacity; i++)
         {
