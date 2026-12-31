@@ -434,7 +434,7 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
 
         public void DetachAnimation(in SkillCastId castId) => DetachCount++;
 
-        public void EndCast(in SkillCastId castId) => EndCount++;
+        public void EndCast(in SkillCastId castId, SkillCastEndReason reason) => EndCount++;
     }
 
     #endregion

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -13,6 +14,7 @@ public sealed class SkillCastVisualTag : MonoBehaviour
 
     static int s_startingCaster;
     static ulong s_startingGeneration;
+    static readonly HashSet<string> s_loggedMissingTag = new HashSet<string>();
 
     /// <summary>
     /// The visual root is only known once playback returns, but parts can spawn and launch inside that playback: while a
@@ -137,5 +139,36 @@ public sealed class SkillCastVisualTag : MonoBehaviour
         if (casterObjectId > 0 && tag.CasterObjectId != casterObjectId)
             return 0;
         return tag.Generation;
+    }
+
+    /// <summary>True when <paramref name="go"/> carries this caster's pipeline cast generation.</summary>
+    public static bool BelongsToCast(GameObject go, int casterObjectId, ulong generation)
+    {
+        if (go == null || casterObjectId <= 0 || generation == 0)
+            return false;
+        return GenerationOf(go, casterObjectId) == generation;
+    }
+
+    /// <summary>
+    /// Stamped on this object or active <see cref="BeginStarting"/> cast. Otherwise logs once per object name and returns false.
+    /// </summary>
+    public static bool TryRequireForPlayback(GameObject go, out int casterObjectId, out ulong generation)
+    {
+        if (TryGetCast(go, out casterObjectId, out generation))
+            return true;
+        if (TryPeekStarting(out casterObjectId, out generation))
+            return true;
+        LogMissingTagOnce(go);
+        casterObjectId = 0;
+        generation = 0;
+        return false;
+    }
+
+    public static void LogMissingTagOnce(GameObject go)
+    {
+        string key = go != null ? go.name : "(null)";
+        if (!s_loggedMissingTag.Add(key))
+            return;
+        Debug.LogError("[SkillCastVisual] effect missing SkillCastVisualTag go=" + key);
     }
 }
