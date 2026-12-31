@@ -76,6 +76,8 @@ public sealed class SkillCastAuditFixesEditModeTests
         {
             EditModeWindStrike1177Voice.ExpectCastVoiceFromGrp(dto.SkillId);
             SkillCastSound.OnMagicSkillUse(caster, dto);
+            int gen = SkillCastSound.ScheduleGenerationForTests(CasterId);
+            SkillCastEndLedger.BindPipelineCast(CasterId, (ulong)gen, dto.SkillId);
         }
         finally
         {

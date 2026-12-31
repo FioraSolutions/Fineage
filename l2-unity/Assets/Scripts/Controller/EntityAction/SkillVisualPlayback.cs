@@ -36,7 +36,7 @@ public static class SkillVisualPlayback
         if (!TryBuildParts(entity, resolution, targetId, out CompositePart[] parts))
             return null;
 
-        EffectManager effects = ControllerPacketServices.Effects;
+        EffectManager effects = ServicePacketServices.Effects;
         if (effects == null)
         {
             Debug.LogError(
