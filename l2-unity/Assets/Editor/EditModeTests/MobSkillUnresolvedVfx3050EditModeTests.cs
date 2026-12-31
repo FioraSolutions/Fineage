@@ -15,7 +15,7 @@ public sealed class MobSkillUnresolvedVfx3050EditModeTests
     const int MobReadyBaselineCount = 86;
     const int AllowlistSkillCount = 78;
     const int AllowlistedMissingReportRowBaselineCount = 956;
-    static readonly int[] ThrowSkillIds = { 4144, 4159 };
+    static readonly int[] UnresolvedMissingH5SkillIds = { 4144, 4159 };
 
     const string AllowlistPath = "docs/interlude-ref/skills/mob-unresolved-vfx-allowlist.tsv";
     const string MissingRowsBaselinePath = "docs/interlude-ref/skills/mob-unresolved-vfx-missing-rows-baseline.tsv";
@@ -26,6 +26,7 @@ public sealed class MobSkillUnresolvedVfx3050EditModeTests
     {
         Ready,
         Missing,
+        Unresolved,
         Throws,
     }
 
@@ -133,14 +134,14 @@ public sealed class MobSkillUnresolvedVfx3050EditModeTests
     }
 
     [Test]
-    public void Throw_skills_4144_and_4159_resolve_throws_naming_h5_placement()
+    public void Skills_4144_and_4159_resolve_unresolved_without_throw()
     {
         SkillVisualCatalog catalog = Catalog();
-        foreach (int skillId in ThrowSkillIds)
+        foreach (int skillId in UnresolvedMissingH5SkillIds)
         {
-            var ex = Assert.Throws<InvalidOperationException>(() => catalog.Resolve(skillId, 1, HasPrefab));
-            StringAssert.Contains("skill=" + skillId, ex.Message);
-            StringAssert.Contains(SkillVisualCatalog.H5PlacementPath, ex.Message);
+            SkillVisualResolution resolution = catalog.Resolve(skillId, 1, HasPrefab);
+            Assert.AreEqual(SkillVisualStatus.Unresolved, resolution.Status, "skill " + skillId);
+            StringAssert.Contains(SkillVisualCatalog.H5PlacementPath, string.Join(";", resolution.MissingAssets));
         }
     }
 
@@ -193,8 +194,8 @@ public sealed class MobSkillUnresolvedVfx3050EditModeTests
                 outcome = ResolveOutcome.Throws;
                 if (!listed)
                     violations.Add("new throw skill=" + skillId + " (" + e.Message + ")");
-                else if (allowlist[skillId].Group != "F")
-                    violations.Add("allowlisted skill=" + skillId + " now throws but group is not F");
+                else
+                    violations.Add("allowlisted skill=" + skillId + " Resolve throws: " + e.Message);
                 continue;
             }
 
@@ -211,13 +212,19 @@ public sealed class MobSkillUnresolvedVfx3050EditModeTests
                     "allowlisted skill=" + skillId +
                     " is now Ready at level 1; remove it from mob-unresolved-vfx-allowlist.tsv first");
             }
-            else if (outcome == ResolveOutcome.Throws && allowlist[skillId].Group != "F")
+            else if (outcome == ResolveOutcome.Throws)
             {
-                violations.Add("allowlisted skill=" + skillId + " throws but allowlist group is " + allowlist[skillId].Group);
+                violations.Add("allowlisted skill=" + skillId + " Resolve throws (must not abort casts)");
+            }
+            else if (outcome == ResolveOutcome.Unresolved && allowlist[skillId].Group != "F")
+            {
+                violations.Add(
+                    "allowlisted skill=" + skillId + " is Unresolved but allowlist group is " +
+                    allowlist[skillId].Group + " (expected Missing or Ready per group)");
             }
             else if (outcome == ResolveOutcome.Missing && allowlist[skillId].Group == "F")
             {
-                violations.Add("allowlisted throw skill=" + skillId + " is Missing instead of throwing");
+                violations.Add("allowlisted group-F skill=" + skillId + " is Missing instead of Unresolved");
             }
         }
 
@@ -231,6 +238,8 @@ public sealed class MobSkillUnresolvedVfx3050EditModeTests
             return ResolveOutcome.Ready;
         if (resolution.Status == SkillVisualStatus.Missing)
             return ResolveOutcome.Missing;
+        if (resolution.Status == SkillVisualStatus.Unresolved)
+            return ResolveOutcome.Unresolved;
         return ResolveOutcome.Missing;
     }
 

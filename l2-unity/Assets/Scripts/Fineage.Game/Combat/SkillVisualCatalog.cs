@@ -384,12 +384,9 @@ public sealed class SkillVisualCatalog
             List<UskAction> rows;
             if (h5Class.Length == 0 || !_h5Classes.Contains(h5Class) ||
                 !_h5ByClass.TryGetValue(h5Class, out rows) || rows.Count == 0)
-                throw new InvalidOperationException(
-                    "[SkillVisual] skill=" + result.SkillId.ToString(CultureInfo.InvariantCulture) +
-                    " level=" + result.Level.ToString(CultureInfo.InvariantCulture) +
-                    ": unresolved table row (" + row.Source + ") has no emitter placement for " +
-                    (h5Class.Length == 0 ? "<no class>" : h5Class) + " in " + H5PlacementPath +
-                    " (from " + H5PlacementSourcePath + ")");
+            {
+                return MarkUnresolvedMissingH5Placement(result, row, h5Class);
+            }
             FillFromActions(result, SourceH5Placement, h5Class, rows, hasAsset);
             return TryInterludeReferenceFallback(result, row.Source, rows, hasAsset);
         }
@@ -455,6 +452,19 @@ public sealed class SkillVisualCatalog
                 (resolution.VisualKey ?? string.Empty) + "\t" +
                 resolution.MissingAssets[i]);
         }
+    }
+
+    static SkillVisualResolution MarkUnresolvedMissingH5Placement(
+        SkillVisualResolution result, VisualTableRow row, string h5Class)
+    {
+        result.Status = SkillVisualStatus.Unresolved;
+        result.Source = SourceTable;
+        result.VisualKey = h5Class.Length > 0 ? h5Class : row.Source;
+        string classLabel = h5Class.Length == 0 ? "<no class>" : h5Class;
+        result.MissingAssets.Add(
+            "h5 class " + classLabel + " missing from " + H5PlacementPath +
+            " (from " + H5PlacementSourcePath + ") unresolved row (" + row.Source + ")");
+        return result;
     }
 
     static void MarkAmbiguous(SkillVisualResolution result, HashSet<string> names)

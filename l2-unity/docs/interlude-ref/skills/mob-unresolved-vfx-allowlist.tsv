@@ -1,8 +1,8 @@
 # Frozen baseline for Fineage #3050: mob skill_id>=4000, binding=unresolved, skill_visual_effect=[None], level 1.
 # 78 skills (76 Missing rollup + 2 throw). Shrink-only: remove a row when that skill becomes Ready at all checked levels.
 skill_id	level	name	group	source_note	reason
-4144	1	none	F	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	H5 class in table source missing from skill-effects-h5-placement.txt; SkillVisualCatalog.Resolve throws (table source desc=4614 -> l2_4614_skill)
-4159	1	none	F	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	H5 class in table source missing from skill-effects-h5-placement.txt; SkillVisualCatalog.Resolve throws (table source desc=4159 -> l2_4159_skill)
+4144	1	none	F	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	H5 class in table source missing from skill-effects-h5-placement.txt; Resolve Unresolved fail-soft (table source desc=4614 -> l2_4614_skill)
+4159	1	none	F	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	H5 class in table source missing from skill-effects-h5-placement.txt; Resolve Unresolved fail-soft (table source desc=4159 -> l2_4159_skill)
 4018	1	none	E	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	Effect class not in effect-prefabs index / not imported under Resources/Data/Effects: m_u000_d
 4019	1	none	E	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	Effect class not in effect-prefabs index / not imported under Resources/Data/Effects: m_u021_b
 4040	1	none	B	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	Canonical prefab index: s_u003_d versioned composites exist; effect-prefabs.txt lacks asset_key s_u003_d: s_u003_d
