@@ -147,6 +147,23 @@
     color: rgb(220, 220, 220);
 }
 
+/* Layout-built NameCtrl (PetStatusWnd.PetName, PartyWnd.PlayerName): same retail HUD face as party-window labels. */
+.pet-status-window .il-hud-name,
+.party-window .il-hud-name {
+    color: rgb(220, 220, 220);
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.95);
+}
+
+/* PetStatusWnd.StatusIcon tray: 16px faces (PetStatusWnd.uc Info.Size = 16), not the 24px buffer slot class. */
+.pet-status-window .pet-status-icon {
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    max-width: 16px;
+    max-height: 16px;
+}
+
 .character-info-window .bar-label {
     position: absolute;
     flex-grow: 1;

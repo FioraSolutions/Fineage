@@ -1242,6 +1242,10 @@ public static class InterludeWindowLayout
             if (TryParseColor("#FFDCDCDC", out color))
                 element.style.color = color;
         }
+        else if (control.type == "NameCtrl" && element is Label nameLabel)
+        {
+            InterludeHudNameStyle.Apply(nameLabel);
+        }
 
         // TextBox height 12 is the Tahoma 9 line. Autosized TextBoxes with height 0
         // (TargetStatusWnd txtPledge/txtAlliance, PetWnd/SummonedWnd txtLvHead) use the same 9 px

@@ -56,6 +56,14 @@ public partial class PetWindow : L2PopupWindow
     private int[] _renderedActionIds;
     private readonly Dictionary<VisualElement, string> _activeTab = new Dictionary<VisualElement, string>();
 
+    /// <summary>L2UI_CH3.PetWnd.petinterface_tab1 — tray icon after minimize (retail PetWnd frame mini).</summary>
+    const string MinimizedIconResource = "Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceTab1";
+
+    /// <summary>Owner closed/minimized PetWnd/SummonedWnd; stay hidden until the next talk-to-summon (ShowForTalk).</summary>
+    bool _controlWindowDismissedByUser;
+
+    bool _minimizeIconRegistered;
+
     protected override void LoadAssets()
     {
         _windowTemplate = LoadAsset("Data/UI/_Elements/Game/PetWindow");
@@ -107,7 +115,65 @@ public partial class PetWindow : L2PopupWindow
         _windowEle.Add(plate);
         if (!InterludeWindowLayout.ApplyAtOrigin(plate, layout))
             Debug.LogError("[PetWnd] \u0027" + layout + "\u0027 is missing from WindowLayouts.json — regenerate with tools/ui-extract/compile_window_layout.py.");
+        WirePlateTitleChrome(plate, layout);
         return plate;
+    }
+
+    /// <summary>Wire close/minimize on each layout plate (PetWnd / SummonedWnd), not on PetWndHost.Q — the hidden plate would steal hits.</summary>
+    void WirePlateTitleChrome(VisualElement plate, string layout)
+    {
+        if (plate == null)
+            return;
+
+        Button close = plate.Q<Button>(InterludeWindowTitleChrome.CloseButtonName);
+        if (close == null)
+        {
+            Debug.LogError("[PetWnd] " + layout + " missing " + InterludeWindowTitleChrome.CloseButtonName + " after layout.");
+            return;
+        }
+
+        close.AddManipulator(new ButtonClickSoundManipulator(close));
+        close.clicked += DismissControlWindow;
+
+        Button minimize = plate.Q<Button>(InterludeWindowTitleChrome.MinimizeButtonName);
+        if (minimize == null)
+        {
+            Debug.LogError("[PetWnd] " + layout + " missing " + InterludeWindowTitleChrome.MinimizeButtonName + " after layout.");
+            return;
+        }
+
+        if (!_minimizeIconRegistered)
+        {
+            if (Resources.Load<Texture2D>(MinimizedIconResource) == null)
+                Debug.LogError("[PetWnd] missing minimized tray texture Resources/" + MinimizedIconResource);
+
+            RegisterMinimizeToIcon(
+                minimize,
+                MinimizedIconResource,
+                string.Empty,
+                "PetWindowMinimized");
+            minimize.clicked -= MinimizeToIcon;
+            minimize.clicked += MinimizeControlWindow;
+            _minimizeIconRegistered = true;
+        }
+        else
+        {
+            minimize.AddManipulator(new ButtonClickSoundManipulator(minimize));
+            minimize.clicked += MinimizeControlWindow;
+        }
+    }
+
+    void DismissControlWindow()
+    {
+        _controlWindowDismissedByUser = true;
+        HideMinimizedIcon();
+        HideWindow();
+    }
+
+    void MinimizeControlWindow()
+    {
+        _controlWindowDismissedByUser = true;
+        MinimizeToIcon();
     }
 
     private bool IsPet => _info == null || _info.Kind != SummonKindNet.Servitor;
@@ -197,7 +263,7 @@ public partial class PetWindow : L2PopupWindow
             return;
         }
         _info = msg;
-        if (IsWindowVisible)
+        if (IsWindowVisible && !_controlWindowDismissedByUser)
             Paint();
         else
             PaintActions();
@@ -222,6 +288,7 @@ public partial class PetWindow : L2PopupWindow
         _info = null;
         _inventory = null;
         _pendingShow = false;
+        _controlWindowDismissedByUser = false;
         if (IsWindowBuilt)
         {
             ClearAllActions();
@@ -237,6 +304,7 @@ public partial class PetWindow : L2PopupWindow
         _pendingInfo = null;
         _inventory = null;
         _pendingShow = false;
+        _controlWindowDismissedByUser = false;
         if (IsWindowBuilt)
         {
             ClearAllActions();
@@ -259,6 +327,8 @@ public partial class PetWindow : L2PopupWindow
             return;
         }
 
+        _controlWindowDismissedByUser = false;
+
         bool pet = IsPet;
         _petPlate.style.display = pet ? DisplayStyle.Flex : DisplayStyle.None;
         _servitorPlate.style.display = pet ? DisplayStyle.None : DisplayStyle.Flex;
@@ -272,10 +342,9 @@ public partial class PetWindow : L2PopupWindow
         if (!InterludeWindowLayout.PlaceOnly(_windowEle, ActiveLayout))
             Debug.LogError("[PetWnd] no placement for " + ActiveLayout + " in WindowLayouts.json.");
 
-        Label title = _windowEle.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
+        Label title = ActivePlate.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
         if (title != null)
             title.text = Sys(pet ? 494 : 495);
-        RegisterCloseWindowEventByName(InterludeWindowTitleChrome.CloseButtonName);
 
         Paint();
         ShowWindow();

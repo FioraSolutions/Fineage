@@ -159,6 +159,11 @@ public partial class PetStatusWindow : L2Window
             icon.style.top = row * StatusIconStepY;
             icon.style.width = StatusIconSize;
             icon.style.height = StatusIconSize;
+            // PetStatusWnd.uc Info.Size = 16; .l2-abnormal-icon is 24px — pin the retail face (PartyWnd.uc same).
+            icon.style.minWidth = StatusIconSize;
+            icon.style.minHeight = StatusIconSize;
+            icon.style.maxWidth = StatusIconSize;
+            icon.style.maxHeight = StatusIconSize;
 
             if (!TryPaintSkillIcon(icon, effect.Id))
             {
