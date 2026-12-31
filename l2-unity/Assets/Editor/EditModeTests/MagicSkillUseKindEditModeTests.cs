@@ -243,7 +243,8 @@ public sealed class MagicSkillUseKindEditModeTests
             LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
                 "\\[WeaponCharge\\] charge impact undefined shot family="));
             Assert.DoesNotThrow(() =>
-                WeaponChargeSkillPlayback.PlayChargeImpactSound(pawn, (WeaponChargeShot)99, 2039, Vector3.zero));
+                WeaponChargeSkillPlayback.PlayChargeImpactSound(
+                    pawn, (WeaponChargeShot)99, 2039, Vector3.zero, WeaponChargeAudioPhase.MeleeImpactConsume));
         }
         finally
         {

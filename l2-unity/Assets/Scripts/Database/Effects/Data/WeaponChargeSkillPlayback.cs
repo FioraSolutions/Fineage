@@ -9,6 +9,10 @@ public static class WeaponChargeSkillPlayback
 {
     /// <summary>EditMode-only: last <see cref="PlayChargeImpactSound"/> skill id.</summary>
     internal static int TestLastImpactSkillId;
+    /// <summary>EditMode-only: times activation cast SFX ran.</summary>
+    internal static int TestActivationPlayCount;
+    /// <summary>EditMode-only: phase of the last impact SFX request.</summary>
+    internal static WeaponChargeAudioPhase TestLastImpactPhase;
     /// <summary>Plays the charge of the shot family resolved for this <paramref name="dto"/>.</summary>
     public static int Play(EffectManager effects, Entity entity, MagicSkillUseDto dto)
     {
@@ -28,22 +32,48 @@ public static class WeaponChargeSkillPlayback
             return effectId;
         }
 
-        PlayChargeActivationSound(entity, user, shot, skillId, attach.position);
+        PlayChargeSound(entity, user, shot, skillId, attach.position, WeaponChargeAudioPhase.Activation);
         effects.PlayEffect(effectId, attach);
         return effectId;
     }
 
-    public static void PlayChargeActivationSound(Entity charger, ShotUser user, WeaponChargeShot shot, int skillId, Vector3 worldPos)
+    public static void PlayChargeSound(
+        Entity charger,
+        ShotUser user,
+        WeaponChargeShot shot,
+        int skillId,
+        Vector3 worldPos,
+        WeaponChargeAudioPhase phase)
     {
-        SkillCastSound.PlayWeaponChargeActivation(charger, user, shot, skillId, 1, worldPos);
+        switch (phase)
+        {
+            case WeaponChargeAudioPhase.Activation:
+                TestActivationPlayCount++;
+                SkillCastSound.PlayWeaponChargeActivation(charger, user, shot, skillId, 1, worldPos);
+                return;
+            case WeaponChargeAudioPhase.MeleeImpactConsume:
+            case WeaponChargeAudioPhase.MagicSpiritConsume:
+                TestLastImpactSkillId = skillId;
+                TestLastImpactPhase = phase;
+                SkillCastSound.PlayWeaponChargeImpact(charger, user, shot, skillId, 1, worldPos);
+                return;
+            default:
+                throw new InvalidOperationException("[WeaponCharge] undefined audio phase " + (int)phase);
+        }
     }
 
-    public static void PlayChargeImpactSound(Entity charger, WeaponChargeShot shot, int skillId, Vector3 worldPos)
+    public static void PlayChargeImpactSound(
+        Entity charger,
+        WeaponChargeShot shot,
+        int skillId,
+        Vector3 worldPos,
+        WeaponChargeAudioPhase phase)
     {
-        TestLastImpactSkillId = skillId;
+        if (phase == WeaponChargeAudioPhase.Activation)
+            throw new InvalidOperationException("[WeaponCharge] activation phase cannot play impact sound skillId=" + skillId);
         if (!TryResolveChargeImpactUser(charger, shot, skillId, out ShotUser user))
             return;
-        SkillCastSound.PlayWeaponChargeImpact(charger, user, shot, skillId, 1, worldPos);
+        PlayChargeSound(charger, user, shot, skillId, worldPos, phase);
     }
 
     static bool TryResolveChargeImpactUser(Entity charger, WeaponChargeShot shot, int skillId, out ShotUser user)
