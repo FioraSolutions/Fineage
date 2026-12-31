@@ -88,8 +88,7 @@ public static class NpcAnimationClipBinder
 
         var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(oc.overridesCount);
         oc.GetOverrides(overrides);
-        string clipHint = FirstClipName(overrides, template);
-        string clipFileStem = PrefixBeforeAo(clipHint) ?? meshStem;
+        string clipHint = ClipNameHintForMeshStem(meshStem, overrides, template);
         string meshAnim = InterludeAnimationClipResolver.ResolveCreatureMeshAnimation(meshStem, clipHint);
         AnimTweenTable table = TablePacketServices.AnimTweens;
         string effectiveWeapon = NormalizeWeaponSuffixForMesh(meshAnim, weaponSuffix, table);
@@ -117,8 +116,10 @@ public static class NpcAnimationClipBinder
                 && !table.TryResolveLocomotionSequence(meshAnim, slot, effectiveWeapon, out _))
                 continue;
 
-            string hint = overrides[i].Value != null ? overrides[i].Value.name : original.name;
-            string slotClipStem = PrefixBeforeAo(hint) ?? clipFileStem;
+            string slotClipStem = ResolveClipFileStem(
+                meshStem,
+                overrides[i].Value != null ? overrides[i].Value.name : null,
+                original.name);
             AnimationClip resolved = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
                 meshStem,
                 slotClipStem,
@@ -130,29 +131,52 @@ public static class NpcAnimationClipBinder
         }
     }
 
-    static string FirstClipName(
-        List<KeyValuePair<AnimationClip, AnimationClip>> overrides,
-        AnimatorOverrideController template)
+    /// <summary>
+    /// Locomotion .anim files live under the npcgrp mesh folder (<paramref name="meshStem"/>).
+    /// Override-controller bake order must not pick another slot's clip (e.g. SpWait01) as the global on-disk stem.
+    /// </summary>
+    static string ResolveClipFileStem(string meshStem, string overrideClipName, string slotOriginalName)
     {
-        string fromOverrides = FirstClipName(overrides);
-        if (!string.IsNullOrEmpty(fromOverrides))
-            return fromOverrides;
-        return template != null ? template.name : null;
+        string hint = !string.IsNullOrEmpty(overrideClipName) ? overrideClipName : slotOriginalName;
+        string fromHint = PrefixBeforeAo(hint);
+        if (fromHint != null)
+        {
+            if (string.Equals(fromHint, meshStem, StringComparison.OrdinalIgnoreCase))
+                return fromHint;
+            Debug.LogError(
+                "[NpcAnimationClipBinder] locomotion clip stem '"
+                + fromHint + "' does not match npc meshStem '" + meshStem
+                + "' (clip='" + hint + "') — using meshStem for Resources path");
+        }
+
+        return meshStem;
     }
 
-    static string FirstClipName(List<KeyValuePair<AnimationClip, AnimationClip>> overrides)
+    static string ClipNameHintForMeshStem(
+        string meshStem,
+        List<KeyValuePair<AnimationClip, AnimationClip>> overrides,
+        AnimatorOverrideController template)
     {
         for (int i = 0; i < overrides.Count; i++)
         {
             AnimationClip value = overrides[i].Value;
-            if (value != null && !string.IsNullOrEmpty(value.name))
+            if (value != null && ClipNameMatchesMeshStem(meshStem, value.name))
                 return value.name;
             AnimationClip key = overrides[i].Key;
-            if (key != null && !string.IsNullOrEmpty(key.name))
+            if (key != null && ClipNameMatchesMeshStem(meshStem, key.name))
                 return key.name;
         }
 
+        if (template != null && ClipNameMatchesMeshStem(meshStem, template.name))
+            return template.name;
         return null;
+    }
+
+    static bool ClipNameMatchesMeshStem(string meshStem, string clipName)
+    {
+        string prefix = PrefixBeforeAo(clipName);
+        return prefix != null
+            && string.Equals(prefix, meshStem, StringComparison.OrdinalIgnoreCase);
     }
 
     static string ResolveMeshStem(Entity entity, AnimatorOverrideController oc)
