@@ -24,7 +24,15 @@ public static class PooledNpcAnimatorLifecycle
         }
     }
 
-    public static void ResetAnimators(GameObject root)
+    /// <summary>
+    /// Pool return while the instance may still be active: hold corpse Death at speed 0, never rebind on inactive.
+    /// </summary>
+    public static void ResetAnimatorsForPoolReturn(GameObject root) => ResetAnimatorsInternal(root, poolReturn: true);
+
+    /// <summary>Spawn finalize / idle bootstrap / editor harness: respect <see cref="Entity.GetDead"/> for living vs corpse.</summary>
+    public static void ResetAnimators(GameObject root) => ResetAnimatorsInternal(root, poolReturn: false);
+
+    static void ResetAnimatorsInternal(GameObject root, bool poolReturn)
     {
         if (root == null)
             return;
@@ -34,6 +42,11 @@ public static class PooledNpcAnimatorLifecycle
 
         if (living)
             PrepareLivingAnimatorReuse(root, entity);
+        else if (!poolReturn)
+        {
+            // Dead spawn initialization — release motion overlays but keep entity death/corpse contract.
+            ClearLivingMotionAndAbnormalState(root);
+        }
 
         Animator[] animators = root.GetComponentsInChildren<Animator>(true);
         for (int i = 0; i < animators.Length; i++)
