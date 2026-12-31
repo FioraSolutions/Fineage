@@ -119,7 +119,7 @@ public sealed class PooledMonsterDeath2124EditModeTests
         EntitySpawnShared.ApplyNpcPickVolume(first, entity, _gremlinGrp);
         float livingPickHeight = PickBox(first).bounds.size.y;
 
-        KillViaCorpsePick(entity, first);
+        KillViaCorpsePick(entity, first, _gremlinGrp);
         float corpsePickHeight = PickBox(first).bounds.size.y;
         Assert.Less(corpsePickHeight, livingPickHeight * 0.65f);
 
@@ -215,9 +215,10 @@ public sealed class PooledMonsterDeath2124EditModeTests
         entity.ActionSlot.DeathPoseHeld = true;
     }
 
-    static void KillViaCorpsePick(MonsterEntity entity, GameObject root)
+    static void KillViaCorpsePick(MonsterEntity entity, GameObject root, Npcgrp grp)
     {
         EntityActionVisual.PlayDeath(entity, alreadyCorpse: false);
+        EntitySpawnShared.ApplyNpcCorpsePickVolume(root, entity, grp);
         Physics.SyncTransforms();
         Assert.IsTrue(entity.GetDead());
     }
