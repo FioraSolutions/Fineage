@@ -66,7 +66,7 @@ public static class L2BrushBspWindingPolicy
         return L2TwoSidedMaterials.TryResolve(shortName, out bool twoSided) && twoSided;
     }
 
-    public readonly struct RenderableFaceAudit
+    public struct RenderableFaceAudit
     {
         public int RenderablePolygons;
         public int PfTwoSidedFlag;
