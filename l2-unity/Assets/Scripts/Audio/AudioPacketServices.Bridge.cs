@@ -29,20 +29,24 @@ public static partial class AudioPacketServicesBridge
             svc.PlayLoadedClip2D(clip, category, vol, clip.name);
         };
 
-        InterludeSfxBridge.PlayClipAt = (clip, pos, category, vol, listener) =>
+        InterludeSfxBridge.PlayClipAt = (clip, pos, category, vol, listener, ownerId, soundSlot) =>
         {
             AudioService svc = AudioPacketServices.Service;
             if (svc == null || clip == null)
                 return;
-            svc.PlayClipAt(clip, pos, category, vol, listener, clip.name, sourceSystem: "Skill");
+            svc.PlayClipAt(
+                clip, pos, category, vol, listener, clip.name,
+                float.NaN, ownerId, soundSlot, sourceSystem: "Skill");
         };
 
-        InterludeSfxBridge.PlayClipAtRanged = (clip, pos, category, vol, listener, innerRadiusUu) =>
+        InterludeSfxBridge.PlayClipAtRanged = (clip, pos, category, vol, listener, ownerId, soundSlot, innerRadiusUu) =>
         {
             AudioService svc = AudioPacketServices.Service;
             if (svc == null || clip == null)
                 return;
-            svc.PlayClipAt(clip, pos, category, vol, listener, clip.name, innerRadiusUu, sourceSystem: "Skill");
+            svc.PlayClipAt(
+                clip, pos, category, vol, listener, clip.name,
+                innerRadiusUu, ownerId, soundSlot, sourceSystem: "Skill");
         };
 
         InterludeSfxBridge.PlayCastForCaster = (casterId, pos, isHero, clip, vol) =>
