@@ -12,7 +12,6 @@ public sealed class UnifiedSkillCastPipelineVisualsEditModeTests
     const int ObjectId = 940001;
     const int OtherTarget = 940002;
     const int WindStrike = 1177;
-    const int EmptyEffectClassSkill = 4548;
 
     [OneTimeSetUp]
     public void BindSkillgrp() => EditModeSkillgrp.Bind();
@@ -95,12 +94,31 @@ public sealed class UnifiedSkillCastPipelineVisualsEditModeTests
     [Test]
     public void Skill_visual_missing_catalog_asset_does_not_throw()
     {
-        SkillVisualResolution resolution = SkillVisualRuntime.Catalog().Resolve(EmptyEffectClassSkill, 1, _ => true);
-        Assert.AreEqual(SkillVisualStatus.Missing, resolution.Status);
+        SkillVisualResolution resolution = EditModeSyntheticSkillVisual.ResolveInventedMissingCatalog(1, _ => false);
         LogAssert.Expect(LogType.Error, new Regex("\\[SkillVisualDirector\\]|\\[SkillVisual\\].*missing"));
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillVisual\\] skillId=4548.*EffectManager is missing"));
+        LogAssert.Expect(LogType.Error, new Regex(
+            "\\[SkillVisual\\] skillId=" + EditModeSyntheticSkillVisual.InventedMissingSkillId + ".*EffectManager is missing"));
         var caster = StubEntity(ObjectId);
         Assert.DoesNotThrow(() => SkillVisualPlayback.Play(caster, resolution, null, 0));
+        UnityEngine.Object.DestroyImmediate(caster.gameObject);
+    }
+
+    [Test]
+    public void Skill_visual_spawn_on_target_without_entity_logs_exact_error()
+    {
+        SkillVisualResolution resolution = EditModeSyntheticSkillVisual.ResolveSpawnOnTargetCatalog(1, _ => true);
+        var caster = StubEntity(ObjectId);
+        const int missingTargetId = 0;
+        LogAssert.Expect(
+            LogType.Error,
+            EditModeSyntheticSkillVisual.ExpectedMissingTargetLog(
+                resolution,
+                EditModeSyntheticSkillVisual.SpawnOnTargetEffect,
+                "explosion",
+                missingTargetId));
+        Assert.IsFalse(
+            SkillVisualPlayback.TryBuildParts(caster, resolution, missingTargetId, out _),
+            "target parts are skipped when the world has no entity");
         UnityEngine.Object.DestroyImmediate(caster.gameObject);
     }
 

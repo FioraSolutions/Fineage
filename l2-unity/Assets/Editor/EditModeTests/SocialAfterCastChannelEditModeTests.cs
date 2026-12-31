@@ -265,6 +265,7 @@ public sealed class SocialAfterCastChannelEditModeTests
     // ----- #2870 review round 2: real ExecuteCast regression tests -----
 
     SkillPlanRealTiming _real;
+    EditModeSkillVisualTargetHarness _visualTargets;
     SkillExecutor _executor;
     IAnimationManager _prevAnimPacket;
     IAnimationManager _prevCtrlAnim;
@@ -275,13 +276,17 @@ public sealed class SocialAfterCastChannelEditModeTests
     void BeginReal()
     {
         _ends.Clear();
-        _real = new SkillPlanRealTiming(ObjectId, "MMagic");
-        var body = (BaseAnimationController)_real.Manager.GetRegisteredController(ObjectId);
-        if (body.transform.Find("Bone") == null)
+        try
         {
-            var bone = new GameObject("Bone");
-            bone.transform.SetParent(body.transform, false);
+            _real = new SkillPlanRealTiming(ObjectId, "MMagic");
+            _visualTargets = new EditModeSkillVisualTargetHarness(TargetId);
         }
+        catch
+        {
+            EndReal();
+            throw;
+        }
+
         _prevAnimPacket = AnimationPacketServices.Animations;
         _prevCtrlAnim = ControllerPacketServices.Animations;
         _prevMoves = ControllerPacketServices.Moves;
@@ -296,14 +301,28 @@ public sealed class SocialAfterCastChannelEditModeTests
 
     void EndReal()
     {
-        if (_real == null)
-            return;
-        AnimationPacketServices.Bind(animations: _prevAnimPacket);
-        ControllerPacketServices.Bind(animations: _prevCtrlAnim, moves: _prevMoves);
-        if (_prevServiceAnim != null)
-            ServicePacketServices.Bind(animations: _prevServiceAnim);
-        _real.Dispose();
-        _real = null;
+        try
+        {
+            if (_real == null)
+                return;
+            AnimationPacketServices.Bind(animations: _prevAnimPacket);
+            ControllerPacketServices.Bind(animations: _prevCtrlAnim, moves: _prevMoves);
+            if (_prevServiceAnim != null)
+                ServicePacketServices.Bind(animations: _prevServiceAnim);
+        }
+        finally
+        {
+            if (_visualTargets != null)
+            {
+                _visualTargets.Dispose();
+                _visualTargets = null;
+            }
+            if (_real != null)
+            {
+                _real.Dispose();
+                _real = null;
+            }
+        }
     }
 
     /// <summary>Unbound DTO for ExecuteCast (hold opens in session <see cref="SkillCastResourceRegistry.Acquire"/>, same as production).</summary>

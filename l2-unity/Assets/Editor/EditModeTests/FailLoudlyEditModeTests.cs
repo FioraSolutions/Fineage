@@ -10,9 +10,6 @@ using UnityEngine;
 public sealed class FailLoudlyEditModeTests
 {
     const int ObjectId = 910001;
-    // 4548 (skill.usk skill.qu.4548) has a casting action without EffectClass: a catalog-reported missing asset.
-    // (4999 followed skill 1147 with an empty desc until #2311 resolved 1147 from the H5 placement.)
-    const int EmptyEffectClassSkill = 4548;
 
     GameObject _root;
     PlayerEntity _caster;
@@ -109,15 +106,16 @@ public sealed class FailLoudlyEditModeTests
     [Test]
     public void Skill_visual_with_an_asset_the_catalog_reports_missing_logs_fail_soft_without_throw()
     {
-        SkillVisualResolution resolution = SkillVisualRuntime.Catalog().Resolve(EmptyEffectClassSkill, 1, key => true);
-        Assert.AreEqual(SkillVisualStatus.Missing, resolution.Status, "precondition: the committed report lists this skill");
+        SkillVisualResolution resolution = EditModeSyntheticSkillVisual.ResolveInventedMissingCatalog(1, _ => false);
 
         UnityEngine.TestTools.LogAssert.Expect(
             UnityEngine.LogType.Error,
             new System.Text.RegularExpressions.Regex("\\[SkillVisualDirector\\]|\\[SkillVisual\\].*missing"));
         UnityEngine.TestTools.LogAssert.Expect(
             UnityEngine.LogType.Error,
-            new System.Text.RegularExpressions.Regex("\\[SkillVisual\\] skillId=4548.*EffectManager is missing"));
+            new System.Text.RegularExpressions.Regex(
+                "\\[SkillVisual\\] skillId=" + EditModeSyntheticSkillVisual.InventedMissingSkillId +
+                ".*EffectManager is missing"));
         Assert.DoesNotThrow(() => SkillVisualPlayback.Play(_caster, resolution, null, 0));
     }
 
