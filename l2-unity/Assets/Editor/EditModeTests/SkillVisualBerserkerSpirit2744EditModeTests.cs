@@ -13,7 +13,8 @@ public sealed class SkillVisualBerserkerSpirit2744EditModeTests
 {
     const int BerserkerSpirit = 1062;
     const int TargetNpcId = 88002;
-    const string FuryPrefabResource = "Data/Effects/bl_berserker_spirit_v1062/bl_berserker_spirit_ta";
+    const string FuryPrefabResource =
+        "Data/Effects/bl_berserker_spirit_v1062/bl_berserker_spirit_ta/bl_berserker_spirit_ta";
     const string MeshPassShaderPath =
         "Assets/Resources/Data/Shaders/Skills/Common/MeshEmitter/L2FxUnifiedMeshEmitter.Pass.hlsl";
 

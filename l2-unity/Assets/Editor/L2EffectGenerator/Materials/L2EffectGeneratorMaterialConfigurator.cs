@@ -33,6 +33,7 @@ public static class L2EffectGeneratorMaterialConfigurator
         if (material == null || emitter == null)
             return "material configuration skipped";
 
+        string missingVelocityScaleKeysError = null;
         if (!IsBeamEmitter(emitter.ClassName) &&
             emitter.UseVelocityScale &&
             emitter.VelocityScaleKeys.Count == 0)
@@ -40,7 +41,7 @@ public static class L2EffectGeneratorMaterialConfigurator
             Debug.LogError(
                 "[L2EffectGenerator] UseVelocityScale=true but VelocityScale keys are missing for emitter " +
                 emitter.EmitterName + " in effect " + (effectClassName ?? "(unknown)"));
-            return "ERROR: missing VelocityScale keys for " + emitter.EmitterName;
+            missingVelocityScaleKeysError = "ERROR: missing VelocityScale keys for " + emitter.EmitterName;
         }
 
         bool isMesh = IsMeshEmitter(emitter.ClassName);
@@ -102,6 +103,11 @@ public static class L2EffectGeneratorMaterialConfigurator
         // Last: skill tint (Prominence) then mesh-name black-atlas additive (must win).
         ApplyProminenceFlShading(material, emitter, effectClassName, ref texture);
         ApplyBlackAtlasMeshAdditive(material, emitter);
+
+        if (missingVelocityScaleKeysError != null)
+        {
+            return missingVelocityScaleKeysError;
+        }
 
         EditorUtility.SetDirty(material);
         AssetDatabase.SaveAssetIfDirty(material);
