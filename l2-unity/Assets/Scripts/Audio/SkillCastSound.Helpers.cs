@@ -326,13 +326,21 @@ public static partial class SkillCastSound
             return false;
         }
 
-        if (!AudioWorldGate.IsWithinHearRange(pos))
+        if (!ShouldPlaySkillImpactAt(casterId, pos))
             return false;
 
         float volume = overrideVolume >= 0f ? overrideVolume : VolumeFromTable(cue.Vol);
         InterludeSfx.PlayAt(clip, pos, volume, false, EffectiveImpactRadius(cue), casterId);
         return true;
     }
+
+    /// <summary>
+    /// Impact/explode routing (#2862): the local hero always hears their own cast impacts at the hit
+    /// position (retail hit feedback is not silenced because the target is beyond world hear range).
+    /// Other casters use the shared world-audio gate.
+    /// </summary>
+    static bool ShouldPlaySkillImpactAt(int casterId, Vector3 pos) =>
+        IsLocalCaster(casterId) || AudioWorldGate.ShouldPlayWorldSound(casterId, pos);
 
     static bool PlayCue(
         SkillSoundCue cue,
