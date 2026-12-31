@@ -98,7 +98,8 @@ public sealed class SummonCreatureCastFacingEditModeTests
         SkillCastPipelinePacketServices.Bind(_prevPipeline);
         ServicePacketServices.Bind(animations: null, effects: _prevEffects);
         AnimationPacketServices.Bind(animations: _prevAnimPacket);
-        ControllerPacketServices.Bind(animations: _prevCtrlAnim, facing: _prevFacing, gameWorld: null);
+        ControllerPacketServices.Bind(animations: _prevCtrlAnim, gameWorld: null);
+        CombatPacketServices.Bind(facing: _prevFacing);
         ControllerPacketServices.EditorClearGameWorldBinding();
         _pipeline?.Clear();
         CastLease.Clear();

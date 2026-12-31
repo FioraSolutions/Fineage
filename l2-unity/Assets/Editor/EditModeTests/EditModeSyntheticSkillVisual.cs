@@ -48,10 +48,10 @@ public static class EditModeSyntheticSkillVisual
 
     static SkillVisualCatalog BuildInventedMissingCatalog(out string error)
     {
-        const string desc =
+        string desc =
             "skill_id\tlevel\tdesc\n" +
             InventedMissingSkillId + "\t1\tskill.synthetic.3095.missing\n";
-        const string usk =
+        string usk =
             "skill_id\tclass\tflying\tphase\teffect\n" +
             InventedMissingSkillId + "\tskill.synthetic.3095.missing\t0\tshot\t" + InventedMissingEffect + "\n";
         string table = VisualTableHeader +
@@ -65,10 +65,10 @@ public static class EditModeSyntheticSkillVisual
 
     static SkillVisualCatalog BuildSpawnOnTargetCatalog(out string error)
     {
-        const string desc =
+        string desc =
             "skill_id\tlevel\tdesc\n" +
             SpawnOnTargetSkillId + "\t1\tskill.synthetic.3095.on_target\n";
-        const string usk =
+        string usk =
             "skill_id\tclass\tflying\tphase\teffect\n" +
             SpawnOnTargetSkillId + "\tskill.synthetic.3095.on_target\t0\texplosion\t" + SpawnOnTargetEffect + "\n";
         string table = VisualTableHeader +

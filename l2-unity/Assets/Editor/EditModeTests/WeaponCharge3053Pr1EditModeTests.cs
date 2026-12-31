@@ -284,6 +284,35 @@ public sealed class WeaponCharge3053Pr1EditModeTests
         return summon;
     }
 
+    internal sealed class PipelineRecorder : ICombatSoundSink, ICombatReactionSink
+    {
+        public readonly List<CombatSoundCue> Cues = new List<CombatSoundCue>();
+        public readonly List<string> Reactions = new List<string>();
+        public float Now;
+
+        public bool Play(CombatSoundCue cue)
+        {
+            Cues.Add(cue);
+            return true;
+        }
+
+        public void ShowHitReaction(object target, int targetId, bool crit, bool shielded) =>
+            Reactions.Add(targetId + (crit ? ":crit" : "") + (shielded ? ":shield" : ""));
+
+        public int WeaponImpactCount()
+        {
+            int n = 0;
+            foreach (CombatSoundCue cue in Cues)
+            {
+                if (cue.Kind == CombatCueKind.Impact || cue.Kind == CombatCueKind.ImpactCrit ||
+                    cue.Kind == CombatCueKind.ShieldBlock)
+                    n++;
+            }
+
+            return n;
+        }
+    }
+
     sealed class Pr1HitFixture : IDisposable
     {
         public readonly Entity Target;
@@ -365,35 +394,6 @@ public sealed class WeaponCharge3053Pr1EditModeTests
             {
                 if (go != null)
                     UnityEngine.Object.DestroyImmediate(go);
-            }
-        }
-
-        internal sealed class PipelineRecorder : ICombatSoundSink, ICombatReactionSink
-        {
-            public readonly List<CombatSoundCue> Cues = new List<CombatSoundCue>();
-            public readonly List<string> Reactions = new List<string>();
-            public float Now;
-
-            public bool Play(CombatSoundCue cue)
-            {
-                Cues.Add(cue);
-                return true;
-            }
-
-            public void ShowHitReaction(object target, int targetId, bool crit, bool shielded) =>
-                Reactions.Add(targetId + (crit ? ":crit" : "") + (shielded ? ":shield" : ""));
-
-            public int WeaponImpactCount()
-            {
-                int n = 0;
-                foreach (CombatSoundCue cue in Cues)
-                {
-                    if (cue.Kind == CombatCueKind.Impact || cue.Kind == CombatCueKind.ImpactCrit ||
-                        cue.Kind == CombatCueKind.ShieldBlock)
-                        n++;
-                }
-
-                return n;
             }
         }
     }

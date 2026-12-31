@@ -274,17 +274,17 @@ public sealed class MobMagicSkillCastPr1EditModeTests
 
     static int LiveVisualCount()
     {
-        var dict = LiveByCastIdField?.GetValue(null) as IDictionary;
+        var dict = LiveByCastIdField?.GetValue(null) as System.Collections.IDictionary;
         return dict?.Count ?? 0;
     }
 
     static bool TryGetLiveVisualRoot(ulong generation, int casterId, out GameObject root)
     {
         root = null;
-        var dict = LiveByCastIdField?.GetValue(null) as IDictionary;
+        var dict = LiveByCastIdField?.GetValue(null) as System.Collections.IDictionary;
         if (dict == null)
             return false;
-        foreach (DictionaryEntry entry in dict)
+        foreach (System.Collections.DictionaryEntry entry in dict)
         {
             var id = (SkillCastId)entry.Key;
             if (id.CasterObjectId != casterId || id.Generation != generation)
@@ -298,7 +298,7 @@ public sealed class MobMagicSkillCastPr1EditModeTests
     }
 
     static void ClearLiveVisualHandles() =>
-        (LiveByCastIdField?.GetValue(null) as IDictionary)?.Clear();
+        (LiveByCastIdField?.GetValue(null) as System.Collections.IDictionary)?.Clear();
 
     static IEnumerator WaitForRun(System.Threading.Tasks.Task run, float seconds = 8f)
     {
