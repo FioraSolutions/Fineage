@@ -7542,6 +7542,27 @@
 .il-native-chat-scroll {
     flex-grow: 1;
     height: 100%;
+    /* ChatWnd.uc SetScrollBarPosition(5,…): 5 px host inset; opaque so ChatWndBody does not bleed into the 14 px scrollbar column (#2930). */
+    padding-left: 5px;
+    background-color: rgb(0, 0, 0);
+}
+
+/* #2930 chat lists: same 14 px scrollbar body as inventory; clip native 16 px track/thumb inside the scroller column. */
+.il-native-chat .il-native-chat-scroll.l2-scroll-view .unity-scroller--vertical {
+    overflow: hidden;
+}
+
+.il-native-chat .il-native-chat-scroll.l2-scroll-view .unity-scroller--vertical .unity-base-slider__drag-container {
+    overflow: hidden;
+}
+
+.il-native-chat .il-native-chat-scroll.l2-scroll-view .unity-scroller--vertical .unity-base-slider__tracker,
+.il-native-chat .il-native-chat-scroll.l2-scroll-view .unity-scroller--vertical .unity-base-slider__dragger,
+.il-native-chat .il-native-chat-scroll.l2-scroll-view .unity-scroller--vertical .unity-base-slider__dragger-border {
+    left: 0;
+    right: auto;
+    width: 16px;
+    min-width: 16px;
 }
 
 /* Single ChatFilterBtn under the scrollbar down arrow: xdat (5, bottom 51) = pages bottom - 5. */
@@ -7728,7 +7749,8 @@
 }
 
 .il-native-chat .l2-scroll-view--left-column .unity-scroller {
-    margin-left: 5px;
+    /* Left inset comes from .il-native-chat-scroll padding-left (SetScrollBarPosition x=5). */
+    margin-left: 0;
     margin-top: 10px;
     margin-bottom: 25px;
 }
