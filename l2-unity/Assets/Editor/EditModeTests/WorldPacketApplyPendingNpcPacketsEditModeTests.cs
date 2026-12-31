@@ -1,7 +1,7 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using Object = UnityEngine.Object;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
