@@ -48,6 +48,11 @@ OUTBOUND_EXPLICIT = frozenset(
         "DeleteCharacter",
         "DeleteResult",
         "RestoreCharacter",
+        # Lobby 0x020C..0x020F — login-port server select; not NetZoneDispatch (#1556).
+        "ListServers",
+        "ServerList",
+        "SelectServer",
+        "SelectServerResult",
         "ZoneAuth",
         "EnterWorld",
         "MoveInput",

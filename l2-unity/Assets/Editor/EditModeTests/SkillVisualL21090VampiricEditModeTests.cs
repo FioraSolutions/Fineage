@@ -447,6 +447,6 @@ public sealed class SkillVisualL21090VampiricEditModeTests
     {
         public void BeginCast(SkillCastSession session) { }
         public void DetachAnimation(in SkillCastId castId) { }
-        public void EndCast(in SkillCastId castId) { }
+        public void EndCast(in SkillCastId castId, SkillCastEndReason reason) { }
     }
 }

@@ -193,6 +193,10 @@ public static class NpcPickVolumeBounds
         GameObject probe = UnityEngine.Object.Instantiate(visiblePawnRoot, HiddenMeasurePosition, Quaternion.identity);
         probe.name = visiblePawnRoot.name + "_pick_probe";
         probe.SetActive(true);
+        Animator probeAnimator = probe.GetComponentInChildren<Animator>(true);
+        bool probeAnimatorWasEnabled = probeAnimator != null && probeAnimator.enabled;
+        if (probeAnimator != null)
+            probeAnimator.enabled = false;
         try
         {
             Renderer[] bodyRenderers = CollectBodyRenderers(probe);
@@ -231,6 +235,8 @@ public static class NpcPickVolumeBounds
         }
         finally
         {
+            if (probeAnimator != null)
+                probeAnimator.enabled = probeAnimatorWasEnabled;
             UnityEngine.Object.DestroyImmediate(probe);
         }
     }
@@ -293,9 +299,15 @@ public static class NpcPickVolumeBounds
             return false;
         }
 
+        bool animatorWasEnabled = animator != null && animator.enabled;
+        if (animator != null)
+            animator.enabled = false;
+
         Transform root = pawnRoot.transform;
         bool any = false;
         int samples = Mathf.Max(1, waitSamples);
+        try
+        {
         for (int i = 0; i <= samples; i++)
         {
             float t = wait.length * i / samples;
@@ -311,6 +323,12 @@ public static class NpcPickVolumeBounds
                 else
                     EncapsulateWorldBoundsInRootLocal(ref localBounds, renderer.bounds, root, ref any);
             }
+        }
+        }
+        finally
+        {
+            if (animator != null)
+                animator.enabled = animatorWasEnabled;
         }
 
         return any;
@@ -464,14 +482,20 @@ public static class NpcPickVolumeBounds
         }
         finally
         {
-            if (baked != null)
-            {
-                if (Application.isPlaying)
-                    UnityEngine.Object.Destroy(baked);
-                else
-                    UnityEngine.Object.DestroyImmediate(baked);
-            }
+            DestroyBakedMesh(baked);
         }
+    }
+
+    static void DestroyBakedMesh(Mesh baked)
+    {
+        if (baked == null)
+            return;
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+            UnityEngine.Object.DestroyImmediate(baked);
+        else
+#endif
+            UnityEngine.Object.Destroy(baked);
     }
 
     static void EncapsulateWorldBoundsInRootLocal(

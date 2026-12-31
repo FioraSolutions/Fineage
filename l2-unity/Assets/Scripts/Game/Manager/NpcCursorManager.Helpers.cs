@@ -48,6 +48,21 @@ public partial class NpcCursorManager : MonoBehaviour
         }
     }
 
+    static Transform ResolveLocalPlayerRootForPick()
+    {
+        Entity local = DomainPacketServices.LocalPlayer;
+        if (local != null)
+            return local.transform;
+        PlayerController player = ControllerPacketServices.Player;
+        return player != null ? player.transform : null;
+    }
+
+    static LayerMask ResolveClickThroughMask()
+    {
+        World world = ControllerPacketServices.GameWorld;
+        return world != null ? world.ClickThroughMask : 0;
+    }
+
     static Camera ResolvePickCamera()
     {
         CameraController controller = CameraPacketServices.Controller;

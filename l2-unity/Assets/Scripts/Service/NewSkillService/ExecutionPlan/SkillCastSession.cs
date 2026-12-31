@@ -230,7 +230,7 @@ public sealed class SkillCastSession
             record.Ended = true;
             record.Reason = EndReason;
         }
-        _visual.EndCast(CastId);
+        _visual.EndCast(CastId, EndReason);
         _facing.EndCast(CastId);
     }
 

@@ -62,12 +62,11 @@ public static partial class EntitySpawnShared
             return;
 
         npc.ClearAbnormalState();
-        EntityPawnAttachedSkillEffectCleanup.ClearUnderPawn(npc.transform);
+        EntityPawnAttachedSkillEffectCleanup.ClearForPawn(npc);
 
         npc.Running = npc.Identity != null && npc.Identity.IsRunning;
         npc.InCombat = false;
-        npc.IsSoulshotCharged = false;
-        npc.IsSpiritshotCharged = false;
+        EntityWeaponChargeState.ClearCharges(npc);
         npc.TargetId = 0;
         npc.Target = null;
         npc.LastTarget = null;
@@ -125,7 +124,18 @@ public static partial class EntitySpawnShared
         Animator animator = controller.GetAnimator();
         if (animator == null || !animator.isActiveAndEnabled)
             return;
-        NpcIdleAnimationBootstrap.Apply(controller, npc != null ? npc : controller.GetComponentInParent<Entity>());
+
+        // #2124: clear stale Death / motion snapshot before clip bind + override swap on the active Animator.
+        PooledNpcAnimatorLifecycle.ResetAnimators(npcGo);
+
+        Entity entity = npc != null ? npc : controller.GetComponentInParent<Entity>();
+        if (entity != null && entity.GetDead())
+        {
+            controller.OnSpawnActivated();
+            return;
+        }
+
+        NpcIdleAnimationBootstrap.Apply(controller, entity);
         controller.OnSpawnActivated();
     }
 

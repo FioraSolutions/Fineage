@@ -130,8 +130,6 @@ public sealed class NetMainThreadPump
         lock (_coalesceSync)
         {
             BumpBarrierForPreserve(work);
-            if (work.Opcode == NetOpcode.EntityDespawn)
-                BumpDespawnBarrierForPreserve(work);
         }
         _applyOrder.Enqueue(ApplyOrderItem.Preserve(work));
         TrackPreserveQueued(Interlocked.Increment(ref _preserveQueued));
@@ -143,6 +141,45 @@ public sealed class NetMainThreadPump
         {
             _entityDespawnBarrierEpoch.Clear();
             _globalDespawnBarrierEpoch++;
+        }
+    }
+
+    /// <summary>
+    /// #1824: drop coalesced/deferred applies keyed to <paramref name="entityValue"/> after a rejected EntitySpawn
+    /// so a failed refresh does not mutate the entity later.
+    /// </summary>
+    public void InvalidateEntityPendingCoalesce(ulong entityValue)
+    {
+        if (entityValue == 0)
+            return;
+
+        lock (_coalesceSync)
+        {
+            _entityDespawnBarrierEpoch.TryGetValue(entityValue, out long priorDespawn);
+            _entityDespawnBarrierEpoch[entityValue] = priorDespawn + 1;
+
+            var keysToRemove = new List<long>();
+            foreach (KeyValuePair<long, CoalesceSlot> kv in _coalescePending)
+            {
+                if (!NetPacketApplyPolicy.TryUnpackCoalesceKey(kv.Key, out _, out ulong entityId))
+                    continue;
+                if (entityId == entityValue)
+                    keysToRemove.Add(kv.Key);
+            }
+
+            for (int i = 0; i < keysToRemove.Count; i++)
+            {
+                long key = keysToRemove[i];
+                if (_coalescePending.TryRemove(key, out CoalesceSlot slot)
+                    && NetPacketApplyPolicy.TryUnpackCoalesceKey(key, out ushort opcode, out ulong entityId)
+                    && NetPacketApplyPolicy.IsMovementGroupOpcode(opcode)
+                    && entityId != 0
+                    && _movementTailByEntity.TryGetValue(entityId, out CoalesceSlot tail)
+                    && ReferenceEquals(tail, slot))
+                {
+                    _movementTailByEntity.Remove(entityId);
+                }
+            }
         }
     }
 
@@ -162,6 +199,14 @@ public sealed class NetMainThreadPump
             _entityBarrierEpoch.TryGetValue(entityId, out long prior);
             _entityBarrierEpoch[entityId] = prior + 1;
         }
+    }
+
+    void BumpDespawnBarrierIfEntityDespawn(NetQueuedWork work)
+    {
+        if (work.Opcode != NetOpcode.EntityDespawn)
+            return;
+        lock (_coalesceSync)
+            BumpDespawnBarrierForPreserve(work);
     }
 
     void BumpDespawnBarrierForPreserve(NetQueuedWork work)
@@ -305,6 +350,7 @@ public sealed class NetMainThreadPump
     {
         if (item.Kind == ApplyOrderKind.Preserve)
         {
+            BumpDespawnBarrierIfEntityDespawn(item.PreserveWork);
             RunWork(item.PreserveWork);
             Interlocked.Decrement(ref _preserveQueued);
             return true;

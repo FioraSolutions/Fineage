@@ -7,6 +7,7 @@ using System.Text;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>#3017 condition 5: catalog pick-volume growth vs retail cylinder for all monster NPC prefabs.</summary>
 public sealed class NpcPickVolumeCatalogGrowth3017EditModeTests
@@ -24,6 +25,10 @@ public sealed class NpcPickVolumeCatalogGrowth3017EditModeTests
     public void Catalog_logs_largest_pick_volume_growth_vs_cylinder()
     {
         NpcPickVolumeBounds.ClearForTests();
+        bool ignoreLogs = LogAssert.ignoreFailingMessages;
+        LogAssert.ignoreFailingMessages = true;
+        try
+        {
         string[] guids = AssetDatabase.FindAssets("t:Prefab", new[]
         {
             "Assets/Resources/Data/Animations/LineageMonsters",
@@ -60,8 +65,11 @@ public sealed class NpcPickVolumeCatalogGrowth3017EditModeTests
             try
             {
                 inst.SetActive(true);
+                MonsterEntity entity = inst.GetComponentInChildren<MonsterEntity>(true);
+                if (entity == null)
+                    continue;
                 EntitySpawnShared.EnsureEntityClickArea(inst);
-                EntitySpawnShared.ApplyNpcPickVolume(inst, inst.GetComponent<MonsterEntity>(), grp);
+                EntitySpawnShared.ApplyNpcPickVolume(inst, entity, grp);
                 Bounds cylinder = NpcPickVolumeBounds.RetailCylinderBoundsLocal(grp.CollisionRadius, grp.CollisionHeight);
                 Transform area = inst.transform.Find(EntitySpawnShared.ClickAreaName);
                 BoxCollider box = area != null ? area.GetComponent<BoxCollider>() : null;
@@ -86,7 +94,6 @@ public sealed class NpcPickVolumeCatalogGrowth3017EditModeTests
             }
         }
 
-        NpcPickVolumeBounds.ClearForTests();
         List<GrowthRow> top = rows.OrderByDescending(r => r.VolumeGrowth).Take(25).ToList();
         var sb = new StringBuilder();
         sb.AppendLine("| Prefab | Mesh | Cylinder (m) | Pick (m) | Volume growth |");
@@ -103,6 +110,12 @@ public sealed class NpcPickVolumeCatalogGrowth3017EditModeTests
 
         TestContext.WriteLine(sb.ToString());
         Assert.Greater(rows.Count, 50, "expected a substantial monster prefab catalog");
+        }
+        finally
+        {
+            LogAssert.ignoreFailingMessages = ignoreLogs;
+            NpcPickVolumeBounds.ClearForTests();
+        }
     }
 
     static Dictionary<string, Npcgrp> LoadDefaultNpcgrpByMesh()

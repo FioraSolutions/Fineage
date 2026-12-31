@@ -68,7 +68,10 @@
       "unityFineage": "l2-unity/Assets/Resources/Data/UI/Windows/MISC_DF_SERVERSELECT_BACK.png"
     },
     "L2UI_CH3.Serverselectwnd.Serverinfo_back": {
-      "evidence": "UTF-16 at 0x10291B40; push at 0x101A7102 in info panel OnCreate 0x101A70F0"
+      "evidence": "UTF-16 at 0x10291B40; push at 0x101A7102 in info panel OnCreate 0x101A70F0",
+      "exportsRow": "l2-unity/docs/interlude-ref/packages/exports.part03.tsv — serverinfo_back, package ServerselectWnd",
+      "unityFineage": "l2-unity/Assets/Resources/Data/UI/Windows/MISC_DF_SERVERINFO_BACK.png",
+      "unityNote": "512×256 .utx export cropped to opaque 316×205 (retail SetRect w=0x13C h=0xCD); 1:1 background-size in L2StyleSheet.uss"
     },
     "L2UI_CH3.Button.Btn1_normal": {
       "evidence": "0x10291FF0 — OK/Cancel/3rd button chrome in 0x101A7D80"
@@ -160,7 +163,7 @@
     }
   },
   "wndDefPos": null,
-  "windows": [
+  "nativeWindows": [
     {
       "name": "NCLoginServerWnd",
       "type": "NativeWindow",
@@ -312,6 +315,6 @@
   "fineageDevState": {
     "Login.json": "NCLoginServerWnd gap points to this file",
     "legacyUi": "ServerSelectWindow — not retail NC path",
-    "textures": "exports.part03.tsv + MISC_DF_SERVERSELECT_BACK.png"
+    "textures": "exports.part03.tsv + MISC_DF_SERVERSELECT_BACK.png + MISC_DF_SERVERINFO_BACK.png"
   }
 }

@@ -50,21 +50,6 @@ public partial class NpcCursorManager : MonoBehaviour
             return;
         }
 
-        Ray ray = cam.ScreenPointToRay(PollInput.MousePosition);
-        ItemEntity dropEntity = null;
-        ItemDropPicker dropPicker = DropPicker;
-        bool dropHit = dropPicker != null &&
-            dropPicker.TryPick(ray, PickDistance, _stickyDropItem, out dropEntity, out _);
-        _stickyDropItem = dropHit ? dropEntity : null;
-
-        if (dropHit && dropEntity != null)
-        {
-            // Ground loot uses the in-world pickup glyph from nwindow.dll GROUP_CURSOR 107 (Pickup.png),
-            // not UWindow's UI hand (MouseHand) reserved for buttons, map pan, and HTML links.
-            ApplyCursor(PickupCursorId, _hoverCursorPickup);
-            return;
-        }
-
         // MouseOverUI sticks after the target window opens. The sword cursor
         // then never comes back while the pointer is on the mob. Trust a fresh pick.
         L2UI ui = SystemUIPacketServices.Ui;
@@ -80,14 +65,33 @@ public partial class NpcCursorManager : MonoBehaviour
             return;
         }
 
-        // Hover cursor SoT (#930): Attackable / talkable on hover, not only when targeted.
-        if (!EntityPick.TryPick(ray, PickDistance, out Entity entity, out _))
+        Ray ray = cam.ScreenPointToRay(PollInput.MousePosition);
+        ItemDropPicker dropPicker = DropPicker;
+        Transform localPlayerRoot = ResolveLocalPlayerRootForPick();
+        WorldPointerPick.Resolve(
+            ray,
+            PickDistance,
+            ResolveClickThroughMask(),
+            dropPicker,
+            _stickyDropItem,
+            localPlayerRoot,
+            out WorldPointerPick.Result pick);
+
+        _stickyDropItem = pick.PickKind == WorldPointerPick.Kind.Drop ? pick.Drop : null;
+
+        if (pick.PickKind == WorldPointerPick.Kind.Drop)
         {
-            ApplyCursor(DefaultCursorId, _defaultCursor);
+            ApplyCursor(PickupCursorId, _hoverCursorPickup);
             return;
         }
 
-        ApplyEntityCursor(entity);
+        if (pick.PickKind == WorldPointerPick.Kind.Entity)
+        {
+            ApplyEntityCursor(pick.Entity);
+            return;
+        }
+
+        ApplyCursor(DefaultCursorId, _defaultCursor);
     }
 
     void ApplyEntityCursor(Entity entity)

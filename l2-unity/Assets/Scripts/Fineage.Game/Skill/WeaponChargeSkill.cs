@@ -8,16 +8,20 @@ using System;
 /// </summary>
 public static class WeaponChargeSkill
 {
-    /// <summary>The weapon glow of a shot family; an undefined value throws.</summary>
-    public static int EffectId(WeaponChargeShot shot)
+    /// <summary>Interlude charge visual for <paramref name="user"/> / <paramref name="shot"/> (player weapon-shot table vs beast skill visuals).</summary>
+    public static int EffectId(ShotUser user, WeaponChargeShot shot, int chargeSkillId)
     {
+        if (user == ShotUser.Beast)
+            return chargeSkillId;
+
         switch (shot)
         {
             case WeaponChargeShot.Soulshot:
                 return (int)SpecialSkillType.SoulshotNg;
             case WeaponChargeShot.Spiritshot:
-            case WeaponChargeShot.BlessedSpiritshot:
                 return (int)SpecialSkillType.SpiritshotNg;
+            case WeaponChargeShot.BlessedSpiritshot:
+                return (int)SpecialSkillType.BlessedSpiritshotNg;
             default:
                 throw new InvalidOperationException("[WeaponCharge] undefined shot family " + (int)shot);
         }
@@ -25,6 +29,6 @@ public static class WeaponChargeSkill
 
     public static int SoulshotSkillIdForGrade(ItemGrade grade)
     {
-        return MagicSkillUseKindCatalog.ChargeSkillId(WeaponChargeShot.Soulshot, grade);
+        return MagicSkillUseKindCatalog.ChargeSkillId(ShotUser.Player, WeaponChargeShot.Soulshot, grade);
     }
 }

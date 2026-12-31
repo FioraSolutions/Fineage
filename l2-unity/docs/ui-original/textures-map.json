@@ -646,6 +646,17 @@
       "note": "Export table 512×512 DXT3 in exports.part03.tsv; Unity slice 325×335 used by legacy ServerList UXML."
     },
     {
+      "unreal": "L2UI_CH3.ServerselectWnd.serverinfo_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Windows/MISC_DF_SERVERINFO_BACK.png"
+      ],
+      "width": 316,
+      "height": 205,
+      "imported": true,
+      "importRule": "ui",
+      "note": "NCLoginServerWnd ServerInfoPanel back (ServerSelect.json, nwindow 0x101A70F0). .utx export 512×256 DXT3; cropped to opaque widget 316×205 (matches SetRect 0x13C×0xCD)."
+    },
+    {
       "unreal": "L2UI.Control.CheckBox",
       "unityPaths": [
         "l2-unity/Assets/Resources/Data/UI/Login/Interlude/CheckBox.png"

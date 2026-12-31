@@ -84,11 +84,10 @@ public sealed partial class PlayerSpawner
             _characterBuilder.AttachFaceAndHair(userGear, raceId, appearance);
             userGear.SyncSkinnedMeshes();
         }
-        float run = statsIntr.RunRealSpeed > 0.001f ? statsIntr.RunRealSpeed : 120f;
-        float walk = statsIntr.WalkRealSpeed > 0.001f ? statsIntr.WalkRealSpeed : 80f;
+        float run = statsIntr.RunRealSpeed;
+        float walk = statsIntr.WalkRealSpeed;
         player.UpdateRunSpeed(run);
         player.UpdateWalkSpeed(walk);
-        // Direct apply — Guarantees PlayerController has speeds even if anim path threw.
         controller.UpdateRunSpeed(StatsConverterPacketServices.Converter.ConvertStat(Stat.SPEED, run));
         controller.UpdateWalkSpeed(StatsConverterPacketServices.Converter.ConvertStat(Stat.SPEED, walk));
         player.UpdatePAtkSpeedPlayer((int)statsIntr.BasePAtkSpeed);

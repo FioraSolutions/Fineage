@@ -178,6 +178,10 @@ public static partial class LocomotionGait
         return avatar == null || !avatar.isValid;
     }
 
+    /// <summary>EditMode/probe sampling that respects humanoid avatars (not legacy SampleAnimation-only).</summary>
+    public static void SampleClipForMeasurement(GameObject go, AnimationClip clip, float time, Animator animator) =>
+        EvaluateClip(go, clip, time, animator);
+
     static void EvaluateClip(GameObject go, AnimationClip clip, float time, Animator animator)
     {
         if (!Application.isPlaying || UseTransformSampling(clip, animator))

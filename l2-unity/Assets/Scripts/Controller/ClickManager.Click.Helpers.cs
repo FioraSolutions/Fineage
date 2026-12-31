@@ -15,28 +15,9 @@ public partial class ClickManager : MonoBehaviour, IClickMasks
         }
 
         Ray ray = cam.ScreenPointToRay(PollInput.MousePosition);
-        RaycastHit hit;
         ItemEntity stickyDrop = null;
         if (_hoverObjectData != null && _hoverObjectData.ObjectTransform != null)
             stickyDrop = _hoverObjectData.ObjectTransform.GetComponent<ItemEntity>();
-
-        bool overUi = SystemUIPacketServices.Ui != null && SystemUIPacketServices.Ui.BlocksWorldPointerInput();
-        if (!overUi && _dropPicker != null &&
-            _dropPicker.TryPick(ray, MousePickDistance, stickyDrop, out ItemEntity dropItem, out _))
-        {
-            Transform root = dropItem.transform;
-            _hoverObjectData = new ObjectData(root.gameObject);
-
-            if (GameInput != null &&
-                GameInput.LeftClickDown &&
-                !GameInput.RightClickHeld)
-            {
-                _targetObjectData = _hoverObjectData;
-                OnClickOnEntity();
-            }
-
-            return;
-        }
 
         if (SystemUIPacketServices.Ui != null && SystemUIPacketServices.Ui.BlocksWorldPointerInput())
         {
@@ -44,35 +25,51 @@ public partial class ClickManager : MonoBehaviour, IClickMasks
             return;
         }
 
-        // Entity pick SoT (#930): EntityClick only first — CharacterController on Entity must not win.
-        if (EntityPick.TryPick(ray, MousePickDistance, out Entity picked, out hit))
-        {
-            _hoverObjectData = new ObjectData(picked.gameObject);
-            if (GameInput != null &&
-                GameInput.LeftClickDown &&
-                !GameInput.RightClickHeld)
-            {
-                _targetObjectData = _hoverObjectData;
-                OnClickOnEntity();
-            }
-            return;
-        }
+        Transform localPlayerRoot = ResolveLocalPlayerRoot();
+        WorldPointerPick.Resolve(
+            ray,
+            MousePickDistance,
+            _clickThroughMask,
+            _dropPicker,
+            stickyDrop,
+            localPlayerRoot,
+            out WorldPointerPick.Result pick);
 
-        if (EntityPick.TryPickMove(ray, MousePickDistance, _clickThroughMask, out hit)
-            && !EntityPick.IsLobbyPresentation(hit.collider))
+        switch (pick.PickKind)
         {
-            _hoverObjectData = new ObjectData(hit.collider.gameObject);
-            if (GameInput != null &&
-                GameInput.LeftClickDown &&
-                !GameInput.RightClickHeld)
-            {
-                _targetObjectData = _hoverObjectData;
-                OnClickToMove(hit);
-            }
-        }
-        else
-        {
-            _hoverObjectData = null;
+            case WorldPointerPick.Kind.Drop:
+                _hoverObjectData = new ObjectData(pick.Drop.gameObject);
+                if (GameInput != null &&
+                    GameInput.LeftClickDown &&
+                    !GameInput.RightClickHeld)
+                {
+                    _targetObjectData = _hoverObjectData;
+                    OnClickOnEntity();
+                }
+                return;
+            case WorldPointerPick.Kind.Entity:
+                _hoverObjectData = new ObjectData(pick.Entity.gameObject);
+                if (GameInput != null &&
+                    GameInput.LeftClickDown &&
+                    !GameInput.RightClickHeld)
+                {
+                    _targetObjectData = _hoverObjectData;
+                    OnClickOnEntity();
+                }
+                return;
+            case WorldPointerPick.Kind.Move:
+                _hoverObjectData = new ObjectData(pick.MoveHit.collider.gameObject);
+                if (GameInput != null &&
+                    GameInput.LeftClickDown &&
+                    !GameInput.RightClickHeld)
+                {
+                    _targetObjectData = _hoverObjectData;
+                    OnClickToMove(pick.MoveHit);
+                }
+                return;
+            default:
+                _hoverObjectData = null;
+                return;
         }
     }
 

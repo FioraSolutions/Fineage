@@ -117,5 +117,5 @@ public partial class TargetWindow
 
     bool PledgePanelOpen => (_targetKind == TargetKind.Self || _targetKind == TargetKind.Player) && _expanded;
 
-    const string TargetWindowLayoutName = "TargetStatusWnd";
+    internal const string TargetWindowLayoutName = "TargetStatusWnd";
 }

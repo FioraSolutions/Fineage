@@ -4,11 +4,12 @@ using UnityEngine.UIElements;
 
 public partial class DragManipulator : PointerManipulator
 {
-    public DragManipulator(VisualElement handle, VisualElement windowRoot, Action onDragEnded = null)
+    public DragManipulator(VisualElement handle, VisualElement windowRoot, Action onDragEnded = null, Action onDragStarted = null)
     {
         target = handle;
         _root = windowRoot;
         _onDragEnded = onDragEnded;
+        _onDragStarted = onDragStarted;
         activators.Add(new ManipulatorActivationFilter { button = MouseButton.LeftMouse });
     }
 
@@ -35,7 +36,16 @@ public partial class DragManipulator : PointerManipulator
 
         dragged = false;
         _startMousePosition = evt.position;
-        _startPosition = new Vector2(_root.layout.x, _root.layout.y);
+        if (_onDragStarted != null)
+        {
+            // Callback materializes pixel left/top from this visible origin; layout.x/y is still
+            // the pre-translate anchor until the next layout pass (e.g. 640 vs 552 for TOP_CENTER).
+            if (!TryReadVisibleTopLeftInParent(_root, out _startPosition))
+                _startPosition = new Vector2(_root.layout.x, _root.layout.y);
+            _onDragStarted.Invoke();
+        }
+        else
+            _startPosition = new Vector2(_root.layout.x, _root.layout.y);
         target.CapturePointer(evt.pointerId);
         evt.StopPropagation();
     }

@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
+    <ui:VisualElement name="ServerRow" class="il-native-server-select-row">
+        <ui:Label name="ServerName" text="" picking-mode="Ignore" class="il-native-server-select-cell il-native-server-select-col-name" />
+        <ui:Label name="Traffic" text="" picking-mode="Ignore" class="il-native-server-select-cell il-native-server-select-col-traffic" />
+        <ui:Label name="Ping" text="" picking-mode="Ignore" class="il-native-server-select-cell il-native-server-select-col-ping" />
+        <ui:Label name="Type" text="" picking-mode="Ignore" class="il-native-server-select-cell il-native-server-select-col-type" />
+    </ui:VisualElement>
+</ui:UXML>

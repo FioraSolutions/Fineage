@@ -65,6 +65,8 @@ public static partial class SkillCastSound
             " shot=" + (shotClip ?? "-") + " ok=" + shotOk +
             " voiceThrow=" + (throwVoiceKind ?? "-"));
 
+        WeaponChargePresentation.PlaySpiritshotConsumeOnMagicRelease(caster);
+
         // The spiritshot charge is spent by this release, whatever the orb launch does: cleared before the launch, so a launch
         // that throws does not leave the caster charged.
         if (caster != null && caster.IsSpiritshotCharged)
@@ -82,7 +84,11 @@ public static partial class SkillCastSound
                 CombatTrace.Write("skill.orb.caster-gone", "caster=" + casterId + " skill=" + skillId + " reason=" + reason);
         }
         else
-            MagicSkillOrbLaunch.ForceAtRelease(caster, skillId);
+        {
+            SkillCastEndLedger.CastEndRecord releasingCast = SkillCastEndLedger.CurrentOf(casterId);
+            ulong castGeneration = releasingCast != null ? releasingCast.PipelineGeneration : 0;
+            MagicSkillOrbLaunch.ForceAtRelease(caster, skillId, castGeneration);
+        }
 
         SkillCastEndLedger.CastEndRecord pipelineCast = SkillCastEndLedger.CurrentOf(casterId);
         if (pipelineCast != null && pipelineCast.PipelineGeneration != 0)

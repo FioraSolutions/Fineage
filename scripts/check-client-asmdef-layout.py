@@ -17,6 +17,7 @@ EXPECTED: dict[str, list[str]] = {
     "Fineage.Networking": ["Fineage.Domain", "Fineage.Net.Contract"],
     "Fineage.Game": [
         "Fineage.Domain",
+        "Fineage.Net.Contract",
         "Fineage.Networking",
         "Unity.Burst",
         "Unity.Collections",

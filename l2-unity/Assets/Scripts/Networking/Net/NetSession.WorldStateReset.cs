@@ -18,6 +18,7 @@ public sealed partial class NetSession : MonoBehaviour
         _zoneClipAudio?.EndZoneSession();
         LocalCastStop.HaltQueuedLocomotion();
         QuestTargetService.Reset();
+        OutboundAttackRequestTracker.Reset();
 
         TargetManager targets = ControllerPacketServices.Targets;
         if (targets != null)
