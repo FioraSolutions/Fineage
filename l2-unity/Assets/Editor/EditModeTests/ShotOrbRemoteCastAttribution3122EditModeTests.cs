@@ -258,7 +258,7 @@ public sealed class ShotOrbRemoteCastAttribution3122EditModeTests
         SpawnMonster(MonsterId);
         Dispatch(Use(MonsterId, SkillWind));
         Assert.IsTrue(SkillCastEndLedger.HasUnendedAudioCast(MonsterId));
-        _apply.MagicSkillCanceled(new MagicSkillCanceledDto { ObjectId = MonsterId });
+        _apply.MagicSkillCanceled(MagicSkillCanceledDto.FromNet(MonsterId));
         Assert.IsFalse(SkillCastEndLedger.HasUnendedAudioCast(MonsterId));
     }
 
