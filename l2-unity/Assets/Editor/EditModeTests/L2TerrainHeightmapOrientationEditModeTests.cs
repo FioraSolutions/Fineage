@@ -6,9 +6,11 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>#2937: independent heightmap orientation proof (mesh fixed, heightmap variants only).</summary>
+/// <summary>#2937: independent heightmap orientation proof on shipped retail lattice sheets.</summary>
 public sealed class L2TerrainHeightmapOrientationEditModeTests
 {
+    const int RetailVertexSide = 257;
+    const int RetailVertexCount = RetailVertexSide * RetailVertexSide;
 
     static IEnumerable<string> SheetTiles()
     {
@@ -23,7 +25,7 @@ public sealed class L2TerrainHeightmapOrientationEditModeTests
     }
 
     [Test]
-    public void Legacy_meshes_heightmap_orientation_has_clear_winner_on_non_flat_tiles()
+    public void Retail_sheet_meshes_heightmap_orientation_has_clear_winner_on_non_flat_tiles()
     {
         var wins = new int[TerrainHeightmapMeshBinding.OrientationVariantCount];
         var rows = new List<string>();
@@ -36,7 +38,7 @@ public sealed class L2TerrainHeightmapOrientationEditModeTests
 
             string meshPath = "Assets/Resources/Data/Maps/" + tile + "/" + tile + "_Mesh.asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
-            if (mesh == null || mesh.vertexCount != 65536)
+            if (mesh == null || mesh.vertexCount != RetailVertexCount)
                 continue;
 
             L2TerrainInfo meta = L2TerrainInfoParser.ParseTerrainInfo0Geometry(tile);
@@ -51,7 +53,7 @@ public sealed class L2TerrainHeightmapOrientationEditModeTests
             float cornerY = L2Ue2Terrain.UnityCorner(
                 meta.location, new TerrainGridSpec(256, 256).SheetSizeUu(meta.terrainScale)).y;
             var best = TerrainHeightmapMeshBinding.BestOrientationAgainstMeshHeights(
-                heights, y, 256, meta.location.z, meta.terrainScale.z, cornerY, L2WorldUnits.UuToUnity);
+                heights, y, RetailVertexSide, meta.location.z, meta.terrainScale.z, cornerY, L2WorldUnits.UuToUnity);
 
             wins[best.Orientation]++;
             voted++;
@@ -63,7 +65,7 @@ public sealed class L2TerrainHeightmapOrientationEditModeTests
             }
         }
 
-        Assert.Greater(voted, 10, "need enough legacy tiles for orientation vote");
+        Assert.Greater(voted, 10, "need enough retail sheet tiles for orientation vote");
 
         int unanimous = wins.Max();
         int winIdx = System.Array.IndexOf(wins, unanimous);
@@ -71,7 +73,7 @@ public sealed class L2TerrainHeightmapOrientationEditModeTests
             + " winner=" + winIdx + " tiles_at_best=" + unanimous + "/" + voted);
 
         Assert.AreEqual(TerrainHeightmapMeshBinding.RetailBakeOrientation, winIdx,
-            "retail bake orientation must match legacy mesh proof winner");
+            "retail bake orientation must match shipped mesh proof winner");
         Assert.GreaterOrEqual(unanimous, (int)(voted * 0.6f),
             "orientation must win a majority; outliers:\n" + string.Join("\n", rows));
 
