@@ -41,6 +41,7 @@ public sealed class AttackRequestForcedWireEditModeTests
     WorldEntityRegistry<Entity> _registry;
     PlayerEntity _previousLocalPlayer;
     PlayerActions _previousShortcutActions;
+    PlayerActions _previousPlayerActionsInstance;
     bool? _previousFocusOverride;
     InputSettings.BackgroundBehavior _previousBackgroundBehavior;
     Keyboard _testKeyboard;
@@ -55,6 +56,9 @@ public sealed class AttackRequestForcedWireEditModeTests
         _previousLocalPlayer = DomainPacketServices.LocalPlayer;
         _previousShortcutActions = ShortcutActionsField != null
             ? (PlayerActions)ShortcutActionsField.GetValue(null)
+            : null;
+        _previousPlayerActionsInstance = PlayerActionsInstanceField != null
+            ? (PlayerActions)PlayerActionsInstanceField.GetValue(null)
             : null;
 
         _previousSession = NetworkingPacketServices.BoundSession;
@@ -113,7 +117,7 @@ public sealed class AttackRequestForcedWireEditModeTests
         }
         _objects.Clear();
 
-        ClearDestroyedPlayerActionsInstance();
+        RestorePlayerActionsInstance();
         RestoreShortcutPacketServices();
         DomainPacketServices.Bind(localPlayer: _previousLocalPlayer);
         ZoneCommands.Unbind();
@@ -193,6 +197,7 @@ public sealed class AttackRequestForcedWireEditModeTests
 
     PlayerActions CreateWiredPlayerActionsForChat()
     {
+        ReleaseLivePlayerActionsSingleton();
         var actions = NewObject("PlayerActions").AddComponent<PlayerActions>();
         SetField(actions, "_targets", _targets);
         EditModeMonoBehaviourLifecycle.InvokeDeclaredAwake(actions);
@@ -206,16 +211,28 @@ public sealed class AttackRequestForcedWireEditModeTests
         ShortcutActionsField.SetValue(null, _previousShortcutActions);
     }
 
-    static void ClearDestroyedPlayerActionsInstance()
+    static void ReleaseLivePlayerActionsSingleton()
     {
         if (PlayerActionsInstanceField == null)
             return;
 
         var instance = (PlayerActions)PlayerActionsInstanceField.GetValue(null);
         if (instance != null && (UnityEngine.Object)instance != null)
-            return;
+            UnityEngine.Object.DestroyImmediate(instance.gameObject);
 
         PlayerActionsInstanceField.SetValue(null, null);
+    }
+
+    void RestorePlayerActionsInstance()
+    {
+        if (PlayerActionsInstanceField == null)
+            return;
+
+        var live = (PlayerActions)PlayerActionsInstanceField.GetValue(null);
+        if (live != null && (UnityEngine.Object)live != null)
+            UnityEngine.Object.DestroyImmediate(live.gameObject);
+
+        PlayerActionsInstanceField.SetValue(null, _previousPlayerActionsInstance);
     }
 
     GameObject SpawnAttackableMonster(int objectId)
