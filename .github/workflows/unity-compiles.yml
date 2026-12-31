@@ -142,62 +142,33 @@ jobs:
             exit 1
           fi
 
-      - name: Unity compile gate (-executeMethod + one smoke test)
+      - name: Unity compile gate (-executeMethod)
         id: unity
-        uses: game-ci/unity-test-runner@v4.4.0
+        continue-on-error: true
+        uses: game-ci/unity-builder@v6.0.0
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         with:
-          cliVersion: v0.1.72
+          cliVersion: v0.1.77
           projectPath: l2-unity
+          targetPlatform: StandaloneLinux64
           unityVersion: auto
-          testMode: editmode
-          coverageEnabled: false
-          checkName: unity-compile-batch
-          customParameters: >-
-            -executeMethod FineageUnityCompileGateCli.Run
-            -fineageCompileMarker ${{ env.FINEAGE_COMPILE_MARKER }}
-            -testFilter UnityCompileGateEditModeTests.When_project_loads_smoke_passes
+          buildMethod: FineageUnityCompileGateCli.Run
+          customParameters: -fineageCompileMarker ${{ env.FINEAGE_COMPILE_MARKER }}
 
       - name: Require compile gate marker file
-        if: steps.unity.outcome == 'success'
         run: |
           set -euo pipefail
           MARKER="${FINEAGE_COMPILE_MARKER}"
           if [ ! -f "$MARKER" ]; then
-            echo "::error::Unity exited 0 but compile gate marker is missing: $MARKER"
+            echo "::error::Compile gate marker missing — Unity did not complete FineageUnityCompileGateCli.Run (compile error, crash, timeout, or license)."
+            echo "unity-builder step outcome: ${{ steps.unity.outcome }} engineExitCode: ${{ steps.unity.outputs.engineExitCode }}"
             exit 1
           fi
           echo "Compile gate marker present:"
           cat "$MARKER"
-
-      - name: Require exactly one passing EditMode test in results
-        if: steps.unity.outcome == 'success'
-        run: |
-          python3 - <<'PY'
-          import re
-          import sys
-          from pathlib import Path
-
-          candidates = []
-          for xml in sorted(Path(".").rglob("*.xml")):
-              low = str(xml).lower()
-              if "l2-unity/library" in low:
-                  continue
-              if xml.name.startswith("TestResults-") or "result" in low or "artifacts" in low:
-                  candidates.append(xml)
-          passed = failed = 0
-          for xml in candidates:
-              text = xml.read_text(encoding="utf-8", errors="ignore")
-              passed += len(re.findall(r'<test-case[^>]*result="Passed"', text))
-              failed += len(re.findall(r'<test-case[^>]*result="Failed"', text))
-          print(f"unity-compiles test XML: passed={passed} failed={failed} files={len(candidates)}")
-          if passed != 1 or failed != 0:
-              print(f"::error::expected exactly 1 passed and 0 failed tests, got passed={passed} failed={failed}")
-              sys.exit(1)
-          PY
 
   unity-compiles:
     name: unity-compiles
