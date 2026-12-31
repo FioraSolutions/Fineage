@@ -53,12 +53,19 @@ public sealed class EditModeMotionPipelineSpawnPathEditModeTests
             Object.DestroyImmediate(nonPool);
         }
 
+        ModelTable savedModels = TablePacketServices.Models;
+        ModelTable models = new ModelTable();
+        models.InitializeCharacterSpawnTables();
+        TablePacketServices.Bind(models: models);
+
         GameObject poolHost = new GameObject("spawn-path-pool-host");
         try
         {
             ObjectPoolManager pool = poolHost.AddComponent<ObjectPoolManager>();
             pool.pools = new List<ObjectPoolManager.Pool>();
             AssignPoolParent(pool, poolHost.transform);
+            // InitializePoolDictionaries → PrewarmUserContainers reads ObjectPoolPacketServices.Models
+            // (same as production pool Start and PooledMonsterDeath2124EditModeTests).
             pool.InitializePoolDictionaries();
             pool.AddPrefabToPool(ObjectType.Monster, prefab, 1);
             GameObject pooled = pool.SpawnFromPool(ObjectType.Monster, prefab);
@@ -75,6 +82,7 @@ public sealed class EditModeMotionPipelineSpawnPathEditModeTests
         finally
         {
             Object.DestroyImmediate(poolHost);
+            TablePacketServices.RestoreModelsBinding(savedModels);
         }
     }
 
