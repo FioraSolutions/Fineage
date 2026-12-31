@@ -499,7 +499,18 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
     void EnsureFx(AbnormalVisualDescriptor desc)
     {
         if (_activeFx.TryGetValue(desc.Flag, out ActiveFxEntry existing) && existing.GameObject != null)
-            return;
+        {
+            if (desc.Playback == AbnormalVisualPlayback.Loop &&
+                AbnormalLoopEffectPlayback.TryIsLoopStreamFullyComplete(existing.GameObject))
+            {
+                DestroyVisualObject(existing.GameObject);
+                _activeFx.Remove(desc.Flag);
+            }
+            else
+            {
+                return;
+            }
+        }
 
         if (string.IsNullOrEmpty(desc.ResourcePath))
             return;
@@ -538,18 +549,12 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             return;
         }
 
-        GameObject fx = Instantiate(prefab, parent != null ? parent : transform);
+        GameObject fx = Instantiate(prefab, parent != null ? parent : transform, false);
+        fx.SetActive(false);
         fx.name = "AVE_" + desc.InterludeName;
         L2FxCompositorLayers.ApplySkillEffectLayer(fx);
 
         BaseEffect baseEffect = fx.GetComponent<BaseEffect>();
-        if (baseEffect != null)
-        {
-            // Host owns AVE lifetime: prevents self-destruction after nominal duration and keeps
-            // RespawnDeadParticles=True emitters looping indefinitely (e.g. Sleep moon, Stun stars, Root).
-            baseEffect.BindLifetimeToHost();
-            baseEffect.Setup(null, null, fx.transform);
-        }
 
         var entry = new ActiveFxEntry
         {
@@ -576,7 +581,19 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         }
         else if (baseEffect != null)
         {
-            baseEffect.Play();
+            if (desc.Playback == AbnormalVisualPlayback.Loop)
+            {
+                AbnormalLoopEffectPlayback.BindHostAndPlayInactive(baseEffect);
+            }
+            else
+            {
+                fx.SetActive(true);
+                baseEffect.Play();
+            }
+        }
+        else
+        {
+            fx.SetActive(true);
         }
     }
 

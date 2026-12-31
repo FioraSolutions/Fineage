@@ -102,6 +102,20 @@ public static class ParticleEmitterV2
         }
     }
 
+    public static void ClearRuntimeHostOwnedBind(Component root)
+    {
+        if (root == null)
+        {
+            return;
+        }
+
+        ParticleGroupV2[] groups = root.GetComponentsInChildren<ParticleGroupV2>(true);
+        for (int i = 0; i < groups.Length; i++)
+        {
+            groups[i]?.ClearRuntimeHostOwnedBind();
+        }
+    }
+
     /// <summary>
     /// Outliving composite shot / independent parts: emission window follows authored UC
     /// duration (manual rate span), without cast-window stretch or lifetime=window hacks.

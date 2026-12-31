@@ -9,8 +9,28 @@ public partial class ParticleGroupV2
     /// </summary>
     public void BindHostOwnedEmission()
     {
-        _hostOwnedEmission = true;
+        _runtimeHostOwnedBind = true;
+        if (_runtime != null && _runtime.HasEmissionStarted && !_runtime.HasUnboundedEmissionWindow)
+        {
+            if (!_runtime.TryApplyHostOwnedEmissionToActiveStream())
+            {
+                Debug.LogError(
+                    "[ParticleGroupV2] Cannot apply host-owned emission to completed or draining stream '"
+                    + name + "' on '" + gameObject.name + "'. Spawn a new effect instance instead.");
+            }
+        }
     }
+
+    public void ClearRuntimeHostOwnedBind()
+    {
+        _runtimeHostOwnedBind = false;
+    }
+
+    public bool RuntimeHostOwnedBindActive => _runtimeHostOwnedBind;
+
+    public bool HasEmissionStarted => _runtime != null && _runtime.HasEmissionStarted;
+
+    public bool HasUnboundedEmissionWindow => _runtime != null && _runtime.HasUnboundedEmissionWindow;
 
     /// <summary>
     /// Host-owned flight trail: the host lives longer than the UC lifetime, so dead slots are
@@ -18,7 +38,7 @@ public partial class ParticleGroupV2
     /// </summary>
     public void BindHostOwnedSlotRecycle()
     {
-        _hostOwnedEmission = true;
+        _runtimeHostOwnedBind = true;
         _hostOwnedSlotsRecycle = true;
     }
 
@@ -44,7 +64,7 @@ public partial class ParticleGroupV2
         _lifetimePolicy = ParticleLifetimePolicy.EmissionWindowFromCast;
     }
 
-    public bool IsHostOwnedEmission => _hostOwnedEmission;
+    public bool IsHostOwnedEmission => _hostOwnedAtPrefab || _runtimeHostOwnedBind;
 
     /// <summary>Cast-bound emission stop for this group (#3052 shared policy).</summary>
     public float ComputeCastBoundPlaybackWindowSeconds(float serverHitSeconds)

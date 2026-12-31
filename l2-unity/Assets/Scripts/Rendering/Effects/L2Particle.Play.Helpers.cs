@@ -43,6 +43,11 @@ public partial class L2Particle
 
     public void ResetTimer()
     {
+        if (!IsLifetimeOwnedByHost)
+        {
+            ClearLifetimeHostBinding();
+        }
+
         RebindHostOwnedEmissionIfNeeded();
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

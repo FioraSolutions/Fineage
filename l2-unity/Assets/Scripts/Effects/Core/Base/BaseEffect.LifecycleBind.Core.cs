@@ -13,9 +13,29 @@ public abstract partial class BaseEffect
     /// </summary>
     public void BindLifetimeToHost()
     {
+        ParticleGroupV2[] groups = GetComponentsInChildren<ParticleGroupV2>(true);
+        for (int i = 0; i < groups.Length; i++)
+        {
+            ParticleGroupV2 group = groups[i];
+            if (group != null && group.HasEmissionStarted && !group.RuntimeHostOwnedBindActive && !group.IsHostOwnedEmission)
+            {
+                Debug.LogError(
+                    "[BaseEffect] BindLifetimeToHost on '" + name
+                    + "' after particle stream '" + group.name
+                    + "' already started without host-owned emission (early Start via active Instantiate + ParticleGroupV2.Update).");
+            }
+        }
+
         _lifetimeOwnedByHost = true;
         CancelInvoke(nameof(BeginFadeOut));
         ParticleEmitterV2.BindHostOwnedEmission(transform);
+    }
+
+    public void ClearLifetimeHostBinding()
+    {
+        _lifetimeOwnedByHost = false;
+        CancelInvoke(nameof(BeginFadeOut));
+        ParticleEmitterV2.ClearRuntimeHostOwnedBind(transform);
     }
 
     public void BindLifetimeToProjectile()
