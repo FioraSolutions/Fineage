@@ -44,7 +44,7 @@ public partial class ServerSelectWindow : L2Window
         else
             Debug.LogError("[ServerSelect] ConfirmButton missing in UXML");
 
-        _netStatusLabel = shell.Q<Label>("InfoTitle");
+        _netStatusLabel = shell.Q<Label>("InfoMessage");
 
         Button cancelButton = shell.Q<Button>("CancelButton");
         if (cancelButton != null)

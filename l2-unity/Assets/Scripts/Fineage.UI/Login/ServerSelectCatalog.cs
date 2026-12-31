@@ -15,6 +15,7 @@ public static class ServerSelectCatalog
     public const float ChromeInsetTopPx = 10f;
     public const float ChromeWidthPx = 300f;
     public const float ChromeHeightPx = 274f;
+    public const float ChromeTitleBandHeightPx = 22f;
 
     public const float ButtonBarTopPx = 297f;
     public const float ButtonWidthPx = 76f;
