@@ -7,7 +7,8 @@ using VContainer;
 
 public partial class AnimationManager : BaseAnimationManager , IAnimationManager
 {
-   
+    protected override IAnimationManager BindableAnimationManager => this;
+
     private static AnimationManager _instance;
     /// <summary>One-shot miss reports of the phases this manager resolves (play and await side).</summary>
     private readonly SkillAnimationMissLog _skillAnimationMisses = new SkillAnimationMissLog(new UnityConsoleMissSink());
