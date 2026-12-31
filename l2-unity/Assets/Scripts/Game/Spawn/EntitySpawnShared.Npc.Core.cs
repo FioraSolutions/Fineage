@@ -56,6 +56,14 @@ public static partial class EntitySpawnShared
         SeedNpcHpFromGrp(npc, npcgrp);
     }
 
+    public static void ApplyNpcSpawnSkinMaterials(GameObject npcGo, int npcId, Npcgrp grp)
+    {
+        ModelTable models = TablePacketServices.Models;
+        if (npcGo == null || grp == null || models == null)
+            return;
+        NpcSpawnSkinMaterials.Apply(npcGo, npcId, grp, models);
+    }
+
     public static void ResetNpcRuntimeForSpawn(Entity npc)
     {
         if (npc == null)
