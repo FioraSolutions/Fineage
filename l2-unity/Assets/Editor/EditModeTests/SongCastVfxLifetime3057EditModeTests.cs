@@ -105,7 +105,7 @@ public sealed class SongCastVfxLifetime3057EditModeTests
         try
         {
             director.EndCast(castId, SkillCastEndReason.Cancelled);
-            Assert.IsNull(root, "cancel before hit must tear down cast visual immediately");
+            Assert.IsTrue(root == null, "cancel before hit must tear down cast visual immediately");
         }
         finally
         {

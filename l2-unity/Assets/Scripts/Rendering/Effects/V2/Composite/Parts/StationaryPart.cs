@@ -34,7 +34,6 @@ public sealed class StationaryPart : CompositePart
             ParticleEmitterV2.BindAuthoredTiming(instance);
             return;
         }
-
         ParticleGroupV2[] groups = instance.GetComponentsInChildren<ParticleGroupV2>(true);
         for (int i = 0; i < groups.Length; i++)
         {

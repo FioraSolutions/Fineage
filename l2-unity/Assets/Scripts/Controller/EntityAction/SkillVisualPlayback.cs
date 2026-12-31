@@ -177,11 +177,11 @@ public static class SkillVisualPlayback
 
                 float castPresentation =
                     CastEmitterPlaybackWindow.MaxCastPresentationSeconds(serverHitSeconds, prefab);
-                float authoredPresentation =
-                    CastEmitterPlaybackWindow.MaxAuthoredCastPresentationSeconds(prefab);
                 float prefabPresentation = castPresentation;
-                if (authoredPresentation > castPresentation + 1e-4f)
+                if (CastEmitterPlaybackWindow.CastPresentationNeedsAuthoredTail(serverHitSeconds, prefab))
                 {
+                    float authoredPresentation =
+                        CastEmitterPlaybackWindow.MaxAuthoredCastPresentationSeconds(prefab);
                     prefabPresentation = Mathf.Max(castPresentation, authoredPresentation);
                 }
 

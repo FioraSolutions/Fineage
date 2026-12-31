@@ -57,13 +57,19 @@ public partial class MagicSkillUseDto : INetworkModel
                 " arrived with no skillgrp table bound (TablePacketServices.SkillGrps, " + MagicSkillPresentation.SkillgrpDataPath + ")");
         _skillGrp = skillGrps.GetSkill(_skillId, _skilllvl);
         MagicSkillUseKind kind = MagicSkillPresentation.Classify(
-            _skillId, _skilllvl, _skillGrp, out WeaponChargeShot? shot, out InterludePresentationKind presentation);
+            _skillId, _skilllvl, _skillGrp, out WeaponChargeShot? shot, out ShotUser? shotUser, out InterludePresentationKind presentation);
         if (kind == MagicSkillUseKind.Charge && (shot == null || !Enum.IsDefined(typeof(WeaponChargeShot), shot.Value)))
             throw new InvalidOperationException(
                 "[MagicSkillUse] skillId=" + _skillId + " classified as a charge without a defined shot family (" +
                 MagicSkillUseKindCatalog.RelativePath + ")");
+        if (kind == MagicSkillUseKind.Charge && shotUser == null)
+            throw new InvalidOperationException(
+                "[MagicSkillUse] skillId=" + _skillId + " classified as a charge without a charge user (" +
+                MagicSkillUseKindCatalog.RelativePath + ")");
         _kind = kind;
         _chargeShot = shot;
+        if (shotUser != null)
+            _chargeUser = shotUser.Value;
         _presentation = presentation;
     }
 

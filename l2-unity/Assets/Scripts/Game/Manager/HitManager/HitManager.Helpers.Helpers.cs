@@ -26,7 +26,8 @@ public partial class HitManager
         Entity targetEntity,
         Vector3 hitCollider,
         Vector3 hitColliderDirection,
-        bool shielded = false)
+        bool shielded = false,
+        bool soulshotThisHit = false)
     {
         string attackerName = attacker != null ? attacker.name : "null";
         // Debug.Log(
@@ -51,11 +52,13 @@ public partial class HitManager
             return;
         }
 
-        if (attaker != null && attaker.IsSoulshotCharged)
+        if (soulshotThisHit)
         {
             LogSoulshotImpactOrientation(attaker, targetEntity, hitCollider, spawnPoint, impactDir);
+            RecordPlayerImpactForEditMode(SoulshotImpactEffectId);
             effects.PlayerImpactEffect(SoulshotImpactEffectId, spawnPoint, impactDir, targetId);
-            attaker.IsSoulshotCharged = false;
+            if (attaker != null)
+                attaker.IsSoulshotCharged = false;
             return;
         }
 
@@ -66,12 +69,22 @@ public partial class HitManager
         if (shielded)
         {
             spawnPoint = CombatShieldBlockPresentation.ResolveShieldImpactPoint(targetEntity, spawnPoint);
+            RecordPlayerImpactForEditMode(CombatShieldBlockPresentation.ShieldBlockImpactEffectId);
             effects.PlayerImpactEffect(CombatShieldBlockPresentation.ShieldBlockImpactEffectId, spawnPoint, impactDir, targetId);
             return;
         }
 
+        RecordPlayerImpactForEditMode(NormalImpactEffectId);
         effects.PlayerImpactEffect(NormalImpactEffectId, spawnPoint, impactDir, targetId);
     }
+
+#if UNITY_EDITOR
+    internal static readonly List<int> EditModePlayerImpactEffectIds = new List<int>();
+
+    static void RecordPlayerImpactForEditMode(int effectId) => EditModePlayerImpactEffectIds.Add(effectId);
+#else
+    static void RecordPlayerImpactForEditMode(int _) { }
+#endif
 
     private Entity ResolveEntityFromWorld(int entityId)
     {

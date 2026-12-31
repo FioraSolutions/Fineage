@@ -63,8 +63,11 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
 
     public void DetachAnimation(in SkillCastId castId)
     {
-        // Cast VFX lifetime is emission-window driven (#3052). Do not hide emitters at animation detach;
+        // Cast VFX lifetime is emission-window driven (#3052). Do not hide cast emitters at animation detach;
         // channel / movement release stays at server hit (#2827, #3044).
+        if (!TryGetHandle(castId, out SkillCastVisualHandle handle))
+            return;
+        handle.StopCasterEmission();
     }
 
     public void EndCast(in SkillCastId castId, SkillCastEndReason reason)
@@ -80,8 +83,10 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
 
         if (reason == SkillCastEndReason.CasterDied || reason == SkillCastEndReason.Despawned)
         {
+            SkillCastVisualOutlive.EndForCaster(castId.CasterObjectId);
             if (suppressPending)
                 handle.DiscardPendingParts();
+            ClearCastTaggedForCast(castId);
             handle.AbortVisual();
             return;
         }
@@ -90,6 +95,7 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
         {
             if (suppressPending || SkillCastEndLedger.SuppressPendingPartsFor(castId.CasterObjectId, castId.Generation))
                 handle.DiscardPendingParts();
+            ClearCastTaggedForCast(castId);
             handle.AbortVisual();
             return;
         }
@@ -98,7 +104,17 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
         if (handle.TryReleaseVisualToOutlive(reason, hitHappened))
             return;
 
+        ClearCastTaggedForCast(castId);
         handle.Teardown();
+    }
+
+    static void ClearCastTaggedForCast(in SkillCastId castId)
+    {
+        Entity caster = EntityActionSkill.ResolveEntity(castId.CasterObjectId);
+        if (caster == null)
+            return;
+        EntityPawnAttachedSkillEffectCleanup.ClearCastTaggedUnderPawn(
+            caster.transform, castId.CasterObjectId, castId.Generation);
     }
 
     static bool ShouldAbortBeforeHit(SkillCastEndReason reason, bool hitHappened)
@@ -181,7 +197,7 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
 
             float remaining = Mathf.Max(0.01f, PresentationLifeSeconds - ServerHitSeconds);
             ParticleEmitterV2.SetVisible(VisualRoot.transform, true);
-            SkillCastVisualOutlive.AttachIfNeeded(VisualRoot, remaining);
+            SkillCastVisualOutlive.AttachIfNeeded(VisualRoot, remaining, CastId.CasterObjectId);
             VisualRoot = null;
             return true;
         }
@@ -206,6 +222,14 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
             if (VisualRoot == null)
                 return;
             ParticleEmitterV2.StopAll(VisualRoot.transform);
+        }
+
+        public void StopCasterEmission()
+        {
+            if (VisualRoot == null)
+                return;
+
+            CompositeProjectileLaunchHelper.SetPartVisualsVisible(VisualRoot.transform, false);
         }
 
         public void AbortVisual()

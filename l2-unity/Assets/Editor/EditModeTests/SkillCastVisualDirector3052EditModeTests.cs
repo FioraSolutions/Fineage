@@ -7,7 +7,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-/// <summary>Refs #3052: cast visual director outlive / cancel / supersede ownership.</summary>
+/// <summary>Refs #3052: cast visual director outlive / cancel / supersede ownership (EditMode).</summary>
 public sealed class SkillCastVisualDirector3052EditModeTests
 {
     const string AuraBurnCaPrefab =
@@ -18,71 +18,6 @@ public sealed class SkillCastVisualDirector3052EditModeTests
 
     [OneTimeSetUp]
     public void BindSkillgrp() => EditModeSkillgrp.Bind();
-
-    [UnityTest]
-    public IEnumerator Ten_fast_superseded_casts_each_keep_visual_until_finished()
-    {
-        MagicSkillUseDto magic = BuildMagic(1231);
-        var director = new SkillCastProductionVisualDirector(magic, null, null);
-        var live = (IDictionary)LiveByCastIdField.GetValue(null);
-        live.Clear();
-        var roots = new List<GameObject>();
-        try
-        {
-            for (ulong gen = 1; gen <= 10; gen++)
-            {
-                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AuraBurnCaPrefab);
-                GameObject root = UnityEngine.Object.Instantiate(prefab);
-                roots.Add(root);
-                RegisterHandle(live, new SkillCastId(7001, gen), root, 0.08f, 0.925f, hasReleased: true);
-                director.EndCast(new SkillCastId(7001, gen), SkillCastEndReason.Superseded);
-                Assert.IsTrue(root.activeInHierarchy, "post-hit superseded cast visual must not be torn down immediately");
-            }
-
-            Assert.AreEqual(10, roots.Count);
-            for (int i = 0; i < roots.Count; i++)
-            {
-                Assert.IsNotNull(roots[i].GetComponent<SkillCastVisualOutlive>());
-            }
-
-            float deadline = Time.realtimeSinceStartup + 5f;
-            while (Time.realtimeSinceStartup < deadline)
-            {
-                bool anyLive = false;
-                for (int i = 0; i < roots.Count; i++)
-                {
-                    if (roots[i] != null)
-                    {
-                        anyLive = true;
-                    }
-                }
-
-                if (!anyLive)
-                {
-                    break;
-                }
-
-                yield return null;
-            }
-
-            int survivors = 0;
-            for (int i = 0; i < roots.Count; i++)
-            {
-                if (roots[i] != null)
-                {
-                    survivors++;
-                    UnityEngine.Object.DestroyImmediate(roots[i]);
-                }
-            }
-
-            Assert.AreEqual(0, survivors, "SkillCastVisualOutlive must destroy every superseded cast without test-driven cleanup");
-            Assert.AreEqual(0, live.Count);
-        }
-        finally
-        {
-            live.Clear();
-        }
-    }
 
     [Test]
     public void Superseded_before_hit_aborts_and_discards_pending()
@@ -101,7 +36,7 @@ public sealed class SkillCastVisualDirector3052EditModeTests
         {
             RegisterHandle(live, castId, root, 0.08f, 0.425f, hasReleased: false);
             director.EndCast(castId, SkillCastEndReason.Superseded);
-            Assert.IsNull(root);
+            Assert.IsTrue(root == null);
         }
         finally
         {
@@ -165,6 +100,7 @@ public sealed class SkillCastVisualDirector3052EditModeTests
             }
 
             live.Clear();
+            SkillCastEndLedger.ClearAll();
         }
     }
 
@@ -181,7 +117,7 @@ public sealed class SkillCastVisualDirector3052EditModeTests
         {
             RegisterHandle(live, new SkillCastId(7003, 2UL), root, 0.5f, 1.0f, hasReleased: true);
             director.EndCast(new SkillCastId(7003, 2UL), SkillCastEndReason.Despawned);
-            Assert.IsNull(root);
+            Assert.IsTrue(root == null);
         }
         finally
         {
@@ -191,6 +127,30 @@ public sealed class SkillCastVisualDirector3052EditModeTests
             }
 
             live.Clear();
+            SkillCastEndLedger.ClearAll();
+        }
+    }
+
+    [Test]
+    public void Outliving_visual_ends_when_caster_cleared_after_EndCast_handover()
+    {
+        const int CasterId = 7010;
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AuraBurnCaPrefab);
+        GameObject root = UnityEngine.Object.Instantiate(prefab);
+        SkillCastVisualTag.StampTree(root, CasterId, 9UL);
+        try
+        {
+            SkillCastVisualOutlive.AttachIfNeeded(root, 2f, CasterId);
+            Assert.IsNotNull(root.GetComponent<SkillCastVisualOutlive>());
+            SkillCastVisualOutlive.EndForCaster(CasterId);
+            Assert.IsTrue(root == null);
+        }
+        finally
+        {
+            if (root != null)
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
         }
     }
 

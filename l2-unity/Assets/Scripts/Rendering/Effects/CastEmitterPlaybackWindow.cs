@@ -149,7 +149,19 @@ public static class CastEmitterPlaybackWindow
 
         float authoredEnd = MaxAuthoredCastPresentationSeconds(prefabRoot);
         float castBoundPresentation = MaxCastPresentationSeconds(serverHitSeconds, prefabRoot);
-        return authoredEnd > castBoundPresentation + 1e-4f && authoredEnd > serverHitSeconds + 1e-4f;
+        if (authoredEnd <= serverHitSeconds + 1e-4f || authoredEnd <= castBoundPresentation + 1e-4f)
+        {
+            return false;
+        }
+
+        // #3052 cast-bound emitters already extend past the server hit (Aura Flare casting burn_ca).
+        // Authored tail is only for prefabs whose long UC timeline lives in fixed-duration groups (#3057).
+        if (castBoundPresentation > serverHitSeconds + 1e-4f)
+        {
+            return false;
+        }
+
+        return true;
     }
 
     static float TimeForFirstParticleSeconds(in L2EffectUcEmissionDuration.EmitterTiming timing)

@@ -64,7 +64,7 @@ public partial class ParticleGroupV2
         if (_hostOwnedEmission)
         {
             float authored = ResolveAuthoredEmissionDurationSeconds();
-            float life = L2FxAdjustParticleLife.ReadAuthoredMaxLife(ResolveSlotRenderer(), authored);
+            float life = ReadAuthoredParticleLifeSeconds();
             return authored + life;
         }
 
@@ -85,10 +85,20 @@ public partial class ParticleGroupV2
             _respawnDeadParticles,
             _duration);
 
+    /// <summary>
+    /// Shader particle fade for post-hit drain. Ignores lifetimes stretched to the UC manual emission span.
+    /// </summary>
     float ReadAuthoredParticleLifeSeconds()
     {
-        float authoredEmission = ResolveAuthoredEmissionDurationSeconds();
-        return L2FxAdjustParticleLife.ReadAuthoredMaxLife(ResolveSlotRenderer(), authoredEmission);
+        const float ShaderLifetimeFallback = 0.5f;
+        float shaderMax = L2FxAdjustParticleLife.ReadAuthoredMaxLife(ResolveSlotRenderer(), ShaderLifetimeFallback);
+        float manualSpan = ResolveAuthoredEmissionDurationSeconds();
+        if (shaderMax >= manualSpan - 0.05f)
+        {
+            return ShaderLifetimeFallback;
+        }
+
+        return shaderMax;
     }
 
     /// <summary>

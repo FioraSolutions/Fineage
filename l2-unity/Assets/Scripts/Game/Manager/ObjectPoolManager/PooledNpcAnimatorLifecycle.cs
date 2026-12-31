@@ -3,6 +3,8 @@ using UnityEngine;
 /// <summary>
 /// Single reset path for pooled NPC / monster / user animators (#2124).
 /// A corpse returns with Death held at speed 0; checkout and spawn must never hand that Animator to a living pawn.
+/// Pick volumes are not synced here — <see cref="EntitySpawnShared.ApplyNpcPickVolume"/> at spawn and
+/// <see cref="Entity.SetDead"/> → <see cref="NpcPickVolumeLifeSync.SyncForEntity"/> own living/corpse alignment (#3048).
 /// </summary>
 public static class PooledNpcAnimatorLifecycle
 {
@@ -64,8 +66,6 @@ public static class PooledNpcAnimatorLifecycle
     {
         ClearEntityDeathFlags(root);
         ClearLivingMotionAndAbnormalState(root);
-        if (entity != null)
-            NpcPickVolumeLifeSync.SyncForEntity(entity);
     }
 
     static void ClearLivingMotionAndAbnormalState(GameObject root)
