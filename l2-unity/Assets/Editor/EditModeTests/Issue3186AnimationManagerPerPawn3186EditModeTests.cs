@@ -8,6 +8,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
+using VContainer;
 
 /// <summary>
 /// #3186 — per-pawn <see cref="IAnimationManager"/> on <see cref="BaseAnimationController"/>; lobby/world spawn wiring.
@@ -161,7 +162,7 @@ public sealed class Issue3186AnimationManagerPerPawn3186EditModeTests
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(LobbyPawnPath);
             Assert.IsNotNull(prefab, LobbyPawnPath);
             slots = new GameObject("slots");
-            pawn = harness.Builder.BuildCharacterBaseInterlude(
+            GameObject pawn = harness.Builder.BuildCharacterBaseInterlude(
                 CharacterRaceAnimation.FFighter,
                 new PlayerAppearance(),
                 EntityType.Pawn);

@@ -110,7 +110,7 @@ public sealed class StatusWindowReadableText2994EditModeTests
 
         IResolvedStyle resolved = label.resolvedStyle;
         Assert.AreEqual(0f, resolved.unityTextOutlineWidth, 0.01f, label.name + " must not use UITK text outline");
-        AssertRetailTextShadow(resolved.textShadow, label.name);
+        AssertRetailTextShadow(ResolvedTextShadow(label), label.name);
         Assert.AreEqual(expectedFontSizePx, resolved.fontSize, 0.01f, label.name + " font-size");
         Assert.AreEqual(expectedPosition, resolved.position, label.name + " position");
         Assert.AreEqual(0f, resolved.marginLeft, 0.01f, label.name + " margin-left");
@@ -125,6 +125,21 @@ public sealed class StatusWindowReadableText2994EditModeTests
             Assert.AreEqual(0f, label.resolvedStyle.right, 0.01f, label.name + " right");
             Assert.AreEqual(0f, label.resolvedStyle.bottom, 0.01f, label.name + " bottom");
         }
+    }
+
+    static TextShadow ResolvedTextShadow(VisualElement element)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        MethodInfo getter = typeof(VisualElement).GetMethod("get_textShadow", flags);
+        if (getter != null && getter.ReturnType == typeof(TextShadow))
+            return (TextShadow)getter.Invoke(element, null);
+
+        PropertyInfo textShadow = typeof(VisualElement).GetProperty("textShadow", flags);
+        Assert.IsNotNull(
+            textShadow,
+            "UI Toolkit does not expose resolved text-shadow on this Unity version; cannot assert USS halo.");
+        Assert.AreEqual(typeof(TextShadow), textShadow.PropertyType);
+        return (TextShadow)textShadow.GetValue(element);
     }
 
     static void AssertRetailTextShadow(TextShadow shadow, string labelName)
