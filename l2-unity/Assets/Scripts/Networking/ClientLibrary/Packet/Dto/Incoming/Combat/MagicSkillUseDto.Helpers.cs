@@ -102,4 +102,53 @@ public partial class MagicSkillUseDto : INetworkModel
                 "[MagicSkillUse] cast hold bound twice skill=" + SkillId + " objectId=" + AttackerObjId +
                 " (MagicSkillPresentation.PresentLocal opens one hold per MagicSkillUse)");
     }
+
+    /// <summary>Immutable wire snapshot for deferred spawn replay (pool-safe; never queue the live DTO).</summary>
+    public MagicSkillUseDto CloneSnapshot()
+    {
+        Vector3 attackerL2 = VectorUtils.ConvertPosUnityToL2j(_attackerPos);
+        Vector3 targetL2 = VectorUtils.ConvertPosUnityToL2j(_targetPos);
+        var copy = new MagicSkillUseDto();
+        copy.InitFromNet(
+            _attackerObjId,
+            _targetObjId,
+            _skillId,
+            _skilllvl,
+            _hittime,
+            _casttime,
+            _reusedelay,
+            (int)attackerL2.x,
+            (int)attackerL2.y,
+            (int)attackerL2.z,
+            (int)targetL2.x,
+            (int)targetL2.y,
+            (int)targetL2.z);
+        return copy;
+    }
+
+    /// <summary>Shift hit/cast timing so a late replay lands hits at the original wall time.</summary>
+    public MagicSkillUseDto CloneWithShiftedTiming(int elapsedMs)
+    {
+        int elapsed = elapsedMs < 0 ? 0 : elapsedMs;
+        int hit = _hittime > 0 ? System.Math.Max(0, _hittime - elapsed) : 0;
+        int cast = _casttime > 0 ? System.Math.Max(hit, _casttime - elapsed) : hit;
+        Vector3 attackerL2 = VectorUtils.ConvertPosUnityToL2j(_attackerPos);
+        Vector3 targetL2 = VectorUtils.ConvertPosUnityToL2j(_targetPos);
+        var copy = new MagicSkillUseDto();
+        copy.InitFromNet(
+            _attackerObjId,
+            _targetObjId,
+            _skillId,
+            _skilllvl,
+            hit,
+            cast,
+            _reusedelay,
+            (int)attackerL2.x,
+            (int)attackerL2.y,
+            (int)attackerL2.z,
+            (int)targetL2.x,
+            (int)targetL2.y,
+            (int)targetL2.z);
+        return copy;
+    }
 }

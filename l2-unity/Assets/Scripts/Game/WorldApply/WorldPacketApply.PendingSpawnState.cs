@@ -176,6 +176,7 @@ public sealed partial class WorldPacketApply
         world.RefreshLocalPlayerStatusUiAfterDeferredSpawnFlush(entity);
 
         AbnormalStatusUpdateApplyIncomingPacketServices.FlushPendingPeerAbnormals(objectId);
+        FlushPendingCastPackets(objectId, entity);
         ReplayPendingNpcPackets(objectId);
     }
 
