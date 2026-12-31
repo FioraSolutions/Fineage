@@ -44,8 +44,8 @@ public sealed partial class L2PawnRange
         bool farMoved = d > skipM;
 
         Vector3 from = entity.transform.position;
-        NpcPawnGroundingAuthority.GroundResolveResult resolved =
-            NpcPawnGroundingAuthority.ResolveWalkRoot(
+        PawnGroundingAuthority.GroundResolveResult resolved =
+            PawnGroundingAuthority.ResolveWalkRoot(
                 entity.Identity,
                 packetPos,
                 entity.transform.position.y,

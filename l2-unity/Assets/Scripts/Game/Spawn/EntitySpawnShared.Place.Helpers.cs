@@ -28,8 +28,8 @@ public static partial class EntitySpawnShared
         Vector3 from = go.transform.position;
         Entity entity = go.GetComponent<Entity>();
         Vector3 wire = new Vector3(from.x, identity.ServerPosition.y, from.z);
-        NpcPawnGroundingAuthority.GroundResolveResult resolved =
-            NpcPawnGroundingAuthority.ResolveWalkRoot(identity, wire, from.y, entity);
+        PawnGroundingAuthority.GroundResolveResult resolved =
+            PawnGroundingAuthority.ResolveWalkRoot(identity, wire, from.y, entity);
         if (!resolved.WalkableFound)
             return false;
 
@@ -43,7 +43,7 @@ public static partial class EntitySpawnShared
 
     public static void ApplyGroundedTransform(GameObject go, Vector3 position, Quaternion rotation)
     {
-        WorldPlacement.ApplyPose(go, position, rotation);
+        PawnGroundingAuthority.ApplyGroundedPose(go, position, rotation);
     }
 
     public static void SanitizeCharacterControllerStepOffset(GameObject root)

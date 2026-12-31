@@ -2,11 +2,20 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Shared NPC/monster/pet/servitor grounding: mesh snap, server-authority Y replication, last-valid height,
-/// multi-deck pick, and flying/swimming exemptions (#3118).
+/// Shared walk-pawn grounding: mesh snap, server-authority Y replication, last-valid height,
+/// multi-deck pick, and flying/swimming exemptions (#3118, #3180).
 /// </summary>
-public static class NpcPawnGroundingAuthority
+public static class PawnGroundingAuthority
 {
+    public enum GroundingWirePolicy
+    {
+        /// <summary>User authority: server packet Y wins when it matches a nearby walk deck (#3180).</summary>
+        ServerHeightWins,
+
+        /// <summary>NPC locomotion: stay on the pawn's anchored deck when wire targets another story (#3118).</summary>
+        DeckAnchorWins,
+    }
+
     static readonly Dictionary<int, string> _mismatchLoggedTileByObject = new Dictionary<int, string>(64);
     static readonly List<float> _probeYs = new List<float>(32);
 
@@ -46,14 +55,16 @@ public static class NpcPawnGroundingAuthority
     }
 
     /// <summary>
-    /// Resolve a grounded root from a wire packet at XY. On miss keeps last-valid / anchor height.
+    /// Resolve a grounded root from a wire packet at server XZ. Y policy depends on
+    /// <paramref name="policy"/>; on miss holds <paramref name="holdRootY"/> when no walk mesh is loaded.
     /// </summary>
     public static GroundResolveResult ResolveWalkRoot(
         EntityIdentity identity,
         Vector3 wireUnity,
-        float anchorRootY,
+        float holdRootY,
         Entity entity = null,
-        LayerMask? groundMask = null)
+        LayerMask? groundMask = null,
+        GroundingWirePolicy policy = GroundingWirePolicy.DeckAnchorWins)
     {
         if (identity == null)
             return new GroundResolveResult(wireUnity, false, wireUnity);
@@ -64,14 +75,41 @@ public static class NpcPawnGroundingAuthority
         if (identity.ServerReportsFlying || identity.InsideZone == 1 || identity.InsideZone == 2)
             return new GroundResolveResult(wireUnity, false, wireUnity);
 
-        float anchorY = identity.HasLastValidGroundY ? identity.LastValidGroundY : anchorRootY;
-        Vector3 probeRef = new Vector3(wireUnity.x, anchorY, wireUnity.z);
-        WorldPlacement.ProbeWalkableYs(probeRef, _probeYs);
+        WorldPlacement.ProbeWalkableYs(wireUnity, _probeYs);
 
-        float rootY = anchorY;
+        float rootY = holdRootY;
         bool found = false;
-        if (_probeYs.Count > 0)
+
+        if (_probeYs.Count == 0)
         {
+            Vector3 held = new Vector3(wireUnity.x, holdRootY, wireUnity.z);
+            Vector3 replicated = ReplicateGroundedServerPosition(wireUnity, held);
+            return new GroundResolveResult(held, false, replicated);
+        }
+
+        if (policy == GroundingWirePolicy.ServerHeightWins)
+        {
+            if (WorldGrounding.TryPick(wireUnity.y, _probeYs, out float serverDeck))
+            {
+                rootY = serverDeck;
+                found = true;
+            }
+            else if (identity.HasLastValidGroundY)
+            {
+                if (WorldGrounding.TryPick(identity.LastValidGroundY, _probeYs, out float deckFromMemory))
+                {
+                    rootY = deckFromMemory;
+                    found = true;
+                }
+                else
+                {
+                    rootY = identity.LastValidGroundY;
+                }
+            }
+        }
+        else
+        {
+            float anchorY = identity.HasLastValidGroundY ? identity.LastValidGroundY : holdRootY;
             if (WorldGrounding.TryPick(anchorY, _probeYs, out float withinTol))
             {
                 rootY = withinTol;
@@ -88,15 +126,69 @@ public static class NpcPawnGroundingAuthority
         if (found)
             identity.NoteLastValidGroundY(rootY);
 
-        Vector3 replicated = ReplicateGroundedServerPosition(wireUnity, root);
+        Vector3 replicatedServer = ReplicateGroundedServerPosition(wireUnity, root);
         if (found && Mathf.Abs(wireUnity.y - rootY) > WorldGrounding.SnapToleranceMeters)
             LogWireGroundMismatchOnce(identity, wireUnity, rootY, found);
 
-        return new GroundResolveResult(root, found, replicated);
+        return new GroundResolveResult(root, found, replicatedServer);
     }
 
     /// <summary>
-    /// Packet snap for non-user pawns: ground the root, replicate Y into server authority, apply pose.
+    /// Server authority pose for user pawns: ground Y only, keep wire XZ, apply through the shared CC-safe pose helper.
+    /// </summary>
+    public static GroundResolveResult ApplyAuthorityGroundedPose(
+        Entity entity,
+        Vector3 wireUnity,
+        Quaternion rotation)
+    {
+        if (entity == null || entity.Identity == null)
+            return new GroundResolveResult(wireUnity, false, wireUnity);
+
+        if (ExemptFromWalkGroundClamp(entity))
+        {
+            entity.Identity.SetServerPosition(wireUnity);
+            entity.Identity.Position = wireUnity;
+            ApplyGroundedPose(entity.gameObject, wireUnity, rotation);
+            return new GroundResolveResult(wireUnity, false, wireUnity);
+        }
+
+        GroundResolveResult resolved = ResolveWalkRoot(
+            entity.Identity,
+            wireUnity,
+            entity.transform.position.y,
+            entity,
+            null,
+            GroundingWirePolicy.ServerHeightWins);
+        entity.Identity.SetServerPosition(resolved.ReplicatedServer);
+        entity.Identity.Position = resolved.Root;
+        ApplyGroundedPose(entity.gameObject, resolved.Root, rotation);
+        return resolved;
+    }
+
+    /// <summary>Single entry for disabling CharacterController, moving the root, and syncing physics.</summary>
+    public static void ApplyGroundedPose(GameObject go, Vector3 position, Quaternion rotation)
+    {
+        WorldPlacement.ApplyPose(go, position, rotation);
+    }
+
+    /// <summary>
+    /// While the local hero stands on a walk mesh, refresh <see cref="EntityIdentity.LastValidGroundY"/> for stairs/slopes.
+    /// </summary>
+    public static void NoteWalkRootIfOnSolidGround(Entity entity, Vector3 rootUnity)
+    {
+        if (entity == null || entity.Identity == null || ExemptFromWalkGroundClamp(entity))
+            return;
+
+        if (!WorldPlacement.HasFloorWithin(rootUnity, WorldGrounding.SnapToleranceMeters))
+            return;
+
+        WorldPlacement.ProbeWalkableYs(rootUnity, _probeYs);
+        if (WorldGrounding.TryPick(rootUnity.y, _probeYs, out float deckY))
+            entity.Identity.NoteLastValidGroundY(deckY);
+    }
+
+    /// <summary>
+    /// Packet snap for NPC-style pawns: ground the root, replicate Y into server authority, apply pose.
     /// </summary>
     public static bool TryApplyPacketGrounding(Entity entity, Vector3 wireUnity, out Vector3 groundedRoot)
     {
@@ -116,7 +208,9 @@ public static class NpcPawnGroundingAuthority
             entity.Identity,
             wireUnity,
             entity.transform.position.y,
-            entity);
+            entity,
+            null,
+            GroundingWirePolicy.DeckAnchorWins);
         groundedRoot = resolved.Root;
         entity.Identity.SetServerPosition(resolved.ReplicatedServer);
         entity.Identity.Position = resolved.Root;
@@ -157,7 +251,7 @@ public static class NpcPawnGroundingAuthority
             return;
         _mismatchLoggedTileByObject[identity.Id] = tile;
         Debug.LogError(
-            "[NpcGrounding] wire Y diverged from walk mesh (>"
+            "[PawnGrounding] wire Y diverged from walk mesh (>"
             + WorldGrounding.SnapToleranceMeters.ToString("F1")
             + " m) objectId=" + identity.Id
             + " npcId=" + identity.NpcId

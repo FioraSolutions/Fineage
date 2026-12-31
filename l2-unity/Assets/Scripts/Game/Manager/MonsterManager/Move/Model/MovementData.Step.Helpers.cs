@@ -4,14 +4,14 @@ public partial class MovementData
 {
     private Vector3 ApplyCharInfoGravityAndGround(Vector3 position, float deltaTime, out bool grounded)
     {
-        Vector3 stood = NpcPawnGroundingAuthority.KeepOnWalkGround(_entity, position);
+        Vector3 stood = PawnGroundingAuthority.KeepOnWalkGround(_entity, position);
         _verticalVelocity = 0f;
         grounded = Mathf.Abs(stood.y - position.y) <= 0.05f || stood.y > position.y;
         return stood;
     }
 
     float PawnGroundReferenceY(float fallbackY) =>
-        NpcPawnGroundingAuthority.LocomotionGroundReferenceY(_entity, fallbackY);
+        PawnGroundingAuthority.LocomotionGroundReferenceY(_entity, fallbackY);
 
     public void Move(Vector3 direction , float speed)
     {

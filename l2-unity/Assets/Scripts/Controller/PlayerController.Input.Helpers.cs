@@ -53,6 +53,10 @@ public partial class PlayerController : MonoBehaviour
 
             _controller.Move(velocity * deltaTime);
 
+            PlayerEntity local = DomainPacketServices.LocalPlayer;
+            if (_controller.isGrounded && local != null)
+                PawnGroundingAuthority.NoteWalkRootIfOnSolidGround(local, transform.position);
+
             _isFirst = false;
             if (_pp_sender != null)
                 _pp_sender.TickWhileMoving(transform.position, PlayerPositionSender.ToL2Heading(transform.eulerAngles.y), deltaTime);
