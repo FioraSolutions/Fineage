@@ -169,9 +169,11 @@ public sealed class CatacombSurfaceEntityPick3054EditModeTests
     {
         GameObject root = NewRoot("underground_item");
         CreateGround(root.transform, Vector3.zero, new Vector3(20f, 0.5f, 20f), "Terrain");
-        ItemEntity drop = SpawnDrop(new Vector3(0f, -10f, 0f));
 
         Ray ray = RayLookingAt(new Vector3(0f, 16f, -8f), new Vector3(0f, 0f, 0f));
+        Vector3 undergroundOnRay = PointOnRayAtWorldY(ray, -10f);
+        ItemEntity drop = SpawnDrop(undergroundOnRay);
+
         Physics.SyncTransforms();
 
         Assert.IsTrue(
@@ -250,6 +252,14 @@ public sealed class CatacombSurfaceEntityPick3054EditModeTests
         return new Ray(from, dir.normalized);
     }
 
+    static Vector3 PointOnRayAtWorldY(Ray ray, float worldY)
+    {
+        Assert.Greater(Mathf.Abs(ray.direction.y), 1e-4f, "ray must cross horizontal plane y=" + worldY);
+        float t = (worldY - ray.origin.y) / ray.direction.y;
+        Assert.GreaterOrEqual(t, 0f, "plane y=" + worldY + " is behind ray origin");
+        return ray.origin + ray.direction * t;
+    }
+
     static Collider CreateSolid(Transform parent, Vector3 position, Vector3 size, string layerName)
     {
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -301,7 +311,7 @@ public sealed class CatacombSurfaceEntityPick3054EditModeTests
         instance.SetActive(true);
         _tearDown.Add(instance);
 
-        MonsterEntity entity = instance.GetComponent<MonsterEntity>();
+        MonsterEntity entity = instance.GetComponentInChildren<MonsterEntity>(true);
         if (entity == null)
             entity = instance.AddComponent<MonsterEntity>();
         entity.NpcData = new NpcData(new NpcName { Name = "Wolf" }, grp);
