@@ -4,6 +4,7 @@ using Xunit;
 namespace Fineage.Client.Domain.Tests;
 
 /// <summary>#2758 CL-4a: wire generation registry (distinct from animation <see cref="EntityHandle"/>).</summary>
+[Collection(nameof(ZoneWireRegistry2758Collection))]
 public sealed class ZoneWireEntityRegistry2758Tests
 {
     public ZoneWireEntityRegistry2758Tests()
@@ -40,7 +41,7 @@ public sealed class ZoneWireEntityRegistry2758Tests
         Assert.Equal(wireGen, first.WireGeneration);
         Assert.Equal((ushort)1, first.LocalInstance);
 
-        // Leave view: wire despawn clears the slot (AOI delete).
+        // Leave view: despawn ends occupancy; wire generation row stays for Classify(Despawned).
         ZoneWireEntityRegistry.NoteWireDespawn(objectId, wireGen);
 
         // Re-enter view with the same server generation; new local bind.
