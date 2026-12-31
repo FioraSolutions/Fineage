@@ -36,6 +36,61 @@ public sealed class AttackStateSplashEditModeTests
     }
 
     [Test]
+    public void Polearm_splash_three_victims_soulshot_charge_impact_sound_once()
+    {
+        AudioClip stub = AudioClip.Create("splash-soulshot-impact-stub", 4410, 1, 44100, false);
+        int chargeImpactClipPlays = 0;
+        System.Func<string, AudioClip> prevLoad = InterludeSfxBridge.LoadClip;
+        System.Action<AudioClip, Vector3, AudioCategory, float, bool> prevAt = InterludeSfxBridge.PlayClipAt;
+        System.Action<AudioClip, Vector3, AudioCategory, float, bool, float> prevAtRanged =
+            InterludeSfxBridge.PlayClipAtRanged;
+        InterludeSfxBridge.LoadClip = _ => stub;
+        System.Action<AudioClip> countStub = clip =>
+        {
+            if (clip == stub)
+                chargeImpactClipPlays++;
+        };
+        InterludeSfxBridge.PlayClipAt = (clip, pos, cat, vol, listener) => countStub(clip);
+        InterludeSfxBridge.PlayClipAtRanged = (clip, pos, cat, vol, listener, _) => countStub(clip);
+        try
+        {
+            WeaponChargePresentation.TestMeleeSoulshotConsumeCount = 0;
+            _fx.RegisterUser(SplashB);
+            _fx.RegisterUser(SplashC);
+            MonsterEntity mob = _fx.SpawnMonster(AttackerId + 20);
+            var swing = SplashSwing();
+            swing.AttackerValue = (ulong)mob.Identity.Id;
+            swing.ExtraHits = new[]
+            {
+                new AttackHitNet { TargetObjectId = SplashB, Damage = 20, Flags = 0 },
+                new AttackHitNet { TargetObjectId = SplashC, Damage = 30, Flags = FlagCrit }
+            };
+            swing.Damage = 10;
+            swing.Flags = FlagSoulshot;
+
+            _fx.ApplyAttackState(swing);
+            _fx.HoldHp(_fx.Target, PrimaryId, 70);
+            _fx.HoldHp(_fx.User(SplashB), SplashB, 50);
+            _fx.HoldHp(_fx.User(SplashC), SplashC, 40);
+
+            _fx.FireAttackShot(mob);
+            Assert.AreEqual(1, WeaponChargePresentation.TestMeleeSoulshotConsumeCount,
+                "one swing consumes soulshot once, not per splash victim");
+            Assert.AreEqual(1, chargeImpactClipPlays,
+                "weapon-charge impact shot SFX plays once for the charged swing");
+            Assert.AreEqual(3, _fx.Rec.Reactions.Count);
+        }
+        finally
+        {
+            InterludeSfxBridge.LoadClip = prevLoad;
+            InterludeSfxBridge.PlayClipAt = prevAt;
+            InterludeSfxBridge.PlayClipAtRanged = prevAtRanged;
+            if (stub != null)
+                Object.DestroyImmediate(stub);
+        }
+    }
+
+    [Test]
     public void Polearm_splash_remote_one_shot_three_victims_one_soulshot_three_reactions()
     {
         _fx.RegisterUser(SplashB);

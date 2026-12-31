@@ -41,12 +41,14 @@ public static class WeaponChargeSkillPlayback
     public static void PlayChargeImpactSound(Entity charger, WeaponChargeShot shot, int skillId, Vector3 worldPos)
     {
         TestLastImpactSkillId = skillId;
-        ShotUser user = ResolveChargeImpactUser(charger, shot, skillId);
+        if (!TryResolveChargeImpactUser(charger, shot, skillId, out ShotUser user))
+            return;
         SkillCastSound.PlayWeaponChargeImpact(charger, user, shot, skillId, 1, worldPos);
     }
 
-    static ShotUser ResolveChargeImpactUser(Entity charger, WeaponChargeShot shot, int skillId)
+    static bool TryResolveChargeImpactUser(Entity charger, WeaponChargeShot shot, int skillId, out ShotUser user)
     {
+        user = default;
         switch (shot)
         {
             case WeaponChargeShot.Soulshot:
@@ -54,23 +56,49 @@ public static class WeaponChargeSkillPlayback
             case WeaponChargeShot.BlessedSpiritshot:
                 break;
             default:
-                throw new InvalidOperationException("[WeaponCharge] undefined shot family " + (int)shot);
+                Debug.LogError(
+                    "[WeaponCharge] charge impact undefined shot family=" + (int)shot +
+                    " skillId=" + skillId +
+                    " charger=" + (charger != null ? charger.name : "null"));
+                return false;
         }
 
         if (charger == null)
-            throw new InvalidOperationException("[WeaponCharge] charge impact without charger skillId=" + skillId);
+        {
+            Debug.LogError("[WeaponCharge] charge impact without charger skillId=" + skillId + " shot=" + shot);
+            return false;
+        }
 
         if (charger.ActiveWeaponChargeUser == ShotUser.Beast)
-            return ShotUser.Beast;
+        {
+            user = ShotUser.Beast;
+            return true;
+        }
 
         if (charger.ActiveWeaponChargeSkillId == skillId && charger.ActiveWeaponChargeShot == shot)
-            return charger.ActiveWeaponChargeUser;
+        {
+            user = charger.ActiveWeaponChargeUser;
+            return true;
+        }
 
-        if (charger is PlayerEntity)
-            return ShotUser.Player;
+        if (MagicSkillUseKindCatalog.TryGetCharge(skillId, out ShotUser catalogUser, out WeaponChargeShot catalogShot, out _))
+        {
+            if (catalogShot != shot)
+            {
+                Debug.LogError(
+                    "[WeaponCharge] charge impact catalog shot mismatch skillId=" + skillId +
+                    " expected=" + shot + " catalog=" + catalogShot + " charger=" + charger.name);
+                return false;
+            }
 
-        throw new InvalidOperationException(
+            user = catalogUser;
+            return true;
+        }
+
+        Debug.LogError(
             "[WeaponCharge] charge impact cannot resolve ShotUser for " + charger.name +
-            " skillId=" + skillId + " shot=" + shot);
+            " skillId=" + skillId + " shot=" + shot +
+            " (no ActiveWeaponCharge* and no charge row in interlude_magic_skill_use_kinds.json)");
+        return false;
     }
 }
