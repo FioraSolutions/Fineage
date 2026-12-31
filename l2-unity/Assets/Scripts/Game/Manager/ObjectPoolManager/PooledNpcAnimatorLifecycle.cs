@@ -38,7 +38,11 @@ public static class PooledNpcAnimatorLifecycle
             return;
 
         Entity entity = ResolveEntity(root);
-        bool living = entity == null || !entity.GetDead();
+        bool pooledCorpseCheckout = !poolReturn
+            && entity != null
+            && entity.ActionSlot != null
+            && entity.ActionSlot.DeathPoseHeld;
+        bool living = entity == null || !entity.GetDead() || pooledCorpseCheckout;
 
         if (living)
             PrepareLivingAnimatorReuse(root, entity);

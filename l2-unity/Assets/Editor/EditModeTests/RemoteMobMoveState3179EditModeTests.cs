@@ -20,6 +20,7 @@ public sealed class RemoteMobMoveState3179EditModeTests
     GameObject _worldGo;
     GameObject _mgrGo;
     GameObject _sessionGo;
+    GameObject _facingGo;
     World _world;
     WorldEntityRegistry<Entity> _entities;
     WorldPacketApply _apply;
@@ -28,6 +29,7 @@ public sealed class RemoteMobMoveState3179EditModeTests
     WorldDomainSink _sink;
     RecordingMoves _moves;
     object _savedControllerMoves;
+    CombatFacingService _savedFacing;
     readonly List<GameObject> _created = new List<GameObject>();
 
     sealed class NoopVisibilityRoster : IVisibilityRoster
@@ -71,6 +73,12 @@ public sealed class RemoteMobMoveState3179EditModeTests
         ControllerMovesField.SetValue(null, _moves);
 
         _entities = new WorldEntityRegistry<Entity>();
+        _savedFacing = CombatPacketServices.Facing;
+        _facingGo = Track(new GameObject("facing-3179"));
+        CombatFacingService facing = _facingGo.AddComponent<CombatFacingService>();
+        typeof(CombatFacingService).GetField("_pawnYaw", Inst)?.SetValue(facing, new L2PawnYaw());
+        CombatPacketServices.Bind(facing: facing);
+
         _mgrGo = Track(new GameObject("gm-3179"));
         var manager = _mgrGo.AddComponent<GameManager>();
         manager.WorldSpawnReady = true;
@@ -80,7 +88,7 @@ public sealed class RemoteMobMoveState3179EditModeTests
         InjectWorld("_entities", _entities);
         InjectWorld("_visibility", new NoopVisibilityRoster());
 
-        _actions = new EntityActionMachine(null, null, null, null, null);
+        _actions = new EntityActionMachine(null, new L2PawnYaw(), null, null, null);
         EntityActionPacketServices.Bind(actions: _actions);
         var monsterApply = new MonsterWorldApply(_actions);
         var npcApply = new NpcWorldApply(null, _actions);
@@ -100,6 +108,7 @@ public sealed class RemoteMobMoveState3179EditModeTests
     public void TearDown()
     {
         EntityActionPacketServices.Bind(actions: null);
+        CombatPacketServices.Bind(facing: _savedFacing);
         ControllerPacketServices.EditorClearGameWorldBinding();
         ControllerPacketServices.EditorClearMovesBinding();
         WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
