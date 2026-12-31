@@ -56,6 +56,12 @@ public static class SkillHitPresentationResolver
             return SkillHitPresentation.Spell;
         }
 
+        if (!SetupDurationHelper.TryGetPlayableCombo(skillId, skillLevel, out _))
+        {
+            reason = "visual-only-no-swing-combo";
+            return SkillHitPresentation.Spell;
+        }
+
         reason = "physical-swing-combo";
         return SkillHitPresentation.WeaponStrike;
     }

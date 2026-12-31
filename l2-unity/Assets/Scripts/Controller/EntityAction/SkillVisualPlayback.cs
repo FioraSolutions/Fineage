@@ -104,19 +104,24 @@ public static class SkillVisualPlayback
                 continue;
             }
 
-            if (SkillVisualPlaybackOverrides.RequiresTarget(resolution, action) && target == null)
+            if (SkillVisualPlaybackOverrides.RequiresTarget(resolution, action))
             {
-                Debug.LogError(
-                    "[SkillVisual] skill=" + resolution.SkillId +
-                    " level=" + resolution.Level +
-                    " part=" + (action.AssetKey ?? action.EffectClass ?? string.Empty) +
-                    " phase=" + (action.Phase ?? string.Empty) +
-                    " field=spawn_on_target: target entity missing objectId=" + targetId);
-                if (CombatTrace.Enabled)
-                    CombatTrace.Write("skill.visual.target-gone",
-                        "caster=" + (entity.Identity != null ? entity.Identity.Id : 0) + " skill=" + resolution.SkillId +
-                        " tgt=" + targetId + " part=" + action.AssetKey);
-                continue;
+                if (targetId == 0)
+                    continue;
+                if (target == null)
+                {
+                    Debug.LogError(
+                        "[SkillVisual] skill=" + resolution.SkillId +
+                        " level=" + resolution.Level +
+                        " part=" + (action.AssetKey ?? action.EffectClass ?? string.Empty) +
+                        " phase=" + (action.Phase ?? string.Empty) +
+                        " field=spawn_on_target: target entity missing objectId=" + targetId);
+                    if (CombatTrace.Enabled)
+                        CombatTrace.Write("skill.visual.target-gone",
+                            "caster=" + (entity.Identity != null ? entity.Identity.Id : 0) + " skill=" + resolution.SkillId +
+                            " tgt=" + targetId + " part=" + action.AssetKey);
+                    continue;
+                }
             }
 
             CompositePart part = BuildPart(action, prefab, resolution, entity, target);
