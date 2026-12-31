@@ -26,6 +26,7 @@ public partial class ToolTipSimple : L2PopupWindow, IToolTips
 
     public void ForceHide()
     {
+        StopBuffPanelHoverWatch();
         TooltipLifecycle.Unwatch(ForceHide);
         if (_windowEle != null)
             _windowEle.style.display = DisplayStyle.None;
@@ -44,7 +45,9 @@ public partial class ToolTipSimple : L2PopupWindow, IToolTips
             _contentInside.MarkDirtyRepaint();
 
             AddData(ids, template);
-            bool isBelow = GetForceBelow(ids);
+            int slotType = int.Parse(ids[1]);
+            bool isBuffPanel = slotType == (int)SlotType.BuffPanel;
+            bool isBelow = isBuffPanel ? false : GetForceBelow(ids);
             _selectShow = ve;
             TooltipLifecycle.WatchSource(ve, ForceHide);
             //esle position layout != 0 <--- (EndNewPosition add new Vector2(0,0))
@@ -52,7 +55,12 @@ public partial class ToolTipSimple : L2PopupWindow, IToolTips
             //if (_windowEle.worldBound.height != 0)
             if (_contentInside.worldBound.height != 0)
             {
-                _showToolTip.Show(_selectShow , isBelow);
+                if (isBuffPanel)
+                    PositionBuffTooltip(ve);
+                else
+                    _showToolTip.Show(_selectShow , isBelow);
+                if (isBuffPanel)
+                    BeginBuffPanelHoverWatch(ids, ve);
                 yield return new WaitForEndOfFrame();
             }
         }
