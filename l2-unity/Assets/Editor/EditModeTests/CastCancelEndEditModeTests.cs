@@ -361,7 +361,7 @@ public sealed class CastCancelEndEditModeTests
     {
         public void BeginCast(SkillCastSession session) { }
         public void DetachAnimation(in SkillCastId castId) { }
-        public void EndCast(in SkillCastId castId) { }
+        public void EndCast(in SkillCastId castId, SkillCastEndReason reason) { }
     }
 
     [Test]

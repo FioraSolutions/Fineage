@@ -9,7 +9,7 @@ using VContainer;
 
 public partial class DealerWindow
 {
-    public void EventDoubleClick(VisualElement slotElement)
+    public virtual void EventDoubleClick(VisualElement slotElement)
     {
         string[] ids = ToolTipsUtils.GetUniquePosition(slotElement);
         int position = Int32.Parse(ids[0]);

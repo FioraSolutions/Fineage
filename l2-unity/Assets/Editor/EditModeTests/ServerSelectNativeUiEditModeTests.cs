@@ -40,6 +40,21 @@ public sealed class ServerSelectNativeUiEditModeTests
 
         Texture2D listBack = Resources.Load<Texture2D>(ServerSelectCatalog.ListBackTexturePath);
         Assert.IsNotNull(listBack, ServerSelectCatalog.ListBackTexturePath);
+
+        Texture2D infoBack = Resources.Load<Texture2D>(ServerSelectCatalog.InfoBackTexturePath);
+        Assert.IsNotNull(infoBack, ServerSelectCatalog.InfoBackTexturePath);
+        Assert.AreEqual((int)ServerSelectCatalog.InfoPanelWidthPx, infoBack.width, "Info panel back width (1:1, no stretch)");
+        Assert.AreEqual((int)ServerSelectCatalog.InfoPanelHeightPx, infoBack.height, "Info panel back height (1:1, no stretch)");
+
+        AssertCssContains(
+            uss,
+            ".il-native-server-select-info",
+            "background-image: resource('Data/UI/Windows/MISC_DF_SERVERINFO_BACK')");
+        AssertCssBackgroundSize(
+            uss,
+            ".il-native-server-select-info",
+            ServerSelectCatalog.InfoPanelWidthPx,
+            ServerSelectCatalog.InfoPanelHeightPx);
     }
 
     [Test]
@@ -159,5 +174,31 @@ public sealed class ServerSelectNativeUiEditModeTests
 
         float actual = float.Parse(prop.Groups[1].Value, CultureInfo.InvariantCulture);
         Assert.AreEqual(expectedPx, actual, 0.01f, selector + " " + property);
+    }
+
+    static void AssertCssContains(string uss, string selector, string snippet)
+    {
+        Match block = Regex.Match(
+            uss,
+            Regex.Escape(selector) + @"\s*\{([^}]*)\}",
+            RegexOptions.Singleline);
+        Assert.IsTrue(block.Success, "Missing USS rule for " + selector);
+        StringAssert.Contains(snippet, block.Groups[1].Value.Replace("\r\n", "\n"));
+    }
+
+    static void AssertCssBackgroundSize(string uss, string selector, float widthPx, float heightPx)
+    {
+        Match block = Regex.Match(
+            uss,
+            Regex.Escape(selector) + @"\s*\{([^}]*)\}",
+            RegexOptions.Singleline);
+        Assert.IsTrue(block.Success, "Missing USS rule for " + selector);
+
+        string expected = string.Format(
+            CultureInfo.InvariantCulture,
+            "background-size: {0}px {1}px",
+            widthPx,
+            heightPx);
+        StringAssert.Contains(expected, block.Groups[1].Value.Replace("\r\n", "\n"));
     }
 }

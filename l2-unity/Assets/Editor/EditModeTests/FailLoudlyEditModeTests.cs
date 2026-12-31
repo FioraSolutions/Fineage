@@ -149,7 +149,7 @@ public sealed class FailLoudlyEditModeTests
     [Test]
     public void Orb_launch_at_release_without_a_caster_throws_with_the_skill()
     {
-        var ex = Assert.Throws<ArgumentNullException>(() => MagicSkillOrbLaunch.ForceAtRelease(null, 1177));
+        var ex = Assert.Throws<ArgumentNullException>(() => MagicSkillOrbLaunch.ForceAtRelease(null, 1177, 1UL));
 
         StringAssert.Contains("skill=1177", ex.Message);
     }
@@ -183,15 +183,22 @@ public sealed class FailLoudlyEditModeTests
         {
             foreach (ItemGrade grade in new[] { ItemGrade.none, ItemGrade.d, ItemGrade.c, ItemGrade.b, ItemGrade.a, ItemGrade.s })
             {
-                int skillId = MagicSkillUseKindCatalog.ChargeSkillId(shot, grade);
+                int skillId = MagicSkillUseKindCatalog.ChargeSkillId(ShotUser.Player, shot, grade);
                 SoundEntry row = Array.Find(root.entries, e => e.skillId == skillId && e.level == 1);
                 Assert.IsNotNull(row, "skillsoundgrp row for charge skill " + skillId + " (" + shot + "/" + grade + ")");
                 Assert.IsFalse(string.IsNullOrEmpty(row.cast), "cast token of charge skill " + skillId);
                 Assert.IsFalse(string.IsNullOrEmpty(row.shot), "shot token of charge skill " + skillId);
                 checkedSkills++;
             }
+
+            int beastSkillId = MagicSkillUseKindCatalog.ChargeSkillId(ShotUser.Beast, shot, ItemGrade.none);
+            SoundEntry beastRow = Array.Find(root.entries, e => e.skillId == beastSkillId && e.level == 1);
+            Assert.IsNotNull(beastRow, "skillsoundgrp row for beast charge skill " + beastSkillId + " (" + shot + ")");
+            Assert.IsFalse(string.IsNullOrEmpty(beastRow.cast), "cast token of beast charge skill " + beastSkillId);
+            Assert.IsFalse(string.IsNullOrEmpty(beastRow.shot), "shot token of beast charge skill " + beastSkillId);
+            checkedSkills++;
         }
 
-        Assert.AreEqual(18, checkedSkills, "3 shot families x 6 grades");
+        Assert.AreEqual(21, checkedSkills, "player 3x6 + beast 3");
     }
 }
