@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
-using UnityEditor.Animations;
 using UnityEngine;
 
 /// <summary>
@@ -18,6 +17,10 @@ using UnityEngine;
 /// therefore resolve the pawn's registered IAnimationController (the AnimationManager roster,
 /// where both spawners register via World.RegisterSpawnAnimation) instead of assuming a root
 /// NetworkAnimationController or a cached Entity.Animator.
+///
+/// Player pawns use real <see cref="BaseAnimationController"/> / <see cref="NetworkAnimationController"/>
+/// bodies (see <see cref="SocialGraphOverrideEditModeTests"/>) so
+/// <see cref="PlayerSocialAnimApply.TryPrepareSocialClip"/> can swap the social override.
 ///
 /// Creatures are the same shared path: Mobius sends SocialAction to NPCs and monsters too
 /// (Npc.onRandomAnimation Npc.java:241 -> Creature.broadcastSocialAction Creature.java:626;
@@ -36,6 +39,7 @@ public sealed class OwnSocialActionEditModeTests
     const int MonsterObjectId = 219004;
     const int ApplaudWireId = 11; // Mobius SocialAction gesture ids: 2..15, 11 = APPLAUSE.
 
+    /// <summary>Creature tests only: records CrossFades without a BaseAnimationController body.</summary>
     sealed class RecordingController : IAnimationController
     {
         readonly Animator _animator;
@@ -77,6 +81,31 @@ public sealed class OwnSocialActionEditModeTests
         public event Action<string> OnAnimationFinishedHit { add { } remove { } }
     }
 
+    /// <summary>Reads <see cref="BaseAnimationController.EditModeCrossFadeInFixedTimeCount"/> after PlaySocial.</summary>
+    sealed class CrossFadeRecorder
+    {
+        readonly BaseAnimationController _body;
+
+        public CrossFadeRecorder(BaseAnimationController body)
+        {
+            _body = body;
+            _body.EditModeResetCrossFadeCount();
+        }
+
+        public BaseAnimationController Body => _body;
+
+        public List<string> CrossFadedStates
+        {
+            get
+            {
+                var list = new List<string>();
+                if (_body.EditModeCrossFadeInFixedTimeCount > 0)
+                    list.Add(InterludeSocialAnimationCatalog.SocialAnimatorStateName);
+                return list;
+            }
+        }
+    }
+
     AnimationManager _animations;
     IAnimationManager _previousRelease;
     readonly List<GameObject> _roots = new List<GameObject>();
@@ -101,9 +130,20 @@ public sealed class OwnSocialActionEditModeTests
         _previousRelease = null;
         _animations = null;
 
+        AbnormalAnimFreezeGate.ClearAll();
+        SocialActionLocomotionArbitration.Forget(HeroObjectId);
+        SocialActionLocomotionArbitration.Forget(RemoteObjectId);
+        SocialActionLocomotionArbitration.Forget(NpcObjectId);
+        SocialActionLocomotionArbitration.Forget(MonsterObjectId);
+
         for (int i = 0; i < _roots.Count; i++)
-            if (_roots[i] != null)
-                UnityEngine.Object.DestroyImmediate(_roots[i]);
+        {
+            if (_roots[i] == null)
+                continue;
+            foreach (Animator a in _roots[i].GetComponentsInChildren<Animator>(true))
+                SocialActionLocomotionArbitration.Forget(0);
+            UnityEngine.Object.DestroyImmediate(_roots[i]);
+        }
         _roots.Clear();
     }
 
@@ -115,41 +155,69 @@ public sealed class OwnSocialActionEditModeTests
         AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(
             "Assets/Resources/Data/Animations/Animator/_Template/" + templateName + ".controller");
 
-    /// <summary>
-    /// Builds a pawn shaped like the real spawn: Entity on the root, Animator on a child for
-    /// the hero (race prefab layout) or on the root for the remote (User prefab layout), with
-    /// a recording IAnimationController registered in the roster under the pawn's objectId —
-    /// the same registration PlayerSpawner / UserSpawner perform.
-    /// </summary>
-    (Entity Pawn, RecordingController Controller) BuildPawn<T>(int objectId, bool animatorOnRoot)
-        where T : Entity
+    static void EnsureGraph(BaseAnimationController body)
     {
-        var overrideController = LoadRaceOverride("FElf");
-        Assert.IsNotNull(overrideController, "missing FElf player override controller");
+        if (body.IsMotionGraphBound)
+            return;
+        body.OnSpawnActivated();
+    }
 
-        var root = new GameObject(typeof(T).Name + "_" + objectId);
+    (PlayerEntity Pawn, CrossFadeRecorder Controller) BuildHero(int objectId)
+    {
+        AnimatorOverrideController oc = LoadRaceOverride("FElf");
+        Assert.IsNotNull(oc, "missing FElf player override controller");
+
+        var root = new GameObject("Player_FElf_" + objectId);
         _roots.Add(root);
-        var entity = root.AddComponent<T>();
+        var entity = root.AddComponent<PlayerEntity>();
         entity.Identity = new EntityIdentity { Id = objectId };
         entity.RaceId = CharacterRaceAnimation.FElf;
 
-        var animGo = animatorOnRoot ? root : new GameObject("FElf_anim_user");
-        if (!animatorOnRoot)
-            animGo.transform.SetParent(root.transform, false);
+        var animGo = new GameObject("FElf_anim_player");
+        animGo.transform.SetParent(root.transform, false);
+        Transform bone = new GameObject("Bone").transform;
+        bone.SetParent(animGo.transform, false);
 
-        var animator = animGo.AddComponent<Animator>();
-        animator.runtimeAnimatorController = overrideController;
+        Animator animator = animGo.AddComponent<Animator>();
+        animator.runtimeAnimatorController = oc;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        MotionGraphAvatar.Ensure(animator);
+        var body = animGo.AddComponent<BaseAnimationController>();
+        body.Initialize();
+        EnsureGraph(body);
+        Assert.IsTrue(body.IsMotionGraphBound, "hero motion graph must be bound for this test");
 
-        var controller = new RecordingController(animator);
-        _handles.Add(_animations.RegisterController(objectId, controller, entity));
-        return (entity, controller);
+        _handles.Add(_animations.RegisterController(objectId, body, entity));
+        return (entity, new CrossFadeRecorder(body));
     }
 
-    /// <summary>
-    /// Builds a creature pawn (NPC/monster) shaped like the real spawn: Entity on the root,
-    /// NetworkAnimationController + Animator on the root over Npc_Basic / Monster_Basic,
-    /// registered in the roster — NpcSpawner / MonsterSpawner register exactly this way.
-    /// </summary>
+    (UserEntity Pawn, CrossFadeRecorder Controller) BuildRemote(int objectId)
+    {
+        AnimatorOverrideController oc = LoadRaceOverride("FElf");
+        Assert.IsNotNull(oc, "missing FElf player override controller");
+
+        var root = new GameObject("User_FElf_" + objectId);
+        _roots.Add(root);
+        var entity = root.AddComponent<UserEntity>();
+        entity.Identity = new EntityIdentity { Id = objectId };
+        entity.RaceId = CharacterRaceAnimation.FElf;
+
+        Transform bone = new GameObject("Bone").transform;
+        bone.SetParent(root.transform, false);
+
+        Animator animator = root.AddComponent<Animator>();
+        animator.runtimeAnimatorController = oc;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        MotionGraphAvatar.Ensure(animator);
+        var body = root.AddComponent<NetworkAnimationController>();
+        body.Initialize();
+        EnsureGraph(body);
+        Assert.IsTrue(body.IsMotionGraphBound, "remote motion graph must be bound for this test");
+
+        _handles.Add(_animations.RegisterController(objectId, body, entity));
+        return (entity, new CrossFadeRecorder(body));
+    }
+
     (Entity Pawn, RecordingController Controller) BuildCreature<T>(int objectId, string templateName)
         where T : Entity
     {
@@ -172,7 +240,7 @@ public sealed class OwnSocialActionEditModeTests
     [Test]
     public void Own_social_action_crossfades_social01_on_the_local_hero()
     {
-        var (hero, controller) = BuildPawn<PlayerEntity>(HeroObjectId, animatorOnRoot: false);
+        var (hero, controller) = BuildHero(HeroObjectId);
 
         EntityActionVisual.PlaySocial(hero, ApplaudWireId);
 
@@ -184,7 +252,7 @@ public sealed class OwnSocialActionEditModeTests
     [Test]
     public void Remote_social_action_crossfades_social01_on_the_remote_player()
     {
-        var (remote, controller) = BuildPawn<UserEntity>(RemoteObjectId, animatorOnRoot: true);
+        var (remote, controller) = BuildRemote(RemoteObjectId);
 
         EntityActionVisual.PlaySocial(remote, ApplaudWireId);
 
