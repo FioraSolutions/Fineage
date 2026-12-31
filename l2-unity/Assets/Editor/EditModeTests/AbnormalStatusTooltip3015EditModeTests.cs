@@ -185,7 +185,7 @@ public sealed class AbnormalStatusTooltip3015EditModeTests
     public IEnumerator Buff_expiring_while_hovered_closes_or_updates_remaining_time()
     {
         _tray.SetTrayCell(new SkillInstance(1068, 1, false, false), 1f);
-        using (var enter = PointerEnterEvent.GetPooled())
+        using (var enter = MouseOverEvent.GetPooled())
         {
             enter.target = _slot;
             _slot.SendEvent(enter);
