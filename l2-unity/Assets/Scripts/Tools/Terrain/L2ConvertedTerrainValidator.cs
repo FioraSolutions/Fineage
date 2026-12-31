@@ -166,6 +166,13 @@ public static class L2ConvertedTerrainValidator
         if (layersArr.depth != splatArr.depth)
             res.errors.Add(tag + "_Layers depth " + layersArr.depth + " != _Splatmaps depth " + splatArr.depth);
 
+        if (!L2TerrainOverlayArrayBakePolicy.TryComputeRequiredLayerArraySizeForTile(tileId, slots, out int reqLayerW, out int reqLayerH))
+            res.errors.Add(tag + "_Layers required size could not be derived from overlay diffuse sources");
+        else if (reqLayerW > 0 && reqLayerH > 0
+            && (layersArr.width < reqLayerW || layersArr.height < reqLayerH))
+            res.errors.Add(tag + "_Layers is " + layersArr.width + "x" + layersArr.height
+                + " but overlay diffuse sources require at least " + reqLayerW + "x" + reqLayerH);
+
         Vector4 grid = mat.HasProperty("_L2TerrainSplatGrid") ? mat.GetVector("_L2TerrainSplatGrid") : Vector4.zero;
         res.splatWidth = splatArr.width;
         res.splatHeight = splatArr.height;
