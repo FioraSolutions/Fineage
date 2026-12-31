@@ -136,7 +136,7 @@ public sealed class AbnormalStatusTooltip3015EditModeTests
     public IEnumerator Hover_shows_exactly_one_tooltip_and_not_L2ToolTip()
     {
         _tray.SetTrayCell(new SkillInstance(1068, 1, false, false), 59f);
-        using (var enter = PointerEnterEvent.GetPooled())
+        using (var enter = MouseOverEvent.GetPooled())
         {
             enter.target = _slot;
             _slot.SendEvent(enter);
