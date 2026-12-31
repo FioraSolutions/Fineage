@@ -17,7 +17,11 @@ public sealed class DeadMobPickVolume3048EditModeTests
     readonly List<GameObject> _tearDown = new List<GameObject>();
 
     [SetUp]
-    public void SetUp() => NpcPickVolumeBounds.ClearForTests();
+    public void SetUp()
+    {
+        NpcPickVolumeBounds.ClearForTests();
+        EntitySpawnShared.SetEditModeSpawnAnimationFallback(new AnimationManager());
+    }
 
     [TearDown]
     public void TearDown()
@@ -30,6 +34,7 @@ public sealed class DeadMobPickVolume3048EditModeTests
 
         _tearDown.Clear();
         NpcPickVolumeBounds.ClearForTests();
+        EntitySpawnShared.SetEditModeSpawnAnimationFallback(null);
     }
 
     static Npcgrp LoadNpcgrpRow(int npcId)
@@ -64,7 +69,7 @@ public sealed class DeadMobPickVolume3048EditModeTests
         instance.SetActive(true);
         _tearDown.Add(instance);
 
-        MonsterEntity entity = instance.GetComponent<MonsterEntity>();
+        MonsterEntity entity = instance.GetComponentInChildren<MonsterEntity>(true);
         if (entity == null)
             entity = instance.AddComponent<MonsterEntity>();
         entity.NpcData = new NpcData(new NpcName { Name = "Wolf" }, grp);

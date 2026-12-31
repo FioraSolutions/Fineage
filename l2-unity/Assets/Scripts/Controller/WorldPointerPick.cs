@@ -190,6 +190,11 @@ public static class WorldPointerPick
             if (ignorable)
                 continue;
 
+            // Interactive hit above walk geometry (flying mob, merchant head over counter): not LOS-blocked (#3054).
+            Vector3 interactivePoint = ray.GetPoint(interactiveAlongRay);
+            if (interactivePoint.y > candidate.point.y + BlockerClearanceMeters)
+                continue;
+
             return true;
         }
 

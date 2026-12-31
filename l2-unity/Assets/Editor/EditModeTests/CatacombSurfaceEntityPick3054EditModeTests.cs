@@ -22,6 +22,7 @@ public sealed class CatacombSurfaceEntityPick3054EditModeTests
     {
         _dropPicker = new ItemDropPicker(new ItemDropLayerService());
         NpcPickVolumeBounds.ClearForTests();
+        EntitySpawnShared.SetEditModeSpawnAnimationFallback(new AnimationManager());
     }
 
     [TearDown]
@@ -35,6 +36,7 @@ public sealed class CatacombSurfaceEntityPick3054EditModeTests
 
         _tearDown.Clear();
         NpcPickVolumeBounds.ClearForTests();
+        EntitySpawnShared.SetEditModeSpawnAnimationFallback(null);
     }
 
     [Test]
