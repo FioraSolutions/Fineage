@@ -580,7 +580,6 @@ public sealed class SocialAfterCastChannelEditModeTests
             Environment.TickCount);
         // Cast B starts: the coordinator supersedes A, and A's real visual driver ends A's cast visuals.
         SkillCastSession b = Start(2, SkillB, SkillDeliveryShape.ServerImpact);
-        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Destroy may not be called from edit mode"));
         Assert.IsTrue(orb != null, "A's flying projectile survives the end of A's cast visuals");
         Assert.IsTrue(orb.activeSelf);
         Assert.IsFalse(b.Ended);

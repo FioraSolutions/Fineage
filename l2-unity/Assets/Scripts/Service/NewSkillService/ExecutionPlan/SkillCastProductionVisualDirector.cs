@@ -241,10 +241,7 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
                 return;
             GameObject root = VisualRoot;
             VisualRoot = null;
-            if (Application.isPlaying)
-                Object.Destroy(root);
-            else
-                Object.DestroyImmediate(root);
+            FineageObjectDestroy.Destroy(root);
         }
     }
 }

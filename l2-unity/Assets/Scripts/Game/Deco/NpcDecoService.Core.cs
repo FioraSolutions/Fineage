@@ -68,7 +68,7 @@ public sealed partial class NpcDecoService
                 continue;
 
             ParticleEmitterV2.StopAll(instance);
-            UnityEngine.Object.Destroy(instance.gameObject);
+            FineageObjectDestroy.Destroy(instance.gameObject);
         }
     }
 }
