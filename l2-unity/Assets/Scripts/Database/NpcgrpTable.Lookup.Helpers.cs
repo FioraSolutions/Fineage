@@ -8,16 +8,23 @@ using UnityEngine;
 public partial class NpcgrpTable
 {
     public Npcgrp GetNpcgrp(int id) {
-        Npcgrp npcgrp = null;
         if (_npcgrps == null)
             return null;
-        _npcgrps.TryGetValue(id, out npcgrp);
+        if (_npcgrps.TryGetValue(id, out Npcgrp npcgrp) && npcgrp != null)
+            return npcgrp;
 
-        if(npcgrp == null) {
-            // Debug.LogWarning($"Npcgrp not found for id [{id}]");
+        string dataPath = Path.Combine(Application.streamingAssetsPath, InterludeNpcgrpRelativePath);
+        if (_loggedMissingNpcIds.Add(id))
+        {
+            Debug.LogError(
+                "NpcgrpTable: missing npcgrp npc_id="
+                + id
+                + " in table path=\""
+                + dataPath
+                + "\"");
         }
 
-        return npcgrp;
+        return null;
     }
 
     static void ParsePropertyList(Npcgrp npcgrp, string value)
@@ -57,10 +64,10 @@ public partial class NpcgrpTable
 
     /// <summary>
     /// TargetStatusWnd NpcInfo icons come from the Interlude client npcgrp (<c>UIDATA_NPC.GetNpcProperty</c>,
-    /// TargetStatusWnd.uc:282-289). Npcgrp_Classic.txt is a Classic export: for many NPCs it appends later-chronicle
+    /// TargetStatusWnd.uc:282-289). Npcgrp.txt is a Classic export: for many NPCs it appends later-chronicle
     /// passives and changes levels (Festering Bat 20433: race 4416 level 4 instead of Interlude 3), which painted
     /// icons retail never shows. The property list of every NPC the Interlude npcgrp knows is replaced by the
-    /// Interlude one; NPCs absent from Interlude keep their Classic row.
+    /// Interlude one.
     /// </summary>
     void ApplyInterludePropertyLists()
     {

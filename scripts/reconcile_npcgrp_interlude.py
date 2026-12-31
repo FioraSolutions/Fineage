@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Replace Classic-chronicle npcgrp rows by the Interlude rows of the same npc id.
 
-Npcgrp_Classic.txt comes from a Classic client. Some of its rows reference a mesh that does not exist in
+Npcgrp.txt may retain Classic-chronicle rows; reconcile prefers Interlude dat for the same npc_id.
+Classic export note: Some of its rows reference a mesh that does not exist in
 the original Interlude client (package LineageNPCs4 / LineageMonsters4..16 are not in the Interlude
 animations/*.ukx; or the mesh is not exported by its package). Such a row is a Classic id collision and can
 never resolve to a prefab. When the Interlude dat (docs/interlude-ref/dats/npcgrp.tsv) has the same npc id,

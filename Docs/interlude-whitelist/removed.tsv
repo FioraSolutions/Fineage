@@ -958,7 +958,8 @@ animation-combo-row	MP10	StreamingAssets/Data/Meta/AnimationCombo_Interlude.txt	
 animation-combo-row	MWAIT	StreamingAssets/Data/Meta/AnimationCombo_Interlude.txt	tag not used by any Interlude skillgrp row
 animation-combo-row	MDD	StreamingAssets/Data/Meta/AnimationCombo_Interlude.txt	tag not used by any Interlude skillgrp row
 skill-effects-table	4135 rows	l2-unity/Assets/Editor/L2EffectGenerator/Data/skill-effects.tsv	High Five LineageSkillEffect.u table replaced by Interlude skill.usk table
-skillgrp-rows	20250 rows (5831 skill ids)	l2-unity/Assets/StreamingAssets/Data/Meta/Skillgrp_Classic.txt	skill_id/level pairs absent from Interlude skillgrp.dat; no longer loaded (Classic only supplements non-visual columns of Interlude rows)
+skillgrp-rows	20250 rows (5831 skill ids)	l2-unity/docs/interlude-ref/dats/skillgrp-supplement.txt (was Skillgrp_Classic.txt)	Skillgrp_Classic later-chronicle rows dropped; 14448 Interlude twins supplement non-visual columns only (#3140 PR 3)
+npcgrp-rows	453 npc ids	l2-unity/docs/interlude-ref/dats/npcgrp-runtime.txt (was Npcgrp_Classic.txt)	Later-chronicle-only NPC ids pruned from runtime table; Interlude C6 mesh parity retained (#3140 PR 4)
 effect-generator-manifest	player_vfx_manifest visual 2 (alias)		effect classes not in Interlude lineageeffect.u: d_purplebubble_fl
 effect-generator-manifest	player_vfx_manifest visual 4 (alias)		effect classes not in Interlude lineageeffect.u: z_common_short_ca
 effect-generator-manifest	player_vfx_manifest visual 92 (alias)		effect classes not in Interlude lineageeffect.u: d_pcasting_pp,d_smash_red

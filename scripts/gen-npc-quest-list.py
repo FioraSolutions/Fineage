@@ -3,7 +3,7 @@
 
 Retail NpcGrp row carries the quest ids an NPC offers (npcgrp.tsv columns unk1_cnt/unk1_tab).
 The engine's IsShowQuestMark (Engine.dll 0x1062ae30) walks exactly that list. Fineage's runtime
-Npcgrp_Classic.txt has no quest column, so this generator writes the list next to questname and
+Npcgrp.txt has no quest column, so this generator writes the list next to questname and
 CI (--check) fails when the generated file drifts from npcgrp.tsv.
 
 Quest id 0 entries are the retail "no quest" filler (gremlin 20001 has [0]); they are not

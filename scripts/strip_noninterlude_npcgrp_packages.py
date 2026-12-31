@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Remove npcgrp rows whose mesh package is not an Interlude animations/*.ukx package.
 
-Classic Npcgrp_Classic.txt still carries later-chronicle mesh packages (Branch, branch2,
+Classic Npcgrp.txt still carries later-chronicle mesh packages (Branch, branch2,
 LineageNPCs4, …). They cannot resolve to a prefab in an Interlude-only client and pollute
 ModelTable boot. Idempotent. `--check` exits 1 when any row would be removed.
 """

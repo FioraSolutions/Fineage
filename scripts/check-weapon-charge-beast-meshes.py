@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-NPCGRP = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt"
+NPCGRP = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Npcgrp.txt"
 INDEX = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/NpcPrefabIndex.json"
 RESOURCES = REPO / "l2-unity/Assets/Resources"
 

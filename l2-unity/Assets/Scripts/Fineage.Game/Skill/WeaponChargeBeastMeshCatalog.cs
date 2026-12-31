@@ -9,7 +9,7 @@ using UnityEngine;
 /// </summary>
 public static class WeaponChargeBeastMeshCatalog
 {
-    public const string NpcgrpRelativePath = "Data/Meta/Npcgrp_Classic.txt";
+    public const string NpcgrpRelativePath = "Data/Meta/Npcgrp.txt";
 
     static readonly Regex MeshName = new Regex(@"mesh_name=\[([^\]]+)\]", RegexOptions.Compiled);
     static readonly Regex ClassName = new Regex(@"class_name=\[([^\]]+)\]", RegexOptions.Compiled);

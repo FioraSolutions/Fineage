@@ -88,7 +88,7 @@ Npcgrp package names for these spawn ids already match official Interlude UKX (n
 
 ---
 
-Audit of backend spawn `npcId`s against `Npcgrp_Classic.txt` and Unity Resources meshes under `Assets/Resources/Data/Animations/{package}/{asset}/{asset}.prefab`.
+Audit of backend spawn `npcId`s against `Npcgrp.txt` and Unity Resources meshes under `Assets/Resources/Data/Animations/{package}/{asset}/{asset}.prefab`.
 
 Load path is `ModelTable.GetOrLoadNpc(package.asset)` → `Data/Animations/{package}/{asset}`.
 Monster package typo is fatal: FallbackCreate only retries `LineageNPC*` packages, not monsters.

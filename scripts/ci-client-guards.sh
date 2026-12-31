@@ -33,6 +33,7 @@ python3 scripts/check_systemmsg_c6_parity.py --check
 python3 scripts/check_npcname_c6_parity.py --check
 python3 scripts/check_skillname_c6_parity.py --check
 python3 scripts/check_skillgrp_c6_parity.py --check
+python3 scripts/check_npcgrp_c6_parity.py --check
 python3 scripts/check_npcgrp_interlude_coverage.py --check
 python3 scripts/strip_noninterlude_npcgrp_packages.py --check > /dev/null
 python3 scripts/strip_unimported_npcgrp_packages.py --check > /dev/null

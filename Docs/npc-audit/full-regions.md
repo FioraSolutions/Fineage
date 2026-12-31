@@ -3,7 +3,7 @@
 > Snapshot taken before Batch 4 (Aden) import. After this PR, Aden's 45 official meshes are present; the five Classic-only Aden misses listed in `missing.md` remain. Re-run `/tmp/npc_audit_all.py` after later batches to refresh ranks.
 
 
-Audit of every backend spawn file against `Npcgrp_Classic.txt` and Unity `Data/Animations/{package}/{asset}` prefabs.
+Audit of every backend spawn file against `Npcgrp.txt` and Unity `Data/Animations/{package}/{asset}` prefabs.
 Batches 1–3 already covered start areas, Gludin, and unique Gludio/Dion meshes.
 Ranking below is by unique **missing meshes** (`missing` / `no_prefab`), not texture-only or no-npcgrp ids.
 

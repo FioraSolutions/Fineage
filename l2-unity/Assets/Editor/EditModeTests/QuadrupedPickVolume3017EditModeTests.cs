@@ -16,7 +16,7 @@ public sealed class QuadrupedPickVolume3017EditModeTests
     const string GremlinPrefab = "Assets/Resources/Data/Animations/LineageMonsters/gremlin_m00/gremlin_m00.prefab";
     const string WolfWaitClip = "Assets/Resources/Data/Animations/LineageMonsters/wolf_m00/wolf_m00.ao_Wait.anim";
     const string KeltirWaitClip = "Assets/Resources/Data/Animations/LineageMonsters/keltir_m00/keltir_m00.ao_Wait.anim";
-    const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt";
+    const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp.txt";
 
     const int WolfNpcId = 20120;
     const int KeltirNpcId = 20529;
