@@ -93,7 +93,7 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
 
         SkillCastEndLedger.BindPipelineCast(CasterId, GenHeal, SkillHeal);
         SkillCastEndLedger.ForPipelineCast(CasterId, GenHeal).SuppressPendingParts = true;
-        EndVisualCast(new SkillCastId(CasterId, GenHeal));
+        EndVisualCast(new SkillCastId(CasterId, GenHeal), SkillCastEndReason.Cancelled);
         Assert.IsTrue(healRoot == null, "cancelled cast visual root is destroyed");
         Assert.AreEqual(0, CountDescendantsNamed(_caster.transform, "wh_heal_ca"), "cancel must not leave wh_heal_ca on pawn");
 
@@ -225,10 +225,10 @@ public sealed class StrayHealCastVfx3049PartAEditModeTests
         }
     }
 
-    void EndVisualCast(SkillCastId castId)
+    void EndVisualCast(SkillCastId castId, SkillCastEndReason reason)
     {
         var director = new SkillCastProductionVisualDirector(null, null, null);
-        director.EndCast(castId);
+        director.EndCast(castId, reason);
     }
 
     static CompositePart[] HealImmediateCaParts() => new CompositePart[]
