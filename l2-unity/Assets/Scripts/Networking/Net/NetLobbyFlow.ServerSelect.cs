@@ -46,17 +46,18 @@ public sealed partial class NetLobbyFlow
         await transport.SendAsync(
             NetOpcode.ListServers,
             NetCodec.EncodeListServers(new ListServersMsg()),
-            _nextSeq());
+            _nextSeq()).ConfigureAwait(false);
     }
 
     async Task BeginServerListAfterAuthAsync()
     {
         _awaitingServerList = true;
-        await RequestServerListAsync();
+        await RequestServerListAsync().ConfigureAwait(false);
         int session = _flowSessionId;
         try
         {
-            await WaitUntil(() => !_awaitingServerList || session != _flowSessionId, ServerListTimeoutSeconds);
+            await WaitUntil(() => !_awaitingServerList || session != _flowSessionId, ServerListTimeoutSeconds)
+                .ConfigureAwait(false);
         }
         catch (TimeoutException)
         {
@@ -75,11 +76,12 @@ public sealed partial class NetLobbyFlow
     async Task RequestServerListWithTimeoutAsync()
     {
         _awaitingServerList = true;
-        await RequestServerListAsync();
+        await RequestServerListAsync().ConfigureAwait(false);
         int session = _flowSessionId;
         try
         {
-            await WaitUntil(() => !_awaitingServerList || session != _flowSessionId, ServerListTimeoutSeconds);
+            await WaitUntil(() => !_awaitingServerList || session != _flowSessionId, ServerListTimeoutSeconds)
+                .ConfigureAwait(false);
         }
         catch (TimeoutException)
         {
@@ -98,12 +100,12 @@ public sealed partial class NetLobbyFlow
     {
         if (serverId <= 0)
         {
-            await RequestServerListWithTimeoutAsync();
+            await RequestServerListWithTimeoutAsync().ConfigureAwait(false);
             return;
         }
 
         _autoSelectServerId = serverId;
-        await SendSelectServerAsync(serverId, fromAutoReselect: true);
+        await SendSelectServerAsync(serverId, fromAutoReselect: true).ConfigureAwait(false);
     }
 
     public async Task ConfirmServerSelection(int serverId)
@@ -112,7 +114,7 @@ public sealed partial class NetLobbyFlow
             return;
         if (serverId <= 0)
             return;
-        await SendSelectServerAsync(serverId, fromAutoReselect: false);
+        await SendSelectServerAsync(serverId, fromAutoReselect: false).ConfigureAwait(false);
     }
 
     async Task SendSelectServerAsync(int serverId, bool fromAutoReselect)
@@ -121,7 +123,7 @@ public sealed partial class NetLobbyFlow
         if (transport == null || !transport.Connected)
         {
             if (fromAutoReselect)
-                await FallBackToServerSelectUiAsync("Could not reach login server.");
+                await FallBackToServerSelectUiAsync("Could not reach login server.").ConfigureAwait(false);
             else
                 ShowServerSelectError("Login connection lost.");
             return;
@@ -135,10 +137,10 @@ public sealed partial class NetLobbyFlow
             await transport.SendAsync(
                 NetOpcode.SelectServer,
                 NetCodec.EncodeSelectServer(new SelectServerMsg { ServerId = serverId }),
-                _nextSeq());
+                _nextSeq()).ConfigureAwait(false);
             try
             {
-                await WaitUntil(() => !_selectServerInFlight, SelectServerTimeoutSeconds);
+                await WaitUntil(() => !_selectServerInFlight, SelectServerTimeoutSeconds).ConfigureAwait(false);
             }
             catch (TimeoutException)
             {
@@ -153,7 +155,7 @@ public sealed partial class NetLobbyFlow
             SetServerSelectConfirmEnabled(SelectedServerConfirmEnabled());
             if (fromAutoReselect)
             {
-                await FallBackToServerSelectUiAsync("Server selection timed out.");
+                await FallBackToServerSelectUiAsync("Server selection timed out.").ConfigureAwait(false);
                 return;
             }
 
@@ -165,7 +167,7 @@ public sealed partial class NetLobbyFlow
             SetServerSelectConfirmEnabled(SelectedServerConfirmEnabled());
             Debug.LogError("[Net] SelectServer failed: " + ex.Message);
             if (fromAutoReselect)
-                await FallBackToServerSelectUiAsync(ex.Message);
+                await FallBackToServerSelectUiAsync(ex.Message).ConfigureAwait(false);
             else
                 ShowServerSelectError("Could not select server.");
         }
@@ -236,7 +238,7 @@ public sealed partial class NetLobbyFlow
     {
         _autoSelectServerId = 0;
         _ = failedAutoServerId;
-        await RequestServerListWithTimeoutAsync();
+        await RequestServerListWithTimeoutAsync().ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(message))
             ShowServerSelectError(message);
     }

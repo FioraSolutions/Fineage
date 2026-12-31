@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
@@ -43,6 +44,7 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
         SetField(login, "_labelError", new Label());
         PinLegacySingleton(login, typeof(LoginWindow));
         var serverWin = _stubRoot.AddComponent<ServerSelectWindow>();
+        PrimeServerSelectWindowForNetFlowTests(serverWin);
         PinLegacySingleton(serverWin, typeof(ServerSelectWindow));
         LoginPacketServices.ClearLoginRuntime();
         _savedTlsPins = FineageWireConfig.NetTlsSpkiPins;
@@ -100,9 +102,11 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
 
         MethodInfo auto = FlowType.GetMethod("TryAutoSelectServerAfterRestartAsync", InstanceAny);
         Task task = (Task)auto.Invoke(flow, new object[] { 2 });
+        WaitForOutboundBytes(slot[0], minBytes: 1);
+        Assert.AreEqual(1, GetField<int>(flow, "_selectServerSession"));
+        SetField(flow, "_selectServerInFlight", false);
         task.GetAwaiter().GetResult();
 
-        Assert.AreEqual(1, GetField<int>(flow, "_selectServerSession"));
         Assert.AreEqual(2, GetField<int>(flow, "_autoSelectServerId"));
     }
 
@@ -217,10 +221,11 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
         MethodInfo confirm = FlowType.GetMethod("ConfirmServerSelection", InstanceAny);
         Task first = (Task)confirm.Invoke(flow, new object[] { 1 });
         Assert.IsTrue(GetField<bool>(flow, "_selectServerInFlight"));
-        Assert.AreEqual(1, ReadOutboundPumpQueueCount(transport), "first confirm sends one SelectServer frame");
+        WaitForOutboundBytes(transport, minBytes: 1);
+        long bytesAfterFirst = OutboundBytesWritten(transport);
         Task second = (Task)confirm.Invoke(flow, new object[] { 1 });
         Assert.IsTrue(second.IsCompleted);
-        Assert.AreEqual(1, ReadOutboundPumpQueueCount(transport), "second confirm must not enqueue another frame");
+        Assert.AreEqual(bytesAfterFirst, OutboundBytesWritten(transport), "second confirm must not enqueue another frame");
         SetField(flow, "_selectServerInFlight", false);
         first.GetAwaiter().GetResult();
     }
@@ -280,14 +285,9 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
     [Test]
     public void Silent_tls_server_probe_completes_within_probe_timeout()
     {
-        const string goldenPin = "rCAoscn82cgTtNQIlNBdXBbON/ijW5hNeJ2yBuhffV4=";
-        const string goldenCertDerBase64 =
-            "MIIC/DCCAeSgAwIBAgIUA35iifJwUm063jNGw026kqOP+yYwDQYJKoZIhvcNAQELBQAwHjEcMBoGA1UEAwwTZmluZWFnZS1nb2xkZW4tdGVzdDAeFw0yNjEyMTkwNTUyMzBaFw0zNjEyMTYwNTUyMzBaMB4xHDAaBgNVBAMME2ZpbmVhZ2UtZ29sZGVuLXRlc3QwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDdmDLF+YBoaOLrt59y+rsYmCluKxne86hFaG/qMTAlEG/HRdrtD+3XKU2s8lV/IkssvGGyb0ZfrldQiOxAB30EdovCmkBF42hBMoKLDX4i2lMngESYsdjjSLAb5DWPtjhvBarD83bVu1vtHwbGu5BfaF+nKWmXEplgXybeF5wIlosHWfQA9gWrpzLJUkVXo3iFLv/HoNYmQ/4fgA9zfpm3RfbvZB7UoQmlKQbUUgVfChBFDzaiJHYRFH3FMIJ1S/4z5ZVm0xsG7vsqLSug6xIPHOLKSDws1jX/epJdZVjuANo3PhtXSqE5jWNzc8r2ycqgpjK4jWg4gtcAdD7DSU0vAgMBAAGjMjAwMB0GA1UdDgQWBBQ13x4cfgK2yBhgih3sFEj3ka6HPDAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQBPtW8uMU9L3B7+iSWUCWMJ3GfqNE9ixom0xKpsCYg8Sf7o63mORDFln3iZy2ou6ESVmaaYdcXZvuCu0QyBEHTbp2j+Pwk241SpKLp1agpA/eWODhI8ph8KFO3zdE1SDKCHYIO/I/YtmzeVGTTCiB2pYghwmrj+mKyR1t54rdC7NmHB0P0Be6y8zWMzc2T5LlBH+TndwvD8uur+d+b4FNHZ5ceZz2gsZnDZsS0m8LylXNnSD5VgtjYQUUtk+oJcp8+wNnWoPAex4YjyKUDuSuwiScQMQnwUmYVPGDQ2AzQ5AVKZHKqShvunzzF4XvDiKFaICyTt8o0/vL3meRWqkR1q";
-
-        FineageWireConfig.NetTlsSpkiPins = goldenPin;
         FineageWireConfig.ZoneHostAllowlist = NetZoneHostAllowlist.CreateLocalAllowlist();
-        byte[] certDer = Convert.FromBase64String(goldenCertDerBase64);
-        using var cert = new X509Certificate2(certDer);
+        using X509Certificate2 cert = CreateTlsTestCertificateWithPrivateKey("fineage-silent-probe-test");
+        FineageWireConfig.NetTlsSpkiPins = NetTlsSpki.ComputeSha256Pin(cert);
         using var server = StartTlsSilentServer(cert);
 
         object service = Activator.CreateInstance(ProbeType,
@@ -353,9 +353,35 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
 
         var transport = new NetTransport(_ => { });
         SetPrivate(transport, "_client", client);
-        SetPrivate(transport, "_stream", new MemoryStream());
+        AttachFakeConnectedStream(transport, new MemoryStream());
         _transportsToDispose.Add(transport);
         return transport;
+    }
+
+    static void PrimeServerSelectWindowForNetFlowTests(ServerSelectWindow serverWin)
+    {
+        VisualTreeAsset windowTemplate = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Login/ServerSelectWindow");
+        VisualTreeAsset rowTemplate = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Login/ServerSelectRow");
+        Assert.IsNotNull(windowTemplate, "ServerSelectWindow.uxml");
+        Assert.IsNotNull(rowTemplate, "ServerSelectRow.uxml");
+
+        VisualElement root = windowTemplate.Instantiate();
+        SetPrivate(serverWin, "_windowEle", root);
+        SetPrivate(serverWin, "_rowTemplate", rowTemplate);
+
+        VisualElement shell = root.Q("NCLoginServerWnd") ?? root;
+        SetPrivate(serverWin, "_listContentContainer", shell.Q<VisualElement>("ServerContainer"));
+        SetPrivate(serverWin, "_confirmButton", shell.Q<Button>("ConfirmButton"));
+    }
+
+    static void AttachFakeConnectedStream(NetTransport transport, Stream stream)
+    {
+        SetPrivate(transport, "_stream", stream);
+        object outbound = typeof(NetTransport).GetField("_outbound", InstanceAny).GetValue(transport);
+        Assert.IsNotNull(outbound, "NetTransport._outbound");
+        outbound.GetType()
+            .GetMethod("Attach", InstanceAny, null, new[] { typeof(Stream) }, null)
+            .Invoke(outbound, new object[] { stream });
     }
 
     static void SetPrivate(object target, string name, object value)
@@ -370,6 +396,20 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
         object outbound = typeof(NetTransport).GetField("_outbound", InstanceAny).GetValue(transport);
         object queue = outbound.GetType().GetField("_queue", InstanceAny).GetValue(outbound);
         return (int)queue.GetType().GetProperty("Count", InstanceAny).GetValue(queue);
+    }
+
+    static long OutboundBytesWritten(NetTransport transport)
+    {
+        var stream = (Stream)typeof(NetTransport).GetField("_stream", InstanceAny).GetValue(transport);
+        return stream is MemoryStream memoryStream ? memoryStream.Length : stream.Position;
+    }
+
+    static void WaitForOutboundBytes(NetTransport transport, int minBytes, int timeoutMs = 2000)
+    {
+        var deadline = Stopwatch.StartNew();
+        while (OutboundBytesWritten(transport) < minBytes && deadline.ElapsedMilliseconds < timeoutMs)
+            Thread.Sleep(10);
+        Assert.GreaterOrEqual(OutboundBytesWritten(transport), minBytes, "outbound pump must flush SelectServer frame");
     }
 
     sealed class SilentTlsListenerHandle : IDisposable
@@ -392,6 +432,21 @@ public sealed class ServerSelectNetLobbyFlowEditModeTests
             try { _listener.Stop(); } catch { /* ignore */ }
             try { _cts.Dispose(); } catch { /* ignore */ }
         }
+    }
+
+    static X509Certificate2 CreateTlsTestCertificateWithPrivateKey(string commonName)
+    {
+        Type builderType = typeof(NetTlsClientEditModeTests).GetNestedType("TestX509Builder", BindingFlags.NonPublic);
+        Assert.IsNotNull(builderType, "NetTlsClientEditModeTests.TestX509Builder");
+        MethodInfo create = builderType.GetMethod(
+            "CreateSelfSigned",
+            BindingFlags.Public | BindingFlags.Static,
+            null,
+            new[] { typeof(string), typeof(RSA), typeof(bool) },
+            null);
+        Assert.IsNotNull(create, "TestX509Builder.CreateSelfSigned");
+        var key = RSA.Create(2048);
+        return (X509Certificate2)create.Invoke(null, new object[] { commonName, key, false });
     }
 
     static SilentTlsListenerHandle StartTlsSilentServer(X509Certificate2 serverCert)

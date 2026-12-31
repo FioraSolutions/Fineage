@@ -204,6 +204,17 @@ public sealed class ZoneHealthProbeService : IDisposable
             using (probeCts.Token.Register(() => resultTcs.TrySetResult(null)))
                 return await resultTcs.Task.ConfigureAwait(false);
         }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning(
+                "[ZoneHealthProbe] probe failed for serverId=" + entry.ServerId + " host=" + normalized + ":" + port + ": "
+                + ex.Message);
+            return null;
+        }
         finally
         {
             if (resultTcs != null && !resultTcs.Task.IsCompleted)

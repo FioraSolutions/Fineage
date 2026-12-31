@@ -41,12 +41,13 @@ public sealed partial class NetLobbyFlow
 
     static async Task WaitUntil(Func<bool> pred, float seconds)
     {
-        float start = Time.realtimeSinceStartup;
+        // Wall clock: Time.realtimeSinceStartup stalls when EditMode blocks the main thread on Task.GetAwaiter().GetResult().
+        var wait = System.Diagnostics.Stopwatch.StartNew();
         while (!pred())
         {
-            if (Time.realtimeSinceStartup - start > seconds)
+            if (wait.Elapsed.TotalSeconds > seconds)
                 throw new TimeoutException("net wait");
-            await Task.Delay(20);
+            await Task.Delay(20).ConfigureAwait(false);
         }
     }
 
