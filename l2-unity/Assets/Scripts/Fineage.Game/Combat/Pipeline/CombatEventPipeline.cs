@@ -87,6 +87,7 @@ public sealed class CombatEventPipeline
         ActorState caster = Actor(casterId);
         caster.CastSerial++;
         caster.FiredSpellRows.Clear();
+        caster.SwingSoulshot = false;
         BookExpectedDamageFromRows(rows);
         return caster.CastSerial;
     }
