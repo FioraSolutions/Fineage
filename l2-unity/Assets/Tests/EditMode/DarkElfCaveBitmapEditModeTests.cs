@@ -8,8 +8,8 @@ using UnityEngine;
 
 /// <summary>
 /// Data guard for #2274 (not a red-proof test: it is green on dev by design).
-/// The shipped 20_18 sheet mesh must cut out exactly the quads the retail
-/// QuadVisibilityBitmap hides: 4,172 hidden quads of the 255x255 grid.
+/// The shipped 20_18 retail sheet (257×257 vertices, 256×256 quads) must cut out
+/// exactly the quads the retail QuadVisibilityBitmap hides: 4,172 hidden quads.
 /// Unity quad (x,z) is visible iff bitmap bit (bx=z, by=x) is set — the same
 /// swap the terrain converter applies (<c>IsUnityQuadVisible</c>). The guard
 /// re-derives the mapping from the shipped mesh YAML, so a future rebake that
@@ -21,8 +21,10 @@ public sealed class DarkElfCaveBitmapEditModeTests
 {
     const string Tile = "20_18";
     const int BitmapWords = 2048;
-    const int BitmapSide = 256;
-    const int QuadSide = 255;
+    const int RetailVertexSide = 257;
+    const int RetailVertexCount = RetailVertexSide * RetailVertexSide;
+    const int RetailQuadSide = 256;
+    const int BitmapQuadSide = 255;
     const int ExpectedHidden = 4172;
 
     static string TileDir => Path.Combine(Application.dataPath, "Resources/Data/Maps", Tile);
@@ -36,25 +38,72 @@ public sealed class DarkElfCaveBitmapEditModeTests
         Assert.IsTrue(File.Exists(InfoPath), "missing retail dump " + InfoPath);
 
         int[] words = ReadBitmapWords(InfoPath);
-        HashSet<int> hiddenByBitmap = HiddenQuads(words);
+        HashSet<int> hiddenByBitmap = HiddenBitmapQuads(words);
         Assert.AreEqual(ExpectedHidden, hiddenByBitmap.Count,
             "retail bitmap hidden-quad count changed; update the guard and the PlayMode expectations together");
 
         byte[] raw = File.ReadAllBytes(MeshPath);
         int vertexCount = IntField(raw, "m_VertexCount", MeshPath);
         int format = IntField(raw, "m_IndexFormat", MeshPath);
-        Assert.AreEqual(65536, vertexCount, Tile + " sheet must stay a 256x256 vertex grid");
+        Assert.AreEqual(RetailVertexCount, vertexCount, Tile + " sheet must stay a 257×257 retail vertex lattice");
 
         Vector3[] positions;
         ReadPositions(raw, vertexCount, out positions);
         uint[] indices = Indices(HexField(raw, "m_IndexBuffer", MeshPath), MeshPath, format);
 
-        // Vertex index -> grid column/row from the shipped positions (row-major z*256+x).
+        var present = DrawnRetailQuads(positions, indices, vertexCount);
+
+        var resurrected = new List<string>();
+        var droppedVisible = new List<string>();
+        for (int qz = 0; qz < RetailQuadSide; qz++)
+        {
+            for (int qx = 0; qx < RetailQuadSide; qx++)
+            {
+                int id = qz * RetailQuadSide + qx;
+                bool hidden = hiddenByBitmap.Contains(id);
+                bool hasTriangles = present.Contains(id);
+                if (hidden && hasTriangles)
+                    resurrected.Add("quad (" + qx + "," + qz + ") is hidden in the bitmap but drawn in the mesh");
+                else if (!hidden && !hasTriangles)
+                    droppedVisible.Add("quad (" + qx + "," + qz + ") is visible in the bitmap but missing from the mesh");
+            }
+        }
+
+        Assert.IsEmpty(resurrected, "bitmap-vs-mesh mismatches (resurrected holes):\n" + string.Join("\n", resurrected));
+        Assert.IsEmpty(droppedVisible, "bitmap-vs-mesh mismatches (dropped quads):\n" + string.Join("\n", droppedVisible));
+        Assert.AreEqual(RetailQuadSide * RetailQuadSide - ExpectedHidden, present.Count,
+            "distinct drawn quads must equal visible quads");
+    }
+
+    static bool IsUnityQuadVisible(int[] words, int unityX, int unityZ)
+    {
+        // Same law as L2TerrainInfoParser.IsUnityQuadVisible → IsQuadVisible(words, unityZ, unityX).
+        const int quadVisibilitySize = 256;
+        int i = unityX * quadVisibilitySize + unityZ;
+        return ((words[i / 32] >> (i % 32)) & 1) != 0;
+    }
+
+    static HashSet<int> HiddenBitmapQuads(int[] words)
+    {
+        var hidden = new HashSet<int>();
+        for (int qz = 0; qz < BitmapQuadSide; qz++)
+        {
+            for (int qx = 0; qx < BitmapQuadSide; qx++)
+            {
+                if (!IsUnityQuadVisible(words, qx, qz))
+                    hidden.Add(qz * RetailQuadSide + qx);
+            }
+        }
+        return hidden;
+    }
+
+    static HashSet<int> DrawnRetailQuads(Vector3[] positions, uint[] indices, int vertexCount)
+    {
         int[] gridX = new int[vertexCount];
         int[] gridZ = new int[vertexCount];
         DeriveGridIndices(positions, gridX, gridZ);
 
-        var present = new HashSet<int>();
+        var drawn = new HashSet<int>();
         for (int t = 0; t + 2 < indices.Length; t += 3)
         {
             int qx = int.MaxValue;
@@ -66,46 +115,9 @@ public sealed class DarkElfCaveBitmapEditModeTests
                 if (gridX[v] < qx) qx = gridX[v];
                 if (gridZ[v] < qz) qz = gridZ[v];
             }
-            present.Add(qz * QuadSide + qx);
+            drawn.Add(qz * RetailQuadSide + qx);
         }
-
-        var missing = new List<string>();
-        var unexpected = new List<string>();
-        for (int qz = 0; qz < QuadSide; qz++)
-        {
-            for (int qx = 0; qx < QuadSide; qx++)
-            {
-                int id = qz * QuadSide + qx;
-                bool hidden = hiddenByBitmap.Contains(id);
-                bool hasTriangles = present.Contains(id);
-                if (hidden && hasTriangles)
-                    missing.Add("quad (" + qx + "," + qz + ") is hidden in the bitmap but drawn in the mesh");
-                else if (!hidden && !hasTriangles)
-                    unexpected.Add("quad (" + qx + "," + qz + ") is visible in the bitmap but missing from the mesh");
-            }
-        }
-
-        Assert.IsEmpty(missing, "bitmap-vs-mesh mismatches (resurrected holes):\n" + string.Join("\n", missing));
-        Assert.IsEmpty(unexpected, "bitmap-vs-mesh mismatches (dropped quads):\n" + string.Join("\n", unexpected));
-        Assert.AreEqual(QuadSide * QuadSide - ExpectedHidden, present.Count,
-            "distinct drawn quads must equal visible quads");
-    }
-
-    static HashSet<int> HiddenQuads(int[] words)
-    {
-        var hidden = new HashSet<int>();
-        for (int qz = 0; qz < QuadSide; qz++)
-        {
-            for (int qx = 0; qx < QuadSide; qx++)
-            {
-                // Converter law: Unity (x,z) visible iff bitmap (bx=z, by=x) set.
-                int bit = qx * BitmapSide + qz;
-                bool visible = ((words[bit / 32] >> (bit % 32)) & 1) != 0;
-                if (!visible)
-                    hidden.Add(qz * QuadSide + qx);
-            }
-        }
-        return hidden;
+        return drawn;
     }
 
     static int[] ReadBitmapWords(string path)
@@ -252,8 +264,8 @@ public sealed class DarkElfCaveBitmapEditModeTests
         }
         xs.Sort();
         zs.Sort();
-        Assert.AreEqual(256, xs.Count, MeshPath + ": sheet X side must stay 256 vertices");
-        Assert.AreEqual(256, zs.Count, MeshPath + ": sheet Z side must stay 256 vertices");
+        Assert.AreEqual(RetailVertexSide, xs.Count, MeshPath + ": sheet X side must stay 257 retail vertices");
+        Assert.AreEqual(RetailVertexSide, zs.Count, MeshPath + ": sheet Z side must stay 257 retail vertices");
 
         var xIndex = new Dictionary<float, int>();
         for (int i = 0; i < xs.Count; i++)

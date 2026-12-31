@@ -1,0 +1,16 @@
+#2937 PR C — border review (local batch evidence)
+
+Trial (19_18 ↔ 20_18, +Unity Z): max border |ΔY| = 0 m, max XZ gap = 0 m (257 border vertices).
+
+Full rebake: 50 tile roots × (tile mesh + Safenet) = 100 sheet meshes at 66049 verts, UInt32 indices.
+`check-terrain-mesh-grid.py` green.
+
+Tiles called out in Claude #3078 orientation review (border XZ still closed; |ΔY| logged in EditMode):
+- 18_24 ↔ 18_25 (+X): see border-pair-summary.tsv
+- 19_13 ↔ 19_14 (+X)
+- 21_17 ↔ 21_18 (+X): largest |ΔY| among shipped neighbours (~35 m) — orientation outlier under global o=1
+- 18_14: 66049 vertices; QuadVisibility holes reduce triangle count only (EditMode `Tile_18_14_retail_sheet_*`)
+
+Height field check: border mesh Y vs Height.bmp (geodata source), column `max_dy_heightmap_m` in border-pair-summary.tsv.
+
+Command: `python3 scripts/terrain-2937-border-evidence.py` → `/Users/nikitarakitin/fineage-review/2937/`
