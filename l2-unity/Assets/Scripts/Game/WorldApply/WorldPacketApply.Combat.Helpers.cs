@@ -69,12 +69,22 @@ public sealed partial class WorldPacketApply
                       " t=" + Time.realtimeSinceStartup.ToString("F3"));
             return;
         }
+
+        Entity entity = GetEntity(dto.ObjectId);
+        if (entity == null)
+            entity = LocalCasterOrNull(dto.ObjectId);
+        if (entity == null)
+        {
+            if (TryDeferCastCanceled(dto.ObjectId))
+                return;
+            return;
+        }
+
         // The cast is over for everybody: whoever was facing a target for it stops (one end point for local and remote).
         CombatPacketServices.Facing?.EndFollow(dto.ObjectId, "skill-canceled");
         SkillCastPipelinePacketServices.Pipeline.CancelCast(dto.ObjectId, "magic-skill-canceled-packet");
-        Entity entity = GetEntity(dto.ObjectId);
         EntityWorldApply apply;
-        if (entity == null || !TryResolve(entity, out apply))
+        if (!TryResolve(entity, out apply))
             return;
         if (entity == DomainPacketServices.LocalPlayer)
         {
@@ -92,50 +102,18 @@ public sealed partial class WorldPacketApply
         if (dto == null)
             return;
 
-
-
         Entity entity = GetEntity(dto.AttackerObjId);
         if (entity == null)
             entity = LocalCasterOrNull(dto.AttackerObjId);
         if (entity == null)
         {
-            Debug.LogError(
-                "[MagicSkillUse] dropped: no entity objectId=" + dto.AttackerObjId +
-                " skillId=" + dto.SkillId + " level=" + dto.SkillLvl);
+            if (TryDeferCastUse(dto))
+                return;
+            WarnUnknownMagicSkillCaster(dto.AttackerObjId, dto.SkillId);
             return;
         }
 
-        EntityWorldApply apply;
-        if (!TryResolve(entity, out apply))
-        {
-            Debug.LogError(
-                "[MagicSkillUse] dropped: no world apply objectId=" + dto.AttackerObjId +
-                " skillId=" + dto.SkillId + " type=" + entity.GetType().Name);
-            return;
-        }
-
-
-
-        MagicSkillUseTrace.Begin(dto.SkillId);
-        try
-        {
-            // Every caster — the hero, another player, an NPC — opens its own cast lease and animation hold here, before its
-            // skill run is started by the apply below (#2226 5b S5: same hold + lease cycle, no local-player special case).
-            if (MagicSkillPresentation.OpensCast(dto))
-                SkillCastPipelinePacketServices.Pipeline.PrepareIncomingCast(dto);
-            // Local player: presentation is inside PlayerWorldApply → MagicSkillPresentation.
-            // CharInfo / NPC: apply only (EntityActionSkill owns remote anim + SkillCastSound there).
-            apply.OnMagicSkillUse(entity, dto);
-            if (entity != DomainPacketServices.LocalPlayer)
-            {
-                try { SkillCastSound.OnMagicSkillUse(entity, dto); }
-                catch (Exception sfx) { Debug.LogWarning("[SkillCastSound] " + sfx.Message); }
-            }
-        }
-        finally
-        {
-            MagicSkillUseTrace.End();
-        }
+        ApplyMagicSkillUseNow(entity, dto);
     }
 
     public void MagicSkillLaunched(MagicSkillLaunchedDto dto)
@@ -147,21 +125,11 @@ public sealed partial class WorldPacketApply
         if (entity == null)
             entity = LocalCasterOrNull(dto.ObjectId);
         if (entity == null)
-            return;
-
-        // skillsoundgrp spelleffect_sound_3 (*_explotion) on impact.
-        try { SkillCastSound.OnMagicSkillLaunched(entity, dto); }
-        catch (Exception sfx) { Debug.LogWarning("[SkillCastSound] launched " + sfx.Message); }
-        if (dto.Hits.Length > 0)
         {
-            HitManager hits = CombatPacketServices.Hits;
-            if (hits == null)
-            {
-                Debug.LogError("[Skill] MagicSkillLaunched rows dropped: no HitManager casterId=" + dto.ObjectId +
-                               " skillId=" + dto.SkillId);
-                return;
-            }
-            SkillCastPipelinePacketServices.Pipeline.OnSkillHitRows(entity, dto.SkillId, dto.SkillLvl, dto.Hits);
+            TryDeferCastLaunched(dto);
+            return;
         }
+
+        ApplyMagicSkillLaunchedNow(entity, dto);
     }
 }

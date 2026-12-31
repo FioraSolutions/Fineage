@@ -30,7 +30,11 @@ public sealed partial class WorldPacketApply
         if (entity == null)
         {
             if (DeferUntilNpcSpawned(dto.ObjectId, () => Die(dto)))
+            {
+                RecordPendingCastDie(dto.ObjectId);
                 return;
+            }
+
             return;
         }
 
