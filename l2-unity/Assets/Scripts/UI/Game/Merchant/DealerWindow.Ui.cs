@@ -19,48 +19,62 @@ public partial class DealerWindow : L2PopupWindow
     {
         base.InitWindow(root);
 
-        var dragArea = GetElementByClass("drag-area");
+        if (_windowEle == null)
+            return;
+
+        _windowEle.AddToClassList(DealerWindowCatalog.NativeWindowClass);
+
+        EnsureDealerBackTexture();
+
+        VisualElement titleBar = InterludeWindowTitleChrome.EnsureTitleBar(
+            _windowEle,
+            string.Empty,
+            absolutePositioned: false);
+        InterludeWindowTitleChrome.ApplyOuterBorderOverlay(_windowEle);
+        if (titleBar != null)
+            titleBar.AddManipulator(new DragManipulator(titleBar, _windowEle));
+
+        RegisterCloseWindowEventByName(InterludeWindowTitleChrome.CloseButtonName);
+        RegisterClickWindowEvent(_windowEle, titleBar);
+
         _contentBuy = GetElementByClass("content-buy");
         _contentSell = GetElementByClass("content-sell");
 
-        _price = (Label)GetElementById("PriceCount");
-        _adena = (Label) GetElementById("AdenaCount");
-        _currentWeight = (Label)GetElementById("CurrentWeight");
+        _price = (Label)GetElementById("PriceText");
+        _adena = (Label)GetElementById("AdenaText");
+        _currentWeight = (Label)GetElementById("InvenWeight__text");
 
-        _panelSellHeaderName = (Label)GetElementById("SellH1");
-        _panelBuyHeaderName = (Label)GetElementById("BuyH1");
+        _panelSellHeaderName = (Label)GetElementById("TopText");
+        _panelBuyHeaderName = (Label)GetElementById("BottomText");
+        _priceConstLabel = (Label)GetElementById("PriceConstText");
+        _adenaConstLabel = (Label)GetElementById("AdenaConstText");
 
-        var succesBtn = (Button)GetElementById("SuccessButton");
-        succesBtn.RegisterCallback<ClickEvent>((evt) => HandleSuccessButtonClick());
+        Button successBtn = (Button)GetElementById("SuccessButton");
+        successBtn.RegisterCallback<ClickEvent>(_ => HandleSuccessButtonClick());
         RegisterCloseWindowEventByName("CloseButton");
-        _panelSellHeaderName.text = "Sell";
-        _panelBuyHeaderName.text = "Buy";
 
-        DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-        dragArea.AddManipulator(drag);
-
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterClickWindowEvent(_windowEle, dragArea);
-        _weiBar = GetElementById("WeightBg");
-        _weiBarBg = GetElementById("WeightGauge");
+        _weiBar = GetElementById("InvenWeight__track");
+        _weiBarBg = GetElementById("InvenWeight__fill");
         OnCenterScreen(root);
         CreateInitBuy();
-        _windowName = (Label)GetElementById("windows-name-label");
         _productType = ProductType.NONE;
     }
 
-    public void SetWindowName(string windowName)
+    void EnsureDealerBackTexture()
     {
-        _windowName.text = windowName;
-    }
-
-    public void SetHeaderNameBuyPanel(string headerName)
-    {
-        _panelBuyHeaderName.text = headerName;
+        if (Resources.Load<Texture2D>(DealerWindowCatalog.BackTextureResource) == null)
+        {
+            Debug.LogError(
+                "[DealerWindow] missing UI texture resource=\""
+                + DealerWindowCatalog.BackTextureResource
+                + "\" (retail L2UI_CH3.StoreWnd.Store1_back per docs/ui-original/ShopWnd.json).");
+        }
     }
 
     public void SetProductType(ProductType type)
     {
         _productType = type;
+        ApplyPanelHeadersForProductType();
+        ApplyConstLabelsForProductType();
     }
 }

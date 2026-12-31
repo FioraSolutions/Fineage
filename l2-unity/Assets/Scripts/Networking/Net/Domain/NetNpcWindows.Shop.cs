@@ -35,7 +35,7 @@ public static partial class NetNpcWindows
         }
 
         // Interlude BuyList: top = merchant goods, bottom = purchase cart (not player-trade).
-        OpenDealer("Shop", "Item List", "Buy List", ProductType.BUY, products, false, list.ListId, _hasBalance ? _balance.Adena : 0);
+        OpenDealer(ProductType.BUY, products, false, list.ListId, _hasBalance ? _balance.Adena : 0, DealerWindowCatalog.SysstringShopTitle);
     }
 
     static void ShowSell(NetSellList list)
@@ -43,7 +43,7 @@ public static partial class NetNpcWindows
         NetNpcSession.OpenShop(list.NpcObjectId, 0);
         if (list.NpcObjectId > 0)
             NpcDialogClientFacing.OnDialogOpened(list.NpcObjectId);
-        OpenDealer("Shop", "Inventory", "Sell", ProductType.SELL, SellProducts(list.Items), true, 0, _hasBalance ? _balance.Adena : 0);
+        OpenDealer(ProductType.SELL, SellProducts(list.Items), true, 0, _hasBalance ? _balance.Adena : 0, DealerWindowCatalog.SysstringShopTitle);
     }
 
     static void ShowMulti(NetMultiSellList list)
@@ -119,7 +119,14 @@ public static partial class NetNpcWindows
         }
     }
 
-    static void OpenDealer(string title, string sellHeader, string buyHeader, ProductType type, List<Product> products, bool modifySell, int listId, int adena)
+    static void OpenDealer(
+        ProductType type,
+        List<Product> products,
+        bool modifySell,
+        int listId,
+        int adena,
+        int titleSysstringId,
+        int warehouseFeePerLine = 0)
     {
         DealerWindow dealer = MerchantPacketServices.Dealer;
         if (dealer == null)
@@ -129,10 +136,9 @@ public static partial class NetNpcWindows
         double percent = max > 0 ? (weight * 100.0) / max : 0;
         try
         {
-            dealer.SetWindowName(title);
-            dealer.SetHeaderNameSellPanel(sellHeader);
-            dealer.SetHeaderNameBuyPanel(buyHeader);
+            dealer.SetWarehouseFeePerLine(warehouseFeePerLine);
             dealer.SetProductType(type);
+            dealer.ApplyInterludeChrome(titleSysstringId);
             dealer.UpdateBuyData(products, modifySell, listId);
             dealer.UpdateDataForm(adena, percent, weight, max);
             dealer.ShowWindowToCenter();
