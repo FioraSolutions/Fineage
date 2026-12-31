@@ -21,6 +21,12 @@ SUB_MAT = re.compile(r"_sub\d+$")
 FLOAT_RE = re.compile(
     r"^\s*-\s+(?P<name>_HeLocationShape|_FullTlsShape|_UsePolar):\s*(?P<val>-?\d+(?:\.\d+)?)\s*$"
 )
+SPHERE_VEC_RE = re.compile(
+    r"^\s*-\s+_SphereRadiusRangeUc:\s+\{r:\s*(?P<r>-?\d+(?:\.\d+)?),\s*g:\s*(?P<g>-?\d+(?:\.\d+)?),"
+)
+SPHERE_RANGE_RE = re.compile(
+    r"SphereRadiusRange=\(Min=(?P<min>-?[\d.]+),Max=(?P<max>-?[\d.]+)\)"
+)
 
 
 def normalize_start_location_shape(raw: str) -> str:
@@ -92,6 +98,69 @@ def parse_emitters(uc_text: str) -> dict[str, dict[str, str]]:
     return emitters
 
 
+def parse_sphere_radius_range(em: dict[str, str]) -> tuple[float, float] | None:
+    raw = em.get("SphereRadiusRange")
+    if not raw:
+        return None
+    m = SPHERE_RANGE_RE.search(raw)
+    if not m:
+        return None
+    return float(m.group("min")), float(m.group("max"))
+
+
+def set_mat_float_line(text: str, prop: str, value: float) -> tuple[str, bool]:
+    pat = re.compile(
+        rf"^(\s*-\s+{re.escape(prop)}:\s*)(-?\d+(?:\.\d+)?)(\s*)$",
+        re.MULTILINE,
+    )
+
+    def repl(m: re.Match[str]) -> str:
+        return f"{m.group(1)}{value:g}{m.group(3)}"
+
+    new_text, count = pat.subn(repl, text, count=1)
+    return new_text, count > 0
+
+
+def set_mat_sphere_vector(text: str, min_v: float, max_v: float) -> tuple[str, bool]:
+    pat = re.compile(
+        r"^(\s*-\s+_SphereRadiusRangeUc:\s+\{)r:\s*-?[\d.]+,\s*g:\s*-?[\d.]+,(\s*b:\s*0,\s*a:\s*0\}\s*)$",
+        re.MULTILINE,
+    )
+    new_text, count = pat.subn(
+        rf"\g<1>r: {min_v:g}, g: {max_v:g},\g<2>",
+        text,
+        count=1,
+    )
+    return new_text, count > 0
+
+
+def rebake_mat_shape(
+    mat_path: Path,
+    ordinal: int,
+    legacy: float,
+    sphere: tuple[float, float] | None,
+) -> bool:
+    text = mat_path.read_text(encoding="utf-8", errors="replace")
+    original = text
+    floats: dict[str, float] = {}
+    for line in text.splitlines():
+        m = FLOAT_RE.match(line)
+        if m:
+            floats[m.group("name")] = float(m.group("val"))
+    if "_HeLocationShape" in floats:
+        text, _ = set_mat_float_line(text, "_HeLocationShape", float(ordinal))
+    if "_FullTlsShape" in floats:
+        text, _ = set_mat_float_line(text, "_FullTlsShape", legacy)
+    if "_UsePolar" in floats:
+        text, _ = set_mat_float_line(text, "_UsePolar", legacy)
+    if sphere is not None and SPHERE_VEC_RE.search(text):
+        text, _ = set_mat_sphere_vector(text, sphere[0], sphere[1])
+    if text == original:
+        return False
+    mat_path.write_text(text, encoding="utf-8")
+    return True
+
+
 def read_mat_floats(mat_path: Path) -> dict[str, float]:
     out: dict[str, float] = {}
     text = mat_path.read_text(encoding="utf-8", errors="replace")
@@ -116,6 +185,11 @@ def main() -> int:
         action="store_true",
         help="Exit 1 when any material shape fields drift from UC.",
     )
+    parser.add_argument(
+        "--rebake",
+        action="store_true",
+        help="Rewrite shape fields on materials that match a UC emitter (PR2).",
+    )
     args = parser.parse_args()
 
     if not EFFECTS.is_dir():
@@ -126,6 +200,7 @@ def main() -> int:
     mats_without_uc: list[str] = []
     mats_uc_no_emitter: list[str] = []
     expected_by_shape = Counter()
+    rebaked = 0
 
     for mat_path in sorted(EFFECTS.rglob("*.mat")):
         rel = mat_path.relative_to(ROOT).as_posix()
@@ -151,6 +226,12 @@ def main() -> int:
         expected_by_shape[ordinal] += 1
         floats = read_mat_floats(mat_path)
         legacy = legacy_polar_tls_flag(ordinal)
+        sphere = parse_sphere_radius_range(em)
+
+        if args.rebake:
+            if rebake_mat_shape(mat_path, ordinal, legacy, sphere):
+                rebaked += 1
+            floats = read_mat_floats(mat_path)
 
         if "_HeLocationShape" in floats and abs(floats["_HeLocationShape"] - ordinal) > 1e-3:
             mismatches.append(
@@ -172,6 +253,7 @@ def main() -> int:
         f"mismatches={len(mismatches)} "
         f"mats_without_uc={len(mats_without_uc)} "
         f"mats_uc_no_emitter={len(mats_uc_no_emitter)}"
+        + (f" rebaked={rebaked}" if args.rebake else "")
     )
     shape_labels = {BOX: "box", SPHERE: "sphere", POLAR: "polar", ALL: "all"}
     for shape_id in (BOX, SPHERE, POLAR, ALL):

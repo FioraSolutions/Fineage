@@ -8,7 +8,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-/// <summary>Refs #3115 PR1: UC start-location shape → material fields (no .mat rebake in this PR).</summary>
+/// <summary>Refs #3115 / #3056: UC start-location shape → committed material fields.</summary>
 public sealed class EffectStartLocationShape3115EditModeTests
 {
     const string BodyToMindTaUc =
@@ -23,6 +23,13 @@ public sealed class EffectStartLocationShape3115EditModeTests
         "Assets/Resources/Data/Effects/mo_war_cry_v78/mo_war_cry_ca/SpriteEmitter24.mat";
     const string WarCryUc =
         "Assets/Resources/Data/Effects/mo_war_cry_v78/mo_war_cry_ca.uc";
+
+    const string UltimateDefenseCsUc =
+        "Assets/Resources/Data/Effects/s_u612_ca_a_v110/mo_ultimate_defence_cs.uc";
+    const string UltimateDefenseCsSprite5Mat =
+        "Assets/Resources/Data/Effects/s_u612_ca_a_v110/mo_ultimate_defence_cs/SpriteEmitter5.mat";
+    const string UltimateDefenseCsMesh2Mat =
+        "Assets/Resources/Data/Effects/s_u612_ca_a_v110/mo_ultimate_defence_cs/MeshEmitter2.mat";
 
     [TestCase("0", 0, 0f)]
     [TestCase("1", 1, 0f)]
@@ -194,7 +201,7 @@ public sealed class EffectStartLocationShape3115EditModeTests
         Vector4 colorBefore = clone.GetVector("_ColorMulMin");
         bool first = L2EffectMaterialShapeRebake.ApplyShapeFieldsOnly(clone, emitter, info.ClassName);
         bool second = L2EffectMaterialShapeRebake.ApplyShapeFieldsOnly(clone, emitter, info.ClassName);
-        Assert.IsTrue(first, "committed Body to Mind sprite mat shape fields should drift from UC");
+        Assert.IsFalse(first, "committed mat shape fields should match UC after PR2 rebake");
         Assert.IsFalse(second, "second apply must be idempotent");
         Assert.AreEqual(opacityBefore, clone.GetFloat("_Opacity"), 1e-6f);
         Assert.AreEqual(colorBefore, clone.GetVector("_ColorMulMin"));
@@ -218,12 +225,74 @@ public sealed class EffectStartLocationShape3115EditModeTests
     }
 
     [Test]
-    public void Body_to_mind_committed_mats_currently_drift_shape_fields()
+    public void Body_to_mind_committed_mats_match_uc_after_shape_rebake()
     {
         Material sprite = AssetDatabase.LoadAssetAtPath<Material>(BodyToMindTaSpriteMat);
         Material beam = AssetDatabase.LoadAssetAtPath<Material>(BodyToMindTaBeamMat);
-        Assert.AreEqual(0f, sprite.GetFloat("_HeLocationShape"), 1e-4f, "pre-PR2 rebake drift");
-        Assert.AreEqual(0f, beam.GetFloat("_UsePolar"), 1e-4f, "pre-PR2 rebake drift");
+        Assert.AreEqual(2f, sprite.GetFloat("_HeLocationShape"), 1e-4f);
+        Assert.AreEqual(1f, sprite.GetFloat("_FullTlsShape"), 1e-4f);
+        Assert.AreEqual(1f, beam.GetFloat("_UsePolar"), 1e-4f);
+    }
+
+    [Test]
+    public void Mo_ultimate_defence_cs_sprite_emitter5_is_polar_per_uc()
+    {
+        Assert.IsTrue(
+            L2EffectUcEmitterParser.TryParseFileInfo(UltimateDefenseCsUc, out UcFileInfo info, out _),
+            UltimateDefenseCsUc);
+        UcEmitterDefinition em = info.Emitters.Find(e => e.EmitterName == "SpriteEmitter5");
+        Assert.IsNotNull(em);
+        Assert.IsTrue(em.IsPolarShape);
+        Assert.AreEqual(60f, em.StartLocationPolarRange.Z.Min, 1e-3f);
+    }
+
+    [Test]
+    public void Mo_ultimate_defence_cs_sprite_emitter5_committed_mat_matches_uc_polar()
+    {
+        Assert.IsTrue(
+            L2EffectMaterialShapeRebake.TryResolveEmitterForMat(
+                UltimateDefenseCsSprite5Mat,
+                out UcFileInfo info,
+                out UcEmitterDefinition emitter,
+                out _),
+            UltimateDefenseCsSprite5Mat);
+        Material committed = AssetDatabase.LoadAssetAtPath<Material>(UltimateDefenseCsSprite5Mat);
+        Material expected = BakeFullConfigure(emitter.ClassName, emitter, info.ClassName);
+        Assert.IsNotNull(committed);
+        try
+        {
+            Assert.AreEqual(2f, committed.GetFloat("_HeLocationShape"), 1e-4f);
+            Assert.AreEqual(1f, committed.GetFloat("_FullTlsShape"), 1e-4f);
+            Assert.AreEqual(
+                expected.GetFloat("_HeLocationShape"),
+                committed.GetFloat("_HeLocationShape"),
+                1e-3f);
+            Assert.AreEqual(
+                expected.GetFloat("_FullTlsShape"),
+                committed.GetFloat("_FullTlsShape"),
+                1e-3f);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(expected);
+        }
+    }
+
+    [Test]
+    public void Mo_ultimate_defence_cs_mesh_emitter2_committed_mat_stays_box_shape()
+    {
+        Assert.IsTrue(
+            L2EffectMaterialShapeRebake.TryResolveEmitterForMat(
+                UltimateDefenseCsMesh2Mat,
+                out UcFileInfo info,
+                out UcEmitterDefinition emitter,
+                out _),
+            UltimateDefenseCsMesh2Mat);
+        Assert.IsFalse(emitter.IsPolarShape);
+        Material committed = AssetDatabase.LoadAssetAtPath<Material>(UltimateDefenseCsMesh2Mat);
+        Assert.IsNotNull(committed);
+        Assert.AreEqual(0f, committed.GetFloat("_HeLocationShape"), 1e-4f);
+        Assert.AreEqual(0f, committed.GetFloat("_FullTlsShape"), 1e-4f);
     }
 
     static Material BakeShapeOnly(string className, string startLocationShape)
