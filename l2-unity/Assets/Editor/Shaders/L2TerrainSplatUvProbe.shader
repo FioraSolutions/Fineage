@@ -8,7 +8,7 @@ Shader "Hidden/L2TerrainSplatUvProbe"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
-            #include "../World/L2TerrainCommon.hlsl"
+            #include "../World/L2TerrainSplatUvLaw.hlsl"
 
             float2 _ProbeMeshUv;
             float4 _ProbeSplatGrid;
