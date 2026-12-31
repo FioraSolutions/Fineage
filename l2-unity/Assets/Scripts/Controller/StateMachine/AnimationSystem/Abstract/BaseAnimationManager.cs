@@ -7,6 +7,12 @@ using static UnityEngine.Rendering.DebugUI;
 
 public abstract partial class BaseAnimationManager
 {
+    /// <summary>
+    /// Per-pawn <see cref="IAnimationManager"/> binding during <see cref="RegisterController"/>.
+    /// Only <see cref="AnimationManager"/> exists today; a new subclass must expose a real manager.
+    /// </summary>
+    protected abstract IAnimationManager BindableAnimationManager { get; }
+
     protected Dictionary<int, AnimationModel> _animationControllers;
     protected Dictionary<int, string[]> _recentAnimationNames;
     protected Dictionary<int, string[]> _recentMonsterAnimationNames;
