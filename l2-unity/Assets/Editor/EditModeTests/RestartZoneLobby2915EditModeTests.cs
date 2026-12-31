@@ -698,7 +698,12 @@ public sealed class RestartZoneLobby2915EditModeTests
 
         var transport = new NetTransport(_ => { }, null);
         SetPrivate(transport, "_client", client);
-        SetPrivate(transport, "_stream", new MemoryStream());
+        var stream = new MemoryStream();
+        SetPrivate(transport, "_stream", stream);
+        object outbound = GetPrivate(transport, "_outbound");
+        outbound.GetType()
+            .GetMethod("Attach", InstanceAny, null, new[] { typeof(Stream) }, null)
+            .Invoke(outbound, new object[] { stream });
         return transport;
     }
 
