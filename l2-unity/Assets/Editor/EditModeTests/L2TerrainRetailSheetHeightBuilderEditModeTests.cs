@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
@@ -115,8 +116,9 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
             if (!AssetDatabase.IsValidFolder(nFolder))
                 AssetDatabase.CreateFolder("Assets/Resources/Data/Maps", n);
             Directory.CreateDirectory(nFolder + "/Meta");
-            File.WriteAllText(nFolder + "/Meta/TerrainInfo0.txt",
-                "TerrainMap=Texture'T_Missing.Height.Missing'\nTerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
+            File.WriteAllText(
+                nFolder + "/Meta/TerrainInfo0.txt",
+                SyntheticTerrainInfo0Text("Texture'T_Missing.Height.Missing'"));
             var center = new L2TerrainInfo
             {
                 mapName = tile,
@@ -203,18 +205,29 @@ public sealed class L2TerrainRetailSheetHeightBuilderEditModeTests
     {
         string mapFolder = "Assets/Resources/Data/Maps/" + tileId;
         Directory.CreateDirectory(mapFolder + "/Meta");
-        File.WriteAllText(mapFolder + "/Meta/TerrainInfo0.txt",
-            "TerrainMap=Texture'T_" + tileId + ".Height." + tileId + "'\n"
-            + "TerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
+        File.WriteAllText(
+            mapFolder + "/Meta/TerrainInfo0.txt",
+            SyntheticTerrainInfo0Text("Texture'T_" + tileId + ".Height." + tileId + "'"));
         foreach (string n in neighbours)
         {
             WriteHeightPackage(n, 8, 8);
             string nf = "Assets/Resources/Data/Maps/" + n;
             Directory.CreateDirectory(nf + "/Meta");
-            File.WriteAllText(nf + "/Meta/TerrainInfo0.txt",
-                "TerrainMap=Texture'T_" + n + ".Height." + n + "'\n"
-                + "TerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
+            File.WriteAllText(
+                nf + "/Meta/TerrainInfo0.txt",
+                SyntheticTerrainInfo0Text("Texture'T_" + n + ".Height." + n + "'"));
         }
+    }
+
+    /// <summary>Retail-shaped TerrainInfo0 for EditMode synthesis (2048-word visibility plane, all quads visible).</summary>
+    internal static string SyntheticTerrainInfo0Text(string terrainMapRef)
+    {
+        var sb = new StringBuilder(48_000);
+        sb.Append("TerrainMap=").Append(terrainMapRef).Append('\n');
+        sb.Append("TerrainScale=(X=128,Y=128,Z=128)\nLocation=(X=0,Y=0,Z=0)\nGeneratedSectorCounter=1\n");
+        for (int i = 0; i < L2TerrainInfoParser.QuadVisibilityWordCount; i++)
+            sb.Append("QuadVisibilityBitmap(").Append(i).Append(")=-1\n");
+        return sb.ToString();
     }
 
     static void WriteHeightPackage(string tileId, int w, int h)
