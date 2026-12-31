@@ -24,13 +24,13 @@ public sealed partial class LobbyFlowController
         _game.GameState = GameState.CHAR_SELECT;
         AppFlow.EnsureFrontEndRevealedForAuth();
         AppFlow.SyncCharSelectPhase();
-        LoginUi.ShowCharSelectWindow();
 
+        LoginUi.PrepareCharSelectTransition();
+
+        int entryGeneration = LobbyCharSelectEntryPresentation.BeginCharSelectEntry();
         CharacterSelector selector = LoginPacketServices.Characters;
-        if (selector == null || !selector.IsLobbyRosterPresentationPending())
-            LobbyCharSelectHallPresentation.TrySwitchToCharSelectHall();
-        else
-            LobbyCharSelectHallPresentation.ScheduleCharSelectHallWatchdogIfNeeded();
+        bool deferHallForRoster = selector != null && selector.IsLobbyRosterPresentationPending();
+        LobbyCharSelectEntryPresentation.ContinueAfterAuthAllowed(entryGeneration, deferHallForRoster);
     }
 
     public void OnCreateUserFail(string text)

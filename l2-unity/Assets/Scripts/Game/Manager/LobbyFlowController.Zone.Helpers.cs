@@ -27,6 +27,7 @@ public sealed partial class LobbyFlowController
 
     public void OnRelogin()
     {
+        LobbyCharSelectEntryPresentation.InvalidateActiveEntry();
         CancelPendingStartupTransitions();
         _game.IsSwitchingServer = false;
         _game.WorldSpawnReady = false;
@@ -47,6 +48,7 @@ public sealed partial class LobbyFlowController
 
     public void OnDisconnect()
     {
+        LobbyCharSelectEntryPresentation.InvalidateActiveEntry();
         bool wasWorldEntryInProgress = AppFlow.IsWorldEntryInProgress;
         CancelPendingStartupTransitions();
 

@@ -32,6 +32,7 @@ public sealed partial class LobbyFlowController
 
     public void OnCharacterSelect()
     {
+        LobbyCharSelectEntryPresentation.InvalidateActiveEntry();
         _worldEntryRequested = true;
         _game.WorldSpawnReady = false;
         _game.GameState = GameState.IN_GAME;

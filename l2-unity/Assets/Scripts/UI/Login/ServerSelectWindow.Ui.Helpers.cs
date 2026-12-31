@@ -64,6 +64,9 @@ public partial class ServerSelectWindow : L2Window
 
     public void SelectServer(int rowId)
     {
+        if (_charSelectEntryLock)
+            return;
+
         _selectedRowIndex = rowId;
         ServerSelectUiBinder.SelectRowIndex(_serverRowElements, rowId);
 
