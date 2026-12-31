@@ -295,6 +295,7 @@ def is_unity_input_path(path: str) -> bool:
     return (
         (path.startswith("l2-unity/") and not path.startswith("l2-unity/docs/") and not path.endswith(".md"))
         or path == ".github/workflows/unity-compile.yml"
+        or path == ".github/workflows/unity-compiles.yml"
     )
 
 
