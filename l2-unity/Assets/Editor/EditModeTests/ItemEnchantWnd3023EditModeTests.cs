@@ -18,12 +18,23 @@ public sealed class ItemEnchantWnd3023EditModeTests
 
     static readonly BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 
+    UnityMainThreadDispatcher _savedDispatcher;
+    SysStringTable _savedSysStrings;
+    GameObject _dispatcherGo;
+    UnityMainThreadDispatcher _dispatcher;
     GameObject _inventoryGo;
     PlayerInventory _inventory;
     GameObject _hostGo;
     EnchantWindow _window;
     IPanel _panel;
     PanelSettings _panelSettings;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _savedDispatcher = EditModeMainThreadDispatcherHarness.CaptureDispatcherBinding();
+        _savedSysStrings = EditModeMainThreadDispatcherHarness.CaptureSysStringsBinding();
+    }
 
     [TearDown]
     public void TearDown()
@@ -36,6 +47,16 @@ public sealed class ItemEnchantWnd3023EditModeTests
             Object.DestroyImmediate(_inventoryGo);
         if (_panelSettings != null)
             Object.DestroyImmediate(_panelSettings);
+        if (_dispatcherGo != null)
+            Object.DestroyImmediate(_dispatcherGo);
+        _hostGo = null;
+        _inventoryGo = null;
+        _window = null;
+        _panel = null;
+        _panelSettings = null;
+        _dispatcher = null;
+        _dispatcherGo = null;
+
         InventoryPacketServices.Bind(inventory: null, window: null);
         TablePacketServices.Bind(
             items: null,
@@ -44,6 +65,8 @@ public sealed class ItemEnchantWnd3023EditModeTests
             etcItemGrps: null,
             itemNames: null,
             sysStrings: null);
+        EditModeMainThreadDispatcherHarness.RestoreDispatcherBinding(_savedDispatcher);
+        EditModeMainThreadDispatcherHarness.RestoreSysStringsBinding(_savedSysStrings);
     }
 
     [Test]
@@ -146,7 +169,7 @@ public sealed class ItemEnchantWnd3023EditModeTests
 
         ItemInstance scroll = RequireInventoryItem(scrollOid);
         _window.ShowWindow(scroll);
-        Assert.Greater(CountFilledItemCells(ItemWndElement()), 0);
+        AssertEnchantGridDisplayFilled("grid must show eligible items after ShowWindow");
 
         _window.ApplyZoneResult(new NetEnchantResult
         {
@@ -160,7 +183,7 @@ public sealed class ItemEnchantWnd3023EditModeTests
         while (routine != null && routine.MoveNext()) { }
 
         Assert.AreEqual(ItemEnchantPhase.Selecting, _window.Session.Phase);
-        Assert.Greater(CountFilledItemCells(ItemWndElement()), 0, "grid must stay filled after server reply");
+        AssertEnchantGridDisplayFilled("grid must stay filled after server reply");
     }
 
     void AssertExcludedFromGrid(int itemId, string kind, int scrollItemId)
@@ -184,6 +207,8 @@ public sealed class ItemEnchantWnd3023EditModeTests
         _inventory = _inventoryGo.AddComponent<PlayerInventory>();
         InventoryPacketServices.Bind(inventory: _inventory);
         _inventory.ReplaceFromServer(rows, 1);
+        EditModeMainThreadDispatcherHarness.Drain(_dispatcher);
+        AssertBagViewMatchesServerRows(rows);
 
         ItemInstance scroll = RequireInventoryItem(7001);
         EtcItem etc = scroll.ItemData as EtcItem;
@@ -225,11 +250,14 @@ public sealed class ItemEnchantWnd3023EditModeTests
     {
         scrollOid = 7101;
         weaponOid = 7110;
-        _inventory.ReplaceFromServer(new[]
+        var rows = new List<CharacterInventory.Row>
         {
             MakeRow(scrollOid, BlessedSWeaponScrollId, "etc"),
             MakeRow(weaponOid, FindWeaponItemId(ItemGrade.s), "weapon"),
-        }, 1);
+        };
+        _inventory.ReplaceFromServer(rows, 1);
+        EditModeMainThreadDispatcherHarness.Drain(_dispatcher);
+        AssertBagViewMatchesServerRows(rows);
     }
 
     static CharacterInventory.Row MakeRow(int objectId, int itemId, string kind) =>
@@ -244,8 +272,20 @@ public sealed class ItemEnchantWnd3023EditModeTests
             Kind = kind,
         };
 
-    static void BootstrapItemTables()
+    void EnsureEditModeHarness()
     {
+        if (_dispatcher == null)
+        {
+            _dispatcherGo = new GameObject("ItemEnchant3023Dispatcher");
+            _dispatcher = EditModeMainThreadDispatcherHarness.InstallOn(_dispatcherGo);
+        }
+
+        EditModeMainThreadDispatcherHarness.BindInitializedSysStrings();
+    }
+
+    void BootstrapItemTables()
+    {
+        EnsureEditModeHarness();
         var armorGrps = new ArmorgrpTable();
         armorGrps.Initialize();
         var weaponGrps = new WeapongrpTable();
@@ -263,6 +303,37 @@ public sealed class ItemEnchantWnd3023EditModeTests
             etcItemGrps: etcItemGrps,
             itemNames: itemNames);
         items.CacheItems();
+    }
+
+    void AssertBagViewMatchesServerRows(IReadOnlyList<CharacterInventory.Row> rows)
+    {
+        Dictionary<int, ItemInstance> bag = _inventory.GetPlayerInventory();
+        Assert.AreEqual(rows.Count, bag.Count, "inventory bag view must update after dispatcher drain");
+        for (int i = 0; i < rows.Count; i++)
+        {
+            int objectId = rows[i].ObjectId;
+            Assert.IsTrue(bag.ContainsKey(objectId), "bag view missing objectId " + objectId);
+        }
+    }
+
+    void AssertEnchantGridDisplayFilled(string because)
+    {
+        VisualElement itemWnd = ItemWndElement();
+        int filled = CountFilledItemCells(itemWnd);
+        Assert.Greater(filled, 0, because);
+    }
+
+    void AssertOkButtonShowsTableSysString()
+    {
+        string expected = TablePacketServices.SysStrings.Get(InterludeButtonLabel.SysStringOk);
+        Assert.IsFalse(string.IsNullOrEmpty(expected), "sysstring " + InterludeButtonLabel.SysStringOk + " must resolve from "
+            + InterludeButtonLabel.TablePath);
+        VisualElement root = (VisualElement)typeof(L2Window).GetField("_windowEle", AnyInstance).GetValue(_window);
+        Button okButton = root.Q<Button>(EnchantWindow.OkButtonName);
+        Assert.IsNotNull(okButton, "btnOK");
+        Label label = okButton.Q<Label>("ButtonLabel");
+        Assert.IsNotNull(label, "btnOK ButtonLabel");
+        Assert.AreEqual(expected, label.text, "btnOK face must paint sysstring from table");
     }
 
     static int FindWeaponItemId(ItemGrade grade)
@@ -313,6 +384,8 @@ public sealed class ItemEnchantWnd3023EditModeTests
 
     void BuildLiveEnchantWindow()
     {
+        EnsureEditModeHarness();
+
         _inventoryGo = new GameObject("ItemEnchant3023InventoryLive");
         _inventory = _inventoryGo.AddComponent<PlayerInventory>();
         InventoryPacketServices.Bind(inventory: _inventory);
@@ -322,9 +395,18 @@ public sealed class ItemEnchantWnd3023EditModeTests
             "CreateEditorPanel",
             BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
         _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+        ThemeStyleSheet theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(
+            "Assets/Resources/Unity/UI Toolkit/UnityDefaultRuntimeTheme.tss");
+        Assert.IsNotNull(theme, "UnityDefaultRuntimeTheme.tss missing");
+        _panelSettings.themeStyleSheet = theme;
         _panel = (IPanel)createEditorPanel.Invoke(null, new object[] { _panelSettings });
         _panel.visualTree.style.width = 1280f;
         _panel.visualTree.style.height = 720f;
+
+        StyleSheet sheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(
+            "Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss");
+        if (sheet != null && !_panel.visualTree.styleSheets.Contains(sheet))
+            _panel.visualTree.styleSheets.Add(sheet);
 
         _hostGo = new GameObject("ItemEnchantWnd3023");
         _window = _hostGo.AddComponent<EnchantWindow>();
@@ -338,6 +420,8 @@ public sealed class ItemEnchantWnd3023EditModeTests
             .GetField("_windowEle", AnyInstance).GetValue(_window);
         if (windowEle.parent != _panel.visualTree)
             _panel.visualTree.Add(windowEle);
+
+        AssertOkButtonShowsTableSysString();
     }
 
     VisualElement ItemWndElement()
