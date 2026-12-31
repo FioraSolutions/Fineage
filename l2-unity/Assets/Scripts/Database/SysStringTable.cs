@@ -9,6 +9,7 @@ public partial class SysStringTable
 {
     private static SysStringTable _instance;
     private Dictionary<int, SysStringData> _strings;
+    private HashSet<int> _loggedMissingIds = new HashSet<int>();
 
     [Obsolete("Use [Inject] / PacketServices instead")]
     public static SysStringTable Instance
@@ -24,13 +25,13 @@ public partial class SysStringTable
         }
     }
 
-    /// <summary>Interlude <c>&amp;$id;</c> lookup. Empty when the id is missing.</summary>
+    /// <summary>Interlude <c>&amp;$id;</c> lookup from <see cref="InterludeSysStringRelativePath"/>.</summary>
     public string Get(int id)
     {
         if (_strings == null)
-            return "";
-        return _strings.TryGetValue(id, out SysStringData data) && data != null
-            ? (data.Name ?? "")
-            : "";
+            return ResolveMissing(id);
+        if (_strings.TryGetValue(id, out SysStringData data) && data != null)
+            return data.Name ?? "";
+        return ResolveMissing(id);
     }
 }

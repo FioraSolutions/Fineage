@@ -64,7 +64,7 @@ public sealed class DialogBoxNativeUiEditModeTests
             System.IO.Path.Combine(Application.dataPath, "Scripts/UI/Game/Dialog/DialogBoxWindow.Helpers.cs"));
         StringAssert.DoesNotContain("InterludeWindowLayout", lifecycle);
         StringAssert.DoesNotContain("InterludeWindowLayout", helpers);
-        StringAssert.Contains("GetInterlude", helpers);
+        StringAssert.Contains("table.Get(sysstringId)", helpers);
     }
 
     [Test]

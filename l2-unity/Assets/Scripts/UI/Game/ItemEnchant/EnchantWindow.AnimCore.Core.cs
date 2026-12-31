@@ -11,7 +11,7 @@ public partial class EnchantWindow
         _session.Open(scrollObjectId, scrollName);
 
         string sysTitle = TablePacketServices.SysStrings != null
-            ? TablePacketServices.SysStrings.GetInterlude(ItemEnchantSessionState.SysStringTitle)
+            ? TablePacketServices.SysStrings.Get(ItemEnchantSessionState.SysStringTitle)
             : null;
         SetWindowTitle(ItemEnchantSessionState.FormatWindowTitle(sysTitle, scrollName));
 
