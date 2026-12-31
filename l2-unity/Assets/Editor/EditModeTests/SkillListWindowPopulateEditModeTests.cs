@@ -196,6 +196,140 @@ public sealed class SkillListWindowPopulateEditModeTests
         Assert.AreEqual(2, headers.Count, "MagicSkillWnd must expose exactly Active and Passive tab headers");
     }
 
+    [Test]
+    public void SkillListWindow_update_before_embed_then_EmbedInto_refreshes_row_layout()
+    {
+        SkillListWindow window = CreateBuiltSkillListWindow(out VisualElement uiHost, out List<SkillInstance> skills, applySkills: false);
+        window.UpdateSkillList(skills);
+        Assert.Greater(window.PendingSkillCountForEditModeTests, 0);
+
+        var embedHost = new VisualElement { name = "SkillsEmbedHost" };
+        embedHost.style.width = 320;
+        embedHost.style.height = 280;
+        window.EmbedInto(embedHost);
+
+        Assert.AreEqual(0, window.PendingSkillCountForEditModeTests);
+        VisualElement panel = window.EditorTestQueryContent();
+        Assert.NotNull(panel);
+        Assert.AreEqual(embedHost, panel.hierarchy.parent);
+        AssertGridRowsHaveInterludeHeight(FindFirstSkillGridRow(panel));
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [Test]
+    public void SkillListWindow_embedded_repeated_UpdateSkillList_keeps_interlude_row_height()
+    {
+        SkillListWindow window = CreateBuiltSkillListWindow(out _, out List<SkillInstance> skills);
+        var embedHost = new VisualElement { name = "SkillsEmbedHost" };
+        embedHost.style.width = 320;
+        embedHost.style.height = 280;
+        window.EmbedInto(embedHost);
+
+        for (int i = 0; i < 5; i++)
+            window.UpdateSkillList(skills);
+
+        VisualElement panel = window.EditorTestQueryContent();
+        Assert.NotNull(panel);
+        AssertGridRowsHaveInterludeHeight(FindFirstSkillGridRow(panel));
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [Test]
+    public void SkillListWindow_rebuild_window_shell_after_embed_uses_fresh_content_root()
+    {
+        SkillListWindow window = CreateBuiltSkillListWindow(out VisualElement uiHost, out List<SkillInstance> skills);
+        var embedHost = new VisualElement { name = "SkillsEmbedHost" };
+        window.EmbedInto(embedHost);
+        window.UpdateSkillList(skills);
+
+        VisualElement stalePanel = window.EditorTestQueryContent();
+        embedHost.Clear();
+        uiHost.Clear();
+
+        window.EditorTestInitWindow(uiHost);
+        VisualElement freshContent = window.EditorTestQueryContent();
+        Assert.NotNull(freshContent);
+        Assert.AreNotSame(stalePanel, freshContent);
+
+        VisualElement tabView = freshContent.Q("InventoryTabView") ?? freshContent;
+        window.EditorFinishTabBuildForTests(tabView);
+        window.UpdateSkillList(skills);
+
+        AssertGridRowsHaveInterludeHeight(FindFirstSkillGridRow(window.EditorTestQueryContent()));
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [Test]
+    public void SkillListWindow_passive_tab_new_learned_skill_row_has_interlude_height()
+    {
+        SkillListWindow window = CreateBuiltSkillListWindow(out _, out List<SkillInstance> skills);
+        VisualElement panel = window.EditorTestQueryContent();
+        Assert.NotNull(panel);
+
+        VisualElement passiveHeader = panel.Q("Passive");
+        Assert.NotNull(passiveHeader, "Passive tab header missing");
+        using (MouseDownEvent evt = MouseDownEvent.GetPooled())
+        {
+            evt.target = passiveHeader;
+            passiveHeader.SendEvent(evt);
+        }
+
+        var withNewPassive = new List<SkillInstance>(skills);
+        withNewPassive.Add(new SkillInstance(227, 1, true, false));
+        window.UpdateSkillList(withNewPassive);
+
+        VisualElement rowAbility = panel.Q("RowAbility");
+        Assert.NotNull(rowAbility, "RowAbility missing after passive tab switch");
+        int expectedFirstRow = System.Math.Min(L2SkillsPanelLayout.ResolveGridColumns(), 4);
+        Assert.AreEqual(expectedFirstRow, CountSlotsInFirstGridRow(rowAbility));
+        AssertGridRowsHaveInterludeHeight(rowAbility);
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    SkillListWindow CreateBuiltSkillListWindow(
+        out VisualElement uiHost,
+        out List<SkillInstance> skills,
+        bool applySkills = true)
+    {
+        var windowAsset = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/SkillLearn/SkillListWindow");
+        Assert.NotNull(windowAsset, "SkillListWindow.uxml missing");
+
+        DestroyAllSkillListWindows();
+        SkillListWindow.EditModeResetSingletonForTests();
+
+        _skillListHost = new GameObject("SkillListWindowEditModeHost");
+        var window = _skillListHost.AddComponent<SkillListWindow>();
+        window.EditorTestClaimSingletonForTests();
+        window.EditorTestLoadAssets();
+
+        var visualRoot = windowAsset.Instantiate();
+        uiHost = new VisualElement { name = "UITestRoot" };
+        uiHost.style.width = 420;
+        uiHost.style.height = 360;
+        uiHost.Add(visualRoot);
+
+        window.EditorTestInitWindow(uiHost);
+
+        skills = new List<SkillInstance>
+        {
+            new SkillInstance(3, 1, false, false),
+            new SkillInstance(1177, 1, false, false),
+            new SkillInstance(1320, 1, true, false),
+            new SkillInstance(194, 1, true, false),
+            new SkillInstance(210, 1, true, false),
+        };
+
+        VisualElement content = window.EditorTestQueryContent();
+        Assert.NotNull(content, "SkillListWindow content missing");
+        VisualElement tabView = content.Q("InventoryTabView") ?? content;
+        window.EditorFinishTabBuildForTests(tabView);
+
+        if (applySkills)
+            window.UpdateSkillList(skills);
+
+        return window;
+    }
+
     static void AssertGridRowsHaveInterludeHeight(VisualElement rowRoot)
     {
         VisualElement gridRow = FindFirstSkillGridRow(rowRoot);
