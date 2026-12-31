@@ -229,11 +229,41 @@ public static partial class SkillCastSound
             if (world != null)
             {
                 Entity current = world.GetEntityNoLockSync(pending.ImpactTargetId);
-                if (current != null && current == pending.ImpactTargetEntity && current.transform != null)
-                    return current.transform.position;
+                if (current != null && current == pending.ImpactTargetEntity)
+                    return ResolveTargetCylinderCenterWorld(current);
             }
         }
         return pending.ImpactFallbackPos;
+    }
+
+    static Vector3 ResolveImpactPositionAtCapture(Entity target, Transform targetTf, Vector3 casterFeet)
+    {
+        if (target != null)
+            return ResolveTargetCylinderCenterWorld(target);
+        if (targetTf != null)
+        {
+            Entity fromTf = targetTf.GetComponent<Entity>();
+            if (fromTf != null)
+                return ResolveTargetCylinderCenterWorld(fromTf);
+            return targetTf.position;
+        }
+
+        return casterFeet;
+    }
+
+    /// <summary>
+    /// Retail impact anchor for targeted cast SFX/VFX: cylinder center (TargetCenter), not the feet root.
+    /// </summary>
+    internal static Vector3 ResolveTargetCylinderCenterWorld(Entity entity)
+    {
+        if (entity == null || entity.transform == null)
+            return Vector3.zero;
+
+        Transform root = entity.transform;
+        if (RetailPawnCylinder.TryGet(entity, root, out _, out float retailHalfHeight, out _))
+            return RetailPawnCylinder.CenterWorld(root, retailHalfHeight);
+
+        return root.position;
     }
 
     static float EffectiveImpactRadius(in SkillSoundCue cue) =>

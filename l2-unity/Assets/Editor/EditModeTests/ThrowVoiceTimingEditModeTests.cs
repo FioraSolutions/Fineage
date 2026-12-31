@@ -71,14 +71,21 @@ public sealed class ThrowVoiceTimingEditModeTests
 
     void BeginMagicSound(int skillId, int hitMs)
     {
-        var dto = Dto(skillId, hitMs);
-        // EditMode has skillsoundgrp rows but no streamed audio clips; the cast clip is always missing here.
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=" + skillId + " phase=cast"));
-        // Wind Shackle (1206) has no cast-time voice for this caster (voice=-), so only skills with a cast voice log it.
-        if (skillId != 1206)
-            LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + skillId + " "));
-        SkillCastSound.OnMagicSkillUse(_caster, dto);
-        BindEditModePipelineCast(skillId);
+        EditModeWindStrike1177Voice.ConfigureHumanMageCaster(_caster);
+        Func<string, AudioClip> previousLoad = InterludeSfxBridge.LoadClip;
+        InterludeSfxBridge.LoadClip = path =>
+            path != null && path.Contains("SkillVoice") ? AudioClip.Create("voice-stub", 100, 1, 1000, false) : previousLoad(path);
+        try
+        {
+            var dto = Dto(skillId, hitMs);
+            EditModeWindStrike1177Voice.ExpectCastVoiceFromGrp(skillId);
+            SkillCastSound.OnMagicSkillUse(_caster, dto);
+            BindEditModePipelineCast(skillId);
+        }
+        finally
+        {
+            InterludeSfxBridge.LoadClip = previousLoad;
+        }
     }
 
     /// <summary>Production binds pipeline cast after audio; PlayRelease requires non-zero castGen (#3122).</summary>
