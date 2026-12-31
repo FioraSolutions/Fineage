@@ -29,7 +29,7 @@ public sealed class SkillVisualBerserkerSpirit2744EditModeTests
         ControllerPacketServices.EditorClearGameWorldBinding();
         foreach (GameObject go in _objects)
             if (go != null)
-                Object.DestroyImmediate(go);
+                UnityEngine.Object.DestroyImmediate(go);
         _objects.Clear();
         LogAssert.ignoreFailingMessages = false;
     }
@@ -62,7 +62,7 @@ public sealed class SkillVisualBerserkerSpirit2744EditModeTests
             GameObject host = NewObject("ptrs-host-" + hostYawDegrees);
             host.transform.rotation = Quaternion.Euler(0f, hostYawDegrees, 0f);
 
-            GameObject instance = Object.Instantiate(prefab, host.transform);
+            GameObject instance = UnityEngine.Object.Instantiate(prefab, host.transform);
             _objects.Add(instance);
 
             Transform fury = instance.transform.Find("MeshEmitter4");

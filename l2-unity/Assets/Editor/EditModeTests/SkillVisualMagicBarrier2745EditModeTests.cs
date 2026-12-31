@@ -43,7 +43,7 @@ public sealed class SkillVisualMagicBarrier2745EditModeTests
         ControllerPacketServices.EditorClearGameWorldBinding();
         foreach (GameObject go in _objects)
             if (go != null)
-                Object.DestroyImmediate(go);
+                UnityEngine.Object.DestroyImmediate(go);
         _objects.Clear();
         LogAssert.ignoreFailingMessages = false;
     }
@@ -183,7 +183,7 @@ public sealed class SkillVisualMagicBarrier2745EditModeTests
 
         string afterHash = Md5File(fullMatPath);
         Assert.AreEqual(beforeHash, afterHash, "failed bake must not rewrite VertMeshEmitter0.mat on disk");
-        Object.DestroyImmediate(material);
+        UnityEngine.Object.DestroyImmediate(material);
     }
 
     [Test]
@@ -280,7 +280,9 @@ public sealed class SkillVisualMagicBarrier2745EditModeTests
     static string Md5File(string path)
     {
         byte[] bytes = File.ReadAllBytes(path);
-        byte[] hash = MD5.HashData(bytes);
+        byte[] hash;
+        using (MD5 md5 = MD5.Create())
+            hash = md5.ComputeHash(bytes);
         var sb = new StringBuilder(hash.Length * 2);
         for (int i = 0; i < hash.Length; i++)
             sb.Append(hash[i].ToString("x2"));
