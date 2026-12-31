@@ -13,7 +13,7 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
 {
     void Start() {
         if (_deadManager != null)
-            _deadManager.OnReadyToRemove += RemoveObject;
+            _deadManager.OnCorpseFadeFinished += CompleteCorpseFadeVisual;
         if (GetComponent<L2Ue2MaterialRuntime>() == null)
             gameObject.AddComponent<L2Ue2MaterialRuntime>();
         if (GetComponent<L2DoorPassage>() == null)

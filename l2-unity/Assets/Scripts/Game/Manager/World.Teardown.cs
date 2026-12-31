@@ -18,7 +18,7 @@ public partial class World
         }
 
         if (_deadManager is DeadManager deadManager)
-            deadManager.HaltCorpseTimersForWorldTeardown();
+            deadManager.ClearAllFadingCorpsesImmediately();
 
         var objectIds = new List<int>(_entities.AllCount);
         _entities.CollectAllIds(objectIds);
