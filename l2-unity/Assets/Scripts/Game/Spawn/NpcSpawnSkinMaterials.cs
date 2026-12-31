@@ -16,7 +16,7 @@ public static class NpcSpawnSkinMaterials
         ClearFadeAndMaterialOverrides(instance);
 
         Material[] materials = models.ResolveNpcSpawnMaterials(npcId, grp);
-        ApplyToRenderers(instance, npcId, materials);
+        ApplyToRenderers(instance, npcId, grp, materials);
 
         PooledInstance pooled = instance.GetComponent<PooledInstance>();
         if (pooled != null)
@@ -68,7 +68,7 @@ public static class NpcSpawnSkinMaterials
         return renderer is SkinnedMeshRenderer || renderer is MeshRenderer;
     }
 
-    static void ApplyToRenderers(GameObject instance, int npcId, Material[] materials)
+    static void ApplyToRenderers(GameObject instance, int npcId, Npcgrp grp, Material[] materials)
     {
         if (materials == null)
             materials = System.Array.Empty<Material>();
