@@ -124,11 +124,18 @@ public partial class TerrainConverter
         if (lastPaintable >= 0) {
             Texture2D[] tightAlpha = new Texture2D[lastPaintable + 1];
             Texture2D[] tightLayers = new Texture2D[lastPaintable + 1];
-            int layerW = 0, layerH = 0, maskW = 0, maskH = 0;
+            int layerMaxW = 0, layerMaxH = 0, maskW = 0, maskH = 0;
             for (int i = 0; i <= lastPaintable; i++) {
                 if (layers[i] != null) {
-                    layerW = layers[i].width;
-                    layerH = layers[i].height;
+                    if (L2TerrainOverlayArrayBakePolicy.TryGetOverlaySourceExtent(
+                            layers[i], mapToConvert, i + 1, out int srcW, out int srcH)) {
+                        if (srcW > layerMaxW) layerMaxW = srcW;
+                        if (srcH > layerMaxH) layerMaxH = srcH;
+                    } else {
+                        throw new InvalidOperationException(
+                            "[TerrainUv] " + mapToConvert + ": overlay slice " + (i + 1)
+                            + " diffuse extent could not be validated; _Layers array is not written.");
+                    }
                 }
                 if (alphaMaps[i] != null) {
                     if (alphaMaps[i].width > maskW) maskW = alphaMaps[i].width;
@@ -142,7 +149,7 @@ public partial class TerrainConverter
                 tightLayers[i] = layers[i];
                 if (tightLayers[i] == null) {
                     if (holeLayer == null)
-                        holeLayer = MakeIndexPlaceholderTexture(layerW, layerH);
+                        holeLayer = MakeIndexPlaceholderTexture(layerMaxW, layerMaxH);
                     tightLayers[i] = holeLayer;
                 }
                 if (tightAlpha[i] == null) {
@@ -163,15 +170,21 @@ public partial class TerrainConverter
         Texture2DArray builtLayerArray = null;
         string saveLayerPath = Path.Combine(saveFolder, mapToConvert + "_Layer.asset");
         if (layers.Length > 0) {
-            texture2DArrayGenerator.sourceTextures = layers;
-            builtLayerArray = texture2DArrayGenerator.BuildTexture2DArray(
+            if (!L2TerrainOverlayArrayBakePolicy.TryComputeMaxOverlayDiffuseExtent(
+                    layers, mapToConvert, out int layerMaxW, out int layerMaxH)) {
+                throw new InvalidOperationException(
+                    "[TerrainUv] " + mapToConvert + ": overlay diffuse extents are invalid; _Layers array is not built.");
+            }
+
+            builtLayerArray = L2TerrainLayerArrayBuilder.TryBuildBc7LayersArray(
                 saveLayerPath,
-                targetWidth: 0,
-                targetHeight: 0,
-                modeOverride: L2TerrainMaskResizer.ResizeMode.DiffuseCenterAlignedWrapped);
+                mapToConvert,
+                layers,
+                layerMaxW,
+                layerMaxH);
             if (builtLayerArray == null) {
                 throw new InvalidOperationException(
-                    "[TerrainUv] " + mapToConvert + ": failed to build _Layers Texture2DArray.");
+                    "[TerrainUv] " + mapToConvert + ": failed to build BC7 _Layers Texture2DArray.");
             }
         }
 
@@ -373,7 +386,7 @@ public partial class TerrainConverter
         int w = Mathf.Max(1, width);
         int h = Mathf.Max(1, height);
         var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
-        t.name = "InterludeMissingOverlayPlaceholder";
+        t.name = L2TerrainOverlayArrayBakePolicy.HolePlaceholderName;
         t.SetPixels(new Color[w * h]);
         t.Apply(false, false);
         return t;
