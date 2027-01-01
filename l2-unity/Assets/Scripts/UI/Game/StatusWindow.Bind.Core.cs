@@ -47,6 +47,7 @@ public partial class StatusWindow
         _MPBar = RequireElement("MPBar__fill");
         _EXPBarBG = RequireElement("EXPBar");
         _EXPBar = RequireElement("EXPBar__fill");
+        InterludeHudGaugeBarLabelStyle.WireNativeStatusWndCaptionShadows(_windowEle);
 
         VisualElement grip = RequireElement("StatusWndRightTex");
         if (grip != null)

@@ -7,7 +7,12 @@ import re
 import sys
 from pathlib import Path
 
-from shield_anim_yaml import BONE, RETAIL_LOCOMOTION_CYCLE_FRAMES, find_shield_bone_path
+from shield_anim_yaml import (
+    BONE,
+    RETAIL_LOCOMOTION_CYCLE_FRAMES,
+    _strip_editor_rotation_blocks,
+    find_shield_bone_path,
+)
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURE = REPO / "l2-unity/Assets/Tests/EditMode/Fixtures/shield-locomotion-retail-unity.json"
@@ -213,7 +218,7 @@ def patch_clip(asset_rel: str, hold: dict) -> bool:
     stop = clip_stop_time(text)
     keyframes = build_key_times(stop, hold)
     text = replace_native_shield_quat(text, bone_path, keyframes)
-    text = ensure_editor_shield_curves(text, bone_path, keyframes)
+    text = _strip_editor_rotation_blocks(text, bone_path)
     full.write_text(text, encoding="utf-8")
     return True
 

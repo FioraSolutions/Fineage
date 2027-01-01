@@ -39,10 +39,10 @@ public sealed class NpcNameC6Parity3140EditModeTests
     [Test]
     public void Runtime_npcname_tsv_matches_interlude_ref_authority()
     {
-        string root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
         string runtime = Path.Combine(
             Application.streamingAssetsPath, NpcNameTable.InterludeNpcNameRelativePath);
-        string authority = Path.Combine(root, "docs", "interlude-ref", "dats", "npcname-e.tsv");
+        string authority = Path.GetFullPath(Path.Combine(
+            Application.dataPath, "..", "docs", "interlude-ref", "dats", "npcname-e.tsv"));
 
         Assert.IsTrue(File.Exists(runtime), "runtime npcname-e.tsv missing: " + runtime);
         Assert.IsTrue(File.Exists(authority), "authority npcname-e.tsv missing: " + authority);

@@ -13,7 +13,17 @@ using UnityEngine.Rendering;
 public static class L2StaticMeshColliderBake
 {
     public const string DefaultLayerName = "Default";
-    public const string StaticMeshLayerName = "StaticMesh";
+    public const string StaticMeshLayerName = L2InterludePhysicsLayers.StaticMeshSolidName;
+    public const string StaticMeshMoveOnlyLayerName = L2InterludePhysicsLayers.StaticMeshMoveOnlyName;
+    public const string StaticMeshClickOnlyLayerName = L2InterludePhysicsLayers.StaticMeshClickOnlyName;
+
+    public enum L2StaticMeshColliderTraceRole
+    {
+        None = 0,
+        MoveAndClick = 1,
+        MoveOnly = 2,
+        ClickOnly = 3,
+    }
 
     public enum ColliderMeshKind
     {
@@ -30,12 +40,33 @@ public static class L2StaticMeshColliderBake
         public ColliderMeshKind Kind { get; }
         public Mesh Mesh { get; }
         public string LayerName { get; }
+        public L2StaticMeshColliderTraceRole TraceRole { get; }
 
-        public L2StaticMeshColliderMeshResult(ColliderMeshKind kind, Mesh mesh, string layerName)
+        public L2StaticMeshColliderMeshResult(
+            ColliderMeshKind kind,
+            Mesh mesh,
+            string layerName,
+            L2StaticMeshColliderTraceRole traceRole)
         {
             Kind = kind;
             Mesh = mesh;
             LayerName = layerName;
+            TraceRole = traceRole;
+        }
+    }
+
+    public static string LayerNameForTraceRole(L2StaticMeshColliderTraceRole role)
+    {
+        switch (role)
+        {
+            case L2StaticMeshColliderTraceRole.MoveAndClick:
+                return StaticMeshLayerName;
+            case L2StaticMeshColliderTraceRole.MoveOnly:
+                return StaticMeshMoveOnlyLayerName;
+            case L2StaticMeshColliderTraceRole.ClickOnly:
+                return StaticMeshClickOnlyLayerName;
+            default:
+                return DefaultLayerName;
         }
     }
 
@@ -66,8 +97,8 @@ public static class L2StaticMeshColliderBake
 
     /// <summary>
     /// Pre-write validation guard for a single parsed t3d StaticMeshActor entry.
-    /// Ensures all 5 explicit collision flags are present, no mixed flags (move != click),
-    /// and every colliding non-LOD actor has a valid row in the UE2 StaticMesh collision index.
+    /// Ensures all 5 explicit collision flags are present and every colliding non-LOD actor
+    /// has a valid row in the UE2 StaticMesh collision index (including mixed move/click flags).
     /// Throws before any prefab/scene write occurs.
     /// </summary>
     public static void ValidateTileActorFlagsBeforeWrite(
@@ -90,14 +121,7 @@ public static class L2StaticMeshColliderBake
 
         ComputeActorMoveClick(actorFlags, out bool move, out bool click);
 
-        if (move != click)
-        {
-            throw new NotSupportedException(
-                "[StaticMeshCollider] pre-write validation failed for " + ownerId + " (" + meshRef
-                + "): mixed flags not supported yet (move=" + move + ", click=" + click + ")");
-        }
-
-        if (!move || IsRenderOnlyLodMeshRef(meshRef))
+        if ((!move && !click) || IsRenderOnlyLodMeshRef(meshRef))
             return;
 
         IL2Ue2StaticMeshCollisionIndex resolvedIndex = index ?? L2Ue2StaticMeshCollisionIndex.Default;
@@ -127,8 +151,10 @@ public static class L2StaticMeshColliderBake
     /// Evaluates the exact UE2 actor + StaticMesh collision rule:
     ///   move  = bCollideActors &amp;&amp; bBlockNonZeroExtentTraces &amp;&amp; (bBlockActors || bBlockPlayers)
     ///   click = bCollideActors &amp;&amp; bBlockZeroExtentTraces
-    ///   move != click                     -&gt; error: mixed flags not supported yet
-    ///   move == false                     -&gt; NoCollider, layer Default
+    ///   move &amp;&amp; click                     -&gt; full/rule collider, layer StaticMesh
+    ///   move &amp;&amp; !click                     -&gt; collider, layer StaticMeshMoveOnly
+    ///   !move &amp;&amp; click                     -&gt; collider, layer StaticMeshClickOnly
+    ///   move == false &amp;&amp; click == false    -&gt; NoCollider, layer Default
     ///   missing mesh collision index row  -&gt; error
     ///   UseSimple*Collision == true       -&gt; error: not supported yet
     ///   hasCollisionModel == true         -&gt; error: not supported yet
@@ -158,21 +184,11 @@ public static class L2StaticMeshColliderBake
 
         ComputeActorMoveClick(actorFlags, out bool move, out bool click);
 
-        if (move != click)
-        {
-            throw new NotSupportedException(
-                "[StaticMeshCollider] " + ownerId + " (" + meshRef + "): mixed flags not supported yet "
-                + "(move=" + move + ", click=" + click
-                + ", bCollideActors=" + actorFlags.bCollideActors
-                + ", bBlockActors=" + actorFlags.bBlockActors
-                + ", bBlockPlayers=" + actorFlags.bBlockPlayers
-                + ", bBlockZeroExtentTraces=" + actorFlags.bBlockZeroExtentTraces
-                + ", bBlockNonZeroExtentTraces=" + actorFlags.bBlockNonZeroExtentTraces + ")");
-        }
+        if (!move && !click)
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.NoCollider, null, DefaultLayerName, L2StaticMeshColliderTraceRole.None);
 
-        if (!move)
-            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.NoCollider, null, DefaultLayerName);
-
+        L2StaticMeshColliderTraceRole traceRole = ResolveTraceRole(move, click);
         IL2Ue2StaticMeshCollisionIndex resolvedIndex = index ?? L2Ue2StaticMeshCollisionIndex.Default;
         if (!resolvedIndex.TryGet(meshRef, out L2Ue2StaticMeshCollisionEntry entry))
         {
@@ -180,7 +196,33 @@ public static class L2StaticMeshColliderBake
                 "[StaticMeshCollider] " + ownerId + ": missing mesh collision index row for '" + meshRef + "'");
         }
 
-        return ResolveColliderMesh(renderMesh, materials, ownerId, entry);
+        L2StaticMeshColliderMeshResult resolved =
+            ResolveColliderMesh(renderMesh, materials, ownerId, entry);
+        if (resolved.Kind == ColliderMeshKind.NoCollider)
+        {
+            Debug.LogError(
+                "[StaticMeshCollider] " + ownerId + " (" + meshRef + "): UE2 actor requires "
+                + traceRole + " collision but no StaticMesh material slot has EnableCollision=true");
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.NoCollider, null, DefaultLayerName, L2StaticMeshColliderTraceRole.None);
+        }
+
+        return new L2StaticMeshColliderMeshResult(
+            resolved.Kind,
+            resolved.Mesh,
+            LayerNameForTraceRole(traceRole),
+            traceRole);
+    }
+
+    public static L2StaticMeshColliderTraceRole ResolveTraceRole(bool move, bool click)
+    {
+        if (move && click)
+            return L2StaticMeshColliderTraceRole.MoveAndClick;
+        if (move)
+            return L2StaticMeshColliderTraceRole.MoveOnly;
+        if (click)
+            return L2StaticMeshColliderTraceRole.ClickOnly;
+        return L2StaticMeshColliderTraceRole.None;
     }
 
     /// <summary>
@@ -215,7 +257,8 @@ public static class L2StaticMeshColliderBake
         }
 
         if (entry.Slots == null || entry.Slots.Count == 0)
-            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.NoCollider, null, DefaultLayerName);
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.NoCollider, null, DefaultLayerName, L2StaticMeshColliderTraceRole.None);
 
         bool anySlotTrue = false;
         bool allSlotsTrue = true;
@@ -228,9 +271,11 @@ public static class L2StaticMeshColliderBake
         }
 
         if (!anySlotTrue)
-            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.NoCollider, null, DefaultLayerName);
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.NoCollider, null, DefaultLayerName, L2StaticMeshColliderTraceRole.None);
         if (allSlotsTrue)
-            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.FullRenderMesh, renderMesh, StaticMeshLayerName);
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.FullRenderMesh, renderMesh, StaticMeshLayerName, L2StaticMeshColliderTraceRole.MoveAndClick);
 
         using Mesh.MeshDataArray dataArray = Mesh.AcquireReadOnlyMeshData(renderMesh);
         if (dataArray.Length != 1)
@@ -274,9 +319,11 @@ public static class L2StaticMeshColliderBake
         }
 
         if (!anySolid)
-            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.NoCollider, null, DefaultLayerName);
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.NoCollider, null, DefaultLayerName, L2StaticMeshColliderTraceRole.None);
         if (!anyNonSolid)
-            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.FullRenderMesh, renderMesh, StaticMeshLayerName);
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.FullRenderMesh, renderMesh, StaticMeshLayerName, L2StaticMeshColliderTraceRole.MoveAndClick);
 
         var colliderMesh = new Mesh
         {
@@ -292,7 +339,8 @@ public static class L2StaticMeshColliderBake
         }
         colliderMesh.triangles = solidTriangles.ToArray();
         colliderMesh.RecalculateBounds();
-        return new L2StaticMeshColliderMeshResult(ColliderMeshKind.SolidSubset, colliderMesh, StaticMeshLayerName);
+        return new L2StaticMeshColliderMeshResult(
+            ColliderMeshKind.SolidSubset, colliderMesh, StaticMeshLayerName, L2StaticMeshColliderTraceRole.MoveAndClick);
     }
 
     static bool[] ResolveSubmeshEnableFlags(

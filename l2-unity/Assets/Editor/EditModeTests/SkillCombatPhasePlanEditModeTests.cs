@@ -11,7 +11,7 @@ public sealed class SkillCombatPhasePlanEditModeTests
     const int ObjectId = 900088;
 
     [OneTimeSetUp]
-    public void LoadAnimTween() => AnimTweenTable.Instance.Initialize();
+    public void LoadAnimTweenTable() => AnimTweenTable.Instance.Initialize();
 
     static SkillBodyProfile Body(string race, string weapon, Func<string, bool> hasState) =>
         new SkillBodyProfile(new EntityHandle(ObjectId, 1), race, weapon, hasState, _ => null, new SkillAnimationMissLog(new UnityConsoleMissSink()));

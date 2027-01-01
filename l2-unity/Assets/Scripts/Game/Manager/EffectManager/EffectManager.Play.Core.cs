@@ -41,7 +41,7 @@ public partial class EffectManager
         if (!WorldShortEffectVisibility.ShouldShowEphemeralPlayEffect(id, target))
             return;
 
-        if (!TryGateSkillFx(target, castData))
+        if (!TryGateSkillFx(target, castData, out _))
             return;
 
         CompositeEffectV2 srcV2 = prefab as CompositeEffectV2;

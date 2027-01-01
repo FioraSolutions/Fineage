@@ -47,4 +47,7 @@ public static class DialogBoxIds
 
     /// <summary>DuelManager.uc <c>DIALOG_ASK_START</c> — accepts / declines an incoming duel challenge.</summary>
     public const int DuelAsk = 3;
+
+    /// <summary>RecipeBookWnd.uc destroy confirm (<c>DialogShow(4)</c> / event 1710).</summary>
+    public const int RecipeBookDestroy = 4;
 }

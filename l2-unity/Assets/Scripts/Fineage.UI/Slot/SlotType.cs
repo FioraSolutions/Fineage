@@ -16,6 +16,7 @@ public enum SlotType
     SkillWindow,
     Action,
     Trash,
+    Crystallize,
     PriceBuy,
     PriceSell,
     Trade

@@ -92,6 +92,8 @@ public sealed class SummonMoveToPawnGrounding3118EditModeTests
         summon.transform.position = new Vector3(0f, 4f, 0f);
 
         summon.Identity.EntityType = EntityType.Monster;
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            @"\[PawnGrounding\] wire Y diverged from walk mesh \(>4\.2 m\) objectId=880311802"));
         EntitySpawnShared.ReapplyGroundAfterActivate(summon.gameObject, summon.Identity);
         bool ok = Mathf.Abs(summon.transform.position.y - 10f) < 0.05f;
         Assert.IsTrue(ok);

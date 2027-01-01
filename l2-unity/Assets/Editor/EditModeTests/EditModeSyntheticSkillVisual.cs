@@ -55,7 +55,7 @@ public static class EditModeSyntheticSkillVisual
             "skill_id\tclass\tflying\tphase\teffect\n" +
             InventedMissingSkillId + "\tskill.synthetic.3095.missing\t0\tshot\t" + InventedMissingEffect + "\n";
         string table = VisualTableHeader +
-                       InventedMissingSkillId + "\ttable\tskill.synthetic.3095.missing\t" + InventedMissingEffect + "\tEditMode\n";
+                       InventedMissingSkillId + "\tvisual\tskill.synthetic.3095.missing\t" + InventedMissingEffect + "\tEditMode\n";
         string placement = PlacementHeader + "skill.synthetic.3095.missing\t\tshot\t" + InventedMissingEffect + "\t0\t0\t0\t\t\t\t\t\t\t\t\t\n";
 
         if (!SkillVisualCatalog.TryParse(desc, usk, table, placement, out SkillVisualCatalog catalog, out error))
@@ -72,7 +72,7 @@ public static class EditModeSyntheticSkillVisual
             "skill_id\tclass\tflying\tphase\teffect\n" +
             SpawnOnTargetSkillId + "\tskill.synthetic.3095.on_target\t0\texplosion\t" + SpawnOnTargetEffect + "\n";
         string table = VisualTableHeader +
-                       SpawnOnTargetSkillId + "\ttable\tskill.synthetic.3095.on_target\t" + SpawnOnTargetEffect + "\tEditMode\n";
+                       SpawnOnTargetSkillId + "\tvisual\tskill.synthetic.3095.on_target\t" + SpawnOnTargetEffect + "\tEditMode\n";
         string placement = PlacementHeader +
                            "skill.synthetic.3095.on_target\t\texplosion\t" + SpawnOnTargetEffect +
                            "\t0\t0\t1\t\t\t\t\t\t\t\t\t\n";

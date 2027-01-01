@@ -39,7 +39,8 @@ public sealed partial class EntityActionMachine
             else
             {
                 EntityActionVisual.PlayDeath(entity, alreadyCorpse);
-                Set(entity, EntityActionKind.Stop, null);
+                EntityActionKind action = entity.ActionSlot != null ? entity.ActionSlot.Action : EntityActionKind.Idle;
+                Set(entity, action == EntityActionKind.Move ? EntityActionKind.Stop : EntityActionKind.Idle, null);
             }
         }
 

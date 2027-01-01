@@ -52,7 +52,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     public void SetUp()
     {
         _phaseFinishCount = 0;
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
         AnimationManager.EditModeMagicPhaseFinished = (_, __) => _phaseFinishCount++;
 #endif
 
@@ -75,7 +75,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     [TearDown]
     public void TearDown()
     {
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
         AnimationManager.EditModeMagicPhaseFinished = null;
 #endif
         AnimationPacketServices.Bind(animations: _previousAnimations);
