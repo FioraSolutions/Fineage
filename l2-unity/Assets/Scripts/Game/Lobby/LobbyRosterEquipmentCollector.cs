@@ -111,6 +111,8 @@ public static class LobbyRosterEquipmentCollector
         if (items == null)
             return plan;
 
+        plan.AnimatorControllerResourcePaths.Add(LobbyPawnAnimatorSetup.LobbyBasicResourcesPath);
+
         int max = Math.Min(roster.Count, LobbyRosterVisualRebuildPlanner.MaxLobbyPawnSlots);
         var armorDedup = new HashSet<(int itemId, CharacterRaceAnimation race)>();
         for (int i = 0; i < max; i++)

@@ -86,7 +86,8 @@ public partial class CharacterSelector
             {
                 LobbyRosterAssetPlan assetPlan = LobbyRosterEquipmentCollector.Collect(_lobbyCharacters);
                 Stopwatch preloadWatch = Stopwatch.StartNew();
-                yield return models.PreloadLobbyRosterAssetsAsync(
+                yield return LobbyRosterPreloadSession.PreloadForRosterBuildAsync(
+                    models,
                     assetPlan,
                     _lobbyRosterBuild.Token,
                     () => _lobbyRosterBuild.IsCurrent(buildGeneration));
