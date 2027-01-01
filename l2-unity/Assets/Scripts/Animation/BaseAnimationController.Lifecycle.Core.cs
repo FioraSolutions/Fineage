@@ -113,6 +113,10 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         // MotionBoneScale.BindBones needs stream handles; bind only when the Animator can sample (#2599).
         if (!_animator.isActiveAndEnabled)
             return;
+        // Spawn records the bare-pawn rig before gear; if bind runs earlier (EditMode activation order or a missed
+        // EnsureForBarePawn), record or build it here instead of failing the cast graph (#3095 MotionPipeline cluster).
+        if (!MotionGraphAvatar.HasRecordedRig(_animator))
+            MotionGraphAvatar.Ensure(_animator);
         _castPlayable ??= new CastClipPlayable();
         _castPlayable.Bind(this, _animator);
         if (!_animator.IsInTransition(0))
