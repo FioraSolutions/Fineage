@@ -6,7 +6,41 @@ using UnityEngine;
 
 public abstract partial class L2TerrainAssetImporter
 {
+    /// <summary>
+    /// UModel/docker export folders are often lowercase (<c>oren_ded_s</c>) while UE actor refs
+    /// use the package casing (<c>Oren_ded_s</c>). Committed FBX must use the mesh-ref casing.
+    /// </summary>
+    protected static string ResolveExportPackageDirectory(string exportRoot, string packageFromMeshRef)
+    {
+        if (string.IsNullOrEmpty(exportRoot) || string.IsNullOrEmpty(packageFromMeshRef))
+            return Path.Combine(exportRoot ?? string.Empty, packageFromMeshRef ?? string.Empty);
+
+        string direct = Path.Combine(exportRoot, packageFromMeshRef);
+        if (Directory.Exists(direct))
+            return direct;
+
+        if (!Directory.Exists(exportRoot))
+            return direct;
+
+        foreach (string child in Directory.GetDirectories(exportRoot))
+        {
+            string name = Path.GetFileName(child);
+            if (string.Equals(name, packageFromMeshRef, System.StringComparison.OrdinalIgnoreCase))
+                return child;
+        }
+
+        return direct;
+    }
+
     protected static void ImportFiles(string inputFolder, List<string> files, bool overwrite) {
+        ImportFiles(inputFolder, files, overwrite, null);
+    }
+
+    protected static void ImportFiles(
+        string inputFolder,
+        List<string> files,
+        bool overwrite,
+        System.Collections.Generic.IReadOnlyDictionary<string, string> canonicalPackageBySourceFbx) {
         foreach(var filePath in files) {
             string path = filePath;
             if(!File.Exists(path)) {
@@ -40,6 +74,16 @@ public abstract partial class L2TerrainAssetImporter
             string assetRelativePath = Path.GetRelativePath(inputFolder, flattened);
             string destination = null;
             if(Path.GetExtension(path).ToLower() == ".fbx") {
+                string[] segs = SplitExportPath(assetRelativePath);
+                if (segs.Length >= 2
+                    && canonicalPackageBySourceFbx != null
+                    && canonicalPackageBySourceFbx.TryGetValue(path, out string canonicalPackage)
+                    && !string.IsNullOrEmpty(canonicalPackage))
+                {
+                    segs[0] = canonicalPackage;
+                    assetRelativePath = string.Join(Path.DirectorySeparatorChar.ToString(), segs);
+                }
+
                 destination = Path.Combine("Assets", "Resources", "Data", "StaticMeshes", assetRelativePath);
                 // Debug.Log(destination);
             } else if(Path.GetExtension(path).ToLower() == ".png") {
