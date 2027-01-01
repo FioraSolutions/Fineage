@@ -9,6 +9,9 @@ public sealed partial class NetSession
     public Task SendRecipeMakeSelf(int recipeId) =>
         _commandSender.SendRecipeMakeSelfAsync(recipeId);
 
+    public Task SendRecipeBookDestroy(int recipeId) =>
+        _commandSender.SendRecipeBookDestroyAsync(recipeId);
+
     public Task SendSetRecipeShop(SetRecipeShopNetMsg msg) =>
         _commandSender.SendSetRecipeShopAsync(msg);
 
