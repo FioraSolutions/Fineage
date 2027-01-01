@@ -6,7 +6,8 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts", "lib"))
 
-from sma_collision_flags import (
+import meta_dump_resolver  # noqa: E402
+from sma_collision_flags import (  # noqa: E402
     build_flag_map_from_static_meshes,
     count_missing_collision_flags,
     patch_t3d_static_mesh_collision,
@@ -29,13 +30,10 @@ class SmaCollisionFlagsTests(unittest.TestCase):
         self.assertTrue(flags["bBlockZeroExtentTraces"])
 
     def test_patch_inserts_missing_lines(self) -> None:
-        sma = "StaticMeshActor"
         t3d = (
             "Begin Map\n"
-            "Begin Actor Class=" + sma + " Name=ActorA\n"
-            "    StaticMesh=StaticMesh'Pkg.Mesh'\n"
-            "End Actor\n"
-            "End Map\n"
+            + meta_dump_resolver.static_mesh_actor_header("ActorA")
+            + "\n    StaticMesh=StaticMesh'Pkg.Mesh'\nEnd Actor\nEnd Map\n"
         )
         flag_map = build_flag_map_from_static_meshes(
             [
