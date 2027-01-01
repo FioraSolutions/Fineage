@@ -12,20 +12,26 @@ public partial class CharacterInfoWindow : L2PopupWindow, ICharacterInfoValues
 
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/CharacterInfoWindow");
+        _windowTemplate = LoadAsset(CharacterInfoWindowCatalog.UxmlResource);
     }
 
     protected override void InitWindow(VisualElement root)
     {
         base.InitWindow(root);
+        InitializeNativeChrome();
+        RegisterCloseWindowEventByName(InterludeWindowTitleChrome.CloseButtonName);
+        VisualElement titleBar = _windowEle.Q(InterludeWindowTitleChrome.TitleBarName);
+        RegisterClickWindowEvent(_windowEle, titleBar);
+    }
 
-        VisualElement dragArea = GetElementByClass("drag-area");
-        dragArea.AddManipulator(new DragManipulator(dragArea, _windowEle));
-
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterCloseWindowEventByName("Close-Window-Button");
-        RegisterClickWindowEvent(_windowEle, dragArea);
-
-        ApplyInterludeTextures();
+    void InitializeNativeChrome()
+    {
+        VisualElement titleBar = InterludeWindowTitleChrome.EnsureTitleBar(
+            _windowEle,
+            "Status",
+            absolutePositioned: false);
+        InterludeWindowTitleChrome.ApplyOuterBorderOverlay(_windowEle);
+        if (titleBar != null)
+            titleBar.AddManipulator(new DragManipulator(titleBar, _windowEle));
     }
 }

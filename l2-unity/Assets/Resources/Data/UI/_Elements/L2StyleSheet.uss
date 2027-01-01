@@ -178,7 +178,7 @@
     max-height: 16px;
 }
 
-.character-info-window .bar-label {
+.il-native-character-info-window .bar-label {
     position: absolute;
     flex-grow: 1;
     width: 100%;
@@ -194,11 +194,11 @@
     letter-spacing: 5px;
 }
 
-.character-info-window .bar-label-numbers {
+.il-native-character-info-window .bar-label-numbers {
     padding-left: 0;
 }
 
-.character-info-window .unity-label {
+.il-native-character-info-window .unity-label {
     -unity-text-outline-width: 0.1px;
 }
 
@@ -2417,7 +2417,7 @@
 }
 
 .skills-panel.skills-embed,
-.character-info-window #SkillsHost > .skills-panel {
+.il-native-character-info-window #SkillsHost > .skills-panel {
     width: 100%;
     height: 100%;
     margin: 0;
@@ -2430,7 +2430,7 @@
 }
 
 .skills-panel.skills-embed .skills-standalone-buttons,
-.character-info-window #SkillsHost .skills-standalone-buttons {
+.il-native-character-info-window #SkillsHost .skills-standalone-buttons {
     display: none;
 }
 
@@ -2772,7 +2772,7 @@
     display: none;
 }
 
-.character-info-window #SkillsHost {
+.il-native-character-info-window #SkillsHost {
     overflow: hidden;
 }
 
@@ -4840,39 +4840,121 @@
     border-left-width: 0;
 }
 
-/* Interlude DetailStatusWnd / MainWnd (CharacterInfoWindow) */
-.character-info-window.status-interlude-root {
+/* =====================================================================
+   Native CharacterInfoWindow / MainWnd (DetailStatusWnd + 5 tabs).
+   Interlude layout from interface.xdat; art via resource() — no runtime Paint().
+   ===================================================================== */
+.il-native-character-info-window {
+    position: absolute;
+    left: 0;
+    bottom: 0;
     width: 256px;
     height: 396px;
+    margin: 0;
+    padding: 0;
+    flex-direction: column;
+    background-color: rgb(24, 32, 56);
+    overflow: hidden;
+    border-width: 0;
 }
 
-.character-info-window .status-bar-fill {
+.il-native-charinfo-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    flex-direction: column;
+}
+
+.il-native-charinfo-tabs {
+    position: relative;
+    width: 256px;
+    height: 41px;
+    margin: 0;
+    padding: 0;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-character-info-window #MainWndTabBack {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 256px;
+    height: 41px;
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabBack');
     -unity-background-scale-mode: stretch-to-fill;
 }
 
-.character-info-window .status-bar-value {
-    -unity-text-align: middle-center;
-    -unity-text-outline-width: 1px;
-    -unity-text-outline-color: rgb(0, 0, 0);
-    color: rgb(240, 240, 240);
-}
-
-.character-info-window .status-value {
-    -unity-text-outline-width: 0.5px;
-    -unity-text-outline-color: rgb(0, 0, 0);
-}
-
-.character-info-window .status-mainwnd-tab {
+.il-native-charinfo-tab {
+    position: absolute;
+    top: 0;
+    width: 44px;
+    height: 41px;
+    margin: 0;
+    padding: 0;
     background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    -unity-background-scale-mode: stretch-to-fill;
 }
 
-.character-info-window #DetailStatusWnd {
-    background-color: rgb(12, 12, 14);
+.il-native-character-info-window #MainWndTab1 { left: 4px; background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabBtn1'); }
+.il-native-character-info-window #MainWndTab2 { left: 52px; background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabBtn2'); }
+.il-native-character-info-window #MainWndTab3 { left: 100px; background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabBtn3'); }
+.il-native-character-info-window #MainWndTab4 { left: 148px; background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabBtn4'); }
+.il-native-character-info-window #MainWndTab5 { left: 196px; background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabBtn5'); }
+
+.il-native-character-info-window #MainWndTab1.il-native-charinfo-tab-active { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabBtn1On'); }
+.il-native-character-info-window #MainWndTab2.il-native-charinfo-tab-active { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabBtn2On'); }
+.il-native-character-info-window #MainWndTab3.il-native-charinfo-tab-active { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabBtn3On'); }
+.il-native-character-info-window #MainWndTab4.il-native-charinfo-tab-active { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabBtn4On'); }
+.il-native-character-info-window #MainWndTab5.il-native-charinfo-tab-active { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabBtn5On'); }
+
+.il-native-character-info-window #MainWndTabIcon1 { position: absolute; left: 6px; top: 4px; width: 32px; height: 32px; background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabIcon1'); -unity-background-scale-mode: stretch-to-fill; }
+.il-native-character-info-window #MainWndTabIcon2 { position: absolute; left: 6px; top: 4px; width: 32px; height: 32px; background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabIcon2'); -unity-background-scale-mode: stretch-to-fill; }
+.il-native-character-info-window #MainWndTabIcon3 { position: absolute; left: 6px; top: 4px; width: 32px; height: 32px; background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabIcon3'); -unity-background-scale-mode: stretch-to-fill; }
+.il-native-character-info-window #MainWndTabIcon4 { position: absolute; left: 6px; top: 4px; width: 32px; height: 32px; background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabIcon4'); -unity-background-scale-mode: stretch-to-fill; }
+.il-native-character-info-window #MainWndTabIcon5 { position: absolute; left: 6px; top: 4px; width: 32px; height: 32px; background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MainWndTabIcon5'); -unity-background-scale-mode: stretch-to-fill; }
+
+.il-native-charinfo-detail {
+    position: relative;
+    width: 256px;
+    height: 335px;
+    margin: 0;
+    padding: 0;
+    flex-grow: 0;
+    flex-shrink: 0;
+    overflow: hidden;
 }
 
+.il-native-character-info-window #MyInfoBack {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 256px;
+    height: 335px;
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_MyInfo_Back');
+    -unity-background-scale-mode: stretch-to-fill;
+}
 
-.character-info-window.status-interlude-root .unity-label {
-    -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&guid=96fb7a735e76e0742bf125e2d4734bf3&type=3#tahoma');
+.il-native-charinfo-panel-host {
+    position: relative;
+    width: 256px;
+    height: 335px;
+    margin: 0;
+    padding: 0;
+    flex-grow: 0;
+    flex-shrink: 0;
+    overflow: hidden;
+    display: none;
+}
+
+.il-native-character-info-window .unity-label {
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
     letter-spacing: 0;
     white-space: nowrap;
     -unity-text-outline-width: 0.4px;
@@ -4880,9 +4962,622 @@
     text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.65);
 }
 
-.character-info-window.status-interlude-root .status-bar-fill,
-.character-info-window.status-interlude-root .status-bar-bg {
+.il-native-charinfo-value {
+    color: rgb(223, 222, 222);
+}
+
+.il-native-character-info-window #Clan,
+.il-native-character-info-window #Lvl,
+.il-native-character-info-window #Status,
+.il-native-character-info-window #txtHeadPhysicalAttack,
+.il-native-character-info-window #txtHeadPhysicalDefense,
+.il-native-character-info-window #txtHeadHitRate,
+.il-native-character-info-window #txtHeadCriticalRate,
+.il-native-character-info-window #txtHeadPhysicalAttackSpeed,
+.il-native-character-info-window #txtHeadMagicalAttack,
+.il-native-character-info-window #txtHeadMagicDefense,
+.il-native-character-info-window #txtHeadPhysicalAvoid,
+.il-native-character-info-window #txtHeadMovingSpeed,
+.il-native-character-info-window #txtHeadMagicCastingSpeed,
+.il-native-character-info-window #HeadSTR,
+.il-native-character-info-window #HeadDEX,
+.il-native-character-info-window #HeadCON,
+.il-native-character-info-window #HeadINT,
+.il-native-character-info-window #HeadWIT,
+.il-native-character-info-window #HeadMEN,
+.il-native-character-info-window #txtHeadCriminalRate,
+.il-native-character-info-window #txtHeadPVP,
+.il-native-character-info-window #txtHeadSociality,
+.il-native-character-info-window #txtHeadRemainSulffrage {
+    color: rgb(149, 149, 149);
+}
+
+.il-native-charinfo-gauge {
+    position: absolute;
+    overflow: hidden;
     -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-charinfo-gauge-track {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-charinfo-gauge-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-charinfo-gauge-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    color: rgb(223, 222, 222);
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgb(0, 0, 0);
+}
+
+.il-native-charinfo-gauge-hp { width: 85px; height: 12px; }
+.il-native-charinfo-gauge-hp > .il-native-charinfo-gauge-track { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar_Back'); }
+.il-native-charinfo-gauge-hp > .il-native-charinfo-gauge-fill { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar'); }
+
+.il-native-charinfo-gauge-mp { width: 85px; height: 12px; }
+.il-native-charinfo-gauge-mp > .il-native-charinfo-gauge-track { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar_Back'); }
+.il-native-charinfo-gauge-mp > .il-native-charinfo-gauge-fill { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar'); }
+
+.il-native-charinfo-gauge-cp { width: 85px; height: 12px; }
+.il-native-charinfo-gauge-cp > .il-native-charinfo-gauge-track { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_CpBar_Back'); }
+.il-native-charinfo-gauge-cp > .il-native-charinfo-gauge-fill { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_CpBar'); }
+
+.il-native-charinfo-gauge-exp { width: 85px; height: 12px; }
+.il-native-charinfo-gauge-exp > .il-native-charinfo-gauge-track { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar_Back'); }
+.il-native-charinfo-gauge-exp > .il-native-charinfo-gauge-fill { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar'); }
+
+.il-native-charinfo-gauge-weight { width: 85px; height: 12px; }
+.il-native-charinfo-gauge-weight > .il-native-charinfo-gauge-track { background-image: none; }
+.il-native-charinfo-gauge-weight > .il-native-charinfo-gauge-fill { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_WeightBar1'); }
+.il-native-charinfo-gauge-weight.il-native-charinfo-weight-tier-2 > .il-native-charinfo-gauge-fill { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_WeightBar2'); }
+.il-native-charinfo-gauge-weight.il-native-charinfo-weight-tier-3 > .il-native-charinfo-gauge-fill { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_WeightBar3'); }
+.il-native-charinfo-gauge-weight.il-native-charinfo-weight-tier-4 > .il-native-charinfo-gauge-fill { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_WeightBar4'); }
+.il-native-charinfo-gauge-weight.il-native-charinfo-weight-tier-5 > .il-native-charinfo-gauge-fill { background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_WeightBar5'); }
+
+
+.il-native-character-info-window #HpBar { left: 35px; top: 59px; }
+.il-native-character-info-window #CpBar { left: 156px; top: 59px; }
+.il-native-character-info-window #MpBar { left: 35px; top: 73px; }
+.il-native-character-info-window #WeightBar { left: 156px; top: 73px; }
+.il-native-character-info-window #ExpBar { left: 35px; top: 87px; }
+
+.il-native-character-info-window #CharacterNameLabel {
+    position: absolute;
+    left: 15px;
+    top: 9px;
+    height: 14px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-left;
+    width: 200px;
+}
+.il-native-character-info-window #Clan {
+    position: absolute;
+    left: 15px;
+    top: 25px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 50px;
+}
+.il-native-character-info-window #ClanLabelName {
+    position: absolute;
+    left: 88px;
+    top: 25px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-left;
+    width: 140px;
+}
+.il-native-character-info-window #Lvl {
+    position: absolute;
+    left: 15px;
+    top: 46px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 18px;
+}
+.il-native-character-info-window #LvlLabelName {
+    position: absolute;
+    left: 33px;
+    top: 46px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-left;
+    width: 100px;
+}
+.il-native-character-info-window #Status {
+    position: absolute;
+    left: 136px;
+    top: 46px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 50px;
+}
+.il-native-character-info-window #StatusLabelName {
+    position: absolute;
+    left: 188px;
+    top: 46px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-left;
+    width: 60px;
+}
+.il-native-character-info-window #HeroIcon {
+    position: absolute;
+    left: 231px;
+    top: 10px;
+    width: 13px;
+    height: 15px;
+    display: none;
+}
+.il-native-character-info-window #SpLabel {
+    position: absolute;
+    left: 156px;
+    top: 89px;
+    height: 12px;
+    width: 85px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-center;
+}
+.il-native-character-info-window #CombatName {
+    position: absolute;
+    left: 22px;
+    top: 110px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-left;
+    width: 120px;
+}
+.il-native-character-info-window #txtHeadPhysicalAttack {
+    position: absolute;
+    left: 16px;
+    top: 132px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 48px;
+}
+.il-native-character-info-window #PAtkLabel {
+    position: absolute;
+    left: 65px;
+    top: 132px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 49px;
+}
+.il-native-character-info-window #txtHeadPhysicalDefense {
+    position: absolute;
+    left: 16px;
+    top: 147px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 48px;
+}
+.il-native-character-info-window #PDefLabel {
+    position: absolute;
+    left: 65px;
+    top: 147px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 49px;
+}
+.il-native-character-info-window #txtHeadHitRate {
+    position: absolute;
+    left: 16px;
+    top: 162px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 48px;
+}
+.il-native-character-info-window #PAccuracyLabel {
+    position: absolute;
+    left: 65px;
+    top: 162px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 49px;
+}
+.il-native-character-info-window #txtHeadCriticalRate {
+    position: absolute;
+    left: 16px;
+    top: 177px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 48px;
+}
+.il-native-character-info-window #PCriticalLabel {
+    position: absolute;
+    left: 65px;
+    top: 177px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 49px;
+}
+.il-native-character-info-window #txtHeadPhysicalAttackSpeed {
+    position: absolute;
+    left: 16px;
+    top: 192px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 48px;
+}
+.il-native-character-info-window #PAtkSpdLabel {
+    position: absolute;
+    left: 65px;
+    top: 192px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 49px;
+}
+.il-native-character-info-window #txtHeadMagicalAttack {
+    position: absolute;
+    left: 137px;
+    top: 132px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 48px;
+}
+.il-native-character-info-window #MAtkLabel {
+    position: absolute;
+    left: 186px;
+    top: 132px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 49px;
+}
+.il-native-character-info-window #txtHeadMagicDefense {
+    position: absolute;
+    left: 137px;
+    top: 147px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 48px;
+}
+.il-native-character-info-window #MDefLabel {
+    position: absolute;
+    left: 186px;
+    top: 147px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 49px;
+}
+.il-native-character-info-window #txtHeadPhysicalAvoid {
+    position: absolute;
+    left: 137px;
+    top: 162px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 48px;
+}
+.il-native-character-info-window #PEvasionLabel {
+    position: absolute;
+    left: 186px;
+    top: 162px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 49px;
+}
+.il-native-character-info-window #txtHeadMovingSpeed {
+    position: absolute;
+    left: 137px;
+    top: 177px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 48px;
+}
+.il-native-character-info-window #PSpeedLabel {
+    position: absolute;
+    left: 186px;
+    top: 177px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 49px;
+}
+.il-native-character-info-window #txtHeadMagicCastingSpeed {
+    position: absolute;
+    left: 137px;
+    top: 192px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 48px;
+}
+.il-native-character-info-window #MCastingLabel {
+    position: absolute;
+    left: 186px;
+    top: 192px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 49px;
+}
+.il-native-character-info-window #StatsName {
+    position: absolute;
+    left: 22px;
+    top: 214px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-left;
+    width: 120px;
+}
+.il-native-character-info-window #HeadSTR {
+    position: absolute;
+    left: 16px;
+    top: 236px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 14px;
+}
+.il-native-character-info-window #StrLabel {
+    position: absolute;
+    left: 30px;
+    top: 236px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 50px;
+}
+.il-native-character-info-window #HeadDEX {
+    position: absolute;
+    left: 96px;
+    top: 236px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 14px;
+}
+.il-native-character-info-window #DEXLabel {
+    position: absolute;
+    left: 113px;
+    top: 236px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 50px;
+}
+.il-native-character-info-window #HeadCON {
+    position: absolute;
+    left: 177px;
+    top: 236px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 14px;
+}
+.il-native-character-info-window #CONLabel {
+    position: absolute;
+    left: 194px;
+    top: 236px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 50px;
+}
+.il-native-character-info-window #HeadINT {
+    position: absolute;
+    left: 16px;
+    top: 251px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 14px;
+}
+.il-native-character-info-window #IntLabel {
+    position: absolute;
+    left: 30px;
+    top: 251px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 50px;
+}
+.il-native-character-info-window #HeadWIT {
+    position: absolute;
+    left: 96px;
+    top: 251px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 14px;
+}
+.il-native-character-info-window #WITLabel {
+    position: absolute;
+    left: 113px;
+    top: 251px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 50px;
+}
+.il-native-character-info-window #HeadMEN {
+    position: absolute;
+    left: 177px;
+    top: 251px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 14px;
+}
+.il-native-character-info-window #MENLabel {
+    position: absolute;
+    left: 194px;
+    top: 251px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 50px;
+}
+.il-native-character-info-window #SocialName {
+    position: absolute;
+    left: 22px;
+    top: 273px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-left;
+    width: 120px;
+}
+.il-native-character-info-window #txtHeadCriminalRate {
+    position: absolute;
+    left: 16px;
+    top: 294px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 46px;
+}
+.il-native-character-info-window #KarmaLabel {
+    position: absolute;
+    left: 64px;
+    top: 294px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 50px;
+}
+.il-native-character-info-window #txtHeadPVP {
+    position: absolute;
+    left: 137px;
+    top: 294px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 46px;
+}
+.il-native-character-info-window #PvpLabel {
+    position: absolute;
+    left: 185px;
+    top: 294px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 50px;
+}
+.il-native-character-info-window #txtHeadSociality {
+    position: absolute;
+    left: 16px;
+    top: 310px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 46px;
+}
+.il-native-character-info-window #RecLabel {
+    position: absolute;
+    left: 64px;
+    top: 310px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 50px;
+}
+.il-native-character-info-window #txtHeadRemainSulffrage {
+    position: absolute;
+    left: 137px;
+    top: 310px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(149,149,149);
+    -unity-text-align: middle-left;
+    width: 46px;
+}
+.il-native-character-info-window #RecLeftLabel {
+    position: absolute;
+    left: 185px;
+    top: 310px;
+    height: 13px;
+    font-size: 11px;
+    color: rgb(223,222,222);
+    -unity-text-align: middle-right;
+    width: 50px;
 }
 
 /* Interlude PartyWnd / PartyWndCompact (interface.xdat) ------------------------

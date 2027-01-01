@@ -5,6 +5,15 @@ using System;
 
 public partial class CharacterInfoWindow
 {
+    VisualElement _weightBarHost;
+
+    void CacheWeightBarHost()
+    {
+        if (_weightBarHost != null || _weightBar == null)
+            return;
+        _weightBarHost = _weightBar.parent;
+    }
+
     void UpdateSocialInterlude(PlayerStats stats)
     {
         if (_karmaLabel != null)
@@ -43,28 +52,24 @@ public partial class CharacterInfoWindow
         if (_weightLabel != null)
             _weightLabel.text = $"{weightRatio * 100f:0.00}%";
 
-        L2ResourceBarView.SetFillFixed(
-            _hpBar, _hpBarBg, PlayerResourceCaps.BarFillRatio(status.GetHp(), stats.MaxHp), BarWidth);
-        L2ResourceBarView.SetFillFixed(
-            _mpBar, _mpBarBg, PlayerResourceCaps.BarFillRatio(status.GetMp(), stats.MaxMp), BarWidth);
-        L2ResourceBarView.SetFillFixed(
-            _cpBar, _cpBarBg, PlayerResourceCaps.BarFillRatio(status.Cp, stats.MaxCp), BarWidth);
+        L2ResourceBarView.SetFill(
+            _hpBar, _hpBarBg, PlayerResourceCaps.BarFillRatio(status.GetHp(), stats.MaxHp));
+        L2ResourceBarView.SetFill(
+            _mpBar, _mpBarBg, PlayerResourceCaps.BarFillRatio(status.GetMp(), stats.MaxMp));
+        L2ResourceBarView.SetFill(
+            _cpBar, _cpBarBg, PlayerResourceCaps.BarFillRatio(status.Cp, stats.MaxCp));
 
         if (expRatio <= 0.0001f)
             ClearFill(_expBar);
         else
-        {
-            Paint("ExpGauge", "Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar");
-            L2ResourceBarView.SetFillFixed(_expBar, _expBarBg, expRatio, BarWidth);
-        }
+            L2ResourceBarView.SetFill(_expBar, _expBarBg, expRatio);
 
+        CacheWeightBarHost();
+        ApplyWeightBarTier(weightRatio);
         if (weightRatio <= 0.0001f)
             ClearFill(_weightBar);
         else
-        {
-            ApplyWeightBarSprite(weightRatio);
-            L2ResourceBarView.SetFillFixed(_weightBar, _weightBarBg, weightRatio, WeightBarWidth);
-        }
+            L2ResourceBarView.SetFill(_weightBar, _weightBarBg, weightRatio);
     }
 
     static void ClearFill(VisualElement bar)
@@ -72,7 +77,6 @@ public partial class CharacterInfoWindow
         if (bar == null)
             return;
         bar.style.width = 0;
-        bar.style.backgroundImage = StyleKeyword.None;
     }
 
     static float LevelExpRatio(PlayerStats stats)
@@ -88,20 +92,22 @@ public partial class CharacterInfoWindow
         return Mathf.Clamp01((float)r);
     }
 
-    void ApplyWeightBarSprite(float ratio)
+    void ApplyWeightBarTier(float ratio)
     {
-        if (_weightBar == null)
+        if (_weightBarHost == null)
             return;
 
-        int tier = 1;
-        if (ratio >= 0.8f) tier = 5;
-        else if (ratio >= 0.66f) tier = 4;
-        else if (ratio >= 0.5f) tier = 3;
-        else if (ratio >= 0.33f) tier = 2;
+        for (int tier = 2; tier <= 5; tier++)
+            _weightBarHost.RemoveFromClassList($"il-native-charinfo-weight-tier-{tier}");
 
-        L2SlotIconView.TrySetResourcesBackground(
-            _weightBar,
-            $"Data/UI/Status/Interlude/Status_Interlude_Ps_WeightBar{tier}");
+        int activeTier = 1;
+        if (ratio >= 0.8f) activeTier = 5;
+        else if (ratio >= 0.66f) activeTier = 4;
+        else if (ratio >= 0.5f) activeTier = 3;
+        else if (ratio >= 0.33f) activeTier = 2;
+
+        if (activeTier >= 2)
+            _weightBarHost.AddToClassList($"il-native-charinfo-weight-tier-{activeTier}");
     }
 
     static void Set(Label label, int value)
