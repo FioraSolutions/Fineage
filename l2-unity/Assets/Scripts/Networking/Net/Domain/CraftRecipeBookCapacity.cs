@@ -38,7 +38,7 @@ public static class CraftRecipeBookCapacity
     {
         if (createSkillLevel < 1)
             return 0;
-        return BaseSlots + expandLevel * ExpandSlotsPerLevel;
+        return BaseSlots + expandSkillLevel * ExpandSlotsPerLevel;
     }
 
     static bool TryGetPassiveSkillLevel(int skillId, out int level)

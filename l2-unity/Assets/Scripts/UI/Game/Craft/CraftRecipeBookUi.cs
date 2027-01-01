@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 /// <summary>Self-craft recipe book UX (destroy confirm aligns with RecipeBookWnd.uc <c>DeleteItem</c>).</summary>
