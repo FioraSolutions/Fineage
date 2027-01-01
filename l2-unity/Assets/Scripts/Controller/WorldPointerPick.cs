@@ -187,12 +187,17 @@ public static class WorldPointerPick
                     candidate,
                     subjectWorldPosition,
                     footprintRadiusMeters);
+            // Walk sheets directly under the subject's feet are not LOS blockers only when the
+            // viewer is on or above that surface. From below a bridge deck, the deck still occludes (#3184).
+            if (ignorable && ray.origin.y < candidate.point.y - BlockerClearanceMeters)
+                ignorable = false;
             if (ignorable)
                 continue;
 
             // Interactive hit above walk geometry (flying mob, merchant head over counter): not LOS-blocked (#3054).
             Vector3 interactivePoint = ray.GetPoint(interactiveAlongRay);
-            if (interactivePoint.y > candidate.point.y + BlockerClearanceMeters)
+            if (interactivePoint.y > candidate.point.y + BlockerClearanceMeters
+                && ray.origin.y >= candidate.point.y - BlockerClearanceMeters)
                 continue;
 
             return true;

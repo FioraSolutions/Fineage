@@ -45,7 +45,7 @@ public sealed class CatacombSurfaceEntityPick3054EditModeTests
         GameObject root = NewRoot("surface_over_underground");
         CreateGround(root.transform, new Vector3(0f, 0f, 0f), new Vector3(20f, 0.5f, 20f), "Terrain");
         MonsterEntity mob = SpawnWolf(new Vector3(0f, -12f, 0f));
-        StretchPickVolumeVertical(mob.gameObject, 30f);
+        StretchPickVolumeVertical(NpcPickVolumeLifeSync.ResolvePawnRootForEntity(mob), 30f);
 
         Ray ray = RayLookingAt(new Vector3(0f, 18f, -10f), new Vector3(0f, 0f, 0f));
         Physics.SyncTransforms();
@@ -154,7 +154,7 @@ public sealed class CatacombSurfaceEntityPick3054EditModeTests
         GameObject root = NewRoot("merchant_counter");
         CreateGround(root.transform, Vector3.zero, new Vector3(10f, 0.5f, 10f), "Terrain");
         MonsterEntity mob = SpawnWolf(new Vector3(0f, 0f, 4f));
-        StretchPickVolumeVertical(mob.gameObject, 2.6f);
+        StretchPickVolumeVertical(NpcPickVolumeLifeSync.ResolvePawnRootForEntity(mob), 2.6f);
         CreateSolid(root.transform, new Vector3(0f, 0.6f, 2.8f), new Vector3(4f, 1.2f, 0.5f), "StaticMeshBuildings");
 
         Vector3 head = mob.transform.position + new Vector3(0f, 2f, 0f);
@@ -284,7 +284,19 @@ public sealed class CatacombSurfaceEntityPick3054EditModeTests
 
     static void StretchPickVolumeVertical(GameObject mobRoot, float heightMeters)
     {
+        Assert.IsNotNull(mobRoot, "mob pawn root");
         Transform area = mobRoot.transform.Find(EntitySpawnShared.ClickAreaName);
+        if (area == null)
+        {
+            foreach (Transform child in mobRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (child != null && child.name.IndexOf(EntitySpawnShared.ClickAreaName, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    area = child;
+                    break;
+                }
+            }
+        }
         Assert.IsNotNull(area, "click_area missing");
         var box = area.GetComponent<BoxCollider>();
         Assert.IsNotNull(box);
@@ -313,9 +325,15 @@ public sealed class CatacombSurfaceEntityPick3054EditModeTests
         instance.SetActive(true);
         _tearDown.Add(instance);
 
-        MonsterEntity entity = instance.GetComponentInChildren<MonsterEntity>(true);
+        MonsterEntity entity = EntitySpawnShared.FindOnPrefab<MonsterEntity>(instance);
         if (entity == null)
-            entity = instance.AddComponent<MonsterEntity>();
+        {
+            Animator animator = instance.GetComponentInChildren<Animator>(true);
+            GameObject host = animator != null ? animator.gameObject : instance;
+            entity = host.GetComponent<MonsterEntity>();
+            if (entity == null)
+                entity = host.AddComponent<MonsterEntity>();
+        }
         entity.NpcData = new NpcData(new NpcName { Name = "Wolf" }, grp);
         if (entity.Status == null)
             entity.Status = new Status();
