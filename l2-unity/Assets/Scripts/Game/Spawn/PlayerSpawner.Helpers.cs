@@ -49,7 +49,7 @@ public sealed partial class PlayerSpawner
         if (controller == null)
         {
             // Debug.LogError("PlayerSpawner: PlayerController missing on " + go.name);
-            UnityEngine.Object.Destroy(go);
+            FineageObjectDestroy.Destroy(go);
             return null;
         }
         EnsureLocalPlayerComponents(go);

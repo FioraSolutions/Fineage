@@ -26,6 +26,15 @@ public static partial class EntitySpawnShared
         WorldPlacement.ProbeWalkableYs(referenceUnityPos, _userGroundProbe);
         PawnPlacement.Result placed = PawnPlacement.Resolve(
             referenceUnityPos, _userGroundProbe, PawnFeetProfile.RootAboveSole(race));
+        if (!placed.Grounded
+            && WorldGrounding.TryPickFloorBelow(referenceUnityPos.y, _userGroundProbe, out float deckBelow))
+        {
+            float rootAboveSole = PawnFeetProfile.RootAboveSole(race);
+            placed = new PawnPlacement.Result(
+                new Vector3(referenceUnityPos.x, deckBelow + rootAboveSole, referenceUnityPos.z),
+                true,
+                deckBelow);
+        }
         WorldPlacement.ApplyPose(go, placed.Root, rotation);
         identity.Position = placed.Root;
         L2OverheadAnchor.Invalidate(identity.Id);

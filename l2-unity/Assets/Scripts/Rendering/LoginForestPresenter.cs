@@ -33,7 +33,8 @@ public sealed class LoginForestPresenter : MonoBehaviour
 
     static readonly string[] ViewLayers =
     {
-        "Default", "TransparentFX", "Terrain", "Water", "StaticMesh",
+        "Default", "TransparentFX", "Terrain", "Water", L2InterludePhysicsLayers.StaticMeshSolidName,
+        L2InterludePhysicsLayers.StaticMeshMoveOnlyName, L2InterludePhysicsLayers.StaticMeshClickOnlyName,
         "Brush", "Deco", "L2Sky", "L2Haze", "L2Clouds",
     };
 

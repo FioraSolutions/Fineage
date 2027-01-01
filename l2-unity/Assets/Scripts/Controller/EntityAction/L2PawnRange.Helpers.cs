@@ -50,12 +50,15 @@ public sealed partial class L2PawnRange
                 packetPos,
                 entity.transform.position.y,
                 entity);
+        PawnGroundingAuthority.MaybeLogWireGroundMismatch(
+            entity.Identity, packetPos, resolved.Root, resolved.WalkableFound);
         entity.Identity.SetServerPosition(resolved.ReplicatedServer);
         if (resolved.WalkableFound)
             entity.Identity.Position = resolved.Root;
 
-        float yDrift = Mathf.Abs(entity.transform.position.y - resolved.Root.y);
-        if (!farMoved && yDrift <= 0.05f)
+        float transformDrift = Mathf.Abs(entity.transform.position.y - resolved.Root.y);
+        float wireHeightDrift = Mathf.Abs(packetPos.y - resolved.Root.y);
+        if (!farMoved && transformDrift <= 0.05f && wireHeightDrift <= 0.05f)
             return false;
 
         if (!farMoved)

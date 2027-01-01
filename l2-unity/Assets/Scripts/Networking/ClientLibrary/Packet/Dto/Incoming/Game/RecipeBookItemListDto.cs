@@ -4,12 +4,15 @@ public class RecipeBookItemListDto : IWireDto
 {
     private int _isDwarven;
     private int _maxMp;
+    private int _maxBookSlots;
     private List<ItemInstance> _listItemInstance;
     private List<RecipeInstance> _listRecipes;
 
     // Getters
     public int IsDwarven => _isDwarven;
+    /// <summary>Legacy retail wire field (max book slots on the tab, not MP).</summary>
     public int MaxMp => _maxMp;
+    public int MaxBookSlots => _maxBookSlots > 0 ? _maxBookSlots : _maxMp;
     public List<RecipeInstance> ListRecipes => _listRecipes;
     public List<ItemInstance> ListItemInstance => _listItemInstance;
 
@@ -19,10 +22,11 @@ public class RecipeBookItemListDto : IWireDto
         _listRecipes = new List<RecipeInstance>();
     }
 
-    public void SetBookTab(int isDwarven, int maxMp = 0)
+    public void SetBookTab(int isDwarven, int maxBookSlots = 0)
     {
         _isDwarven = isDwarven;
-        _maxMp = maxMp;
+        _maxBookSlots = maxBookSlots;
+        _maxMp = maxBookSlots;
     }
     public void ReadFrom(PacketReader reader)
     {

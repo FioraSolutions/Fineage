@@ -17,6 +17,7 @@ public sealed class ThrowVoiceTimingEditModeTests
     readonly List<int> _stopped = new List<int>();
     readonly List<(float delay, Action action)> _delayed = new List<(float, Action)>();
     Action<float, Action> _previousDelayed;
+    Action<float, Action> _previousDelayedScaled;
     GameObject _root;
     PlayerEntity _caster;
     ulong _nextPipelineGen = 1;
@@ -30,7 +31,9 @@ public sealed class ThrowVoiceTimingEditModeTests
         _stopped.Clear();
         _delayed.Clear();
         _previousDelayed = InterludeSfxBridge.PlayDelayed;
+        _previousDelayedScaled = InterludeSfxBridge.PlayDelayedScaled;
         InterludeSfxBridge.PlayDelayed = (d, a) => _delayed.Add((d, a));
+        InterludeSfxBridge.PlayDelayedScaled = (d, a) => _delayed.Add((d, a));
         SkillCastSound.ThrowVoicePlaySinkForTests = (id, kind) => _played.Add(kind);
         SkillCastSound.ThrowVoiceStopSinkForTests = id => _stopped.Add(id);
         _root = new GameObject("throw-voice-caster");
@@ -43,6 +46,7 @@ public sealed class ThrowVoiceTimingEditModeTests
     public void TearDown()
     {
         InterludeSfxBridge.PlayDelayed = _previousDelayed;
+        InterludeSfxBridge.PlayDelayedScaled = _previousDelayedScaled;
         SkillCastSound.ThrowVoicePlaySinkForTests = null;
         SkillCastSound.ThrowVoiceStopSinkForTests = null;
         SkillCastSound.EndCast(CasterId);
@@ -72,20 +76,11 @@ public sealed class ThrowVoiceTimingEditModeTests
     void BeginMagicSound(int skillId, int hitMs)
     {
         EditModeWindStrike1177Voice.ConfigureHumanMageCaster(_caster);
-        Func<string, AudioClip> previousLoad = InterludeSfxBridge.LoadClip;
-        InterludeSfxBridge.LoadClip = path =>
-            path != null && path.Contains("SkillVoice") ? AudioClip.Create("voice-stub", 100, 1, 1000, false) : previousLoad(path);
-        try
-        {
-            var dto = Dto(skillId, hitMs);
-            EditModeWindStrike1177Voice.ExpectCastVoiceFromGrp(skillId);
-            SkillCastSound.OnMagicSkillUse(_caster, dto);
-            BindEditModePipelineCast(skillId);
-        }
-        finally
-        {
-            InterludeSfxBridge.LoadClip = previousLoad;
-        }
+        var dto = Dto(skillId, hitMs);
+        EditModeWindStrike1177Voice.OnMagicSkillUseWithStubbedCastClips(_caster, dto);
+        BindEditModePipelineCast(skillId);
+        var plan = Plan(skillId, new[] { "MagicNoTarget", "MagicShot" }, new[] { 0.4f, 0.4f, 0.9f }, hitMs);
+        _caster.ApplyCastTiming(skillId, plan.Timing);
     }
 
     /// <summary>Production binds pipeline cast after audio; PlayRelease requires non-zero castGen (#3122).</summary>
@@ -278,20 +273,25 @@ public sealed class ThrowVoiceTimingEditModeTests
     }
 
     [Test]
-    public void Shot_release_timer_still_scheduled_at_hit_minus_flight()
+    public void Shot_release_timer_still_scheduled_at_plan_release_wall()
     {
         BeginMagicSound(1206, 1178);
-        Assert.IsTrue(_delayed.Exists(p => Mathf.Abs(p.delay - 1.178f) < 0.01f));
+        float delay = _delayed[_delayed.Count - 1].delay;
+        var plan = Plan(1206, new[] { "MagicNoTarget", "MagicShot" }, new[] { 0.4f, 0.4f, 0.9f }, 1178);
+        float expected = SkillTimelinePlanResolver.ReleaseNotifyMilliseconds(plan.Timing) / 1000f;
+        Assert.AreEqual(expected, delay, 0.05f);
     }
 
     [Test]
-    public void Cast_bar_empty_uses_completed_and_plays_release_voice_via_PlayRelease()
+    public void Cast_bar_empty_completes_without_driving_release()
     {
         BeginMagicSound(1206, 1178);
         Assert.Greater(_delayed.Count, 0);
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=1206 phase=shot"));
         SkillCastSound.NotifyLocalCastBarFinished();
-        Assert.Greater(_played.Count, 0, "cast bar finish drives real PlayRelease before Completed end");
+        Assert.AreEqual(0, _played.Count, "cast bar must not invoke PlayRelease");
         Assert.IsFalse(SkillCastSound.ThrowVoiceDroppedForTests(CasterId));
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=1206 phase=shot"));
+        _delayed[0].action.Invoke();
+        Assert.Greater(_played.Count, 0, "backup timer still plays release voice");
     }
 }

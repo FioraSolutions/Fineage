@@ -18,7 +18,7 @@ public sealed partial class AnimTweenTable
             Initialize();
         if (string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(sequence))
             return false;
-        if (!_framesByMeshSequence.TryGetValue(meshAnim + "\0" + sequence, out int frames) || frames <= 1)
+        if (!_framesByMeshSequence.TryGetValue(meshAnim + "\0" + sequence, out int frames) || frames < 1)
             return false;
         seconds = (frames - 1) / 30f;
         return true;

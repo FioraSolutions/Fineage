@@ -23,15 +23,18 @@ public sealed partial class AppLifetimeScope : LifetimeScope
         _boundTransport = null;
         NetGameHost.Unbind(_boundManager);
         _boundManager = null;
+        NetSession sessionHost = _boundSession;
         NetworkingPacketServices.Unbind(
             manager: _boundGameManager,
             login: _boundLogin,
             events: _boundEvents,
-            session: _boundSession);
+            session: sessionHost);
         _boundGameManager = null;
         _boundLogin = null;
         _boundEvents = null;
         _boundSession = null;
+        if (sessionHost != null)
+            FineageObjectDestroy.Destroy(sessionHost.gameObject);
         UnbindDatTableSeams();
         if (ReferenceEquals(App.Container, Container))
             App.Container = null;

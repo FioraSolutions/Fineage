@@ -336,13 +336,6 @@ public partial class EnchantWindow : L2PopupWindow
                         "[ItemEnchantWnd] Eligible-item scan: missing ItemData for objectId=" + item.ObjectId +
                         " itemId=" + item.ItemId + ".");
                 }
-                else if (rejection == ItemEnchantEligibility.GridRejection.BadKind)
-                {
-                    Debug.LogError(
-                        "[ItemEnchantWnd] Eligible-item scan: invalid Kind for objectId=" + item.ObjectId +
-                        " itemId=" + item.ItemId + " Kind=\"" + (row.Kind ?? "") + "\".");
-                }
-
                 counters.Record(rejection);
 
                 NetGearSession.TryGetCategoryFromZone(row, out ItemCategory resolvedCategory);

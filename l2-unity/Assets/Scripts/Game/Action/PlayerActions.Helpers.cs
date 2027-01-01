@@ -8,7 +8,8 @@ public partial class PlayerActions : MonoBehaviour
 {
     private void OnDestroy()
     {
-        _instance = null;
+        if (_instance == this)
+            _instance = null;
     }
 
     private void Update()

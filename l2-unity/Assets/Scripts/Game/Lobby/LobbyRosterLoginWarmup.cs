@@ -19,6 +19,7 @@ public static class LobbyRosterLoginWarmup
     {
         s_runningActive = false;
         s_handle = default;
+        s_session.Cancel();
     }
 
     /// <summary>Begins (or continues) login-time preload; no-op when tables are not ready.</summary>

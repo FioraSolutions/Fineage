@@ -88,25 +88,33 @@ public sealed class L2StaticMeshColliderRuleEditModeTests
     }
 
     [Test]
-    public void Mixed_flags_move_true_click_false_throws_error()
+    public void Mixed_flags_move_true_click_false_assigns_move_only_layer_and_collider()
     {
         Mesh mesh = MakeThreeSubmeshMesh();
         var mixed = MakeFlags(collideActors: true, blockActors: true, blockPlayers: true, blockZeroExtent: false, blockNonZeroExtent: true);
+        var entry = new L2Ue2StaticMeshCollisionEntry(
+            "Pkg.MeshA", "Pkg", "MeshA", false, false, false,
+            new[] { new L2Ue2StaticMeshCollisionSlot("m0", true), new L2Ue2StaticMeshCollisionSlot("m1", true), new L2Ue2StaticMeshCollisionSlot("m2", true) });
 
-        var ex = Assert.Throws<NotSupportedException>(() =>
-            L2StaticMeshColliderBake.EvaluateActorRule(mixed, mesh, null, "Pkg.MeshA", "Actor1", MakeIndex()));
-        StringAssert.Contains("mixed flags not supported yet", ex.Message);
+        var res = L2StaticMeshColliderBake.EvaluateActorRule(mixed, mesh, null, "Pkg.MeshA", "Actor1", MakeIndex(entry));
+        Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.FullRenderMesh, res.Kind);
+        Assert.AreEqual(L2StaticMeshColliderBake.StaticMeshMoveOnlyLayerName, res.LayerName);
+        Assert.AreEqual(L2StaticMeshColliderBake.L2StaticMeshColliderTraceRole.MoveOnly, res.TraceRole);
     }
 
     [Test]
-    public void Mixed_flags_move_false_click_true_throws_error()
+    public void Mixed_flags_move_false_click_true_assigns_click_only_layer_and_collider()
     {
         Mesh mesh = MakeThreeSubmeshMesh();
         var mixed = MakeFlags(collideActors: true, blockActors: false, blockPlayers: false, blockZeroExtent: true, blockNonZeroExtent: false);
+        var entry = new L2Ue2StaticMeshCollisionEntry(
+            "Pkg.MeshB", "Pkg", "MeshB", false, false, false,
+            new[] { new L2Ue2StaticMeshCollisionSlot("m0", true), new L2Ue2StaticMeshCollisionSlot("m1", true), new L2Ue2StaticMeshCollisionSlot("m2", true) });
 
-        var ex = Assert.Throws<NotSupportedException>(() =>
-            L2StaticMeshColliderBake.EvaluateActorRule(mixed, mesh, null, "Pkg.MeshA", "Actor1", MakeIndex()));
-        StringAssert.Contains("mixed flags not supported yet", ex.Message);
+        var res = L2StaticMeshColliderBake.EvaluateActorRule(mixed, mesh, null, "Pkg.MeshB", "Actor1", MakeIndex(entry));
+        Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.FullRenderMesh, res.Kind);
+        Assert.AreEqual(L2StaticMeshColliderBake.StaticMeshClickOnlyLayerName, res.LayerName);
+        Assert.AreEqual(L2StaticMeshColliderBake.L2StaticMeshColliderTraceRole.ClickOnly, res.TraceRole);
     }
 
     [Test]
@@ -384,5 +392,56 @@ public sealed class L2StaticMeshColliderRuleEditModeTests
         var ex = Assert.Throws<FileNotFoundException>(() =>
             L2TerrainGeneratorTool.ValidateTileStaticMeshT3dBeforeWrite("_no_such_tile_prewrite_guard"));
         StringAssert.Contains("missing t3d", ex.Message);
+    }
+
+    [Test]
+    public void ValidateTileActorFlagsBeforeWrite_does_not_throw_on_mixed_flags_in_fixture()
+    {
+        var flags = MakeFlags(collideActors: true, blockActors: true, blockPlayers: true, blockZeroExtent: false, blockNonZeroExtent: true);
+        var entry = new L2Ue2StaticMeshCollisionEntry(
+            "field_deco_S.Dwarf_Grass.Dwarf_grass002", "field_deco_S", "Dwarf_grass002", false, false, false,
+            new[] { new L2Ue2StaticMeshCollisionSlot("mat", true) });
+        Assert.DoesNotThrow(() =>
+            L2StaticMeshColliderBake.ValidateTileActorFlagsBeforeWrite(
+                "_fixture", "StaticMeshActorMoveOnly0", "field_deco_S.Dwarf_Grass.Dwarf_grass002", flags, MakeIndex(entry)));
+    }
+
+    [Test]
+    public void WorldPointerBlockerMask_includes_click_only_excludes_move_only()
+    {
+        Assert.IsTrue(WorldPointerBlockerMask.TryGetMask(out LayerMask mask));
+        int clickOnly = L2InterludePhysicsLayers.Bit(L2InterludePhysicsLayers.StaticMeshClickOnlyName);
+        int moveOnly = L2InterludePhysicsLayers.Bit(L2InterludePhysicsLayers.StaticMeshMoveOnlyName);
+        Assert.AreNotEqual(0, clickOnly);
+        Assert.AreNotEqual(0, moveOnly);
+        Assert.AreNotEqual(0, mask.value & clickOnly);
+        Assert.AreEqual(0, mask.value & moveOnly);
+    }
+
+    [Test]
+    public void Mixed_flag_tile_validate_fixture()
+    {
+        const string tempTile = "_test_prewrite_mixed_flags_tmp";
+        const string fixtureAsset = "Assets/Editor/EditModeTests/Fixtures/prewrite_guard_mixed_flags.txt";
+        string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+        string fixturePath = Path.Combine(projectRoot, fixtureAsset);
+        string metaDir = Path.Combine(projectRoot, L2InterludeMapPaths.MetaFolder(tempTile));
+        string t3dPath = L2InterludeMapPaths.T3dAbsolutePath(tempTile);
+        string tileDir = Path.Combine(projectRoot, L2InterludeMapPaths.TileAssetFolder(tempTile));
+
+        try
+        {
+            Directory.CreateDirectory(metaDir);
+            File.Copy(fixturePath, t3dPath, overwrite: true);
+            Assert.DoesNotThrow(() => L2TerrainGeneratorTool.ValidateTileStaticMeshT3dBeforeWrite(tempTile));
+        }
+        finally
+        {
+            if (Directory.Exists(tileDir))
+                Directory.Delete(tileDir, true);
+            string tileMeta = tileDir + ".meta";
+            if (File.Exists(tileMeta))
+                File.Delete(tileMeta);
+        }
     }
 }

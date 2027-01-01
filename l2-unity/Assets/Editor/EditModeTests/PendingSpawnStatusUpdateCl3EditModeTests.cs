@@ -73,7 +73,7 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
         {
             // EditMode often keeps one Unity frame across pump batches; reset budget between logical frames.
             SpawnFrameBudget.ForceResetFrameCountersForEditModeTests();
-            _harness.DeferredPump.Drain();
+            _harness.PumpDeferredApplyAndSpawnBudgetFrames();
             totalSpawnStarts += SpawnFrameBudget.Spawned;
             frame++;
         }
@@ -133,7 +133,7 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
         while (totalSpawnStarts < count && frame < 500)
         {
             SpawnFrameBudget.ForceResetFrameCountersForEditModeTests();
-            _harness.DeferredPump.Drain();
+            _harness.PumpDeferredApplyAndSpawnBudgetFrames();
             totalSpawnStarts += SpawnFrameBudget.Spawned;
             frame++;
         }
@@ -203,7 +203,7 @@ public sealed class PendingSpawnStatusUpdateCl3EditModeTests
         }, hpIsSkillCost: false);
 
         SpawnFrameBudget.BeginFrame();
-        _harness.DeferredPump.Drain();
+        _harness.PumpDeferredApplyAndSpawnBudgetFrames();
 
         Assert.IsNull(_harness.Entities.GetOrNull(id));
         SpawnFrameBudget.ForceResetFrameCountersForEditModeTests();

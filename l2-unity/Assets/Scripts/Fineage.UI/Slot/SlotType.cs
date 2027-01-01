@@ -16,7 +16,10 @@ public enum SlotType
     SkillWindow,
     Action,
     Trash,
+    Crystallize,
     PriceBuy,
     PriceSell,
-    Trade
+    Trade,
+    /// <summary>PetWnd.PetInvenWnd cells (#3003).</summary>
+    PetInventory
 }

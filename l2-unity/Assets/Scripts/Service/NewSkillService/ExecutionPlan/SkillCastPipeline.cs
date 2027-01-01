@@ -28,13 +28,16 @@ public sealed class SkillCastPipeline
             (id, plan) => new SkillDamageGate(id, plan, OnGateDeliver));
     }
 
-    /// <summary>Validates an incoming cast packet before presentation; the session opens lease/channel at plan time.</summary>
+    /// <summary>
+    /// Validates an incoming <c>MagicSkillUse</c> and opens its cast lease + animation hold once at packet entry
+    /// (<see cref="MagicSkillPresentation.OpenCast"/>). <see cref="SkillCastResourceRegistry.Acquire"/> at plan time adopts
+    /// this hold instead of opening a second one.
+    /// </summary>
     public void PrepareIncomingCast(MagicSkillUseDto magic)
     {
         if (magic == null || !MagicSkillPresentation.OpensCast(magic))
             return;
 
-        magic.RequireCastHoldUnbound();
         EntityHandle.RequireObjectId(magic.AttackerObjId, "MagicSkillUse");
         IAnimationManager animations = AnimationPacketServices.Animations;
         if (animations == null)
@@ -45,6 +48,8 @@ public sealed class SkillCastPipeline
             throw new InvalidOperationException(
                 "[SkillCastPipeline] MagicSkillUse of objectId=" + magic.AttackerObjId +
                 " has no registered pawn (IAnimationManager.RegisterController)");
+
+        MagicSkillPresentation.OpenCast(magic);
     }
 
     /// <summary>Starts the cast session. Returns the cast generation the skill run must report its end with, 0 when no session started.</summary>

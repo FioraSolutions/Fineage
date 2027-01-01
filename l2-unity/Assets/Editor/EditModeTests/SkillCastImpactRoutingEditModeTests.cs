@@ -31,6 +31,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
     readonly List<AudioClip> _playCast = new List<AudioClip>();
 
     Action<float, Action> _prevDelayed;
+    Action<float, Action> _prevDelayedScaled;
     Action<AudioClip, Vector3, AudioCategory, float, bool, int, int, float> _prevRanged;
     Action<AudioClip, AudioCategory, float> _prev2D;
     Action<int, Vector3, bool, AudioClip, float> _prevCast;
@@ -58,7 +59,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
         _plays2D.Clear();
         _playCast.Clear();
 
-        _prevDelayed = InterludeSfxBridge.PlayDelayed;
+        EditModeCastSoundScheduleHarness.WireDelayedCapture(_delayed, out _prevDelayedScaled, out _prevDelayed);
         _prevRanged = InterludeSfxBridge.PlayClipAtRanged;
         _prev2D = InterludeSfxBridge.PlayClip2D;
         _prevCast = InterludeSfxBridge.PlayCastForCaster;
@@ -66,7 +67,6 @@ public sealed class SkillCastImpactRoutingEditModeTests
         _prevLocal = DomainPacketServices.LocalPlayer;
         _prevWorldApply = WorldApplyPacketServices.GameWorld;
 
-        InterludeSfxBridge.PlayDelayed = (delay, action) => _delayed.Add((delay, action));
         InterludeSfxBridge.PlayClipAtRanged = (clip, pos, category, vol, listener, ownerId, soundSlot, innerRadiusUu) =>
         {
             _ranged.Add(new RangedPlay
@@ -111,7 +111,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
     [TearDown]
     public void TearDown()
     {
-        InterludeSfxBridge.PlayDelayed = _prevDelayed;
+        EditModeCastSoundScheduleHarness.RestoreDelayedCapture(_prevDelayedScaled, _prevDelayed);
         InterludeSfxBridge.PlayClipAtRanged = _prevRanged;
         InterludeSfxBridge.PlayClip2D = _prev2D;
         InterludeSfxBridge.PlayCastForCaster = _prevCast;
@@ -189,7 +189,9 @@ public sealed class SkillCastImpactRoutingEditModeTests
 
     void BeginLocalCast(int skillId, int hitMs = 2500)
     {
-        SkillCastSound.OnMagicSkillUse(_localCaster, Use(LocalCasterId, skillId, hitMs, TargetId));
+        MagicSkillUseDto dto = Use(LocalCasterId, skillId, hitMs, TargetId);
+        SkillCastSound.OnMagicSkillUse(_localCaster, dto);
+        EditModeCastSoundScheduleHarness.ApplyPlanTimingForDto(_localCaster, dto);
     }
 
     void InvokeDelayedAction(float expectedDelaySec, string label)

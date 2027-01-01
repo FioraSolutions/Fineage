@@ -15,6 +15,7 @@ public partial class PlayerActions : MonoBehaviour
         else
         {
             Destroy(this);
+            return;
         }
 
         WireActionPacketServices();

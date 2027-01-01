@@ -125,7 +125,11 @@ public partial class SkillAnimationRunner
             // the same frame that created them. Same run lease / cancel / preempt paths as phased casts.
             if (phases.Count == 0)
             {
-                int holdMs = SkillExecutionPlanResolver.PresentationRunHoldMs(plan.Timing);
+                // Physical skills whose combo slots are all "none" are an immediate Completed no-op (#2156).
+                // Server hit-time presentation hold applies only to body-less magic casts (skillgrp "none").
+                int holdMs = plan.Kind == SkillPlanKind.Magic
+                    ? SkillExecutionPlanResolver.PresentationRunHoldMs(plan.Timing)
+                    : 0;
                 if (holdMs <= 0)
                 {
                     detail = "<plan without phases>";
@@ -135,14 +139,16 @@ public partial class SkillAnimationRunner
 
                 if (animationManager != null)
                 {
-                    plan.RequireRunnableOn(
-                        objectId,
-                        animationManager.TryGetEntityHandle(objectId, out EntityHandle presentationPawn)
-                            ? presentationPawn
-                            : (EntityHandle?)null);
-                    run = animationManager.BeginRun(objectId, runId);
-                    handle = TakeCastHandle(plan.CastHold, run);
-                    animationManager.SetRunPlan(run, plan);
+                    bool registered = animationManager.TryGetEntityHandle(objectId, out EntityHandle presentationPawn);
+                    plan.RequireRunnableOn(objectId, registered ? presentationPawn : (EntityHandle?)null);
+                    // Body-less presentation hold does not play phases: skip the track lease when this pawn is
+                    // not on the manager roster (EditMode isolation) while still awaiting server hit time.
+                    if (registered)
+                    {
+                        run = animationManager.BeginRun(objectId, runId);
+                        handle = TakeCastHandle(plan.CastHold, run);
+                        animationManager.SetRunPlan(run, plan);
+                    }
                 }
 
                 detail = "<presentation hold " + holdMs + "ms>";
