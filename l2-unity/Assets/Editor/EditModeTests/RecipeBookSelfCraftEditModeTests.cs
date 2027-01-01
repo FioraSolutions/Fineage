@@ -52,10 +52,13 @@ public sealed class RecipeBookSelfCraftEditModeTests
             new SkillInstance(CraftRecipeBookCapacity.DwarvenExpandSkillId, 3, true, false));
         SkillLearnPacketServices.Bind(skillList: list);
 
+        int recipeId = FirstRecipeIdMk();
+        Assume.That(recipeId > 0, "RecipeTable must contain at least one recipe.");
+
         var dto = NetCraftMappings.ToRecipeBookListDto(new RecipeBookListNetMsg
         {
             Dwarven = 1,
-            RecipeIds = new[] { 1 }
+            RecipeIds = new[] { recipeId }
         });
 
         Assert.AreEqual(68, dto.MaxBookSlots);
