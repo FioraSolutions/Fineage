@@ -26,6 +26,8 @@ public class L2StaticMesh {
     public Vector3 drawScale3D = Vector3.one;
     public bool hasDrawScale3D;
     public Vector3 prePivot;
+    /// <summary>Per-slot UE material path from actor <c>Skins(i)=</c> in the map t3d (sparse index → path).</summary>
+    public System.Collections.Generic.Dictionary<int, string> skinOverrides;
     public L2StaticMeshActorCollisionDefaults collision = L2StaticMeshActorCollisionDefaults.StaticMeshActorDefaults();
 }
 #endif

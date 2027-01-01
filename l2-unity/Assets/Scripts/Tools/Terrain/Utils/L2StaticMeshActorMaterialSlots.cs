@@ -16,11 +16,15 @@ public static class L2StaticMeshActorMaterialSlots
         @"Material\s*=\s*(?<none>None|(?:Texture|Shader|FinalBlend|Combiner|Material|TexPanner|TexOscillator|TexRotator|TexScaler)'(?<path>[^']+)')",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    public static void AssignMissingSlots(GameObject root, string meshFbxPath, string meshRef)
-    {
-        if (AllRendererSlotsAssigned(root))
-            return;
+    public static void AssignMissingSlots(GameObject root, string meshFbxPath, string meshRef) =>
+        AssignMissingSlots(root, meshFbxPath, meshRef, null);
 
+    public static void AssignMissingSlots(
+        GameObject root,
+        string meshFbxPath,
+        string meshRef,
+        IReadOnlyDictionary<int, string> actorSkinOverrides)
+    {
         string propsPath = ResolvePropsPath(meshFbxPath, meshRef);
         string propsText = File.ReadAllText(propsPath);
         var refs = ParseMaterialRefs(propsText);
@@ -68,10 +72,38 @@ public static class L2StaticMeshActorMaterialSlots
             bool changed = mr.sharedMaterials == null || mats.Length != mr.sharedMaterials.Length;
             for (int i = 0; i < mats.Length; i++)
             {
-                if (mats[i] != null)
+                string propsUeRef = i < refs.Count ? refs[i] : refs[refs.Count - 1];
+                string overrideUeRef = null;
+                bool hasActorOverride = actorSkinOverrides != null
+                    && actorSkinOverrides.TryGetValue(i, out overrideUeRef)
+                    && !string.IsNullOrEmpty(overrideUeRef);
+
+                if (hasActorOverride)
+                {
+                    Material overrideMat = ResolveMaterial(overrideUeRef, meshPkg, meshRef, i);
+                    if (overrideMat == null)
+                    {
+                        throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + i
+                            + " actor Skins(" + i + ")='" + overrideUeRef + "' did not resolve (mesh " + meshFbxPath
+                            + ", props " + propsPath + ")");
+                    }
+                    if (mats[i] != overrideMat)
+                    {
+                        mats[i] = overrideMat;
+                        changed = true;
+                    }
+                    L2StaticMeshCommittedMatBinding.RequireTreeLeafShader(mats[i], meshRef, i, overrideUeRef);
                     continue;
-                string ueRef = i < refs.Count ? refs[i] : refs[refs.Count - 1];
-                if (ueRef == null)
+                }
+
+                if (!L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(mats[i]))
+                {
+                    if (propsUeRef != null)
+                        L2StaticMeshCommittedMatBinding.RequireTreeLeafShader(mats[i], meshRef, i, propsUeRef);
+                    continue;
+                }
+
+                if (propsUeRef == null)
                 {
                     if (mats[i] == null)
                     {
@@ -80,15 +112,19 @@ public static class L2StaticMeshActorMaterialSlots
                     }
                     continue;
                 }
-                Material mat = ResolveMaterial(ueRef, meshPkg, meshRef, i);
+
+                Material mat = L2StaticMeshCommittedMatBinding.LoadCommittedMaterial(propsUeRef);
+                if (mat == null)
+                    mat = ResolveMaterial(propsUeRef, meshPkg, meshRef, i);
                 if (mat == null)
                 {
                     throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + i
-                        + " props Material='" + ueRef + "' did not resolve (mesh " + meshFbxPath
+                        + " props Material='" + propsUeRef + "' did not resolve (mesh " + meshFbxPath
                         + ", props " + propsPath + ")");
                 }
                 mats[i] = mat;
                 changed = true;
+                L2StaticMeshCommittedMatBinding.RequireTreeLeafShader(mats[i], meshRef, i, propsUeRef);
             }
             if (changed)
                 mr.sharedMaterials = mats;
@@ -144,23 +180,6 @@ public static class L2StaticMeshActorMaterialSlots
         return TryResolvePropsInDir(exportStaticMeshDir, exportMeshName, meshRef, out propsPath)
             || (exportMeshName != meshName
                 && TryResolvePropsInDir(exportStaticMeshDir, meshName, meshRef, out propsPath));
-    }
-
-    static bool AllRendererSlotsAssigned(GameObject root)
-    {
-        foreach (MeshRenderer mr in root.GetComponentsInChildren<MeshRenderer>(true))
-        {
-            Material[] mats = mr.sharedMaterials;
-            if (mats == null || mats.Length == 0)
-                return false;
-            for (int i = 0; i < mats.Length; i++)
-            {
-                if (mats[i] == null)
-                    return false;
-            }
-        }
-
-        return true;
     }
 
     static bool TryResolvePropsInDir(string staticMeshDir, string meshName, string meshRef, out string propsPath)
