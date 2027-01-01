@@ -200,11 +200,7 @@ public sealed class SleepMobAve2736EditModeTests
 
     sealed class InlinePump : IMainThreadApplyPump
     {
-<<<<<<< HEAD
-        public void QueueOnMainThread(Action action) => action();
-=======
         public void QueueOnMainThread(System.Action action) => action();
->>>>>>> origin/dev
     }
 
     sealed class NullLateBound<T> : ILateBound<T> where T : class
