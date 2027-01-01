@@ -37,6 +37,12 @@ public partial class ExitWindow : L2PopupWindow
 
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/ExitWindow");
+        _windowTemplate = LoadAsset(ExitWindowCatalog.UxmlResource);
+    }
+
+    protected override void InitWindow(VisualElement root)
+    {
+        base.InitWindow(root);
+        ExitWindowChrome.Apply(this, _windowEle);
     }
 }
