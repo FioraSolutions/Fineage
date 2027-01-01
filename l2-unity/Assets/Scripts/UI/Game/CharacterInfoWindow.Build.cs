@@ -55,7 +55,7 @@ public partial class CharacterInfoWindow
         _pvpLabel = GetLabelById("PvpLabel");
         _recLabel = GetLabelById("RecLabel");
         _recLeftLabel = GetLabelById("RecLeftLabel");
-        _windowTitleLabel = GetLabelById("windows-name-label");
+        _windowTitleLabel = _windowEle?.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
         _detailStatusWnd = GetElementById("DetailStatusWnd");
         _skillsHost = GetElementById("SkillsHost");
         _actionsHost = GetElementById("ActionsHost");

@@ -2,112 +2,132 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
     <!-- Interlude MainWnd + DetailStatusWnd (interface.xdat): 256x335 content, header 20, tabs 41. -->
-    <ui:VisualElement name="Windows" class="root_windows character-info-window status-interlude-root" style="position: absolute; left: 0; bottom: 0; width: 256px; height: 396px; margin: 0; padding: 0; flex-direction: column; background-color: rgb(24, 32, 56); border-left-width: 1px; border-right-width: 1px; border-top-width: 1px; border-bottom-width: 1px; border-left-color: rgb(140, 120, 70); border-right-color: rgb(140, 120, 70); border-top-color: rgb(140, 120, 70); border-bottom-color: rgb(140, 120, 70);">
-        <ui:VisualElement name="Header" class="drag-area status-interlude-header" style="margin: 0; padding: 0; height: 20px; min-height: 20px; max-height: 20px; flex-direction: row; flex-grow: 0; flex-shrink: 0; align-items: stretch; background-color: rgb(32, 48, 88); overflow: visible;">
-            <ui:VisualElement name="Left-Frame-Element" style="flex-grow: 0; width: 16px; min-width: 16px; max-width: 16px; height: 20px;" />
-            <ui:VisualElement name="Center-Frame-Element" style="flex-grow: 1; flex-shrink: 1; height: 20px; flex-direction: row; align-items: center; padding-left: 6px;">
-                <ui:Label name="windows-name-label" text="Status" style="margin: 0; padding: 0; color: rgb(240, 240, 240); font-size: 12px; -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; flex-grow: 1;" />
-            </ui:VisualElement>
-            <ui:VisualElement name="Right-Frame-Element" style="flex-grow: 0; width: 16px; min-width: 16px; max-width: 16px; height: 20px;" />
-            <ui:VisualElement name="HeaderButtons" style="position: absolute; right: 2px; top: 2px; margin: 0; padding: 0; flex-direction: row; height: 16px; width: 36px; align-items: center;">
-                <ui:Button name="Minimize-Window-Button" class="minimize-btn btn-coll-frame" style="width: 16px; height: 16px; min-width: 16px; min-height: 16px; margin: 0 2px 0 0; padding: 0; background-color: rgba(0,0,0,0); border-width: 0;" />
-                <ui:Button name="Close-Window-Button" class="close-btn btn-close-frame" style="width: 16px; height: 16px; min-width: 16px; min-height: 16px; margin: 0; padding: 0; background-color: rgba(0,0,0,0); border-width: 0;" />
-            </ui:VisualElement>
-        </ui:VisualElement>
-        <ui:VisualElement name="Body" style="flex-grow: 1; flex-shrink: 1; min-height: 0; margin: 0; padding: 0; flex-direction: column;">
-            <ui:VisualElement name="MainWndTabs" class="status-mainwnd-tabs" style="position: relative; width: 256px; height: 41px; margin: 0; padding: 0; flex-grow: 0; flex-shrink: 0;">
-                <ui:VisualElement name="MainWndTabBack" style="position: absolute; left: 0; top: 0; width: 256px; height: 41px; margin: 0; padding: 0;" />
-                <ui:Button name="MainWndTab1" class="status-mainwnd-tab status-mainwnd-tab-active" style="position: absolute; left: 4px; top: 0; width: 44px; height: 41px; margin: 0; padding: 0; background-color: rgba(0,0,0,0); border-width: 0;">
-                    <ui:VisualElement name="MainWndTabIcon1" style="position: absolute; left: 6px; top: 4px; width: 32px; height: 32px; margin: 0; padding: 0;" />
+    <ui:VisualElement name="MainWnd" class="il-native-character-info-window">
+        
+        <ui:VisualElement name="Body" class="il-native-charinfo-body">
+            <ui:VisualElement name="MainWndTabs" class="il-native-charinfo-tabs">
+                <ui:VisualElement name="MainWndTabBack" />
+                <ui:Button name="MainWndTab1" class="il-native-charinfo-tab il-native-charinfo-tab-active">
+                    <ui:VisualElement name="MainWndTabIcon1" />
                 </ui:Button>
-                <ui:Button name="MainWndTab2" class="status-mainwnd-tab" style="position: absolute; left: 52px; top: 0; width: 44px; height: 41px; margin: 0; padding: 0; background-color: rgba(0,0,0,0); border-width: 0;">
-                    <ui:VisualElement name="MainWndTabIcon2" style="position: absolute; left: 6px; top: 4px; width: 32px; height: 32px; margin: 0; padding: 0;" />
+                <ui:Button name="MainWndTab2" class="il-native-charinfo-tab">
+                    <ui:VisualElement name="MainWndTabIcon2" />
                 </ui:Button>
-                <ui:Button name="MainWndTab3" class="status-mainwnd-tab" style="position: absolute; left: 100px; top: 0; width: 44px; height: 41px; margin: 0; padding: 0; background-color: rgba(0,0,0,0); border-width: 0;">
-                    <ui:VisualElement name="MainWndTabIcon3" style="position: absolute; left: 6px; top: 4px; width: 32px; height: 32px; margin: 0; padding: 0;" />
+                <ui:Button name="MainWndTab3" class="il-native-charinfo-tab">
+                    <ui:VisualElement name="MainWndTabIcon3" />
                 </ui:Button>
-                <ui:Button name="MainWndTab4" class="status-mainwnd-tab" style="position: absolute; left: 148px; top: 0; width: 44px; height: 41px; margin: 0; padding: 0; background-color: rgba(0,0,0,0); border-width: 0;">
-                    <ui:VisualElement name="MainWndTabIcon4" style="position: absolute; left: 6px; top: 4px; width: 32px; height: 32px; margin: 0; padding: 0;" />
+                <ui:Button name="MainWndTab4" class="il-native-charinfo-tab">
+                    <ui:VisualElement name="MainWndTabIcon4" />
                 </ui:Button>
-                <ui:Button name="MainWndTab5" class="status-mainwnd-tab" style="position: absolute; left: 196px; top: 0; width: 44px; height: 41px; margin: 0; padding: 0; background-color: rgba(0,0,0,0); border-width: 0;">
-                    <ui:VisualElement name="MainWndTabIcon5" style="position: absolute; left: 6px; top: 4px; width: 32px; height: 32px; margin: 0; padding: 0;" />
+                <ui:Button name="MainWndTab5" class="il-native-charinfo-tab">
+                    <ui:VisualElement name="MainWndTabIcon5" />
                 </ui:Button>
             </ui:VisualElement>
-            <ui:VisualElement name="DetailStatusWnd" class="status-detail" style="position: relative; width: 256px; height: 335px; margin: 0; padding: 0; flex-grow: 0; flex-shrink: 0; overflow: hidden;">
-                <ui:VisualElement name="MyInfoBack" style="position: absolute; left: 0; top: 0; width: 256px; height: 335px; margin: 0; padding: 0;" />
-                <ui:Label name="CharacterNameLabel" text="Name" class="status-value" style="position: absolute; left: 15px; top: 9px; height: 14px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 200px;" />
-                <ui:Label name="Clan" text="Clan" style="position: absolute; left: 15px; top: 25px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 50px;" />
-                <ui:Label name="ClanLabelName" text="No Clan" class="status-value" style="position: absolute; left: 88px; top: 25px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 140px;" />
-                <ui:Label name="Lvl" text="Lv." style="position: absolute; left: 15px; top: 46px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 18px;" />
-                <ui:Label name="LvlLabelName" text="1" class="status-value" style="position: absolute; left: 33px; top: 46px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 100px;" />
-                <ui:Label name="Status" text="Status" style="position: absolute; left: 136px; top: 46px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 50px;" />
-                <ui:Label name="StatusLabelName" text="Vagabond" class="status-value" style="position: absolute; left: 188px; top: 46px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 60px;" />
-                <ui:VisualElement name="HeroIcon" style="position: absolute; left: 231px; top: 10px; width: 13px; height: 15px; margin: 0; padding: 0; display: none;" />
-                <ui:VisualElement name="HpBg" class="status-bar-bg" style="position: absolute; left: 35px; top: 59px; width: 85px; height: 12px; margin: 0; padding: 0;" />
-                <ui:VisualElement name="HpGauge" class="status-bar-fill" style="position: absolute; left: 35px; top: 59px; width: 85px; height: 12px; margin: 0; padding: 0; overflow: hidden;" />
-                <ui:Label name="HpLabel" class="status-bar-value" text="0/0" style="position: absolute; left: 35px; top: 59px; height: 12px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-center; width: 85px;" />
-                <ui:VisualElement name="CpBgB" class="status-bar-bg" style="position: absolute; left: 156px; top: 59px; width: 85px; height: 12px; margin: 0; padding: 0;" />
-                <ui:VisualElement name="CpGaugeB" class="status-bar-fill" style="position: absolute; left: 156px; top: 59px; width: 85px; height: 12px; margin: 0; padding: 0; overflow: hidden;" />
-                <ui:Label name="CpLabelB" class="status-bar-value" text="0/0" style="position: absolute; left: 156px; top: 59px; height: 12px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-center; width: 85px;" />
-                <ui:VisualElement name="MpBg" class="status-bar-bg" style="position: absolute; left: 35px; top: 73px; width: 85px; height: 12px; margin: 0; padding: 0;" />
-                <ui:VisualElement name="MpGauge" class="status-bar-fill" style="position: absolute; left: 35px; top: 73px; width: 85px; height: 12px; margin: 0; padding: 0; overflow: hidden;" />
-                <ui:Label name="MpLabel" class="status-bar-value" text="0/0" style="position: absolute; left: 35px; top: 73px; height: 12px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-center; width: 85px;" />
-                <ui:VisualElement name="WeightBg" class="status-bar-bg" style="position: absolute; left: 156px; top: 73px; width: 85px; height: 12px; margin: 0; padding: 0;" />
-                <ui:VisualElement name="WeightGauge" class="status-bar-fill" style="position: absolute; left: 156px; top: 73px; width: 85px; height: 12px; margin: 0; padding: 0; overflow: hidden;" />
-                <ui:Label name="WeightLabel" class="status-bar-value" text="0.00%" style="position: absolute; left: 156px; top: 73px; height: 12px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-center; width: 85px;" />
-                <ui:VisualElement name="ExpBg" class="status-bar-bg" style="position: absolute; left: 35px; top: 87px; width: 85px; height: 12px; margin: 0; padding: 0;" />
-                <ui:VisualElement name="ExpGauge" class="status-bar-fill" style="position: absolute; left: 35px; top: 87px; width: 85px; height: 12px; margin: 0; padding: 0; overflow: hidden;" />
-                <ui:Label name="ExpLabel" class="status-bar-value" text="0.00%" style="position: absolute; left: 35px; top: 87px; height: 12px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-center; width: 85px;" />
-                <ui:Label name="SpLabel" text="0" class="status-value" style="position: absolute; left: 156px; top: 89px; height: 12px; width: 85px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-center;" />
-                <ui:Label name="CombatName" text="Combat" style="position: absolute; left: 22px; top: 110px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 120px;" />
-                <ui:Label name="txtHeadPhysicalAttack" text="P.Atk." style="position: absolute; left: 16px; top: 132px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 48px;" />
-                <ui:Label name="PAtkLabel" text="0" class="status-value" style="position: absolute; left: 65px; top: 132px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 49px;" />
-                <ui:Label name="txtHeadPhysicalDefense" text="P.Def." style="position: absolute; left: 16px; top: 147px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 48px;" />
-                <ui:Label name="PDefLabel" text="0" class="status-value" style="position: absolute; left: 65px; top: 147px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 49px;" />
-                <ui:Label name="txtHeadHitRate" text="Accuracy" style="position: absolute; left: 16px; top: 162px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 48px;" />
-                <ui:Label name="PAccuracyLabel" text="0" class="status-value" style="position: absolute; left: 65px; top: 162px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 49px;" />
-                <ui:Label name="txtHeadCriticalRate" text="Critical" style="position: absolute; left: 16px; top: 177px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 48px;" />
-                <ui:Label name="PCriticalLabel" text="0" class="status-value" style="position: absolute; left: 65px; top: 177px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 49px;" />
-                <ui:Label name="txtHeadPhysicalAttackSpeed" text="Atk. Spd." style="position: absolute; left: 16px; top: 192px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 48px;" />
-                <ui:Label name="PAtkSpdLabel" text="0" class="status-value" style="position: absolute; left: 65px; top: 192px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 49px;" />
-                <ui:Label name="txtHeadMagicalAttack" text="M.Atk." style="position: absolute; left: 137px; top: 132px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 48px;" />
-                <ui:Label name="MAtkLabel" text="0" class="status-value" style="position: absolute; left: 186px; top: 132px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 49px;" />
-                <ui:Label name="txtHeadMagicDefense" text="M.Def." style="position: absolute; left: 137px; top: 147px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 48px;" />
-                <ui:Label name="MDefLabel" text="0" class="status-value" style="position: absolute; left: 186px; top: 147px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 49px;" />
-                <ui:Label name="txtHeadPhysicalAvoid" text="Evasion" style="position: absolute; left: 137px; top: 162px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 48px;" />
-                <ui:Label name="PEvasionLabel" text="0" class="status-value" style="position: absolute; left: 186px; top: 162px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 49px;" />
-                <ui:Label name="txtHeadMovingSpeed" text="Speed" style="position: absolute; left: 137px; top: 177px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 48px;" />
-                <ui:Label name="PSpeedLabel" text="0" class="status-value" style="position: absolute; left: 186px; top: 177px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 49px;" />
-                <ui:Label name="txtHeadMagicCastingSpeed" text="Casting" style="position: absolute; left: 137px; top: 192px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 48px;" />
-                <ui:Label name="MCastingLabel" text="0" class="status-value" style="position: absolute; left: 186px; top: 192px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 49px;" />
-                <ui:Label name="StatsName" text="Basic" style="position: absolute; left: 22px; top: 214px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 120px;" />
-                <ui:Label name="HeadSTR" text="STR" style="position: absolute; left: 16px; top: 236px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 14px;" />
-                <ui:Label name="StrLabel" text="0" class="status-value" style="position: absolute; left: 30px; top: 236px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 50px;" />
-                <ui:Label name="HeadDEX" text="DEX" style="position: absolute; left: 96px; top: 236px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 14px;" />
-                <ui:Label name="DEXLabel" text="0" class="status-value" style="position: absolute; left: 113px; top: 236px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 50px;" />
-                <ui:Label name="HeadCON" text="CON" style="position: absolute; left: 177px; top: 236px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 14px;" />
-                <ui:Label name="CONLabel" text="0" class="status-value" style="position: absolute; left: 194px; top: 236px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 50px;" />
-                <ui:Label name="HeadINT" text="INT" style="position: absolute; left: 16px; top: 251px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 14px;" />
-                <ui:Label name="IntLabel" text="0" class="status-value" style="position: absolute; left: 30px; top: 251px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 50px;" />
-                <ui:Label name="HeadWIT" text="WIT" style="position: absolute; left: 96px; top: 251px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 14px;" />
-                <ui:Label name="WITLabel" text="0" class="status-value" style="position: absolute; left: 113px; top: 251px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 50px;" />
-                <ui:Label name="HeadMEN" text="MEN" style="position: absolute; left: 177px; top: 251px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 14px;" />
-                <ui:Label name="MENLabel" text="0" class="status-value" style="position: absolute; left: 194px; top: 251px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 50px;" />
-                <ui:Label name="SocialName" text="Social" style="position: absolute; left: 22px; top: 273px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 120px;" />
-                <ui:Label name="txtHeadCriminalRate" text="Karma" style="position: absolute; left: 16px; top: 294px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 46px;" />
-                <ui:Label name="KarmaLabel" text="0" class="status-value" style="position: absolute; left: 64px; top: 294px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 50px;" />
-                <ui:Label name="txtHeadPVP" text="PvP/PK" style="position: absolute; left: 137px; top: 294px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 46px;" />
-                <ui:Label name="PvpLabel" text="0 / 0" class="status-value" style="position: absolute; left: 185px; top: 294px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 50px;" />
-                <ui:Label name="txtHeadSociality" text="Fame" style="position: absolute; left: 16px; top: 310px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 46px;" />
-                <ui:Label name="RecLabel" text="0" class="status-value" style="position: absolute; left: 64px; top: 310px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 50px;" />
-                <ui:Label name="txtHeadRemainSulffrage" text="Rec." style="position: absolute; left: 137px; top: 310px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(149,149,149); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-left; width: 46px;" />
-                <ui:Label name="RecLeftLabel" text="0" class="status-value" style="position: absolute; left: 185px; top: 310px; height: 13px; margin: 0; padding: 0; font-size: 11px; color: rgb(223,222,222); -unity-font-definition: url('project://database/Assets/Resources/Data/UI/Assets/Font/tahoma.ttf?fileID=12800000&amp;guid=96fb7a735e76e0742bf125e2d4734bf3&amp;type=3#tahoma'); -unity-text-align: middle-right; width: 50px;" />
+            <ui:VisualElement name="DetailStatusWnd" class="il-native-charinfo-detail">
+                <ui:VisualElement name="MyInfoBack" />
+                <ui:Label name="CharacterNameLabel" text="Name" class="il-native-charinfo-value" />
+                <ui:Label name="Clan" text="Clan" />
+                <ui:Label name="ClanLabelName" text="No Clan" class="il-native-charinfo-value" />
+                <ui:Label name="Lvl" text="Lv." />
+                <ui:Label name="LvlLabelName" text="1" class="il-native-charinfo-value" />
+                <ui:Label name="Status" text="Status" />
+                <ui:Label name="StatusLabelName" text="Vagabond" class="il-native-charinfo-value" />
+                <ui:VisualElement name="HeroIcon" />
+                <ui:VisualElement name="HpBar" class="il-native-charinfo-gauge il-native-charinfo-gauge-hp">
+
+                    <ui:VisualElement name="HpBg" picking-mode="Ignore" class="il-native-charinfo-gauge-track" />
+
+                    <ui:VisualElement name="HpGauge" picking-mode="Ignore" class="il-native-charinfo-gauge-fill l2-bar-percent-fill" />
+
+                    <ui:Label name="HpLabel" picking-mode="Ignore" text="0/0" class="il-native-charinfo-gauge-text" />
+
+                </ui:VisualElement>
+                <ui:VisualElement name="CpBar" class="il-native-charinfo-gauge il-native-charinfo-gauge-cp">
+
+                    <ui:VisualElement name="CpBgB" picking-mode="Ignore" class="il-native-charinfo-gauge-track" />
+
+                    <ui:VisualElement name="CpGaugeB" picking-mode="Ignore" class="il-native-charinfo-gauge-fill l2-bar-percent-fill" />
+
+                    <ui:Label name="CpLabelB" picking-mode="Ignore" text="0/0" class="il-native-charinfo-gauge-text" />
+
+                </ui:VisualElement>
+                <ui:VisualElement name="MpBar" class="il-native-charinfo-gauge il-native-charinfo-gauge-mp">
+
+                    <ui:VisualElement name="MpBg" picking-mode="Ignore" class="il-native-charinfo-gauge-track" />
+
+                    <ui:VisualElement name="MpGauge" picking-mode="Ignore" class="il-native-charinfo-gauge-fill l2-bar-percent-fill" />
+
+                    <ui:Label name="MpLabel" picking-mode="Ignore" text="0/0" class="il-native-charinfo-gauge-text" />
+
+                </ui:VisualElement>
+                <ui:VisualElement name="WeightBar" class="il-native-charinfo-gauge il-native-charinfo-gauge-weight">
+
+                    <ui:VisualElement name="WeightBg" picking-mode="Ignore" class="il-native-charinfo-gauge-track" />
+
+                    <ui:VisualElement name="WeightGauge" picking-mode="Ignore" class="il-native-charinfo-gauge-fill l2-bar-percent-fill" />
+
+                    <ui:Label name="WeightLabel" picking-mode="Ignore" text="0.00%" class="il-native-charinfo-gauge-text" />
+
+                </ui:VisualElement>
+                <ui:VisualElement name="ExpBar" class="il-native-charinfo-gauge il-native-charinfo-gauge-exp">
+
+                    <ui:VisualElement name="ExpBg" picking-mode="Ignore" class="il-native-charinfo-gauge-track" />
+
+                    <ui:VisualElement name="ExpGauge" picking-mode="Ignore" class="il-native-charinfo-gauge-fill l2-bar-percent-fill" />
+
+                    <ui:Label name="ExpLabel" picking-mode="Ignore" text="0.00%" class="il-native-charinfo-gauge-text" />
+
+                </ui:VisualElement>
+                <ui:Label name="SpLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="CombatName" text="Combat" />
+                <ui:Label name="txtHeadPhysicalAttack" text="P.Atk." />
+                <ui:Label name="PAtkLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="txtHeadPhysicalDefense" text="P.Def." />
+                <ui:Label name="PDefLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="txtHeadHitRate" text="Accuracy" />
+                <ui:Label name="PAccuracyLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="txtHeadCriticalRate" text="Critical" />
+                <ui:Label name="PCriticalLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="txtHeadPhysicalAttackSpeed" text="Atk. Spd." />
+                <ui:Label name="PAtkSpdLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="txtHeadMagicalAttack" text="M.Atk." />
+                <ui:Label name="MAtkLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="txtHeadMagicDefense" text="M.Def." />
+                <ui:Label name="MDefLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="txtHeadPhysicalAvoid" text="Evasion" />
+                <ui:Label name="PEvasionLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="txtHeadMovingSpeed" text="Speed" />
+                <ui:Label name="PSpeedLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="txtHeadMagicCastingSpeed" text="Casting" />
+                <ui:Label name="MCastingLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="StatsName" text="Basic" />
+                <ui:Label name="HeadSTR" text="STR" />
+                <ui:Label name="StrLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="HeadDEX" text="DEX" />
+                <ui:Label name="DEXLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="HeadCON" text="CON" />
+                <ui:Label name="CONLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="HeadINT" text="INT" />
+                <ui:Label name="IntLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="HeadWIT" text="WIT" />
+                <ui:Label name="WITLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="HeadMEN" text="MEN" />
+                <ui:Label name="MENLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="SocialName" text="Social" />
+                <ui:Label name="txtHeadCriminalRate" text="Karma" />
+                <ui:Label name="KarmaLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="txtHeadPVP" text="PvP/PK" />
+                <ui:Label name="PvpLabel" text="0 / 0" class="il-native-charinfo-value" />
+                <ui:Label name="txtHeadSociality" text="Fame" />
+                <ui:Label name="RecLabel" text="0" class="il-native-charinfo-value" />
+                <ui:Label name="txtHeadRemainSulffrage" text="Rec." />
+                <ui:Label name="RecLeftLabel" text="0" class="il-native-charinfo-value" />
             </ui:VisualElement>
             <!-- Interlude MainWnd panels: MagicSkillWnd / ActionWnd swap in place of DetailStatusWnd. -->
-            <ui:VisualElement name="SkillsHost" style="position: relative; width: 256px; height: 335px; margin: 0; padding: 0; flex-grow: 0; flex-shrink: 0; overflow: hidden; display: none;" />
-            <ui:VisualElement name="ActionsHost" style="position: relative; width: 256px; height: 335px; margin: 0; padding: 0; flex-grow: 0; flex-shrink: 0; overflow: hidden; display: none;" />
-            <ui:VisualElement name="ClanHost" style="position: relative; width: 256px; height: 335px; margin: 0; padding: 0; flex-grow: 0; flex-shrink: 0; overflow: hidden; display: none;" />
-            <ui:VisualElement name="QuestHost" style="position: relative; width: 256px; height: 335px; margin: 0; padding: 0; flex-grow: 0; flex-shrink: 0; overflow: hidden; display: none;">
+            <ui:VisualElement name="SkillsHost" class="il-native-charinfo-panel-host" />
+            <ui:VisualElement name="ActionsHost" class="il-native-charinfo-panel-host" />
+            <ui:VisualElement name="ClanHost" class="il-native-charinfo-panel-host" />
+            <ui:VisualElement name="QuestHost" class="il-native-charinfo-panel-host">
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

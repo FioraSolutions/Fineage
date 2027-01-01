@@ -6,10 +6,6 @@ using VContainer;
 
 public partial class CharacterInfoWindow : L2PopupWindow, ICharacterInfoValues
 {
-    const float BarWidth = 85f;
-    // Same column as CP (bag icon sits just left of 156 on myinfo_back).
-    const float WeightBarWidth = 85f;
-
     Label _nameLabel;
     Label _levelLabel;
     Label _clanLabel;
