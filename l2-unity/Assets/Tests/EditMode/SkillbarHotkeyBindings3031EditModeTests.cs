@@ -19,6 +19,18 @@ public sealed class SkillbarHotkeyBindings3031EditModeTests
         "\"path\":\\s*\"([^\"]*)\"[^}]*\"action\":\\s*\"([^\"]+)\"",
         RegexOptions.Compiled);
 
+    static bool IsInterludeFunctionKeyPath(string path)
+    {
+        if (string.IsNullOrEmpty(path) || !path.StartsWith("<Keyboard>/f", System.StringComparison.Ordinal))
+            return false;
+        string suffix = path.Substring("<Keyboard>/f".Length);
+        if (suffix.Length == 0 || suffix.Length > 2)
+            return false;
+        if (!int.TryParse(suffix, out int index))
+            return false;
+        return index is >= 1 and <= 12;
+    }
+
     static Dictionary<string, List<string>> LoadBindingPathsByAction()
     {
         string json = File.ReadAllText(Path.Combine(Application.dataPath, InputsRel));
@@ -85,7 +97,7 @@ public sealed class SkillbarHotkeyBindings3031EditModeTests
         {
             foreach (string path in kv.Value)
             {
-                if (!path.StartsWith("<Keyboard>/f", System.StringComparison.Ordinal))
+                if (!IsInterludeFunctionKeyPath(path))
                     continue;
                 if (!fKeyOwners.TryGetValue(path, out List<string> owners))
                 {

@@ -86,6 +86,8 @@ public sealed class DeepSeekReviewR2EditModeTests
         UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
             "creature MobSkillAnimgrp body sequence unavailable npcId=" + PetNpcId +
             " skillId=" + PetSkillId + " seqName=\\[spatk01\\]"));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillVisual\\] skill=" + PetSkillId + ".*field=spawn_on_target: target entity missing objectId=0"));
 
         var entry = new EntityActionSkill(new L2PawnYaw());
         Assert.DoesNotThrow(() => entry.Enter(creature, use));
@@ -114,6 +116,8 @@ public sealed class DeepSeekReviewR2EditModeTests
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
             "creature MobSkillAnimgrp body sequence unavailable npcId=" + PetNpcId +
             " skillId=" + PetSkillId + " seqName=\\[spatk01\\]"));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillVisual\\] skill=" + PetSkillId + ".*field=spawn_on_target: target entity missing objectId=0"));
         entry.Enter(creature, use1);
 
         float budget = 5f;
@@ -129,6 +133,8 @@ public sealed class DeepSeekReviewR2EditModeTests
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
             "creature MobSkillAnimgrp body sequence unavailable npcId=" + PetNpcId +
             " skillId=" + PetSkillId + " seqName=\\[spatk01\\]"));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillVisual\\] skill=" + PetSkillId + ".*field=spawn_on_target: target entity missing objectId=0"));
         Assert.DoesNotThrow(() => entry.Enter(creature, use2));
     }
 }

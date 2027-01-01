@@ -119,5 +119,83 @@ public static class QuestTreeJournal
         return new QuestTreeTargetInfo(questId, step.QuestWorldX, step.QuestWorldY, step.QuestWorldZ, full, full);
     }
 
-    static string Sys(Func<int, string> sysString, int id) => sysString(id);
+    /// <summary>Tree step expander key: quest id in the high doubleword, step prog in the low.</summary>
+    public static long StepKey(int questId, int stepProg) => ((long)questId << 32) | (uint)stepProg;
+
+    /// <summary>Remove every expanded-step key for one quest (abort / dropped from QuestList).</summary>
+    public static void RemoveStepKeysForQuest(int questId, HashSet<long> expandedSteps)
+    {
+        if (expandedSteps == null)
+            throw new ArgumentNullException(nameof(expandedSteps));
+
+        expandedSteps.RemoveWhere(key => QuestIdFromStepKey(key) == questId);
+    }
+
+    static int QuestIdFromStepKey(long key) => (int)(key >> 32);
+
+    /// <summary>
+    /// Retail QuestTreeWnd event 730: expand <c>root.&lt;id&gt;</c> and collapse every step except the active (last) one.
+    /// </summary>
+    public static void SetActiveStepExpanded(
+        int questId,
+        IReadOnlyList<int> steps,
+        ICollection<int> expandedQuests,
+        HashSet<long> expandedSteps)
+    {
+        if (steps == null || steps.Count == 0)
+            throw new ArgumentException($"[QuestTree] quest {questId}: no journal steps for expansion.", nameof(steps));
+        if (expandedQuests == null)
+            throw new ArgumentNullException(nameof(expandedQuests));
+        if (expandedSteps == null)
+            throw new ArgumentNullException(nameof(expandedSteps));
+
+        int activeStep = steps[steps.Count - 1];
+        if (!expandedQuests.Contains(questId))
+            expandedQuests.Add(questId);
+        RemoveStepKeysForQuest(questId, expandedSteps);
+        expandedSteps.Add(StepKey(questId, activeStep));
+    }
+
+    /// <summary>
+    /// When <paramref name="previousStepProg"/> differs from <paramref name="newStepProg"/>, applies
+    /// <see cref="SetActiveStepExpanded"/> and returns true. Equal progs leave expansion untouched.
+    /// </summary>
+    public static bool TryApplyStepProgressExpansion(
+        int questId,
+        int previousStepProg,
+        int newStepProg,
+        ICollection<int> expandedQuests,
+        HashSet<long> expandedSteps)
+    {
+        if (previousStepProg == newStepProg)
+            return false;
+
+        if (newStepProg < previousStepProg)
+            throw new ArgumentException(
+                $"[QuestTree] quest {questId}: StepProg regressed {previousStepProg} -> {newStepProg}.");
+
+        IReadOnlyList<int> steps = Steps(newStepProg, questId);
+        SetActiveStepExpanded(questId, steps, expandedQuests, expandedSteps);
+        return true;
+    }
+
+    /// <summary>Clears quest-root and step expansion when a quest leaves the active journal.</summary>
+    public static void ClearQuestExpansion(int questId, ICollection<int> expandedQuests, HashSet<long> expandedSteps)
+    {
+        if (expandedQuests == null)
+            throw new ArgumentNullException(nameof(expandedQuests));
+        if (expandedSteps == null)
+            throw new ArgumentNullException(nameof(expandedSteps));
+
+        expandedQuests.Remove(questId);
+        RemoveStepKeysForQuest(questId, expandedSteps);
+    }
+
+    static string Sys(Func<int, string> sysString, int id)
+    {
+        string s = sysString(id);
+        if (string.IsNullOrEmpty(s))
+            throw new InvalidOperationException($"[QuestTree] sysstring {id} is missing (sysstring-e.tsv).");
+        return s;
+    }
 }

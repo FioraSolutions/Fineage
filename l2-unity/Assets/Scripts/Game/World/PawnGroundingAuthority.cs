@@ -127,10 +127,23 @@ public static class PawnGroundingAuthority
             identity.NoteLastValidGroundY(rootY);
 
         Vector3 replicatedServer = ReplicateGroundedServerPosition(wireUnity, root);
-        if (found && Mathf.Abs(wireUnity.y - rootY) > WorldGrounding.SnapToleranceMeters)
-            LogWireGroundMismatchOnce(identity, wireUnity, rootY, found);
-
         return new GroundResolveResult(root, found, replicatedServer);
+    }
+
+    /// <summary>
+    /// Packet locomotion only: spawn resnap may correct large server Y without logging (#3118).
+    /// </summary>
+    public static void MaybeLogWireGroundMismatch(
+        EntityIdentity identity,
+        Vector3 wireUnity,
+        Vector3 groundedRoot,
+        bool walkableFound)
+    {
+        if (!walkableFound || identity == null)
+            return;
+        if (Mathf.Abs(wireUnity.y - groundedRoot.y) <= WorldGrounding.SnapToleranceMeters)
+            return;
+        LogWireGroundMismatchOnce(identity, wireUnity, groundedRoot.y, true);
     }
 
     /// <summary>
@@ -214,6 +227,7 @@ public static class PawnGroundingAuthority
         groundedRoot = resolved.Root;
         entity.Identity.SetServerPosition(resolved.ReplicatedServer);
         entity.Identity.Position = resolved.Root;
+        MaybeLogWireGroundMismatch(entity.Identity, wireUnity, resolved.Root, resolved.WalkableFound);
         return resolved.WalkableFound;
     }
 

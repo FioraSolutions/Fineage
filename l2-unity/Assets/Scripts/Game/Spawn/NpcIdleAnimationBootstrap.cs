@@ -65,7 +65,7 @@ public static class NpcIdleAnimationBootstrap
     {
         if (entity != null && entity.Identity != null)
         {
-            Npcgrp grp = TablePacketServices.NpcGrps?.GetNpcgrp(entity.Identity.NpcId);
+            Npcgrp grp = TablePacketServices.GetNpcgrpIfInjected(entity.Identity.NpcId);
             if (grp != null && !string.IsNullOrEmpty(grp.Mesh))
                 return grp.Mesh;
         }

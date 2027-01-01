@@ -61,6 +61,16 @@ public sealed partial class NetCommandSender
             _nextSeq());
     }
 
+    public Task SendCrystallizeItemRequestAsync(int objectId, int count)
+    {
+        if (objectId <= 0 || !TryGetZone(out NetTransport zone))
+            return Task.CompletedTask;
+        return zone.SendAsync(
+            NetOpcode.RequestCrystallizeItem,
+            NetCodec.EncodeCrystallizeItemRequest(new CrystallizeItemRequestMsg { ObjectId = objectId, Count = count }),
+            _nextSeq());
+    }
+
     public Task SendRequestItemListAsync()
     {
         if (!TryGetZone(out NetTransport zone))
