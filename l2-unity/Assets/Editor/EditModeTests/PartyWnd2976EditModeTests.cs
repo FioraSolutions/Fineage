@@ -12,6 +12,17 @@ public sealed class PartyWnd2976EditModeTests
     const int FighterClassId = 0;
     const int MageClassId = 10;
 
+    /// <summary>
+    /// Interlude buffs (skillgrp <c>debuff=0</c>) whose <c>icon.skillNNNN</c> textures are committed under
+    /// <c>Resources/Data/SysTextures/Icon</c> — verified against skillgrp-supplement + on-disk PNGs.
+    /// </summary>
+    static readonly int[] VerifiedPartyBuffSkillIds =
+    {
+        2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17,
+    };
+
+    const float NormalTrayIconStepPx = 18f;
+
     IPanel _panel;
     PanelSettings _panelSettings;
     GameObject _hostGo;
@@ -125,19 +136,46 @@ public sealed class PartyWnd2976EditModeTests
     [Test]
     public void Live_many_buffs_fill_tray_with_wrapped_columns()
     {
+        EditModeSkillgrp.Bind();
+        Assert.AreEqual(14, VerifiedPartyBuffSkillIds.Length);
+
+        for (int i = 0; i < VerifiedPartyBuffSkillIds.Length; i++)
+        {
+            int skillId = VerifiedPartyBuffSkillIds[i];
+            Skillgrp row = TablePacketServices.SkillGrps.GetSkill(skillId, 1);
+            Assert.IsNotNull(row, "precondition: skillgrp row for buff skill " + skillId);
+            Assert.AreEqual(0, row.Debuff, "skill " + skillId + " must be a buff for StatusIconBuff");
+            Assert.IsTrue(
+                Resources.Load<Texture2D>("Data/SysTextures/Icon/skill" + skillId) != null,
+                "precondition: committed icon texture for skill " + skillId);
+        }
+
         BuildLiveWindow();
         Refresh(MakeList(2, leaderObjectId: 1000));
         SetBuffMode(1);
 
-        var effects = new List<EffectHolder>();
-        for (int i = 0; i < 14; i++)
-            effects.Add(new EffectHolder(1204 + i, 0, 60));
+        var effects = new List<EffectHolder>(VerifiedPartyBuffSkillIds.Length);
+        for (int i = 0; i < VerifiedPartyBuffSkillIds.Length; i++)
+            effects.Add(new EffectHolder(VerifiedPartyBuffSkillIds[i], 0, 60));
 
         _window.ApplyMemberSpelled(1001, effects);
 
         VisualElement tray = Row(1).Q("StatusIconBuff");
         Assert.AreEqual(DisplayStyle.Flex, tray.style.display.value);
-        Assert.GreaterOrEqual(tray.childCount, 10, "tray should retain most buff slots even when icon lookup logs misses");
+        Assert.AreEqual(
+            VerifiedPartyBuffSkillIds.Length,
+            tray.childCount,
+            "every listed buff with a real icon must land in the tray (PartyWnd.uc 12-column wrap)");
+
+        bool secondRow = false;
+        for (int i = 0; i < tray.childCount; i++)
+        {
+            float top = tray[i].style.top.value.value;
+            if (top >= NormalTrayIconStepPx - 0.01f)
+                secondRow = true;
+        }
+
+        Assert.IsTrue(secondRow, "14 icons must wrap to a second row (NSTATUSICON_MAXCOL = 12)");
     }
 
     [Test]
