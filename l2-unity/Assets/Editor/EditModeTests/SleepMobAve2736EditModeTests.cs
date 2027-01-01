@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using NUnit.Framework;
@@ -15,7 +16,7 @@ public sealed class SleepMobAve2736EditModeTests
     const string GremlinPrefab =
         "Assets/Resources/Data/Animations/LineageMonsters/gremlin_m00/gremlin_m00.prefab";
 
-    readonly List<Object> _cleanup = new List<Object>();
+    readonly List<UnityEngine.Object> _cleanup = new List<UnityEngine.Object>();
     StatusApplyService _previousStatus;
 
     [TearDown]
@@ -25,7 +26,7 @@ public sealed class SleepMobAve2736EditModeTests
         for (int i = _cleanup.Count - 1; i >= 0; i--)
         {
             if (_cleanup[i] != null)
-                Object.DestroyImmediate(_cleanup[i]);
+                UnityEngine.Object.DestroyImmediate(_cleanup[i]);
         }
 
         _cleanup.Clear();
@@ -132,10 +133,10 @@ public sealed class SleepMobAve2736EditModeTests
 
         float aliasY = 10.2f / L2WorldUnits.UuPerMeter;
         Vector3 expectedOffset = entity.transform.rotation * new Vector3(0f, aliasY, 0f);
-        Assert.AreEqual(
-            head.position + expectedOffset,
-            sleepFx.transform.position,
-            0.02f,
+        Vector3 expectedPos = head.position + expectedOffset;
+        Assert.That(
+            Vector3.Distance(expectedPos, sleepFx.transform.position),
+            Is.LessThanOrEqualTo(0.02f),
             "Gremlin e_bone Z offset from EffectBoneAlias.tsv");
     }
 
@@ -143,7 +144,7 @@ public sealed class SleepMobAve2736EditModeTests
     {
         GameObject prototype = AssetDatabase.LoadAssetAtPath<GameObject>(GremlinPrefab);
         Assert.IsNotNull(prototype, GremlinPrefab);
-        GameObject instance = Object.Instantiate(prototype);
+        GameObject instance = UnityEngine.Object.Instantiate(prototype);
         MonsterEntity entity = instance.GetComponentInChildren<MonsterEntity>(true);
         Assert.IsNotNull(entity, "Gremlin prefab must carry MonsterEntity");
         if (entity.Appearance == null)
@@ -195,5 +196,15 @@ public sealed class SleepMobAve2736EditModeTests
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         var dict = field.GetValue(status) as Dictionary<int, AbnormalStatusUpdateDto>;
         return dict?.Count ?? 0;
+    }
+
+    sealed class InlinePump : IMainThreadApplyPump
+    {
+        public void QueueOnMainThread(Action action) => action();
+    }
+
+    sealed class NullLateBound<T> : ILateBound<T> where T : class
+    {
+        public T Value => null;
     }
 }
