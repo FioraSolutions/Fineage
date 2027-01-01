@@ -14,7 +14,16 @@ RES = REPO / "l2-unity" / "Assets" / "Resources" / "Data"
 # under Shader/<group>/<name>.props.txt. Copying the flat export path would duplicate index
 # rows and break L2TwoSidedMaterials / water chain resolution.
 _MATERIAL_CLASS_FOLDERS = frozenset(
-    {"Shader", "TexPanner", "TexOscillator", "TexRotator", "TexScaler", "Combiner", "FinalBlend"}
+    {
+        "Shader",
+        "TexPanner",
+        "TexOscillator",
+        "TexRotator",
+        "TexScaler",
+        "Combiner",
+        "FinalBlend",
+        "TexEnvMap",
+    }
 )
 
 
@@ -62,7 +71,16 @@ def main(argv: list[str] | None = None) -> int:
     skipped_grouped = 0
     for pkg_dir in sorted(p for p in export.iterdir() if p.is_dir() and not p.is_symlink()):
         pkg = pkg_dir.name
-        for sub in ("Shader", "TexPanner", "TexOscillator", "TexRotator", "TexScaler", "Combiner", "FinalBlend"):
+        for sub in (
+            "Shader",
+            "TexPanner",
+            "TexOscillator",
+            "TexRotator",
+            "TexScaler",
+            "Combiner",
+            "FinalBlend",
+            "TexEnvMap",
+        ):
             n, sk = copy_tree(export, pkg, RES / "Textures", Path(sub))
             total += n
             skipped_grouped += sk

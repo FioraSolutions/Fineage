@@ -982,7 +982,8 @@ public static class L2Ue2MaterialChain
     {
         if (props.TryGetValue("TexRotationType", out string typeRaw) &&
             TryEnum(typeRaw, "TR_", out _, out string typeName) &&
-            typeName != "TR_FixedRotation")
+            typeName != "TR_FixedRotation" &&
+            typeName != "TR_ConstantlyRotating")
             throw ChainFailure(ctx, "TexRotator", "property TexRotationType '" + typeName + "' is not executed");
         Slot slot = Child(ctx, props, "TexRotator");
         if (props.TryGetValue("Rotation", out string rotRaw) && TryYaw(rotRaw, out int yaw))
