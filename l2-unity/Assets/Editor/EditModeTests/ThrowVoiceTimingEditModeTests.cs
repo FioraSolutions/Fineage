@@ -76,22 +76,11 @@ public sealed class ThrowVoiceTimingEditModeTests
     void BeginMagicSound(int skillId, int hitMs)
     {
         EditModeWindStrike1177Voice.ConfigureHumanMageCaster(_caster);
-        Func<string, AudioClip> previousLoad = InterludeSfxBridge.LoadClip;
-        InterludeSfxBridge.LoadClip = path =>
-            path != null && path.Contains("SkillVoice") ? AudioClip.Create("voice-stub", 100, 1, 1000, false) : previousLoad(path);
-        try
-        {
-            var dto = Dto(skillId, hitMs);
-            EditModeWindStrike1177Voice.ExpectCastVoiceFromGrp(skillId);
-            SkillCastSound.OnMagicSkillUse(_caster, dto);
-            BindEditModePipelineCast(skillId);
-            var plan = Plan(skillId, new[] { "MagicNoTarget", "MagicShot" }, new[] { 0.4f, 0.4f, 0.9f }, hitMs);
-            _caster.ApplyCastTiming(skillId, plan.Timing);
-        }
-        finally
-        {
-            InterludeSfxBridge.LoadClip = previousLoad;
-        }
+        var dto = Dto(skillId, hitMs);
+        EditModeWindStrike1177Voice.OnMagicSkillUseWithStubbedCastClips(_caster, dto);
+        BindEditModePipelineCast(skillId);
+        var plan = Plan(skillId, new[] { "MagicNoTarget", "MagicShot" }, new[] { 0.4f, 0.4f, 0.9f }, hitMs);
+        _caster.ApplyCastTiming(skillId, plan.Timing);
     }
 
     /// <summary>Production binds pipeline cast after audio; PlayRelease requires non-zero castGen (#3122).</summary>

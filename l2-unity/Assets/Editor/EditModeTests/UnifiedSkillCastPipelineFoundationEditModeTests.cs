@@ -21,7 +21,14 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
     int _deliverCount;
 
     [OneTimeSetUp]
-    public void BindSkillgrp() => EditModeSkillgrp.Bind();
+    public void BindSkillgrp()
+    {
+        EditModeSkillgrp.Bind();
+        EditModeAnimTween.Bind();
+    }
+
+    [OneTimeTearDown]
+    public void UnbindTables() => EditModeAnimTween.Unbind();
 
     [SetUp]
     public void SetUp()
@@ -401,7 +408,7 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
         int hitMs = use.HitTime;
         int castMs = use.CastTime > 0 ? use.CastTime : SkillgrpCastMs(use.SkillId, hitMs);
         SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
-            use.SkillId, use.SkillLvl, SkillPlanKind.Magic, System.Array.Empty<string>(),
+            use.SkillId, use.SkillLvl, SkillPlanKind.Magic, new[] { "none" },
             _ => new SkillPlanTiming(hitMs, 0f, SkillPlanPhaseLength.Clips(System.Array.Empty<float>()), 0f, 1, false, use.TargetId, castMs)));
         return SkillTimelinePlanResolver.Build(
             SkillCastSnapshot.Capture(
