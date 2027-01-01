@@ -74,6 +74,7 @@ public partial class EtcItemgrpTable
         ApplyOtherIcons(grp, ids);
 
         grp.Model = FirstToken(ReadCell(ids, InterludeEquipMesh));
+        grp.Texture = FirstToken(ReadCell(ids, InterludeEquipTexture));
 
         if (TryReadInt(ids, InterludeWeight, out int weight))
             grp.Weight = weight;

@@ -116,10 +116,13 @@ public partial class Gear
     {
         EtcItem etcItem = TablePacketServices.Items.GetEtcItem(etcId);
 
-        if (etcId == 0 | IsWeaponEquipped(etcId, leftSlot) | etcItem == null)
-        {
+        if (etcId == 0 || etcItem == null)
             return;
-        }
+
+        if (_goCurrentEtcItem != null && !_etcItemReleased && _equippedEtcItemId == etcId)
+            return;
+
+        DiscardNockedEtcItem();
 
         GameObject etcItemPrefab = (GameObject)LoadMesh(EquipmentCategory.EtcItem, etcId);
         if (etcItemPrefab == null)
@@ -131,11 +134,18 @@ public partial class Gear
         var etcIdNameAndId = etcName + etcId;
         Transform[] refreshAllBone = RefreshBone(allBone);
         GameObject go = CreateCopy(etcItemPrefab, etcIdNameAndId, ObjectType.Arrow);
+        if (go == null)
+        {
+            EquipmentMeshLog.Once("item", etcId);
+            return;
+        }
 
         _goCurrentEtcItem = go;
+        _equippedEtcItemId = etcId;
         _etcItemReleased = false;
 
         ActivateArrow(go, etcItem.EtcItemgrp.Model, refreshAllBone);
+        ArrowEtcItemVisual.ApplyEquipTexture(go, etcItem.EtcItemgrp, etcId);
         InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 
@@ -146,12 +156,27 @@ public partial class Gear
     public void ReleaseEtcItem()
     {
         _goCurrentEtcItem = null;
+        _equippedEtcItemId = 0;
         _etcItemReleased = true;
     }
 
     public void ClearEtcRelease()
     {
         _etcItemReleased = false;
+    }
+
+    void DiscardNockedEtcItem()
+    {
+        if (_goCurrentEtcItem == null)
+            return;
+        GameObject prior = _goCurrentEtcItem;
+        _goCurrentEtcItem = null;
+        _equippedEtcItemId = 0;
+        _etcItemReleased = false;
+        if (ObjectPoolPacketServices.Pool != null
+            && ObjectPoolPacketServices.Pool.ReturnToPool(ObjectType.Arrow, prior))
+            return;
+        Destroy(prior);
     }
 
     public bool EtcItemReleased => _etcItemReleased;
