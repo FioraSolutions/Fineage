@@ -6080,6 +6080,389 @@
     background-image: resource('Data/UI/Enchant/loading_anim/ItemEnchant_DF_Effect_Loading_33');
 }
 
+/* #3011 Batch 11: MasterClan panel + HtmlWindow */
+.il-native-master-clan-window {
+    position: absolute;
+    width: 281px;
+    min-width: 281px;
+    max-width: 281px;
+    height: 450px;
+    min-height: 450px;
+    max-height: 450px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgb(0, 0, 0);
+    overflow: visible;
+}
+
+.il-native-master-clan-host {
+    width: 281px;
+    height: 100%;
+    position: absolute;
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+}
+
+.il-native-master-clan-interior {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    position: relative;
+    flex-direction: column;
+    margin: 0;
+    padding: 32px 8px 8px 8px;
+    overflow: hidden;
+}
+
+.il-native-master-clan-body {
+    flex-grow: 1;
+    position: absolute;
+    top: 10%;
+    left: 9px;
+    width: 94%;
+    height: 86%;
+    align-self: center;
+    align-items: stretch;
+    justify-content: flex-start;
+    margin-right: 0;
+}
+
+.il-native-master-clan-overlay-hidden {
+    display: none;
+    visibility: hidden;
+    overflow: hidden;
+    flex-grow: 1;
+    position: absolute;
+    background-image: none;
+    height: 297px;
+    width: 96%;
+    background-color: rgb(31, 32, 27);
+    border-width: 1px;
+    border-color: rgb(39, 36, 24);
+    align-self: center;
+    margin-top: 32px;
+}
+
+.il-native-master-clan-box-content {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    width: auto;
+    height: auto;
+    align-self: center;
+    justify-content: space-around;
+    align-items: center;
+    flex-shrink: 1;
+    flex-grow: 1;
+    max-width: 98%;
+}
+
+.il-native-master-clan-section-header {
+    margin: 0;
+    padding: 0;
+    align-self: stretch;
+    flex-direction: row;
+}
+
+.il-native-master-clan-section-title {
+    margin: 0 0 3px 0;
+    padding: 0;
+    color: rgb(179, 178, 178);
+    font-size: 11px;
+    align-self: center;
+}
+
+.il-native-master-clan-header-spacer {
+    width: 95px;
+    margin-left: 40%;
+    display: none;
+}
+
+.il-native-master-clan-info-panel {
+    margin-top: 3%;
+    width: 100%;
+    height: 18%;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    border-width: 1px;
+    border-color: rgba(76, 71, 47, 0.15);
+    border-radius: 1px;
+}
+
+.il-native-master-clan-text-row {
+    margin-left: 5px;
+    margin-top: 0;
+    padding: 0;
+}
+
+.il-native-master-clan-text-row-gap {
+    margin-top: 5px;
+}
+
+.il-native-master-clan-text-row-inner {
+    margin-top: 3px;
+    flex-direction: row;
+    font-size: 11px;
+}
+
+.il-native-master-clan-label-dim {
+    color: rgb(179, 178, 178);
+    font-size: 11px;
+    margin: 0;
+    padding: 0;
+    -unity-text-outline-width: 0.3px;
+}
+
+.il-native-master-clan-label-value {
+    margin: 0;
+    padding: 0;
+    color: rgb(165, 143, 113);
+    font-size: 11px;
+    -unity-text-outline-width: 0.3px;
+}
+
+.il-native-master-clan-label-clan-name {
+    margin-left: 15%;
+}
+
+.il-native-master-clan-peace-group {
+    margin-left: auto;
+    margin-right: 0;
+    padding-right: 4px;
+    flex-direction: row;
+    align-self: flex-end;
+    max-width: 50%;
+}
+
+.il-native-master-clan-label-peace {
+    margin-left: auto;
+}
+
+.il-native-master-clan-label-leader {
+    margin-left: 27px;
+}
+
+.il-native-master-clan-lvl-group {
+    margin-left: auto;
+    margin-right: 4px;
+    flex-direction: row;
+    align-self: flex-end;
+    max-width: 50%;
+}
+
+.il-native-master-clan-label-lv-title {
+    margin: 0;
+    padding-right: 20px;
+    color: rgb(149, 149, 149);
+    font-size: 11px;
+    -unity-text-outline-width: 0.3px;
+}
+
+.il-native-master-clan-label-lvl {
+    margin-left: auto;
+}
+
+.il-native-master-clan-label-base {
+    margin-left: 36px;
+}
+
+.il-native-master-clan-combo-panel {
+    margin-top: 3%;
+    width: 100%;
+    height: 9%;
+    flex-direction: row;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    border-width: 1px;
+    border-color: rgba(76, 71, 47, 0.15);
+    border-radius: 1px;
+}
+
+.il-native-master-clan-combo-box {
+    margin-left: 2px;
+    width: 80%;
+    height: 100%;
+    flex-direction: row;
+}
+
+.il-native-master-clan-dropdown {
+    height: auto;
+    width: 180px;
+    min-width: 90%;
+    max-width: none;
+    align-self: center;
+    padding-bottom: 3px;
+    overflow: visible;
+}
+
+.il-native-master-clan-online-row {
+    align-self: center;
+    flex-direction: row;
+    padding-bottom: 3px;
+}
+
+.il-native-master-clan-label-online {
+    font-size: 11px;
+    color: rgb(149, 149, 149);
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-master-clan-online-icon-wrap {
+    margin-top: 2px;
+    margin-left: 2px;
+    width: 16px;
+    height: 16px;
+}
+
+.il-native-master-clan-online-icon {
+    flex-grow: 1;
+    background-image: resource('Data/UI/Clan/PConline_down');
+    -unity-slice-left: 8;
+    -unity-slice-top: 8;
+    -unity-slice-right: 8;
+    -unity-slice-bottom: 8;
+    -unity-slice-scale: 1px;
+}
+
+.il-native-master-clan-table-list {
+    width: 100%;
+    height: 39.5%;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.5);
+}
+
+.il-native-master-clan-footer {
+    margin-top: 3%;
+    width: 99%;
+    height: 27%;
+}
+
+.il-native-master-clan-footer-rows {
+    padding-left: 4px;
+    align-self: center;
+    height: 100%;
+}
+
+.il-native-master-clan-button-row {
+    flex-direction: row;
+    align-self: flex-start;
+}
+
+.il-native-master-clan-button-row-gap {
+    margin-top: 5px;
+}
+
+.il-native-master-clan-action-btn {
+    height: 18px;
+    width: 78px;
+    background-color: rgba(188, 188, 188, 0);
+    align-self: flex-end;
+}
+
+.il-native-master-clan-action-btn-gap {
+    margin-left: 3px;
+}
+
+.il-native-master-clan-action-btn-bg {
+    width: 108%;
+    height: 22px;
+}
+
+.il-native-master-clan-action-btn-bg-shift {
+    right: -6px;
+}
+
+.il-native-master-clan-action-btn-label {
+    letter-spacing: 0;
+    align-self: center;
+    margin-top: -2px;
+    text-shadow: 0.5px 0.5px 6px rgb(0, 0, 0);
+    -unity-text-outline-width: 0.2px;
+}
+
+.il-native-master-clan-edit-crest-label {
+    color: rgb(149, 149, 149);
+}
+
+.il-native-html-window {
+    position: absolute;
+    overflow: hidden;
+    width: 340px;
+    min-width: 340px;
+    max-width: 340px;
+    height: 400px;
+    min-height: 400px;
+    bottom: 0;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgb(0, 0, 0);
+}
+
+.il-native-html-interior {
+    flex-grow: 1;
+    position: relative;
+    margin: 0;
+    padding: 32px 0 0 0;
+    overflow: hidden;
+}
+
+.il-native-html-community-tabs {
+    position: absolute;
+    top: 48px;
+    left: 20px;
+    right: 20px;
+    height: 28px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    display: none;
+}
+
+.il-native-html-community-tab {
+    width: 90px;
+}
+
+.il-native-html-community-tab-gap {
+    margin-right: 4px;
+}
+
+.il-native-html-community-tab-gap-last {
+    margin-right: 0;
+}
+
+.il-native-html-scroll {
+    align-self: center;
+    align-items: flex-start;
+    position: absolute;
+    width: 93%;
+    height: 74%;
+    top: 85px;
+    left: 3.5%;
+    justify-content: center;
+}
+
+.il-native-html-scroll-content {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: auto;
+    align-self: flex-start;
+    align-items: flex-start;
+    justify-content: flex-start;
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 0;
+    display: flex;
+}
+
 .il-native-exit-window {
     position: absolute;
     width: 240px;
