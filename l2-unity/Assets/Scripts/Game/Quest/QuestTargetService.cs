@@ -71,6 +71,15 @@ public static class QuestTargetService
         {
             if (msg.X == 0 && msg.Y == 0)
             {
+                // UIAPI_RADAR.DeleteTarget at (0,0,0) clears every server target. Mobius RadarControl uses
+                // showRadar=1 for delete; if the zone maps that byte onto QuestDirection.Show without inverting,
+                // delete arrives as Show=true with zero coordinates (quest id often 0). Treat as clear-all, not a bad show.
+                if (msg.Z == 0)
+                {
+                    _radar.Clear();
+                    return;
+                }
+
                 Debug.LogError($"[QuestTarget] RadarControl show without coordinates quest id={msg.QuestId}.");
                 return;
             }

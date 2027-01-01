@@ -1,49 +1,49 @@
 <engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <engine:GroupBox name="content" style="flex-shrink: 1; flex-grow: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0;">
-        <engine:GroupBox name="Head" style="margin-top: 1px; margin-right: 0; margin-bottom: 0; margin-left: 6px; padding-top: 0; padding-bottom: 0; padding-left: 3px; background-image: resource(&apos;Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha&apos;); padding-right: 0; border-left-color: rgba(76, 71, 47, 0.15); border-right-color: rgba(76, 71, 47, 0.15); border-top-color: rgba(76, 71, 47, 0.15); border-bottom-color: rgba(76, 71, 47, 0.15); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-top-left-radius: 1px; border-top-right-radius: 1px; border-bottom-right-radius: 1px; border-bottom-left-radius: 1px;">
-            <engine:VisualElement name="headBox" style="flex-grow: 1;">
-                <engine:GroupBox name="GroupInvite" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row; flex-shrink: 1; flex-grow: 1;">
-                    <engine:Label text="hector2" name="titleLabel" style="margin-top: 0; margin-right: 0; margin-bottom: 10px; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(223, 222, 222); font-size: 11px;" />
-                    <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="NotificationButton" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0); align-self: center; align-items: center; flex-shrink: 0; flex-grow: 0; align-content: flex-start; justify-content: flex-start; flex-wrap: nowrap; margin-left: auto; margin-right: 0;">
+    <engine:GroupBox name="content" class="il-native-clan-member-content-content">
+        <engine:GroupBox name="Head" class="il-native-clan-member-content-head">
+            <engine:VisualElement name="headBox" class="il-native-clan-member-content-headbox">
+                <engine:GroupBox name="GroupInvite" class="il-native-clan-member-content-groupinvite">
+                    <engine:Label text="hector2" name="titleLabel" class="il-native-clan-member-content-titlelabel" />
+                    <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="NotificationButton" class="l2-button il-native-clan-member-content-notificationbutton">
                         <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                        <engine:Label text="Invite" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label" style="letter-spacing: 0; color: rgba(255, 249, 227, 0.96);" />
+                        <engine:Label text="Invite" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label il-native-clan-member-content-buttonlabel" />
                     </engine:Button>
                 </engine:GroupBox>
-                <engine:GroupBox name="GroupTitle" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row;">
-                    <engine:Label text="Title" name="titlePlayer" style="margin-top: 3px; margin-right: 3px; margin-bottom: 3px; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(149, 149, 149); font-size: 11px;" />
-                    <engine:Label name="titlePlayerLabel" style="margin-top: 3px; margin-right: 3px; margin-bottom: 3px; margin-left: 14px; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(165, 143, 113); font-size: 11px;" />
+                <engine:GroupBox name="GroupTitle" class="il-native-clan-member-content-grouptitle">
+                    <engine:Label text="Title" name="titlePlayer" class="il-native-clan-member-content-titleplayer" />
+                    <engine:Label name="titlePlayerLabel" class="il-native-clan-member-content-titleplayerlabel" />
                 </engine:GroupBox>
-                <engine:GroupBox name="GroupRank" style="margin-top: 0; margin-right: 0; margin-bottom: 4px; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row;">
-                    <engine:Label text="Rank" name="rankName" style="margin-top: 0; margin-right: 14px; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(149, 149, 149); font-size: 11px;" />
-                    <engine:Label name="rankLabel" text="Leader" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(165, 143, 113); font-size: 11px;" />
+                <engine:GroupBox name="GroupRank" class="il-native-clan-member-content-grouprank">
+                    <engine:Label text="Rank" name="rankName" class="il-native-clan-member-content-rankname" />
+                    <engine:Label name="rankLabel" text="Leader" class="il-native-clan-member-content-ranklabel" />
                 </engine:GroupBox>
-                <engine:GroupBox name="GroupStatus" style="margin-top: 0; margin-right: 0; margin-bottom: 4px; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row;">
-                    <engine:Label text="Status" name="statusName" style="margin-top: 0; margin-right: 8px; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(149, 149, 149); font-size: 11px;" />
-                    <engine:Label name="statusLabel" text="Main Clan - GawricTestClan" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(165, 143, 113); font-size: 11px;" />
+                <engine:GroupBox name="GroupStatus" class="il-native-clan-member-content-groupstatus">
+                    <engine:Label text="Status" name="statusName" class="il-native-clan-member-content-statusname" />
+                    <engine:Label name="statusLabel" text="Main Clan - GawricTestClan" class="il-native-clan-member-content-statuslabel" />
                 </engine:GroupBox>
-                <engine:GroupBox name="GroupBoxButtons" style="flex-direction: row; margin-top: 3px; margin-right: 0; margin-bottom: 0; margin-left: -2px; padding-top: 0; padding-bottom: 0; padding-left: 0;">
-                    <engine:Button text="ButtonBg" parse-escape-sequences="true" display-tooltip-when-elided="true" name="TitleButton" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0); width: 78px; margin-left: 0; margin-right: 2px;">
+                <engine:GroupBox name="GroupBoxButtons" class="il-native-clan-member-content-groupboxbuttons">
+                    <engine:Button text="ButtonBg" parse-escape-sequences="true" display-tooltip-when-elided="true" name="TitleButton" class="l2-button il-native-clan-member-content-titlebutton">
                         <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                        <engine:Label text="Change Title" parse-escape-sequences="true" display-tooltip-when-elided="true" name="TitleLabel" picking-mode="Ignore" class="button-label-disabled" style="letter-spacing: 0;" />
+                        <engine:Label text="Change Title" parse-escape-sequences="true" display-tooltip-when-elided="true" name="TitleLabel" picking-mode="Ignore" class="button-label-disabled il-native-sysmsg-dropdown-btn-label" />
                     </engine:Button>
-                    <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="RankButton" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0); width: 78px; margin-left: 0; margin-right: 2px;">
+                    <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="RankButton" class="l2-button il-native-clan-member-content-rankbutton">
                         <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                        <engine:Label text="Change Rank" parse-escape-sequences="true" display-tooltip-when-elided="true" name="RankLabel" picking-mode="Ignore" class="button-label-disabled" style="letter-spacing: 0;" />
+                        <engine:Label text="Change Rank" parse-escape-sequences="true" display-tooltip-when-elided="true" name="RankLabel" picking-mode="Ignore" class="button-label-disabled il-native-sysmsg-dropdown-btn-label" />
                     </engine:Button>
-                    <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="DismissButton" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0); width: 78px; margin-left: 0;">
+                    <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="DismissButton" class="l2-button il-native-clan-member-content-dismissbutton">
                         <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                        <engine:Label text="Dismiss" parse-escape-sequences="true" display-tooltip-when-elided="true" name="DismissLabel" picking-mode="Ignore" class="button-label-disabled" style="letter-spacing: 0;" />
+                        <engine:Label text="Dismiss" parse-escape-sequences="true" display-tooltip-when-elided="true" name="DismissLabel" picking-mode="Ignore" class="button-label-disabled il-native-sysmsg-dropdown-btn-label" />
                     </engine:Button>
                 </engine:GroupBox>
             </engine:VisualElement>
         </engine:GroupBox>
-        <engine:GroupBox name="Center" style="margin-top: 2%; margin-right: 0; margin-bottom: 0; margin-left: 6px; padding-top: 0; padding-bottom: 0; padding-left: 0; height: 43%; width: auto; text-overflow: ellipsis; overflow: hidden; background-image: resource(&apos;Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha&apos;); border-left-color: rgba(76, 71, 47, 0.15); border-right-color: rgba(76, 71, 47, 0.15); border-top-color: rgba(76, 71, 47, 0.15); border-bottom-color: rgba(76, 71, 47, 0.15); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-top-left-radius: 1px; border-top-right-radius: 1px; border-bottom-right-radius: 1px; border-bottom-left-radius: 1px;" />
-        <engine:GroupBox name="FooterButtons" style="margin-top: 15px; margin-right: 0; margin-bottom: 5px; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-shrink: 1; flex-grow: 1; justify-content: flex-end; align-items: center;">
-            <engine:GroupBox name="box2" style="flex-direction: row; margin-top: 3px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0;">
-                <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="CancelButtonBox2" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0);">
+        <engine:GroupBox name="Center" class="il-native-clan-member-content-center" />
+        <engine:GroupBox name="FooterButtons" class="il-native-clan-member-content-footerbuttons">
+            <engine:GroupBox name="box2" class="il-native-clan-member-content-box2">
+                <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="CancelButtonBox2" class="l2-button il-native-clan-detail-btn-base">
                     <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                    <engine:Label text="Cancel" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label" style="letter-spacing: 0;" />
+                    <engine:Label text="Cancel" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label il-native-sysmsg-dropdown-btn-label" />
                 </engine:Button>
             </engine:GroupBox>
         </engine:GroupBox>

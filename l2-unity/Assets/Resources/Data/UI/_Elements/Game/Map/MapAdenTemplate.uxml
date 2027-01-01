@@ -1,14 +1,14 @@
 <engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
-    <engine:VisualElement name="inject_content" style="flex-grow: 1; width: auto; height: auto; max-width: none; max-height: none;">
-        <engine:VisualElement name="viewport" style="flex-grow: 1; overflow: hidden; margin-left: 0; margin-right: 0; width: 328px; height: 328px; border-width: 0;">
-            <engine:VisualElement name="map" style="flex-grow: 0; width: 1812px; height: 2620px; overflow: visible; flex-shrink: 0; position: absolute; top: 0; left: 0;">
-                <engine:VisualElement name="minimapPos" style="flex-grow: 0; background-image: resource(&apos;Data/UI/Map/MinimapPos&apos;); flex-shrink: 0; position: absolute; width: 32px; height: 32px;" />
+    <engine:VisualElement name="inject_content" class="il-native-map-mapadentemplate-injectcontent">
+        <engine:VisualElement name="viewport" class="il-native-map-mapadentemplate-viewport">
+            <engine:VisualElement name="map" class="il-native-map-mapadentemplate-map">
+                <engine:VisualElement name="minimapPos" class="il-native-map-mapadentemplate-minimappos" />
             </engine:VisualElement>
             <!-- Interlude detailed/town map fills the same 328×328 Minimap hole. Close is btnReduce (minus), not an invented X. -->
-            <engine:VisualElement name="town-map-layer" picking-mode="Position" class="l2-no-window-drag" style="display: none; position: absolute; top: 0; left: 0; width: 328px; height: 328px; overflow: hidden; background-color: rgb(0, 0, 0);">
-                <engine:VisualElement name="town-map-image" picking-mode="Ignore" style="position: absolute; top: 0; left: 0; width: 1024px; height: 1024px; -unity-background-scale-mode: stretch-to-fill;">
-                    <engine:VisualElement name="town-map-markers" picking-mode="Ignore" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0;" />
-                    <engine:VisualElement name="town-map-marker" picking-mode="Ignore" style="position: absolute; width: 32px; height: 32px; background-image: resource(&apos;Data/UI/Map/Town/town_pin&apos;);" />
+            <engine:VisualElement name="town-map-layer" picking-mode="Position" class="l2-no-window-drag il-native-map-mapadentemplate-townmaplayer">
+                <engine:VisualElement name="town-map-image" picking-mode="Ignore" class="il-native-map-mapadentemplate-townmapimage">
+                    <engine:VisualElement name="town-map-markers" picking-mode="Ignore" class="il-native-map-mapadentemplate-townmapmarkers" />
+                    <engine:VisualElement name="town-map-marker" picking-mode="Ignore" class="il-native-map-mapadentemplate-townmapmarker" />
                 </engine:VisualElement>
             </engine:VisualElement>
         </engine:VisualElement>
