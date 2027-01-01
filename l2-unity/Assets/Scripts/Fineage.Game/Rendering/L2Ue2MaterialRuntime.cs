@@ -125,7 +125,8 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                     eval = L2Ue2MaterialChain.Evaluate(propsPackage, name, chainProps);
                     _evalByName[evalKey] = eval;
                 }
-                L2TwoSidedMaterials.Apply(source, eval.TwoSided, name);
+                // TwoSided runs after L2Ue2MaterialApply retargets SpeedTree/URP imports to L2 world shaders
+                // (committed mats may still carry SpeedTree8, which has no _Cull until role apply).
                 // Ordinary imported URP foliage is a UE2 Shader chain too: its
                 // AlphaTest/AlphaRef must reach the material even when no UV or
                 // combiner operation needs the chain shader. Otherwise leaves
@@ -141,6 +142,7 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                         {
                             _resolvingMaterial = name;
                             L2Ue2MaterialApply.Apply(cutout, eval, Time.time, ResolveTexture, propsPackage);
+                            L2TwoSidedMaterials.Apply(cutout, eval.TwoSided, name);
                         }
                         if (!ReferenceEquals(cutout, current))
                         {
@@ -167,6 +169,7 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                 {
                     _resolvingMaterial = name;
                     L2Ue2MaterialApply.Apply(inst, eval, Time.time, ResolveTexture, propsPackage);
+                    L2TwoSidedMaterials.Apply(inst, eval.TwoSided, name);
                 }
                 if (!ReferenceEquals(inst, current))
                 {

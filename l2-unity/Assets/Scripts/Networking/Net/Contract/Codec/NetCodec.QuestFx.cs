@@ -7,7 +7,8 @@ namespace Fineage.Net.Contract
         public static byte[] EncodeQuestDirection(QuestDirectionNetMsg m) => Write(w =>
         {
             w.WriteInt32(m.QuestId);
-            w.WriteByte(m.Show ? (byte)1 : (byte)0);
+            // Mobius RadarControl(showRadar, …): 0 = show, 1 = delete.
+            w.WriteByte(m.Show ? (byte)0 : (byte)1);
             w.WriteInt32(m.X);
             w.WriteInt32(m.Y);
             w.WriteInt32(m.Z);
@@ -19,7 +20,7 @@ namespace Fineage.Net.Contract
             return new QuestDirectionNetMsg
             {
                 QuestId = r.ReadInt32(),
-                Show = r.ReadByte() != 0,
+                Show = r.ReadByte() == 0,
                 X = r.ReadInt32(),
                 Y = r.ReadInt32(),
                 Z = r.ReadInt32()
