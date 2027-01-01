@@ -189,7 +189,11 @@ def find_asset_subdirectory_name(
         return None
     exact = os.path.join(parent_disk, asset)
     if os.path.isdir(exact):
-        return asset
+        for name in listdir(parent_disk):
+            if name == asset and os.path.isdir(os.path.join(parent_disk, name)):
+                return asset
+        # Case-insensitive APFS/HFS+ can make isdir(exact) true while the stored
+        # folder basename differs from npcgrp spelling (e.g. MHuman vs Mhuman).
     matches: list[str] = []
     for name in listdir(parent_disk):
         path = os.path.join(parent_disk, name)

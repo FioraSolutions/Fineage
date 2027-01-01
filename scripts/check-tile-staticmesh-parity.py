@@ -17,6 +17,7 @@ missing on ``dev``. CI fails when:
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -84,7 +85,17 @@ def sma_mesh_on_disk(package: str, mesh_name: str, root: Path = STATIC_MESHES) -
     folder = root / package
     if not folder.is_dir():
         return False
-    return (folder / f"{mesh_name}.fbx").is_file() or (folder / "Prefab" / f"{mesh_name}.prefab").is_file()
+    want_fbx = f"{mesh_name}.fbx"
+    want_prefab = f"{mesh_name}.prefab"
+    try:
+        if want_fbx in os.listdir(folder):
+            return True
+        prefab_dir = folder / "Prefab"
+        if prefab_dir.is_dir() and want_prefab in os.listdir(prefab_dir):
+            return True
+    except OSError:
+        return False
+    return False
 
 
 def collect_sma_refs(
