@@ -149,6 +149,7 @@ public static class L2NpcImportBatch
         {
             mats = BindMaterials(item, shader);
             AssignMaterials(instance, mats, fbxPath, item);
+            SyncFbxPlaceholderModelMaterials(fbxPath, item, mats);
         }
         L2ActorMeshPolicy.DisableSkeletonPlaceholders(instance.transform);
         L2ActorMeshPolicy.DisableAlphaOverlays(instance.transform);
@@ -338,6 +339,26 @@ public static class L2NpcImportBatch
         else
             EditorUtility.CopySerialized(canonical, copy);
         EditorUtility.SetDirty(copy);
+    }
+
+    /// <summary>
+    /// FBX import leaves URP Lit stubs under Model/Materials for each Material:: name in the file
+    /// (often different casing from SysTextures). Mirror the resolved actor material for every slot.
+    /// </summary>
+    static void SyncFbxPlaceholderModelMaterials(string fbxPath, Item item, Dictionary<string, Material> mats)
+    {
+        if (mats == null || mats.Count == 0)
+            return;
+        string modelMatDir = AnimRoot + "/" + item.package + "/" + item.asset + "/Model/Materials";
+        foreach (string fbxName in ReadFbxMaterialNames(Abs(fbxPath)))
+        {
+            if (string.IsNullOrEmpty(fbxName) || fbxName.StartsWith("material_", StringComparison.OrdinalIgnoreCase))
+                continue;
+            Material canonical = ResolveSlotMaterial(fbxName, mats);
+            if (canonical == null)
+                continue;
+            SyncModelMaterialCopy(modelMatDir, fbxName, canonical);
+        }
     }
 
     static string FindTexAsset(string folder, string asset)

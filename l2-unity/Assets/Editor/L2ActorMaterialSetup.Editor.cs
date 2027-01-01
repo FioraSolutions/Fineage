@@ -60,10 +60,10 @@ public static class L2ActorMaterialSetupEditor
         mat.SetColor("_BaseColor", Color.white);
         mat.SetFloat("_ActorAlpha", 1f);
         string matId = materialNameForResolve ?? mat.name;
-        if (L2TwoSidedMaterials.TryResolve(matId, out bool retailTwoSided))
+        if (L2ActorMaterialSetup.TryResolveSpawnTwoSided(mat, matId, out bool retailTwoSided))
             L2TwoSidedMaterials.Apply(mat, retailTwoSided, matId);
         else
-            L2TwoSidedMaterials.Apply(mat, true, matId);
+            Debug.LogError("[L2ActorMaterial] missing retail TwoSided for actor material=" + matId);
 
         if (resolve.mode == L2ActorMaterialSetup.SurfaceMode.HiddenCollisionOnly)
         {

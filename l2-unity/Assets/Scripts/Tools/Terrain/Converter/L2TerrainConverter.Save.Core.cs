@@ -83,7 +83,9 @@ public partial class TerrainConverter
 
             if (i > 0) {
                 alphaMaps[i - 1] = uvl.alphaMap;
-                layers[i - 1] = uvl.texture;
+                string overlayDiffuseContext = "Tile " + mapToConvert + " UV layer " + uvl.sourceIndex + " diffuse";
+                layers[i - 1] = TextureUtils.ResolveTerrainLayerDiffuseAsset(
+                    uvl.diffuseTextureRef, uvl.texture, overlayDiffuseContext);
                 layerOn[i] = L2TerrainOverlayRule.IsEnabled(uvl.texture, uvl.alphaMap);
                 // Official tiles can mix AlphaMap sizes (e.g. 128, 256, 512); build _Splatmaps at the
                 // per-axis maximum so every mask is upscaled (never downsampled) with corner-aligned resize.

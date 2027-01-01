@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Rebuild ue2-world-texture-flags.tsv from committed Shader/Materials props and ue2-texture-masked."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+RES = REPO / "l2-unity/Assets/Resources"
+OUT = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-world-texture-flags.tsv"
+MASKED = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-texture-masked.tsv"
+PROPS_SUFFIX = ".props.txt"
+TWO_SIDED = re.compile(r"^TwoSided\s*=\s*(true|false)", re.MULTILINE)
+
+
+def masked_set() -> set[tuple[str, str]]:
+    out: set[tuple[str, str]] = set()
+    if not MASKED.is_file():
+        return out
+    for line in MASKED.read_text(encoding="utf-8").splitlines()[1:]:
+        if not line.strip():
+            continue
+        pkg, tex = line.split("\t", 1)
+        out.add((pkg.lower(), tex.lower()))
+    return out
+
+
+def load_existing() -> dict[tuple[str, str], tuple[bool, bool, bool]]:
+    by_key: dict[tuple[str, str], tuple[bool, bool, bool]] = {}
+    if not OUT.is_file():
+        return by_key
+    for line in OUT.read_text(encoding="utf-8").splitlines()[1:]:
+        if not line.strip():
+            continue
+        pkg, tex, bm, ba, two = line.split("\t")
+        by_key[(pkg.lower(), tex.lower())] = (bm == "1", ba == "1", two == "1")
+    return by_key
+
+
+def rows() -> list[str]:
+    masked = masked_set()
+    by_key = load_existing()
+    for root_name, prefix in (("Textures", "Data/Textures"), ("SysTextures", "Data/SysTextures")):
+        base = RES / prefix
+        if not base.is_dir():
+            continue
+        for path in base.rglob(f"*{PROPS_SUFFIX}"):
+            rel = path.relative_to(base)
+            if len(rel.parts) < 3:
+                continue
+            package = rel.parts[0]
+            if rel.parts[1] not in ("Shader", "Materials"):
+                continue
+            name = path.name[: -len(PROPS_SUFFIX)]
+            text = path.read_text(encoding="utf-8", errors="replace")
+            m = TWO_SIDED.search(text)
+            if not m:
+                continue
+            two = m.group(1) == "true"
+            key = (package.lower(), name.lower())
+            bm = key in masked
+            by_key[key] = (bm, False, two)
+    # Plain LineageMonstersTex skins referenced without Shader props (npcgrp primary texture slots).
+    manual = (
+        ("LineageMonstersTex", "fox_t00", False, True),
+        ("LineageMonstersTex", "keltir_t00", True, True),
+    )
+    for pkg, tex, bm, two in manual:
+        key = (pkg.lower(), tex.lower())
+        if key not in by_key:
+            by_key[key] = (bm, False, two)
+    lines = ["package\ttexture\tbMasked\tbAlphaTexture\tbTwoSided"]
+    for (pkg, tex), (bm, ba, two) in sorted(by_key.items()):
+        lines.append(
+            f"{pkg}\t{tex}\t{1 if bm else 0}\t{1 if ba else 0}\t{1 if two else 0}"
+        )
+    return lines
+
+
+def main() -> int:
+    text = "\n".join(rows()) + "\n"
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(text, encoding="utf-8")
+    print(f"wrote {OUT} ({len(rows()) - 1} rows)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
