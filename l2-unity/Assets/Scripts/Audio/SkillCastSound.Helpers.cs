@@ -15,7 +15,7 @@ public static partial class SkillCastSound
         int skillId = 0;
         if (_pending.TryGetValue(casterId, out pending))
         {
-            t = Time.realtimeSinceStartup - pending.StartTime;
+            t = Time.time - pending.StartTime;
             planned = pending.ShotDelaySec;
             skillId = pending.SkillId;
             if (pending.ShotPlayed)
@@ -141,7 +141,7 @@ public static partial class SkillCastSound
             return;
         pending.ExplodePlayed = true;
         _pending[casterId] = pending;
-        float t = Time.realtimeSinceStartup - pending.StartTime;
+        float t = Time.time - pending.StartTime;
         Vector3 impactPos = string.Equals(reason, "projectile", StringComparison.Ordinal)
             ? pos
             : ResolveImpactWorldPosition(pending);
