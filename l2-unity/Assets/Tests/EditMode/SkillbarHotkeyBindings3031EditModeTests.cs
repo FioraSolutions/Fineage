@@ -4,19 +4,13 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 
-/// <summary>Interlude row-1 F1–F12 defaults, digit row free for chat, Alt-only block (#3031).</summary>
+/// <summary>Interlude row-1 F1–F12 on Win/Linux (#3031); macOS digit row is #3286.</summary>
 public sealed class SkillbarHotkeyBindings3031EditModeTests
 {
     const string InputsRel = "Scripts/Input/Inputs.inputactions";
-    static readonly string[] DigitRowPaths =
-    {
-        "<Keyboard>/1", "<Keyboard>/2", "<Keyboard>/3", "<Keyboard>/4", "<Keyboard>/5",
-        "<Keyboard>/6", "<Keyboard>/7", "<Keyboard>/8", "<Keyboard>/9", "<Keyboard>/0",
-        "<Keyboard>/minus", "<Keyboard>/equals",
-    };
 
     static readonly Regex BindingPathActionRegex = new(
-        "\"path\":\\s*\"([^\"]*)\"[^}]*\"action\":\\s*\"([^\"]+)\"",
+        "\"path\":\\s*\"([^\"]*)\"[^}]*\"groups\":\\s*\"([^\"]*)\"[^}]*\"action\":\\s*\"([^\"]+)\"",
         RegexOptions.Compiled);
 
     static bool IsInterludeFunctionKeyPath(string path)
@@ -31,28 +25,47 @@ public sealed class SkillbarHotkeyBindings3031EditModeTests
         return index is >= 1 and <= 12;
     }
 
-    static Dictionary<string, List<string>> LoadBindingPathsByAction()
+    struct BoundPath
+    {
+        public string Path;
+        public string Group;
+    }
+
+    static Dictionary<string, List<BoundPath>> LoadBindingsByAction()
     {
         string json = File.ReadAllText(Path.Combine(Application.dataPath, InputsRel));
-        var map = new Dictionary<string, List<string>>();
+        var map = new Dictionary<string, List<BoundPath>>();
         foreach (Match m in BindingPathActionRegex.Matches(json))
         {
             string path = m.Groups[1].Value;
-            string action = m.Groups[2].Value;
+            string group = m.Groups[2].Value;
+            string action = m.Groups[3].Value;
             if (string.IsNullOrEmpty(path) || path == "OneModifier")
                 continue;
-            if (!map.TryGetValue(action, out List<string> paths))
+            if (!map.TryGetValue(action, out List<BoundPath> paths))
             {
-                paths = new List<string>();
+                paths = new List<BoundPath>();
                 map[action] = paths;
             }
-            paths.Add(path);
+            paths.Add(new BoundPath { Path = path, Group = group });
         }
         return map;
     }
 
-    static bool TryGetPaths(string action, out List<string> paths) =>
-        LoadBindingPathsByAction().TryGetValue(action, out paths);
+    static bool TryGetBindings(string action, out List<BoundPath> paths) =>
+        LoadBindingsByAction().TryGetValue(action, out paths);
+
+    static string WinLinuxPath(string action)
+    {
+        Assert.IsTrue(TryGetBindings(action, out List<BoundPath> paths), action);
+        foreach (BoundPath p in paths)
+        {
+            if (p.Group == SkillbarHotkeyPlatformDefaults.WinLinuxBindingGroup)
+                return p.Path;
+        }
+        Assert.Fail(action + " missing Win/Linux binding");
+        return null;
+    }
 
     static SkillbarHotkeyRepeatEngine.FrameInput Press(double now, int modifier = 0) =>
         new()
@@ -77,32 +90,35 @@ public sealed class SkillbarHotkeyBindings3031EditModeTests
         };
 
     [Test]
-    public void Row_1_each_slot_has_exactly_one_F_key_in_order()
+    public void Row_1_each_slot_has_exactly_one_F_key_in_order_on_Win_Linux()
     {
         for (int slot = 1; slot <= 12; slot++)
         {
             string action = "Shortcut1-" + slot;
-            Assert.IsTrue(TryGetPaths(action, out List<string> paths), action + " must have a binding");
-            Assert.AreEqual(1, paths.Count, action + " must have exactly one binding");
-            Assert.AreEqual("<Keyboard>/f" + slot, paths[0], action + " path");
+            Assert.AreEqual(
+                SkillbarHotkeyPlatformDefaults.FunctionKeyKeyboardPath(slot),
+                WinLinuxPath(action),
+                action + " Win/Linux path");
         }
     }
 
     [Test]
     public void Each_F1_through_F12_bound_only_to_matching_Shortcut1_slot_in_inputs_file()
     {
-        var map = LoadBindingPathsByAction();
+        var map = LoadBindingsByAction();
         var fKeyOwners = new Dictionary<string, List<string>>();
-        foreach (KeyValuePair<string, List<string>> kv in map)
+        foreach (KeyValuePair<string, List<BoundPath>> kv in map)
         {
-            foreach (string path in kv.Value)
+            foreach (BoundPath bound in kv.Value)
             {
-                if (!IsInterludeFunctionKeyPath(path))
+                if (bound.Group != SkillbarHotkeyPlatformDefaults.WinLinuxBindingGroup)
                     continue;
-                if (!fKeyOwners.TryGetValue(path, out List<string> owners))
+                if (!IsInterludeFunctionKeyPath(bound.Path))
+                    continue;
+                if (!fKeyOwners.TryGetValue(bound.Path, out List<string> owners))
                 {
                     owners = new List<string>();
-                    fKeyOwners[path] = owners;
+                    fKeyOwners[bound.Path] = owners;
                 }
                 owners.Add(kv.Key);
             }
@@ -110,14 +126,14 @@ public sealed class SkillbarHotkeyBindings3031EditModeTests
 
         for (int slot = 1; slot <= 12; slot++)
         {
-            string path = "<Keyboard>/f" + slot;
+            string path = SkillbarHotkeyPlatformDefaults.FunctionKeyKeyboardPath(slot);
             string expectedAction = "Shortcut1-" + slot;
             Assert.IsTrue(fKeyOwners.ContainsKey(path), path + " must be bound in Inputs.inputactions");
             Assert.AreEqual(1, fKeyOwners[path].Count, path + " must have exactly one action");
             Assert.AreEqual(expectedAction, fKeyOwners[path][0]);
         }
 
-        Assert.AreEqual(12, fKeyOwners.Count, "Only F1–F12 may be bound as function keys in Inputs.inputactions");
+        Assert.AreEqual(12, fKeyOwners.Count, "Only F1–F12 may be bound as Win/Linux function keys");
         foreach (KeyValuePair<string, List<string>> kv in fKeyOwners)
         {
             Assert.AreEqual(1, kv.Value.Count, kv.Key + " must map to one action only");
@@ -126,22 +142,23 @@ public sealed class SkillbarHotkeyBindings3031EditModeTests
     }
 
     [Test]
-    public void No_shortcut_action_Shortcut1_through_Shortcut5_uses_number_row_keys()
+    public void No_shortcut_action_except_row1_osx_uses_number_row_keys()
     {
-        var map = LoadBindingPathsByAction();
+        var map = LoadBindingsByAction();
         for (int bar = 1; bar <= 5; bar++)
         {
             for (int slot = 1; slot <= 12; slot++)
             {
                 string action = "Shortcut" + bar + "-" + slot;
-                if (!map.TryGetValue(action, out List<string> paths))
+                if (!map.TryGetValue(action, out List<BoundPath> paths))
                     continue;
-                foreach (string path in paths)
+                foreach (BoundPath bound in paths)
                 {
-                    CollectionAssert.DoesNotContain(
-                        DigitRowPaths,
-                        path,
-                        action + " must not use number-row key " + path);
+                    if (bar == 1 && bound.Group == SkillbarHotkeyPlatformDefaults.OsxBindingGroup)
+                        continue;
+                    Assert.IsFalse(
+                        bound.Path == SkillbarHotkeyPlatformDefaults.DigitRowKeyboardPath(slot),
+                        action + " must not use number-row key " + bound.Path + " (group " + bound.Group + ")");
                 }
             }
         }
@@ -153,12 +170,12 @@ public sealed class SkillbarHotkeyBindings3031EditModeTests
         for (int slot = 1; slot <= 12; slot++)
         {
             string action = "Shortcut2-" + slot;
-            if (!TryGetPaths(action, out List<string> paths))
+            if (!TryGetBindings(action, out List<BoundPath> paths))
                 continue;
-            foreach (string path in paths)
+            foreach (BoundPath bound in paths)
             {
-                Assert.IsFalse(path.StartsWith("<Keyboard>/f", System.StringComparison.Ordinal),
-                    action + " must not bind " + path + " (row 2 is mouse-only)");
+                Assert.IsFalse(bound.Path.StartsWith("<Keyboard>/f", System.StringComparison.Ordinal),
+                    action + " must not bind " + bound.Path + " (row 2 is mouse-only)");
             }
         }
     }
@@ -205,9 +222,10 @@ public sealed class SkillbarHotkeyBindings3031EditModeTests
     public void Shift_2_simulated_press_does_not_fire_slot_2()
     {
         const string action = "Shortcut1-2";
-        Assert.IsTrue(TryGetPaths(action, out List<string> paths), action + " must exist");
-        Assert.IsFalse(paths.Contains("<Keyboard>/2"),
-            "Shortcut1-2 must not bind digit 2 so Shift+2 cannot perform the hotbar action");
+        Assert.AreEqual(
+            SkillbarHotkeyPlatformDefaults.FunctionKeyKeyboardPath(2),
+            WinLinuxPath(action),
+            "Win/Linux Shortcut1-2 must stay on F2 so Shift+2 cannot perform the hotbar action");
     }
 
     [Test]

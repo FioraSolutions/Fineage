@@ -67,6 +67,8 @@ public partial class InputManager : MonoBehaviour
             }
         }
 
+        SkillbarHotkeyBindingMask.ApplyToShortcutRowOne(_playerInput.actions, Application.platform);
+
         SkillbarInputs = new bool[barCount, slotCount];
         SkillbarPressedThisFrame = new bool[barCount, slotCount];
         SkillbarReleasedThisFrame = new bool[barCount, slotCount];
