@@ -11413,6 +11413,8 @@
     width: 239px;
     max-width: 239px;
     overflow: hidden;
+    /* ShopWnd gapX=5 between columns; negative margin cancels trailing gap on each row (no :nth-child). */
+    margin-right: -5px;
 }
 
 /* ShopWnd ItemWindow: 32×32 icons, gapX=5, gapY=3, 6 columns in 239px (docs/ui-original/ShopWnd.json). */
@@ -11430,10 +11432,6 @@
     overflow: hidden;
     flex-grow: 0;
     flex-shrink: 0;
-}
-
-.il-native-dealer-slot-host .il-native-inventory-bag-slot:nth-child(6n) {
-    margin-right: 0;
 }
 
 .il-native-dealer-slot-host .il-native-inventory-bag-slot-bg {
