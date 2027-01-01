@@ -389,6 +389,10 @@ def main() -> int:
     fbx_dir = Path(args.fbx_dir)
     tex_root = Path(args.tex_root)
     shader_root = Path(args.shader_root) if args.shader_root else None
+    if shader_root is None:
+        auto_shader = tex_root / "LineageAccessoryTex" / "Shader"
+        if auto_shader.is_dir():
+            shader_root = auto_shader
 
     fbx_meta_t = pick_fbx_meta_template()
     opaque_tpl, alpha_tpl, opaque_png_guid, alpha_png_guid = pick_material_templates()

@@ -351,9 +351,9 @@ def resolve_texture_source(tex_root: Path, shader_root: Path | None, asset: str)
     """The exported texture file for an armour material: its Shader Diffuse, else the naming variants."""
     diffuse = shader_diffuse(shader_root, asset)
     if diffuse:
-        for p in sorted(tex_root.iterdir()):
-            if p.suffix.lower() in {".tga", ".png"} and p.stem.lower() == diffuse.lower():
-                return p
+        found = find_texture(tex_root, diffuse)
+        if found is not None:
+            return found
     # try lowercase asset too (umodel dump)
     return find_texture(tex_root, asset) or find_texture(tex_root, asset.lower())
 

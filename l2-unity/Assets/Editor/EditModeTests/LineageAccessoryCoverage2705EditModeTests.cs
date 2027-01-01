@@ -107,6 +107,7 @@ public sealed class LineageAccessoryCoverage2705EditModeTests
         {
             "lineage-accessory-import-batch-2705.txt",
             "lineage-accessory-import-batch-2705-2.txt",
+            "lineage-accessory-import-batch-2705-3.txt",
         };
 
         var subs = new List<string>();
@@ -122,20 +123,32 @@ public sealed class LineageAccessoryCoverage2705EditModeTests
             }
         }
 
+        string absentPath = Path.Combine(manifestDir, "lineage-accessory-ukx-absent-2705.txt");
+        Assert.IsTrue(File.Exists(absentPath), absentPath);
+        var ukxAbsentMeshes = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        foreach (string raw in File.ReadAllLines(absentPath))
+        {
+            string line = raw.Split('#')[0].Trim();
+            if (line.Length > 0)
+                ukxAbsentMeshes.Add(line);
+        }
+
         string armorgrp = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Armorgrp_interlude.txt");
         var expected = new HashSet<string>();
         foreach (string row in File.ReadAllLines(armorgrp))
         {
             if (row.IndexOf("LineageAccessoryTex.", System.StringComparison.OrdinalIgnoreCase) < 0)
                 continue;
+            string lowRow = row.ToLowerInvariant();
+            if (!subs.Exists(s => lowRow.Contains(s)))
+                continue;
+            if (!RowHasImportableAccessoryMesh(row, subs, ukxAbsentMeshes))
+                continue;
             foreach (string cell in row.Split('\t'))
             {
                 if (cell.IndexOf("LineageAccessoryTex.", System.StringComparison.OrdinalIgnoreCase) < 0)
                     continue;
                 string tex = cell.Substring(cell.LastIndexOf('.') + 1);
-                string lowMesh = row.ToLowerInvariant();
-                if (!subs.Exists(s => lowMesh.Contains(s)))
-                    continue;
                 expected.Add(tex);
             }
         }
@@ -149,5 +162,22 @@ public sealed class LineageAccessoryCoverage2705EditModeTests
         }
 
         Assert.IsEmpty(missing, "missing LineageAccessoryTex materials: " + string.Join(", ", missing));
+    }
+
+    static bool RowHasImportableAccessoryMesh(string row, List<string> subs, HashSet<string> ukxAbsentMeshes)
+    {
+        foreach (string cell in row.Split('\t'))
+        {
+            if (cell.IndexOf("LineageAccessory.", System.StringComparison.OrdinalIgnoreCase) < 0)
+                continue;
+            string leaf = cell.Substring(cell.LastIndexOf('.') + 1);
+            if (ukxAbsentMeshes.Contains(leaf))
+                continue;
+            string lowLeaf = leaf.ToLowerInvariant();
+            if (subs.Exists(s => lowLeaf.Contains(s)))
+                return true;
+        }
+
+        return false;
     }
 }

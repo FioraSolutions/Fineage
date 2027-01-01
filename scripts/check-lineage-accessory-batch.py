@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFESTS = (
     ROOT / "Docs/manifests/lineage-accessory-import-batch-2705.txt",
     ROOT / "Docs/manifests/lineage-accessory-import-batch-2705-2.txt",
+    ROOT / "Docs/manifests/lineage-accessory-import-batch-2705-3.txt",
 )
 ABSENT = ROOT / "Docs/manifests/lineage-accessory-ukx-absent-2705.txt"
 ARMORGRP = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Armorgrp_interlude.txt"
