@@ -758,4 +758,78 @@ public static class AbnormalVisualCatalog
                 return AbnormalAveFlags.None;
         }
     }
+
+    /// <summary>
+    /// Mobius abnormal / AVE states that forbid voluntary locomotion (click, WASD, local prediction).
+    /// Includes CC visuals plus self-immobilize buffs such as Ultimate Defence.
+    /// </summary>
+    public const AbnormalAveFlags VoluntaryMovementBlockAveFlags =
+        AbnormalAveFlags.Stun
+        | AbnormalAveFlags.Sleep
+        | AbnormalAveFlags.Root
+        | AbnormalAveFlags.Paralyze
+        | AbnormalAveFlags.FleshStone
+        | AbnormalAveFlags.FloatingRoot
+        | AbnormalAveFlags.DanceRoot
+        | AbnormalAveFlags.GhostStun
+        | AbnormalAveFlags.UltimateDefence;
+
+    static readonly HashSet<string> VoluntaryMovementBlockAbnormalSlots = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        // Mobius AbnormalType — immobilize via BlockMove/Immobilize without a matching AVE bit (Snipe).
+        "SNIPE",
+        // Shield Vengeance — caster immobile for the skill duration.
+        "VENGEANCE",
+    };
+
+    static readonly HashSet<int> VoluntaryMovementBlockSkillIds = new HashSet<int>
+    {
+        313, // Snipe when zone wire omits abnormalType slot on legacy rows.
+    };
+
+    public static bool BlocksVoluntaryMovement(AbnormalAveFlags flags) =>
+        (flags & VoluntaryMovementBlockAveFlags) != 0;
+
+    public static bool EffectBlocksVoluntaryMovement(EffectHolder effect)
+    {
+        if (effect == null)
+            return false;
+
+        string slot = effect.Slot;
+        if (!string.IsNullOrWhiteSpace(slot) && VoluntaryMovementBlockAbnormalSlots.Contains(slot.Trim()))
+            return true;
+
+        if (VoluntaryMovementBlockSkillIds.Contains(effect.Id))
+            return true;
+
+        return BlocksVoluntaryMovement(FlagFor(effect));
+    }
+
+    public static bool BlocksVoluntaryMovement(IList<EffectHolder> effects)
+    {
+        if (effects == null || effects.Count == 0)
+            return false;
+
+        for (int i = 0; i < effects.Count; i++)
+        {
+            if (EffectBlocksVoluntaryMovement(effects[i]))
+                return true;
+        }
+
+        return false;
+    }
+
+    public static bool BlocksVoluntaryMovement(
+        uint normalMask,
+        uint specialMask,
+        IList<EffectHolder> effects)
+    {
+        AbnormalAveFlags flags = ResolveFlags(
+            normalMask,
+            specialMask,
+            effects,
+            out _,
+            out _);
+        return BlocksVoluntaryMovement(flags) || BlocksVoluntaryMovement(effects);
+    }
 }

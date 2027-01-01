@@ -13,20 +13,6 @@ public static class LocalMovementReconcile
     /// <summary>Zero-length <c>MoveState</c> tolerance (metres), shared with <c>NewMoveToIntention</c>.</summary>
     public const float ZeroLengthStopMeters = 0.12f;
 
-    /// <summary>
-    /// Crowd-control visuals that stop voluntary movement on the zone (Mobius immobilize slots:
-    /// SLEEP, ROOT_MAGICALLY, ROOT_PHYSICALLY, STUN, PARALYZE, HOLD, TURN_STONE).
-    /// </summary>
-    const AbnormalAveFlags ImmobilizingFlags =
-        AbnormalAveFlags.Stun
-        | AbnormalAveFlags.Sleep
-        | AbnormalAveFlags.Root
-        | AbnormalAveFlags.Paralyze
-        | AbnormalAveFlags.FleshStone
-        | AbnormalAveFlags.FloatingRoot
-        | AbnormalAveFlags.DanceRoot
-        | AbnormalAveFlags.GhostStun;
-
     static bool _hasLocalMoveOrigin;
     static Vector3 _localMoveOrigin;
     static int _localMoveSerial;
@@ -63,13 +49,17 @@ public static class LocalMovementReconcile
             && PostureTracker.LogicalOf(local.Identity.Id) == PostureLogical.Sitting)
             return true;
 
-        AbnormalAveFlags flags = AbnormalVisualCatalog.ResolveFlags(
+        return AbnormalVisualCatalog.BlocksVoluntaryMovement(
             local.AbnormalEffectMask,
             local.SpecialAbnormalEffectMask,
-            local.TargetEffects,
-            out _,
-            out _);
-        return (flags & ImmobilizingFlags) != 0;
+            local.TargetEffects);
+    }
+
+    /// <summary>Self abnormal list changed — drop queued locomotion when a new immobilize buff lands.</summary>
+    public static void OnSelfAbnormalEffectsUpdated()
+    {
+        if (IsLocalPlayerMovementBlocked())
+            LocalCastStop.HaltQueuedLocomotion();
     }
 
     /// <summary>

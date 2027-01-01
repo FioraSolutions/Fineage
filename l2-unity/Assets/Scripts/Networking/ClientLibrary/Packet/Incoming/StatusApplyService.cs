@@ -158,6 +158,7 @@ public sealed class StatusApplyService
 
         local.ReplaceTargetEffects(effects);
         _pendingSelfVisualEffects = null;
+        LocalMovementReconcile.OnSelfAbnormalEffectsUpdated();
     }
 
     void QueuePendingSelfVisualEffects(IList<EffectHolder> effects)
@@ -186,6 +187,7 @@ public sealed class StatusApplyService
 
         local.ReplaceTargetEffects(_pendingSelfVisualEffects);
         _pendingSelfVisualEffects = null;
+        LocalMovementReconcile.OnSelfAbnormalEffectsUpdated();
     }
 
     void ApplyPeer(AbnormalStatusUpdateDto packet)
