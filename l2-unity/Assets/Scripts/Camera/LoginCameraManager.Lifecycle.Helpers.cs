@@ -38,6 +38,12 @@ public partial class LoginCameraManager : MonoBehaviour
         // Race/gender cams are not the credentials Login camera — hide forest root.
         LoginLobbyPresentation.OnSwitchCamera(camera);
 
+        if (LoginLobbyPresentation.IsAccountLobbyCamera(camera)
+            && L2LobbyCameraPresentation.TryResolveSwitchKey(camera, out string switchKey, out bool applyWorldPose))
+        {
+            L2LobbyCameraPresentation.Apply(camera, switchKey, applyWorldPose);
+        }
+
         EnsureStudioListener(camera);
         UpdateListenerPosition();
     }

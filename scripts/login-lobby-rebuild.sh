@@ -63,6 +63,7 @@ fi
 
 echo "== login vista numbers from the dump =="
 python3 tools/interlude-extract/build_login_vista.py
+python3 tools/interlude-extract/build_lobby_cameras.py
 
 echo "== lobby bake meta (t3d / terrain info) =="
 python3 tools/interlude-extract/build_lobby_bake_meta.py
