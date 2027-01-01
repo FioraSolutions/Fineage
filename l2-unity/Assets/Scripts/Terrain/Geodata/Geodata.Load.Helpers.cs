@@ -26,19 +26,33 @@ public partial class Geodata : MonoBehaviour
             Vector3 origin;
             try {
                 origin = GeodataImporter.LoadMapOrigin(mapId, _nodeSize);
-                _mapsOrigin.Add(mapId, origin);
-            } catch (Exception) {
-                // Debug.LogError(e.Message);
+            } catch (Exception ex) {
+                Debug.LogError("[Geodata] Cannot resolve map origin for '" + mapId + "': " + ex.Message);
                 continue;
             }
 
+            _mapsOrigin[mapId] = origin;
+
             GeodataPacketServices.Factory.RequestImportGeodata(mapId, _nodeSize, (byte) _maximumLayerCount, origin, (callback) => {
-                if(callback != null) {
+                if (callback != null) {
                     _geodata[mapId] = callback;
+                } else {
+                    _mapsOrigin.Remove(mapId);
+                    Debug.LogError(
+                        "[Geodata] Missing or empty geodata for map '" + mapId
+                        + "' (expected StreamingAssets/Data/Maps/Geodata/" + mapId
+                        + ".geodata). Client click path prediction cannot route on geodata for this tile.");
                 }
 
-                if(_geodata.Keys.Count >= _mapsToLoad.Count) {
-                    _loaded = true;
+                if (_mapsToLoad != null) {
+                    int loadedCount = 0;
+                    for (int m = 0; m < _mapsToLoad.Count; m++) {
+                        if (_geodata.ContainsKey(_mapsToLoad[m]))
+                            loadedCount++;
+                    }
+
+                    if (loadedCount >= _mapsToLoad.Count)
+                        _loaded = true;
                 }
             });
         }
