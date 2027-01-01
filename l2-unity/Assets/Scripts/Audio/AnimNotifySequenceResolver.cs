@@ -107,6 +107,12 @@ public static class AnimNotifySequenceResolver
 
         if (best != null && ties > 1)
         {
+            if (TryResolveNotifylessOfficialSequence(owner, animationHint, sequenceFromTake, out animation, out sequence))
+            {
+                hasNotifyRows = false;
+                return true;
+            }
+
             error = "AnimNotifyPlayback: ambiguous sequence for clip=\"" + clipName
                 + "\"" + (string.IsNullOrEmpty(animationHint) ? "" : " animation=\"" + animationHint + "\"")
                 + " matches=" + ties + " score=" + bestScore + ".";

@@ -82,6 +82,10 @@ public sealed partial class PlayerSpawner
         if (gear != null)
             gear.Initialize(player.Identity.Id, player.RaceId);
 
+        // #3280: bind cast motion graph on the same frame as SetActive(true); delaying bootstrap let Update()
+        // log "[MotionPipeline] … OnSpawnActivated() must run after SetActive(true)" before spawn finished.
+        EntitySpawnShared.InitializePlayerAnimation(animation, player);
+
         PlayerStats statsIntr = (PlayerStats)player.Stats;
         player.Initialize();
         // Face/hair after Initialize (#933); then remap armor SMRs onto live skeleton.
@@ -116,7 +120,6 @@ public sealed partial class PlayerSpawner
         if (PlayerStatePacketServices.PlayerState != null)
             PlayerStatePacketServices.PlayerState.Player = player;
 
-        EntitySpawnShared.InitializePlayerAnimation(animation, player);
         EntitySpawnShared.FinalizePlayerSpawnGear(player);
         world.RegisterPlayer(player);
         AbnormalStatusUpdateApplyIncomingPacketServices.FlushPendingSelfTargetEffects();
