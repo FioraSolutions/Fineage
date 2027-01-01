@@ -68,6 +68,9 @@ public partial class PathFinderController : MonoBehaviour
         if (!LocalMovementReconcile.LocalMovePredictionStillPending(localMoveSerial))
             return;
 
+        if (LocalMovementReconcile.IsLocalPlayerMovementBlocked())
+            return;
+
         var waypointCenters = BuildWaypointCenters(path, destinationUnity);
         LocalPathWaypointQueue.Begin(waypointCenters, DefaultStopRangeMeters, runningGait);
 
