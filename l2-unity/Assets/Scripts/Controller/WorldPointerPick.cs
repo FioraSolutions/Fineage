@@ -217,7 +217,7 @@ public static class WorldPointerPick
         Vector3 subjectWorldPosition,
         Entity subjectEntity)
     {
-        if (!EntityPick.TryPickMove(ray, maxDistance, clickThroughMask, out RaycastHit moveHit)
+        if (!TryPickMoveSkippingSubjectPickVolume(ray, maxDistance, clickThroughMask, subjectEntity, out RaycastHit moveHit)
             || EntityPick.IsLobbyPresentation(moveHit.collider))
             return false;
 
@@ -232,6 +232,60 @@ public static class WorldPointerPick
             return false;
 
         return moveHit.point.y - subjectGroundY > WalkSurfaceAboveSubjectMeters;
+    }
+
+    /// <summary>
+    /// Move ray picks skips the subject's own <c>EntityClick</c> volume (stretch columns / corpses)
+    /// so walk geometry behind it still drives underground-vs-move arbitration (#3054).
+    /// </summary>
+    static bool TryPickMoveSkippingSubjectPickVolume(
+        Ray ray,
+        float maxDistance,
+        LayerMask clickThroughMask,
+        Entity subjectEntity,
+        out RaycastHit moveHit)
+    {
+        moveHit = default;
+        if (maxDistance <= 0f)
+            return false;
+
+        int moveMask = ~clickThroughMask;
+        int count = Physics.RaycastNonAlloc(
+            ray,
+            RayHits,
+            maxDistance,
+            moveMask,
+            QueryTriggerInteraction.Ignore);
+        if (count <= 0)
+            return false;
+
+        int entityClickLayer = LayerMask.NameToLayer("EntityClick");
+        float best = float.PositiveInfinity;
+        int bestIndex = -1;
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit candidate = RayHits[i];
+            Collider col = candidate.collider;
+            if (col == null || EntityPick.IsLobbyPresentation(col))
+                continue;
+
+            if (subjectEntity != null
+                && entityClickLayer >= 0
+                && col.gameObject.layer == entityClickLayer
+                && col.GetComponentInParent<Entity>() == subjectEntity)
+                continue;
+
+            if (candidate.distance >= best)
+                continue;
+            best = candidate.distance;
+            bestIndex = i;
+        }
+
+        if (bestIndex < 0)
+            return false;
+
+        moveHit = RayHits[bestIndex];
+        return true;
     }
 
     static bool TryGetNearestBlocker(
