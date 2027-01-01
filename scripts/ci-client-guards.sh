@@ -31,6 +31,7 @@ python3 scripts/check-frozen-net-domain-maps.py
 python3 scripts/check-no-os-vault-login.py
 python3 scripts/check-net-zone-inbound-opcodes.py
 python3 scripts/gen_imported_mesh_folders.py --check
+python3 scripts/test_gen_imported_mesh_folders.py
 python3 scripts/test_gen_npc_prefab_index.py
 # --check also fails when indexed meshes still have prefab/model stem collisions.
 python3 scripts/gen_npc_prefab_index.py --check --fail-on-resolvable-gap
