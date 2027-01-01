@@ -46,7 +46,7 @@ public sealed partial class NetSession
         else DropItemApplyIncomingPacketServices.ApplyDropItem(dto);
     }
 
-    internal void ApplyInventoryUpdate(InventoryUpdateNetMsg update, byte[] payload)
+    internal void ApplyInventoryUpdate(InventoryUpdateNetMsg update, System.ReadOnlySpan<byte> payload)
     {
         byte[] body = NetCodec.EncodeInventoryUpdate(update);
         int version = CharacterInventory.ReadVersionTail(payload, body);
@@ -54,7 +54,7 @@ public sealed partial class NetSession
         {
             Debug.LogError(
                 "[Inventory] InventoryUpdate tail is unreadable; expected 0 or 4 bytes after the body, payload="
-                + (payload == null ? 0 : payload.Length) + " body=" + body.Length);
+                + payload.Length + " body=" + body.Length);
         }
         InventoryUpdateEntryNet[] src = update.Changes ?? System.Array.Empty<InventoryUpdateEntryNet>();
         var rows = new NetInventoryChange[src.Length];

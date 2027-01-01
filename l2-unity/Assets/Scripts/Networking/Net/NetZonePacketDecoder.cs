@@ -7,7 +7,7 @@ public static partial class NetZonePacketDecoder
     public static ZoneApplyPacket Decode(PacketEnvelope envelope)
     {
         ushort opcode = envelope.Opcode;
-        ReadOnlySpan<byte> payload = envelope.Payload;
+        ReadOnlySpan<byte> payload = NetRxPayloadAccess.GetPayloadSpan(envelope);
         object body = opcode switch
         {
             NetOpcode.HelloAck => null,
