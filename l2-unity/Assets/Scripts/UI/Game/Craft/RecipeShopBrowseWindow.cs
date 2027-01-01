@@ -34,15 +34,14 @@ public sealed class RecipeShopBrowseWindow : L2PopupWindow
 
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/Craft/RecipeBookWindow");
+        _windowTemplate = LoadAsset(RecipeBookWindowCatalog.UxmlResource);
         _creatorWindow.LoadAsset(LoadAsset);
     }
 
     protected override IEnumerator BuildWindow(VisualElement root)
     {
         InitWindow(root);
-        var dragArea = GetElementByClass("drag-area");
-        dragArea.AddManipulator(new DragManipulator(dragArea, _windowEle));
+        RecipeBookWindowChrome.Apply(this, _windowEle, "Manufacture");
 
         _creatorWindow.InitTradeTabs(new[] { "ALL" });
         _creatorWindow.CreateTradeTabs(GetElementById("InventoryTabView"), SlotType.Recipe, true);
@@ -50,8 +49,6 @@ public sealed class RecipeShopBrowseWindow : L2PopupWindow
         _adenaLabel = (Label)GetElementById("sizeLabel");
         _mpLabel = _adenaLabel;
 
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterClickWindowEvent(_windowEle, dragArea);
         OnCenterScreen(_root);
         yield return new WaitForEndOfFrame();
     }

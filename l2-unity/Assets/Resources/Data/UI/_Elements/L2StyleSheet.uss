@@ -4252,6 +4252,228 @@
     left: 476px;
 }
 
+.il-native-recipe-book-window {
+    position: absolute;
+    width: 275px;
+    min-width: 275px;
+    max-width: 275px;
+    height: 410px;
+    min-height: 410px;
+    max-height: 410px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+}
+
+.il-native-recipe-book-interior {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 32px 8px 8px 8px;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-recipe-book-content {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 8px 7px 0 7px;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.il-native-recipe-book-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+.il-native-recipe-book-center {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 5px 0 0 0;
+    width: 100%;
+}
+
+.il-native-recipe-book-tab-view {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+.il-native-recipe-book-tab-headers {
+    flex-direction: row-reverse;
+    flex-shrink: 0;
+    margin: 0 0 -4px 8px;
+    align-items: flex-end;
+    height: 23px;
+}
+
+.il-native-recipe-book-tab-header-line {
+    flex-grow: 1;
+    margin-right: 5px;
+    margin-bottom: -7px;
+    height: 2px;
+    background-image: resource('Data/UI/Tab/Tab_DF_Bg_line');
+}
+
+.il-native-recipe-book-tab-pages {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 7px 4px 8px 6px;
+    background-image: resource('Data/UI/Tab/Tab_DF_bg 1');
+    -unity-slice-left: 10;
+    -unity-slice-top: 10;
+    -unity-slice-right: 10;
+    -unity-slice-bottom: 10;
+}
+
+.il-native-recipe-book-header {
+    flex-shrink: 0;
+    margin: 0 0 3px 0;
+    padding: 0;
+    height: auto;
+    flex-direction: column;
+}
+
+.il-native-recipe-book-title-row {
+    flex-direction: row;
+    align-items: flex-start;
+    margin: 0 0 0 2%;
+    padding: 0;
+    width: 100%;
+}
+
+.il-native-recipe-book-title {
+    flex-shrink: 0;
+    flex-grow: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    color: rgb(223, 222, 222);
+}
+
+.il-native-recipe-book-size {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    color: rgb(165, 143, 113);
+    -unity-text-align: middle-right;
+}
+
+.il-native-recipe-book-content #tab-header-container {
+    margin-left: 8px;
+}
+
+.il-native-recipe-book-content #tab-content-container {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.il-native-recipe-book-content .tab-header {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab2');
+    background-color: rgba(0, 0, 0, 0);
+    height: 23px;
+    min-height: 23px;
+    max-height: 23px;
+    width: 88px;
+    min-width: 88px;
+    max-width: 88px;
+    padding: 0;
+    margin: 0;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+.il-native-recipe-book-content .tab-header.active,
+.il-native-recipe-book-content .tab-header.currentlySelectedTab {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab1');
+}
+
+.il-native-recipe-book-content .tab-header:hover {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab2_over');
+}
+
+.il-native-recipe-book-content .tab-header.active:hover,
+.il-native-recipe-book-content .tab-header.currentlySelectedTab:hover {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab1');
+}
+
+.il-native-recipe-book-content .tab-header-label {
+    color: rgb(219, 210, 181);
+    font-size: 11px;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+.il-native-recipe-book-content .unselected-tab {
+    display: none;
+}
+
+.il-native-recipe-book-footer {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-direction: row-reverse;
+    align-self: stretch;
+    margin: 2% 5% 0 0;
+    padding: 0;
+}
+
+.il-native-recipe-book-trash-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    margin: 0 0 0 4px;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-recipe-book-trash-bg {
+    width: 64px;
+    height: 64px;
+    top: -2px;
+    background-image: resource('Data/UI/Assets/Inventory/inventory_trash');
+}
+
+.il-native-recipe-book-trash-btn:hover .il-native-recipe-book-trash-bg {
+    background-image: resource('Data/UI/Assets/Inventory/inventory_trash_over');
+}
+
+.il-native-recipe-book-trash-btn:active .il-native-recipe-book-trash-bg,
+.il-native-recipe-book-trash-btn:active:hover .il-native-recipe-book-trash-bg {
+    background-image: resource('Data/UI/Assets/Inventory/inventory_trash');
+}
+
 .exit-window {
     width: 240px;
     height: 336px;
