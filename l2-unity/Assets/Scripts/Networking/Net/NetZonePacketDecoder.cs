@@ -53,6 +53,7 @@ public static partial class NetZonePacketDecoder
             NetOpcode.QuestList => NetCodec.DecodeQuestList(payload),
             NetOpcode.QuestDirection => NetCodec.DecodeQuestDirection(payload),
             NetOpcode.AttackRefused => NetCodec.DecodeAttackRefused(payload),
+            NetOpcode.ActionFailed => DecodeActionFailed(payload),
             NetOpcode.ShowQuestMark => NetCodec.DecodeShowQuestMark(payload),
             NetOpcode.TutorialUi => NetCodec.DecodeTutorialUi(payload),
             NetOpcode.AcquireSkillList => NetCodec.DecodeAcquireSkillList(payload),
@@ -80,6 +81,8 @@ public static partial class NetZonePacketDecoder
             NetOpcode.DungeonEntered => NetCodec.DecodeDungeonEntered(payload),
             NetOpcode.PrivateStoreInfo => NetCodec.DecodePrivateStoreInfo(payload),
             NetOpcode.FriendList => NetCodec.DecodeFriendList(payload),
+            NetOpcode.ExStorageMaxCount => NetCodec.DecodeExStorageMaxCount(payload),
+            NetOpcode.PledgeSkillList => NetCodec.DecodePledgeSkillList(payload),
             NetOpcode.BossStatus => NetCodec.DecodeBossStatus(payload),
             NetOpcode.OlympiadMatch => NetCodec.DecodeOlympiadMatch(payload),
             NetOpcode.OlympiadCountdown => NetCodec.DecodeOlympiadCountdown(payload),
@@ -149,5 +152,11 @@ public static partial class NetZonePacketDecoder
             Envelope = envelope,
             ReceivedUnixMs = CombatTrace.Enabled ? CombatTrace.WallUnixMs() : 0,
         };
+    }
+
+    static object DecodeActionFailed(ReadOnlySpan<byte> payload)
+    {
+        NetCodec.DecodeActionFailed(payload);
+        return null;
     }
 }

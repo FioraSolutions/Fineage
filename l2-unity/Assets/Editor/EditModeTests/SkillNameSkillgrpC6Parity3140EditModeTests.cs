@@ -39,10 +39,10 @@ public sealed class SkillNameSkillgrpC6Parity3140EditModeTests
     [Test]
     public void Runtime_skillname_tsv_matches_interlude_ref_authority()
     {
-        string root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
         string runtime = Path.Combine(
             Application.streamingAssetsPath, SkillNameTable.InterludeSkillNameRelativePath);
-        string authority = Path.Combine(root, "docs", "interlude-ref", "dats", "skillname-e.tsv");
+        string authority = Path.GetFullPath(Path.Combine(
+            Application.dataPath, "..", "docs", "interlude-ref", "dats", "skillname-e.tsv"));
 
         Assert.IsTrue(File.Exists(runtime), "runtime skillname-e.tsv missing: " + runtime);
         Assert.IsTrue(File.Exists(authority), "authority skillname-e.tsv missing: " + authority);

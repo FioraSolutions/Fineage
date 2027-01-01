@@ -35,8 +35,8 @@ public sealed class NpcSpawnFinalizeEditModeTests
                 _ => { }));
 
         StringAssert.Contains("probe init failure", ex.Message);
-        Assert.IsFalse(go.activeInHierarchy, "Failed spawn must not leave a visible active instance");
         Assert.IsTrue(go == null, "Failed spawn must destroy the probe via FineageObjectDestroy");
+        _tearDownGo = null;
     }
 
     [Test]

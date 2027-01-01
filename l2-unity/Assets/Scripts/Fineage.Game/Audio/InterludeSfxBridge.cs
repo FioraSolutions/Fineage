@@ -16,4 +16,6 @@ public static class InterludeSfxBridge
     public static Func<int, bool> IsCastPlayingForCaster;
     public static Func<int, float> CastRemainingSecForCaster;
     public static Action<float, Action> PlayDelayed;
+    /// <summary>Delayed invoke on the animation clock (<c>WaitForSeconds</c> / <c>Time.time</c>), not realtime.</summary>
+    public static Action<float, Action> PlayDelayedScaled;
 }

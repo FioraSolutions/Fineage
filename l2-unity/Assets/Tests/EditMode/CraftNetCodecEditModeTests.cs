@@ -21,6 +21,14 @@ public sealed class CraftNetCodecEditModeTests
     }
 
     [Test]
+    public void RecipeBookDestroy_roundtrip()
+    {
+        var msg = new RecipeBookDestroyNetMsg { RecipeId = 26 };
+        var back = NetCodec.DecodeRecipeBookDestroy(NetCodec.EncodeRecipeBookDestroy(msg));
+        Assert.AreEqual(msg.RecipeId, back.RecipeId);
+    }
+
+    [Test]
     public void RecipeBookList_roundtrip()
     {
         var msg = new RecipeBookListNetMsg { Dwarven = 0, RecipeIds = new[] { 1, 2, 5 } };

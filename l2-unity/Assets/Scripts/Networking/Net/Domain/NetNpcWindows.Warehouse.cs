@@ -13,8 +13,14 @@ public static partial class NetNpcWindows
         NetNpcSession.OpenShop(list.NpcObjectId, 0);
         if (list.NpcObjectId > 0)
             NpcDialogClientFacing.OnDialogOpened(list.NpcObjectId);
-        string title = "Private Warehouse (" + list.FeePerLine + " adena)";
-        OpenDealer(title, "Inventory", "Deposit", ProductType.WHDepositList, BagProducts(list.Items), true, 0, list.Adena);
+        OpenDealer(
+            ProductType.WHDepositList,
+            BagProducts(list.Items),
+            true,
+            0,
+            list.Adena,
+            WarehouseTitleSysstring(1),
+            list.FeePerLine);
     }
 
     static void ShowWithdraw(NetWarehouseWithdrawList list)
@@ -25,7 +31,25 @@ public static partial class NetNpcWindows
         _balance.Weight = list.CurrentWeight;
         _balance.MaxWeight = list.MaxWeight;
         _hasBalance = true;
-        OpenDealer("Private Warehouse", "Warehouse", "Withdraw", ProductType.WHWithdrawList, BagProducts(list.Items), true, 0, _hasBalance ? _balance.Adena : 0);
+        OpenDealer(
+            ProductType.WHWithdrawList,
+            BagProducts(list.Items),
+            true,
+            0,
+            _hasBalance ? _balance.Adena : 0,
+            WarehouseTitleSysstring(1));
+    }
+
+    static int WarehouseTitleSysstring(int category)
+    {
+        return category switch
+        {
+            1 => DealerWindowCatalog.SysstringPrivateWarehouseTitle,
+            2 => DealerWindowCatalog.SysstringClanWarehouseTitle,
+            3 => DealerWindowCatalog.SysstringCastleWarehouseTitle,
+            4 => DealerWindowCatalog.SysstringFreightWarehouseTitle,
+            _ => DealerWindowCatalog.SysstringPrivateWarehouseTitle,
+        };
     }
 
 }

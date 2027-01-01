@@ -23,6 +23,7 @@ public sealed class QuestTreeView : IDisposable
     readonly VisualElement _check;
     readonly List<int> _expandedQuests = new();
     readonly HashSet<long> _expandedSteps = new();
+    readonly Dictionary<int, int> _knownStepProg = new();
     readonly List<(Label label, string template, int itemId)> _itemCounts = new();
     readonly Dictionary<string, Texture2D> _textures = new();
     VisualElement _tooltip;
@@ -148,6 +149,7 @@ public sealed class QuestTreeView : IDisposable
     void Rebuild()
     {
         HookInventory();
+        ReconcileExpansionOnJournalChange(QuestJournalState.Active);
         _tree.Clear();
         _itemCounts.Clear();
         IReadOnlyList<QuestInstance> active = QuestJournalState.Active;
@@ -167,6 +169,53 @@ public sealed class QuestTreeView : IDisposable
         _count.text = $"({questNum}/{QuestTreeJournal.MaxQuests})";
         UpdateItemCounts();
         UpdateTargetInfo();
+    }
+
+    /// <summary>Step expand/collapse runs only when StepProg changes for a quest, not on every tree rebuild.</summary>
+    void ReconcileExpansionOnJournalChange(IReadOnlyList<QuestInstance> active)
+    {
+        var present = new HashSet<int>();
+        for (int i = 0; i < active.Count; i++)
+        {
+            QuestInstance quest = active[i];
+            if (quest == null || quest.IsComplete())
+                continue;
+
+            int questId = quest.QuestID;
+            present.Add(questId);
+            int stepProg = quest.StepProg;
+            if (_knownStepProg.TryGetValue(questId, out int previous))
+            {
+                if (stepProg != previous)
+                {
+                    try
+                    {
+                        QuestTreeJournal.TryApplyStepProgressExpansion(
+                            questId, previous, stepProg, _expandedQuests, _expandedSteps);
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        Debug.LogError(ex.Message);
+                    }
+                }
+            }
+
+            _knownStepProg[questId] = stepProg;
+        }
+
+        var droppedQuests = new List<int>();
+        foreach (KeyValuePair<int, int> entry in _knownStepProg)
+        {
+            if (!present.Contains(entry.Key))
+                droppedQuests.Add(entry.Key);
+        }
+
+        for (int i = 0; i < droppedQuests.Count; i++)
+        {
+            int questId = droppedQuests[i];
+            _knownStepProg.Remove(questId);
+            QuestTreeJournal.ClearQuestExpansion(questId, _expandedQuests, _expandedSteps);
+        }
     }
 
     void AddQuest(QuestInstance quest)
@@ -205,7 +254,7 @@ public sealed class QuestTreeView : IDisposable
 
     void AddStep(VisualElement parent, int questId, QuestName step, bool completed)
     {
-        long key = ((long)questId << 32) | (uint)step.QuestProg;
+        long key = QuestTreeJournal.StepKey(questId, step.QuestProg);
         bool expanded = _expandedSteps.Contains(key);
         var node = new VisualElement { name = $"root.{questId}.{step.QuestProg}.{(completed ? 1 : 0)}" };
         node.style.marginLeft = 7;
@@ -295,13 +344,12 @@ public sealed class QuestTreeView : IDisposable
     {
         if (questId <= 0)
             return;
-        if (!_expandedQuests.Contains(questId))
-            _expandedQuests.Add(questId);
         QuestInstance quest = Find(questId);
         if (quest != null)
         {
             IReadOnlyList<int> steps = QuestTreeJournal.Steps(quest.StepProg, questId);
-            _expandedSteps.Add(((long)questId << 32) | (uint)steps[steps.Count - 1]);
+            QuestTreeJournal.SetActiveStepExpanded(questId, steps, _expandedQuests, _expandedSteps);
+            _knownStepProg[questId] = quest.StepProg;
         }
 
         Rebuild();

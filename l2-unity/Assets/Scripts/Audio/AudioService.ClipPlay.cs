@@ -322,9 +322,34 @@ public partial class AudioService
         runner.StartCoroutine(DelayThen(delaySeconds, epoch, action));
     }
 
+    public void PlayDelayedScaled(float delaySeconds, System.Action action)
+    {
+        if (action == null)
+            return;
+        if (delaySeconds <= 0f)
+        {
+            action();
+            return;
+        }
+
+        var runner = GetComponent<AudioServiceRunner>();
+        if (runner == null)
+            runner = gameObject.AddComponent<AudioServiceRunner>();
+        int epoch = _zoneClipSessionEpoch;
+        runner.StartCoroutine(DelayThenScaled(delaySeconds, epoch, action));
+    }
+
     System.Collections.IEnumerator DelayThen(float delay, int epoch, System.Action action)
     {
         yield return new WaitForSecondsRealtime(delay);
+        if (epoch != _zoneClipSessionEpoch)
+            yield break;
+        action();
+    }
+
+    System.Collections.IEnumerator DelayThenScaled(float delay, int epoch, System.Action action)
+    {
+        yield return new WaitForSeconds(delay);
         if (epoch != _zoneClipSessionEpoch)
             yield break;
         action();

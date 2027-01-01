@@ -179,11 +179,13 @@ public static class L2EffectGeneratorCompositeBuilder
                 L2EffectSkillLaunchTable.RowsForComposite(skillVisualId, planned.ClassName, planned.Suffix);
             if (rows.Count == 0)
             {
-                CompositePart part = L2EffectSkillLaunchTable.CreateV2Part(
-                    planned, null, hasProjectileCompanion);
-                part.prefab = partPrefab;
-                builtParts.Add(part);
-                continue;
+                errorMessage =
+                    "Launch table missing row for skill_visual_id=" + skillVisualId +
+                    " effect=" + L2EffectSkillLaunchTable.ToEffectClassKey(planned.ClassName) +
+                    " folder=" + planned.FolderName +
+                    "; run tools/interlude-extract/sync_skill_effects_launch_table.py --write";
+                Debug.LogError("[L2EffectGenerator] " + errorMessage);
+                return false;
             }
 
             // One UC projectile actor = one composite part. skill-effects may list
