@@ -157,7 +157,7 @@ public sealed class Issue3280PlayModeConsoleRemainderEditModeTests
         try
         {
             L2Ue2MaterialApply.Apply(mat, eval, 0f, _ => null, "Statues_t");
-            Assert.AreEqual(L2StaticMeshMaterialRole.StaticMeshShaderName, mat.shader.name);
+            Assert.AreEqual(L2Ue2MaterialChain.ChainShaderName, mat.shader.name);
             Assert.IsTrue(mat.HasProperty("_Cull"));
             LogAssert.NoUnexpectedReceived();
             Assert.IsTrue(L2TwoSidedMaterials.Apply(mat, eval.TwoSided, "Giran_CH_statue_deco01_a_spm"));

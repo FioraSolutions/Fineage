@@ -409,6 +409,22 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
+    public void EnvMap_camera_space_explicit_envmap_texcoords_do_not_error()
+    {
+        var props = Props(
+            "statue_spm",
+            "Specular = TexEnvMap'env'\nDiffuse = Texture'diffuse'\n",
+            "env",
+            "EnvMapType = EM_CameraSpace (1)\n"
+            + "TexCoordSource = TCS_CameraEnvMapCoords (11)\n"
+            + "TexCoordCount = TCN_3DCoords (1)\n"
+            + "Material = Cubemap'statue_cube'\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("statue_spm", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
+        Assert.AreEqual("statue_cube", eval.EnvTexture);
+    }
+
+    [Test]
     public void Unknown_op_logs_material_and_op()
     {
         var props = Props("spinmat", "Diffuse = TexMatrix'spin'\n");
