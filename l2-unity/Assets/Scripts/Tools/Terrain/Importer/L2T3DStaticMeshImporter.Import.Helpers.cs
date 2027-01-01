@@ -19,11 +19,15 @@ public partial class L2T3DStaticMeshImporter
             dataFolder = @"D:\Stock\Projects\L2-Unity\umodel_win32\export";
         }
 
-        List<string> files = ProcessStaticMeshInfo(dataFolder, terrainInfo.staticMeshes);
-        ImportFiles(dataFolder, files, overwrite);
+        var canonicalByFbx = new Dictionary<string, string>();
+        List<string> files = ProcessStaticMeshInfo(dataFolder, terrainInfo.staticMeshes, canonicalByFbx);
+        ImportFiles(dataFolder, files, overwrite, canonicalByFbx);
     }
 
-    private static List<string> ProcessStaticMeshInfo(string dataFolder, List<L2StaticMesh> staticMeshes) {
+    private static List<string> ProcessStaticMeshInfo(
+        string dataFolder,
+        List<L2StaticMesh> staticMeshes,
+        Dictionary<string, string> canonicalPackageBySourceFbx) {
         List<string> files = new List<string>();
         int staticMeshCount = 0;
         int textureInfoCount = 0;
@@ -37,7 +41,8 @@ public partial class L2T3DStaticMeshImporter
             string folder = parts[0];
             string file = parts[parts.Length - 1];
 
-            string staticMeshPath = Path.Combine(dataFolder, folder, file + ".fbx");
+            string exportPackageDir = ResolveExportPackageDirectory(dataFolder, folder);
+            string staticMeshPath = Path.Combine(exportPackageDir, file + ".fbx");
 
             if (!File.Exists(staticMeshPath)) {
                 missingMeshCount++;
@@ -48,7 +53,8 @@ public partial class L2T3DStaticMeshImporter
             } else {
                 staticMeshCount++;
                 files.Add(staticMeshPath);
-                string textureInfoPath = Path.Combine(dataFolder, folder, "StaticMesh", file + ".props.txt");
+                canonicalPackageBySourceFbx[staticMeshPath] = folder;
+                string textureInfoPath = Path.Combine(exportPackageDir, "StaticMesh", file + ".props.txt");
                 if (!File.Exists(textureInfoPath)) {
                     missingTextureInfoCount++;
                     // Debug.LogWarning("Texture info missing:" + textureInfoPath);
