@@ -17,7 +17,8 @@ public static class L2TileBakeCli
 {
     public static void Run()
     {
-        if (!L2TileBakeCliArgs.TryParse(Environment.GetCommandLineArgs(), out L2TileBakeCliArgs.ParseResult parsed, out string parseError))
+        if (!L2TileBakeCliArgs.TryParse(Environment.GetCommandLineArgs(), out L2TileBakeCliArgs.ParseResult parsed, out string parseError)
+            && !TryParseTilesFromEnvironment(out parsed, out parseError))
         {
             Debug.LogError("[L2TileBakeCli] argument error: " + parseError);
             EditorApplication.Exit(1);
@@ -221,6 +222,38 @@ public static class L2TileBakeCli
 
         report = string.Join("\n", lines);
         return allOk;
+    }
+
+    /// <summary>Unity may reject bare <c>--tile XX_YY</c> argv; env is the stable batchmode path.</summary>
+    static bool TryParseTilesFromEnvironment(out L2TileBakeCliArgs.ParseResult parsed, out string error)
+    {
+        parsed = new L2TileBakeCliArgs.ParseResult();
+        string raw = Environment.GetEnvironmentVariable("FINEAGE_INTERLUDE_TILES");
+        if (string.IsNullOrWhiteSpace(raw))
+            raw = Environment.GetEnvironmentVariable("FINEAGE_INTERLUDE_TILE");
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            error = "missing --tile and neither FINEAGE_INTERLUDE_TILES nor FINEAGE_INTERLUDE_TILE is set";
+            return false;
+        }
+
+        var synthetic = new List<string> { nameof(L2TileBakeCli) + ".dll" };
+        foreach (string part in raw.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            string id = part.Trim();
+            if (id.Length == 0)
+                continue;
+            synthetic.Add("--tile");
+            synthetic.Add(id);
+        }
+
+        if (synthetic.Count < 3)
+        {
+            error = "FINEAGE_INTERLUDE_TILE(S) did not yield any tile ids: " + raw;
+            return false;
+        }
+
+        return L2TileBakeCliArgs.TryParse(synthetic.ToArray(), out parsed, out error);
     }
 
     static void ApplyEnvironmentSettings()

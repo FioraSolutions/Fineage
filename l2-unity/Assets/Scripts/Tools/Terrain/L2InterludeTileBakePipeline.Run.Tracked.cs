@@ -189,7 +189,7 @@ public static partial class L2InterludeTileBakePipeline
     static bool TryImportStaticMeshes(string tileId, out string detail, out bool succeeded)
     {
         string t3dAbs = RequireT3d(tileId);
-        L2T3DStaticMeshImporter.ImportFromT3d(t3dAbs, false);
+        L2T3DStaticMeshImporter.ImportFromT3d(t3dAbs, overwrite: true);
         succeeded = true;
         detail = "Import static mesh FBX/textures from t3d list";
         return true;

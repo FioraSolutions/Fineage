@@ -26,6 +26,14 @@ public static partial class EntitySpawnShared
         appearance.LHand = lhand;
         appearance.CollisionRadius = npcgrp.CollisionRadius;
         appearance.CollisionHeight = npcgrp.CollisionHeight;
+        if (request.Appearance != null)
+        {
+            if (request.Appearance.CollisionHeight > 0f)
+                appearance.CollisionHeight = request.Appearance.CollisionHeight;
+            if (request.Appearance.CollisionRadius > 0f)
+                appearance.CollisionRadius = request.Appearance.CollisionRadius;
+            appearance.AbnormalVisualEffectMask = request.Appearance.AbnormalVisualEffectMask;
+        }
 
         string packetName = identity.Name;
         string packetTitle = identity.Title;

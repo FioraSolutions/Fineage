@@ -17,8 +17,11 @@ import io_import_scene_unreal_psa_psk_280  # noqa: E402
 def convert_one(model_file: str) -> None:
     out = os.path.splitext(model_file)[0] + ".fbx"
     out = out.replace("StaticMesh" + os.sep, "").replace("StaticMesh/", "")
-    if os.path.exists(out):
-        return
+    if os.path.lexists(out):
+        if os.path.isfile(out) and not os.path.islink(out):
+            if os.path.getmtime(out) >= os.path.getmtime(model_file):
+                return
+        os.unlink(out)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     io_import_scene_unreal_psa_psk_280.pskimport(
         model_file,
