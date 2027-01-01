@@ -250,21 +250,35 @@ public static class L2StaticMeshColliderBake
                 + ", UseSimpleKarmaCollision=" + entry.UseSimpleKarmaCollision + ")");
         }
 
-        if (entry.HasCollisionModel)
+        L2Ue2StaticMeshCollisionEntry resolveEntry = entry;
+        if (L2StaticMeshCommittedCollisionSlots.TryLoad(entry.FullRef, out L2Ue2StaticMeshCollisionSlot[] committedSlots))
         {
-            throw new NotSupportedException(
-                "[StaticMeshCollider] " + ownerId + " (" + entry.FullRef + "): CollisionModel not supported yet");
+            resolveEntry = new L2Ue2StaticMeshCollisionEntry(
+                entry.FullRef,
+                entry.Package,
+                entry.Mesh,
+                entry.UseSimpleBoxCollision,
+                entry.UseSimpleLineCollision,
+                entry.UseSimpleKarmaCollision,
+                committedSlots,
+                entry.HasCollisionModel);
         }
 
-        if (entry.Slots == null || entry.Slots.Count == 0)
+        if (resolveEntry.HasCollisionModel)
+        {
+            throw new NotSupportedException(
+                "[StaticMeshCollider] " + ownerId + " (" + resolveEntry.FullRef + "): CollisionModel not supported yet");
+        }
+
+        if (resolveEntry.Slots == null || resolveEntry.Slots.Count == 0)
             return new L2StaticMeshColliderMeshResult(
                 ColliderMeshKind.NoCollider, null, DefaultLayerName, L2StaticMeshColliderTraceRole.None);
 
         bool anySlotTrue = false;
         bool allSlotsTrue = true;
-        for (int i = 0; i < entry.Slots.Count; i++)
+        for (int i = 0; i < resolveEntry.Slots.Count; i++)
         {
-            if (entry.Slots[i].EnableCollision)
+            if (resolveEntry.Slots[i].EnableCollision)
                 anySlotTrue = true;
             else
                 allSlotsTrue = false;
@@ -286,7 +300,7 @@ public static class L2StaticMeshColliderBake
 
         Mesh.MeshData meshData = dataArray[0];
         int subMeshCount = meshData.subMeshCount;
-        bool[] submeshEnabled = ResolveSubmeshEnableFlags(entry, materials, subMeshCount, ownerId);
+        bool[] submeshEnabled = ResolveSubmeshEnableFlags(resolveEntry, materials, subMeshCount, ownerId);
 
         var solidTriangles = new List<int>(renderMesh.triangles.Length);
         bool anySolid = false;
