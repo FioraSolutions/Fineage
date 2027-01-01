@@ -4,9 +4,10 @@ using Fineage.TerrainBsp;
 using UnityEngine;
 
 /// <summary>
-/// UE2 BSP brush render winding (#2447): align the front fan to the authored polygon
-/// normal; add an explicit back fan only for PF_TwoSided when the material still culls
-/// back faces. Collider back copies are decided separately so collider cleanup can land later.
+/// UE2 BSP brush render winding (#2447 / #1855): align the front fan to the authored polygon
+/// normal; add an explicit back fan when PF_TwoSided or the texture's UE2 Shader.TwoSided
+/// props mark the surface two-sided and the bound material still backface-culls. Collider
+/// back copies are decided separately so collider cleanup can land later.
 /// </summary>
 public static class L2BrushBspWindingPolicy
 {
@@ -41,12 +42,15 @@ public static class L2BrushBspWindingPolicy
     /// <summary>
     /// When false, only the front winding is added to render submeshes.
     /// </summary>
-    public static bool ShouldEmitSecondRenderingWinding(string[] polyFlags, Material material)
+    public static bool ShouldEmitSecondRenderingWinding(string[] polyFlags, Material material, string textureReference)
     {
         if (MaterialUsesCullOff(material))
             return false;
 
-        return L2BspPolyFlags.Contains(polyFlags, "PF_TwoSided");
+        if (L2BspPolyFlags.Contains(polyFlags, "PF_TwoSided"))
+            return true;
+
+        return TextureShaderMarksTwoSided(textureReference);
     }
 
     /// <summary>
@@ -109,7 +113,7 @@ public static class L2BrushBspWindingPolicy
                 if (matTwo)
                     audit.MaterialTwoSided++;
                 Material mat = matByTexture != null && matByTexture.TryGetValue(pd.texture, out Material m) ? m : null;
-                if (ShouldEmitSecondRenderingWinding(pd.polyFlags, mat))
+                if (ShouldEmitSecondRenderingWinding(pd.polyFlags, mat, pd.texture))
                     audit.NeedsExplicitBackWinding++;
             }
         }

@@ -54,6 +54,7 @@ public sealed class L2BrushBuilderTwoSided2447EditModeTests
             origin = Vector3.zero,
             textureU = Vector3.right * 128f,
             textureV = Vector3.forward * 128f,
+            texture = "castle_kent_t.GL_CA_king10_sh",
         };
 
         verts = new List<Vector3>();
@@ -102,6 +103,28 @@ public sealed class L2BrushBuilderTwoSided2447EditModeTests
         Assert.Greater(Vector3.Dot(norms[0], faceN), 0.99f);
         Assert.Greater(Vector3.Dot(norms[0], authored.normalized), 0.99f);
         Assert.AreEqual(0, collider.Count);
+    }
+
+    [Test]
+    public void Props_two_sided_texture_with_cull_back_emits_two_windings()
+    {
+        Material mat = MakeLitMaterial(shaderTwoSided: false);
+        EmitQuad(new[] { "PF_Default" }, Vector3.forward, DefaultQuadVerts(), mat, solidCollider: false,
+            out List<Vector3> verts, out List<Vector3> norms, out List<int> tris,
+            out _, out _);
+        Assert.AreEqual(8, verts.Count, "props TwoSided (GL_CA_king10_sh) must add a back fan when material culls");
+        Assert.AreEqual(12, tris.Count);
+        Assert.AreEqual(-1f, Vector3.Dot(norms[0], norms[4]), 0.01f);
+    }
+
+    [Test]
+    public void Props_two_sided_texture_with_cull_off_keeps_single_fan()
+    {
+        Material mat = MakeLitMaterial(shaderTwoSided: true);
+        EmitQuad(new[] { "PF_Default" }, Vector3.forward, DefaultQuadVerts(), mat, solidCollider: false,
+            out List<Vector3> verts, out _, out List<int> tris, out _, out _);
+        Assert.AreEqual(4, verts.Count);
+        Assert.AreEqual(6, tris.Count);
     }
 
     [Test]

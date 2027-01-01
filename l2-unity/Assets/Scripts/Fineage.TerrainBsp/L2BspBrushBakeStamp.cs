@@ -23,6 +23,13 @@ namespace Fineage.TerrainBsp
         public const string StampFileName = "Brushes_Mesh.stamp.txt";
         public const string FormatMarker = "fineage-brush-bake-stamp v2";
 
+        /// <summary>
+        /// Bumped when <see cref="L2BrushBspWindingPolicy"/> or
+        /// <see cref="L2BrushBspFaceEmitter"/> changes winding emission (#1855).
+        /// Committed bakes without this version are stale until rebake (PR 2).
+        /// </summary>
+        public const int WindingEmitterVersion = 1;
+
         /// <summary>Algorithm sources whose SHA-256 pins the bake (project-relative, forward slashes).</summary>
         public static readonly string[] AlgorithmSourcePaths =
         {
@@ -32,7 +39,9 @@ namespace Fineage.TerrainBsp
             "Assets/Scripts/Fineage.TerrainBsp/L2T3DBrushParser.cs",
             "Assets/Scripts/Tools/Terrain/Builder/L2BrushBuilder.MaterialResolver.cs",
             "Assets/Scripts/Tools/Terrain/Builder/L2BrushBuilder.Helpers.cs",
-            "Assets/Scripts/Fineage.Game/Rendering/L2BrushTexCoords.cs"
+            "Assets/Scripts/Fineage.Game/Rendering/L2BrushTexCoords.cs",
+            "Assets/Scripts/Tools/Terrain/Builder/L2BrushBspWindingPolicy.cs",
+            "Assets/Scripts/Tools/Terrain/Builder/L2BrushBspFaceEmitter.cs",
         };
 
         public sealed class Stamp
@@ -42,6 +51,7 @@ namespace Fineage.TerrainBsp
             public int BrushCount;
             public int SubtractBrushCount;
             public string CsgOrder;
+            public int WindingEmitterVersion;
         }
 
         /// <summary>SHA-256 over the concatenated algorithm sources (path + content), in listed order.</summary>
@@ -115,6 +125,7 @@ namespace Fineage.TerrainBsp
                 if (brushes[i] != null && string.Equals(brushes[i].csgOper, L2BspCsgCarver.CsgSubtract, StringComparison.Ordinal))
                     subs++;
             stamp.SubtractBrushCount = subs;
+            stamp.WindingEmitterVersion = WindingEmitterVersion;
             return stamp;
         }
 
@@ -143,7 +154,8 @@ namespace Fineage.TerrainBsp
                 + "brushesSha256=" + stamp.BrushesSha256 + "\n"
                 + "brushCount=" + stamp.BrushCount.ToString(CultureInfo.InvariantCulture) + "\n"
                 + "subtractBrushCount=" + stamp.SubtractBrushCount.ToString(CultureInfo.InvariantCulture) + "\n"
-                + "csgOrder=" + stamp.CsgOrder + "\n";
+                + "csgOrder=" + stamp.CsgOrder + "\n"
+                + "windingEmitterVersion=" + stamp.WindingEmitterVersion.ToString(CultureInfo.InvariantCulture) + "\n";
         }
 
         public static Stamp Parse(string text, string stampPath)
@@ -182,6 +194,9 @@ namespace Fineage.TerrainBsp
                         break;
                     case "csgOrder":
                         stamp.CsgOrder = value;
+                        break;
+                    case "windingEmitterVersion":
+                        stamp.WindingEmitterVersion = int.Parse(value, CultureInfo.InvariantCulture);
                         break;
                     default:
                         throw new InvalidDataException("bake stamp '" + stampPath + "' has unknown key '" + key + "'");
@@ -223,6 +238,11 @@ namespace Fineage.TerrainBsp
             if (!File.Exists(stampPath))
                 return "no bake stamp at '" + stampPath + "' (bake predates stamping); rebake tile '" + Path.GetFileName(tileAssetFolder) + "'";
             Stamp stamp = Parse(File.ReadAllText(stampPath), stampPath);
+            if (stamp.WindingEmitterVersion != WindingEmitterVersion)
+                return "stamp windingEmitterVersion=" + stamp.WindingEmitterVersion + " at '" + stampPath
+                    + "' != current " + WindingEmitterVersion
+                    + " (winding/emitter policy changed since the bake; rebake tile '"
+                    + Path.GetFileName(tileAssetFolder) + "')";
             string currentAlgo = ComputeAlgorithmSha256(projectRootAbsolute);
             if (!string.Equals(stamp.AlgorithmSha256, currentAlgo, StringComparison.Ordinal))
                 return "stamp algorithmSha256=" + stamp.AlgorithmSha256 + " at '" + stampPath

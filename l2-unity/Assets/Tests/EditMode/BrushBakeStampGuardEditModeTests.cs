@@ -75,6 +75,28 @@ public sealed class BrushBakeStampGuardEditModeTests
         Assert.AreEqual(stamp.BrushesSha256, parsed.BrushesSha256);
         Assert.AreEqual(stamp.CsgOrder, parsed.CsgOrder);
         Assert.AreEqual(stamp.AlgorithmSha256, parsed.AlgorithmSha256);
+        Assert.AreEqual(L2BspBrushBakeStamp.WindingEmitterVersion, stamp.WindingEmitterVersion);
+        Assert.AreEqual(L2BspBrushBakeStamp.WindingEmitterVersion, parsed.WindingEmitterVersion);
+    }
+
+    [Test]
+    public void Stamp_without_winding_emitter_version_is_stale()
+    {
+        var brushes = new List<L2BspBrush>
+        {
+            new L2BspBrush
+            {
+                name = "Brush1", csgOper = L2BspCsgCarver.CsgAdd,
+                polygons = new[] { new L2BspPoly { texture = "Oren_DEV_T.DE_V_floor01" } }
+            }
+        };
+        var stamp = L2BspBrushBakeStamp.BuildStamp(brushes, ProjectRoot);
+        string legacy = L2BspBrushBakeStamp.Format(stamp).Replace(
+            "windingEmitterVersion=" + stamp.WindingEmitterVersion + "\n",
+            "");
+        var parsed = L2BspBrushBakeStamp.Parse(legacy, "legacy.stamp.txt");
+        Assert.AreEqual(0, parsed.WindingEmitterVersion,
+            "stamps written before windingEmitterVersion default to 0 when the line is absent");
     }
 
     [Test]

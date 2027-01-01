@@ -24,7 +24,8 @@ public static class L2BrushBspFaceEmitter
         colliderSpanStart = vertices.Count;
         int vertexCount = worldVerts.Length;
         Vector3 faceNormal = L2BrushBspWindingPolicy.ResolveFaceNormal(worldVerts, poly.normal);
-        bool secondForRender = L2BrushBspWindingPolicy.ShouldEmitSecondRenderingWinding(poly.polyFlags, material);
+        bool secondForRender = L2BrushBspWindingPolicy.ShouldEmitSecondRenderingWinding(
+            poly.polyFlags, material, poly.texture);
         bool secondForCollider = L2BrushBspWindingPolicy.ShouldEmitColliderBackCopy(solidCollider);
 
         AppendFan(localVerts, worldVerts, poly, textureWidth, textureHeight, faceNormal,

@@ -44,12 +44,12 @@ public sealed class L2TwoSidedFaceAuditEditModeTests
         L2BspBrush hole = Hole(new Vector3(0f, 1f, 1f));
 
         var wallAfterHole = new List<L2TileFaceAudit.Record>();
-        L2TileFaceAudit.AuditBrushes("order", new[] { hole, wall }, wallAfterHole);
+        L2TileFaceAudit.AuditBrushes("order", new[] { hole, wall }, wallAfterHole, twoSidedByShaderShortName: null);
         Assert.IsFalse(wallAfterHole.Exists(r => r.kind == "carved-away"),
             "a subtract does not cut an additive brush placed after it");
 
         var wallBeforeHole = new List<L2TileFaceAudit.Record>();
-        L2TileFaceAudit.AuditBrushes("order", new[] { wall, hole }, wallBeforeHole);
+        L2TileFaceAudit.AuditBrushes("order", new[] { wall, hole }, wallBeforeHole, twoSidedByShaderShortName: null);
         Assert.IsTrue(wallBeforeHole.Exists(r => r.kind == "carved-away"));
     }
 
