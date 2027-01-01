@@ -9,6 +9,21 @@ using UnityEngine;
 /// </summary>
 public static class PawnMoveSpeed
 {
+    /// <summary>
+    /// Mobius move multipliers update <see cref="Stats.RunRealSpeed"/> before a template
+    /// <see cref="Stats.BaseRunSpeed"/> is set (summon follow, late NpcInfo fields). Locomotion
+    /// rate needs authored GroundSpeed; mirror <see cref="Apply"/> seeding without touching live speed.
+    /// </summary>
+    public static void EnsureAuthoredTemplateFromLive(Stats stats)
+    {
+        if (stats == null)
+            return;
+        if (stats.BaseRunSpeed <= 0 && stats.RunRealSpeed > 0.001f)
+            stats.BaseRunSpeed = Mathf.RoundToInt(stats.RunRealSpeed);
+        if (stats.BaseWalkingSpeed <= 0 && stats.WalkRealSpeed > 0.001f)
+            stats.BaseWalkingSpeed = Mathf.RoundToInt(stats.WalkRealSpeed);
+    }
+
     public static void Apply(Stats stats, float liveRun, float liveWalk, bool templateChanged)
     {
         if (stats == null)
