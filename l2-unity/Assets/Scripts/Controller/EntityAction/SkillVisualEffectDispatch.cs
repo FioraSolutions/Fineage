@@ -22,14 +22,22 @@ public static class SkillVisualEffectDispatch
     }
 
     /// <summary>Fail-soft skill VFX for the unified cast visual director; returns the composite root when spawned.</summary>
-    public static GameObject PlayFromSkillReturning(Entity entity, Skillgrp skill, MagicCastData cast)
+    public static GameObject PlayFromSkillReturning(Entity entity, Skillgrp skill, MagicCastData cast) =>
+        PlayFromSkillReturning(entity, skill, cast, null);
+
+    /// <summary>Production path: optional pipeline cast id stamps the visual root before <see cref="SkillVisualPlayback.Play"/> (#2975).</summary>
+    public static GameObject PlayFromSkillReturning(
+        Entity entity,
+        Skillgrp skill,
+        MagicCastData cast,
+        SkillCastId? pipelineCastId)
     {
         if (entity == null || skill == null)
             return null;
 
         int packetTarget = cast != null ? cast.TargetObjectId : 0;
         int targetId = ResolveEffectTargetId(entity, packetTarget, skill);
-        return PlayReturning(entity, skill.Id, skill.Level, WithTarget(cast, targetId), targetId);
+        return PlayReturning(entity, skill.Id, skill.Level, WithTarget(cast, targetId), targetId, pipelineCastId);
     }
 
     public static int ResolveEffectTargetId(Entity entity, MagicSkillUseDto magic)
@@ -43,13 +51,19 @@ public static class SkillVisualEffectDispatch
         return ResolveEffectTargetId(entity, magic.TargetId, grp);
     }
 
-    static GameObject PlayReturning(Entity entity, int skillId, int level, MagicCastData cast, int targetId)
+    static GameObject PlayReturning(
+        Entity entity,
+        int skillId,
+        int level,
+        MagicCastData cast,
+        int targetId,
+        SkillCastId? pipelineCastId = null)
     {
         SkillVisualCatalog catalog = SkillVisualRuntime.Catalog();
         SkillVisualResolution resolution = ResolveForCast(catalog, skillId, level);
         SkillVisualRuntime.ReportOfficialFlightGap(catalog, resolution);
         ReportResolutionGaps(catalog, resolution, skillId, level);
-        return SkillVisualPlayback.Play(entity, resolution, cast, targetId);
+        return SkillVisualPlayback.Play(entity, resolution, cast, targetId, pipelineCastId);
     }
 
     /// <summary>Production cast VFX resolve: data gaps return a resolution and log; they must not abort the cast session.</summary>
