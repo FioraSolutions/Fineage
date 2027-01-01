@@ -27,7 +27,7 @@ public static class L2StaticMeshActorMaterialSlots
     {
         string propsPath = ResolvePropsPath(meshFbxPath, meshRef);
         string propsText = File.ReadAllText(propsPath);
-        var refs = ParseMaterialRefs(propsText);
+        var refs = NormalizeMaterialRefsForMesh(ParseMaterialRefs(propsText));
         if (refs.Count == 0)
         {
             throw new InvalidDataException("[StaticMesh] " + meshRef + " props at " + propsPath
@@ -53,7 +53,8 @@ public static class L2StaticMeshActorMaterialSlots
                 throw new InvalidDataException("[StaticMesh] " + meshRef + " has no MeshFilter/sharedMesh on renderer "
                     + mr.gameObject.name);
             }
-            if (refs.Count != submeshCount)
+            var slotRefs = TrimRefsToSubmeshCount(refs, submeshCount);
+            if (slotRefs.Count != submeshCount)
             {
                 throw new InvalidDataException("[StaticMesh] " + meshRef + " props Materials[] count " + refs.Count
                     + " != mesh submesh count " + submeshCount + " (props " + propsPath + ", mesh " + meshFbxPath + ")");
@@ -72,7 +73,7 @@ public static class L2StaticMeshActorMaterialSlots
             bool changed = mr.sharedMaterials == null || mats.Length != mr.sharedMaterials.Length;
             for (int i = 0; i < mats.Length; i++)
             {
-                string propsUeRef = i < refs.Count ? refs[i] : refs[refs.Count - 1];
+                string propsUeRef = i < slotRefs.Count ? slotRefs[i] : slotRefs[slotRefs.Count - 1];
                 string overrideUeRef = null;
                 bool hasActorOverride = actorSkinOverrides != null
                     && actorSkinOverrides.TryGetValue(i, out overrideUeRef)
@@ -136,11 +137,9 @@ public static class L2StaticMeshActorMaterialSlots
         string meshName = Path.GetFileNameWithoutExtension(meshFbxPath);
         string meshDir = Path.GetDirectoryName(meshFbxPath) ?? "";
         string committedDir = Path.Combine(meshDir, "StaticMesh").Replace('\\', '/');
-        if (!string.IsNullOrWhiteSpace(L2InterludeClientSettings.UModelExportRoot)
-            && TryResolvePropsFromUModelExport(meshRef, meshName, out string propsPath))
-            return propsPath;
-
-        if (TryResolvePropsInDir(committedDir, meshName, meshRef, out propsPath))
+        // Shipped Meta/StaticMesh props are lossless retail slot lists. umodel's per-export
+        // .props.txt can over-count Materials (e.g. whole-package bleed); never prefer that over committed.
+        if (TryResolvePropsInDir(committedDir, meshName, meshRef, out string propsPath))
             return propsPath;
 
         if (TryResolvePropsFromUModelExport(meshRef, meshName, out propsPath))
@@ -242,6 +241,40 @@ public static class L2StaticMeshActorMaterialSlots
         return refs;
     }
 
+    /// <summary>
+    /// UE2 StaticMesh props often declare Materials[N] with <c>None</c> padding while the exported mesh
+    /// is a single render submesh. Collapse to one slot only when there is exactly one non-None material.
+    /// </summary>
+    /// <summary>
+    /// Blender FBX export can drop trailing submeshes; retail props still list the full Materials[N] array.
+    /// Assign the first <paramref name="submeshCount"/> slots (trailing entries are unused geometry).
+    /// </summary>
+    public static List<string> TrimRefsToSubmeshCount(List<string> refs, int submeshCount)
+    {
+        if (refs == null || submeshCount <= 0 || refs.Count <= submeshCount)
+            return refs;
+        return refs.GetRange(0, submeshCount);
+    }
+
+    public static List<string> NormalizeMaterialRefsForMesh(List<string> refs)
+    {
+        if (refs == null || refs.Count == 0)
+            return refs;
+        int nonNull = 0;
+        string lone = null;
+        for (int i = 0; i < refs.Count; i++)
+        {
+            if (string.IsNullOrEmpty(refs[i]))
+                continue;
+            nonNull++;
+            lone = refs[i];
+        }
+
+        if (nonNull == 1 && refs.Count > 1)
+            return new List<string> { lone };
+        return refs;
+    }
+
     static Material ResolveMaterial(string uePath, string meshPackageFolder, string meshRef, int slot)
     {
         string shortName = L2Ue2MaterialChain.ShortName(uePath);
@@ -269,6 +302,30 @@ public static class L2StaticMeshActorMaterialSlots
             Material m = AssetDatabase.LoadAssetAtPath<Material>(candidates[i]);
             if (m != null)
                 return m;
+        }
+
+        string wantName = shortName + ".mat";
+        foreach (string guid in AssetDatabase.FindAssets(shortName + " t:Material", new[] { "Assets/Resources/Data/StaticMeshes" }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid).Replace('\\', '/');
+            if (!path.EndsWith("/Materials/" + wantName, StringComparison.OrdinalIgnoreCase))
+                continue;
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m != null)
+                return m;
+        }
+
+        if (uePath.IndexOf('.') < 0)
+        {
+            foreach (string guid in AssetDatabase.FindAssets(shortName + " t:Material", new[] { "Assets/Resources/Data/Textures" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid).Replace('\\', '/');
+                if (!path.EndsWith("/Materials/" + wantName, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m != null)
+                    return m;
+            }
         }
 
         return null;
