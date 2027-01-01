@@ -183,6 +183,7 @@ public partial class SkillListWindow : L2PopupWindow
         RefreshInterludeSkillRowLayout(phase);
         ValidateSkillSlotsAfterApply(phase, list, activeSkills, passiveSkills);
         RefreshCooldownOverlays();
+        InventoryPacketServices.Window?.RefreshCrystallizeButtonVisibility();
     }
 
     void RefreshInterludeSkillRowLayout(string phase)
