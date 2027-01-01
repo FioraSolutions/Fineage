@@ -184,9 +184,46 @@ public sealed class WorldClipMix3096EditModeTests
     {
         // Documented baseline for playtest comparison (1 / 10 / 50 casters, distant tier).
         Assert.AreEqual(1f, WorldClipMixPolicy.CrowdOutputGainScale(1, WorldClipMixTier.DistantCrowd), 1e-5f);
-        Assert.AreEqual(1f, WorldClipMixPolicy.CrowdOutputGainScale(10, WorldClipMixTier.DistantCrowd), 1e-5f);
+        Assert.AreEqual(
+            WorldClipMixPolicy.CrowdGainSoftStartVoices / 10f,
+            WorldClipMixPolicy.CrowdOutputGainScale(10, WorldClipMixTier.DistantCrowd),
+            1e-5f);
         float fifty = WorldClipMixPolicy.CrowdOutputGainScale(50, WorldClipMixTier.DistantCrowd);
         Assert.AreEqual(WorldClipMixPolicy.MinCrowdOutputGain, fifty, 1e-5f);
+    }
+
+    [Test]
+    public void Full_pool_nearby_player_cannot_steal_current_target_voice_slot()
+    {
+        var pool = new AudioEmitterPool(maxWorld: 2, maxVoice: 1);
+        float radiusUu = 50f;
+        WorldSoundMix.Decision crowdDecision = WorldSoundMix.Evaluate(20f, radiusUu, 1f);
+        WorldSoundMix.Decision nearbyDecision = WorldSoundMix.Evaluate(3f, radiusUu, 1f);
+
+        var crowdReq = Request(10, 20f, crowdDecision.Priority, LocalHeroId, TargetId, 1f, 0);
+        var targetReq = Request(TargetId, 20f, crowdDecision.Priority * 0.5f, LocalHeroId, TargetId, 1f, 0);
+        var nearbyReq = Request(99, 3f, nearbyDecision.Priority, LocalHeroId, TargetId, 1f, 0);
+
+        var crowdAdmission = WorldClipMixPolicy.Evaluate(in crowdReq, _ledger);
+        var targetAdmission = WorldClipMixPolicy.Evaluate(in targetReq, _ledger);
+        var nearbyAdmission = WorldClipMixPolicy.Evaluate(in nearbyReq, _ledger);
+
+        Assert.IsTrue(pool.TryClaim(
+            AudioCategory.Sfx, crowdAdmission.AdjustedPriority, 10, Ue2SoundAudibility.SlotMisc,
+            crowdAdmission.Tier, out int crowdSlot, out _, out _));
+        Assert.IsTrue(pool.TryClaim(
+            AudioCategory.Sfx, targetAdmission.AdjustedPriority, TargetId, Ue2SoundAudibility.SlotMisc,
+            targetAdmission.Tier, out int targetSlot, out _, out _));
+        Assert.AreEqual(2, pool.ActiveWorld);
+
+        Assert.IsTrue(pool.TryClaim(
+            AudioCategory.Sfx, nearbyAdmission.AdjustedPriority, 99, Ue2SoundAudibility.SlotMisc,
+            nearbyAdmission.Tier, out int stolenSlot, out bool stole, out bool rejected));
+        Assert.IsTrue(stole);
+        Assert.IsFalse(rejected);
+        Assert.AreEqual(crowdSlot, stolenSlot, "nearby steals the crowd slot, not the current target");
+        Assert.AreEqual(TargetId, pool.OwnerIdOf(AudioCategory.Sfx, targetSlot));
+        Assert.AreEqual(WorldClipMixTier.CurrentTarget, pool.MixTierOf(AudioCategory.Sfx, targetSlot));
     }
 
     [Test]

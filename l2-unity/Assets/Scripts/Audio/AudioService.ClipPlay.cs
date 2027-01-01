@@ -167,7 +167,7 @@ public partial class AudioService
         }
 
         float priority = mix.AdjustedPriority;
-        if (!_pool.TryClaim(category, priority, ownerId, soundSlot, out int slot, out bool replaced, out _))
+        if (!_pool.TryClaim(category, priority, ownerId, soundSlot, mix.Tier, out int slot, out bool replaced, out _))
         {
             Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, "rejected");
             return true;
@@ -203,7 +203,10 @@ public partial class AudioService
         float playGain = CategoryVolume(category) * volumeScale * attenuation * mix.OutputGainScale;
         emitter.Source.PlayOneShot(clip, playGain);
         emitter.ReleaseAt = Time.unscaledTime + clip.length + 0.15f;
-        emitter.MixPlayId = _clipMixLedger.RegisterPlay(clipId, mix.Tier, distance, priority);
+        if (WorldClipMixPolicy.IsMixLimitExemptCategory(category))
+            emitter.MixPlayId = 0;
+        else
+            emitter.MixPlayId = _clipMixLedger.RegisterPlay(clipId, mix.Tier, distance, priority);
         UnityClipMixMetrics.RecordWorldPlayAttempt(ownerId, _pool.ActiveWorld, _pool.ActiveVoice);
         UnityClipMixMetrics.RecordMixAdmission(mix.Tier, mix.OutputGainScale);
         Trace(replaced ? "steal" : "play", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, slot, replaced ? "stolen" : "audible");
