@@ -160,6 +160,53 @@ public sealed class SummonMoveToPawnGrounding3118EditModeTests
     }
 
     [Test]
+    public void GravityNpc_surfaces_underground_summon_while_cc_disabled_for_charinfo_move()
+    {
+        WalkSlab("deck", new Vector3(0f, 9.5f, 0f), new Vector3(20f, 1f, 20f));
+        Physics.SyncTransforms();
+        float deckTop = 10f;
+        MonsterEntity summon = NewSummon(deckTop);
+        CharacterController cc = summon.GetComponent<CharacterController>();
+        Assert.IsNotNull(cc);
+        cc.enabled = false;
+
+        summon.transform.position = new Vector3(0.5f, deckTop - 3f, 0.5f);
+        summon.Identity.SetServerPosition(new Vector3(0.5f, deckTop - 3f, 0.5f));
+
+        GameObject gravityGo = Track(new GameObject("GravityNpc"));
+        GravityNpc gravity = gravityGo.AddComponent<GravityNpc>();
+        gravity.AddGravity(summon.Identity.Id, new GravityData(summon));
+
+        gravity.StepGravity();
+        Assert.AreEqual(deckTop, summon.transform.position.y, 0.06f,
+            "idle floor settle must run without an enabled CharacterController");
+    }
+
+    [Test]
+    public void Attack_order_snap_keeps_summon_on_deck_not_wire_Z()
+    {
+        WalkSlab("deck", new Vector3(0f, 9.5f, 0f), new Vector3(20f, 1f, 20f));
+        Physics.SyncTransforms();
+        float deckTop = 10f;
+        MonsterEntity summon = NewSummon(deckTop);
+        Vector3 badAttackOrigin = new Vector3(0.2f, 2f, 0.3f);
+
+        L2PawnRange.TrySnapUserToPacket(summon, badAttackOrigin, "Attack pos");
+        Assert.AreEqual(deckTop, summon.transform.position.y, 0.05f);
+        Assert.AreEqual(deckTop, summon.Identity.ServerPosition.y, 0.05f);
+
+        CharacterController cc = summon.GetComponent<CharacterController>();
+        cc.enabled = false;
+        summon.transform.position = new Vector3(0.2f, deckTop - 2.5f, 0.3f);
+
+        GameObject gravityGo = Track(new GameObject("GravityNpc"));
+        GravityNpc gravity = gravityGo.AddComponent<GravityNpc>();
+        gravity.AddGravity(summon.Identity.Id, new GravityData(summon) { ArmFrames = 0 });
+        gravity.StepGravity();
+        Assert.AreEqual(deckTop, summon.transform.position.y, 0.06f);
+    }
+
+    [Test]
     public void Repeated_MoveToPawn_snaps_do_not_sink_summon()
     {
         WalkSlab("deck", new Vector3(0f, 9.5f, 0f), new Vector3(20f, 1f, 20f));
