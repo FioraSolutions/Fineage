@@ -140,7 +140,7 @@ public sealed class PetStatusSummonHud3006EditModeTests
         }
         finally
         {
-            Object.DestroyImmediate(window.gameObject);
+            UnityEngine.Object.DestroyImmediate(window.gameObject);
             (panel as System.IDisposable)?.Dispose();
         }
     }
