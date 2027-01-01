@@ -132,9 +132,9 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 | **Path C** | `_Classic` and `_interlude` variants of the same table |
 | **Who calls** | boot (A), tests/tools (B) |
 | **Keep** | A; C collapses to the Interlude file only |
-| **Plan** | C is done for armorgrp / etcitemgrp / weapongrp / itemname in #2043; `Npcgrp_Classic.txt`, `SkillName_Classic-eu.txt`, `SystemMsg_Classic-eu.txt` are still Classic-named and read as the only source — rename plus an audited re-extract each |
-| **Guard** | `InterludeItemTablesSelfSufficientEditModeTests` (#2043) for the four done tables; same shape for the rest |
-| **Status** | `in flight` — 4 of 7 tables done; 3 remain |
+| **Plan** | Done: item grp/name tables use `*_interlude` only (#2043); string/msg/skill/npc tables dropped `*_Classic*` for Interlude C6 authority (#3140, PRs #3150–#3176). See `l2-unity/docs/interlude-ref/dats/classic-runtime-audit-3140.md`. |
+| **Guard** | `InterludeItemTablesSelfSufficientEditModeTests` (#2043); per-table `scripts/check_*_c6_parity.py` plus `scripts/check_classic_runtime_tables_3140.py` and `ClassicRuntimeTables3140EditModeTests` (#3140). |
+| **Status** | `done` for issue-scope Classic runtime text tables; re-extract on Mac only when extending interlude-ref. |
 
 ## 9. Bake/import duplicated between python and Unity
 
