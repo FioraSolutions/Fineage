@@ -78,10 +78,22 @@ public sealed class NpcIdleChamberlainFisher3020EditModeTests
             "a_fisherA_Mhuman_m00",
             "a_wharfinger_MHuman_anim",
             "wait",
-            null);
+            "pole");
         Assert.IsNotNull(clip);
         StringAssert.Contains("fisherA_Mhuman_m00", clip.name);
-        StringAssert.Contains("wait", clip.name.ToLowerInvariant());
+        StringAssert.Contains("wait_pole", clip.name.ToLowerInvariant());
+    }
+
+    [Test]
+    public void Fisher_prefab_base_wait_override_is_wait_Pole_not_hand_or_1hs()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FisherPrefab);
+        Assert.IsNotNull(prefab);
+
+        var animator = prefab.GetComponentInChildren<Animator>(true);
+        AnimationClip wait = NpcWaitClipResolver.ResolveBaseWait(animator);
+        Assert.IsNotNull(wait);
+        StringAssert.Contains("wait_pole", wait.name.ToLowerInvariant());
     }
 
     [Test]
