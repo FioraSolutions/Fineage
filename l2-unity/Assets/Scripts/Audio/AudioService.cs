@@ -84,7 +84,8 @@ public partial class AudioService : MonoBehaviour
         AudioPacketServices.Bind(service: this);
         BindLegacyAudioManager();
         BindLegacyMusicManager();
-        DontDestroyOnLoad(gameObject);
+        if (Application.isPlaying)
+            DontDestroyOnLoad(gameObject);
     }
 
     void OnDestroy()
