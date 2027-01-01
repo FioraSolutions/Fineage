@@ -119,24 +119,45 @@ public sealed partial class NetSession : MonoBehaviour
 
     void OnZonePacket(PacketEnvelope envelope)
     {
-        // Read thread: stamp inbound time / HelloAck features / Pong for link health (#2898).
-        ConnectionHealth.OnZoneFrameReceived(envelope);
-        // Pong is fully handled by the link-health monitor; it has no world apply.
-        if (envelope.Opcode == NetOpcode.Pong)
-            return;
-        ZoneApplyPacket decoded;
-        using (NetReceiveProfiling.Decode.Auto())
-            decoded = NetZonePacketDecoder.Decode(envelope);
+        bool handedOff = false;
+        try
+        {
+            // Read thread: stamp inbound time / HelloAck features / Pong for link health (#2898).
+            ConnectionHealth.OnZoneFrameReceived(envelope);
+            // Pong is fully handled by the link-health monitor; it has no world apply.
+            if (envelope.Opcode == NetOpcode.Pong)
+                return;
 
-        if (decoded.Opcode == NetOpcode.HelloAck)
-            _helloZone = true;
+            ZoneApplyPacket decoded;
+            using (NetReceiveProfiling.Decode.Auto())
+                decoded = NetZonePacketDecoder.Decode(envelope);
 
-        int epoch = ZoneEpoch;
-        Post(
-            () => ApplyZoneIfCurrent(epoch, decoded),
-            decoded.Opcode,
-            decoded.Body,
-            decoded);
+            if (decoded.Opcode == NetOpcode.HelloAck)
+                _helloZone = true;
+
+            int epoch = ZoneEpoch;
+            Post(
+                () =>
+                {
+                    try
+                    {
+                        ApplyZoneIfCurrent(epoch, decoded);
+                    }
+                    finally
+                    {
+                        decoded.Envelope?.ReleasePayload();
+                    }
+                },
+                decoded.Opcode,
+                decoded.Body,
+                decoded);
+            handedOff = true;
+        }
+        finally
+        {
+            if (!handedOff)
+                envelope.ReleasePayload();
+        }
     }
 
     void ApplyZoneIfCurrent(int epoch, ZoneApplyPacket packet)

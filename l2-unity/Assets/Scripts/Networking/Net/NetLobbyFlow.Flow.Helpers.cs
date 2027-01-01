@@ -13,7 +13,7 @@ public sealed partial class NetLobbyFlow
                 break;
             case NetOpcode.AuthResult:
             {
-                var result = NetCodec.DecodeAuthResult(envelope.Payload);
+                var result = NetCodec.DecodeAuthResult(envelope.GetPayloadSpan());
                 _authResult?.Invoke(result);
                 if (result.Ok)
                 {
@@ -32,13 +32,13 @@ public sealed partial class NetLobbyFlow
             }
             case NetOpcode.CharacterRoster:
             {
-                var roster = NetCodec.DecodeCharacterRoster(envelope.Payload);
+                var roster = NetCodec.DecodeCharacterRoster(envelope.GetPayloadSpan());
                 ApplyCharacterRoster(roster);
                 break;
             }
             case NetOpcode.CreateResult:
             {
-                var created = NetCodec.DecodeCreateResult(envelope.Payload);
+                var created = NetCodec.DecodeCreateResult(envelope.GetPayloadSpan());
                 if (!created.Ok)
                 {
                     Debug.LogWarning($"[Net] create failed {created.Code}: {created.Message}");
@@ -58,7 +58,7 @@ public sealed partial class NetLobbyFlow
             }
             case NetOpcode.DeleteResult:
             {
-                var deleted = NetCodec.DecodeDeleteResult(envelope.Payload);
+                var deleted = NetCodec.DecodeDeleteResult(envelope.GetPayloadSpan());
                 if (!deleted.Ok)
                 {
                     Debug.LogWarning($"[Net] delete/restore failed {deleted.Code}: {deleted.Message}");
@@ -71,19 +71,19 @@ public sealed partial class NetLobbyFlow
             }
             case NetOpcode.ServerList:
             {
-                var list = NetCodec.DecodeServerList(envelope.Payload);
+                var list = NetCodec.DecodeServerList(envelope.GetPayloadSpan());
                 HandleServerList(list);
                 break;
             }
             case NetOpcode.SelectServerResult:
             {
-                var selectResult = NetCodec.DecodeSelectServerResult(envelope.Payload);
+                var selectResult = NetCodec.DecodeSelectServerResult(envelope.GetPayloadSpan());
                 HandleSelectServerResult(selectResult);
                 break;
             }
             case NetOpcode.Handoff:
             {
-                var handoff = NetCodec.DecodeHandoff(envelope.Payload);
+                var handoff = NetCodec.DecodeHandoff(envelope.GetPayloadSpan());
                 if (_handoffConnectInFlight())
                     break;
                 _handoff = handoff;
@@ -93,7 +93,7 @@ public sealed partial class NetLobbyFlow
             }
             case NetOpcode.Reject:
             {
-                var reject = NetCodec.DecodeReject(envelope.Payload);
+                var reject = NetCodec.DecodeReject(envelope.GetPayloadSpan());
                 Debug.LogWarning($"[Net] lobby reject {reject.Code}: {reject.Message}");
                 if (CharSelectEnterWorld.IsEntering)
                 {

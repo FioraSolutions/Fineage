@@ -235,12 +235,14 @@ public sealed class ZoneHealthProbeService : IDisposable
         ProbeWireState state,
         TaskCompletionSource<int?> resultTcs)
     {
+        try
+        {
         if (resultTcs.Task.IsCompleted)
             return;
 
         if (envelope.Opcode == NetOpcode.HelloAck)
         {
-            HelloAckMsg ack = NetCodec.DecodeHelloAck(envelope.Payload);
+            HelloAckMsg ack = NetCodec.DecodeHelloAck(envelope.GetPayloadSpan());
             if ((ack.FeatureFlags & ProtocolCapabilities.FeatureZoneHealthProbe) == 0)
             {
                 Debug.LogError("[ZoneHealthProbe] server did not grant FeatureZoneHealthProbe");
@@ -269,11 +271,16 @@ public sealed class ZoneHealthProbeService : IDisposable
 
         if (envelope.Opcode == NetOpcode.Pong && state.HelloAckSeen)
         {
-            NetCodec.DecodePong(envelope.Payload);
+            NetCodec.DecodePong(envelope.GetPayloadSpan());
             long elapsedTicks = System.Diagnostics.Stopwatch.GetTimestamp() - state.PingSentTicks;
             double ms = elapsedTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             int rounded = RoundProbePingMs(ms);
             resultTcs.TrySetResult(rounded < 0 ? (int?)null : rounded);
+        }
+        }
+        finally
+        {
+            envelope.ReleasePayload();
         }
     }
 

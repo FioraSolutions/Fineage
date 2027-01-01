@@ -21,7 +21,7 @@ public sealed partial class NetSession
         NetGearSession.NoteUserInfo(user);
     }
 
-    internal void ApplyItemList(ItemListNetMsg list, byte[] payload)
+    internal void ApplyItemList(ItemListNetMsg list, System.ReadOnlySpan<byte> payload)
     {
         NetItemEntry[] rows = MapItemList(list);
         byte[] body = NetCodec.EncodeItemList(list);
@@ -30,7 +30,7 @@ public sealed partial class NetSession
         {
             Debug.LogError(
                 "[Inventory] ItemList tail is unreadable; expected 0 or 4 bytes after the body, payload="
-                + (payload == null ? 0 : payload.Length) + " body=" + body.Length);
+                + payload.Length + " body=" + body.Length);
         }
         NetGearSession.NoteItemList(rows, version);
         Debug.Log("[Net] ItemList count=" + rows.Length + " version=" + version);
