@@ -12,7 +12,6 @@ public partial class ExitWindow : L2PopupWindow
 
     private Button _exitButton;
     private Button _restartButton;
-    private Label _windowName;
     private Label _expAcquired;
     private Label _adenaAcquired;
     private Label _itemAcquired;

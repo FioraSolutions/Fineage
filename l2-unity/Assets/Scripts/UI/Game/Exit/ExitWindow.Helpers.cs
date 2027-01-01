@@ -15,7 +15,6 @@ public partial class ExitWindow : L2PopupWindow
 
         yield return new WaitForEndOfFrame();
 
-        _windowName = (Label)GetElementById("windows-name-label");
         _expAcquired = (Label)GetElementById("CountExp");
         _adenaAcquired = (Label)GetElementById("CountAdena");
         _itemAcquired = (Label)GetElementById("CountItem");
@@ -25,22 +24,8 @@ public partial class ExitWindow : L2PopupWindow
         Button initializeButton = (Button)GetElementByClass("initialize-button");
         initializeButton.AddManipulator(new ButtonClickSoundManipulator(initializeButton));
 
-
-        var _boxHeader = GetElementByClass("drag-area");
-        DragManipulator drag = new DragManipulator(_boxHeader, _windowEle);
-        _boxHeader.AddManipulator(drag);
-
-        float root_width = root.worldBound.width / 2;
-        float exit_width = _windowEle.worldBound.width / 2;
-        float width = root_width - exit_width;
-        Vector2 center = new Vector2(root.worldBound.x + width, root.worldBound.y);
-        _windowEle.transform.position = center;
-
+        OnCenterScreen(_root);
         HideWindow();
-
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterCloseWindowEvent("cancel-button");
-        RegisterClickWindowEvent(_windowEle, _boxHeader);
 
         _restartButton.RegisterCallback<ClickEvent>((evt) => HandleRestartButtonClick());
         _exitButton.RegisterCallback<ClickEvent>((evt) => HandleExitButtonClick());
@@ -50,13 +35,13 @@ public partial class ExitWindow : L2PopupWindow
     {
         if (exit)
         {
-            _windowName.text = "Exit Game";
+            InterludeWindowTitleChrome.SetRuntimeWindowTitle(_windowEle, "Exit Game");
             _restartButton.style.display = DisplayStyle.None;
             _exitButton.style.display = DisplayStyle.Flex;
         }
         else
         {
-            _windowName.text = "Restart Game";
+            InterludeWindowTitleChrome.SetRuntimeWindowTitle(_windowEle, "Restart Game");
             _restartButton.style.display = DisplayStyle.Flex;
             _exitButton.style.display = DisplayStyle.None;
         }

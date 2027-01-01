@@ -5240,20 +5240,66 @@
     background-image: resource('Data/UI/Enchant/loading_anim/ItemEnchant_DF_Effect_Loading_33');
 }
 
-.exit-window {
-    width: 240px;
-    height: 336px;
+.il-native-exit-window {
     position: absolute;
+    width: 240px;
+    min-width: 240px;
+    max-width: 240px;
+    height: 336px;
+    min-height: 336px;
+    max-height: 336px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgb(0, 0, 0);
+    overflow: hidden;
 }
 
-.exit-window-content {
+.il-native-exit-interior {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    position: relative;
+    flex-direction: column;
+    margin: 0;
+    padding: 32px 8px 8px 8px;
+    overflow: hidden;
+}
+
+.il-native-exit-background {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-exit-back-main {
+    position: absolute;
+    left: 7px;
+    right: 7px;
+    top: 20px;
+    bottom: 8px;
+    margin: 0;
+    padding: 0;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    opacity: 0.5;
+}
+
+.il-native-exit-content {
     flex-grow: 1;
     position: absolute;
     left: 15px;
-    top: 48px;
+    right: 0;
+    top: 16px;
+    bottom: 0;
 }
 
-.exit-window-info-container {
+.il-native-exit-info-container {
     margin-top: 0;
     margin-right: 0;
     margin-bottom: 0;
@@ -5269,7 +5315,7 @@
     background-color: rgba(0, 0, 0, 0.34);
 }
 
-.exit-window-container-wrapper {
+.il-native-exit-container-wrapper {
     flex-grow: 1;
     margin-top: 4px;
     margin-right: 6px;
@@ -5278,7 +5324,7 @@
     position: relative;
 }
 
-.exit-window-info-bg {
+.il-native-exit-info-bg {
     margin-top: 0;
     margin-right: 0;
     margin-bottom: 0;
@@ -5304,7 +5350,7 @@
     opacity: 0.6;
 }
 
-.exit-window-info-inner {
+.il-native-exit-info-inner {
     margin-top: 0;
     margin-right: 0;
     margin-bottom: 0;
@@ -5316,7 +5362,7 @@
     flex-grow: 1;
 }
 
-.exit-window-label {
+.il-native-exit-label {
     -unity-background-image-tint-color: rgb(56, 56, 56);
     color: rgb(223, 222, 222);
     font-size: 11px;
@@ -5338,7 +5384,7 @@
     -unity-text-align: upper-center;
 }
 
-.exit-window-info-text-container {
+.il-native-exit-info-text-container {
     width: 174px;
     height: 124px;
     background-image: none;
@@ -5368,7 +5414,7 @@
     border-bottom-color: rgba(89, 89, 89, 0.18);
 }
 
-.exit-window-info-row {
+.il-native-exit-info-row {
     margin-top: 10px;
     margin-right: 0;
     margin-bottom: 0;
@@ -5378,7 +5424,7 @@
     padding-left: 0;
 }
 
-.exit-window-info-row-title {
+.il-native-exit-info-row-title {
     color: rgb(149, 149, 149);
     margin-top: 0;
     margin-right: 0;
@@ -5395,7 +5441,7 @@
     letter-spacing: 4px;
 }
 
-.exit-window-info-row-value {
+.il-native-exit-info-row-value {
     margin-top: 0;
     margin-right: 0;
     margin-bottom: 0;
@@ -5432,7 +5478,7 @@
     height: 100%;
 }
 
-.exit-window-buttons {
+.il-native-exit-buttons {
     margin-top: 6px;
     margin-right: 0;
     margin-bottom: 0;
@@ -5483,7 +5529,7 @@
     height: 24px;
 }
 
-.exit-window-button-label {
+.il-native-exit-button-label {
     letter-spacing: 0;
     padding-top: 0;
     opacity: 0.7;
@@ -5493,13 +5539,13 @@
     height: 100%;
 }
 
-.exit-window-button-bg {
+.il-native-exit-button-bg {
     min-height: 32px;
     height: 34px;
     width: 104%;
 }
 
-.exit-window-button-icon {
+.il-native-exit-button-icon {
     flex-grow: 1;
     width: 16px;
     height: 15px;
@@ -5510,7 +5556,11 @@
     margin-left: 15px;
 }
 
-.exit-window-initialize-button-bg {
+.il-native-exit-button-icon-power {
+    background-image: resource('Data/UI/Assets/Menu/icon_power_menu');
+}
+
+.il-native-exit-initialize-button-bg {
     width: 71px;
     height: -4px;
     flex-grow: 0;
