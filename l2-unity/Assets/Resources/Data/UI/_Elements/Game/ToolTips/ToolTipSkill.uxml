@@ -1,55 +1,56 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xsi="http://www.w3.org/2001/XMLSchema-instance" engine="UnityEngine.UIElements" editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
-    <ui:GroupBox name="BoxContent" class="content" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; width: auto; height: auto; min-width: auto; min-height: auto; background-color: rgba(22, 21, 18, 0); position: absolute; opacity: 1; align-self: flex-start; justify-content: space-between; align-items: flex-start; max-height: none; max-width: none;">
-        <ui:VisualElement name="Background" style="flex-grow: 1; width: 100%; height: 100px; background-color: rgba(22, 21, 18, 0.99); position: absolute; align-self: auto; justify-content: flex-start; align-items: auto; display: none; visibility: hidden; overflow: hidden;" />
-        <ui:GroupBox name="Box" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; width: auto; height: auto; border-left-color: rgba(149, 149, 149, 0.5); border-right-color: rgba(149, 149, 149, 0.5); border-top-color: rgba(149, 149, 149, 0.5); border-bottom-color: rgba(149, 149, 149, 0.5); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; align-self: flex-start; background-color: rgba(22, 21, 18, 0.99);">
-            <ui:GroupBox name="Top" style="margin-top: 2px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 5px; padding-left: 0; border-left-color: rgba(149, 149, 149, 0.5); border-right-color: rgba(149, 149, 149, 0.5); border-top-color: rgba(149, 149, 149, 0.5); border-bottom-color: rgba(149, 149, 149, 0.5); border-bottom-width: 1px;">
-                <ui:GroupBox name="Box" style="margin-top: 3px; margin-right: 0; margin-bottom: 0; margin-left: 3px; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row;">
-                    <ui:GroupBox name="GrowIcon" style="min-width: auto; min-height: auto; width: 34px; height: 34px; max-width: 34px; max-height: 34px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; background-image: resource(&apos;Data/UI/ShortCut/demo_skills/fill_black&apos;); align-self: center; justify-content: center; align-items: center;">
-                        <ui:GroupBox name="icon" class="Icon" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; background-image: none; width: 100%; height: 100%; min-width: 32px; min-height: 32px; max-width: 32px; max-height: 32px;" />
+    <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
+    <ui:GroupBox name="BoxContent" class="content il-native-tooltip-skill-boxcontent">
+        <ui:VisualElement name="Background" class="il-native-tooltip-skill-background" />
+        <ui:GroupBox name="Box" class="il-native-tooltip-skill-box">
+            <ui:GroupBox name="Top" class="il-native-tooltip-skill-top">
+                <ui:GroupBox name="Box" class="il-native-tooltip-skill-box-2">
+                    <ui:GroupBox name="GrowIcon" class="il-native-tooltip-skill-growicon">
+                        <ui:GroupBox name="icon" class="Icon il-native-tooltip-skill-icon" />
                     </ui:GroupBox>
-                    <ui:GroupBox name="Header" style="width: auto; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0;">
-                        <ui:GroupBox name="Name" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row;">
-                            <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="nameSkill" text="test" class="NameSkill" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; color: rgb(223, 222, 222); padding-left: 5px; font-size: 12px;" />
-                            <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="LvlLabel" text="Lv" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 5px; color: rgb(149, 149, 149); font-size: 12px;" />
-                            <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="lvlSkill" text="2" class="LvlSkill" style="margin-top: 0; margin-right: 3px; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 5px; color: rgb(165, 143, 113); font-size: 12px;" />
+                    <ui:GroupBox name="Header" class="il-native-tooltip-skill-header">
+                        <ui:GroupBox name="Name" class="il-native-tooltip-skill-name">
+                            <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="nameSkill" text="test" class="NameSkill il-native-tooltip-skill-nameskill" />
+                            <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="LvlLabel" text="Lv" class="il-native-tooltip-skill-lvllabel" />
+                            <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="lvlSkill" text="2" class="LvlSkill il-native-tooltip-skill-lvlskill" />
                         </ui:GroupBox>
-                        <ui:GroupBox name="SettingType" class="TypeText" style="margin-top: 5px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 5px; min-width: auto; min-height: auto;">
-                            <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="typeSkill" text="Active Skill" class="TypeSkill" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(165, 143, 113); font-size: 11px; -unity-text-outline-width: 0.3px; text-shadow: 0.5px 0.5px 3px rgba(0, 0, 0, 0);" />
+                        <ui:GroupBox name="SettingType" class="TypeText il-native-tooltip-skill-settingtype">
+                            <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="typeSkill" text="Active Skill" class="TypeSkill il-native-tooltip-skill-typeskill" />
                         </ui:GroupBox>
                     </ui:GroupBox>
                 </ui:GroupBox>
             </ui:GroupBox>
-            <ui:GroupBox name="CenterBox" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; border-left-color: rgba(149, 149, 149, 0.5); border-right-color: rgba(149, 149, 149, 0.5); border-top-color: rgba(149, 149, 149, 0.5); border-bottom-color: rgba(149, 149, 149, 0.5); border-bottom-width: 1px; display: flex;">
-                <ui:GroupBox name="centerText" class="CenterText" style="margin-top: 0; margin-right: 0; margin-bottom: 3px; margin-left: 3px; padding-top: 0; padding-bottom: 0; padding-left: 0;">
-                    <ui:GroupBox name="HpText" class="HpText" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row; display: flex;">
-                        <ui:Label tabindex="-1" text="HP :" parse-escape-sequences="true" display-tooltip-when-elided="true" name="HpName" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(223, 222, 222); font-size: 12px; -unity-text-outline-width: 0.3px; text-shadow: 0.5px 0.5px 5px rgba(0, 0, 0, 0);" />
-                        <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="hpLabel" class="HpLabel" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; padding-right: 0; color: rgb(255, 102, 102); font-size: 12px; text-shadow: 0.5px 0.5px 0 rgba(0, 0, 0, 0); -unity-text-outline-width: 0.1px;" />
+            <ui:GroupBox name="CenterBox" class="il-native-tooltip-skill-centerbox">
+                <ui:GroupBox name="centerText" class="CenterText il-native-tooltip-skill-centertext">
+                    <ui:GroupBox name="HpText" class="HpText il-native-tooltip-skill-hptext">
+                        <ui:Label tabindex="-1" text="HP :" parse-escape-sequences="true" display-tooltip-when-elided="true" name="HpName" class="il-native-tooltip-skill-hpname" />
+                        <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="hpLabel" class="HpLabel il-native-tooltip-skill-hplabel" />
                     </ui:GroupBox>
-                    <ui:GroupBox name="MPText" class="MpText" style="margin-top: 4px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row; display: flex;">
-                        <ui:Label tabindex="-1" text="MP :" parse-escape-sequences="true" display-tooltip-when-elided="true" name="MpName" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(223, 222, 222); font-size: 12px; -unity-text-outline-width: 0.3px; text-shadow: 0.5px 0.5px 5px rgba(0, 0, 0, 0);" />
-                        <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="mpLabel" class="MpLabel" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; padding-right: 0; color: rgb(82, 147, 245); font-size: 12px; text-shadow: 0.3px 0.3px 0 rgba(0, 0, 0, 0); -unity-text-outline-width: 0.1px;" />
+                    <ui:GroupBox name="MPText" class="MpText il-native-tooltip-skill-mptext">
+                        <ui:Label tabindex="-1" text="MP :" parse-escape-sequences="true" display-tooltip-when-elided="true" name="MpName" class="il-native-tooltip-skill-mpname" />
+                        <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="mpLabel" class="MpLabel il-native-tooltip-skill-mplabel" />
                     </ui:GroupBox>
-                    <ui:GroupBox name="RadiusText" class="RadiusText" style="margin-top: 4px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row;">
-                        <ui:Label tabindex="-1" text="Range :" parse-escape-sequences="true" display-tooltip-when-elided="true" name="RadiusLabel" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; background-color: rgba(149, 149, 149, 0); color: rgb(149, 149, 149); font-size: 10px;" />
-                        <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="rangeLabel" class="RangeLabel" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; font-size: 10px; color: rgb(165, 143, 113); -unity-text-outline-width: 0.3px;" />
+                    <ui:GroupBox name="RadiusText" class="RadiusText il-native-tooltip-skill-radiustext">
+                        <ui:Label tabindex="-1" text="Range :" parse-escape-sequences="true" display-tooltip-when-elided="true" name="RadiusLabel" class="il-native-tooltip-skill-radiuslabel" />
+                        <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="rangeLabel" class="RangeLabel il-native-tooltip-skill-rangelabel" />
                     </ui:GroupBox>
-                    <ui:GroupBox name="CastingTimeText" class="TimeText" style="margin-top: 4px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row;">
-                        <ui:Label tabindex="-1" text="Casting time :" parse-escape-sequences="true" display-tooltip-when-elided="true" name="TimeLabel" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; background-color: rgba(149, 149, 149, 0); color: rgb(149, 149, 149); font-size: 10px;" />
-                        <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="castlabel" class="Castlabel" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; font-size: 10px; color: rgb(165, 143, 113); -unity-text-outline-width: 0.3px;" />
+                    <ui:GroupBox name="CastingTimeText" class="TimeText il-native-tooltip-skill-castingtimetext">
+                        <ui:Label tabindex="-1" text="Casting time :" parse-escape-sequences="true" display-tooltip-when-elided="true" name="TimeLabel" class="il-native-tooltip-skill-timelabel" />
+                        <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="castlabel" class="Castlabel il-native-tooltip-skill-castlabel" />
                     </ui:GroupBox>
-                    <ui:GroupBox name="ReuseTimeText" class="TimeText" style="margin-top: 4px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row;">
-                        <ui:Label tabindex="-1" text="Reuse time :" parse-escape-sequences="true" display-tooltip-when-elided="true" name="TimeLabel" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; background-color: rgba(149, 149, 149, 0); color: rgb(149, 149, 149); font-size: 10px;" />
-                        <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="reuselabel" class="Castlabel" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; font-size: 10px; color: rgb(165, 143, 113); -unity-text-outline-width: 0.3px;" />
+                    <ui:GroupBox name="ReuseTimeText" class="TimeText il-native-tooltip-skill-reusetimetext">
+                        <ui:Label tabindex="-1" text="Reuse time :" parse-escape-sequences="true" display-tooltip-when-elided="true" name="TimeLabel" class="il-native-tooltip-skill-timelabel-2" />
+                        <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="reuselabel" class="Castlabel il-native-tooltip-skill-reuselabel" />
                     </ui:GroupBox>
-                    <ui:GroupBox name="TimeLeftText" class="RadiusText" style="margin-top: 4px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row; display: flex;">
-                        <ui:Label tabindex="-1" text="Time left :" parse-escape-sequences="true" display-tooltip-when-elided="true" name="TimeLeftLabel" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; background-color: rgba(149, 149, 149, 0); color: rgb(149, 149, 149); font-size: 10px;" />
-                        <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="timeLeftLabel" class="RangeLabel" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; font-size: 10px; color: rgb(165, 143, 113); -unity-text-outline-width: 0.3px;" />
+                    <ui:GroupBox name="TimeLeftText" class="RadiusText il-native-tooltip-skill-timelefttext">
+                        <ui:Label tabindex="-1" text="Time left :" parse-escape-sequences="true" display-tooltip-when-elided="true" name="TimeLeftLabel" class="il-native-tooltip-skill-timeleftlabel" />
+                        <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="timeLeftLabel" class="RangeLabel il-native-tooltip-skill-timeleftlabel-2" />
                     </ui:GroupBox>
                 </ui:GroupBox>
             </ui:GroupBox>
-            <ui:GroupBox name="FooterBox" style="margin-top: 3px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; width: auto; height: auto; align-items: flex-start; display: flex;">
-                <ui:GroupBox name="DescriptedText" class="DescriptedText" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 3px; padding-top: 0; padding-bottom: 3px; padding-left: 0; max-height: none; max-width: none; height: auto; width: 143px; align-items: flex-start; justify-content: flex-end;">
-                    <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="descriptedLabel" class="DescriptedLabel" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; font-size: 10px; color: rgb(169, 180, 196); width: auto; height: auto; -unity-text-align: upper-left; white-space: normal; max-height: none; max-width: none; word-spacing: 0; letter-spacing: 0; -unity-paragraph-spacing: 0; text-shadow: 0.3px 0.3px 3px rgba(0, 0, 0, 0); -unity-text-outline-width: 0.3px; align-self: auto; align-items: flex-start;" />
+            <ui:GroupBox name="FooterBox" class="il-native-tooltip-skill-footerbox">
+                <ui:GroupBox name="DescriptedText" class="DescriptedText il-native-tooltip-skill-descriptedtext">
+                    <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="descriptedLabel" class="DescriptedLabel il-native-tooltip-skill-descriptedlabel" />
                 </ui:GroupBox>
             </ui:GroupBox>
         </ui:GroupBox>

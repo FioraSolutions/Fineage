@@ -18,6 +18,7 @@ public partial class NpcgrpTable
             parsed =>
             {
                 _npcgrps = parsed ?? new Dictionary<int, Npcgrp>();
+                ApplySpawnTextureInference();
                 ApplyDecoToNpcgrps();
                 ApplyInterludePropertyLists();
             });
