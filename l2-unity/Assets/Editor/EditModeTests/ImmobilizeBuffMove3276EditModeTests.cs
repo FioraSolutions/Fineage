@@ -79,11 +79,11 @@ public sealed class ImmobilizeBuffMove3276EditModeTests
     public void TearDown()
     {
         if (_pawnGo != null)
-            Object.DestroyImmediate(_pawnGo);
+            UnityEngine.Object.DestroyImmediate(_pawnGo);
         if (_machineGo != null)
-            Object.DestroyImmediate(_machineGo);
+            UnityEngine.Object.DestroyImmediate(_machineGo);
         if (_clickGo != null)
-            Object.DestroyImmediate(_clickGo);
+            UnityEngine.Object.DestroyImmediate(_clickGo);
 
         ControllerPacketServices.Bind(player: _previousPlayer);
         DomainPacketServices.Bind(localPlayer: _previousLocalPlayer);
@@ -125,9 +125,9 @@ public sealed class ImmobilizeBuffMove3276EditModeTests
             ?.SetValue(keyboard, 0f);
         keyboard.SendMessage("Update");
 
-        Object.DestroyImmediate(keyboardGo);
-        Object.DestroyImmediate(inputGo);
-        Object.DestroyImmediate(cameraGo);
+        UnityEngine.Object.DestroyImmediate(keyboardGo);
+        UnityEngine.Object.DestroyImmediate(inputGo);
+        UnityEngine.Object.DestroyImmediate(cameraGo);
     }
 
     static void SetInputFlag(InputManager input, string propertyName, bool value)

@@ -109,7 +109,7 @@ public sealed class GroundDropItemLabelDrawer : IDisposable
             float textW = _font.MeasureWidth(row.Text, scale);
             float x = screen.x - textW * 0.5f;
             float yTop = L2NameplateScreenLayout.ComputeYNameTop(screenH, screen.y, lineH);
-            _batch.AppendLine(_font, row.Text, x, yTop, scale, DropLabelColor, depth, screenH, discardFrac: true);
+            _batch.AppendLine(_font, row.Text, x, yTop, scale, DropLabelColor, depth, screenH, discardSubpixelFrac: true);
         }
 
         _batch.UploadAndDraw(cam);

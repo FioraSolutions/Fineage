@@ -4,13 +4,13 @@ using UnityEngine.UIElements;
 
 public abstract partial class L2PopupWindow : L2Window
 {
-    protected void RegisterCloseWindowEvent(string closeButtonClass)
+    public void RegisterCloseWindowEvent(string closeButtonClass)
     {
         if (GetElementByClass(closeButtonClass) is Button closeButton)
             WireCloseButton(closeButton);
     }
 
-    protected void RegisterCloseWindowEventByName(string closeButtonName)
+    public void RegisterCloseWindowEventByName(string closeButtonName)
     {
         if (GetElementById(closeButtonName) is Button closeButton)
             WireCloseButton(closeButton);
