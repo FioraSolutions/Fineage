@@ -39,6 +39,7 @@ public static class LocalCastStop
     /// </summary>
     public static void HaltQueuedLocomotion()
     {
+        LocalPathWaypointQueue.Clear();
         Halt();
 
         PlayerStateMachine machine = PlayerStatePacketServices.PlayerState;

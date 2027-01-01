@@ -9,7 +9,10 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
 
         // A real server leg answers the outstanding click; a later zero-length stop is then not its refusal.
         if (VectorUtils.Distance2D(current, destination) > LocalMovementReconcile.ZeroLengthStopMeters)
+        {
+            LocalPathWaypointQueue.Clear();
             LocalMovementReconcile.NoteServerMoveLeg();
+        }
 
         // Same posture interrupt as remote moves (EntityActionMove.Enter) — but not for a zero-length stop
         // while the zone keeps the hero seated: a click refused while sitting must leave the hero sitting.

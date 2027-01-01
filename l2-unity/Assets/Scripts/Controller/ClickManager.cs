@@ -8,6 +8,7 @@ public partial class ClickManager : MonoBehaviour, IClickMasks
     [Inject] InputManager _input;
     [Inject] TargetManager _targets;
     [Inject] ItemDropPicker _dropPicker;
+    [Inject] PathFinderController _pathFinder;
     [SerializeField] private GameObject _locator;
     [SerializeField] private ObjectData _targetObjectData;
     [SerializeField] private ObjectData _hoverObjectData;

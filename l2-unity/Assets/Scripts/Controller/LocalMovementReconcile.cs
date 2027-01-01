@@ -18,6 +18,15 @@ public static class LocalMovementReconcile
     static int _localMoveSerial;
     static int _answeredLocalMoveSerial;
 
+    /// <summary>Increments on each click-side local move prediction; pathfind callbacks must match.</summary>
+    public static int CurrentLocalMoveSerial => _localMoveSerial;
+
+    /// <summary>True while <paramref name="serial"/> is still the latest click and no server move leg answered it.</summary>
+    public static bool LocalMovePredictionStillPending(int serial)
+    {
+        return serial == _localMoveSerial && _answeredLocalMoveSerial != serial;
+    }
+
     /// <summary>
     /// The click started local predicted locomotion from <paramref name="originUnity"/>; the next server
     /// movement answer (MoveState / StopMove / PositionCorrection) belongs to this click.
@@ -105,6 +114,7 @@ public static class LocalMovementReconcile
             && Vector3.Dot(toDest.normalized, snapDelta.normalized) > -0.25f)
             return;
 
+        LocalPathWaypointQueue.Clear();
         LocalCastStop.HaltQueuedLocomotion();
     }
 
