@@ -250,6 +250,18 @@ public sealed class RequestDestroyItemCommand : INetworkCommand
     }
 }
 
+public sealed class RequestCrystallizeItemCommand : INetworkCommand
+{
+    public int ObjectId;
+    public int Count;
+
+    public RequestCrystallizeItemCommand(int objectId, int count)
+    {
+        ObjectId = objectId;
+        Count = count;
+    }
+}
+
 /// <summary>Interlude RequestItemList (opcode 0x0F, empty body). The zone answers with ItemList.</summary>
 public sealed class RequestItemListCommand : INetworkCommand
 {

@@ -63,6 +63,13 @@ public static class SkillHitPresentationResolver
             return SkillHitPresentation.Spell;
         }
 
+        if (SkillExecutionPlanResolver.IsNoBodyAnimation(grp.Animation)
+            && SetupDurationHelper.ResolveMagicFlightTimeMs(skillId, skillLevel, selfCast: false) > 0f)
+        {
+            reason = "no-body-projectile";
+            return SkillHitPresentation.Spell;
+        }
+
         reason = "physical-swing-combo";
         return SkillHitPresentation.WeaponStrike;
     }

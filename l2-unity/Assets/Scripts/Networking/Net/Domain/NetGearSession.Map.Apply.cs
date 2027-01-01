@@ -38,8 +38,18 @@ public static partial class NetGearSession
         if (IsJewelBody(row.BodySlot))
             return ItemCategory.Jewel;
         string kind = row.Kind ?? "";
-        if (kind.Length == 0 || kind == "etc")
+        if (kind == "etc")
             return ItemCategory.Item;
+        if (kind.Length == 0)
+        {
+            if (logInvalidKind)
+            {
+                Debug.LogError(
+                    "[CategoryFromZone] itemId=" + row.ItemId + " objectId=" + row.ObjectId +
+                    " missing Kind; fix the server ProtocolKind for this row.");
+            }
+            return ItemCategory.Item;
+        }
         if (kind == "weapon")
             return ItemCategory.Weapon;
         if (kind == "armor")
@@ -49,18 +59,9 @@ public static partial class NetGearSession
             return ItemCategory.Quest;
         if (logInvalidKind)
         {
-            if (string.IsNullOrEmpty(kind))
-            {
-                Debug.LogError(
-                    "[CategoryFromZone] itemId=" + row.ItemId + " objectId=" + row.ObjectId +
-                    " missing Kind; fix the server ProtocolKind for this row.");
-            }
-            else
-            {
-                Debug.LogError(
-                    "[CategoryFromZone] itemId=" + row.ItemId + " objectId=" + row.ObjectId +
-                    " unrecognized Kind=\"" + kind + "\"; fix the server ProtocolKind for this row.");
-            }
+            Debug.LogError(
+                "[CategoryFromZone] itemId=" + row.ItemId + " objectId=" + row.ObjectId +
+                " unrecognized Kind=\"" + kind + "\"; fix the server ProtocolKind for this row.");
         }
         return ItemCategory.Item;
     }

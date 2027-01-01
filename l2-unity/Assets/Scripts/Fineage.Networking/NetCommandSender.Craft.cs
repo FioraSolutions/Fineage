@@ -9,6 +9,11 @@ public sealed partial class NetCommandSender
     public Task SendRecipeMakeSelfAsync(int recipeId) =>
         SendPayload(NetOpcode.RecipeMakeSelf, NetCodec.EncodeRecipeMakeSelf(new RecipeMakeSelfNetMsg { RecipeId = recipeId }));
 
+    public Task SendRecipeBookDestroyAsync(int recipeId) =>
+        SendPayload(
+            NetOpcode.RecipeBookDestroy,
+            NetCodec.EncodeRecipeBookDestroy(new RecipeBookDestroyNetMsg { RecipeId = recipeId }));
+
     public Task SendSetRecipeShopAsync(SetRecipeShopNetMsg msg) =>
         SendPayload(NetOpcode.SetRecipeShop, NetCodec.EncodeSetRecipeShop(msg ?? new SetRecipeShopNetMsg()));
 

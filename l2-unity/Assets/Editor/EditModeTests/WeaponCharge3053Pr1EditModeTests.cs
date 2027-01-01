@@ -2,9 +2,11 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>#3053 PR1 (A+B): spell vs melee pipeline split and weapon-charge audio phases via packet paths.</summary>
 public sealed class WeaponCharge3053Pr1EditModeTests
@@ -21,6 +23,8 @@ public sealed class WeaponCharge3053Pr1EditModeTests
 
     static readonly BindingFlags Inst = BindingFlags.Instance | BindingFlags.NonPublic;
     static readonly AudioClip StubClip = AudioClip.Create("weapon-charge-pr1-stub", 4410, 1, 44100, false);
+    static readonly Regex AttachFailure =
+        new Regex("\\[WeaponCharge\\] cannot attach", RegexOptions.Compiled);
 
     int _castPlays;
     int _shotPlays;
@@ -61,11 +65,10 @@ public sealed class WeaponCharge3053Pr1EditModeTests
     [Test]
     public void Beast_charge_activation_cast_only_via_playback()
     {
-        MonsterEntity summon = SummonAt(SummonId);
+        MonsterEntity summon = SummonAt(SummonId, Vector3.up * 2f);
         try
         {
-            var alias = new GameObject(WeaponChargeAttach.BeastSoulAliasPrimary);
-            alias.transform.SetParent(summon.transform);
+            ArmBeastSoulshotAlias(summon, summon.transform.position + Vector3.up);
             MagicSkillUseDto dto = BeastChargeFromNet(2033);
             WeaponChargeSkillPlayback.Play(ControllerPacketServices.Effects, summon, dto);
             Assert.AreEqual(1, WeaponChargeSkillPlayback.TestActivationPlayCount);
@@ -84,6 +87,7 @@ public sealed class WeaponCharge3053Pr1EditModeTests
     {
         using Pr1HitFixture fx = NewHitFixture();
         MonsterEntity summon = fx.SpawnMonster(SummonId);
+        ArmBeastSoulshotAlias(summon, summon.transform.position + Vector3.up);
         EntityActionSkill.TryApplyWeaponCharge(summon, BeastChargeFromNet(2033));
         Hit[] rows = { new Hit(TargetA, 40, FlagSoulshot) };
         WeaponChargePresentation.TestMeleeSoulshotConsumeCount = 0;
@@ -110,6 +114,7 @@ public sealed class WeaponCharge3053Pr1EditModeTests
     {
         using Pr1HitFixture fx = NewHitFixture();
         MonsterEntity summon = fx.SpawnMonster(SummonId);
+        ArmBeastSoulshotAlias(summon, summon.transform.position + Vector3.up);
         EntityActionSkill.TryApplyWeaponCharge(summon, BeastChargeFromNet(2008));
         Hit[] rows = { new Hit(TargetA, 51, FlagSoulshot) };
         WeaponChargePresentation.TestMeleeSoulshotConsumeCount = 0;
@@ -123,12 +128,10 @@ public sealed class WeaponCharge3053Pr1EditModeTests
     [Test]
     public void Magic_spirit_release_one_shot_sound_even_when_rows_aoe_three()
     {
-        MonsterEntity summon = SummonAt(SummonId);
+        MonsterEntity summon = SummonAt(SummonId, new Vector3(8f, 0f, 4f));
         try
         {
-            var alias = new GameObject(WeaponChargeAttach.BeastSoulAliasPrimary);
-            alias.transform.SetParent(summon.transform);
-            alias.transform.position = summon.transform.position + Vector3.up;
+            ArmBeastSoulshotAlias(summon, summon.transform.position + Vector3.up);
             EntityActionSkill.TryApplyWeaponCharge(summon, BeastChargeFromNet(2008));
             _shotPlays = 0;
             SkillCastSound.PlayReleaseForTests(SummonId, summon, "", "Throw", "aoe-spirit-test");
@@ -210,11 +213,10 @@ public sealed class WeaponCharge3053Pr1EditModeTests
     [Test]
     public void Charge_twice_with_melee_consume_between()
     {
-        MonsterEntity summon = SummonAt(SummonId);
+        MonsterEntity summon = SummonAt(SummonId, Vector3.forward * 3f);
         try
         {
-            var alias = new GameObject(WeaponChargeAttach.BeastSoulAliasPrimary);
-            alias.transform.SetParent(summon.transform);
+            ArmBeastSoulshotAlias(summon, summon.transform.position + Vector3.up);
             EntityActionSkill.TryApplyWeaponCharge(summon, BeastChargeFromNet(2033));
             WeaponChargePresentation.PlayMeleeSoulshotConsume(summon);
             EntityActionSkill.TryApplyWeaponCharge(summon, BeastChargeFromNet(2033));
@@ -234,8 +236,6 @@ public sealed class WeaponCharge3053Pr1EditModeTests
         var go = new GameObject("player-charge");
         var player = go.AddComponent<PlayerEntity>();
         player.Identity = new EntityIdentity { Id = PlayerId };
-        var alias = new GameObject(WeaponChargeAttach.BeastSoulAliasPrimary);
-        alias.transform.SetParent(player.transform);
         try
         {
             var dto = new MagicSkillUseDto();
@@ -243,6 +243,7 @@ public sealed class WeaponCharge3053Pr1EditModeTests
             _castPlays = 0;
             _shotPlays = 0;
             WeaponChargeSkillPlayback.TestActivationPlayCount = 0;
+            LogAssert.Expect(LogType.Error, AttachFailure);
             EntityActionSkill.TryApplyWeaponCharge(player, dto);
             Assert.AreEqual(1, WeaponChargeSkillPlayback.TestActivationPlayCount);
             Assert.AreEqual(0, _shotPlays);
@@ -276,12 +277,26 @@ public sealed class WeaponCharge3053Pr1EditModeTests
             CastTimeMs = 0,
         });
 
-    static MonsterEntity SummonAt(int objectId)
+    static MonsterEntity SummonAt(int objectId, Vector3 position = default)
     {
         var go = new GameObject("summon-" + objectId);
+        go.transform.position = position;
         var summon = go.AddComponent<MonsterEntity>();
         summon.Identity = new EntityIdentity { Id = objectId, Owned = true };
         return summon;
+    }
+
+    static void ArmBeastSoulshotAlias(Entity entity, Vector3 aliasWorldPos)
+    {
+        Gear gear = entity.GetComponent<Gear>();
+        if (gear == null)
+            gear = entity.gameObject.AddComponent<Gear>();
+        typeof(Entity).GetField("_gear", Inst)?.SetValue(entity, gear);
+        var meshGo = new GameObject("LineageMonsters.pet_test");
+        meshGo.transform.SetParent(entity.transform);
+        var alias = new GameObject(WeaponChargeAttach.BeastSoulAliasPrimary);
+        alias.transform.SetParent(meshGo.transform);
+        alias.transform.position = aliasWorldPos;
     }
 
     internal sealed class PipelineRecorder : ICombatSoundSink, ICombatReactionSink

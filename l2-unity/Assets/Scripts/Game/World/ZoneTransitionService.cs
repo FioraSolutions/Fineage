@@ -95,7 +95,7 @@ public sealed class ZoneTransitionService : MonoBehaviour
 
         banner.QueuePresentation(row.Name);
         banner.Pump(0f);
-        if (banner.IsPresentationActive)
+        if (banner.ConsumePresentationCommitted())
             _tracker.MarkPresented(row.Id);
     }
 

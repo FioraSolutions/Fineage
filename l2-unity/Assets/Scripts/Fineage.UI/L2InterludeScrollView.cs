@@ -27,11 +27,14 @@ public static class L2InterludeScrollView
     /// <summary>Left text inset on chat and system-message lines so text clears the 2px frame border even when the Auto scroller is hidden (#2268).</summary>
     public const float TextLeftPaddingPx = 4f;
 
+    /// <summary>ChatWnd.uc SetScrollBarPosition host x inset; applied via <c>.il-native-chat-scroll</c> padding-left (#2930).</summary>
+    public const float ChatHostScrollColumnInsetPx = 5f;
+
     /// <summary>
     /// Inset from the chat host left edge to the vertical scroller. ChatWnd tab areas and SystemMsgWnd must
     /// use the same host padding-left (0) so both scrollbars share one vertical line (#2545).
     /// </summary>
-    public static float ChatScrollColumnInsetFromHostPx => ScrollerMarginLeftPx;
+    public static float ChatScrollColumnInsetFromHostPx => ChatHostScrollColumnInsetPx;
 
     public const string ScrollBarUpResource = "Data/UI/Assets/Scrollbar/ScrollBarUpBtn";
     public const string ScrollBarUpOverResource = "Data/UI/Assets/Scrollbar/scrollbarupbtn_over";

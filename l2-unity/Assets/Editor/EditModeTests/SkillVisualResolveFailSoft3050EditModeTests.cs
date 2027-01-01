@@ -24,6 +24,8 @@ public sealed class SkillVisualResolveFailSoft3050EditModeTests
     SkillCastPipeline _pipeline;
     SkillCastResourceRegistry _resources;
     SkillCastPipeline _prevPipeline;
+    SkillExecutor _executor;
+    SkillExecutor _prevExecutor;
     AnimationManager _animations;
     IAnimationManager _prevCtrlAnim;
     IAnimationManager _prevAnimPacket;
@@ -109,6 +111,12 @@ public sealed class SkillVisualResolveFailSoft3050EditModeTests
         SkillCastPipelinePacketServices.Bind(_pipeline);
         SkillCastPipeline.TestDeliverSink = (_, skill, __, ___) => _deliveredSkillIds.Add(skill);
 
+        _prevExecutor = SkillExecutorPacketServices.Executor;
+        var execGo = new GameObject("skill-visual-3050-executor");
+        _spawned.Add(execGo);
+        _executor = execGo.AddComponent<SkillExecutor>();
+        SkillExecutorPacketServices.Bind(_executor);
+
         var targetGo = new GameObject("target");
         _spawned.Add(targetGo);
         var target = targetGo.AddComponent<UserEntity>();
@@ -129,6 +137,7 @@ public sealed class SkillVisualResolveFailSoft3050EditModeTests
     public void TearDown()
     {
         SkillCastPipeline.TestDeliverSink = null;
+        SkillExecutorPacketServices.Bind(_prevExecutor);
         SkillCastPipelinePacketServices.Bind(_prevPipeline);
         ServicePacketServices.Bind(animations: _prevServiceAnim, effects: _prevEffects);
         AnimationPacketServices.Bind(animations: _prevAnimPacket);

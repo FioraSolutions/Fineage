@@ -104,7 +104,8 @@ public sealed class GoblinLookoutPose2307EditModeTests
 
     /// <summary>
     /// Mirrors monster/NPC spawn: <see cref="EntitySpawnShared.InitializeNpcAnimation"/> while inactive,
-    /// then <c>SetActive(true)</c> and <see cref="BaseAnimationController.OnSpawnActivated"/> (#2599, #3095).
+    /// then <c>SetActive(true)</c>, <see cref="NpcIdleAnimationBootstrap"/> wait commit, and
+    /// <see cref="BaseAnimationController.OnSpawnActivated"/> (#2599, #3095).
     /// </summary>
     void BeginGoblinLife(BaseAnimationController bac, Animator animator)
     {
@@ -116,6 +117,8 @@ public sealed class GoblinLookoutPose2307EditModeTests
         _goblin.SetActive(true);
         if (animator.isActiveAndEnabled)
             animator.Update(0f);
+        if (bac is NetworkAnimationController networkAnimation)
+            NpcIdleAnimationBootstrap.Apply(networkAnimation, _goblin.GetComponentInChildren<Entity>(true));
         bac.OnSpawnActivated();
         Assert.IsTrue(bac.IsMotionGraphBound, "spawn activate must bind the motion graph on an active Animator");
     }

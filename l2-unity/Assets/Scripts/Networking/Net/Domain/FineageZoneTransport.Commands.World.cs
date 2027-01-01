@@ -76,6 +76,13 @@ public sealed partial class FineageZoneTransport
             return true;
         }
 
+        RequestCrystallizeItemCommand netCrystallize = command as RequestCrystallizeItemCommand;
+        if (netCrystallize != null)
+        {
+            Session.SendCrystallizeItemRequest(netCrystallize.ObjectId, netCrystallize.Count);
+            return true;
+        }
+
         // Mobius enchant window: the scroll click, the roll, and cancel are their own opcodes.
         RequestEnchantItemCommand netEnchant = command as RequestEnchantItemCommand;
         if (netEnchant != null)

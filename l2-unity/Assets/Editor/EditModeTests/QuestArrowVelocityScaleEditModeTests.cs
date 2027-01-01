@@ -44,7 +44,6 @@ public sealed class QuestArrowVelocityScaleEditModeTests
     // Tracked for follow-up re-export; no new UseVelocityScale=True emitter may lack keys.
     private static readonly HashSet<string> LegacyMissingVelocityScaleAllowlist = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        "Assets/Resources/Data/Effects/wh_heal_v1036/wh_magic_barrier_ta.uc",
         "Assets/Resources/Data/Effects/m_u800_a_v1362/m_u800_b.uc",
         "Assets/Resources/Data/Effects/sp_decay_v102/ph_zero_g_ta.uc",
         "Assets/Resources/Data/Effects/imported-missing/e_u829_ta/e_u829_ta/e_u829_ta.uc",

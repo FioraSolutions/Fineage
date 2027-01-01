@@ -10,6 +10,7 @@ public partial class L2SlotManager
     {
         None,
         Destroy,
+        Crystallize,
         Drop
     }
 
