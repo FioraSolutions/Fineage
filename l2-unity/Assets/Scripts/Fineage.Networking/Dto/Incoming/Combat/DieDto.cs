@@ -1,20 +1,33 @@
+using Fineage.Net.Contract;
+
 public class DieDto : IWireDto
 {
     private int _objectId;
     public bool _canTeleport;
     public bool _sweepable;
     public bool _allowFixedRes;
-    public int ObjectId { get =>_objectId; }
+    public int ObjectId { get => _objectId; }
 
-    /// <summary>Fineage Net die row — Interlude restart flags are not on the wire.</summary>
+    /// <summary>Restart menu bits from <see cref="EntityDieMsg.RestartFlags"/> (player deaths).</summary>
+    public int RestartFlags { get; private set; }
+
+    public static DieDto FromEntityDie(EntityDieMsg msg)
+    {
+        if (msg == null)
+            throw new System.ArgumentNullException(nameof(msg));
+        var dto = new DieDto();
+        dto._objectId = (int)msg.EntityValue;
+        dto.RestartFlags = DieRestartMenu.NormalizeRestartFlags(msg.RestartFlags);
+        return dto;
+    }
+
+    /// <summary>Fineage Net die row for NPC deaths (no restart tail).</summary>
     public static DieDto FromZoneWire(int objectId)
     {
         var dto = new DieDto();
         dto._objectId = objectId;
         return dto;
     }
-
-    
 
     public void ReadFrom(PacketReader reader)
     {

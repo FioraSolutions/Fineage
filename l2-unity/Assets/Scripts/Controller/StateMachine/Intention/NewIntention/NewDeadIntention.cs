@@ -12,7 +12,7 @@ public class NewDeadIntention : IntentionBase
             ControllerPacketServices.Buffer.RemoveAllEffects();
             // Death drops every abnormal, including running toggles — clear the HUD toggle marks with it.
             SkillToggleState.Clear();
-            ControllerPacketServices.Dead.ShowWindow();
+            ControllerPacketServices.Dead.ShowForDie(myModel);
 
             _stateMachine.ChangeState(PlayerState.DEAD);
             _stateMachine.NotifyEvent(Event.DEAD);

@@ -179,14 +179,16 @@ namespace Fineage.Net.Contract
         public uint EntityGeneration { get; set; }
         public int KillerObjectId { get; set; }
         /// <summary>
-        /// Optional tail (Mobius <c>Die</c> restart buttons, dead player only): bit0 to castle, bit1 to siege
-        /// headquarters, bit2 to clan hall. Absent on older frames and on NPC deaths = 0.
+        /// Optional tail (Mobius <c>Die</c> restart buttons, dead player only): bit0 castle, bit1 siege HQ, bit2 clan
+        /// hall, bit3 village, bit4 fixed respawn. Absent on older frames and on NPC deaths = 0.
         /// </summary>
         public int RestartFlags { get; set; }
 
         public const int RestartCastle = 1;
         public const int RestartSiegeHq = 2;
         public const int RestartClanHall = 4;
+        public const int RestartVillage = 8;
+        public const int RestartFixed = 16;
     }
 
     public sealed class UseSkillNetMsg
@@ -231,6 +233,8 @@ namespace Fineage.Net.Contract
         public const int ReviveToSiegeHq = 4;
         /// <summary>Restart inside the clan's owned clan hall. Matches <c>DeathProtocol.ReviveToClanHall</c>.</summary>
         public const int ReviveToClanHall = 5;
+        /// <summary>Fixed respawn (Mobius <c>RequestRestartPoint</c> case 4). Matches <c>DeathProtocol.ReviveToFixed</c> when wired.</summary>
+        public const int ReviveToFixed = 6;
 
         public int Action { get; set; }
     }
