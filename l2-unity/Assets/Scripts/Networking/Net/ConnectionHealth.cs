@@ -15,6 +15,7 @@ public static class ConnectionHealth
     static readonly ConnectionHealthMonitor Monitor = new ConnectionHealthMonitor();
     static Thread _heartbeat;
     static bool _disconnectBannerLatched;
+    static string _latchedDisconnectMessage;
     static string _bannerText = "";
     static int _zoneLobbyActive;
 
@@ -93,6 +94,7 @@ public static class ConnectionHealth
         // HandleZoneClosed leaves the monitor Disconnected; a new login starts from a clean link state.
         Monitor.ResetSession();
         _disconnectBannerLatched = false;
+        Volatile.Write(ref _latchedDisconnectMessage, null);
         RefreshBanner();
     }
 
@@ -106,12 +108,22 @@ public static class ConnectionHealth
     public static void ClearDisconnectBannerLatch()
     {
         _disconnectBannerLatched = false;
+        Volatile.Write(ref _latchedDisconnectMessage, null);
+        RefreshBanner();
+    }
+
+    /// <summary>Latches the disconnect banner. Optional <paramref name="playerMessage"/> overrides the generic text.</summary>
+    public static void LatchDisconnectBanner(string playerMessage = null)
+    {
+        _disconnectBannerLatched = true;
+        if (!string.IsNullOrWhiteSpace(playerMessage))
+            Volatile.Write(ref _latchedDisconnectMessage, playerMessage.Trim());
         RefreshBanner();
     }
 
     static void LatchDisconnectBanner()
     {
-        _disconnectBannerLatched = true;
+        LatchDisconnectBanner(null);
     }
 
     // ---- main thread tick ----
@@ -171,7 +183,10 @@ public static class ConnectionHealth
     {
         string text;
         if (_disconnectBannerLatched || Monitor.State == ConnectionHealthState.Disconnected)
-            text = DisconnectedText;
+        {
+            string custom = Volatile.Read(ref _latchedDisconnectMessage);
+            text = string.IsNullOrEmpty(custom) ? DisconnectedText : custom;
+        }
         else if (Monitor.State == ConnectionHealthState.Stalled)
             text = StalledText;
         else
@@ -206,6 +221,7 @@ public static class ConnectionHealth
     {
         Monitor.ResetSession();
         _disconnectBannerLatched = false;
+        Volatile.Write(ref _latchedDisconnectMessage, null);
         Volatile.Write(ref _bannerText, "");
         Volatile.Write(ref _zoneLobbyActive, 0);
     }

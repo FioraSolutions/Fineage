@@ -49,15 +49,15 @@ public sealed partial class LobbyFlowController
     public void OnDisconnect()
     {
         LobbyCharSelectEntryPresentation.InvalidateActiveEntry();
+        GameState stateBefore = _game.GameState;
         bool wasWorldEntryInProgress = AppFlow.IsWorldEntryInProgress;
+        bool wasInGameOrBeyondCharCreation = stateBefore > GameState.CHAR_CREATION;
         CancelPendingStartupTransitions();
 
         TeleportTransitionController transition = TeleportTransitionController.Instance;
         if (transition != null)
             transition.Abort();
 
-        // Invalidate in-world client state before UI/scene transition so deferred
-        // entity waits and spawn gates cannot apply after the socket is gone.
         _game.WorldSpawnReady = false;
         World world = GameWorld;
         if (world != null)
@@ -70,6 +70,12 @@ public sealed partial class LobbyFlowController
         ApplyServices.Status?.ClearAllSessionPending();
         SpawnFrameBudget.ClearAllCancelled();
 
+        NetSession session = NetSession.TryGetBound();
+        bool lobbyAlive = session != null && session.IsLobbyConnected;
+        string disconnectLine = NetSession.ConsumePendingWorldSessionLostPlayerMessage();
+        if (!string.IsNullOrWhiteSpace(disconnectLine))
+            LoginPacketServices.CharSelect?.ShowLobbyStatus(disconnectLine);
+
         if (wasWorldEntryInProgress)
         {
             _worldEntryRequested = false;
@@ -78,31 +84,42 @@ public sealed partial class LobbyFlowController
                 scenes.CancelActiveWorldLoad();
                 scenes.ForceReloadFrontEndSingle();
             }
+
+            if (lobbyAlive)
+                _game.GameState = GameState.CHAR_SELECT;
+            else
+                OnRelogin();
+            return;
         }
-        else if (_game.GameState > GameState.CHAR_CREATION)
+
+        if (lobbyAlive)
         {
+            _worldEntryRequested = false;
+            _game.GameState = GameState.CHAR_SELECT;
             MusicPacketServices.Music?.Clear();
             if (TryScenes(out ISceneLoader scenes))
             {
                 scenes.CancelActiveWorldLoad();
-                scenes.LoadMenu();
+                if (wasInGameOrBeyondCharCreation)
+                    scenes.LoadMenu();
             }
+            return;
         }
-        else if (_game.GameState == GameState.IN_GAME)
-        {
-            _worldEntryRequested = false;
-            if (TryScenes(out ISceneLoader scenes))
-            {
-                scenes.CancelActiveWorldLoad();
-                scenes.ForceReloadFrontEndSingle();
-            }
-        }
-        else if (_game.GameState > GameState.LOGIN_SCREEN && (NetSession.TryGetBound() == null || !NetSession.TryGetBound().IsLobbyConnected))
+
+        if (stateBefore > GameState.LOGIN_SCREEN && stateBefore <= GameState.CHAR_SELECT)
         {
             // Zone TCP dropping during char-select (failed Start) is not a login
             // disconnect. OnRelogin() would SwitchCamera("Login") and null the
             // lobby camera, so clicks no longer selected a character.
             OnRelogin();
+            return;
+        }
+
+        OnRelogin();
+        if (TryScenes(out ISceneLoader relogScenes))
+        {
+            relogScenes.CancelActiveWorldLoad();
+            relogScenes.ForceReloadFrontEndSingle();
         }
     }
 
