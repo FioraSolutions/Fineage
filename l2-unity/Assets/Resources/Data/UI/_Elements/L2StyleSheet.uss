@@ -11629,3 +11629,203 @@
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
 }
+
+/* #3011 Batch 12: SeedInfoWindow + SellCropListWindow manor popups */
+.il-native-seed-info-window,
+.il-native-sell-crop-list-window {
+    position: absolute;
+    bottom: 0;
+    width: 650px;
+    min-width: 650px;
+    max-width: 650px;
+    height: 400px;
+    min-height: 400px;
+    max-height: 400px;
+    flex-grow: 1;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-seed-info-interior,
+.il-native-sell-crop-list-interior {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    position: relative;
+    flex-direction: column;
+    margin: 0;
+    padding: 32px 26px 32px 26px;
+    overflow: hidden;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-seed-info-content,
+.il-native-sell-crop-list-content {
+    position: absolute;
+    top: 14%;
+    left: 4%;
+    width: 92%;
+    height: 80%;
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.il-native-seed-info-body,
+.il-native-sell-crop-list-body {
+    flex-grow: 1;
+    position: relative;
+    align-self: stretch;
+    align-content: stretch;
+    width: auto;
+    height: auto;
+    margin-bottom: 5px;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+}
+
+.il-native-seed-info-tab-view {
+    flex-grow: 1;
+    flex-shrink: 0;
+    flex-direction: column;
+    padding-top: 5px;
+    padding-left: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    display: flex;
+}
+
+.il-native-seed-info-tab-headers {
+    flex-direction: row-reverse;
+    margin-left: 8px;
+    margin-bottom: -4px;
+}
+
+.il-native-seed-info-tab-header-line {
+    flex-grow: 1;
+    margin-right: 5px;
+    margin-bottom: -7px;
+    background-image: resource('Data/UI/Tab/Tab_DF_Bg_line');
+}
+
+.il-native-seed-info-tab-pages {
+    flex-grow: 1;
+    flex-shrink: 0;
+    flex-direction: column-reverse;
+    background-image: resource('Data/UI/Tab/Tab_DF_bg 1');
+    -unity-slice-left: 10;
+    -unity-slice-top: 10;
+    -unity-slice-right: 10;
+    -unity-slice-bottom: 10;
+    padding-top: 7px;
+    padding-right: 7px;
+    padding-bottom: 7px;
+    padding-left: 6px;
+    margin-bottom: 0;
+}
+
+.il-native-seed-info-footer {
+    flex-grow: 0;
+    flex-basis: auto;
+    flex-direction: row;
+    align-content: flex-end;
+    align-items: flex-end;
+    align-self: flex-end;
+    width: auto;
+    flex-shrink: 0;
+    height: auto;
+    display: flex;
+    visibility: visible;
+    overflow: visible;
+}
+
+.il-native-seed-info-content #tab-header-container {
+    margin-left: 8px;
+}
+
+.il-native-seed-info-content #tab-content-container {
+    flex-grow: 1;
+}
+
+.il-native-seed-info-content .tab-header {
+    background-image: resource('Data/UI/Assets/Tab/Tab_DF_Tab_Unselected');
+    background-color: transparent;
+    -unity-slice-top: 24;
+    -unity-slice-left: 5;
+    -unity-slice-bottom: 0;
+    -unity-slice-right: 5;
+    -unity-slice-scale: 1px;
+    height: 25px;
+    padding: 0;
+    width: 64px;
+    justify-content: center;
+}
+
+.il-native-seed-info-content .tab-header.active,
+.il-native-seed-info-content .tab-header.currentlySelectedTab {
+    background-image: resource('Data/UI/Assets/Tab/Tab_DF_Tab_Selected');
+    -unity-slice-top: 24;
+    -unity-slice-left: 5;
+    -unity-slice-bottom: 0;
+    -unity-slice-right: 5;
+    -unity-slice-scale: 1px;
+}
+
+.il-native-seed-info-content .tab-header:hover {
+    background-image: resource('Data/UI/Assets/Tab/Tab_DF_Tab_Unselected_Over');
+}
+
+.il-native-seed-info-content .tab-header.active:hover,
+.il-native-seed-info-content .tab-header.currentlySelectedTab:hover {
+    background-image: resource('Data/UI/Assets/Tab/Tab_DF_Tab_Selected');
+    -unity-slice-top: 24;
+    -unity-slice-left: 5;
+    -unity-slice-bottom: 0;
+    -unity-slice-right: 5;
+    -unity-slice-scale: 1px;
+}
+
+.il-native-seed-info-content .tab-header-label {
+    color: rgb(220, 220, 220);
+    font-size: 11px;
+    padding-bottom: 2px;
+    margin: 0;
+    -unity-text-align: middle-center;
+}
+
+.il-native-seed-info-content .unselected-tab {
+    display: none;
+}
+
+.il-native-seed-info-content #unity-content-viewport {
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-sell-crop-list-buttons {
+    flex-grow: 0;
+    flex-basis: auto;
+    flex-direction: row;
+    align-content: flex-end;
+    align-items: flex-end;
+    align-self: flex-end;
+    width: auto;
+    flex-shrink: 0;
+    height: 10%;
+}
+
+.il-native-sell-crop-list-action-btn {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+    align-self: auto;
+    align-items: stretch;
+}
+
+.il-native-sell-crop-list-button-label {
+    letter-spacing: 0;
+}

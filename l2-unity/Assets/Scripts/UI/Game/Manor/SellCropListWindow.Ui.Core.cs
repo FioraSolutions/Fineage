@@ -16,20 +16,13 @@ public partial class SellCropListWindow : L2PopupWindow
 
         yield return new WaitForEndOfFrame();
 
-        var dragArea = GetElementByClass("drag-area");
         _content = GetElementByClass("quest-content");
         var closeButton = GetElementById("CloseButton");
-        DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-        dragArea.AddManipulator(drag);
 
         _creatorTableWindows.InitTable(_content);
         _creatorTableWindows.LoadAsset(LoadAsset);
 
-
-
         closeButton.RegisterCallback<MouseUpEvent>(OnCloseButtonMouseUp);
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterClickWindowEvent(_windowEle, dragArea);
         CreateEmptyTable();
         OnCenterScreen(root);
 

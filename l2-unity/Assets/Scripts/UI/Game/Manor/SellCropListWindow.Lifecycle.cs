@@ -34,7 +34,7 @@ public partial class SellCropListWindow : L2PopupWindow
 
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/Manor/SellCropListWindow");
+        _windowTemplate = LoadAsset(SellCropListWindowCatalog.UxmlResource);
 
     }
 }
