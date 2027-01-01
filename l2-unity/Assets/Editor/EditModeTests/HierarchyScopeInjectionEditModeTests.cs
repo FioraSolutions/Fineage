@@ -28,6 +28,8 @@ public sealed class HierarchyScopeInjectionEditModeTests
         }
         finally
         {
+            HierarchyScopeInjection.UnbindLobby(inner);
+            HierarchyScopeInjection.UnbindLobby(outer);
             inner.Dispose();
             outer.Dispose();
         }
@@ -52,6 +54,8 @@ public sealed class HierarchyScopeInjectionEditModeTests
         }
         finally
         {
+            HierarchyScopeInjection.UnbindLobby(first);
+            HierarchyScopeInjection.UnbindLobby(second);
             second.Dispose();
             first.Dispose();
         }
