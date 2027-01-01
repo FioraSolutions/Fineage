@@ -4474,6 +4474,225 @@
     background-image: resource('Data/UI/Assets/Inventory/inventory_trash');
 }
 
+.il-native-clan-ask-join-window {
+    position: absolute;
+    width: 300px;
+    min-width: 300px;
+    max-width: 300px;
+    height: 180px;
+    min-height: 180px;
+    max-height: 180px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgb(0, 0, 0);
+    overflow: hidden;
+}
+
+.il-native-clan-ask-join-interior {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    position: relative;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.il-native-clan-ask-join-background {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+    align-items: center;
+}
+
+.il-native-clan-ask-join-back-image {
+    align-self: center;
+    width: 92%;
+    max-width: 92%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0.21);
+    border-width: 1px;
+    border-color: rgba(44, 42, 34, 0.6);
+    border-radius: 1px;
+}
+
+.il-native-clan-ask-join-content {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.il-native-clan-ask-join-body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 10px;
+    align-items: center;
+    justify-content: center;
+}
+
+.il-native-clan-ask-join-text-box {
+    width: 90%;
+    height: 40px;
+    margin: 0 0 10px 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.il-native-clan-ask-join-invitation-text {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    color: rgb(165, 166, 161);
+    font-size: 12px;
+}
+
+.il-native-clan-ask-join-progress-section {
+    width: 91%;
+    height: 12px;
+    margin: 5px 0 15px 0;
+    padding: 0;
+    align-self: center;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 1;
+    flex-grow: 1;
+}
+
+.il-native-clan-ask-join-progress-bg,
+.il-native-clan-ask-join-progress-gauge {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: flex-start;
+}
+
+.il-native-clan-ask-join-progress-gauge {
+    overflow: hidden;
+}
+
+.il-native-clan-ask-join-gauge-cap-bg-left,
+.il-native-clan-ask-join-gauge-cap-fill-left {
+    width: 4px;
+    min-width: 4px;
+    max-width: 4px;
+    height: 12px;
+    max-height: 12px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    -unity-slice-left: 2;
+    -unity-slice-top: 2;
+    -unity-slice-right: 2;
+    -unity-slice-bottom: 2;
+}
+
+.il-native-clan-ask-join-gauge-cap-bg-center,
+.il-native-clan-ask-join-gauge-cap-fill-center {
+    flex-grow: 1;
+    min-width: 0;
+    max-height: 12px;
+    align-self: stretch;
+    -unity-slice-left: 2;
+    -unity-slice-top: 2;
+    -unity-slice-right: 2;
+    -unity-slice-bottom: 2;
+}
+
+.il-native-clan-ask-join-gauge-cap-bg-right,
+.il-native-clan-ask-join-gauge-cap-fill-right {
+    width: 4px;
+    min-width: 4px;
+    max-width: 4px;
+    height: 12px;
+    max-height: 12px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    -unity-slice-left: 2;
+    -unity-slice-top: 2;
+    -unity-slice-right: 2;
+    -unity-slice-bottom: 2;
+}
+
+.il-native-clan-ask-join-gauge-cap-bg-left {
+    background-image: resource('Data/UI/Status/Gauge/Gauge_DF_Attribute_Earth/Gauge_DF_Attribute_Earth_bg_Left');
+}
+
+.il-native-clan-ask-join-gauge-cap-bg-center {
+    background-image: resource('Data/UI/Status/Gauge/Gauge_DF_Attribute_Earth/Gauge_DF_Attribute_Earth_bg_Center');
+}
+
+.il-native-clan-ask-join-gauge-cap-bg-right {
+    background-image: resource('Data/UI/Status/Gauge/Gauge_DF_Attribute_Earth/Gauge_DF_Attribute_Earth_bg_Right');
+}
+
+.il-native-clan-ask-join-gauge-cap-fill-left {
+    background-image: resource('Data/UI/Status/Gauge/Gauge_DF_Attribute_Earth/Gauge_DF_Attribute_Earth_Left');
+}
+
+.il-native-clan-ask-join-gauge-cap-fill-center {
+    background-image: resource('Data/UI/Status/Gauge/Gauge_DF_Attribute_Earth/Gauge_DF_Attribute_Earth_Center');
+}
+
+.il-native-clan-ask-join-gauge-cap-fill-right {
+    background-image: resource('Data/UI/Status/Gauge/Gauge_DF_Attribute_Earth/Gauge_DF_Attribute_Earth_Right');
+}
+
+.il-native-clan-ask-join-buttons {
+    flex-direction: row;
+    margin: 0;
+    padding: 0;
+    align-self: center;
+    justify-content: center;
+    align-items: center;
+}
+
+.il-native-clan-ask-join-buttons .il-native-clan-ask-join-action-btn {
+    margin-left: 10px;
+    margin-right: 10px;
+}
+
+.il-native-clan-ask-join-action-btn {
+    width: 80px;
+    height: 25px;
+    min-width: 80px;
+    min-height: 25px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(188, 188, 188, 0);
+}
+
+.il-native-clan-ask-join-button-label {
+    letter-spacing: 0;
+}
+
 .exit-window {
     width: 240px;
     height: 336px;

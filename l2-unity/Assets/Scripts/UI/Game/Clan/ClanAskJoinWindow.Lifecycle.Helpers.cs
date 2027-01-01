@@ -7,7 +7,7 @@ public partial class ClanAskJoinWindow : L2PopupWindow
 {
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/ClanAskJoinWindow");
+        _windowTemplate = LoadAsset(ClanAskJoinWindowCatalog.UxmlResource);
     }
 
     protected override IEnumerator BuildWindow(VisualElement root)
@@ -27,14 +27,11 @@ public partial class ClanAskJoinWindow : L2PopupWindow
     protected override void InitWindow(VisualElement root)
     {
         base.InitWindow(root);
-        var dragArea = GetElementByClass("drag-area");
-        DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-        dragArea.AddManipulator(drag);
+        ClanAskJoinWindowChrome.Apply(this, _windowEle);
         _progressBar = GetElementById("ProgressGauge");
         _invitationText = (Label)GetElementById("invitationText");
         _yesButton = (Button)GetElementById("YesButton");
         _noButton = (Button)GetElementById("NoButton");
-        RegisterClickWindowEvent(_windowEle, dragArea);
         _yesButton.RegisterCallback<ClickEvent>(OnYesClicked);
         _noButton.RegisterCallback<ClickEvent>(OnNoClicked);
     }
