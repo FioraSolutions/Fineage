@@ -158,11 +158,24 @@ def main(argv: list[str] | None = None) -> int:
     errors: list[str] = []
     skipped_classes: set[str] = set()
     claimed: dict[Path, Path] = {}
+    # (package lower, props stem lower) -> one committed path (check-texture-alpha-import resolves by name)
+    by_object_name: dict[tuple[str, str], Path] = {}
     for pkg in packages:
         if not any(rel.parts[0] not in NON_MATERIAL_CLASSES for rel in
                    (p.relative_to(pkg) for p in pkg.rglob("*" + SUFFIX))):
             print(f"note: package {pkg.name} holds no material object", file=sys.stderr)
             continue
+        for root in roots:
+            if root == "StaticMeshes":
+                continue
+            corpus_pkg = repo_folder(root, pkg.name)
+            if corpus_pkg is None:
+                continue
+            for existing in corpus_pkg.rglob("*" + SUFFIX):
+                if existing.name.startswith("._"):
+                    continue
+                key = (pkg.name.lower(), existing.stem.lower())
+                by_object_name.setdefault(key, existing)
         for src in sorted(pkg.rglob("*" + SUFFIX)):
             if src.name.startswith("._"):
                 continue
@@ -179,6 +192,14 @@ def main(argv: list[str] | None = None) -> int:
             if first != src:
                 errors.append(f"CLASH {_rel(dest)}: both {first} and {src} map here")
                 continue
+            name_key = (pkg.name.lower(), dest.stem.lower())
+            prev_name = by_object_name.get(name_key)
+            if prev_name is not None and prev_name != dest:
+                errors.append(
+                    f"NAME_CLASH {_rel(dest)}: {dest.stem} already at {_rel(prev_name)} "
+                    f"(export {rel.as_posix()}; keep the umodel Class/Group path, never a second copy)")
+                continue
+            by_object_name[name_key] = dest
             if dest.exists():
                 if dest.read_bytes() == src.read_bytes():
                     identical += 1
