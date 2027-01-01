@@ -15,6 +15,7 @@ MAPS = os.path.join(REPO, "l2-unity", "Assets", "Resources", "Data", "Maps")
 sys.path.insert(0, os.path.join(REPO, "scripts", "lib"))
 sys.path.insert(0, os.path.join(REPO, "tools", "interlude-extract"))
 
+import meta_dump_resolver  # noqa: E402
 from reconcile_sma_actors import official_exports  # noqa: E402
 from sma_collision_flags import (  # noqa: E402
     count_missing_collision_flags,
@@ -47,8 +48,14 @@ def main() -> int:
 
     failed = False
     for tile in tiles:
-        t3d_path = os.path.join(MAPS, tile, "Meta", tile + ".t3d")
-        if not os.path.isfile(t3d_path):
+        try:
+            dump = meta_dump_resolver.resolve(tile, MAPS)
+        except meta_dump_resolver.MetaDumpConflict as ex:
+            failed = True
+            print(str(ex), file=sys.stderr)
+            continue
+        t3d_path = dump.t3d_path
+        if not t3d_path:
             continue
         with open(t3d_path, encoding="utf-8") as handle:
             text = handle.read()
