@@ -28,6 +28,7 @@ public sealed class ZoneNameBannerOverlay : MonoBehaviour, IZoneTitleBanner
     Label _front;
     Label _back;
     string _pendingZoneName;
+    bool _presentationCommitted;
     readonly ZoneTitleFadeState _fade = new ZoneTitleFadeState();
 
     public ZoneTitleFadeState Fade => _fade;
@@ -62,6 +63,14 @@ public sealed class ZoneNameBannerOverlay : MonoBehaviour, IZoneTitleBanner
     }
 
     public void Pump(float unscaledDeltaTime) => Tick(unscaledDeltaTime);
+
+    public bool ConsumePresentationCommitted()
+    {
+        if (!_presentationCommitted)
+            return false;
+        _presentationCommitted = false;
+        return true;
+    }
 
     void Update() => Tick(Time.unscaledDeltaTime);
 
@@ -106,6 +115,7 @@ public sealed class ZoneNameBannerOverlay : MonoBehaviour, IZoneTitleBanner
         _fade.Begin();
         _root.style.display = DisplayStyle.Flex;
         _root.style.opacity = 1f;
+        _presentationCommitted = true;
     }
 
     void LayoutForZoneName(string zoneName)
