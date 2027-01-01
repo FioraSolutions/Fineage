@@ -8240,7 +8240,7 @@
     flex-shrink: 0;
     margin: 0;
     padding: 0;
-    background-color: rgba(0, 0, 0, 0);
+    background-color: rgb(0, 0, 0);
     overflow: hidden;
 }
 
@@ -8256,8 +8256,10 @@
     flex-shrink: 0;
     margin: 0;
     padding: 0;
+    background-color: rgb(0, 0, 0);
     background-image: resource('Data/UI/Merchant/Interlude/Store1_back');
     -unity-background-scale-mode: stretch-to-fill;
+    overflow: hidden;
 }
 
 .il-native-dealer-panel-title {
@@ -8283,6 +8285,13 @@
     width: 239px;
     margin: 0;
     padding: 0;
+    overflow: hidden;
+}
+
+.il-native-dealer-scroll #unity-content-viewport {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
 }
 
 .il-native-dealer-scroll-top {
@@ -8301,6 +8310,41 @@
     flex-direction: row;
     flex-wrap: wrap;
     align-content: flex-start;
+    width: 239px;
+    max-width: 239px;
+    overflow: hidden;
+}
+
+/* ShopWnd ItemWindow: 32×32 icons, gapX=5, gapY=3, 6 columns in 239px (docs/ui-original/ShopWnd.json). */
+.il-native-dealer-slot-host .il-native-inventory-bag-slot {
+    width: 32px;
+    min-width: 32px;
+    max-width: 32px;
+    height: 32px;
+    min-height: 32px;
+    max-height: 32px;
+    margin-top: 0;
+    margin-right: 5px;
+    margin-bottom: 3px;
+    margin-left: 0;
+    overflow: hidden;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-dealer-slot-host .il-native-inventory-bag-slot:nth-child(6n) {
+    margin-right: 0;
+}
+
+.il-native-dealer-slot-host .il-native-inventory-bag-slot-bg {
+    margin: 0;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    max-width: 32px;
+    min-height: 32px;
+    max-height: 32px;
+    -unity-background-scale-mode: stretch-to-fill;
 }
 
 .il-native-dealer-footer {
@@ -8470,7 +8514,7 @@
 .il-native-dealer-footer-buttons {
     position: absolute;
     left: 51px;
-    top: 352px;
+    top: 372px;
     width: 156px;
     height: 23px;
     flex-direction: row;

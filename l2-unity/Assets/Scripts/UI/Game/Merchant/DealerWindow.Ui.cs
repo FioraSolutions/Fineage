@@ -12,7 +12,7 @@ public partial class DealerWindow : L2PopupWindow
     protected override void LoadAssets()
     {
         _windowTemplate = LoadAsset("Data/UI/_Elements/Game/Merchant/DealerWindow");
-        _inventorySlotTemplate = LoadAsset(L2InventoryUiAssets.Slot);
+        _inventorySlotTemplate = LoadAsset(L2InventoryUiAssets.InventoryBagSlot);
     }
 
     protected override void InitWindow(VisualElement root)
