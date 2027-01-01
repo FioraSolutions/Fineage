@@ -18,6 +18,7 @@ missing on ``origin/dev``. CI fails when:
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from dataclasses import dataclass

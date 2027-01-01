@@ -440,3 +440,94 @@ def resolve_all(maps_root: str = MAPS_ROOT) -> Iterator[MetaDump]:
     """Every committed tile's resolved dump; a divergent tile raises, never skips."""
     for tile in committed_tiles(maps_root):
         yield resolve(tile, maps_root)
+
+
+# --------------------------------------------------------------------------- StaticMeshActor collision flags (#2815)
+REQUIRED_T3D_COLLISION_FLAGS: tuple[str, ...] = (
+    "bCollideActors",
+    "bBlockActors",
+    "bBlockPlayers",
+    "bBlockZeroExtentTraces",
+    "bBlockNonZeroExtentTraces",
+)
+
+_SMA_COLLISION_DEFAULTS: dict[str, bool] = {name: True for name in REQUIRED_T3D_COLLISION_FLAGS}
+
+_SMA_BLOCK = re.compile(
+    r"^(?P<indent>[ \t]*)Begin Actor Class=StaticMeshActor Name=(?P<name>\w+)\r?\n"
+    r"(?P<body>.*?)^(?P=indent)End Actor[ \t]*\r?$",
+    re.M | re.S,
+)
+
+
+def _collision_flag_line_re(flag: str) -> re.Pattern[str]:
+    return re.compile(r"^[ \t]*" + re.escape(flag) + r"=(True|False)[ \t]*\r?$", re.M)
+
+
+def _patch_static_mesh_actor_collision_block(block_text: str, flags: dict[str, bool]) -> tuple[str, int]:
+    match = re.match(
+        r"^(?P<indent>[ \t]*)Begin Actor Class=StaticMeshActor Name=(?P<name>\w+)\r?\n(?P<body>.*?)"
+        r"^(?P=indent)End Actor[ \t]*\r?$",
+        block_text,
+        re.M | re.S,
+    )
+    if not match:
+        return block_text, 0
+
+    indent = match.group("indent")
+    prop_indent = indent + "    "
+    body = match.group("body")
+    insertions: list[str] = []
+    patched = 0
+
+    for flag in REQUIRED_T3D_COLLISION_FLAGS:
+        value = "True" if flags.get(flag, _SMA_COLLISION_DEFAULTS[flag]) else "False"
+        line_re = _collision_flag_line_re(flag)
+        desired = prop_indent + flag + "=" + value
+        if line_re.search(body):
+            body, _ = line_re.subn(desired, body, count=1)
+            continue
+        insertions.append(desired)
+        patched += 1
+
+    if not insertions:
+        return block_text, 0
+
+    new_body = body.rstrip("\r\n") + "\n" + "\n".join(insertions) + "\n"
+    return (
+        indent + "Begin Actor Class=StaticMeshActor Name=" + match.group("name") + "\n"
+        + new_body
+        + indent + "End Actor",
+        patched,
+    )
+
+
+def patch_t3d_static_mesh_collision(
+    text: str,
+    flags_by_name: dict[str, dict[str, bool]],
+) -> tuple[str, int]:
+    """Ensure every StaticMeshActor block carries explicit UE2 collision flag lines."""
+    total = 0
+    out_parts: list[str] = []
+    last_end = 0
+    for match in _SMA_BLOCK.finditer(text):
+        out_parts.append(text[last_end : match.start()])
+        name = match.group("name")
+        flags = flags_by_name.get(name) or dict(_SMA_COLLISION_DEFAULTS)
+        patched_block, count = _patch_static_mesh_actor_collision_block(match.group(0), flags)
+        total += count
+        out_parts.append(patched_block)
+        last_end = match.end()
+    out_parts.append(text[last_end:])
+    return "".join(out_parts), total
+
+
+def count_missing_collision_flags(text: str) -> list[tuple[str, list[str]]]:
+    """[(actorName, [missingFlag, ...]), ...] for guard --check."""
+    missing: list[tuple[str, list[str]]] = []
+    for match in _SMA_BLOCK.finditer(text):
+        body = match.group("body")
+        absent = [flag for flag in REQUIRED_T3D_COLLISION_FLAGS if not _collision_flag_line_re(flag).search(body)]
+        if absent:
+            missing.append((match.group("name"), absent))
+    return missing
