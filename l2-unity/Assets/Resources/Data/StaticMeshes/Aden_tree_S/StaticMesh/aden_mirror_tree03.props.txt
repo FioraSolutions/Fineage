@@ -1,0 +1,28 @@
+Materials[4] =
+{
+    Materials[0] =
+    {
+        Material = Texture'aden_mirrortree.aden_mirrortree_bark02'
+        EnableCollision = true
+    }
+    Materials[1] =
+    {
+        Material = Texture'aden_mirrortree.aden_mirrortree_bark01'
+        EnableCollision = true
+    }
+    Materials[2] =
+    {
+        Material = Shader'aden_mirrortree.aden_mirrortree_leaf01_1'
+        EnableCollision = false
+    }
+    Materials[3] =
+    {
+        Material = Shader'aden_mirrortree.aden_mirrortree_leaf02_1'
+        EnableCollision = false
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0

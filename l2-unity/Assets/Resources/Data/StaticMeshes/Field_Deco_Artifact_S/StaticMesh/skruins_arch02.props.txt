@@ -1,28 +1,24 @@
-Materials[3] =
+Materials[4] =
 {
     Materials[0] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Texture'Field_Deco_Artifact_T.sk_ruins.stone_033'
+        Material = Texture'sk_ruins.stone_033'
         EnableCollision = true
-        
     }
     Materials[1] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Texture'Field_Deco_Artifact_T.sk_ruins.stone_06'
+        Material = Texture'sk_ruins.stone_06'
         EnableCollision = true
-        
     }
     Materials[2] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Texture'Field_Deco_Artifact_T.sk_ruins.stone_02'
+        Material = Texture'sk_ruins.stone_033'
         EnableCollision = true
-        
+    }
+    Materials[3] =
+    {
+        Material = Texture'sk_ruins.stone_02'
+        EnableCollision = true
     }
 }
 UseSimpleLineCollision = false

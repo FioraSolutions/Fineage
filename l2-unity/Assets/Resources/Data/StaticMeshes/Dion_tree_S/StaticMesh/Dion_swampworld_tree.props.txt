@@ -1,0 +1,58 @@
+Materials[10] =
+{
+    Materials[0] =
+    {
+        Material = Texture'swamp_t.deadbark1a'
+        EnableCollision = true
+    }
+    Materials[1] =
+    {
+        Material = Shader'swamp_t.in_fence_1'
+        EnableCollision = true
+    }
+    Materials[2] =
+    {
+        Material = Texture'swamp_t.a3'
+        EnableCollision = true
+    }
+    Materials[3] =
+    {
+        Material = Texture'swamp_t.a9'
+        EnableCollision = true
+    }
+    Materials[4] =
+    {
+        Material = Shader'swamp_t.a8_1'
+        EnableCollision = true
+    }
+    Materials[5] =
+    {
+        Material = Shader'swamp_t.deadwtreegrass1_1'
+        EnableCollision = false
+    }
+    Materials[6] =
+    {
+        Material = Shader'swamp_t.deadwtreegrass2_1'
+        EnableCollision = false
+    }
+    Materials[7] =
+    {
+        Material = Texture'swamp_t.fungus_out'
+        EnableCollision = true
+    }
+    Materials[8] =
+    {
+        Material = Texture'swamp_t.fungus_in'
+        EnableCollision = true
+    }
+    Materials[9] =
+    {
+        Material = Shader'swamp_t.out_fence_1_1'
+        EnableCollision = true
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0

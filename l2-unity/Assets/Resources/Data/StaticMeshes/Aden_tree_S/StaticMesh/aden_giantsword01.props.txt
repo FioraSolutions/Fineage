@@ -1,0 +1,23 @@
+Materials[3] =
+{
+    Materials[0] =
+    {
+        Material = Texture'sword.aden_sword01'
+        EnableCollision = true
+    }
+    Materials[1] =
+    {
+        Material = Texture'sword.aden_sword_ter'
+        EnableCollision = true
+    }
+    Materials[2] =
+    {
+        Material = Shader'sword.sden_sword_vie_1'
+        EnableCollision = false
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0

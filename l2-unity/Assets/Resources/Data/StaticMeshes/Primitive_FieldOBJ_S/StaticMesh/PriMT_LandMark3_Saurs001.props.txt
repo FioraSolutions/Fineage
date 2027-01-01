@@ -1,20 +1,24 @@
-Materials[2] =
+Materials[4] =
 {
     Materials[0] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Texture'Primitive_FieldOBJ_T.LandMark.Primitive_Saurs_bone001'
+        Material = Texture'LandMark.Primitive_Saurs_bone001'
         EnableCollision = true
-        
     }
     Materials[1] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Texture'Primitive_FieldOBJ_T.LandMark.Primitive_Saurs_bone002'
+        Material = Texture'LandMark.Primitive_Saurs_bone002'
         EnableCollision = true
-        
+    }
+    Materials[2] =
+    {
+        Material = Texture'LandMark.Primitive_Boss_DecoLeaf001'
+        EnableCollision = true
+    }
+    Materials[3] =
+    {
+        Material = Texture'LandMark.Primitive_Boss_DecoLeaf002'
+        EnableCollision = true
     }
 }
 UseSimpleLineCollision = false

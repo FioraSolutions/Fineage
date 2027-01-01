@@ -1,0 +1,28 @@
+Materials[4] =
+{
+    Materials[0] =
+    {
+        Material = Shader'volcano_Tree.aden_tree01_1shader'
+        EnableCollision = true
+    }
+    Materials[1] =
+    {
+        Material = Texture'volcano_Tree.Aden_tree01_2'
+        EnableCollision = true
+    }
+    Materials[2] =
+    {
+        Material = Shader'volcano_Tree.aden_leaf01_1'
+        EnableCollision = false
+    }
+    Materials[3] =
+    {
+        Material = Shader'volcano_Tree.aden_tree01shader'
+        EnableCollision = true
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0

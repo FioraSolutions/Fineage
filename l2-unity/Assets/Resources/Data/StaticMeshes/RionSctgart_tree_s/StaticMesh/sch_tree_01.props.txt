@@ -1,0 +1,28 @@
+Materials[4] =
+{
+    Materials[0] =
+    {
+        Material = Texture'tree.sch_tree1_bark1'
+        EnableCollision = true
+    }
+    Materials[1] =
+    {
+        Material = Texture'tree.sch_tree1_bark2'
+        EnableCollision = true
+    }
+    Materials[2] =
+    {
+        Material = Shader'tree.Sch_tree1_leaf_S'
+        EnableCollision = true
+    }
+    Materials[3] =
+    {
+        Material = Texture'tree.sch_tree1_bark3'
+        EnableCollision = true
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0
