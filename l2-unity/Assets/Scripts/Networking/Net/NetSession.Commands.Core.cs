@@ -57,6 +57,9 @@ public sealed partial class NetSession
     public Task SendValidatePosition(int x, int y, int z, int heading) =>
         _commandSender.SendValidatePositionAsync(x, y, z, heading);
 
+    public Task SendAppearing() =>
+        _commandSender.SendAppearingAsync();
+
     public Task SendSay(string text, int chatType, string target = "") =>
         _commandSender.SendSayAsync(text, chatType, target);
 

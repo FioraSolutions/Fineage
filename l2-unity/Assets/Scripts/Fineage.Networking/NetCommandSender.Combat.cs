@@ -104,6 +104,16 @@ public sealed partial class NetCommandSender
             _nextSeq());
     }
 
+    /// <summary>Interlude Appearing (opcode 0x30, empty body). The zone answers with UserInfo after client-local teleport.</summary>
+    public Task SendAppearingAsync()
+    {
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("tx.appearing", "");
+        if (!TryGetZone(out NetTransport zone))
+            return Task.CompletedTask;
+        return zone.SendAsync(NetOpcode.Appearing, NetCodec.EncodeAppearing(), _nextSeq());
+    }
+
     public Task SendSayAsync(string text, int chatType, string target = "")
     {
         if (!TryGetZone(out NetTransport zone))
