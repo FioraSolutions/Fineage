@@ -4693,6 +4693,181 @@
     letter-spacing: 0;
 }
 
+.il-native-show-list-window {
+    position: absolute;
+    width: 277px;
+    min-width: 277px;
+    max-width: 277px;
+    height: 265px;
+    min-height: 265px;
+    max-height: 265px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgb(0, 0, 0);
+    overflow: hidden;
+}
+
+.il-native-show-list-interior {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    position: relative;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.il-native-show-list-background {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+    align-items: center;
+}
+
+.il-native-show-list-back-main {
+    position: absolute;
+    align-self: center;
+    top: 1px;
+    width: 92%;
+    max-width: 92%;
+    height: 159px;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0.21);
+    border-width: 1px;
+    border-color: rgba(44, 42, 34, 0.6);
+    border-radius: 1px;
+}
+
+.il-native-show-list-back-footer {
+    position: absolute;
+    align-self: center;
+    top: 73%;
+    width: 92%;
+    max-width: 92%;
+    height: 15%;
+    max-height: 60%;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0.21);
+    border-width: 1px;
+    border-color: rgba(44, 42, 34, 0.6);
+    border-radius: 1px;
+}
+
+.il-native-show-list-content {
+    position: absolute;
+    left: 10px;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.il-native-show-list-head {
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.il-native-show-list-body {
+    margin: 0 0 9px 0;
+    padding: 0;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-start;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.il-native-show-list-combo {
+    width: 180px;
+    min-width: 90%;
+    max-width: none;
+    height: auto;
+    margin: 0 0 20px 0;
+    flex-shrink: 0;
+    flex-grow: 0;
+    align-self: center;
+}
+
+.il-native-show-list-text-box {
+    margin: 15px 5px 0 5px;
+    padding: 0;
+    height: 30px;
+    display: flex;
+}
+
+.il-native-show-list-prompt {
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+    color: rgb(165, 166, 161);
+    font-size: 12px;
+    width: auto;
+}
+
+.il-native-show-list-footer {
+    margin: 0;
+    padding: 0;
+    flex-direction: column;
+    width: 270px;
+    align-self: center;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 1;
+    flex-grow: 0;
+    height: 55px;
+}
+
+.il-native-show-list-buttons {
+    flex-direction: row;
+    margin: 0;
+    padding: 0;
+    align-self: center;
+}
+
+.il-native-show-list-action-btn {
+    height: 20px;
+    min-height: 20px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(188, 188, 188, 0);
+}
+
+.il-native-show-list-button-label {
+    letter-spacing: 0;
+}
+
+.il-native-show-list-loading-anim {
+    width: 216px;
+    height: 216px;
+    position: absolute;
+    align-self: center;
+    top: 16%;
+    left: auto;
+    margin-left: 0;
+    flex-grow: 1;
+    display: none;
+    background-image: resource('Data/UI/Enchant/loading_anim/ItemEnchant_DF_Effect_Loading_33');
+}
+
 .exit-window {
     width: 240px;
     height: 336px;
