@@ -7,15 +7,6 @@ using static L2Slot;
 
 public partial class ToolTipSimple
 {
-    private void HandleTimeLeftUpdated(int skillId, float newTimeLeft, VisualElement elementToUpdate)
-    {
-        if (elementToUpdate != null)
-        {
-            Label label = (Label)elementToUpdate;
-            label.text = TimeUtils.FormatTime(newTimeLeft);
-        }
-    }
-
     private bool GetForceBelow(string[] ids)
     {
         int position = Int32.Parse(ids[0]);
