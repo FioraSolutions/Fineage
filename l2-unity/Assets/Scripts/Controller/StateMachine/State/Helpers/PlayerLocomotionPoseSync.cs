@@ -52,7 +52,7 @@ public static class PlayerLocomotionPoseSync
         if (PlayerLocomotionCrossFade.IsAlreadyPlaying(controller, locoStateName))
             return null;
 
-        animations.PlayAnimation(entity.Identity.Id, animRequest, true);
+        ControllerPacketServices.Animations.PlayAnimation(entity.Identity.Id, animRequest, true);
         return locoStateName;
     }
 
