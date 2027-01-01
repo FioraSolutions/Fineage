@@ -67,6 +67,7 @@ public sealed class SharedMotionPipelineEditModeTests
         BaseAnimationController body = _pawn.GetComponent<BaseAnimationController>();
         AnimationClip clip = ScaledClip();
 
+        body.SetAnimationManager(lobbyAnimations);
         lobbyAnimations.PlayMotionClip(body, clip);
         body.EvaluateMotionGraph(0.25f);
 

@@ -53,6 +53,10 @@ YAW_TOLERANCE_UNITS = 4
 _T3D_ACTOR = "Begin Actor Class=StaticMeshActor Name="
 _ROT = re.compile(r"(Pitch|Yaw|Roll)=(-?\d+)")
 _VEC = re.compile(r"([XYZ])=(-?[\d.]+)")
+_SKIN = re.compile(
+    r"^Skins\((\d+)\)\s*=\s*(?:Material|Texture|Shader)'([^']+)'$",
+    re.IGNORECASE,
+)
 
 
 class MetaDumpConflict(RuntimeError):
@@ -72,6 +76,8 @@ class Actor:
     # Rotation= / SwayRotationOrig= as written; (0, 0, 0) when the dump omits both.
     rotation: tuple[int, int, int] = (0, 0, 0)
     sway_rotation: tuple[int, int, int] | None = None
+    # Actor Skins(i)= overrides from the map t3d (sparse slot index → UE material path).
+    skin_overrides: tuple[tuple[int, str], ...] = ()
 
     @property
     def mesh(self) -> str:
@@ -161,6 +167,7 @@ def parse_t3d_actors(path: str) -> list[Actor]:
         location = (0.0, 0.0, 0.0)
         rotation = (0, 0, 0)
         sway: tuple[int, int, int] | None = None
+        skins: dict[int, str] = {}
         index += 1
         while index < len(lines) and "End Actor" not in lines[index]:
             entry = lines[index]
@@ -175,10 +182,17 @@ def parse_t3d_actors(path: str) -> list[Actor]:
             elif entry.startswith("Location="):
                 vector = dict(_VEC.findall(entry))
                 location = tuple(float(vector.get(axis, 0)) for axis in "XYZ")  # type: ignore[assignment]
+            else:
+                skin_match = _SKIN.match(entry)
+                if skin_match:
+                    skins[int(skin_match.group(1))] = skin_match.group(2)
             index += 1
 
         if mesh:
-            actors.append(Actor(name, mesh, location[0], location[1], location[2], rotation, sway))
+            skin_tuple = tuple(sorted(skins.items()))
+            actors.append(
+                Actor(name, mesh, location[0], location[1], location[2], rotation, sway, skin_tuple)
+            )
         index += 1
 
     return actors

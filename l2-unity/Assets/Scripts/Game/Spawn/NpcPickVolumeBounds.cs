@@ -46,8 +46,13 @@ public static class NpcPickVolumeBounds
         return bounds;
     }
 
+    public static float GetUniformDrawScale(GameObject pawnRoot) =>
+        UniformDrawScale(pawnRoot != null ? pawnRoot.transform : null);
+
     /// <summary>
     /// Union of retail cylinder and cached Wait-pose body bounds (local root space).
+    /// Cylinder and mesh extents are scaled by uniform pawn draw scale so <c>BoxCollider.size</c>
+    /// grows with <see cref="Transform.localScale"/> while cache keys stay per-scale (#3017).
     /// </summary>
     public static Bounds ComputePickBoundsLocal(
         GameObject pawnRoot,
@@ -57,11 +62,14 @@ public static class NpcPickVolumeBounds
         float halfHeightMeters,
         out bool usedWaitBody)
     {
-        Bounds pick = RetailCylinderBoundsLocal(radiusMeters, halfHeightMeters);
+        float drawScale = UniformDrawScale(pawnRoot != null ? pawnRoot.transform : null);
+        Bounds pick = RetailCylinderBoundsLocal(
+            radiusMeters * drawScale,
+            halfHeightMeters * drawScale);
         usedWaitBody = false;
         if (TryGetWaitPoseBodyBoundsLocal(pawnRoot, npcId, npcgrp, out Bounds body))
         {
-            pick.Encapsulate(body);
+            pick.Encapsulate(ScaleBoundsUniform(body, drawScale));
             usedWaitBody = true;
         }
 
@@ -300,12 +308,16 @@ public static class NpcPickVolumeBounds
             return false;
 
         Animator animator = pawnRoot.GetComponentInChildren<Animator>(true);
-        AnimationClip wait = LocomotionGait.FindClip(animator, MonsterAnim.Wait, creatureSlotFamily: true);
+        AnimationClip wait = ResolveWaitPickClip(animator);
         if (wait == null)
         {
-            Debug.LogError(
-                "[NpcPickVolume] npc id=" + npcId + " model=" + pawnRoot.name
-                + ": no Wait animation clip, using retail collision cylinder only for pick");
+            if (npcId != 0)
+            {
+                Debug.LogError(
+                    "[NpcPickVolume] npc id=" + npcId + " model=" + pawnRoot.name
+                    + ": no Wait animation clip, using retail collision cylinder only for pick");
+            }
+
             return false;
         }
 
@@ -369,21 +381,45 @@ public static class NpcPickVolumeBounds
         if (pawnRoot == null)
             return false;
 
+        Animator animator = pawnRoot.GetComponentInChildren<Animator>(true);
+        bool animatorWasEnabled = animator != null && animator.enabled;
+        if (animator != null)
+        {
+            animator.enabled = false;
+            animator.Rebind();
+            animator.Update(0f);
+        }
+
+        Physics.SyncTransforms();
+        PrimeBodyRenderersForBoundsSampling(pawnRoot);
+
         Renderer[] bodyRenderers = CollectBodyRenderers(pawnRoot);
         if (bodyRenderers.Length == 0)
+        {
+            if (animator != null)
+                animator.enabled = animatorWasEnabled;
             return false;
+        }
 
         Transform root = pawnRoot.transform;
         bool any = false;
-        for (int r = 0; r < bodyRenderers.Length; r++)
+        try
         {
-            Renderer renderer = bodyRenderers[r];
-            if (renderer == null || !renderer.enabled)
-                continue;
-            if (renderer is SkinnedMeshRenderer skinned)
-                EncapsulateSkinnedMeshInRootLocal(ref localBounds, skinned, root, ref any);
-            else
-                EncapsulateWorldBoundsInRootLocal(ref localBounds, renderer.bounds, root, ref any);
+            for (int r = 0; r < bodyRenderers.Length; r++)
+            {
+                Renderer renderer = bodyRenderers[r];
+                if (renderer == null || !renderer.enabled)
+                    continue;
+                if (renderer is SkinnedMeshRenderer skinned)
+                    EncapsulateSkinnedMeshInRootLocal(ref localBounds, skinned, root, ref any);
+                else
+                    EncapsulateWorldBoundsInRootLocal(ref localBounds, renderer.bounds, root, ref any);
+            }
+        }
+        finally
+        {
+            if (animator != null)
+                animator.enabled = animatorWasEnabled;
         }
 
         return any;
@@ -569,5 +605,32 @@ public static class NpcPickVolumeBounds
     {
         float s = Mathf.Abs(scale) < 0.0001f ? 1f : scale;
         return value / s;
+    }
+
+    static AnimationClip ResolveWaitPickClip(Animator animator)
+    {
+        if (animator == null)
+            return null;
+
+        AnimationClip creature = LocomotionGait.FindClip(animator, MonsterAnim.Wait, creatureSlotFamily: true);
+        if (creature != null)
+            return creature;
+
+        return NpcWaitClipResolver.ResolveBaseWait(animator);
+    }
+
+    static float UniformDrawScale(Transform pawnRoot)
+    {
+        if (pawnRoot == null)
+            return 1f;
+        float s = pawnRoot.lossyScale.x;
+        return Mathf.Abs(s) < 0.0001f ? 1f : s;
+    }
+
+    static Bounds ScaleBoundsUniform(Bounds local, float scale)
+    {
+        if (Mathf.Abs(scale - 1f) < 0.0001f)
+            return local;
+        return new Bounds(local.center * scale, local.size * scale);
     }
 }

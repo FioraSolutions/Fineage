@@ -99,6 +99,19 @@ public sealed class BeastWeaponCharge3053EditModeTests
         field?.SetValue(world, entities);
     }
 
+    static void ArmBeastSoulshotAlias(Entity entity, Vector3 aliasWorldPos)
+    {
+        Gear gear = entity.GetComponent<Gear>();
+        if (gear == null)
+            gear = entity.gameObject.AddComponent<Gear>();
+        typeof(Entity).GetField("_gear", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(entity, gear);
+        var meshGo = new GameObject("LineageMonsters.pet_test");
+        meshGo.transform.SetParent(entity.transform);
+        var alias = new GameObject(WeaponChargeAttach.BeastSoulAliasPrimary);
+        alias.transform.SetParent(meshGo.transform);
+        alias.transform.position = aliasWorldPos;
+    }
+
     static MagicSkillUseDto BeastChargeFromNet(int skillId, int objectId)
     {
         var wire = new MagicSkillUseNetMsg
@@ -163,6 +176,7 @@ public sealed class BeastWeaponCharge3053EditModeTests
         MonsterEntity summon = SummonAt(SummonId, new Vector3(5f, 0f, 3f));
         try
         {
+            ArmBeastSoulshotAlias(summon, summon.transform.position + Vector3.up);
             MagicSkillUseDto dto = BeastChargeFromNet(skillId, SummonId);
             Assert.IsTrue(EntityActionSkill.TryApplyWeaponCharge(summon, dto));
             bool soul = shot == WeaponChargeShot.Soulshot;
@@ -186,6 +200,7 @@ public sealed class BeastWeaponCharge3053EditModeTests
         MonsterEntity summon = SummonAt(SummonId, Vector3.one);
         try
         {
+            ArmBeastSoulshotAlias(summon, summon.transform.position + Vector3.up);
             MagicSkillUseDto spirit = BeastChargeFromNet(2008, SummonId);
             EntityActionSkill.TryApplyWeaponCharge(summon, spirit);
             Assert.IsTrue(summon.IsSpiritshotCharged);
@@ -209,19 +224,10 @@ public sealed class BeastWeaponCharge3053EditModeTests
     [Test]
     public void Beast_spiritshot_magic_release_spawns_charge_consume_effect()
     {
-        Gear gear = null;
         MonsterEntity summon = SummonAt(SummonId, new Vector3(3f, 0f, 2f));
         try
         {
-            var gearGo = new GameObject("gear");
-            gearGo.transform.SetParent(summon.transform);
-            gear = gearGo.AddComponent<Gear>();
-            typeof(Entity).GetField("_gear", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?.SetValue(summon, gear);
-            var alias = new GameObject(WeaponChargeAttach.BeastSoulAliasPrimary);
-            alias.transform.SetParent(summon.transform);
-            alias.transform.position = summon.transform.position + new Vector3(0f, 1f, 0f);
-
+            ArmBeastSoulshotAlias(summon, summon.transform.position + Vector3.up);
             EntityActionSkill.TryApplyWeaponCharge(summon, BeastChargeFromNet(2008, SummonId));
             WeaponChargePresentation.TestSpiritMagicConsumeEffectId = 0;
             WeaponChargePresentation.PlaySpiritshotConsumeOnMagicRelease(summon);
@@ -239,6 +245,7 @@ public sealed class BeastWeaponCharge3053EditModeTests
         MonsterEntity summon = SummonAt(SummonId, Vector3.one * 3f);
         try
         {
+            ArmBeastSoulshotAlias(summon, summon.transform.position + Vector3.up);
             EntityActionSkill.TryApplyWeaponCharge(summon, BeastChargeFromNet(2008, SummonId));
             Assert.AreEqual(WeaponChargeShot.Spiritshot, summon.ActiveWeaponChargeShot);
             WeaponChargeSkillPlayback.TestLastImpactSkillId = 0;
@@ -258,6 +265,7 @@ public sealed class BeastWeaponCharge3053EditModeTests
         MonsterEntity summon = SummonAt(SummonId, Vector3.one * 2f);
         try
         {
+            ArmBeastSoulshotAlias(summon, summon.transform.position + Vector3.up);
             MagicSkillUseDto soul = BeastChargeFromNet(2033, SummonId);
             EntityActionSkill.TryApplyWeaponCharge(summon, soul);
             Assert.DoesNotThrow(() => WeaponChargePresentation.PlayMeleeSoulshotConsume(summon));
@@ -277,6 +285,7 @@ public sealed class BeastWeaponCharge3053EditModeTests
         MonsterEntity remote = SummonAt(RemoteSummonId, pos, owned: false);
         try
         {
+            ArmBeastSoulshotAlias(remote, remote.transform.position + Vector3.up);
             Assert.AreNotEqual(_localHero, remote);
             MagicSkillUseDto dto = BeastChargeFromNet(2008, RemoteSummonId);
             EntityActionSkill.TryApplyWeaponCharge(remote, dto);
@@ -304,6 +313,7 @@ public sealed class BeastWeaponCharge3053EditModeTests
         MonsterEntity summon = SummonAt(SummonId, Vector3.zero);
         try
         {
+            ArmBeastSoulshotAlias(summon, summon.transform.position + Vector3.up);
             EntityActionSkill.TryApplyWeaponCharge(summon, BeastChargeFromNet(2033, SummonId));
             Assert.IsTrue(summon.IsSoulshotCharged);
             EntityWeaponChargeState.ClearCharges(summon);

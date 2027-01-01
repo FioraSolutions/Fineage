@@ -159,11 +159,34 @@ public static class L2TerrainLayerArrayBuilder
         int targetHeight,
         int sliceIndex)
     {
-        Color32[] resized = L2TerrainMaskResizer.ResizeTexture(
-            source,
-            targetWidth,
-            targetHeight,
-            L2TerrainMaskResizer.ResizeMode.DiffuseCenterAlignedWrapped);
+        Texture2D decoded = null;
+        Texture2D resizeSource = source;
+        if (!source.isReadable)
+        {
+            decoded = TextureUtils.DuplicateReadable(source);
+            if (decoded == null || !decoded.isReadable)
+            {
+                Debug.LogError("[Interlude terrain] " + mapName + ": overlay slice " + sliceIndex + " (" + source.name
+                    + ") has no CPU-readable pixels for BC7 resize (import is not readable and source bytes could not be decoded).");
+                return null;
+            }
+            resizeSource = decoded;
+        }
+
+        Color32[] resized;
+        try
+        {
+            resized = L2TerrainMaskResizer.ResizeTexture(
+                resizeSource,
+                targetWidth,
+                targetHeight,
+                L2TerrainMaskResizer.ResizeMode.DiffuseCenterAlignedWrapped);
+        }
+        finally
+        {
+            if (decoded != null)
+                UnityEngine.Object.DestroyImmediate(decoded);
+        }
 
         var rgba = new Texture2D(targetWidth, targetHeight, TextureFormat.RGBA32, true, false);
         rgba.name = source.name + "_BC7Slice";

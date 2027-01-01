@@ -49,8 +49,13 @@ public sealed class SkillPlanRealTiming : IDisposable
         {
             AnimTweenTable loaded = AnimTweenTable.Instance;
             loaded.Initialize();
-            if (loaded.Count > 0)
-                TablePacketServices.Bind(animTweens: loaded);
+            if (loaded.Count <= 0)
+            {
+                throw new InvalidOperationException(
+                    "SkillPlanRealTiming: AnimTween.txt did not load (StreamingAssets/Data/Meta/AnimTween.txt)");
+            }
+
+            TablePacketServices.Bind(animTweens: loaded);
             InterludeAnimResourceTakeTable.EnsureLoaded();
             LineageWarriorAnimAlias.EnsureLoaded();
 

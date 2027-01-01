@@ -6,15 +6,22 @@ public partial class ShopItemEvaluator
     {
         // Dealer UXML paints fill on WeightGauge (GetWeiBarBg), matching prior behavior.
         float weightRatio = maxWeight > 0 ? (float)currentWeight / maxWeight : 0f;
-        L2ResourceBarView.SetFillFixed(
+        L2ResourceBarView.SetFill(
             dealer.GetWeiBarBg(),
-            dealer.GetWeiBarBg(),
-            weightRatio,
-            138f);
+            dealer.GetWeiBar(),
+            weightRatio);
     }
 
     public void UpdateAllPrice(List<Product> _listSell)
     {
+        if (_dealer.GetProductType() == ProductType.WHDepositList)
+        {
+            int lines = _listSell?.Count ?? 0;
+            int fee = _dealer.WarehouseFeePerLine;
+            _dealer.UpdatePrice(lines * fee);
+            return;
+        }
+
         _dealer.UpdatePrice(ShopCartTotals.SumUnitPriceTimesCount(_listSell));
     }
 

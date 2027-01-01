@@ -193,6 +193,10 @@ public sealed class PooledMonsterDeath2124PlayModeTests
 
     static void SimulateCorpse(MonsterEntity entity, Animator animator)
     {
+        if (entity.Status == null)
+            entity.Status = new Status();
+        if (entity.Stats == null)
+            entity.Stats = new Stats();
         entity.SetDead(true);
         entity.ActionSlot.DeathPoseHeld = true;
         int deathHash = Animator.StringToHash(MonsterAnim.Death);

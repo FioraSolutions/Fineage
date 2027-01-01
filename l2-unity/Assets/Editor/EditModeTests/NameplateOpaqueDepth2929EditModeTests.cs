@@ -17,6 +17,8 @@ public sealed class NameplateOpaqueDepth2929EditModeTests
     [TearDown]
     public void TearDown()
     {
+        L2FxCompositorRuntime.SetPreferGpuQueue(false);
+        L2FxGpuDrawQueue.Clear();
         L2NameplateOverlayQueue.Clear();
         foreach (Object o in _cleanup)
             if (o != null)

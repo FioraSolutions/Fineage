@@ -113,7 +113,10 @@ public static partial class EntitySpawnShared
             if (NpcPickVolumeDistortedRigs.ShouldDiscardMeasuredBodyBounds(
                     meshKey, local, radius, halfHeight, npcId))
             {
-                Bounds pick = NpcPickVolumeBounds.RetailCylinderBoundsLocal(radius, halfHeight);
+                float drawScale = NpcPickVolumeBounds.GetUniformDrawScale(owner);
+                Bounds pick = NpcPickVolumeBounds.RetailCylinderBoundsLocal(
+                    radius * drawScale,
+                    halfHeight * drawScale);
                 ApplyPickBoxCollider(clickGo, pick);
                 return;
             }

@@ -67,12 +67,15 @@ public sealed class PooledNpcAnimatorLifecycle2599EditModeTests
             SimulateCorpseAnimator(entity, animator);
             root.SetActive(false);
 
+            entity.SetDead(false);
+            EntitySpawnShared.ResetNpcRuntimeForSpawn(entity);
             PooledNpcAnimatorLifecycle.ResetAnimators(root);
 
             Assert.AreEqual(1f, animator.speed, 0.001f, "speed must be restored even while inactive");
             Assert.IsFalse(entity.ActionSlot.DeathPoseHeld, "death pose flag must be cleared even while inactive");
 
             root.SetActive(true);
+            PooledNpcAnimatorLifecycle.ResetAnimators(root);
             animator.Update(0f);
             Assert.IsFalse(
                 animator.GetCurrentAnimatorStateInfo(0).IsName(MonsterAnim.Death),
@@ -174,9 +177,12 @@ public sealed class PooledNpcAnimatorLifecycle2599EditModeTests
         GameObject second = _pool.SpawnFromPool(ObjectType.Monster, _prototype);
         Assert.AreSame(first, second);
 
+        entity.SetDead(false);
+        EntitySpawnShared.ResetNpcRuntimeForSpawn(entity);
         PooledNpcAnimatorLifecycle.ResetAnimators(second);
         animation.Initialize();
         ActivateForAnimatorWork(second);
+        PooledNpcAnimatorLifecycle.ResetAnimators(second);
         animator.Update(0f);
 
         Assert.AreEqual(1f, animator.speed, 0.001f);

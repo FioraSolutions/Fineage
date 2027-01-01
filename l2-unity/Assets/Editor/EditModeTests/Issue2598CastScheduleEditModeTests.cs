@@ -12,6 +12,7 @@ public sealed class Issue2598CastScheduleEditModeTests
 {
     readonly List<(float delay, Action action)> _delayed = new List<(float, Action)>();
     Action<float, Action> _previousDelayed;
+    Action<float, Action> _previousDelayedScaled;
 
     GameObject _root;
     PlayerEntity _caster;
@@ -27,8 +28,7 @@ public sealed class Issue2598CastScheduleEditModeTests
     public void SetUp()
     {
         _delayed.Clear();
-        _previousDelayed = InterludeSfxBridge.PlayDelayed;
-        InterludeSfxBridge.PlayDelayed = (delay, action) => _delayed.Add((delay, action));
+        EditModeCastSoundScheduleHarness.WireDelayedCapture(_delayed, out _previousDelayedScaled, out _previousDelayed);
 
         _root = new GameObject("caster");
         _caster = _root.AddComponent<PlayerEntity>();
@@ -39,7 +39,7 @@ public sealed class Issue2598CastScheduleEditModeTests
     [TearDown]
     public void TearDown()
     {
-        InterludeSfxBridge.PlayDelayed = _previousDelayed;
+        EditModeCastSoundScheduleHarness.RestoreDelayedCapture(_previousDelayedScaled, _previousDelayed);
         SkillCastSound.EndCast(42);
         if (_root != null)
             UnityEngine.Object.DestroyImmediate(_root);
@@ -58,6 +58,8 @@ public sealed class Issue2598CastScheduleEditModeTests
         LogAssert.Expect(LogType.Error, new Regex(
             "\\[SkillCastSound\\] missing clip .* skill=" + dto.SkillId + " "));
         SkillCastSound.OnMagicSkillUse(caster, dto);
+        if (caster is Entity entity)
+            EditModeCastSoundScheduleHarness.ApplyPlanTimingForDto(entity, dto);
     }
 
     [Test]

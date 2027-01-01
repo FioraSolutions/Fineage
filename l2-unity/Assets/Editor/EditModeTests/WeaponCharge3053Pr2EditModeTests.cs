@@ -68,6 +68,7 @@ public sealed class WeaponCharge3053Pr2EditModeTests
         Assert.AreEqual(1, fx.PendingCastEventCount(SummonId));
         fx.SetCastEventArrival(SummonId, 0, Time.realtimeSinceStartupAsDouble - 0.02d);
 
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("\\[WeaponCharge\\] cannot attach"));
         fx.RegisterSummon();
 
         Assert.IsTrue(fx.Entity.IsSoulshotCharged);
@@ -126,6 +127,7 @@ public sealed class WeaponCharge3053Pr2EditModeTests
         try
         {
             MagicSkillUseDto dto = BeastChargeFromNet(BeastSoulSkillId, SummonId);
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("\\[WeaponCharge\\] cannot attach"));
             WeaponChargeApply.Apply(summon, dto);
             WeaponChargePresentation.PlayMeleeSoulshotConsume(summon);
             Assert.IsFalse(summon.IsSoulshotCharged);
@@ -151,6 +153,7 @@ public sealed class WeaponCharge3053Pr2EditModeTests
         double now = Time.realtimeSinceStartupAsDouble;
         fx.SetCastEventArrival(SummonId, 0, now - 0.08d);
         fx.SetCastEventArrival(SummonId, 1, now - 0.04d);
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("\\[WeaponCharge\\] cannot attach"));
         fx.RegisterSummon();
         Assert.AreEqual(0, fx.PendingCastEventCount(SummonId));
         Assert.IsTrue(fx.Entity.IsSoulshotCharged);
@@ -208,7 +211,9 @@ public sealed class WeaponCharge3053Pr2EditModeTests
     {
         var go = new GameObject("summon-" + objectId);
         go.transform.position = pos;
-        return go.AddComponent<MonsterEntity>();
+        var summon = go.AddComponent<MonsterEntity>();
+        summon.Identity = new EntityIdentity { Id = objectId, Owned = true };
+        return summon;
     }
 
     sealed class SpawnDeferFixture : IDisposable

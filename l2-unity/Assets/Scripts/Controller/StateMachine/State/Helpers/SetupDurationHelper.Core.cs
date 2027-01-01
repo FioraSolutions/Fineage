@@ -7,10 +7,18 @@ public partial class SetupDurationHelper
     public static bool TryGetPlayableCombo(MagicSkillUseDto useSkill, out AnimationCombo combo)
     {
         combo = null;
-        if (useSkill == null || TablePacketServices.SkillGrps == null)
+        if (useSkill == null)
+            return false;
+        return TryGetPlayableCombo(useSkill.SkillId, useSkill.SkillLvl, out combo);
+    }
+
+    public static bool TryGetPlayableCombo(int skillId, int skillLevel, out AnimationCombo combo)
+    {
+        combo = null;
+        if (TablePacketServices.SkillGrps == null)
             return false;
 
-        combo = TablePacketServices.SkillGrps.GetAnimComboBySkillId(useSkill.SkillId, useSkill.SkillLvl);
+        combo = TablePacketServices.SkillGrps.GetAnimComboBySkillId(skillId, skillLevel);
         if (combo == null)
             return false;
 

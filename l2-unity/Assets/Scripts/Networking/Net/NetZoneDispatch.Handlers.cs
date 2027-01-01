@@ -108,6 +108,9 @@ public sealed partial class NetZoneDispatch
             case NetOpcode.AttackRefused:
                 _session.ApplyAttackRefused((AttackRefusedNetMsg)packet.Body);
                 break;
+            case NetOpcode.ActionFailed:
+                InboundActionFailedApply.Apply();
+                break;
             case NetOpcode.AutoAttackStart:
                 _session.ApplyAutoAttackStart((AttackStanceNetMsg)packet.Body);
                 break;
@@ -254,6 +257,12 @@ public sealed partial class NetZoneDispatch
                 break;
             case NetOpcode.FriendList:
                 _ = (FriendListNetMsg)packet.Body;
+                break;
+            case NetOpcode.ExStorageMaxCount:
+                _session.ApplyExStorageMaxCount((ExStorageMaxCountNetMsg)packet.Body);
+                break;
+            case NetOpcode.PledgeSkillList:
+                _session.ApplyPledgeSkillList((PledgeSkillListNetMsg)packet.Body);
                 break;
             case NetOpcode.BossStatus:
                 _ = (BossStatusNetMsg)packet.Body;
