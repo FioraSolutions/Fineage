@@ -22,19 +22,15 @@ namespace Fineage.Net.Contract
         }
 
         /// <summary>4-byte length prefix + header + payload.</summary>
-        public static int EncodedFrameByteCount(PacketEnvelope envelope)
-        {
-            ReadOnlySpan<byte> payload = envelope.GetPayloadSpan();
-            return 4 + PacketEnvelope.HeaderSize + payload.Length;
-        }
+        public static int EncodedFrameByteCount(PacketEnvelope envelope) =>
+            4 + PacketEnvelope.HeaderSize + envelope.Payload.Length;
 
         public static void EncodeInto(PacketEnvelope envelope, Span<byte> destination)
         {
-            ReadOnlySpan<byte> payload = envelope.GetPayloadSpan();
-            if (payload.Length > PacketEnvelope.MaxPayloadBytes)
+            if (envelope.Payload.Length > PacketEnvelope.MaxPayloadBytes)
                 throw new InvalidOperationException("payload too large");
 
-            int total = PacketEnvelope.HeaderSize + payload.Length;
+            int total = PacketEnvelope.HeaderSize + envelope.Payload.Length;
             if (destination.Length < 4 + total)
                 throw new ArgumentException("destination too small", nameof(destination));
 
@@ -48,10 +44,10 @@ namespace Fineage.Net.Contract
             o += 2;
             BinaryPrimitives.WriteUInt32LittleEndian(destination.Slice(o), envelope.RequestSequence);
             o += 4;
-            BinaryPrimitives.WriteUInt32LittleEndian(destination.Slice(o), (uint)payload.Length);
+            BinaryPrimitives.WriteUInt32LittleEndian(destination.Slice(o), (uint)envelope.Payload.Length);
             o += 4;
-            if (payload.Length > 0)
-                payload.CopyTo(destination.Slice(o));
+            if (envelope.Payload.Length > 0)
+                envelope.Payload.CopyTo(destination.Slice(o));
         }
 
         public static bool TryDecode(ReadOnlySpan<byte> frameBody, out PacketEnvelope envelope, out string? error)
@@ -67,37 +63,6 @@ namespace Fineage.Net.Contract
                 ? Array.Empty<byte>()
                 : frameBody.Slice(PacketEnvelope.HeaderSize, payloadLength).ToArray();
             envelope = CreateEnvelope(major, minor, opcode, flags, sequence, payload);
-            return true;
-        }
-
-        /// <summary>
-        /// Decodes a frame body stored in a rented buffer and transfers ownership to <paramref name="envelope"/>.
-        /// </summary>
-        public static bool TryDecodeLeased(
-            byte[] rentedFrameBody,
-            int frameLength,
-            out PacketEnvelope envelope,
-            out string? error)
-        {
-            envelope = null!;
-            if (rentedFrameBody == null)
-            {
-                error = "null_frame";
-                return false;
-            }
-
-            ReadOnlySpan<byte> frameBody = rentedFrameBody.AsSpan(0, frameLength);
-            ReadOnlySpan<byte> header = frameBody.Length >= PacketEnvelope.HeaderSize
-                ? frameBody.Slice(0, PacketEnvelope.HeaderSize)
-                : frameBody;
-            if (!TryReadHeader(header, frameBody.Length, out byte major, out byte minor, out ushort opcode, out ushort flags, out uint sequence, out int payloadLength, out error))
-                return false;
-
-            envelope = CreateEnvelope(major, minor, opcode, flags, sequence, Array.Empty<byte>());
-            if (payloadLength == 0)
-                return true;
-
-            envelope.AttachLeasedFrameBody(rentedFrameBody, frameLength, payloadLength);
             return true;
         }
 

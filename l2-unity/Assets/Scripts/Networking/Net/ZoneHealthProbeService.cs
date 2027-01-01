@@ -242,7 +242,7 @@ public sealed class ZoneHealthProbeService : IDisposable
 
         if (envelope.Opcode == NetOpcode.HelloAck)
         {
-            HelloAckMsg ack = NetCodec.DecodeHelloAck(envelope.GetPayloadSpan());
+            HelloAckMsg ack = NetCodec.DecodeHelloAck(NetRxPayloadAccess.GetPayloadSpan(envelope));
             if ((ack.FeatureFlags & ProtocolCapabilities.FeatureZoneHealthProbe) == 0)
             {
                 Debug.LogError("[ZoneHealthProbe] server did not grant FeatureZoneHealthProbe");
@@ -271,7 +271,7 @@ public sealed class ZoneHealthProbeService : IDisposable
 
         if (envelope.Opcode == NetOpcode.Pong && state.HelloAckSeen)
         {
-            NetCodec.DecodePong(envelope.GetPayloadSpan());
+            NetCodec.DecodePong(NetRxPayloadAccess.GetPayloadSpan(envelope));
             long elapsedTicks = System.Diagnostics.Stopwatch.GetTimestamp() - state.PingSentTicks;
             double ms = elapsedTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             int rounded = RoundProbePingMs(ms);
@@ -280,7 +280,7 @@ public sealed class ZoneHealthProbeService : IDisposable
         }
         finally
         {
-            envelope.ReleasePayload();
+            NetRxPayloadAccess.ReleasePayload(envelope);
         }
     }
 

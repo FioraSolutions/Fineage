@@ -298,7 +298,7 @@ public sealed class NetMainThreadPump
                 }
                 else
                 {
-                    work.MergeAnchor?.Envelope?.ReleasePayload();
+                    NetRxPayloadAccess.ReleasePayload(work.MergeAnchor?.Envelope);
                     prior.Anchor.Body = NetPacketApplyPolicy.MergeCoalesceBodies(
                         work.Opcode,
                         prior.Anchor.Body,
@@ -549,16 +549,16 @@ public sealed class NetMainThreadPump
     }
 
     static void ReleaseQueuedEnvelope(NetQueuedWork work) =>
-        work.MergeAnchor?.Envelope?.ReleasePayload();
+        NetRxPayloadAccess.ReleasePayload(work.MergeAnchor?.Envelope);
 
     static void ReleaseSlotPayload(CoalesceSlot slot) =>
-        slot?.Anchor?.Envelope?.ReleasePayload();
+        NetRxPayloadAccess.ReleasePayload(slot?.Anchor?.Envelope);
 
     static void ReleaseSupersededCoalesceAnchor(ZoneApplyPacket prior, ZoneApplyPacket incoming)
     {
         if (prior == null || ReferenceEquals(prior, incoming))
             return;
-        prior.Envelope?.ReleasePayload();
+        NetRxPayloadAccess.ReleasePayload(prior.Envelope);
     }
 
     enum ApplyOrderKind

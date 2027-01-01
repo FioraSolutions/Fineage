@@ -909,16 +909,16 @@ public sealed class NetReceiveEditModeTests
     }
 
     [Test]
-    public void TryDecodeLeased_transfers_pool_buffer_without_heap_payload_copy()
+    public void RxPacketLease_transfers_pool_buffer_without_heap_payload_copy()
     {
         byte[] payload = { 7, 8, 9 };
         PacketEnvelope leased = LeaseFromWire(NetOpcode.PlaySound, payload);
-        Assert.IsTrue(leased.HasActivePayloadLease);
-        CollectionAssert.AreEqual(payload, leased.GetPayloadSpan().ToArray());
-        leased.ReleasePayload();
-        Assert.IsFalse(leased.HasActivePayloadLease);
-        leased.ReleasePayload();
-        Assert.IsFalse(leased.HasActivePayloadLease);
+        Assert.IsTrue(NetRxPayloadAccess.HasActiveLease(leased));
+        CollectionAssert.AreEqual(payload, NetRxPayloadAccess.GetPayloadSpan(leased).ToArray());
+        NetRxPayloadAccess.ReleasePayload(leased);
+        Assert.IsFalse(NetRxPayloadAccess.HasActiveLease(leased));
+        NetRxPayloadAccess.ReleasePayload(leased);
+        Assert.IsFalse(NetRxPayloadAccess.HasActiveLease(leased));
     }
 
     [Test]
@@ -938,7 +938,7 @@ public sealed class NetReceiveEditModeTests
         while (pump.DiscardableCount > 0)
             pump.DrainFrame();
 
-        Assert.IsFalse(leased.HasActivePayloadLease);
+        Assert.IsFalse(NetRxPayloadAccess.HasActiveLease(leased));
         Assert.Greater(pump.GetDroppedCount(NetOpcode.PlaySound), 0);
     }
 
@@ -948,9 +948,9 @@ public sealed class NetReceiveEditModeTests
         var pump = new NetMainThreadPump();
         PacketEnvelope leased = LeaseFromWire(NetOpcode.EntitySpawn, new byte[] { 2 });
         pump.Post(() => { }, NetOpcode.EntitySpawn, null, new ZoneApplyPacket { Opcode = NetOpcode.EntitySpawn, Envelope = leased });
-        Assert.IsTrue(leased.HasActivePayloadLease);
+        Assert.IsTrue(NetRxPayloadAccess.HasActiveLease(leased));
         pump.ReleaseAllPendingPayloads();
-        Assert.IsFalse(leased.HasActivePayloadLease);
+        Assert.IsFalse(NetRxPayloadAccess.HasActiveLease(leased));
     }
 
     [Test]
@@ -968,12 +968,12 @@ public sealed class NetReceiveEditModeTests
 
         pump.Post(() => { }, NetOpcode.StatusUpdate, firstBody, firstAnchor);
         pump.Post(() => { }, NetOpcode.StatusUpdate, secondBody, secondAnchor);
-        Assert.IsTrue(secondLease.HasActivePayloadLease);
+        Assert.IsTrue(NetRxPayloadAccess.HasActiveLease(secondLease));
 
         pump.DrainFrame();
-        Assert.IsFalse(secondLease.HasActivePayloadLease);
-        firstLease.ReleasePayload();
-        Assert.IsFalse(firstLease.HasActivePayloadLease);
+        Assert.IsFalse(NetRxPayloadAccess.HasActiveLease(secondLease));
+        NetRxPayloadAccess.ReleasePayload(firstLease);
+        Assert.IsFalse(NetRxPayloadAccess.HasActiveLease(firstLease));
     }
 
     [Test]
@@ -1022,8 +1022,9 @@ public sealed class NetReceiveEditModeTests
         int total = frame.Length - 4;
         byte[] rented = ArrayPool<byte>.Shared.Rent(total);
         Buffer.BlockCopy(frame, 4, rented, 0, total);
-        Assert.IsTrue(NetFraming.TryDecodeLeased(rented, total, out PacketEnvelope leased, out string error), error);
-        return leased;
+        Assert.IsTrue(RxPacketLease.TryCreate(rented, total, out RxPacketLease lease, out string error), error);
+        NetRxPayloadAccess.Register(lease);
+        return lease.Envelope;
     }
 
     [Test]

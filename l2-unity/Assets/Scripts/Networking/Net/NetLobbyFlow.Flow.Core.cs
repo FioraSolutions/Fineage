@@ -13,7 +13,7 @@ public sealed partial class NetLobbyFlow
         {
             if (envelope.Opcode == NetOpcode.HelloAck)
             {
-                HelloAckMsg ack = NetCodec.DecodeHelloAck(envelope.GetPayloadSpan());
+                HelloAckMsg ack = NetCodec.DecodeHelloAck(NetRxPayloadAccess.GetPayloadSpan(envelope));
                 _lobbyHelloFeatures = ack.FeatureFlags;
                 Thread.MemoryBarrier();
                 _helloLobby = true;
@@ -27,7 +27,7 @@ public sealed partial class NetLobbyFlow
                 }
                 finally
                 {
-                    envelope.ReleasePayload();
+                    NetRxPayloadAccess.ReleasePayload(envelope);
                 }
             });
             handedOff = true;
@@ -35,7 +35,7 @@ public sealed partial class NetLobbyFlow
         finally
         {
             if (!handedOff)
-                envelope.ReleasePayload();
+                NetRxPayloadAccess.ReleasePayload(envelope);
         }
     }
 
@@ -49,7 +49,7 @@ public sealed partial class NetLobbyFlow
         }
         finally
         {
-            envelope.ReleasePayload();
+            NetRxPayloadAccess.ReleasePayload(envelope);
         }
     }
 }

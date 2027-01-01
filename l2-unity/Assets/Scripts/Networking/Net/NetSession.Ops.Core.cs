@@ -145,7 +145,7 @@ public sealed partial class NetSession : MonoBehaviour
                     }
                     finally
                     {
-                        decoded.Envelope?.ReleasePayload();
+                        NetRxPayloadAccess.ReleasePayload(decoded.Envelope);
                     }
                 },
                 decoded.Opcode,
@@ -156,7 +156,7 @@ public sealed partial class NetSession : MonoBehaviour
         finally
         {
             if (!handedOff)
-                envelope.ReleasePayload();
+                NetRxPayloadAccess.ReleasePayload(envelope);
         }
     }
 

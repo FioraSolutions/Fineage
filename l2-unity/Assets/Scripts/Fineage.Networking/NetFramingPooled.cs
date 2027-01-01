@@ -30,13 +30,14 @@ public static class NetFramingPooled
             return null;
         }
 
-        if (!NetFraming.TryDecodeLeased(rented, (int)total, out PacketEnvelope envelope, out string error))
+        if (!RxPacketLease.TryCreate(rented, (int)total, out RxPacketLease lease, out string error))
         {
             ArrayPool<byte>.Shared.Return(rented);
             throw new InvalidOperationException(error ?? "decode");
         }
 
-        return envelope;
+        NetRxPayloadAccess.Register(lease);
+        return lease.Envelope;
     }
 
     static async Task<bool> ReadExactAsync(Stream stream, byte[] buffer, int length, CancellationToken ct)
