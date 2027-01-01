@@ -14,9 +14,7 @@ public partial class SkillListWindow : L2PopupWindow
 
         yield return new WaitForEndOfFrame();
 
-        var dragArea = GetElementByClass("drag-area");
-        DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-        dragArea.AddManipulator(drag);
+        OnCenterScreen(root);
 
         if (!TryBindSkillsPanelRootFromWindowShell())
         {
@@ -25,7 +23,6 @@ public partial class SkillListWindow : L2PopupWindow
         }
 
         VisualElement content = ResolveSkillsPanelRoot();
-        content.AddToClassList("skills-panel");
         VisualElement tabView = QuerySkillsPanelElement("InventoryTabView") ?? content;
 
         if (!EnsureSkillListTemplatesLoaded("BuildWindow"))
@@ -98,11 +95,6 @@ public partial class SkillListWindow : L2PopupWindow
         VisualElement passiveHost = _builderTabs.GetTabContent(_passiveName);
         if (passiveHost != null)
             _supportPassiveSkills.GetOrCreateTab(passiveHost);
-
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterCloseWindowEventByName("CloseButton");
-        RegisterClickWindowEvent(_windowEle, GetElementByClass("drag-area"));
-        OnCenterScreen(_root);
 
         MarkSkillListTabsReady();
         FlushPendingSkillList(phase);

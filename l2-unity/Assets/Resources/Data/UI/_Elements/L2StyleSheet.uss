@@ -2401,9 +2401,37 @@
     display: none;
 }
 
-/* Skills MagicSkillWnd — works both standalone (.inventory-window parent) and
-   when content is embedded under MainWnd #SkillsHost (loses .inventory-window). */
-.skills-panel {
+/* Interlude MagicSkillWnd — native flex (SkillListWindow popup + MainWnd #SkillsHost embed). */
+.il-native-skill-list-window {
+    position: absolute;
+    width: 256px;
+    min-width: 256px;
+    max-width: 256px;
+    height: 401px;
+    min-height: 401px;
+    max-height: 401px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+}
+
+.il-native-skill-list-interior {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 32px 8px 8px 8px;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* Skills MagicSkillWnd body — standalone popup and MainWnd #SkillsHost embed. */
+.il-native-skill-list-content {
     position: relative;
     flex-grow: 1;
     flex-shrink: 1;
@@ -2416,25 +2444,25 @@
     overflow: hidden;
 }
 
-.skills-panel.skills-embed,
-.il-native-character-info-window #SkillsHost > .skills-panel {
+.il-native-skill-list-content.il-native-skill-list-embed,
+.il-native-character-info-window #SkillsHost > .il-native-skill-list-content {
     width: 100%;
     height: 100%;
     margin: 0;
     padding: 2px 3px 2px 3px;
 }
 
-.skills-panel .skills-standalone-buttons {
+.il-native-skill-list-content .il-native-skill-list-standalone-buttons {
     flex-grow: 0;
     flex-shrink: 0;
 }
 
-.skills-panel.skills-embed .skills-standalone-buttons,
-.il-native-character-info-window #SkillsHost .skills-standalone-buttons {
+.il-native-skill-list-content.il-native-skill-list-embed .il-native-skill-list-standalone-buttons,
+.il-native-character-info-window #SkillsHost .il-native-skill-list-standalone-buttons {
     display: none;
 }
 
-.skills-panel #tab-header-container {
+.il-native-skill-list-content #tab-header-container {
     flex-direction: row-reverse;
     flex-shrink: 0;
     margin: 0 4px -1px 3px;
@@ -2442,7 +2470,7 @@
     height: 23px;
 }
 
-.skills-panel .skills-tab-header-line {
+.il-native-skill-list-content .skills-tab-header-line {
     flex-grow: 1;
     margin-right: 4px;
     margin-bottom: -1px;
@@ -2450,7 +2478,7 @@
     background-image: resource('Data/UI/Tab/Tab_DF_Bg_line');
 }
 
-.skills-panel .skills-tab-chrome {
+.il-native-skill-list-content .skills-tab-chrome {
     flex-grow: 1;
     flex-shrink: 1;
     min-height: 0;
@@ -2464,7 +2492,7 @@
     padding: 2px 3px 3px 3px;
 }
 
-.skills-panel .tab-header {
+.il-native-skill-list-content .tab-header {
     background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab2');
     background-color: rgba(0, 0, 0, 0);
     -unity-slice-left: 0;
@@ -2486,29 +2514,29 @@
     overflow: hidden;
 }
 
-.skills-panel .tab-header.skill {
+.il-native-skill-list-content .tab-header.skill {
     width: 88px;
     min-width: 88px;
     max-width: 88px;
 }
 
-.skills-panel .tab-header.active,
-.skills-panel .tab-header.currentlySelectedTab {
+.il-native-skill-list-content .tab-header.active,
+.il-native-skill-list-content .tab-header.currentlySelectedTab {
     background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab1');
     background-color: rgba(0, 0, 0, 0);
 }
 
-.skills-panel .tab-header.active:hover,
-.skills-panel .tab-header.currentlySelectedTab:hover {
+.il-native-skill-list-content .tab-header.active:hover,
+.il-native-skill-list-content .tab-header.currentlySelectedTab:hover {
     background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab1');
 }
 
-.skills-panel .tab-header:hover {
+.il-native-skill-list-content .tab-header:hover {
     background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab2_over');
 }
 
-.skills-panel .tab-header-label,
-.skills-panel .tab-header-label.skill {
+.il-native-skill-list-content .tab-header-label,
+.il-native-skill-list-content .tab-header-label.skill {
     color: rgb(219, 210, 181);
     font-size: 11px;
     padding-bottom: 0;
@@ -2516,76 +2544,76 @@
     -unity-text-align: middle-center;
 }
 
-.skills-panel .unselected-tab {
+.il-native-skill-list-content .unselected-tab {
     display: none;
 }
 
-.skills-panel .skills-tab-scroll {
+.il-native-skill-list-content .skills-tab-scroll {
     flex-grow: 1;
     flex-shrink: 1;
     min-height: 0;
 }
 
 /* Interlude MagicSkillWnd: vertical scroller on the right (global .l2-scroll-view is row-reverse). */
-.skills-panel .l2-scroll-view .unity-scroll-view__content-and-vertical-scroll-container {
+.il-native-skill-list-content .l2-scroll-view .unity-scroll-view__content-and-vertical-scroll-container {
     flex-direction: row;
     justify-content: flex-start;
     align-items: stretch;
     width: 100%;
 }
 
-.skills-panel .skills-tab-scroll > .unity-scroll-view__content-and-vertical-scroll-container > .unity-scroller--horizontal,
-.skills-panel .unity-scroller--horizontal {
+.il-native-skill-list-content .skills-tab-scroll > .unity-scroll-view__content-and-vertical-scroll-container > .unity-scroller--horizontal,
+.il-native-skill-list-content .unity-scroller--horizontal {
     display: none;
     height: 0;
     min-height: 0;
     max-height: 0;
 }
 
-.skills-panel .skills-tab-root,
-.skills-panel .skills-box-row {
+.il-native-skill-list-content .skills-tab-root,
+.il-native-skill-list-content .skills-box-row {
     width: 100%;
     max-width: 100%;
     margin-left: 0;
 }
 
-.skills-panel .skills-tab-root,
-.skills-panel .skills-tab-root > .unity-group-box,
-.skills-panel .skills-tab-root > .unity-visual-element,
-.skills-panel .skills-tab-chrome .unity-group-box,
-.skills-panel .skills-tab-chrome .unity-visual-element {
+.il-native-skill-list-content .skills-tab-root,
+.il-native-skill-list-content .skills-tab-root > .unity-group-box,
+.il-native-skill-list-content .skills-tab-root > .unity-visual-element,
+.il-native-skill-list-content .skills-tab-chrome .unity-group-box,
+.il-native-skill-list-content .skills-tab-chrome .unity-visual-element {
     margin: 0;
     padding: 0;
     border-width: 0;
     background-color: rgba(0, 0, 0, 0);
 }
 
-.skills-panel #TopLabel > .unity-label,
-.skills-panel .skills-section-title {
+.il-native-skill-list-content #TopLabel > .unity-label,
+.il-native-skill-list-content .skills-section-title {
     margin: 0 0 0 4px;
     padding: 0;
     font-size: 11px;
     color: rgb(223, 222, 222);
 }
 
-.skills-panel .skills-tab-content,
-.skills-panel .skills-all-panel,
-.skills-panel .skills-section {
+.il-native-skill-list-content .skills-tab-content,
+.il-native-skill-list-content .skills-all-panel,
+.il-native-skill-list-content .skills-section {
     margin: 0;
     padding: 0;
     width: 100%;
 }
 
-.skills-panel .skills-section {
+.il-native-skill-list-content .skills-section {
     margin-top: 6px;
 }
 
-.skills-panel .skills-section-first {
+.il-native-skill-list-content .skills-section-first {
     margin-top: 0;
 }
 
-.skills-panel .skills-section-header,
-.skills-panel #TopLabel {
+.il-native-skill-list-content .skills-section-header,
+.il-native-skill-list-content #TopLabel {
     height: 16px;
     min-height: 16px;
     max-height: 16px;
@@ -2595,7 +2623,7 @@
     align-items: center;
 }
 
-.skills-panel .skills-section-body {
+.il-native-skill-list-content .skills-section-body {
     margin: 0;
     padding: 0;
     width: 100%;
@@ -2604,7 +2632,7 @@
     align-items: flex-start;
 }
 
-.skills-panel .skills-section-rows {
+.il-native-skill-list-content .skills-section-rows {
     margin: 0;
     padding: 0;
     width: 100%;
@@ -2614,15 +2642,14 @@
 }
 
 /* InventoryTab host defaults (height:1px) must not crush MagicSkillWnd rows. */
-.skills-panel #tab-content-container {
+.il-native-skill-list-content #tab-content-container {
     flex-grow: 1;
     flex-shrink: 1;
     min-height: 0;
     flex-direction: column;
 }
 
-.skills-list-window #tab-content-container > VisualElement,
-.skills-panel #tab-content-container > VisualElement {
+.il-native-skill-list-content #tab-content-container > VisualElement {
     height: auto;
     min-height: 0;
     flex-grow: 1;
@@ -2630,8 +2657,7 @@
     flex-direction: column;
 }
 
-.skills-list-window #tab-content-container > VisualElement > #Content,
-.skills-panel #tab-content-container > VisualElement > #Content {
+.il-native-skill-list-content #tab-content-container > VisualElement > #Content {
     flex-grow: 1;
     flex-shrink: 0;
     height: auto;
@@ -2639,13 +2665,7 @@
     flex-direction: column;
 }
 
-.inventory-window.skills-list-window .unity-tab,
-.inventory-window.skills-list-window #tab-content-container > VisualElement {
-    height: auto;
-    min-height: 0;
-}
-
-.skills-panel .df-button-active-skills {
+.il-native-skill-list-content .df-button-active-skills {
     width: 14px;
     height: 14px;
     min-width: 14px;
@@ -2659,7 +2679,7 @@
     align-items: center;
 }
 
-.skills-panel .df-line-active-skills {
+.il-native-skill-list-content .df-line-active-skills {
     width: 8px;
     height: 2px;
     min-width: 8px;
@@ -2673,7 +2693,7 @@
     background-image: resource('Data/UI/Window/Skills/GroupBox_df_LineBack');
 }
 
-.skills-panel .skills-box-row {
+.il-native-skill-list-content .skills-box-row {
     width: 100%;
     margin: 0;
     padding: 0;
@@ -2681,7 +2701,7 @@
     align-items: flex-start;
 }
 
-.skills-panel .skills-grid-row {
+.il-native-skill-list-content .skills-grid-row {
     margin-top: 2px;
     margin-right: 0;
     margin-bottom: 0;
@@ -2703,7 +2723,7 @@
     opacity: 1;
 }
 
-.skills-panel .skills-grid-row__slots {
+.il-native-skill-list-content .skills-grid-row__slots {
     margin: 0;
     padding: 0;
     flex-direction: row;
@@ -2712,7 +2732,7 @@
     width: 100%;
 }
 
-.skills-panel .skills-window-slot {
+.il-native-skill-list-content .skills-window-slot {
     width: 34px;
     height: 34px;
     min-width: 34px;
@@ -2726,11 +2746,11 @@
     align-items: center;
 }
 
-.skills-panel .skills-window-slot-first {
+.il-native-skill-list-content .skills-window-slot-first {
     margin-left: 0;
 }
 
-.skills-panel .skills-window-slot .slot-border {
+.il-native-skill-list-content .skills-window-slot .slot-border {
     flex-grow: 1;
     background-image: resource('Data/UI/Assets/SkillBar/FrameSkill');
     -unity-slice-left: 6;
@@ -2745,7 +2765,7 @@
     padding: 1px;
 }
 
-.skills-panel .skills-window-slot .slot-bg {
+.il-native-skill-list-content .skills-window-slot .slot-bg {
     width: 32px;
     height: 32px;
     min-width: 32px;
@@ -2757,7 +2777,7 @@
     align-self: center;
 }
 
-.skills-panel .skills-slot-reuse-bg {
+.il-native-skill-list-content .skills-slot-reuse-bg {
     position: absolute;
     left: 1px;
     top: 1px;
@@ -2765,7 +2785,7 @@
     background-color: rgba(0, 0, 0, 0.55);
 }
 
-.skills-panel .skills-slot-recharge-bg {
+.il-native-skill-list-content .skills-slot-recharge-bg {
     position: absolute;
     left: 1px;
     top: 1px;
