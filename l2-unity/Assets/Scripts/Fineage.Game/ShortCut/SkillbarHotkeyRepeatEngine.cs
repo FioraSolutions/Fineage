@@ -221,6 +221,26 @@ public sealed class SkillActivationRejectionTracker
             _droppedOldestCount = 0;
     }
 
+    public bool TryConsumeActionFailed(out int rejectedSkillId, out bool isLatestAttempt)
+    {
+        rejectedSkillId = 0;
+        isLatestAttempt = false;
+        if (_droppedOldestCount > 0)
+        {
+            _droppedOldestCount--;
+            return false;
+        }
+        if (_pending.Count == 0)
+            return false;
+        PendingAttempt oldest = _pending.Dequeue();
+        rejectedSkillId = oldest.SkillId;
+        isLatestAttempt = oldest.Generation == AttemptGeneration && _pending.Count == 0;
+        return true;
+    }
+
+    public bool TryConsumeActionFailed(out int rejectedSkillId) =>
+        TryConsumeActionFailed(out rejectedSkillId, out _);
+
     public bool TryConsumeRejection(string code, out int rejectedSkillId) =>
         TryConsumeRejection(code, out rejectedSkillId, out _);
 

@@ -16,6 +16,8 @@ public sealed partial class NetSession
     internal void ApplyAttackRefused(AttackRefusedNetMsg refused) =>
         OutboundAttackRequestTracker.OnAttackRefused(refused);
 
+    internal void ApplyActionFailed() => SkillActivationGate.OnActionFailed();
+
     TargetSelectionSink _targetSelectionSink;
 
     /// <summary>Own selection → target window; a peer's selection → that pawn's aim in the world (#2191).</summary>

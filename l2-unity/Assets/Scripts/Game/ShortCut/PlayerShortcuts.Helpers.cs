@@ -153,6 +153,26 @@ public static class SkillActivationGate
         Tracker.OnAccepted(skillId);
     }
 
+    /// <summary>Mobius ActionFailed (empty payload): unlock without a coded Reject or movement change.</summary>
+    public static void OnActionFailed()
+    {
+        if (!Tracker.TryConsumeActionFailed(out int rejectedSkillId, out bool isLatestAttempt))
+            return;
+
+        ShortcutPacketServices.Shortcuts?.SuppressSkillHoldRepeat(rejectedSkillId);
+
+        if (!isLatestAttempt)
+            return;
+
+        PlayerStateMachine fsm = PlayerStatePacketServices.PlayerState;
+        if (fsm != null
+            && !CastLease.IsHeld
+            && (fsm.State == PlayerState.PHYSICAL_SKILLS || fsm.State == PlayerState.MAGIC_SKILLS))
+        {
+            fsm.ChangeIntention(Intention.INTENTION_IDLE);
+        }
+    }
+
     public static void OnReject(string code)
     {
         if (!Tracker.TryConsumeRejection(code, out int rejectedSkillId, out bool isLatestAttempt))
