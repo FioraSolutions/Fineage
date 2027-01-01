@@ -3,6 +3,15 @@ using UnityEngine;
 
 public sealed class LobbyWorldClickEditModeTests
 {
+    [TearDown]
+    public void TearDown()
+    {
+        LoginLobbyPresentation.LeaveLoginFlow();
+        LobbyAccountRenderSettings.Release();
+        ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.None);
+        ClientPresentationLightingEditModeTestState.ReleaseLobbyTerrainSheetForVistaProbe();
+    }
+
     [Test]
     public void Null_camera_is_not_a_world_click_view()
     {
@@ -49,6 +58,7 @@ public sealed class LobbyWorldClickEditModeTests
         Camera playCam = playGo.AddComponent<Camera>();
         try
         {
+            ClientPresentationLightingEditModeTestState.EnsureLobbyTerrainSheetForVistaProbe();
             LoginLobbyPresentation.OnSwitchCamera(lobbyCam);
             Assert.IsFalse(EntityPick.IsWorldView(lobbyCam));
             Assert.IsFalse(EntityPick.IsWorldView(playCam));
