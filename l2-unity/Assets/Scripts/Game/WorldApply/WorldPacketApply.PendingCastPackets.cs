@@ -234,6 +234,18 @@ public sealed partial class WorldPacketApply
         MagicSkillUseTrace.Begin(dto.SkillId);
         try
         {
+            if (dto.Kind == MagicSkillUseKind.Potion)
+            {
+                try
+                {
+                    SkillCastSound.PlayPotionUse(entity, dto);
+                }
+                catch (Exception sfx)
+                {
+                    Debug.LogWarning("[SkillCastSound] " + sfx.Message);
+                }
+            }
+
             if (MagicSkillPresentation.OpensCast(dto))
                 SkillCastPipelinePacketServices.Pipeline.PrepareIncomingCast(dto);
 
