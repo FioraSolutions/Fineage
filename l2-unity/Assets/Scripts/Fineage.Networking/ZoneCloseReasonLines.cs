@@ -3,10 +3,13 @@
 /// </summary>
 public static class ZoneCloseReasonLines
 {
+    /// <summary>Must match <c>ConnectionHealth.DisconnectedText</c> (lives outside this assembly).</summary>
+    public const string DefaultDisconnectedLine = "Disconnected from server";
+
     public static string ForPlayer(string transportReason)
     {
         if (string.IsNullOrWhiteSpace(transportReason))
-            return ConnectionHealth.DisconnectedText;
+            return DefaultDisconnectedLine;
 
         switch (transportReason)
         {
@@ -21,7 +24,7 @@ public static class ZoneCloseReasonLines
                 return "Another user has logged in with this account.";
             case "disposed":
             case "canceled":
-                return ConnectionHealth.DisconnectedText;
+                return DefaultDisconnectedLine;
         }
 
         if (transportReason.StartsWith("io:", System.StringComparison.Ordinal)
@@ -39,6 +42,6 @@ public static class ZoneCloseReasonLines
                 return resolved;
         }
 
-        return ConnectionHealth.DisconnectedText;
+        return DefaultDisconnectedLine;
     }
 }
