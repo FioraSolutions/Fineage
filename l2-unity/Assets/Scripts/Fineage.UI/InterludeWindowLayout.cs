@@ -598,6 +598,9 @@ public static class InterludeWindowLayout
                 if (element == null)
                     continue;
                 elements[i] = element;
+                if (InterludePartyPlayerNameLayout.IsPartyPlayerName(window.name, control))
+                    InterludePartyPlayerNameLayout.ApplyPlayerNamePlateRect(resolved, parentIndex, ref size);
+
                 ApplyRect(window.name, control, element, size);
                 BindTexturesOnce(window.name, control, element);
                 ApplyTextureRegion(window.name, control, element, size);

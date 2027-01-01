@@ -140,6 +140,20 @@
     text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.95);
 }
 
+/* Layout-built NameCtrl (PartyWnd.PlayerName, PetStatusWnd.PetName): Tahoma 9 retail HUD grey (#2976 / #2994). */
+.il-hud-name {
+    margin: 0;
+    padding: 0;
+    font-size: 9px;
+    color: rgb(220, 220, 220);
+    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    overflow: hidden;
+    -unity-text-outline-width: 0;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+}
+
 /* HUD windows that draw gauges through InterludeWindowLayout (target / party / pet). StatusWnd is native UXML (.il-native-gauge-text). */
 .target-window .il-hud-gauge-bar-label,
 .party-window .il-hud-gauge-bar-label,
@@ -4855,6 +4869,16 @@
     background-color: rgba(0, 0, 0, 0);
 }
 
+/* Native PartyWnd / PartyWndCompact hosts: transparent column on the 12px HUD gutter (same rail as StatusWnd). */
+.il-native-party-window,
+.il-native-party-window-compact {
+    position: absolute;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
 .party-window .il-xdat {
     background-color: rgba(0, 0, 0, 0);
 }
@@ -4879,7 +4903,7 @@
 }
 
 /* =====================================================================
-   HUD windows (native flex): StatusWnd and TargetStatusWnd now; PartyWnd later.
+   HUD windows (native flex): StatusWnd, TargetStatusWnd, PartyWnd host shell.
    Geometry follows interface.xdat (docs/ui-original/StatusWnd.json); art is the
    original Interlude L2UI_CH3 texture. The left 12px frame rail is the shared
    InterludeSmallWndLeftRail painted by InterludeHudLeftFrameRail.PaintRootGutter.

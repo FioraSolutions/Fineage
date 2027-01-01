@@ -81,5 +81,6 @@ public sealed partial class NetSession : MonoBehaviour
         NetGearSession.FlushPending();
         // Same for the hotbar: ShortCutInit lands during EnterWorld, before the skillbar.
         NetShortCutReceiver.FlushPending();
+        NetNpcWindows.Tick();
     }
 }
