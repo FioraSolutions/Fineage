@@ -14,6 +14,7 @@ using VContainer;
 /// </summary>
 public static class HierarchyScopeInjection
 {
+    static readonly List<IObjectResolver> _lobbyStack = new List<IObjectResolver>();
     static IObjectResolver _lobby;
 
     public static IObjectResolver Lobby => _lobby;
@@ -26,13 +27,27 @@ public static class HierarchyScopeInjection
                 "[LobbyMotion] lobby container missing — LoginLifetimeScope built a null container.");
         }
 
+        RemoveFromLobbyStack(scope);
+        _lobbyStack.Add(scope);
         _lobby = scope;
     }
 
     public static void UnbindLobby(IObjectResolver scope)
     {
-        if (ReferenceEquals(_lobby, scope))
-            _lobby = null;
+        if (scope == null)
+            return;
+
+        RemoveFromLobbyStack(scope);
+        _lobby = _lobbyStack.Count > 0 ? _lobbyStack[_lobbyStack.Count - 1] : null;
+    }
+
+    static void RemoveFromLobbyStack(IObjectResolver scope)
+    {
+        for (int i = _lobbyStack.Count - 1; i >= 0; i--)
+        {
+            if (ReferenceEquals(_lobbyStack[i], scope))
+                _lobbyStack.RemoveAt(i);
+        }
     }
 
     public static void Inject(IObjectResolver scope, GameObject root)
