@@ -224,6 +224,30 @@ public sealed class SkillActivationRejectionTracker
     public bool TryConsumeRejection(string code, out int rejectedSkillId) =>
         TryConsumeRejection(code, out rejectedSkillId, out _);
 
+    /// <summary>
+    /// Mobius <c>ActionFailed</c>: plain action unlock with no Reject code — correlates to the oldest pending use-skill.
+    /// </summary>
+    public bool TryConsumeActionFailed(out int skillId) =>
+        TryConsumeActionFailed(out skillId, out _);
+
+    public bool TryConsumeActionFailed(out int skillId, out bool isLatestAttempt)
+    {
+        skillId = 0;
+        isLatestAttempt = false;
+        if (_droppedOldestCount > 0)
+        {
+            _droppedOldestCount--;
+            return false;
+        }
+
+        if (_pending.Count == 0)
+            return false;
+        PendingAttempt oldest = _pending.Dequeue();
+        skillId = oldest.SkillId;
+        isLatestAttempt = oldest.Generation == AttemptGeneration && _pending.Count == 0;
+        return true;
+    }
+
     public bool TryConsumeRejection(string code, out int rejectedSkillId, out bool isLatestAttempt)
     {
         rejectedSkillId = 0;

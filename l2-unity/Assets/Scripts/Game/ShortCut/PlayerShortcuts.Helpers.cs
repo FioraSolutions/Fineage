@@ -158,9 +158,23 @@ public static class SkillActivationGate
         if (!Tracker.TryConsumeRejection(code, out int rejectedSkillId, out bool isLatestAttempt))
             return;
 
-        ShortcutPacketServices.Shortcuts?.SuppressSkillHoldRepeat(rejectedSkillId);
+        ReleaseStaleSkillActivation(rejectedSkillId, isLatestAttempt);
+    }
 
-        // Only return a stale PHYSICAL_SKILLS / MAGIC_SKILLS state to idle when this rejection matches the
+    /// <summary>Mobius ActionFailed (retail 0x25): unlock without movement or gait side effects.</summary>
+    public static void OnActionFailed()
+    {
+        if (!Tracker.TryConsumeActionFailed(out int skillId, out bool isLatestAttempt))
+            return;
+
+        ReleaseStaleSkillActivation(skillId, isLatestAttempt);
+    }
+
+    static void ReleaseStaleSkillActivation(int skillId, bool isLatestAttempt)
+    {
+        ShortcutPacketServices.Shortcuts?.SuppressSkillHoldRepeat(skillId);
+
+        // Only return a stale PHYSICAL_SKILLS / MAGIC_SKILLS state to idle when this unlock matches the
         // latest attempt (no newer skill request is still pending) and no live server cast lease is held.
         if (!isLatestAttempt)
             return;
