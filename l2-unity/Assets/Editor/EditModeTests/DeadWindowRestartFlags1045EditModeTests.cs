@@ -74,7 +74,7 @@ public sealed class DeadWindowRestartFlags1045EditModeTests
     [Test]
     public void ApplyRestartButtons_shows_only_flags_allowed_by_server()
     {
-        int flags = EntityDieMsg.RestartVillage | EntityDieMsg.RestartClanHall | EntityDieMsg.RestartSiegeHq;
+        int flags = DieRestartMenu.RestartVillage | EntityDieMsg.RestartClanHall | EntityDieMsg.RestartSiegeHq;
         var dto = DieDto.FromEntityDie(new EntityDieMsg { EntityValue = 1, RestartFlags = flags });
 
         _dead.ShowForDie(dto);
@@ -92,7 +92,7 @@ public sealed class DeadWindowRestartFlags1045EditModeTests
         var dto = DieDto.FromEntityDie(new EntityDieMsg
         {
             EntityValue = 1,
-            RestartFlags = EntityDieMsg.RestartVillage
+            RestartFlags = DieRestartMenu.RestartVillage
         });
         _dead.ShowForDie(dto);
 
@@ -110,7 +110,7 @@ public sealed class DeadWindowRestartFlags1045EditModeTests
     [Test]
     public void PlayerWorldApply_OnRevive_hides_dead_window_including_skill_resurrection()
     {
-        var dto = DieDto.FromEntityDie(new EntityDieMsg { EntityValue = 7, RestartFlags = EntityDieMsg.RestartVillage });
+        var dto = DieDto.FromEntityDie(new EntityDieMsg { EntityValue = 7, RestartFlags = DieRestartMenu.RestartVillage });
         _dead.ShowForDie(dto);
         Assert.IsTrue(_dead.IsWindowVisible);
 

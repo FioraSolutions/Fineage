@@ -44,7 +44,7 @@ public sealed partial class DeadWindow
         RegisterRestartClick(_clanHallButton, ReviveRequestNetMsg.ReviveToClanHall);
         RegisterRestartClick(_castleButton, ReviveRequestNetMsg.ReviveToCastle);
         RegisterRestartClick(_siegeHqButton, ReviveRequestNetMsg.ReviveToSiegeHq);
-        RegisterRestartClick(_fixedButton, ReviveRequestNetMsg.ReviveToFixed);
+        RegisterRestartClick(_fixedButton, DieRestartMenu.ReviveToFixedAction);
 
         if (_pendingDie != null)
             ApplyRestartButtons(_pendingDie);
