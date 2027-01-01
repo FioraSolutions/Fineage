@@ -24,7 +24,8 @@ public partial class SkillListWindow : L2PopupWindow
     {
         if (_skillsPanelRoot != null)
         {
-            if (_skillsPanelRoot.panel != null)
+            // EmbedInto reparents `content` out of the shell; EditMode hosts may exist without a panel briefly.
+            if (_skillsPanelRoot.parent != null)
                 return _skillsPanelRoot;
 
             _skillsPanelRoot = null;
