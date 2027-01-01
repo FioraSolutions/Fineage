@@ -12174,3 +12174,704 @@
 .il-native-sysmsg-dropdown-btn-label {
     letter-spacing: 0;
 }
+
+/* #3011 Batch 14: Skillbar, skill tab header, clan shell, tooltip fragments */
+
+.il-native-abnormal-tooltip-abnormaladditional {
+    display: none;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 5px;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    font-size: 12px;
+    color: rgb(255, 217, 105);
+    white-space: normal;
+}
+
+.il-native-abnormal-tooltip-abnormaldesc {
+    margin-top: 6px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    font-size: 10px;
+    color: rgb(178, 177, 177);
+    white-space: normal;
+    max-width: 280px;
+}
+
+.il-native-abnormal-tooltip-abnormalname {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    font-size: 12px;
+    color: rgb(223, 222, 222);
+    white-space: normal;
+}
+
+.il-native-abnormal-tooltip-boxcontent {
+    flex-grow: 0;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 4px;
+    padding-right: 6px;
+    padding-bottom: 4px;
+    padding-left: 6px;
+    min-width: 144px;
+    width: auto;
+    height: auto;
+    background-color: rgba(22, 21, 18, 0.99);
+    border-left-color: rgba(149, 149, 149, 0.5);
+    border-right-color: rgba(149, 149, 149, 0.5);
+    border-top-color: rgba(149, 149, 149, 0.5);
+    border-bottom-color: rgba(149, 149, 149, 0.5);
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+}
+
+.il-native-abnormal-tooltip-levelprefix {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    font-size: 12px;
+    color: rgb(163, 163, 163);
+}
+
+.il-native-abnormal-tooltip-levelrow {
+    flex-direction: row;
+    margin-top: 2px;
+}
+
+.il-native-abnormal-tooltip-levelvalue {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    font-size: 12px;
+    color: rgb(176, 155, 121);
+}
+
+.il-native-abnormal-tooltip-remainrow {
+    flex-direction: row;
+    margin-top: 6px;
+    display: none;
+}
+
+.il-native-clan-shell-2panels {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: auto;
+    height: auto;
+    flex-direction: row;
+    position: absolute;
+    left: -2px;
+    flex-shrink: 0;
+    flex-grow: 0;
+}
+
+.il-native-clan-shell-detailedinfo {
+    width: 257px;
+    height: 384px;
+    position: absolute;
+    display: flex;
+    visibility: visible;
+    overflow: visible;
+    justify-content: flex-start;
+    left: 272px;
+    top: 8%;
+    flex-grow: 1;
+    margin-top: 35px;
+    padding-top: 0;
+    align-self: flex-start;
+}
+
+.il-native-skill-tab-header-label {
+    padding-top: 0;
+}
+
+.il-native-tooltip-object-boxcontent {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: auto;
+    height: auto;
+    min-width: auto;
+    min-height: auto;
+    background-color: rgba(22, 21, 18, 0);
+    position: absolute;
+    opacity: 1;
+    align-self: flex-start;
+    justify-content: space-between;
+    align-items: flex-start;
+    max-height: none;
+    max-width: none;
+}
+
+.il-native-tooltip-set-effect-labelsetname {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    font-size: 10px;
+    color: rgb(100, 70, 0);
+    -unity-text-outline-width: 0.1px;
+    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
+}
+
+.il-native-tooltip-set-effect-labelsettext {
+    white-space: normal;
+    width: 130px;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    font-size: 10px;
+    color: rgb(72, 72, 72);
+    -unity-text-outline-width: 0.1px;
+    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
+}
+
+.il-native-tooltip-set-effect-listeffect {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: column;
+}
+
+.il-native-tooltip-set-effect-setdefaulteffect {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 2px;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+}
+
+.il-native-tooltip-set-effect-setseffect {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 5px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+.il-native-tooltip-sets-iconset {
+    flex-grow: 1;
+    width: 16px;
+    height: 16px;
+    max-width: 16px;
+    max-height: 16px;
+    align-items: auto;
+    justify-content: flex-start;
+    align-self: auto;
+    align-content: auto;
+    flex-shrink: 1;
+    background-image: resource('Data/SysTextures/Icon/armor_wooden_breastplate_i00');
+}
+
+.il-native-tooltip-sets-labelnameset {
+    font-size: 11px;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 3px;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    color: rgb(97, 97, 46);
+    opacity: 1;
+    -unity-text-outline-width: 0.1px;
+    align-self: center;
+    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
+}
+
+.il-native-tooltip-sets-labelsetheader {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 2px;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    font-size: 10px;
+    color: rgb(202, 202, 201);
+    -unity-text-outline-width: 0.1px;
+    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
+}
+
+.il-native-tooltip-sets-listsets {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    border-left-width: 3px;
+}
+
+.il-native-tooltip-sets-setdefault {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 2px;
+    padding-left: 0;
+    flex-direction: row;
+    opacity: 0.95;
+}
+
+.il-native-tooltip-sets-setgrowimage {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 16px;
+    height: 16px;
+    max-width: 16px;
+    border-left-color: rgb(0, 0, 0);
+    border-right-color: rgb(0, 0, 0);
+    border-top-color: rgb(0, 0, 0);
+    border-bottom-color: rgb(0, 0, 0);
+    border-top-width: 0;
+    border-right-width: 0;
+    border-bottom-width: 0;
+    border-left-width: 0;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    max-height: 16px;
+}
+
+.il-native-tooltip-sets-setselements {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.il-native-tooltip-simple-background {
+    flex-grow: 1;
+    width: 100%;
+    height: 100px;
+    background-color: rgba(22, 21, 18, 0.99);
+    position: absolute;
+    align-self: auto;
+    justify-content: flex-start;
+    align-items: auto;
+    display: none;
+    visibility: hidden;
+    overflow: hidden;
+}
+
+.il-native-tooltip-simple-box {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: auto;
+    height: auto;
+    border-left-color: rgba(149, 149, 149, 0.5);
+    border-right-color: rgba(149, 149, 149, 0.5);
+    border-top-color: rgba(149, 149, 149, 0.5);
+    border-bottom-color: rgba(149, 149, 149, 0.5);
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    align-self: flex-start;
+    background-color: rgba(22, 21, 18, 0.99);
+}
+
+.il-native-tooltip-simple-box-2 {
+    margin-top: 3px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 3px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+}
+
+.il-native-tooltip-simple-boxcontent {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: auto;
+    height: auto;
+    min-width: auto;
+    min-height: auto;
+    background-color: rgba(22, 21, 18, 0);
+    position: absolute;
+    opacity: 1;
+    align-self: flex-start;
+    justify-content: space-between;
+    align-items: flex-start;
+    max-height: none;
+    max-width: none;
+}
+
+.il-native-tooltip-simple-descriptedlabel {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 3px;
+    font-size: 10px;
+    color: rgb(169, 180, 196);
+    width: auto;
+    height: auto;
+    -unity-text-align: upper-left;
+    white-space: normal;
+    max-height: none;
+    max-width: none;
+    word-spacing: 0;
+    letter-spacing: 0;
+    -unity-paragraph-spacing: 0;
+    text-shadow: 0.3px 0.3px 3px rgba(0, 0, 0, 0);
+    -unity-text-outline-width: 0.3px;
+    align-self: auto;
+    align-items: flex-start;
+}
+
+.il-native-tooltip-simple-descriptedtext {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 3px;
+    padding-top: 0;
+    padding-bottom: 3px;
+    padding-left: 0;
+    max-height: none;
+    max-width: 143px;
+    height: auto;
+    width: auto;
+    align-items: flex-start;
+    justify-content: flex-end;
+    display: flex;
+}
+
+.il-native-tooltip-simple-footer {
+    margin-top: 3px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: auto;
+    height: auto;
+    align-items: flex-start;
+    display: flex;
+}
+
+.il-native-tooltip-simple-grow {
+    min-width: auto;
+    min-height: auto;
+    width: 34px;
+    height: 34px;
+    max-width: 34px;
+    max-height: 34px;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    background-image: resource('Data/UI/ShortCut/demo_skills/fill_black');
+}
+
+.il-native-tooltip-simple-header {
+    width: auto;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+.il-native-tooltip-simple-icon {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action003');
+    width: 100%;
+    height: 100%;
+    min-width: 34px;
+    min-height: 34px;
+    max-width: 34px;
+    max-height: 34px;
+}
+
+.il-native-tooltip-simple-name {
+    margin-top: -3px;
+    margin-right: 5px;
+    margin-bottom: 0;
+    margin-left: 3px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+}
+
+.il-native-tooltip-simple-name-2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    color: rgb(223, 222, 222);
+    padding-left: 5px;
+    font-size: 12px;
+}
+
+.il-native-tooltip-simple-settingtype {
+    margin-top: 5px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 5px;
+    min-width: auto;
+    min-height: auto;
+}
+
+.il-native-tooltip-simple-top {
+    margin-top: 2px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    border-left-color: rgba(149, 149, 149, 0);
+    border-right-color: rgba(149, 149, 149, 0);
+    border-top-color: rgba(149, 149, 149, 0);
+    border-bottom-color: rgba(149, 149, 149, 0);
+    border-bottom-width: 1px;
+}
+
+.il-native-tooltip-string-background {
+    flex-grow: 1;
+    width: 100%;
+    height: 100px;
+    background-color: rgba(22, 21, 18, 0.99);
+    position: absolute;
+    align-self: auto;
+    justify-content: flex-start;
+    align-items: auto;
+    display: none;
+    visibility: hidden;
+    overflow: hidden;
+}
+
+.il-native-tooltip-string-box {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: auto;
+    height: auto;
+    border-left-color: rgba(149, 149, 149, 0.5);
+    border-right-color: rgba(149, 149, 149, 0.5);
+    border-top-color: rgba(149, 149, 149, 0.5);
+    border-bottom-color: rgba(149, 149, 149, 0.5);
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    align-self: flex-start;
+    background-color: rgba(22, 21, 18, 0.99);
+}
+
+.il-native-tooltip-string-box-2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+}
+
+.il-native-tooltip-string-boxcontent {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: auto;
+    height: auto;
+    min-width: auto;
+    min-height: auto;
+    background-color: rgba(22, 21, 18, 0);
+    position: absolute;
+    opacity: 1;
+    align-self: flex-start;
+    justify-content: space-between;
+    align-items: flex-start;
+    max-height: none;
+    max-width: none;
+}
+
+.il-native-tooltip-string-enchant {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    color: rgb(165, 143, 113);
+    font-size: 12px;
+}
+
+.il-native-tooltip-string-grade {
+    flex-grow: 1;
+    width: 16px;
+    height: 16px;
+    max-width: 16px;
+    max-height: 16px;
+    min-height: 16px;
+    min-width: 16px;
+    background-image: resource('Data/SysTextures/Icon/grade_c');
+    padding-left: 0;
+    margin-left: 3px;
+}
+
+.il-native-tooltip-string-header {
+    width: auto;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+.il-native-tooltip-string-name {
+    margin-top: 2px;
+    margin-right: 0;
+    margin-bottom: 2px;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 2px;
+    flex-direction: row;
+    padding-right: 4px;
+}
+
+.il-native-tooltip-string-name-2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    color: rgb(223, 222, 222);
+    padding-left: 0;
+    font-size: 12px;
+}
+
+.il-native-tooltip-string-top {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    border-left-color: rgba(149, 149, 149, 0);
+    border-right-color: rgba(149, 149, 149, 0);
+    border-top-color: rgba(149, 149, 149, 0);
+    border-bottom-color: rgba(149, 149, 149, 0);
+    border-bottom-width: 1px;
+}
