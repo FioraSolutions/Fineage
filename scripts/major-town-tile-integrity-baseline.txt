@@ -1,0 +1,14 @@
+# Shrink-only backlog for major-town center tile bake readiness (FIN-1040).
+# section:unbaked_tile — center map tiles not yet imported; remove a line when the tile folder ships
+#   with Unity terrain, BSP (Brushes.prefab), StaticMeshes.prefab, and Meta/TerrainInfo0.txt.
+# section:missing_deco — shipped tiles allowed to lack DecoLayer delivery (_Deco.bytes or *_DecoLayer.prefab)
+#   while official TerrainInfo still declares DecoLayers; remove when deco ships. List only shrinks.
+# New lines are forbidden (CI fails); fix the bake instead.
+# section:unbaked_tile
+21_16
+22_13
+22_19
+23_24
+24_16
+24_18
+# section:missing_deco
