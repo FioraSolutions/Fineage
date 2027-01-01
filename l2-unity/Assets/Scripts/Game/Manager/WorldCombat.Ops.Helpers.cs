@@ -47,6 +47,7 @@ public partial class WorldCombat : MonoBehaviour
         Status status = entity.Status;
         Stats stats = entity.Stats;
         float hpBefore = status != null ? (float)status.GetHp() : 0f;
+        bool loadGaugeDirty = false;
 
         foreach (StatusUpdate.Attribute attribute in attributes) {
             //Debug.Log("World Combat Update Status UPDATE +++++++ Iteration ID " + attribute.id + " VALUE " + attribute.value + " NPC " + id);
@@ -92,10 +93,9 @@ public partial class WorldCombat : MonoBehaviour
                     ((PlayerStats) stats).Sp = attribute.value;
                     break;
                 case AttributeType.CUR_LOAD:
-                    ((PlayerStats) stats).CurrWeight = attribute.value;
-                    break;
                 case AttributeType.MAX_LOAD:
-                    ((PlayerStats) stats).MaxWeight = attribute.value;
+                    if (StatusUpdateLoadAttributes.TryApply(stats, attribute.id, attribute.value))
+                        loadGaugeDirty = true;
                     break;
                 case AttributeType.P_ATK:
                     ((PlayerStats) stats).PAtk = attribute.value;
@@ -141,6 +141,9 @@ public partial class WorldCombat : MonoBehaviour
         }
 
         StatusUpdateVitalAttributes.ReconcilePlayerCaps(entity.Status, entity.Stats);
+
+        if (loadGaugeDirty)
+            PlayerLoadGaugeUiRefresh.RefreshIfLocalPlayer(entity);
 
         // Mobius DamOverTime notifyDamageReceived: StatusUpdate HP drops (poison/bleed)
         // still play the hit reaction even without an Attack packet.

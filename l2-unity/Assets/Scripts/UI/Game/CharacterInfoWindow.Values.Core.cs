@@ -14,6 +14,26 @@ public partial class CharacterInfoWindow
         StartCoroutine(UpdateWithDelayInterlude(player));
     }
 
+    /// <summary>StatusUpdate load only — avoids a full status repaint when CUR_LOAD / MAX_LOAD change.</summary>
+    public void RefreshWeightGauge(PlayerStats stats)
+    {
+        if (stats == null)
+            return;
+
+        PlayerEntity player = DomainPacketServices.LocalPlayer;
+        if (player?.Stats is PlayerStats live)
+            stats = live;
+
+        PlayerStatus status = player?.Status as PlayerStatus;
+        if (status == null)
+        {
+            Debug.LogError("[CharacterInfo] local player status missing; weight gauge not refreshed.");
+            return;
+        }
+
+        UpdateBarsInterlude(status, stats);
+    }
+
     IEnumerator UpdateWithDelayInterlude(PlayerEntity player)
     {
         yield return new WaitForEndOfFrame();
