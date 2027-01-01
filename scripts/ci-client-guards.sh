@@ -152,11 +152,13 @@ python3 scripts/check-tree-wind-sway.py
 python3 scripts/staticmesh_sway_actors.py
 python3 scripts/test_staticmesh_sway.py
 python3 scripts/test_meta_dump_resolver.py
+python3 -m unittest -q scripts/test_sma_collision_flags.py
 python3 scripts/check-meta-dump-resolver-usage.py --self-test
 python3 scripts/check-meta-dump-resolver-usage.py
 # The t3d actor set must equal the live actors of the official level dump. Without this the
 # phantom bDeleteMe actors #2064 removed would drift back in with the next Phase A write.
 python3 tools/interlude-extract/reconcile_sma_actors.py --check
+python3 tools/interlude-extract/patch_t3d_sma_collision.py --check
 # Baked StaticMeshes.prefab must not retain mesh instances that are not in Meta/<tile>.t3d (#2548).
 # Expand the tile list as more Orc Village / world tiles are reconciled (see prune_staticmeshes_prefab_from_t3d.py --all-tiles).
 python3 -m unittest scripts/test_prune_staticmeshes_prefab_from_t3d.py

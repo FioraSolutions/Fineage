@@ -50,6 +50,10 @@ MAPS = os.path.join(REPO, "l2-unity", "Assets", "Resources", "Data", "Maps")
 sys.path.insert(0, os.path.join(REPO, "scripts", "lib"))
 
 from meta_dump_resolver import MATCH_TOLERANCE_UU, canonical_mesh  # noqa: E402
+from sma_collision_flags import (  # noqa: E402
+    patch_static_mesh_actor_block,
+    resolve_collision_flags_from_dump_properties,
+)
 
 # A Phase A yaw round-trips through degrees, which costs up to ~3 rotator units.
 YAW_TOLERANCE_U = 4
@@ -459,7 +463,10 @@ def render_inserted_block(report: dict, actor: OfficialActor) -> str:
         if line is not None:
             lines.append(indent + "    " + line)
     lines.append(indent + "End Actor")
-    return "\n".join(lines)
+    block = "\n".join(lines)
+    flags = resolve_collision_flags_from_dump_properties(export.get("properties"))
+    block, _ = patch_static_mesh_actor_block(block, flags)
+    return block
 
 
 def apply(tile: str, report: dict) -> str:

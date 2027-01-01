@@ -14,6 +14,14 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UNITY = REPO_ROOT / "l2-unity"
+sys.path.insert(0, str(REPO_ROOT / "scripts" / "lib"))
+from sma_collision_flags import (  # noqa: E402
+    REQUIRED_T3D_FLAGS,
+    _JSON_TO_T3D,
+    build_flag_map_from_static_meshes,
+    default_collision_flags,
+    patch_t3d_static_mesh_collision,
+)
 MAPS = UNITY / "Assets/Resources/Data/Maps"
 TEXTURES = UNITY / "Assets/Resources/Data/Textures"
 
@@ -244,16 +252,12 @@ def build_t3d(tile_id: str, terrain_info0: str, static_meshes: list[dict]) -> tu
         if (sx, sy, sz) != (1.0, 1.0, 1.0) and not (sx == sy == sz == draw):
             out.append(f"    DrawScale3D=(X={sx:.6f},Y={sy:.6f},Z={sz:.6f})")
         flags = mesh.get("flags") or {}
-        for json_key, t3d_key in (
-            ("collideActors", "bCollideActors"),
-            ("blockActors", "bBlockActors"),
-            ("blockPlayers", "bBlockPlayers"),
-            ("blockZeroExtentTraces", "bBlockZeroExtentTraces"),
-            ("blockNonZeroExtentTraces", "bBlockNonZeroExtentTraces"),
-        ):
-            if json_key not in flags:
-                raise SystemExit(f"staticmeshes.json actor {name} missing required collision flag {json_key}")
-            out.append(f"    {t3d_key}={'True' if flags[json_key] else 'False'}")
+        resolved = default_collision_flags()
+        for json_key, t3d_key in _JSON_TO_T3D.items():
+            if json_key in flags:
+                resolved[t3d_key] = bool(flags[json_key])
+        for t3d_key in REQUIRED_T3D_FLAGS:
+            out.append(f"    {t3d_key}={'True' if resolved[t3d_key] else 'False'}")
         out.append("End Actor")
         individuals.append(mesh_path)
     out.append("End Map")
@@ -528,12 +532,19 @@ def main() -> None:
         if brushes_t3d.is_file():
             body = strip_brush_actors(body)
             body = append_merged_brush_dump(body, merged_brush_text)
+        collision_map = build_flag_map_from_static_meshes(static_meshes)
+        body, flag_lines = patch_t3d_static_mesh_collision(body, collision_map)
         if body != existing:
             t3d_path.write_text(body, encoding="utf-8")
             print(f"{tile_id}: updated {t3d_path.name} (terrain patch"
-                  + (" + compiled BSP brushes)" if brushes_t3d.is_file() else ")"))
+                  + (" + compiled BSP brushes)" if brushes_t3d.is_file() else "")
+                  + (f"; +{flag_lines} SMA collision flag line(s)" if flag_lines else "") + ")")
     else:
+        collision_map = build_flag_map_from_static_meshes(static_meshes)
+        t3d_body, flag_lines = patch_t3d_static_mesh_collision(t3d_body, collision_map)
         t3d_path.write_text(t3d_body, encoding="utf-8")
+        if flag_lines:
+            print(f"{tile_id}: wrote {flag_lines} SMA collision flag line(s) into new {t3d_path.name}")
     (meta_dir / "StaticMeshActorIndividuals.txt").write_text(
         "\n".join(uniq_individuals) + "\n", encoding="utf-8"
     )

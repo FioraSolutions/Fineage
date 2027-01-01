@@ -352,6 +352,75 @@ public static partial class L2ActorMaterialSetup
     /// <summary>
     /// Paperdoll armor/body must ship on <see cref="ActorShaderName"/> (see L2ActorRaceMaterials).
     /// </summary>
+    /// <summary>
+    /// Spawn-time cull for ActorModulate2X skins from retail UE2 Shader/Materials props or plain Texture flags.
+    /// </summary>
+    public static void BindSpawnActorCull(Material material, string qualifiedNpcgrpTexture = null)
+    {
+        if (material == null || material.shader == null)
+            return;
+        if (material.shader.name.IndexOf("ActorModulate2X", StringComparison.Ordinal) < 0)
+            return;
+
+        if (!TryResolveSpawnTwoSided(material, qualifiedNpcgrpTexture, out bool twoSided))
+        {
+            Debug.LogError("[L2ActorMaterial] missing retail TwoSided data for spawn skin material="
+                + material.name
+                + " npcgrpTexture="
+                + (qualifiedNpcgrpTexture ?? "(none)")
+                + "; expected Shader/Materials props or row in "
+                + L2Ue2PlainTextureFlags.TableRelative);
+            return;
+        }
+
+        L2TwoSidedMaterials.Apply(material, twoSided, material.name);
+    }
+
+    public static void BindSpawnActorCull(Material[] materials, string[] qualifiedNpcgrpTextures = null)
+    {
+        if (materials == null)
+            return;
+        for (int i = 0; i < materials.Length; i++)
+        {
+            string tex = qualifiedNpcgrpTextures != null && i < qualifiedNpcgrpTextures.Length
+                ? qualifiedNpcgrpTextures[i]
+                : null;
+            BindSpawnActorCull(materials[i], tex);
+        }
+    }
+
+    public static bool TryResolveSpawnTwoSided(Material material, string qualifiedNpcgrpTexture, out bool twoSided)
+    {
+        twoSided = false;
+        if (!string.IsNullOrEmpty(qualifiedNpcgrpTexture))
+        {
+            string normalized = qualifiedNpcgrpTexture.Trim();
+            if (normalized.StartsWith("[", StringComparison.Ordinal) && normalized.EndsWith("]", StringComparison.Ordinal))
+                normalized = normalized.Substring(1, normalized.Length - 2);
+            if (L2TwoSidedMaterials.TryResolve(normalized, out twoSided))
+                return true;
+            if (L2Ue2PlainTextureFlags.TryGetTwoSidedFromQualified(normalized, out twoSided))
+                return true;
+        }
+
+        if (L2TwoSidedMaterials.TryResolve(material, out twoSided))
+            return true;
+
+        string stem = NormalizePropsKey(material.name);
+        if (L2Ue2PlainTextureFlags.TryGetTwoSided("LineageMonstersTex", stem, out twoSided))
+            return true;
+        if (L2Ue2PlainTextureFlags.TryGetTwoSided("LineageMonstersTex2", stem, out twoSided))
+            return true;
+        if (L2Ue2PlainTextureFlags.TryGetTwoSided("LineageMonstersTex3", stem, out twoSided))
+            return true;
+        if (L2Ue2PlainTextureFlags.TryGetTwoSided("LineageNPCsTex", stem, out twoSided))
+            return true;
+        if (L2Ue2PlainTextureFlags.TryGetTwoSided("LineageNPCsTex2", stem, out twoSided))
+            return true;
+
+        return false;
+    }
+
     public static void ValidatePaperdollActorMaterial(Material material, string meshContext)
     {
         if (material == null)

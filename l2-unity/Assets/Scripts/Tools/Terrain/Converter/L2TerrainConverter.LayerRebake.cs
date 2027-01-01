@@ -87,7 +87,9 @@ public partial class TerrainConverter
             if (i > 0)
             {
                 alphaMaps[i - 1] = slots[i].alphaMap;
-                layers[i - 1] = slots[i].texture;
+                string overlayDiffuseContext = "Tile " + mapToConvert + " UV layer " + slots[i].sourceIndex + " diffuse";
+                layers[i - 1] = TextureUtils.ResolveTerrainLayerDiffuseAsset(
+                    slots[i].diffuseTextureRef, slots[i].texture, overlayDiffuseContext);
             }
         }
 
