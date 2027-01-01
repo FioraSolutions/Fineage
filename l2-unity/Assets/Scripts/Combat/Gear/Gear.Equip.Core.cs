@@ -38,7 +38,7 @@ public partial class Gear
         Transform[] refreshAllBone = RefreshBone(allBone);
         GameObject go = CreateCopy(weaponPrefab, shieldNameId, ObjectType.Weapon);
         _lastWeaponAnim = _weaponAnim;
-        ActivateGameObject(go, weapon.Weapongrp, WeaponAttachEquipMode.Shield, refreshAllBone);
+        ActivateGameObject(go, weapon.Weapongrp, WeaponAttachEquipMode.Shield, refreshAllBone, weaponId);
 
         var rightLayout = WeaponAttachLayoutResolver.Resolve(_rightHandWeapon?.Weapongrp);
         if (_rightHandType != _lastRightHandType | type != _lastShieldHandType
@@ -94,7 +94,7 @@ public partial class Gear
 
 
         WeaponAttachEquipMode mode = WeaponAttachProfileResolver.ModeForSingleEquip(weapon.Weapongrp, leftSlot);
-        ActivateGameObject(go, weapon.Weapongrp, mode, refreshAllBone);
+        ActivateGameObject(go, weapon.Weapongrp, mode, refreshAllBone, weaponId);
 
         var rightLayout = WeaponAttachLayoutResolver.Resolve(_rightHandWeapon?.Weapongrp);
         var leftLayout = WeaponAttachLayoutResolver.Resolve(_leftHandWeapon?.Weapongrp);
@@ -236,7 +236,7 @@ public partial class Gear
             if (_leftHandWeapon == null | _leftHandShield == null) OnEquipAnimationRefresh?.Invoke(-1, weapon);
         }
 
-        ActivateDualHand(leftGo, rightGo, weapon.Weapongrp, refreshAllBone);
+        ActivateDualHand(leftGo, rightGo, weapon.Weapongrp, refreshAllBone, weaponId);
 
         _lastRightHandType = type;
         //_lastShieldHandType = type;

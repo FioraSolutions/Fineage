@@ -33,7 +33,9 @@ public partial class AbstractMeshManager : MonoBehaviour
         WeaponAttachMount mount,
         Transform[] allBone,
         float weaponScale = 1f,
-        CharacterRaceAnimation? playerBody = null)
+        CharacterRaceAnimation? playerBody = null,
+        Weapongrp paperdollGrp = null,
+        int paperdollItemId = 0)
     {
         if (go == null)
         {
@@ -67,15 +69,18 @@ public partial class AbstractMeshManager : MonoBehaviour
             return;
         }
 
-        WeaponAttachApplicator.Apply(go, socket, mount, weaponScale, playerBody);
+        WeaponAttachApplicator.Apply(
+            go, socket, mount, weaponScale, playerBody, paperdollGrp, paperdollItemId);
     }
 
     protected void SetTypeFromMount(
         WeaponAttachMount mount,
         Transform[] allBone,
         float weaponScale = 1f,
-        CharacterRaceAnimation? playerBody = null)
+        CharacterRaceAnimation? playerBody = null,
+        Weapongrp paperdollGrp = null,
+        int paperdollItemId = 0)
     {
-        ApplyWeaponMount(_go, mount, allBone, weaponScale, playerBody);
+        ApplyWeaponMount(_go, mount, allBone, weaponScale, playerBody, paperdollGrp, paperdollItemId);
     }
 }
