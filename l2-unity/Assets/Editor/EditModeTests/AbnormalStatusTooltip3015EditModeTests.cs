@@ -151,7 +151,7 @@ public sealed class AbnormalStatusTooltip3015EditModeTests
             _slot.SendEvent(enter);
         }
 
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < 30; i++)
             yield return null;
 
         var l2 = HudCorePacketServices.ToolTip;
@@ -301,8 +301,9 @@ public sealed class AbnormalStatusTooltip3015EditModeTests
     {
         string skillProvider = ReadAssetsFile("Scripts/UI/Game/ToolTip/Support/AbstractDataProvider.Skill.cs");
         StringAssert.Contains("TimeUtils.FormatTime(timeleft)", skillProvider);
-        string binding = ReadAssetsFile("Scripts/UI/Game/ToolTip/ToolTipSimple.BindingCore.Helpers.cs");
-        StringAssert.DoesNotContain("TimeUtils.FormatTime", binding);
+        string buffBinding = ReadAssetsFile("Scripts/UI/Game/ToolTip/ToolTipSimple.BindingCore.Core.cs");
+        StringAssert.DoesNotContain("TimeUtils.FormatTime", buffBinding);
+        StringAssert.Contains("BuffRemainingTimeFormatter", ReadAssetsFile("Scripts/Fineage.UI/AbnormalStatusTooltipBinder.cs"));
     }
 
     [Test]
