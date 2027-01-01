@@ -27,7 +27,7 @@ public partial class InventoryWindow
         }
 
         SetAdenaCountLabel(inventory.AdenaCount);
-        _slotCount = PlayerInventoryLimit;
+        _slotCount = NetStorageLimits.HasInventoryLimit ? NetStorageLimits.InventoryLimit : PlayerInventoryLimit;
         // Interlude SetItemCount: inven + quest + equip share one limit; Book.Count is all rows (bag + worn).
         _inventoryCountLabel.text = "(" + inventory.UsedSlots + "/" + _slotCount + ")";
         if (_activeTab != null)

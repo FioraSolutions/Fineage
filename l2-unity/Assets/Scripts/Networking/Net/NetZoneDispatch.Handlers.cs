@@ -258,6 +258,12 @@ public sealed partial class NetZoneDispatch
             case NetOpcode.FriendList:
                 _ = (FriendListNetMsg)packet.Body;
                 break;
+            case NetOpcode.ExStorageMaxCount:
+                _session.ApplyExStorageMaxCount((ExStorageMaxCountNetMsg)packet.Body);
+                break;
+            case NetOpcode.PledgeSkillList:
+                _session.ApplyPledgeSkillList((PledgeSkillListNetMsg)packet.Body);
+                break;
             case NetOpcode.BossStatus:
                 _ = (BossStatusNetMsg)packet.Body;
                 break;
