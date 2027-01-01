@@ -224,9 +224,7 @@ public sealed class SkillActivationRejectionTracker
     public bool TryConsumeRejection(string code, out int rejectedSkillId) =>
         TryConsumeRejection(code, out rejectedSkillId, out _);
 
-    /// <summary>
-    /// Mobius <c>ActionFailed</c> (no Reject code): unlock the oldest outstanding skill attempt so input is not stuck.
-    /// </summary>
+    /// <summary>Mobius <c>ActionFailed</c>: dequeue the oldest pending activation with no Reject code.</summary>
     public bool TryConsumeActionFailed(out int rejectedSkillId, out bool isLatestAttempt)
     {
         rejectedSkillId = 0;
