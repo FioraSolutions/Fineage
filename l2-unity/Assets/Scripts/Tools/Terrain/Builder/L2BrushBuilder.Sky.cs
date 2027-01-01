@@ -16,7 +16,10 @@ public partial class L2BrushBuilder
     public static GameObject BuildSkyFromT3d(string t3dAbsolutePath)
     {
         var brushes = L2T3DBrushParser.ParseFile(t3dAbsolutePath);
-        var props = L2SkyBackdropMaterial.LoadProps();
+        Dictionary<string, string> props = L2SkyBackdropMaterial.LoadProps();
+        if (props == null || props.Count == 0)
+            throw new InvalidOperationException("[L2Sky] " + L2SkyBackdropMaterial.SkiesJsonRelativePath
+                + " is required to bake the login sky shell");
         var materials = new Dictionary<string, Material>(StringComparer.OrdinalIgnoreCase);
         var vertices = new List<Vector3>();
         var normals = new List<Vector3>();

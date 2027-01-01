@@ -22,6 +22,9 @@ public sealed class ServerSelectNativeUiEditModeTests
         VisualElement root = tree.Q("NCLoginServerWnd");
         Assert.IsNotNull(root, "NCLoginServerWnd");
         Assert.IsTrue(root.ClassListContains("il-native-server-select-window"));
+        Assert.IsNotNull(root.Q("ListChromeBack"));
+        Assert.IsNotNull(root.Q("InfoBack"));
+        Assert.IsNotNull(root.Q("ListBody"));
         Assert.IsNotNull(root.Q("ServerContainer"));
         Button confirm = root.Q<Button>("ConfirmButton");
         Assert.IsNotNull(confirm);
@@ -38,6 +41,17 @@ public sealed class ServerSelectNativeUiEditModeTests
         AssertCssPx(uss, ".il-native-server-select-col-traffic", "width", ServerSelectCatalog.Columns[1].WidthPx);
         AssertCssPx(uss, ".il-native-server-select-col-ping", "width", ServerSelectCatalog.Columns[2].WidthPx);
         AssertCssPx(uss, ".il-native-server-select-col-type", "width", ServerSelectCatalog.Columns[3].WidthPx);
+        float columnSum = 0f;
+        foreach (ServerSelectCatalog.Column column in ServerSelectCatalog.Columns)
+            columnSum += column.WidthPx;
+        Assert.AreEqual(ServerSelectCatalog.ChromeInnerContentWidthPx, columnSum, 0.01f, "column widths");
+
+        AssertCssContains(
+            uss,
+            ".il-native-server-select-chrome-back",
+            "background-image: resource('Data/UI/Windows/MISC_DF_SERVERSELECT_BACK')");
+        AssertCssPx(uss, ".il-native-server-select-chrome-back", "width", ServerSelectCatalog.ChromeWidthPx);
+        AssertCssPx(uss, ".il-native-server-select-chrome-back", "height", ServerSelectCatalog.ChromeHeightPx);
 
         Texture2D listBack = Resources.Load<Texture2D>(ServerSelectCatalog.ListBackTexturePath);
         Assert.IsNotNull(listBack, ServerSelectCatalog.ListBackTexturePath);
@@ -49,13 +63,70 @@ public sealed class ServerSelectNativeUiEditModeTests
 
         AssertCssContains(
             uss,
-            ".il-native-server-select-info",
+            ".il-native-server-select-info-back",
             "background-image: resource('Data/UI/Windows/MISC_DF_SERVERINFO_BACK')");
         AssertCssBackgroundSize(
             uss,
-            ".il-native-server-select-info",
+            ".il-native-server-select-info-back",
             ServerSelectCatalog.InfoPanelWidthPx,
             ServerSelectCatalog.InfoPanelHeightPx);
+        AssertCssPx(uss, ".il-native-server-select-list-body", "left", ServerSelectCatalog.ChromeInnerHorizontalInsetPx);
+    }
+
+    [Test]
+    public void Layout_selected_server_row_stays_inside_chrome_inner_bounds()
+    {
+        VisualElement shell = BuildLaidOutServerSelectShell();
+        try
+        {
+            VisualElement listChrome = shell.Q("ListChrome");
+            VisualElement listBody = shell.Q("ListBody");
+            Assert.IsNotNull(listChrome);
+            Assert.IsNotNull(listBody);
+
+            VisualTreeAsset rowAsset = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Login/ServerSelectRow");
+            var servers = new List<GameServerEntryNet>();
+            for (int i = 0; i < 12; i++)
+            {
+                servers.Add(new GameServerEntryNet
+                {
+                    ServerId = i + 1,
+                    Name = i == 0 ? "Fineage" : "Server " + (i + 1),
+                    Status = "online",
+                    Traffic = i == 0 ? "unknown" : "good",
+                    Type = "normal",
+                });
+            }
+
+            var list = new ServerListMsg { LastServerId = 1, Servers = servers.ToArray() };
+            ServerSelectListPresentation model = ServerSelectNetBinding.FromServerList(
+                list,
+                new Dictionary<int, int> { { 1, 1 } });
+            VisualElement container = shell.Q("ServerContainer");
+            List<VisualElement> rows = ServerSelectUiBinder.BindRows(container, rowAsset, model, _ => { });
+            Assert.Greater(rows.Count, 0);
+            rows[0].AddToClassList("selected");
+            ForceLayout(shell);
+
+            Rect chromeRect = listChrome.worldBound;
+            Rect innerLeft = listBody.worldBound;
+            float innerRight = chromeRect.xMax - ServerSelectCatalog.ChromeInnerHorizontalInsetPx;
+            const float tolerance = 0.75f;
+            foreach (VisualElement row in rows)
+            {
+                Rect rowRect = row.worldBound;
+                Assert.GreaterOrEqual(rowRect.xMin, innerLeft.xMin - tolerance, "row left inset");
+                Assert.LessOrEqual(rowRect.xMax, innerRight + tolerance, "row must not pass chrome inner right edge");
+            }
+
+            Label typeCell = rows[0].Q<Label>("Type");
+            Assert.IsNotNull(typeCell);
+            Assert.LessOrEqual(typeCell.worldBound.xMax, innerRight + tolerance, "Type column overflow");
+        }
+        finally
+        {
+            TearDownMeasureHost(shell);
+        }
     }
 
     [Test]
@@ -224,6 +295,8 @@ public sealed class ServerSelectNativeUiEditModeTests
             Assert.IsNotNull(listTitle);
             Assert.IsNotNull(listChrome);
             Assert.AreSame(listChrome, listTitle.parent, "ListTitle must live inside ListChrome");
+            Assert.IsNotNull(shell.Q("ListChromeBack"), "native chrome back plate");
+            Assert.IsNotNull(shell.Q("InfoBack"), "native info back plate");
             Assert.AreEqual(PickingMode.Ignore, listTitle.pickingMode);
 
             VisualTreeAsset rowAsset = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Login/ServerSelectRow");

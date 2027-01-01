@@ -159,6 +159,12 @@ public sealed partial class FineageZoneTransport
             return true;
         }
 
+        if (command is AppearingCommand)
+        {
+            Session.SendAppearing();
+            return true;
+        }
+
         return false;
     }
 }

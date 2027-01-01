@@ -41,8 +41,11 @@ public sealed partial class NetSession : MonoBehaviour
             BindDomainSink(domain);
     }
 
-    public Task BeginLobby(string account, string password, bool registerIfMissing = false) =>
-        _lobbyFlow.BeginLobby(account, password, registerIfMissing);
+    public Task BeginLobby(string account, string password, bool registerIfMissing = false)
+    {
+        ResetWorldSessionLossHandlingForNewSession();
+        return _lobbyFlow.BeginLobby(account, password, registerIfMissing);
+    }
 
     public Task RequestRoster()
     {

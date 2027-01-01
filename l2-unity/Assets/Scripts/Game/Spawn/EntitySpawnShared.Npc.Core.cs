@@ -110,6 +110,9 @@ public static partial class EntitySpawnShared
             if (NpcSpawnVisualGrounding.TryApply(npcGo, out _) && identity != null)
                 L2OverheadAnchor.Invalidate(identity.Id);
 
+            NpcSpawnVisualGrounding.ReapplyAfterAnimation(npcGo);
+            RefreshNpcPickVolumeAfterSpawnVisuals(npcGo, npc);
+
             afterActivated?.Invoke(npc);
             registerInWorld?.Invoke(npc);
             return npc;

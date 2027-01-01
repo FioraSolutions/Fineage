@@ -29,6 +29,11 @@ public static class NpcPickVolumeBounds
         NpcPickVolumeDistortedRigs.ResetLoggedMeshKeys();
     }
 
+    public static void InvalidateWaitBodyCache(GameObject pawnRoot, Npcgrp npcgrp)
+    {
+        WaitBodyBoundsCache.Remove(BuildCacheKey(pawnRoot, npcgrp));
+    }
+
     public static string BuildCacheKey(GameObject pawnRoot, Npcgrp npcgrp)
     {
         string model = npcgrp != null && !string.IsNullOrEmpty(npcgrp.Mesh)
@@ -51,8 +56,8 @@ public static class NpcPickVolumeBounds
 
     /// <summary>
     /// Union of retail cylinder and cached Wait-pose body bounds (local root space).
-    /// Cylinder and mesh extents are scaled by uniform pawn draw scale so <c>BoxCollider.size</c>
-    /// grows with <see cref="Transform.localScale"/> while cache keys stay per-scale (#3017).
+    /// World pick size follows <see cref="Transform.lossyScale"/> on the pawn root via the
+    /// <c>click_area</c> child transform — bounds here stay in unscaled root space (#3017, #3284).
     /// </summary>
     public static Bounds ComputePickBoundsLocal(
         GameObject pawnRoot,
@@ -62,14 +67,11 @@ public static class NpcPickVolumeBounds
         float halfHeightMeters,
         out bool usedWaitBody)
     {
-        float drawScale = UniformDrawScale(pawnRoot != null ? pawnRoot.transform : null);
-        Bounds pick = RetailCylinderBoundsLocal(
-            radiusMeters * drawScale,
-            halfHeightMeters * drawScale);
+        Bounds pick = RetailCylinderBoundsLocal(radiusMeters, halfHeightMeters);
         usedWaitBody = false;
         if (TryGetWaitPoseBodyBoundsLocal(pawnRoot, npcId, npcgrp, out Bounds body))
         {
-            pick.Encapsulate(ScaleBoundsUniform(body, drawScale));
+            pick.Encapsulate(body);
             usedWaitBody = true;
         }
 
@@ -627,10 +629,4 @@ public static class NpcPickVolumeBounds
         return Mathf.Abs(s) < 0.0001f ? 1f : s;
     }
 
-    static Bounds ScaleBoundsUniform(Bounds local, float scale)
-    {
-        if (Mathf.Abs(scale - 1f) < 0.0001f)
-            return local;
-        return new Bounds(local.center * scale, local.size * scale);
-    }
 }
