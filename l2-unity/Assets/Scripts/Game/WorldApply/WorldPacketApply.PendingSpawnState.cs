@@ -34,6 +34,7 @@ public sealed partial class WorldPacketApply
         if (!_expectedSpawns.Contains(id))
             NoteExpectedSpawn(id);
         MergePendingPresenceFromNpc(npcInfo);
+        PromoteOrphanCastBuffer(id);
     }
 
     /// <summary>
@@ -51,6 +52,7 @@ public sealed partial class WorldPacketApply
         if (!_expectedSpawns.Contains(id))
             NoteExpectedSpawn(id);
         MergePendingPresenceFromChar(info);
+        PromoteOrphanCastBuffer(id);
     }
 
     public bool IsExpectedSpawn(int objectId) => objectId > 0 && _expectedSpawns.Contains(objectId);
@@ -68,6 +70,7 @@ public sealed partial class WorldPacketApply
     {
         _expectedSpawns.Clear();
         _pendingSpawnCombat.Clear();
+        ClearAllOrphanCastTracks();
     }
 
     public bool TryDeferStatusUntilSpawned(

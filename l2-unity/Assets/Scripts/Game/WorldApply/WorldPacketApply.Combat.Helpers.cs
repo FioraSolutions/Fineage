@@ -109,6 +109,8 @@ public sealed partial class WorldPacketApply
         {
             if (TryDeferCastUse(dto))
                 return;
+            if (TryBufferOrphanCastUse(dto))
+                return;
             WarnUnknownMagicSkillCaster(dto.AttackerObjId, dto.SkillId);
             return;
         }

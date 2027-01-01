@@ -15,15 +15,12 @@ public sealed class PresenceApplyService
             packet.Identity.SetHideHp(TablePacketServices.HideNpcHpBar(packet.Identity.NpcId));
         }
         StorageNpc.getInstance().AddNpcInfo(packet);
+        WorldApplyIncomingPacketServices.ApplyWorld(apply => apply.OnNpcInfoWireApplied(packet));
         DomainKnownlistAdd add = InterludeDomainMap.Npc(packet);
         if (WorldApplyIncomingPacketServices.Domain != null && add != null)
             WorldApplyIncomingPacketServices.QueueDomain(domain => domain.ApplyKnownlistAdd(add));
         else
-            WorldApplyIncomingPacketServices.QueueWorld(apply =>
-            {
-                apply.OnNpcInfoWireApplied(packet);
-                apply.UpdateNpc(packet);
-            });
+            WorldApplyIncomingPacketServices.QueueWorld(apply => apply.UpdateNpc(packet));
     }
 
     public void ApplyCharInfo(CharInfoDto packet)
@@ -38,15 +35,12 @@ public sealed class PresenceApplyService
         MoveCostLog.NoteCharInfo();
         SpawnFrameBudget.ClearCancel(packet.Identity.Id);
         StorageNpc.getInstance().AddCharInfo(packet);
+        WorldApplyIncomingPacketServices.ApplyWorld(apply => apply.OnCharInfoWireApplied(packet));
         DomainKnownlistAdd add = InterludeDomainMap.Char(packet);
         if (WorldApplyIncomingPacketServices.Domain != null && add != null)
             WorldApplyIncomingPacketServices.QueueDomain(domain => domain.ApplyKnownlistAdd(add));
         else
-            WorldApplyIncomingPacketServices.QueueWorld(apply =>
-            {
-                apply.OnCharInfoWireApplied(packet);
-                apply.UpdateUser(packet);
-            });
+            WorldApplyIncomingPacketServices.QueueWorld(apply => apply.UpdateUser(packet));
     }
 
     public void ApplyDropItem(DropItemDto dto)
