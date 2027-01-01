@@ -14,6 +14,9 @@ public partial class ClickManager
             return;
         }
 
+        if (LocalMovementReconcile.IsLocalPlayerMovementBlocked())
+            return;
+
         _lastClickPosition = hit.point;
 
         StopFollow();

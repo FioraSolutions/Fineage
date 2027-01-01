@@ -39,6 +39,13 @@ public partial class NewMoveToIntention : IntentionBase
             float distToDest = VectorUtils.Distance2D(player.transform.position, newPosition);
             float packetSpan = VectorUtils.Distance2D(oldPosition, newPosition);
 
+            if (local != null
+                && packetSpan > LocalMovementReconcile.ZeroLengthStopMeters
+                && LocalMovementReconcile.IsLocalPlayerMovementBlocked())
+            {
+                return;
+            }
+
             //Debug.Log("NewMoveToIntention> to dict " + distTest + " original " + distTest2);
 
             // Only skip when the packet itself is a zero-length stop AND we are already there.
