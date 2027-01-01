@@ -23,19 +23,11 @@ static class EditModeWindStrike1177Voice
 
     public static void ExpectCastVoiceFromGrp(int skillId)
     {
-        // Retail cast stems that ship under Assets/Resources play without a missing-clip error (e.g. Wind Shackle / 1206).
-        if (!RetailCastClipShippedInResources(skillId))
+        if (SkillCastSound.EditModeCastSfxWouldLogMissingClip(skillId))
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=" + skillId + " phase=cast"));
         if (skillId == SkillId)
             LogAssert.Expect(LogType.Log, new Regex("\\[CastSync\\] VOICE play=" + MageCastVoiceClip));
         else if (skillId != 1206)
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + skillId + " "));
-    }
-
-    static bool RetailCastClipShippedInResources(int skillId)
-    {
-        if (skillId == 1206)
-            return Resources.Load<AudioClip>("Data/Sounds/SkillSound/wind_shackle_cast") != null;
-        return false;
     }
 }
