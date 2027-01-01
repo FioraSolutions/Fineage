@@ -173,8 +173,11 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
             var appBuilder = new ContainerBuilder();
             appBuilder.Register<IZoneSessionClipAudio>(_ => NoOpZoneSessionClipAudio.Instance, Lifetime.Singleton);
             app.Install(appBuilder);
-            if (appBuilder.Build() is not Container appContainer)
-                Assert.Fail("AppLifetimeScope.Install did not build a VContainer.Container for teardown audit.");
+            object builtApp = appBuilder.Build();
+            Assert.IsInstanceOf<Container>(
+                builtApp,
+                "AppLifetimeScope.Install did not build a VContainer.Container for teardown audit.");
+            var appContainer = (Container)builtApp;
 
             IScopedObjectResolver gameContainer = appContainer.CreateScope(game.Install);
             gameGo.SetActive(true);
