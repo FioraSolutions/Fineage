@@ -109,7 +109,6 @@ public sealed class WeaponCharge3053Pr2EditModeTests
             MagicSkillUseDto dto = BeastChargeFromNet(BeastSpiritSkillId, SummonId);
             _castPlays = 0;
             WeaponChargeSkillPlayback.TestActivationPlayCount = 0;
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("\\[WeaponCharge\\] cannot attach"));
             Assert.IsTrue(WeaponChargeApply.TryApplyDeferred(summon, dto, WeaponChargeDeferRules.LateActivationThresholdMs));
             Assert.IsTrue(summon.IsSpiritshotCharged);
             Assert.AreEqual(0, WeaponChargeSkillPlayback.TestActivationPlayCount);
