@@ -49,7 +49,7 @@ def main() -> None:
     model_files = []
     for dirpath, _, files in os.walk(root):
         for name in files:
-            if name.endswith(".pskx"):
+            if name.endswith(".pskx") or name.endswith(".psk"):
                 model_files.append(os.path.join(dirpath, name))
     model_files.sort()
     failed = []
