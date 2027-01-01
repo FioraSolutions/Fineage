@@ -23,7 +23,6 @@ public sealed class ZoneSessionAudioEditModeTests
     public IEnumerator EnterPlayMode()
     {
         yield return new EnterPlayMode();
-        yield return BootProductionAppScope();
     }
 
     [UnityTearDown]
@@ -49,20 +48,26 @@ public sealed class ZoneSessionAudioEditModeTests
         AudioClipCache.LoaderOverride = null;
         AudioClipCache.ClearForTests();
 
-        AppLifetimeScope[] scopes = UnityEngine.Object.FindObjectsByType<AppLifetimeScope>(
-            FindObjectsInactive.Include, FindObjectsSortMode.None);
-        for (int i = 0; i < scopes.Length; i++)
-        {
-            if (scopes[i] != null)
-                DiBootstrap.ForgetAppScope(scopes[i]);
-        }
-
         if (_bootHost != null)
-            UnityEngine.Object.Destroy(_bootHost);
-        for (int i = 0; i < scopes.Length; i++)
         {
-            if (scopes[i] != null)
-                UnityEngine.Object.Destroy(scopes[i].gameObject);
+            AppLifetimeScope[] scopes = UnityEngine.Object.FindObjectsByType<AppLifetimeScope>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < scopes.Length; i++)
+            {
+                if (scopes[i] != null)
+                    DiBootstrap.ForgetAppScope(scopes[i]);
+            }
+
+            UnityEngine.Object.Destroy(_bootHost);
+            for (int i = 0; i < scopes.Length; i++)
+            {
+                if (scopes[i] != null)
+                    UnityEngine.Object.Destroy(scopes[i].gameObject);
+            }
+
+            App.Container = null;
+            App.GameContainer = null;
+            _bootHost = null;
         }
 
         if (_cameraHost != null)
@@ -70,11 +75,8 @@ public sealed class ZoneSessionAudioEditModeTests
         if (_clip != null)
             UnityEngine.Object.Destroy(_clip);
 
-        _bootHost = null;
         _cameraHost = null;
         _clip = null;
-        App.Container = null;
-        App.GameContainer = null;
     }
 
     IEnumerator BootProductionAppScope()
@@ -101,7 +103,7 @@ public sealed class ZoneSessionAudioEditModeTests
     [UnityTest]
     public IEnumerator ReleaseSessionHost_stops_tutorial_voice_from_PlaySound_path()
     {
-        yield return null;
+        yield return BootProductionAppScope();
 
         AssertBootstrapSessionAndZoneClipAudioContract();
 
@@ -117,7 +119,7 @@ public sealed class ZoneSessionAudioEditModeTests
     [UnityTest]
     public IEnumerator ReleaseSessionHost_cancels_delayed_session_voice_before_it_plays()
     {
-        yield return null;
+        yield return BootProductionAppScope();
 
         AssertBootstrapSessionAndZoneClipAudioContract();
 
