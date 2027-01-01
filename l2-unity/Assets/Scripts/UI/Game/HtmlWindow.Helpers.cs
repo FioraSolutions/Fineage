@@ -16,14 +16,13 @@ public partial class HtmlWindow : L2PopupWindow
 
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/HtmlWindow");
+        _windowTemplate = LoadAsset(HtmlWindowCatalog.UxmlResource);
     }
 
     protected override void InitWindow(VisualElement root)
     {
         base.InitWindow(root);
-
-        VisualElement dragArea = GetElementByClass("drag-area");
+        HtmlWindowChrome.Apply(this, _windowEle);
 
         _content = GetElementByClass("content");
         _scrollView = _windowEle.Q<ScrollView>();
@@ -35,26 +34,7 @@ public partial class HtmlWindow : L2PopupWindow
             return;
         }
 
-        if (_communityTopButtons != null)
-            _communityTopButtons.style.display = DisplayStyle.None;
-
-        _titleLabel = _windowEle.Q<Label>("windows-name-label");
-
-        _content.style.display = DisplayStyle.Flex;
-        _content.style.flexDirection = FlexDirection.Column;
-        _content.style.alignItems = Align.Stretch;
-        _content.style.justifyContent = Justify.FlexStart;
-        _content.style.width = Length.Percent(100);
-        _content.style.flexGrow = 1;
-        _content.style.flexShrink = 0;
-
-        if (dragArea != null)
-            dragArea.AddManipulator(new DragManipulator(dragArea, _windowEle));
-
-        RegisterCloseWindowEvent("btn-close-frame");
-
-        if (dragArea != null)
-            RegisterClickWindowEvent(_windowEle, dragArea);
+        _titleLabel = _windowEle.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
 
         RegisterCommunityButtons();
 
