@@ -432,6 +432,36 @@ def check_no_new_for_tests_hooks() -> list[str]:
     return errors
 
 
+def check_remote_cast_audio_before_world_apply() -> list[str]:
+    """#3122: remote MagicSkillUse must schedule cast audio before world apply."""
+    path = SCRIPTS / "Game/WorldApply/WorldPacketApply.PendingCastPackets.cs"
+    if not path.is_file():
+        return [f"missing {path.relative_to(REPO).as_posix()}"]
+    text = path.read_text(encoding="utf-8", errors="replace")
+    marker = "void ApplyMagicSkillUseNow"
+    start = text.find(marker)
+    if start < 0:
+        return ["WorldPacketApply.PendingCastPackets.cs: ApplyMagicSkillUseNow not found"]
+    # End of method: next method at same indentation in this partial class.
+    end = text.find("\n    void ", start + len(marker))
+    if end < 0:
+        end = len(text)
+    body = text[start:end]
+    audio = body.find("SkillCastSound.OnMagicSkillUse")
+    apply = body.find("apply.OnMagicSkillUse")
+    if audio < 0 or apply < 0:
+        return [
+            "WorldPacketApply.ApplyMagicSkillUseNow must call SkillCastSound.OnMagicSkillUse "
+            "and apply.OnMagicSkillUse (Refs #3122)"
+        ]
+    if audio > apply:
+        return [
+            "WorldPacketApply.ApplyMagicSkillUseNow must schedule remote cast audio "
+            "(SkillCastSound.OnMagicSkillUse) before apply.OnMagicSkillUse (Refs #3122)"
+        ]
+    return []
+
+
 def check_npc_prefab_no_loadall() -> list[str]:
     path = SCRIPTS / "Database/NpcPrefabResources.cs"
     if not path.is_file():
@@ -455,6 +485,7 @@ def main() -> int:
         + check_ambiguous_system_object()
         + check_anim_keyreduce_probe_registration()
         + check_no_new_for_tests_hooks()
+        + check_remote_cast_audio_before_world_apply()
         + check_npc_prefab_no_loadall()
     )
     if errors:
