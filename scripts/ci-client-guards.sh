@@ -144,6 +144,9 @@ python3 scripts/check-armor-material-coverage.py
 python3 scripts/check-lineage-accessory-batch.py
 python3 scripts/check-npc-material-coverage.py --self-test
 python3 scripts/check-npc-material-coverage.py
+python3 scripts/check-npc-client-coverage.py --self-test
+python3 -m unittest -q scripts/test_check_npc_client_coverage.py
+python3 scripts/check-npc-client-coverage.py --check
 python3 scripts/check-l2-actor-material-setup-parity.py --self-test
 python3 scripts/check-l2-actor-material-setup-parity.py
 python3 scripts/check-world-emitter-sources.py --self-test
