@@ -22,6 +22,17 @@ class TestStartLocationShape(unittest.TestCase):
         self.assertEqual(shape.legacy_polar_tls_flag(shape.POLAR), 1.0)
         self.assertEqual(shape.legacy_polar_tls_flag(shape.BOX), 0.0)
 
+    def test_implicit_polar_from_start_location_polar_range(self) -> None:
+        em = {
+            "StartLocationPolarRange": (
+                "StartLocationPolarRange=(X=(Min=0.0,Max=360.0),"
+                "Y=(Min=80.0,Max=100.0),Z=(Min=5.0,Max=5.0))"
+            )
+        }
+        ordinal, norm = shape.resolve_emitter_shape(em)
+        self.assertEqual(shape.POLAR, ordinal)
+        self.assertEqual("PTLS_Polar", norm)
+
     def test_rebake_polar_sprite_mat(self) -> None:
         sample = """%YAML 1.1
 --- !u!21 &2100000

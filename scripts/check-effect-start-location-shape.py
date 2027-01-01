@@ -27,6 +27,11 @@ SPHERE_VEC_RE = re.compile(
 SPHERE_RANGE_RE = re.compile(
     r"SphereRadiusRange=\(Min=(?P<min>-?[\d.]+),Max=(?P<max>-?[\d.]+)\)"
 )
+POLAR_RANGE_VALUES_RE = re.compile(
+    r"X=\(Min=(?P<xmin>-?[\d.]+),Max=(?P<xmax>-?[\d.]+)\),"
+    r"Y=\(Min=(?P<ymin>-?[\d.]+),Max=(?P<ymax>-?[\d.]+)\),"
+    r"Z=\(Min=(?P<zmin>-?[\d.]+),Max=(?P<zmax>-?[\d.]+)\)"
+)
 
 
 def normalize_start_location_shape(raw: str) -> str:
@@ -51,6 +56,38 @@ def shape_ordinal(normalized: str) -> int | None:
 
 def legacy_polar_tls_flag(ordinal: int) -> float:
     return 1.0 if ordinal in (POLAR, ALL) else 0.0
+
+
+def _axis_range_nonempty(min_v: float, max_v: float) -> bool:
+    return max_v > 0.0 or min_v > 0.0 or max_v > min_v
+
+
+def start_location_polar_range_is_nonempty(em: dict[str, str]) -> bool:
+    raw = em.get("StartLocationPolarRange")
+    if not raw:
+        return False
+    m = POLAR_RANGE_VALUES_RE.search(raw)
+    if not m:
+        return False
+    axes = (
+        (float(m.group("xmin")), float(m.group("xmax"))),
+        (float(m.group("ymin")), float(m.group("ymax"))),
+        (float(m.group("zmin")), float(m.group("zmax"))),
+    )
+    return any(_axis_range_nonempty(lo, hi) for lo, hi in axes)
+
+
+def resolve_emitter_shape(em: dict[str, str]) -> tuple[int, str] | None:
+    raw_shape = em.get("StartLocationShape", "").strip()
+    if raw_shape:
+        norm = normalize_start_location_shape(raw_shape)
+        ordinal = shape_ordinal(norm)
+        if ordinal is None:
+            return None
+        return ordinal, norm
+    if start_location_polar_range_is_nonempty(em):
+        return POLAR, "PTLS_Polar"
+    return BOX, "PTLS_Box"
 
 
 def resolve_uc_path(mat_dir: Path) -> Path | None:
@@ -216,14 +253,20 @@ def main() -> int:
             mats_uc_no_emitter.append(rel)
             continue
 
-        raw_shape = em.get("StartLocationShape", "0")
-        norm = normalize_start_location_shape(raw_shape)
-        ordinal = shape_ordinal(norm)
-        if ordinal is None:
+        resolved = resolve_emitter_shape(em)
+        if resolved is None:
+            raw_shape = em.get("StartLocationShape", "")
             mismatches.append(f"{rel}: unknown UC StartLocationShape={raw_shape!r}")
             continue
+        ordinal, norm = resolved
 
         expected_by_shape[ordinal] += 1
+        implicit_polar_pending = (
+            ordinal == POLAR and not em.get("StartLocationShape", "").strip()
+        )
+        if args.strict and implicit_polar_pending:
+            continue
+
         floats = read_mat_floats(mat_path)
         legacy = legacy_polar_tls_flag(ordinal)
         sphere = parse_sphere_radius_range(em)

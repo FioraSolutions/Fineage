@@ -26,4 +26,10 @@ public class EffectResolveContext
     /// (skill impact / _ta placement). Non-skill effects leave this false and honor <see cref="HasHitPoint"/>.
     /// </summary>
     public bool SkillWorldHitAtRetailCylinderCenter;
+
+    /// <summary>
+    /// When true, <see cref="EffectAttachmentPoint.WeaponSocket"/> and
+    /// <see cref="EffectAttachmentPoint.LeftWeaponSocket"/> resolve on <see cref="TargetEntity"/>.
+    /// </summary>
+    public bool WeaponSocketOnTarget;
 }

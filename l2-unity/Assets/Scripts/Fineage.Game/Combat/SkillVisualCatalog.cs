@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 /// <summary>
@@ -1507,6 +1508,7 @@ public sealed class SkillVisualCatalog
                 return false;
             }
 
+            ApplyH5SerializedProps(row, Col(cols, col["serialized_props"]));
 
             List<UskAction> rows;
             if (!_h5ByClass.TryGetValue(cls, out rows))
@@ -1525,6 +1527,48 @@ public sealed class SkillVisualCatalog
         }
 
         return true;
+    }
+
+    static readonly Regex H5RelativeRotationRegex = new Regex(
+        @"RelativeRotation=\(\s*pitch\s*=\s*(-?\d+(?:\.\d+)?)\s*,\s*yaw\s*=\s*(-?\d+(?:\.\d+)?)\s*,\s*roll\s*=\s*(-?\d+(?:\.\d+)?)\s*\)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    static readonly Regex H5ScaleSizeRegex = new Regex(
+        @"ScaleSize\s*=\s*(-?\d+(?:\.\d+)?)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// LineageSkillEffect.u emitter properties that appear only in the H5 serialized_props column
+    /// (RelativeRotation, ScaleSize when not duplicated in structured columns).
+    /// </summary>
+    static void ApplyH5SerializedProps(UskAction row, string serializedProps)
+    {
+        if (row == null || string.IsNullOrEmpty(serializedProps))
+        {
+            return;
+        }
+
+        Match rot = H5RelativeRotationRegex.Match(serializedProps);
+        if (rot.Success)
+        {
+            row.RotationPitch = ParseInvariantFloat(rot.Groups[1].Value);
+            row.RotationYaw = ParseInvariantFloat(rot.Groups[2].Value);
+            row.RotationRoll = ParseInvariantFloat(rot.Groups[3].Value);
+        }
+
+        if (row.DrawScale <= 0f)
+        {
+            Match scale = H5ScaleSizeRegex.Match(serializedProps);
+            if (scale.Success)
+            {
+                row.DrawScale = ParseInvariantFloat(scale.Groups[1].Value);
+            }
+        }
+    }
+
+    static float ParseInvariantFloat(string text)
+    {
+        return float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
     }
 
     const string TableBindingNone = "none";

@@ -289,6 +289,8 @@ public static class SkillVisualPlayback
         part.requireNamedBone = action.NamedBone;
         part.requireEffectBoneAlias = action.EffectBoneAlias;
         part.boneOnTarget = action.OnTarget && (action.NamedBone || action.EffectBoneAlias);
+        part.weaponSocketOnTarget = action.OnTarget &&
+                                    (action.AttachOn == 2 || action.AttachOn == 3);
         if (!TryResolveOffset(action, attachEntity, resolution.SkillId, out Vector3 resolvedOffset))
             return null;
         part.spawnOffset = resolvedOffset;
