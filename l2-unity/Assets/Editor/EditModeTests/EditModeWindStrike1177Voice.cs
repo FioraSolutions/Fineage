@@ -21,7 +21,7 @@ static class EditModeWindStrike1177Voice
             caster.Identity.PlayerClass = 10;
     }
 
-    public static void ExpectCastVoiceFromGrp(int skillId)
+    public static void ExpectCastVoiceFromGrp(int skillId, bool expectMissingCastSfx = true)
     {
         if (skillId == SkillId)
         {
@@ -29,7 +29,8 @@ static class EditModeWindStrike1177Voice
             return;
         }
 
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=" + skillId + " phase=cast"));
+        if (expectMissingCastSfx)
+            LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=" + skillId + " phase=cast"));
         if (skillId != 1206)
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + skillId + " "));
     }
@@ -44,7 +45,7 @@ static class EditModeWindStrike1177Voice
         InterludeSfxBridge.LoadClip = StubCastLoadClip(previousLoad);
         try
         {
-            ExpectCastVoiceFromGrp(dto.SkillId);
+            ExpectCastVoiceFromGrp(dto.SkillId, expectMissingCastSfx: false);
             SkillCastSound.OnMagicSkillUse(caster, dto);
         }
         finally
@@ -56,13 +57,28 @@ static class EditModeWindStrike1177Voice
     static System.Func<string, AudioClip> StubCastLoadClip(System.Func<string, AudioClip> previousLoad) =>
         path =>
         {
-            if (path != null &&
-                (path.IndexOf("SkillVoice", System.StringComparison.Ordinal) >= 0 ||
-                 path.IndexOf("SkillSound", System.StringComparison.Ordinal) >= 0))
-            {
+            if (path != null && ShouldStubEditModeCastClipPath(path))
                 return AudioClip.Create("editmode-cast-sfx-stub", 100, 1, 1000, false);
-            }
 
             return previousLoad(path);
         };
+
+    /// <summary>
+    /// Cast-start stub only: SkillVoice and SkillSound cast cues load in EditMode; shot/explode stay missing so
+    /// release-timer tests can still assert <c>phase=shot</c> fail-loud logs.
+    /// </summary>
+    static bool ShouldStubEditModeCastClipPath(string path)
+    {
+        if (path.IndexOf("SkillVoice", System.StringComparison.Ordinal) >= 0)
+            return true;
+        if (path.IndexOf("SkillSound", System.StringComparison.Ordinal) < 0)
+            return false;
+        if (path.IndexOf("_shot", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            return false;
+        if (path.IndexOf("_explotion", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            return false;
+        if (path.IndexOf("_explode", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            return false;
+        return true;
+    }
 }
