@@ -16,6 +16,10 @@ public sealed class ShotOrbRemoteCastAttribution3122EditModeTests
     const int TargetId = 3_122_099;
     const int SkillWind = 1177;
     const int SkillSecond = 1178;
+    /// <summary>Cursed Watchman (playtest #3122).</summary>
+    const int SkillCursedWatchman4038 = 4038;
+    /// <summary>Mirage the Unicorn Mega Storm Strike (playtest #3122).</summary>
+    const int SkillMirage4261 = 4261;
     const int HitMs = 1500;
     const int CastTimeMs = 60_000;
 
@@ -270,6 +274,35 @@ public sealed class ShotOrbRemoteCastAttribution3122EditModeTests
         SpawnUser(SummonId, "summon-pet");
         Dispatch(Use(SummonId, SkillWind));
         Assert.AreNotEqual(0UL, PipelineGenerationOf(SummonId));
+    }
+
+    [Test]
+    public void WorldPacketApply_monster_no_body_skill_4038_binds_pipeline_generation()
+    {
+        SpawnMonster(MonsterId);
+        Dispatch(Use(MonsterId, SkillCursedWatchman4038));
+        Assert.AreNotEqual(0UL, PipelineGenerationOf(MonsterId));
+    }
+
+    [Test]
+    public void WorldPacketApply_summon_no_body_skill_4261_binds_pipeline_generation()
+    {
+        SpawnUser(SummonId, "mirage-summon");
+        Dispatch(Use(SummonId, SkillMirage4261));
+        Assert.AreNotEqual(0UL, PipelineGenerationOf(SummonId));
+    }
+
+    [Test]
+    public void Scheduled_release_timer_after_dispatch_monster_does_not_log_missing_attribution()
+    {
+        MonsterEntity monster = SpawnMonster(MonsterId);
+        Dispatch(Use(MonsterId, SkillWind));
+        Assert.AreNotEqual(0UL, PipelineGenerationOf(MonsterId));
+        Assert.Greater(_delayed.Count, 0, "remote cast must schedule SFX release backup");
+
+        LogAssert.NoUnexpectedReceived();
+        for (int i = 0; i < _delayed.Count; i++)
+            _delayed[i].action?.Invoke();
     }
 
     [Test]
