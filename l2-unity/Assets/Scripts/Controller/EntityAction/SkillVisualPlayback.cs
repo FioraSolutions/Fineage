@@ -102,6 +102,10 @@ public static class SkillVisualPlayback
                 "catalog resolution marked missing");
         }
 
+        // Missing catalog rows may still list placement actions; never instantiate them (fail-soft, log only above).
+        if (resolution.Status == SkillVisualStatus.Missing)
+            return false;
+
         var built = new List<CompositePart>(resolution.Actions.Count);
         var seenHomeOrbs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         Entity target = ResolveTarget(targetId);

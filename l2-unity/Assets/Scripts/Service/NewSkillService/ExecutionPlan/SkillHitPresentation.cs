@@ -56,6 +56,13 @@ public static class SkillHitPresentationResolver
             return SkillHitPresentation.Spell;
         }
 
+        // Interlude cast_style 7 + no body swing combo: NPC ranged visual skills (e.g. 4573 Sonic Blaster), not melee contact rows.
+        if (grp.CastStyle == 7 && !SetupDurationHelper.TryGetPlayableCombo(skillId, skillLevel, out _))
+        {
+            reason = "cast-style-7-visual-shot";
+            return SkillHitPresentation.Spell;
+        }
+
         if (SkillExecutionPlanResolver.IsNoBodyAnimation(grp.Animation)
             && SetupDurationHelper.ResolveMagicFlightTimeMs(skillId, skillLevel, selfCast: false) > 0f)
         {

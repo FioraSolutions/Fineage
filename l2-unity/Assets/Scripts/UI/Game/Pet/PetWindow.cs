@@ -76,6 +76,7 @@ public partial class PetWindow : L2PopupWindow
 
         BindPlate(_petPlate, PetLayout, true);
         BindPlate(_servitorPlate, ServitorLayout, false);
+        BindPetInventoryGrid(_petPlate);
 
         _windowEle.AddManipulator(new DragManipulator(_windowEle, _windowEle));
         HideWindow();
@@ -208,7 +209,8 @@ public partial class PetWindow : L2PopupWindow
         if (msg == null)
             return;
         _inventory = msg;
-        if (IsWindowBuilt && IsWindowVisible)
+        PetInventoryCommandGate.ReleaseAll();
+        if (IsWindowBuilt)
             PaintInventory();
     }
 
@@ -233,6 +235,7 @@ public partial class PetWindow : L2PopupWindow
     /// <summary>Session / character-change reset: drop cached summon info, clear slots, hide window.</summary>
     public void Reset()
     {
+        PetWindowPacketServices.OnSummonDismissed();
         _info = null;
         _pendingInfo = null;
         _inventory = null;
@@ -499,13 +502,6 @@ public partial class PetWindow : L2PopupWindow
         }
     }
 
-    private void ClearInventory()
-    {
-        VisualElement grid = _petPlate != null ? _petPlate.Q<VisualElement>("PetInvenWnd") : null;
-        if (grid != null)
-            grid.Clear();
-    }
-
     private static Button MakeActionButton(InterludeActionCatalog.Entry entry)
     {
         int actionId = entry.Id;
@@ -561,78 +557,6 @@ public partial class PetWindow : L2PopupWindow
                 return true;
         }
         return false;
-    }
-
-    private void PaintInventory()
-    {
-        VisualElement grid = _petPlate != null ? _petPlate.Q<VisualElement>("PetInvenWnd") : null;
-        if (grid == null)
-            return;
-        grid.Clear();
-        grid.style.flexDirection = FlexDirection.Row;
-        grid.style.flexWrap = Wrap.Wrap;
-        if (_inventory == null || _inventory.Items == null)
-            return;
-        if (_info != null && _inventory.PetObjectId != 0 && _inventory.PetObjectId != _info.ObjectId)
-            return;
-
-        for (int i = 0; i < _inventory.Items.Length; i++)
-        {
-            PetItemNet item = _inventory.Items[i];
-            if (item == null)
-                continue;
-            AbstractItem data = TablePacketServices.Items != null ? TablePacketServices.Items.GetItem(item.ItemId) : null;
-            if (data == null)
-                Debug.LogError("[PetWnd] pet inventory item id " + item.ItemId + " is missing from the item table.");
-            VisualElement cell = MakeCell(i, data != null ? data.Icon : null, item.Count > 1 ? item.Count.ToString() : null);
-            if (item.Equipped)
-            {
-                Texture2D mark = Resources.Load<Texture2D>("Data/UI/Pet/Interlude/Pet_Interlude_PetitemClick");
-                if (mark != null)
-                {
-                    var overlay = new VisualElement { pickingMode = PickingMode.Ignore };
-                    overlay.style.position = Position.Absolute;
-                    overlay.style.left = 0; overlay.style.top = 0;
-                    overlay.style.width = GridIcon; overlay.style.height = GridIcon;
-                    overlay.style.backgroundImage = new StyleBackground(mark);
-                    cell.Add(overlay);
-                }
-            }
-            int objectId = item.ObjectId;
-            // PetWnd.uc OnDBClickItem / OnRClickItem: RequestPetUseItem.
-            cell.RegisterCallback<PointerDownEvent>(evt =>
-            {
-                if (evt.button == 1 || (evt.button == 0 && evt.clickCount >= 2))
-                {
-                    PetWindowPacketServices.SendSummonCommand(SummonCommandKind.UseItem, objectId);
-                    evt.StopPropagation();
-                }
-            });
-            grid.Add(cell);
-        }
-    }
-
-    private static VisualElement MakeCell(int index, string iconName, string count)
-    {
-        var cell = new VisualElement();
-        cell.style.width = GridCell;
-        cell.style.height = GridCell;
-        var icon = new VisualElement { pickingMode = PickingMode.Ignore };
-        icon.style.position = Position.Absolute;
-        icon.style.left = 1; icon.style.top = 1;
-        icon.style.width = GridIcon; icon.style.height = GridIcon;
-        if (!string.IsNullOrEmpty(iconName) && !L2SlotIconView.TrySetNamedIcon(icon, iconName))
-            Debug.LogError("[PetWnd] icon \u0027" + iconName + "\u0027 not found.");
-        cell.Add(icon);
-        if (!string.IsNullOrEmpty(count))
-        {
-            var label = new Label(count) { pickingMode = PickingMode.Ignore };
-            label.style.position = Position.Absolute;
-            label.style.right = 1; label.style.bottom = 0;
-            label.style.fontSize = 9;
-            cell.Add(label);
-        }
-        return cell;
     }
 
     private static void SetText(VisualElement plate, string name, string text)

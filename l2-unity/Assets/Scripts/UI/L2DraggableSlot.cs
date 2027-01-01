@@ -41,7 +41,8 @@ public class L2DraggableSlot : L2ClickableSlot
     static bool AllowsSlotDrag(SlotType slotType) =>
         slotType != SlotType.PriceBuy
         && slotType != SlotType.PriceSell
-        && slotType != SlotType.Trade;
+        && slotType != SlotType.Trade
+        && slotType != SlotType.PetInventory;
 
     private void CreateDragManipulator(ref SlotDragManipulator slotDragManipulator, ref VisualElement slotElement , bool isDragged)
     {

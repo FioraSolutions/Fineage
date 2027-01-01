@@ -69,22 +69,11 @@ public sealed class SkillCastAuditFixesEditModeTests
     {
         if (caster is PlayerEntity player)
             EditModeWindStrike1177Voice.ConfigureHumanMageCaster(player);
-        Func<string, AudioClip> previousLoad = InterludeSfxBridge.LoadClip;
-        InterludeSfxBridge.LoadClip = path =>
-            path != null && path.Contains("SkillVoice") ? AudioClip.Create("voice-stub", 100, 1, 1000, false) : previousLoad(path);
-        try
-        {
-            EditModeWindStrike1177Voice.ExpectCastVoiceFromGrp(dto.SkillId);
-            SkillCastSound.OnMagicSkillUse(caster, dto);
-            if (caster is Entity entity)
-                EditModeCastSoundScheduleHarness.ApplyPlanTimingForDto(entity, dto);
-            int gen = SkillCastSound.ScheduleGenerationForTests(CasterId);
-            SkillCastEndLedger.BindPipelineCast(CasterId, (ulong)gen, dto.SkillId);
-        }
-        finally
-        {
-            InterludeSfxBridge.LoadClip = previousLoad;
-        }
+        EditModeWindStrike1177Voice.OnMagicSkillUseWithStubbedCastClips(caster, dto);
+        if (caster is Entity entity)
+            EditModeCastSoundScheduleHarness.ApplyPlanTimingForDto(entity, dto);
+        int gen = SkillCastSound.ScheduleGenerationForTests(CasterId);
+        SkillCastEndLedger.BindPipelineCast(CasterId, (ulong)gen, dto.SkillId);
     }
 
     [Test]

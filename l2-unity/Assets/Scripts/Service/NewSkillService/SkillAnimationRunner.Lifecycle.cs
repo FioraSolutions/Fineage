@@ -139,14 +139,16 @@ public partial class SkillAnimationRunner
 
                 if (animationManager != null)
                 {
-                    plan.RequireRunnableOn(
-                        objectId,
-                        animationManager.TryGetEntityHandle(objectId, out EntityHandle presentationPawn)
-                            ? presentationPawn
-                            : (EntityHandle?)null);
-                    run = animationManager.BeginRun(objectId, runId);
-                    handle = TakeCastHandle(plan.CastHold, run);
-                    animationManager.SetRunPlan(run, plan);
+                    bool registered = animationManager.TryGetEntityHandle(objectId, out EntityHandle presentationPawn);
+                    plan.RequireRunnableOn(objectId, registered ? presentationPawn : (EntityHandle?)null);
+                    // Body-less presentation hold does not play phases: skip the track lease when this pawn is
+                    // not on the manager roster (EditMode isolation) while still awaiting server hit time.
+                    if (registered)
+                    {
+                        run = animationManager.BeginRun(objectId, runId);
+                        handle = TakeCastHandle(plan.CastHold, run);
+                        animationManager.SetRunPlan(run, plan);
+                    }
                 }
 
                 detail = "<presentation hold " + holdMs + "ms>";

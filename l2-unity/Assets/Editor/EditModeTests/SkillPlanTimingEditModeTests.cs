@@ -21,6 +21,8 @@ public sealed class SkillPlanTimingEditModeTests
     SkillgrpTable _skills;
     GameObject _root;
     PlayerEntity _caster;
+    IAnimationManager _savedAnimations;
+    IAnimationManager _savedAnimationPackets;
 
     [OneTimeSetUp]
     public void LoadSkillgrp()
@@ -37,13 +39,32 @@ public sealed class SkillPlanTimingEditModeTests
     [SetUp]
     public void NewCaster()
     {
+        _savedAnimations = ServicePacketServices.Animations;
+        _savedAnimationPackets = AnimationPacketServices.Animations;
+        AnimationPacketServices.UnbindGameScope();
+        ControllerPacketServices.UnbindGameScope();
+        GamePacketServices.UnbindGameScope();
+        ServicePacketServices.EditorClearAnimationsBinding();
+
         _root = new GameObject("TimingCaster");
         _caster = _root.AddComponent<PlayerEntity>();
         _caster.Identity = new EntityIdentity { Id = ObjectId };
     }
 
     [TearDown]
-    public void DestroyCaster() => UnityEngine.Object.DestroyImmediate(_root);
+    public void DestroyCaster()
+    {
+        if (_savedAnimations != null)
+            ServicePacketServices.Bind(animations: _savedAnimations);
+        else
+            ServicePacketServices.EditorClearAnimationsBinding();
+        if (_savedAnimationPackets != null)
+            AnimationPacketServices.Bind(animations: _savedAnimationPackets);
+        else
+            AnimationPacketServices.UnbindGameScope();
+        SkillCastPipelinePacketServices.Pipeline.Clear();
+        UnityEngine.Object.DestroyImmediate(_root);
+    }
 
     static SkillPlanTiming Timing(int serverMs, float flightMs = 0f, float[] clips = null, int target = 0, float shot = 0f) =>
         new SkillPlanTiming(serverMs, flightMs, SkillPlanPhaseLength.Clips(clips ?? Array.Empty<float>()), shot, 1, false, target, 0);
