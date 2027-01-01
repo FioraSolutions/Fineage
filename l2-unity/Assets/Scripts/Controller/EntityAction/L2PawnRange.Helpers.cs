@@ -50,6 +50,8 @@ public sealed partial class L2PawnRange
                 packetPos,
                 entity.transform.position.y,
                 entity);
+        PawnGroundingAuthority.MaybeLogWireGroundMismatch(
+            entity.Identity, packetPos, resolved.Root, resolved.WalkableFound);
         entity.Identity.SetServerPosition(resolved.ReplicatedServer);
         if (resolved.WalkableFound)
             entity.Identity.Position = resolved.Root;

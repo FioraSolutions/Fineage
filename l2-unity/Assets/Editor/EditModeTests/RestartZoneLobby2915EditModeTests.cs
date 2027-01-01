@@ -710,17 +710,6 @@ public sealed class RestartZoneLobby2915EditModeTests
         return transport;
     }
 
-    static int ReadOutboundStreamLength(NetTransport transport)
-    {
-        Assert.IsNotNull(transport, "transport");
-        object stream = GetPrivate(transport, "_stream");
-        Assert.IsNotNull(stream, "NetTransport._stream");
-        if (stream is MemoryStream ms)
-            return (int)ms.Length;
-        Assert.Fail("expected MemoryStream-backed fake transport in this test");
-        return 0;
-    }
-
     static int ReadOutboundPumpQueueCount(NetTransport transport)
     {
         Assert.IsNotNull(transport, "transport");
@@ -735,6 +724,17 @@ public sealed class RestartZoneLobby2915EditModeTests
         PropertyInfo countProperty = queue.GetType().GetProperty("Count", InstanceAny);
         Assert.IsNotNull(countProperty, queue.GetType().Name + ".Count");
         return (int)countProperty.GetValue(queue);
+    }
+
+    static long ReadOutboundStreamLength(NetTransport transport)
+    {
+        object stream = GetPrivate(transport, "_stream");
+        Assert.IsNotNull(stream, "NetTransport._stream");
+        if (stream is MemoryStream memory)
+            return memory.Length;
+        PropertyInfo length = stream.GetType().GetProperty("Length", InstanceAny);
+        Assert.IsNotNull(length, stream.GetType().Name + ".Length");
+        return (long)length.GetValue(stream);
     }
 
     static Type FindType(string name)
