@@ -19,6 +19,59 @@
 
 #include "../L2FxEmitterSpawn.hlsl"
 
+// MeshEmitter SizeScale: key 0 is authored in .uc (RelativeTime may be 0).
+// Sprite path uses L2Fx_SampleSizeScale with implicit (t=0, s=1) before the first key.
+float3 L2Fx_MeshSampleSizeScale(
+    float normalizedAge,
+    float sizeScaleParam,
+    float sizeScaleRepeats,
+    uint sizeScaleCount,
+    float sizeScaleTimes[8],
+    float3 sizeScaleValues[8],
+    bool bUseRegularSizeScale)
+{
+    if (sizeScaleCount == 0)
+        return float3(1, 1, 1);
+
+    float sp = frac((sizeScaleParam + sizeScaleRepeats) * normalizedAge);
+
+    uint idx = 0;
+    while (idx < sizeScaleCount && sizeScaleTimes[idx] < sp)
+        idx++;
+
+    float3 prevS;
+    float prevT;
+    float3 nextS;
+    float nextT;
+
+    if (idx == 0)
+    {
+        prevS = float3(1, 1, 1);
+        prevT = 0.0;
+        nextS = sizeScaleValues[0];
+        nextT = sizeScaleTimes[0];
+        if (abs(nextT) <= 1e-6)
+            return nextS;
+    }
+    else
+    {
+        prevS = sizeScaleValues[idx - 1];
+        prevT = sizeScaleTimes[idx - 1];
+        nextS = (idx < sizeScaleCount) ? sizeScaleValues[idx] : prevS;
+        nextT = (idx < sizeScaleCount) ? sizeScaleTimes[idx] : prevT + 1e-4;
+    }
+
+    if (abs(nextT - prevT) < 1e-4)
+        return prevS;
+
+    float ts = (sp - prevT) / (nextT - prevT);
+
+    if (bUseRegularSizeScale)
+        return lerp(prevS, nextS, ts);
+    else
+        return lerp(prevS.x, nextS.x, ts).xxx;
+}
+
 void L2Fx_MeshSizeScale_BuildKeys5(
     uint sizeScaleCount,
     float time0, float value0,
@@ -96,7 +149,7 @@ float L2Fx_MeshSizeScale_ScalarFromKeys5(
         times,
         values);
 
-    return L2Fx_SampleSizeScale(
+    return L2Fx_MeshSampleSizeScale(
         lifeNorm,
         sizeScaleParam,
         sizeScaleRepeats,
@@ -138,7 +191,7 @@ float L2Fx_MeshSizeScale_ScalarFromKeys6(
         times,
         values);
 
-    return L2Fx_SampleSizeScale(
+    return L2Fx_MeshSampleSizeScale(
         lifeNorm,
         sizeScaleParam,
         sizeScaleRepeats,
@@ -270,7 +323,7 @@ float L2Fx_MeshSizeScale_ScalarFromKeys8(
         times,
         values);
 
-    return L2Fx_SampleSizeScale(
+    return L2Fx_MeshSampleSizeScale(
         lifeNorm,
         sizeScaleParam,
         sizeScaleRepeats,
