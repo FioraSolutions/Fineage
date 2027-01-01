@@ -131,7 +131,14 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         MeshRenderer mr = go.AddComponent<MeshRenderer>();
         mf.sharedMesh = weaponMesh;
         // Shields (and other multi-slot weapons) ship t00;t01 — assign every submesh slot.
-        mr.sharedMaterials = GetOrCreateMaterials(name, srcFilter.sharedMesh, texMap);
+        Material[] builtMaterials = GetOrCreateMaterials(name, srcFilter.sharedMesh, texMap);
+        if (builtMaterials == null)
+        {
+            Object.DestroyImmediate(go);
+            Object.DestroyImmediate(src);
+            return false;
+        }
+        mr.sharedMaterials = builtMaterials;
 
         Transform srcMeshXf = srcFilter.transform;
         Transform tip = CreateMarkerChild(go.transform, WeaponSwordMarkerBake.SwordTipName);
@@ -248,7 +255,15 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         int count = mesh != null ? Mathf.Max(1, mesh.subMeshCount) : 1;
         var mats = new Material[count];
         for (int i = 0; i < count; i++)
+        {
             mats[i] = GetOrCreateMaterial(meshName, texMap, slotIndex: i);
+            if (mats[i] == null && i < count)
+            {
+                Debug.LogError("[L2WeaponPrefabBuilder] failed to build material slot " + i
+                    + " for " + meshName + " (subMeshCount=" + count + ")");
+                return null;
+            }
+        }
         return mats;
     }
 
@@ -262,9 +277,13 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         if (slotIndex > 0)
         {
             texStem = PromoteTextureSlot(texStem, slotIndex);
-            // No t01 file: reuse t00. A blank second slot draws the shield face black.
-            if (AssetDatabase.LoadAssetAtPath<Texture2D>(TexFolder + "/" + texStem + ".png") == null)
-                return GetOrCreateMaterial(meshName, texMap, slotIndex: 0);
+            string t01Png = TexFolder + "/" + texStem + ".png";
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(t01Png) == null)
+            {
+                Debug.LogError("[L2WeaponPrefabBuilder] missing secondary weapon/shield texture for "
+                    + meshName + " slot " + slotIndex + " expected " + t01Png);
+                return null;
+            }
         }
 
         string matPath = MatFolder + "/" + texStem + ".mat";
