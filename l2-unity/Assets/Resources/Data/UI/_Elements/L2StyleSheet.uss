@@ -7405,6 +7405,41 @@
     color: rgb(220, 220, 220);
 }
 
+.il-native-inventory-crystallize-btn {
+    display: none;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    max-width: 34px;
+    max-height: 34px;
+    margin-left: 14px;
+    margin-top: 11px;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-crystallize-bg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 34px;
+    height: 34px;
+    background-image: resource('Data/UI/Inventory/adenacalculate_recipe');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-crystallize-btn:hover .il-native-inventory-crystallize-bg {
+    background-image: resource('Data/UI/Inventory/adenacalculate_recipe_over');
+}
+
+.il-native-inventory-crystallize-btn:active .il-native-inventory-crystallize-bg {
+    background-image: resource('Data/UI/Inventory/adenacalculate_recipe');
+}
+
 .il-native-inventory-trash-btn {
     width: 34px;
     height: 34px;
