@@ -166,6 +166,25 @@ public sealed class NpcPickVolumeBounds3054EditModeTests
     }
 
     [Test]
+    public void Implausible_measured_bounds_discarded_without_catalog_entry()
+    {
+        const string unknownMesh = "LineageMonsters2.catalog_missing_probe_m00";
+        Assert.IsFalse(NpcPickVolumeDistortedRigs.IsKnownDistortedMesh(unknownMesh));
+        LogAssert.Expect(LogType.Error, new Regex("\\[NpcPickVolume\\] implausible measured pick bounds mesh="));
+        var measured = new Bounds(Vector3.zero, new Vector3(12f, 40f, 9f));
+        Assert.IsTrue(
+            NpcPickVolumeDistortedRigs.ShouldDiscardMeasuredBodyBounds(
+                unknownMesh, measured, collisionRadiusMeters: 0.5f, collisionHalfHeightMeters: 1.0f, npcId: 42));
+        Assert.IsFalse(
+            NpcPickVolumeDistortedRigs.ShouldDiscardMeasuredBodyBounds(
+                unknownMesh,
+                new Bounds(Vector3.zero, new Vector3(1f, 2f, 1f)),
+                collisionRadiusMeters: 0.5f,
+                collisionHalfHeightMeters: 1.0f,
+                npcId: 42));
+    }
+
+    [Test]
     public void Catalog_audit_only_distorted_registry_meshes_skip_wait_pick()
     {
         Assert.AreEqual(21, NpcPickVolumeDistortedRigs.Catalog.Length);

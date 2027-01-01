@@ -17,6 +17,7 @@ public static class WorldPointerBlockerMask
     {
         "Default",
         "Terrain",
+        "Brush",
         L2InterludePhysicsLayers.StaticMeshSolidName,
         L2InterludePhysicsLayers.StaticMeshClickOnlyName,
         L2InterludePhysicsLayers.StaticMeshBuildingsName,
