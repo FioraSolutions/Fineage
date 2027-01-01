@@ -241,4 +241,25 @@ public sealed class WorldGroundingEditModeTests
         float picked = WorldGrounding.PickHeight(geodataNearTerrain, new List<float> { terrain, signalfireDeck });
         Assert.AreEqual(signalfireDeck, picked, 0.001f);
     }
+
+    [Test]
+    public void Shop_floor_at_server_height_wins_over_counter_within_deck_thickness()
+    {
+        // Gludio armor/weapon shops (#2711): spawn Z = -3107 UU on the floor behind the counter.
+        float server = -3107f * L2WorldUnits.UuToUnity;
+        float shopFloor = server;
+        float counterTop = server + 1.05f;
+        var ys = new List<float> { shopFloor, counterTop };
+        Assert.AreEqual(shopFloor, WorldGrounding.PickHeight(server, ys), 0.001f);
+    }
+
+    [Test]
+    public void Slightly_below_shop_floor_snaps_to_floor_not_counter()
+    {
+        float floor = -3107f * L2WorldUnits.UuToUnity;
+        // Within geodata quantization above the picked floor (#2711); farther drops use the same downward snap.
+        float server = floor - 0.01f;
+        float counterTop = floor + 1.05f;
+        Assert.AreEqual(floor, WorldGrounding.PickHeight(server, new List<float> { floor, counterTop }), 0.001f);
+    }
 }

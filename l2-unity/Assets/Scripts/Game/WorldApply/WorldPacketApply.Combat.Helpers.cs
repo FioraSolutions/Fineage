@@ -116,7 +116,7 @@ public sealed partial class WorldPacketApply
         ApplyMagicSkillUseNow(entity, dto);
     }
 
-    /// <summary>Remote cast audio: a normal cast that is not on a dead pawn (charges/potions/toggles skip in SkillCastSound).</summary>
+    /// <summary>Remote cast audio: a normal cast that is not on a dead pawn (charges/potions/toggles skip OnMagicSkillUse).</summary>
     static bool ShouldScheduleRemoteCastAudio(Entity entity, MagicSkillUseDto dto) =>
         entity != null && !entity.IsDead() && dto != null && MagicSkillPresentation.OpensCast(dto);
 

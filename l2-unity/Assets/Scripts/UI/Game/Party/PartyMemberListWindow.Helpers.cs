@@ -392,17 +392,6 @@ public partial class PartyMemberListWindow : L2Window
             row.Name.pickingMode = PickingMode.Ignore;
             row.Name.style.unityTextAlign = TextAnchor.MiddleLeft;
             row.Name.style.whiteSpace = WhiteSpace.NoWrap;
-            if (!row.IsCompact)
-            {
-                // PartyWnd.json authors PlayerName at x = 8 in the row, but ClassIcon is authored at
-                // x = 4 and is 11 px wide, so it covers x = 4..15 and retail's text starts after it.
-                // Keep the box's right edge (width -14, the 8 px right inset) and move the left edge
-                // to x = 18: the name no longer slides under the archetype icon.
-                float rowWidth = row.Root.resolvedStyle.width;
-                row.Name.style.left = NameLeft;
-                if (!float.IsNaN(rowWidth) && rowWidth > 1f)
-                    row.Name.style.width = rowWidth - NameLeft - NameRightInset;
-            }
         }
 
         SetVisible(row.ClassIcon, false);
@@ -551,12 +540,11 @@ public partial class PartyMemberListWindow : L2Window
             return;
         }
 
-        // Star follows the name text with 1 px. The name box no longer starts at the authored x = 8 (see
-        // PrepareRow: it starts after ClassIcon), so the left edge is read from the resolved name instead
-        // of being hard-coded — otherwise the star would sit over the first letters.
+        // Star follows the name text with 1 px. The name box left edge comes from InterludePartyPlayerNameLayout
+        // (layout pass), not xdat PlayerName.x = 8.
         float nameLeft = row.Name.resolvedStyle.left;
         if (float.IsNaN(nameLeft) || !float.IsFinite(nameLeft))
-            nameLeft = NameLeft;
+            nameLeft = InterludePartyPlayerNameLayout.PlayerNameLeftPx;
         row.LeaderIcon.style.left = nameLeft + textWidth + 1f;
         row.LeaderIcon.style.top = 8f;
     }
