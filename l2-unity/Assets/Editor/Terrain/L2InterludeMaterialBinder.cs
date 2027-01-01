@@ -145,13 +145,12 @@ public static class L2InterludeMaterialBinder
                 (missingNames.Count > 0 ? " (e.g. " + string.Join(", ", missingNames) + ")" : ""));
         log.Add("translucent (water) materials fixed: " + FixTranslucent(props));
         log.Add("SpeedTree->Lit opaque shader mats fixed: " + FixSpeedTreeOpaque(props));
-        log.Add("elven bridge/stair deck mats opaque two-sided: " + FixElvenBridgeDeck(scope));
         log.Add("collision-only shader mats: " + FixCollisionOnlyFromProps(props));
         IEnumerable<string> postTiles = scope != null ? new[] { tileScope } : null;
         log.Add(L2InterludeStaticMeshColliders.Run(postTiles));
         log.Add(L2InterludeWaterVolumes.Run(postTiles));
         log.Add("two-sided cull from original props: " + ApplySharedTwoSided(props, scope));
-        log.Add("alpha cutout from original props: " + ApplySharedAlphaCutout(props, tex, scope));
+        log.Add("alpha cutout + UE2 blend from props: " + ApplySharedUe2RenderState(props, tex, scope));
     }
 
     /// <summary>
@@ -189,10 +188,10 @@ public static class L2InterludeMaterialBinder
     }
 
     /// <summary>
-    /// Textured materials used to skip the binder, so OB_Masked / AlphaTest stayed opaque
-    /// (_AlphaClip = 0). Route every cutout material with props through L2Ue2MaterialApply (#2614).
+    /// Textured materials used to skip the untextured bind path. Route alpha-tested shaders and materials
+    /// whose committed blend/cull disagrees with <see cref="L2Ue2MaterialChain"/> (#2614, #3119).
     /// </summary>
-    static int ApplySharedAlphaCutout(Dictionary<string, string> props, Dictionary<string, List<string>> tex, HashSet<string> scope)
+    static int ApplySharedUe2RenderState(Dictionary<string, string> props, Dictionary<string, List<string>> tex, HashSet<string> scope)
     {
         int n = 0;
         foreach (string g in AssetDatabase.FindAssets("t:Material", new[] { MeshRoot, TexRoot }))
@@ -203,17 +202,25 @@ public static class L2InterludeMaterialBinder
             Material m = AssetDatabase.LoadAssetAtPath<Material>(mp);
             if (m == null || !props.ContainsKey(m.name) || m.shader == null)
                 continue;
+            if (!L2TwoSidedMaterials.TryGetPropsIndexPackage(m, m.name, out string propsPackage))
+                continue;
             string sh = m.shader.name;
-            if (sh != "Universal Render Pipeline/Lit" && sh != "L2/World/StaticMeshModulate2X")
+            if (sh != "Universal Render Pipeline/Lit"
+                && sh != "L2/World/StaticMeshModulate2X"
+                && sh != L2Ue2MaterialChain.ChainShaderName)
                 continue;
-            L2Ue2ShaderProps.PropsInfo info = L2Ue2ShaderProps.Analyze(m.name, props);
-            if (!info.alphaTest)
-                continue;
+            L2Ue2ShaderProps.PropsInfo classified = L2Ue2ShaderProps.Analyze(m.name, props);
             L2Ue2MaterialChain.Eval chain = L2Ue2MaterialChain.Evaluate(m.name, props);
-            if (chain == null || !chain.AlphaTest || chain.Errors.Count > 0)
+            if (chain == null || chain.Errors.Count > 0)
                 continue;
-            L2Ue2MaterialApply.Apply(m, chain, 0f, reference => LoadChainTexture(reference, tex, m.name),
-                L2Ue2MaterialApply.RequirePropsPackage(m, m.name));
+            bool blended = L2Ue2MaterialApply.IsBlended(chain);
+            bool blendedCommitted = m.HasProperty("_SrcBlend") && m.GetFloat("_SrcBlend") > 1.5f;
+            bool needApply = classified.alphaTest
+                || (blended != blendedCommitted)
+                || (chain.TwoSided && m.HasProperty("_Cull") && m.GetFloat("_Cull") > 0.5f);
+            if (!needApply)
+                continue;
+            L2Ue2MaterialApply.Apply(m, chain, 0f, reference => LoadChainTexture(reference, tex, m.name), propsPackage);
             EditorUtility.SetDirty(m);
             n++;
         }
@@ -400,7 +407,7 @@ public static class L2InterludeMaterialBinder
             if (!props.TryGetValue(m.name, out var pf)) continue;
             string txt = File.ReadAllText(pf);
             var ue2 = L2Ue2ShaderProps.Analyze(m.name, props);
-            if (ue2.mode == L2Ue2ShaderProps.RenderMode.MaskedCutout)
+            if (ue2.alphaTest || ue2.mode == L2Ue2ShaderProps.RenderMode.MaskedCutout)
             {
                 if (tex == null)
                 {
@@ -474,27 +481,6 @@ public static class L2InterludeMaterialBinder
             n++;
         }
         AssetDatabase.SaveAssets();
-        return n;
-    }
-
-    static int FixElvenBridgeDeck(HashSet<string> scope)
-    {
-        int n = 0;
-        foreach (string g in AssetDatabase.FindAssets("t:Material", new[] { MeshRoot, TexRoot }))
-        {
-            string mp = AssetDatabase.GUIDToAssetPath(g);
-            if (scope != null && !InTileScope(mp, scope))
-                continue;
-            Material m = AssetDatabase.LoadAssetAtPath<Material>(mp);
-            if (m == null || !L2ElvenBridgeDeckMaterials.IsDeckMaterial(m.name))
-                continue;
-            if (!L2ElvenBridgeDeckMaterials.NormalizeDeckMaterial(m))
-                continue;
-            EditorUtility.SetDirty(m);
-            n++;
-        }
-        if (n > 0)
-            AssetDatabase.SaveAssets();
         return n;
     }
 

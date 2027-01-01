@@ -23,12 +23,14 @@ internal static class NpcOrPetInfoApplyIncomingPacketServices
             packet.Identity.SetHideHp(TablePacketServices.HideNpcHpBar(packet.Identity.NpcId));
         }
         StorageNpc.getInstance().AddNpcInfo(packet);
-        // Ingress before queued combat/spawn apply: MagicSkillUse on the same thread must see expected spawn.
-        WorldApplyIncomingPacketServices.ApplyWorld(apply => apply.OnNpcInfoWireApplied(packet));
         DomainKnownlistAdd add = InterludeDomainMap.Npc(packet);
         if (Domain != null && add != null)
             QueueDomain(domain => domain.ApplyKnownlistAdd(add));
         else
-            QueueWorld(apply => apply.UpdateNpc(packet));
+            QueueWorld(apply =>
+            {
+                apply.OnNpcInfoWireApplied(packet);
+                apply.UpdateNpc(packet);
+            });
     }
 }

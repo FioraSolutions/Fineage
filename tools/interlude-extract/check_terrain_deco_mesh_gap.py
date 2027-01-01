@@ -84,18 +84,14 @@ def deco_mesh_on_disk(package: str, mesh_name: str, root: Path = STATIC_MESHES) 
     folder = root / package
     if not folder.is_dir():
         return False
-    fbx_name = f"{mesh_name}.fbx"
-    prefab_name = f"{mesh_name}.prefab"
-    # Exact basename match: case-insensitive volumes still report true for .is_file() on wrong extension case.
-    for entry in folder.iterdir():
-        if entry.is_file() and entry.name == fbx_name:
-            return True
+    want_fbx = f"{mesh_name}.fbx"
+    if any(p.is_file() and p.name == want_fbx for p in folder.iterdir()):
+        return True
     prefab_dir = folder / "Prefab"
-    if prefab_dir.is_dir():
-        for entry in prefab_dir.iterdir():
-            if entry.is_file() and entry.name == prefab_name:
-                return True
-    return False
+    if not prefab_dir.is_dir():
+        return False
+    want_prefab = f"{mesh_name}.prefab"
+    return any(p.is_file() and p.name == want_prefab for p in prefab_dir.iterdir())
 
 
 def collect_deco_refs(tiles: list[str], maps_root: Path = MAPS) -> set[DecoMeshKey]:
@@ -225,9 +221,10 @@ def _run_self_test() -> None:
         root = Path(tmp)
         pkg = root / "field_deco_S"
         pkg.mkdir(parents=True)
-        (pkg / "dion_grass012.FBX").write_text("x")
+        wrong_case = pkg / "dion_grass012.FBX"
+        wrong_case.write_text("x")
         assert not deco_mesh_on_disk("field_deco_S", "dion_grass012", root)
-        (pkg / "dion_grass012.FBX").unlink()
+        wrong_case.unlink()
         (pkg / "dion_grass012.fbx").write_text("x")
         assert deco_mesh_on_disk("field_deco_S", "dion_grass012", root)
 

@@ -187,11 +187,6 @@ def find_asset_subdirectory_name(
     """Return on-disk folder basename for npcgrp asset stem, case-insensitively."""
     if not os.path.isdir(parent_disk):
         return None
-    for name in listdir(parent_disk):
-        if name == asset:
-            path = os.path.join(parent_disk, name)
-            if os.path.isdir(path):
-                return name
     matches: list[str] = []
     for name in listdir(parent_disk):
         path = os.path.join(parent_disk, name)

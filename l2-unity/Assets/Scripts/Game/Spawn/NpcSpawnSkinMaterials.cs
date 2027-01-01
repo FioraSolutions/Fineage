@@ -16,7 +16,7 @@ public static class NpcSpawnSkinMaterials
         ClearFadeAndMaterialOverrides(instance);
 
         Material[] materials = models.ResolveNpcSpawnMaterials(npcId, grp);
-        L2ActorMaterialSetup.BindSpawnActorCull(materials);
+        L2ActorMaterialSetup.BindSpawnActorCull(materials, grp.Materials);
         ApplyToRenderers(instance, npcId, grp, materials);
 
         PooledInstance pooled = instance.GetComponent<PooledInstance>();

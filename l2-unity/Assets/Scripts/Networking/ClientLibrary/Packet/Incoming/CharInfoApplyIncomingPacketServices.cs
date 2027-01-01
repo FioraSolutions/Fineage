@@ -29,11 +29,14 @@ public static class CharInfoApplyIncomingPacketServices
         MoveCostLog.NoteCharInfo();
         SpawnFrameBudget.ClearCancel(packet.Identity.Id);
         StorageNpc.getInstance().AddCharInfo(packet);
-        WorldApplyIncomingPacketServices.ApplyWorld(apply => apply.OnCharInfoWireApplied(packet));
         DomainKnownlistAdd add = InterludeDomainMap.Char(packet);
         if (Domain != null && add != null)
             QueueDomain(domain => domain.ApplyKnownlistAdd(add));
         else
-            QueueWorld(apply => apply.UpdateUser(packet));
+            QueueWorld(apply =>
+            {
+                apply.OnCharInfoWireApplied(packet);
+                apply.UpdateUser(packet);
+            });
     }
 }

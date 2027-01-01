@@ -24,9 +24,10 @@ class TerrainDecoMeshGapTests(unittest.TestCase):
             root = Path(tmp)
             pkg = root / "field_deco_S"
             pkg.mkdir(parents=True)
-            (pkg / "dion_grass012.FBX").write_text("not unity fbx")
+            wrong = pkg / "dion_grass012.FBX"
+            wrong.write_text("not unity fbx")
             self.assertFalse(deco_mesh_on_disk("field_deco_S", "dion_grass012", root))
-            (pkg / "dion_grass012.FBX").unlink()
+            wrong.unlink()
             (pkg / "dion_grass012.fbx").write_text("ok")
             self.assertTrue(deco_mesh_on_disk("field_deco_S", "dion_grass012", root))
 
@@ -35,9 +36,10 @@ class TerrainDecoMeshGapTests(unittest.TestCase):
             root = Path(tmp)
             prefab_dir = root / "field_deco_S" / "Prefab"
             prefab_dir.mkdir(parents=True)
-            (prefab_dir / "Grass009.Prefab").write_text("x")
+            wrong = prefab_dir / "Grass009.Prefab"
+            wrong.write_text("x")
             self.assertFalse(deco_mesh_on_disk("field_deco_S", "Grass009", root))
-            (prefab_dir / "Grass009.Prefab").unlink()
+            wrong.unlink()
             (prefab_dir / "Grass009.prefab").write_text("x")
             self.assertTrue(deco_mesh_on_disk("field_deco_S", "Grass009", root))
 
