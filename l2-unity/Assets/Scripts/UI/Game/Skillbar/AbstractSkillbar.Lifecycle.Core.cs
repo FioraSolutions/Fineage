@@ -75,13 +75,20 @@ public abstract partial class AbstractSkillbar
     void ApplyHotkeyLabelVisibility()
     {
         if (_skillbarIndex == 0)
+        {
+            SkillbarHotkeyRowLabels.ApplyRowOneLabels(_windowEle, Application.platform, _horizontalBar);
             return;
+        }
 
         for (int i = 1; i <= PlayerShortcuts.MAXIMUM_SHORTCUTS_PER_BAR; i++)
         {
             VisualElement fTex = _windowEle.Q("F" + i + "Tex");
             if (fTex != null)
                 fTex.style.display = DisplayStyle.None;
+
+            Label digit = _windowEle.Q<Label>("HotkeyDigitLabel" + i);
+            if (digit != null)
+                digit.style.display = DisplayStyle.None;
         }
     }
 
