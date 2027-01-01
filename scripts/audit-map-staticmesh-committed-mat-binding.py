@@ -3,28 +3,29 @@
 
 Reports slots where the default props material would replace a null slot or a URP Lit fork under
 StaticMeshes/*/Materials/. Actor Skins[] overrides are applied first and are not overwritten.
+
+Tile actors come from ``meta_dump_resolver`` (the same t3d parser the rest of the repo uses).
 """
 from __future__ import annotations
 
+import os
 import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MAPS = ROOT / "l2-unity/Assets/Resources/Data/Maps"
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+
+import meta_dump_resolver  # noqa: E402
+
+MAPS = os.path.join(ROOT, "l2-unity", "Assets", "Resources", "Data", "Maps")
 SLOTS_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/World/ue2-staticmesh-material-slots.tsv"
 COMMITTED_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-committed-mat.tsv"
 ROLE_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-shader-role.tsv"
 URP_LIT = "933532a4fcc9baf4fa0491de14d08ed7"
 TREE_LEAF_GUID = "c4d8a2e17b5f4c93a6e0d1f284b7590a"
 
-STATIC_MESH_BEGIN = re.compile(r"^Begin Actor Class=StaticMeshActor Name=(.+)$")
-STATIC_MESH_LINE = re.compile(r"^StaticMesh=StaticMesh'([^']+)'$")
-SKIN_LINE = re.compile(
-    r"^Skins\((\d+)\)\s*=\s*(?:Material|Texture|Shader)'([^']+)'$",
-    re.IGNORECASE,
-)
 SHADER_GUID_RE = re.compile(
     r"m_Shader: \{fileID: [-]?\d+, guid: ([0-9a-f]{32}), type: 3\}"
 )
@@ -97,40 +98,6 @@ def is_staticmesh_urp_lit_fork(mat_path: Path) -> bool:
     return mat_shader_guid(mat_path) == URP_LIT
 
 
-def iter_t3d_actors(t3d: Path):
-    actor_name = None
-    static_mesh: str | None = None
-    skins: dict[int, str] = {}
-    for raw in t3d.read_text(encoding="utf-8", errors="replace").splitlines():
-        line = raw.strip()
-        m = STATIC_MESH_BEGIN.match(line)
-        if m:
-            if actor_name and static_mesh:
-                yield actor_name, static_mesh, dict(skins)
-            actor_name = m.group(1).strip()
-            static_mesh = None
-            skins = {}
-            continue
-        if actor_name is None:
-            continue
-        if line.startswith("End Actor"):
-            if static_mesh:
-                yield actor_name, static_mesh, dict(skins)
-            actor_name = None
-            static_mesh = None
-            skins = {}
-            continue
-        sm = STATIC_MESH_LINE.match(line)
-        if sm:
-            static_mesh = sm.group(1)
-            continue
-        sk = SKIN_LINE.match(line)
-        if sk:
-            skins[int(sk.group(1))] = sk.group(2)
-    if actor_name and static_mesh:
-        yield actor_name, static_mesh, skins
-
-
 def load_urp_lit_fork_index() -> dict[str, Path]:
     """Short material name -> fork .mat under StaticMeshes/*/Materials/ (URP Lit only)."""
     static_root = ROOT / "l2-unity/Assets/Resources/Data/StaticMeshes"
@@ -154,20 +121,19 @@ def main() -> int:
     actors_seen = 0
     non_urp_changes: list[str] = []
 
-    for tile_dir in sorted(MAPS.iterdir()):
-        if not tile_dir.is_dir() or "_" not in tile_dir.name:
+    for dump in meta_dump_resolver.resolve_all(MAPS):
+        if not dump.has_actors:
             continue
-        t3d = tile_dir / "Meta" / f"{tile_dir.name}.t3d"
-        if not t3d.is_file():
-            continue
-        tile = tile_dir.name
-        for actor_name, mesh_ref, skins in iter_t3d_actors(t3d):
+        tile = dump.tile
+        for actor in dump.actors:
             actors_seen += 1
+            actor_name = actor.name
+            mesh_ref = actor.mesh_ref
+            skins = dict(actor.skin_overrides)
             mesh_key = mesh_slot_key(mesh_ref)
             slot_rows = slots_by_mesh.get(mesh_key)
             if not slot_rows:
                 continue
-            mesh_pkg_folder = mesh_ref.split(".")[0]
             for slot, default_ue in slot_rows:
                 if slot in skins:
                     skipped_override += 1
