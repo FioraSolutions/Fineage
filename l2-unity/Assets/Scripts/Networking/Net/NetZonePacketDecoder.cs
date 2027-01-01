@@ -81,6 +81,8 @@ public static partial class NetZonePacketDecoder
             NetOpcode.DungeonEntered => NetCodec.DecodeDungeonEntered(payload),
             NetOpcode.PrivateStoreInfo => NetCodec.DecodePrivateStoreInfo(payload),
             NetOpcode.FriendList => NetCodec.DecodeFriendList(payload),
+            NetOpcode.ExStorageMaxCount => NetCodec.DecodeExStorageMaxCount(payload),
+            NetOpcode.PledgeSkillList => NetCodec.DecodePledgeSkillList(payload),
             NetOpcode.BossStatus => NetCodec.DecodeBossStatus(payload),
             NetOpcode.OlympiadMatch => NetCodec.DecodeOlympiadMatch(payload),
             NetOpcode.OlympiadCountdown => NetCodec.DecodeOlympiadCountdown(payload),
