@@ -50,4 +50,7 @@ public static class DialogBoxIds
 
     /// <summary>RecipeBookWnd.uc destroy confirm (<c>DialogShow(4)</c> / event 1710).</summary>
     public const int RecipeBookDestroy = 4;
+
+    /// <summary>PetWnd.uc <c>DIALOG_GIVEITEMTOPET</c> (2222) — stack count when giving / taking pet items.</summary>
+    public const int PetGiveItemCount = 5;
 }
