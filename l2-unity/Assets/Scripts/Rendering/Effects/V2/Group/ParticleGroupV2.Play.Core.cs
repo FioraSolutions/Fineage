@@ -37,7 +37,24 @@ public partial class ParticleGroupV2
         runtime.DebugName = name;
         runtime.SetVisible(_streamVisible);
         float now = Now();
-        float emitWindow = _hostOwnedEmission
+        bool hostOwned = IsHostOwnedEmission;
+        BaseEffect ownerEffect = _owner != null ? _owner : GetComponentInParent<BaseEffect>();
+        if (ownerEffect != null && ownerEffect.IsLifetimeOwnedByHost && runtime.IsComplete)
+        {
+            Debug.LogError(
+                "[ParticleGroupV2] Refusing PlayPart on completed host-lived stream '" + name
+                + "'; spawn a new AVE GameObject instead of replaying this one.");
+            return;
+        }
+
+        if (ownerEffect != null && ownerEffect.IsLifetimeOwnedByHost && !hostOwned)
+        {
+            Debug.LogError(
+                "[ParticleGroupV2] PlayPart on '" + name + "' before host-owned bind on '" + ownerEffect.name
+                + "'. BindLifetimeToHost must run (on an inactive instance) before the first Play/Start.");
+        }
+
+        float emitWindow = hostOwned
             ? float.PositiveInfinity
             : Mathf.Max(_emissionWindow, particleLife);
         runtime.Start(now, emitWindow, particleLife);
@@ -61,7 +78,7 @@ public partial class ParticleGroupV2
                 " gpu=" + runtime.IsGpuDraw +
                 " slots=" + runtime.SlotCount +
                 " visible=" + _streamVisible +
-                " hostOwned=" + _hostOwnedEmission);
+                " hostOwned=" + hostOwned);
         }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         _loggedHiddenTick = false;
@@ -155,12 +172,12 @@ public partial class ParticleGroupV2
             //     emitter loops and a one-shot burst plays once;
             //   - flight trails recycle slots explicitly, because their 0.01s authored
             //     lifetime would otherwise die after MaxParticles.
-            respawnDeadParticles = _hostOwnedEmission
+            respawnDeadParticles = IsHostOwnedEmission
                 ? EmitterLifetimePolicy.RespawnsInHostOwnedEmission(
                     _respawnDeadParticles, _hostOwnedAtPrefab, _hostOwnedSlotsRecycle)
                 : (!_forceAuthoredTiming &&
                    EmitterLifetimePolicy.RespawnsInCastWindow(_hasFixedDuration, _respawnDeadParticles)),
-            hostOwnedEmission = _hostOwnedEmission,
+            hostOwnedEmission = IsHostOwnedEmission,
             stretchParticleLifeToWindow =
                 !_forceAuthoredTiming && _stretchParticleLifeToWindow,
             usesManualRateEmissionWindow = L2EffectUcEmissionDuration.UsesManualRateEmissionWindow(

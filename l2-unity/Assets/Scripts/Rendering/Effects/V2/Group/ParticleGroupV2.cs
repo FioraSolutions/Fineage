@@ -43,6 +43,8 @@ public sealed partial class ParticleGroupV2 : EffectPart, IParticleEmitterV2
     /// keep recycling their short UC lifetimes.
     /// </summary>
     bool _hostOwnedAtPrefab;
+    /// <summary>Runtime AVE / quest bind only; cleared on pool reset. Never write prefab <see cref="_hostOwnedEmission"/>.</summary>
+    bool _runtimeHostOwnedBind;
     [Tooltip("Write HE-style EffectLog snapshot to Logs/ParticleGroupV2Compare.txt")]
     [SerializeField] bool _compareLogEnabled;
 

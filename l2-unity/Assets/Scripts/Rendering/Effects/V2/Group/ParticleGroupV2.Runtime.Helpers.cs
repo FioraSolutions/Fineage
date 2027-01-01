@@ -85,7 +85,7 @@ public partial class ParticleGroupV2
 
     float ResolveAuthoredEmissionDurationSeconds()
     {
-        if (_hostOwnedEmission)
+        if (IsHostOwnedEmission)
         {
             return _duration;
         }
@@ -108,7 +108,7 @@ public partial class ParticleGroupV2
     void ResolveEmissionWindow(EffectSettings settings, MagicCastData castData)
     {
         float authoredDuration = ResolveAuthoredEmissionDurationSeconds();
-        if (_forceAuthoredTiming || _hostOwnedEmission)
+        if (_forceAuthoredTiming || IsHostOwnedEmission)
         {
             _lifetimePolicy = ParticleLifetimePolicy.Authored;
             _emissionWindow = Mathf.Max(0.01f, authoredDuration);
