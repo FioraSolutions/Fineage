@@ -86,16 +86,13 @@ def sma_mesh_on_disk(package: str, mesh_name: str, root: Path = STATIC_MESHES) -
     if not folder.is_dir():
         return False
     want_fbx = f"{mesh_name}.fbx"
-    want_prefab = f"{mesh_name}.prefab"
-    try:
-        if want_fbx in os.listdir(folder):
-            return True
-        prefab_dir = folder / "Prefab"
-        if prefab_dir.is_dir() and want_prefab in os.listdir(prefab_dir):
-            return True
-    except OSError:
+    if any(p.is_file() and p.name == want_fbx for p in folder.iterdir()):
+        return True
+    prefab_dir = folder / "Prefab"
+    if not prefab_dir.is_dir():
         return False
-    return False
+    want_prefab = f"{mesh_name}.prefab"
+    return any(p.is_file() and p.name == want_prefab for p in prefab_dir.iterdir())
 
 
 def collect_sma_refs(

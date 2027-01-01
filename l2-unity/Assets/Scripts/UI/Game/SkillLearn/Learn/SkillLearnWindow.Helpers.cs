@@ -7,26 +7,24 @@ using UnityEngine;
 
 public partial class SkillLearnWindow : L2PopupWindow
 {
+    protected override void InitWindow(VisualElement root)
+    {
+        base.InitWindow(root);
+        SkillLearnWindowChrome.Apply(this, _windowEle);
+    }
+
     protected override IEnumerator BuildWindow(VisualElement root)
     {
         InitWindow(root);
         yield return new WaitForEndOfFrame();
 
-        var dragArea = GetElementByClass("drag-area");
-        DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-        dragArea.AddManipulator(drag);
         var content = (VisualElement)GetElementById("content");
         _spLabel = (Label)GetElementById("spCount");
 
-
-        //_creatorWindow.InitTradeTabs(new string[] { "ALL", "Other" });
         _creatorWindow.CreateTabs(content, null, _rowsTemplate);
         _creatorWindow.EventLeftClick += ClickItem;
 
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterClickWindowEvent(_windowEle, dragArea);
         OnCenterScreen(_root);
-
     }
 
     public void AddData(List<OtherModel> list)
