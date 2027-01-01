@@ -5,6 +5,7 @@
 // Include from URP shaders via L2FxMeshEmitterUrp.hlsl (after Core.hlsl).
 
 #include "L2FxEmitterSpawn.hlsl"
+#include "Decompile_Common/L2FxMeshSizeScale.hlsl"
 #include "L2FxMeshParticleMotion.hlsl"
 
 void L2Fx_MeshBuiltin_ComputeTiming(
@@ -137,7 +138,7 @@ float L2Fx_MeshBuiltin_SampleSizeScaleScalar(
         stimes,
         svals);
 
-    float3 ss = L2Fx_SampleSizeScale(
+    float3 ss = L2Fx_MeshSampleSizeScale(
         ageNorm,
         sizeScaleParam,
         sizeScaleRepeats,
