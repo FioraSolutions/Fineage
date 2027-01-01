@@ -61,6 +61,12 @@ public partial class World
         request.Stats = stats;
         request.Appearance = appearance;
 
+        if (_pendingAsyncNpcSpawns.Contains(identity.Id))
+        {
+            _latestPendingNpcRequests[identity.Id] = request;
+            return;
+        }
+
         if (request.Prefab != null)
         {
             SpawnNpcWithRequest(request);

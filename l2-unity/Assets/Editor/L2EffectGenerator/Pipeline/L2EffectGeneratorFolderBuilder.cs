@@ -267,6 +267,20 @@ public static class L2EffectGeneratorFolderBuilder
         bool bindToGlobalEffect,
         bool createComposite)
     {
+        if (createComposite &&
+            result.SkillVisualId > 0 &&
+            !L2EffectSkillLaunchTable.TryValidateCompositeLaunchCoverage(
+                result.SkillVisualId,
+                result.Planned,
+                out string launchCoverageError))
+        {
+            result.Success = false;
+            result.ErrorMessage = launchCoverageError;
+            result.LogLines.Add("Launch coverage: ERROR " + launchCoverageError);
+            return result;
+        }
+
+        L2EffectSkillLaunchTable.ApplyUseCastWindowFromLaunchTable(result.SkillVisualId, result.Planned);
 
         AssetDatabase.StartAssetEditing();
         try

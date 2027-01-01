@@ -30,25 +30,23 @@ public static partial class L2NameplateOverlayQueue
 
     static void DrawNow(Item item)
     {
-        if (item.Material == null || item.IndexBuffer == null || item.IndexCount <= 0)
+        if (item.Material == null || item.IndexBuffer == null || item.IndexCount <= 0 || item.Camera == null)
             return;
 
         item.Material.SetFloat("_ZTest", (float)(int)CompareFunction.Always);
         item.Material.SetBuffer("_GlyphBuffer", item.GlyphBuffer);
-        var rp = new RenderParams(item.Material)
-        {
-            worldBounds = DrawBounds,
-            camera = item.Camera,
-            shadowCastingMode = ShadowCastingMode.Off,
-            receiveShadows = false,
-            layer = 0
-        };
-        Graphics.RenderPrimitivesIndexed(
-            rp,
-            MeshTopology.Triangles,
+        var cmd = new CommandBuffer { name = "L2NameplateOverlayFallback" };
+        RenderTexture target = item.Camera.targetTexture;
+        if (target != null)
+            cmd.SetRenderTarget(target);
+        cmd.DrawProcedural(
             item.IndexBuffer,
-            item.IndexCount,
+            Matrix4x4.identity,
+            item.Material,
             0,
+            MeshTopology.Triangles,
+            item.IndexCount,
             1);
+        Graphics.ExecuteCommandBuffer(cmd);
     }
 }

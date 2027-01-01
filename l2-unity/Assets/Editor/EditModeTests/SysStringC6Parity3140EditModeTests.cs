@@ -37,11 +37,10 @@ public sealed class SysStringC6Parity3140EditModeTests
     [Test]
     public void Runtime_sysstring_tsv_matches_interlude_ref_authority()
     {
-        string root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
         string runtime = Path.Combine(
             Application.streamingAssetsPath, SysStringTable.InterludeSysStringRelativePath);
-        string authority = Path.Combine(
-            root, "docs", "interlude-ref", "dats", "sysstring-e.tsv");
+        string authority = Path.GetFullPath(Path.Combine(
+            Application.dataPath, "..", "docs", "interlude-ref", "dats", "sysstring-e.tsv"));
 
         Assert.IsTrue(File.Exists(runtime), "runtime sysstring-e.tsv missing: " + runtime);
         Assert.IsTrue(File.Exists(authority), "authority sysstring-e.tsv missing: " + authority);

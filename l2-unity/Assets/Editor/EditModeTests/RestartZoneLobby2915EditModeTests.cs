@@ -255,7 +255,10 @@ public sealed class RestartZoneLobby2915EditModeTests
         Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
         Invoke(session, "TickConnectionHealth");
         Assert.IsTrue(monitor.HasUnansweredPing, "zone lobby must drive Ping without SessionObjectId");
-        Assert.Greater(ReadOutboundPumpQueueCount(zone), 0, "Ping must be queued on the zone transport");
+        Assert.Greater(
+            ReadOutboundStreamLength(zone),
+            0,
+            "Ping must be written on the zone transport (pump may drain the send queue immediately)");
     }
 
     [Test]
@@ -705,6 +708,17 @@ public sealed class RestartZoneLobby2915EditModeTests
             .GetMethod("Attach", InstanceAny, null, new[] { typeof(Stream) }, null)
             .Invoke(outbound, new object[] { stream });
         return transport;
+    }
+
+    static int ReadOutboundStreamLength(NetTransport transport)
+    {
+        Assert.IsNotNull(transport, "transport");
+        object stream = GetPrivate(transport, "_stream");
+        Assert.IsNotNull(stream, "NetTransport._stream");
+        if (stream is MemoryStream ms)
+            return (int)ms.Length;
+        Assert.Fail("expected MemoryStream-backed fake transport in this test");
+        return 0;
     }
 
     static int ReadOutboundPumpQueueCount(NetTransport transport)
