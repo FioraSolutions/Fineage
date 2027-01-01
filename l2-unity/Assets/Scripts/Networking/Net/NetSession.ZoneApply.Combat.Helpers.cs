@@ -38,7 +38,7 @@ public sealed partial class NetSession
         if (!TryGateEntityDelta("EntityDie", objectId, die.EntityGeneration))
             return;
 
-        DieDto dieDto = DieDto.FromZoneWire(objectId);
+        DieDto dieDto = DieDto.FromEntityDie(die);
         if (CombatTrace.Enabled)
         {
             CombatTrace.NoteDie((int)die.EntityValue);

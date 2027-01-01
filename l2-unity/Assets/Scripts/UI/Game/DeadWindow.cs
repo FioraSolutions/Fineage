@@ -1,11 +1,10 @@
 using System;
 using System.Collections;
-using Fineage.Net.Contract;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
 
-public class DeadWindow : L2Window
+public sealed partial class DeadWindow : L2Window
 {
 
     private static DeadWindow _instance;
@@ -55,26 +54,9 @@ public class DeadWindow : L2Window
 
         yield return new WaitForEndOfFrame();
 
-        Button toVillage = _windowEle.Q<Button>("VillageButton");
-        
-        //default window dead - 152/203
-        //_windowEle.style.left = (root.resolvedStyle.width - 152) / 2;
-        //float top = (root.resolvedStyle.height - 130) / 2;
-        //_windowEle.style.top = top;
         OnCenterScreen(root);
-        RegisterClick(toVillage);
+        WireRestartButtons();
 
     }
-
-    private void RegisterClick(Button toVillage)
-    {
-        toVillage.RegisterCallback<MouseUpEvent>(evt => {
-
-            ZoneCommands.Send(new RequestRestartPointCommand(ReviveRequestNetMsg.ReviveToVillage));
-
-            HideWindow();
-        }, TrickleDown.TrickleDown);
-    }
-
 
 }
