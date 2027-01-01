@@ -32,7 +32,13 @@ public sealed class RecipeShopManageWindow : L2PopupWindow
 
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/ShowList/ShowListWindow");
+        _windowTemplate = LoadAsset(ShowListWindowCatalog.UxmlResource);
+    }
+
+    protected override void InitWindow(VisualElement root)
+    {
+        base.InitWindow(root);
+        ShowListWindowChrome.Apply(this, _windowEle);
     }
 
     protected override IEnumerator BuildWindow(VisualElement root)
@@ -55,7 +61,6 @@ public sealed class RecipeShopManageWindow : L2PopupWindow
         if (cancelBtn != null)
             cancelBtn.RegisterCallback<ClickEvent>(_ => OnStopShop());
 
-        RegisterCloseWindowEvent("btn-close-frame");
         OnCenterScreen(_root);
         yield return new WaitForEndOfFrame();
     }
