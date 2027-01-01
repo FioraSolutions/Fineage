@@ -198,6 +198,97 @@ def parse_t3d_actors(path: str) -> list[Actor]:
     return actors
 
 
+_SMA_BLOCK = re.compile(
+    r"^(?P<indent>[ \t]*)" + re.escape(_T3D_ACTOR) + r"(?P<name>\w+)\r?\n"
+    r"(?P<body>.*?)^(?P=indent)End Actor[ \t]*\r?$",
+    re.M | re.S,
+)
+
+
+def static_mesh_actor_header(name: str) -> str:
+    """One ``Begin Actor Class=StaticMeshActor`` line (shared t3d block prefix)."""
+    return _T3D_ACTOR + name
+
+
+def patch_static_mesh_actor_block(block_text: str, flags: dict[str, bool]) -> tuple[str, int]:
+    """Ensure a single StaticMeshActor block carries all five collision lines (#2815)."""
+    from sma_collision_flags import REQUIRED_T3D_FLAGS, default_collision_flags
+
+    match = _SMA_BLOCK.match(block_text)
+    if not match:
+        return block_text, 0
+
+    defaults = default_collision_flags()
+    indent = match.group("indent")
+    prop_indent = indent + "    "
+    body = match.group("body")
+    insertions: list[str] = []
+    patched = 0
+
+    for flag in REQUIRED_T3D_FLAGS:
+        value = "True" if flags.get(flag, defaults[flag]) else "False"
+        line_re = re.compile(r"^[ \t]*" + re.escape(flag) + r"=(True|False)[ \t]*\r?$", re.M)
+        desired = prop_indent + flag + "=" + value
+        if line_re.search(body):
+            body, _ = line_re.subn(desired, body, count=1)
+            continue
+        insertions.append(desired)
+        patched += 1
+
+    if not insertions:
+        return block_text, 0
+
+    new_body = body.rstrip("\r\n") + "\n" + "\n".join(insertions) + "\n"
+    name = match.group("name")
+    return (
+        indent + static_mesh_actor_header(name) + "\n"
+        + new_body
+        + indent + "End Actor",
+        patched,
+    )
+
+
+def patch_t3d_static_mesh_collision(
+    text: str,
+    flags_by_name: dict[str, dict[str, bool]],
+) -> tuple[str, int]:
+    """Patch every StaticMeshActor in a t3d; unknown actors use class defaults (#2815)."""
+    from sma_collision_flags import default_collision_flags
+
+    total = 0
+    out_parts: list[str] = []
+    last_end = 0
+    for match in _SMA_BLOCK.finditer(text):
+        out_parts.append(text[last_end : match.start()])
+        name = match.group("name")
+        flags = flags_by_name.get(name) or default_collision_flags()
+        patched_block, count = patch_static_mesh_actor_block(match.group(0), flags)
+        total += count
+        out_parts.append(patched_block)
+        last_end = match.end()
+    out_parts.append(text[last_end:])
+    return "".join(out_parts), total
+
+
+def count_missing_collision_flags(text: str) -> list[tuple[str, list[str]]]:
+    """Return [(actorName, [missingFlag, ...]), ...] for guard --check (#2815)."""
+    from sma_collision_flags import REQUIRED_T3D_FLAGS
+
+    missing: list[tuple[str, list[str]]] = []
+    for match in _SMA_BLOCK.finditer(text):
+        body = match.group("body")
+        absent = [
+            flag
+            for flag in REQUIRED_T3D_FLAGS
+            if not re.compile(r"^[ \t]*" + re.escape(flag) + r"=(True|False)[ \t]*\r?$", re.M).search(
+                body
+            )
+        ]
+        if absent:
+            missing.append((match.group("name"), absent))
+    return missing
+
+
 def parse_json_actors(path: str) -> list[Actor]:
     """Static mesh actors of the retired sidecar, only to report one that came back.
 

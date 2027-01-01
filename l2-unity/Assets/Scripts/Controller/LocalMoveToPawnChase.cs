@@ -12,6 +12,9 @@ public static class LocalMoveToPawnChase
         if (controller == null || model == null || model.TarEntity() == null)
             return;
 
+        if (LocalMovementReconcile.IsLocalPlayerMovementBlocked())
+            return;
+
         PlayerStateMachine sm = PlayerStatePacketServices.PlayerState;
         if (sm != null && ShouldDeferForSwing(sm))
         {
@@ -53,6 +56,9 @@ public static class LocalMoveToPawnChase
 
         if (ChaseStopRing.NeedsApproach(self, pawnPos, stop))
         {
+            if (LocalMovementReconcile.IsLocalPlayerMovementBlocked())
+                return true;
+
             bool running = DomainPacketServices.LocalPlayer != null && DomainPacketServices.LocalPlayer.Running;
             controller.MoveToPoint(new MovementTarget(target.transform, stop, running));
             sm.IsMoveToPawn = true;

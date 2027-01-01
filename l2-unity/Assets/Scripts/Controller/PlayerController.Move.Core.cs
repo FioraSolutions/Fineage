@@ -9,6 +9,9 @@ public partial class PlayerController
         if (_movementTarget == null)
             return;
 
+        if (LocalMovementReconcile.IsLocalPlayerMovementBlocked())
+            return;
+
         if (PawnIntention.IsMoveToPawn & _isMove == false)
         {
             Vector3 self = VectorUtils.To2D(transform.position);
