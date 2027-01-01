@@ -28,15 +28,6 @@ public static partial class L2NameplateOverlayQueue
         s_Items.Clear();
     }
 
-    /// <summary>
-    /// MSAA offscreen targets skip the compositor flush path; draw nameplates in the batch upload (#2929 EditMode / preview cameras).
-    /// </summary>
-    public static bool RequiresImmediateDraw(Camera camera)
-    {
-        RenderTexture rt = camera != null ? camera.targetTexture : null;
-        return rt != null && rt.antiAliasing > 1;
-    }
-
     static void DrawNow(Item item)
     {
         if (item.Material == null || item.IndexBuffer == null || item.IndexCount <= 0)

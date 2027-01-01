@@ -33,7 +33,7 @@ public sealed partial class L2NameplateScreenBatch
         // Immediate Graphics.RenderPrimitivesIndexed path: no scene depth target is bound, so the overlay draws over
         // the world here. The compositor path below flushes against the scene depth with the platform compare.
         _material.SetFloat("_ZTest", (float)(int)CompareFunction.Always);
-        if (L2FxCompositorRuntime.PreferGpuQueue && !L2NameplateOverlayQueue.RequiresImmediateDraw(cam))
+        if (L2FxCompositorRuntime.PreferGpuQueue)
         {
             L2NameplateOverlayQueue.Enqueue(
                 _material,
