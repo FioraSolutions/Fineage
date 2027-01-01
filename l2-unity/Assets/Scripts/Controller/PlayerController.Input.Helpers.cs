@@ -63,6 +63,12 @@ public partial class PlayerController : MonoBehaviour
         }
         else
         {
+            if (LocalPathWaypointQueue.TryAdvanceAfterArrival(out MovementTarget nextSegment))
+            {
+                MoveToPoint(nextSegment);
+                return;
+            }
+
             NotifyEvent(PawnIntention.State);
             StopMove();
         }

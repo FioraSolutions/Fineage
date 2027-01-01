@@ -7,13 +7,16 @@ public static class GeodataPacketServices
 {
     private static Geodata _geodata;
     private static GeodataImporterFactory _factory;
+    private static PathFinderFactory _pathFinder;
 
-    public static void Bind(Geodata geodata = null, GeodataImporterFactory factory = null)
+    public static void Bind(Geodata geodata = null, GeodataImporterFactory factory = null, PathFinderFactory pathFinder = null)
     {
         if (geodata != null)
             _geodata = geodata;
         if (factory != null)
             _factory = factory;
+        if (pathFinder != null)
+            _pathFinder = pathFinder;
     }
 
     public static Geodata Geodata =>
@@ -26,8 +29,14 @@ public static class GeodataPacketServices
             ? _factory
             : PacketServicesGameResolve.ResolveIfRegistered<GeodataImporterFactory>() ?? LegacyFactoryInstance();
 
+    public static PathFinderFactory PathFinder =>
+        (_pathFinder as UnityEngine.Object) != null
+            ? _pathFinder
+            : PacketServicesGameResolve.ResolveIfRegistered<PathFinderFactory>() ?? LegacyPathFinderInstance();
+
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static Geodata LegacyGeodataInstance() => Geodata.Instance;
     static GeodataImporterFactory LegacyFactoryInstance() => GeodataImporterFactory.Instance;
+    static PathFinderFactory LegacyPathFinderInstance() => PathFinderFactory.Instance;
 #pragma warning restore CS0618
 }

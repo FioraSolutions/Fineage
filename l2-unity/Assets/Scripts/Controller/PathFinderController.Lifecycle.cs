@@ -1,18 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
 
 public partial class PathFinderController : MonoBehaviour
 {
-    private void Awake()
+    void Awake()
     {
         if (_instance == null)
-        {
             _instance = this;
-        }
-        else
-        {
+        else if (_instance != this)
             Destroy(this);
-        }
     }
 }

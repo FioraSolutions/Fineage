@@ -51,6 +51,7 @@ public sealed partial class GameLifetimeScope
         RegisterIfFound<GravityNpc>(builder);
         RegisterIfFound<FNManagerLight>(builder);
         RegisterIfFound<PathFinderController>(builder);
+        RegisterIfFound<PathFinderFactory>(builder);
         RegisterIfFound<Geodata>(builder);
         RegisterIfFound<GeodataImporterFactory>(builder);
         RegisterLateBound<AudioManager>(builder);

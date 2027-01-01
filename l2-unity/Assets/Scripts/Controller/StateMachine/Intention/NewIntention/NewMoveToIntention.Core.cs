@@ -76,8 +76,11 @@ public partial class NewMoveToIntention : IntentionBase
 
             if (PlayerStatePacketServices.PlayerState.IsMoveToPawn) PlayerStatePacketServices.PlayerState.IsMoveToPawn = false;
 
-            
-            player.MoveToPoint(new MovementTarget(newPosition, 0.1f, DomainPacketServices.LocalPlayer != null && DomainPacketServices.LocalPlayer.Running));
+            bool running = DomainPacketServices.LocalPlayer != null && DomainPacketServices.LocalPlayer.Running;
+            if (local != null && LocalPathWaypointQueue.TryCreateMovementTarget(out MovementTarget localSegment))
+                player.MoveToPoint(localSegment);
+            else
+                player.MoveToPoint(new MovementTarget(newPosition, 0.1f, running));
             StartAnimMoveTo();
         }
     }
