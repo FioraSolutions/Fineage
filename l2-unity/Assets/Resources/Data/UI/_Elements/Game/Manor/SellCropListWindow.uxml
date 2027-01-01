@@ -1,23 +1,26 @@
-<engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
-    <engine:Template name="WindowTemplate" src="project://database/Assets/Resources/Data/UI/_Elements/Template/WindowTemplate.uxml?fileID=9197481963319205126&amp;guid=57919e48a99c2de4787ca2b8810527ea&amp;type=3#WindowTemplate" />
-    <engine:Instance name="WindowTemplate" template="WindowTemplate" style="overflow: hidden; width: 650px; height: 400px; bottom: 0; position: absolute; max-width: none; max-height: none; flex-grow: 1;">
-        <AttributeOverrides element-name="windows-name-label" text="Sale Of Harvest" />
-        <engine:VisualElement name="content" style="flex-grow: 1; position: absolute; top: 14%; left: 4%; width: 92%; height: 80%;">
-            <engine:VisualElement name="seedContent" class="quest-content" style="flex-grow: 1; position: relative; align-self: stretch; align-content: stretch; top: auto; left: auto; height: auto; width: auto; margin-bottom: 5px;" />
-            <engine:VisualElement name="buttons" style="flex-grow: 0; flex-basis: auto; flex-direction: row; align-content: flex-end; align-items: flex-end; align-self: flex-end; width: auto; flex-shrink: 0; height: 10%;">
-                <engine:Button text="SuccessButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="Change" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0); align-self: auto; align-items: stretch;">
-                    <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                    <engine:Label text="Change Сity" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label" style="letter-spacing: 0;" />
-                </engine:Button>
-                <engine:Button text="SuccessButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="SuccessButton" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0);">
-                    <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                    <engine:Label text="Sale" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label" style="letter-spacing: 0;" />
-                </engine:Button>
-                <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="CloseButton" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0);">
-                    <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                    <engine:Label text="Cancel" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label" style="letter-spacing: 0;" />
-                </engine:Button>
-            </engine:VisualElement>
-        </engine:VisualElement>
-    </engine:Instance>
-</engine:UXML>
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
+    <!-- Interlude manor crop sell list (650×400). -->
+    <ui:VisualElement name="SellCropListWnd" class="il-native-sell-crop-list-window" picking-mode="Position">
+        <ui:VisualElement name="Interior" picking-mode="Ignore" class="il-native-sell-crop-list-interior">
+            <ui:VisualElement name="content" class="il-native-sell-crop-list-content">
+                <ui:VisualElement name="seedContent" class="quest-content il-native-sell-crop-list-body" />
+                <ui:VisualElement name="buttons" class="il-native-sell-crop-list-buttons">
+                    <ui:Button text="SuccessButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="Change" class="il-native-sell-crop-list-action-btn l2-button">
+                        <ui:VisualElement name="ButtonBg" class="l2-button-bg" picking-mode="Ignore" />
+                        <ui:Label text="Change Сity" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label il-native-sell-crop-list-button-label" />
+                    </ui:Button>
+                    <ui:Button text="SuccessButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="SuccessButton" class="il-native-sell-crop-list-action-btn l2-button">
+                        <ui:VisualElement name="ButtonBg" class="l2-button-bg" picking-mode="Ignore" />
+                        <ui:Label text="Sale" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label il-native-sell-crop-list-button-label" />
+                    </ui:Button>
+                    <ui:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="CloseButton" class="il-native-sell-crop-list-action-btn l2-button">
+                        <ui:VisualElement name="ButtonBg" class="l2-button-bg" picking-mode="Ignore" />
+                        <ui:Label text="Cancel" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label il-native-sell-crop-list-button-label" />
+                    </ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

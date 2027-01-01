@@ -16,6 +16,7 @@ public partial class NpcgrpTable
         }
 
         ReadNpcgrpsFromText(File.ReadAllText(dataPath), applyDeco: true);
+        ApplySpawnTextureInference();
         ApplyInterludePropertyLists();
     }
 

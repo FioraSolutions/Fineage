@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(REPO, "scripts", "lib"))
 sys.path.insert(0, os.path.join(REPO, "tools", "interlude-extract"))
 
 from reconcile_sma_actors import official_exports  # noqa: E402
+import meta_dump_resolver  # noqa: E402
 from sma_collision_flags import (  # noqa: E402
     count_missing_collision_flags,
     patch_t3d_static_mesh_collision,
@@ -40,15 +41,14 @@ def main() -> int:
     if not args.write and not args.check:
         args.check = True
 
-    tiles = args.tile or sorted(
-        name for name in os.listdir(MAPS)
-        if name != "Meta" and os.path.isdir(os.path.join(MAPS, name))
-    )
+    tiles = args.tile or meta_dump_resolver.committed_tiles(MAPS)
 
     failed = False
     for tile in tiles:
-        t3d_path = os.path.join(MAPS, tile, "Meta", tile + ".t3d")
-        if not os.path.isfile(t3d_path):
+        dump = meta_dump_resolver.resolve(tile, MAPS)
+        try:
+            t3d_path = meta_dump_resolver.require_t3d_path(dump)
+        except FileNotFoundError:
             continue
         with open(t3d_path, encoding="utf-8") as handle:
             text = handle.read()

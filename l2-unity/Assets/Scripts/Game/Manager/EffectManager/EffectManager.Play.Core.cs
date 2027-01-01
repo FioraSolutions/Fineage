@@ -62,6 +62,8 @@ public partial class EffectManager
         instance.gameObject.SetActive(true);
         using (MagicSkillUseTrace.Measure("effect.setup"))
             instance.Setup(entry.Settings, castData, target);
+        if (found && entry.UseWeaponShot && instance is CompositePrefabEffect weaponShotComposite)
+            weaponShotComposite.BindStandaloneWeaponShotPlayback();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // EffectDoublePlayLog.TrackManagerPlay(id, prefab != null ? prefab.name : "null");
 #endif

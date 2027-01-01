@@ -28,9 +28,14 @@ public partial class CompositePrefabEffect : TimedCompositeEffectBase
     public void BindStandaloneMeleeImpactPlayback() =>
         _visualOwnership = CompositeEffectVisualOwnership.StandaloneMeleeImpact;
 
+    /// <summary>Weapon shot / soulshot composites attach to gear without a cast visual root.</summary>
+    public void BindStandaloneWeaponShotPlayback() =>
+        _visualOwnership = CompositeEffectVisualOwnership.StandaloneWeaponShot;
+
     protected bool TryBeginCompositePlayback()
     {
-        if (_visualOwnership == CompositeEffectVisualOwnership.StandaloneMeleeImpact)
+        if (_visualOwnership == CompositeEffectVisualOwnership.StandaloneMeleeImpact
+            || _visualOwnership == CompositeEffectVisualOwnership.StandaloneWeaponShot)
             return true;
         return SkillCastVisualTag.TryRequireForPlayback(gameObject, out _, out _);
     }

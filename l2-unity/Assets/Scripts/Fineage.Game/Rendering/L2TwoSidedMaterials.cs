@@ -536,8 +536,6 @@ public static class L2TwoSidedMaterials
         }
         if (_byName.TryGetValue(key, out List<Source> list) && list.Count == 1)
         {
-            if (!IsChainCatalogKind(list[0].Kind))
-                return false;
             twoSided = EvaluateFlag(list[0]);
             return true;
         }

@@ -43,7 +43,7 @@ public sealed partial class DeadWindow : L2Window
 
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/DeadWindow");
+        _windowTemplate = LoadAsset(DeadWindowCatalog.UxmlResource);
     }
 
 
