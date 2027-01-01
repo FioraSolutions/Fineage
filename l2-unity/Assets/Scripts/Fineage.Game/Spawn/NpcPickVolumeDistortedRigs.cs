@@ -67,27 +67,52 @@ public static class NpcPickVolumeDistortedRigs
         float collisionHalfHeightMeters,
         int npcId)
     {
-        if (!IsKnownDistortedMesh(meshKey))
+        if (IsKnownDistortedMesh(meshKey))
+        {
+            if (LoggedMeshKeys.Add(meshKey)
+                && EntryByMesh.TryGetValue(meshKey, out CatalogEntry entry))
+            {
+                float diameter = collisionRadiusMeters * 2f;
+                float fullHeight = collisionHalfHeightMeters * 2f;
+                Debug.LogError(
+                    "[NpcPickVolume] distorted rig mesh="
+                    + meshKey
+                    + " npc id="
+                    + npcId
+                    + " reason="
+                    + entry.Reason
+                    + " measured_wait_local="
+                    + FormatSize(measuredRootLocal.size)
+                    + " catalog_wait_local="
+                    + FormatSize(entry.MeasuredWaitSizeMeters)
+                    + " expected_retail_cylinder_local="
+                    + FormatSize(new Vector3(diameter, fullHeight, diameter)));
+            }
+
+            return true;
+        }
+
+        if (!NpcSkinnedBoundsPolicy.ExceedsRetailPickPlausibility(
+                measuredRootLocal.size,
+                collisionRadiusMeters,
+                collisionHalfHeightMeters))
             return false;
 
-        if (LoggedMeshKeys.Add(meshKey)
-            && EntryByMesh.TryGetValue(meshKey, out CatalogEntry entry))
+        string logKey = string.IsNullOrEmpty(meshKey) ? "npc:" + npcId.ToString(CultureInfo.InvariantCulture) : meshKey;
+        if (LoggedMeshKeys.Add(logKey))
         {
-            float diameter = collisionRadiusMeters * 2f;
-            float fullHeight = collisionHalfHeightMeters * 2f;
             Debug.LogError(
-                "[NpcPickVolume] distorted rig mesh="
-                + meshKey
+                "[NpcPickVolume] implausible measured pick bounds mesh="
+                + (string.IsNullOrEmpty(meshKey) ? "(null)" : meshKey)
                 + " npc id="
                 + npcId
-                + " reason="
-                + entry.Reason
-                + " measured_wait_local="
+                + " measured_local="
                 + FormatSize(measuredRootLocal.size)
-                + " catalog_wait_local="
-                + FormatSize(entry.MeasuredWaitSizeMeters)
-                + " expected_retail_cylinder_local="
-                + FormatSize(new Vector3(diameter, fullHeight, diameter)));
+                + " collision_radius="
+                + collisionRadiusMeters.ToString("F2", CultureInfo.InvariantCulture)
+                + "m collision_half_height="
+                + collisionHalfHeightMeters.ToString("F2", CultureInfo.InvariantCulture)
+                + "m");
         }
 
         return true;

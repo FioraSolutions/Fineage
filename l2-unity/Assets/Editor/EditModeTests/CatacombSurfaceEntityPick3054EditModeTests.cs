@@ -5,13 +5,17 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>#3054 PR A: mouse-ray blocker vs EntityClick / drops.</summary>
 public sealed class CatacombSurfaceEntityPick3054EditModeTests
 {
     const string WolfPrefab = "Assets/Resources/Data/Animations/LineageMonsters/wolf_m00/wolf_m00.prefab";
+    const string LilimKnightPrefab =
+        "Assets/Resources/Data/Animations/LineageMonsters2/lilim_knight_m00/lilim_knight_m00_npc.prefab";
     const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp.txt";
     const int WolfNpcId = 20120;
+    const int LilimCourtKnightNpcId = 21186;
     // Matches Game.unity World._clickThroughMask (includes StaticMeshMoveOnly).
     static readonly LayerMask TestClickThroughMask = 33577590;
 
@@ -38,6 +42,38 @@ public sealed class CatacombSurfaceEntityPick3054EditModeTests
         _tearDown.Clear();
         NpcPickVolumeBounds.ClearForTests();
         EntitySpawnShared.SetEditModeSpawnAnimationFallback(null);
+    }
+
+    [Test]
+    public void Surface_click_above_lilim_with_retail_pick_volume_chooses_move()
+    {
+        LogAssert.Expect(LogType.Error, new Regex("\\[NpcPickVolume\\] distorted rig mesh=LineageMonsters2\\.lilim_knight_m00"));
+        GameObject root = NewRoot("lilim_retail_pick_underground");
+        CreateGround(root.transform, new Vector3(0f, 0f, 0f), new Vector3(20f, 0.5f, 20f), "Terrain");
+        MonsterEntity mob = SpawnLilimCourtKnight(new Vector3(0f, -18f, 0f));
+        Transform area = NpcPickVolumeLifeSync.ResolvePawnRootForEntity(mob).transform.Find(EntitySpawnShared.ClickAreaName);
+        var pickBox = area != null ? area.GetComponent<BoxCollider>() : null;
+        Assert.IsNotNull(pickBox);
+        Assert.Less(pickBox.bounds.size.y, 6f, "retail cylinder pick must not stretch to the surface");
+
+        Ray ray = RayLookingAt(new Vector3(0f, 18f, -10f), new Vector3(0f, 0f, 0f));
+        Physics.SyncTransforms();
+        Resolve(ray, out WorldPointerPick.Result pick);
+        Assert.AreEqual(WorldPointerPick.Kind.Move, pick.PickKind);
+    }
+
+    [Test]
+    public void Brush_surface_above_underground_mob_chooses_move()
+    {
+        GameObject root = NewRoot("brush_surface_over_underground");
+        CreateGround(root.transform, new Vector3(0f, 0f, 0f), new Vector3(20f, 0.5f, 20f), "Brush");
+        MonsterEntity mob = SpawnWolf(new Vector3(0f, -12f, 0f));
+        StretchPickVolumeVertical(NpcPickVolumeLifeSync.ResolvePawnRootForEntity(mob), 30f);
+
+        Ray ray = RayLookingAt(new Vector3(0f, 18f, -10f), new Vector3(0f, 0f, 0f));
+        Physics.SyncTransforms();
+        Resolve(ray, out WorldPointerPick.Result pick);
+        Assert.AreEqual(WorldPointerPick.Kind.Move, pick.PickKind);
     }
 
     [Test]
@@ -325,6 +361,36 @@ public sealed class CatacombSurfaceEntityPick3054EditModeTests
         col.radius = 0.35f;
         var entity = go.AddComponent<ItemEntity>();
         _tearDown.Add(go);
+        return entity;
+    }
+
+    MonsterEntity SpawnLilimCourtKnight(Vector3 position)
+    {
+        Npcgrp grp = LoadNpcgrpRow(LilimCourtKnightNpcId);
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(LilimKnightPrefab);
+        Assert.IsNotNull(prefab, LilimKnightPrefab);
+        GameObject instance = Object.Instantiate(prefab, position, Quaternion.identity);
+        instance.SetActive(true);
+        _tearDown.Add(instance);
+
+        MonsterEntity entity = instance.GetComponent<MonsterEntity>();
+        Assert.IsNotNull(entity, LilimKnightPrefab);
+        entity.NpcData = new NpcData(new NpcName { Name = "Lilim Court Knight" }, grp);
+        if (entity.Status == null)
+            entity.Status = new Status();
+        if (entity.Stats == null)
+            entity.Stats = new Stats();
+        if (entity.Identity == null)
+            entity.Identity = new EntityIdentity
+            {
+                Id = 305412 + entity.GetInstanceID(),
+                EntityType = EntityType.Monster,
+                NpcId = LilimCourtKnightNpcId,
+            };
+
+        EntitySpawnShared.EnsureEntityClickArea(instance);
+        EntitySpawnShared.ApplyNpcPickVolume(instance, entity, grp);
+        Physics.SyncTransforms();
         return entity;
     }
 
