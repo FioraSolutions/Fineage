@@ -13,6 +13,9 @@ public partial class MovementData
         if (_entity == null || _entity.IsDead())
             return;
 
+        if (_entity is UserEntity uePickup && PickupGestureLocomotionDefer.ShouldDefer(uePickup))
+            return;
+
         bool walking = IsWalkGait();
         string anim = walking ? "walk" : "run";
 

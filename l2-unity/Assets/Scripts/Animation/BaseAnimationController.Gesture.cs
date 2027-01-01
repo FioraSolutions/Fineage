@@ -124,4 +124,12 @@ public partial class BaseAnimationController
         _gestureStandRequested = false;
         _gestureReachedState = false;
     }
+
+    /// <summary>True while <see cref="PlayGesture"/> is driving <paramref name="gestureStateName"/>.</summary>
+    public bool IsGestureActive(string gestureStateName)
+    {
+        if (string.IsNullOrEmpty(gestureStateName) || string.IsNullOrEmpty(_activeGestureStateName))
+            return false;
+        return string.Equals(_activeGestureStateName, gestureStateName, StringComparison.OrdinalIgnoreCase);
+    }
 }

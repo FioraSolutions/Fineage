@@ -54,6 +54,9 @@ public partial class MovementData
 
     static bool IsUserAnimatorOffGait(UserEntity ue, Animator anm, string wantedGait)
     {
+        if (PickupGestureAnimationClassification.IsBlockingLocomotion(anm))
+            return false;
+
         string state = wantedGait + "_" + ue.WeaponAnim;
         if (PlayerLocomotionCrossFade.IsAlreadyPlaying(anm, state))
             return false;
@@ -75,8 +78,6 @@ public partial class MovementData
                 clipName.IndexOf(".ao_atkwait_", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 clipName.IndexOf(".ao_Wait_", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 clipName.IndexOf("jatk", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                clipName.IndexOf("PicItem", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                clipName.IndexOf("pickup", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 clipName.IndexOf("MagicShot", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 clipName.IndexOf("CastLong", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 clipName.IndexOf("CastMid", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
