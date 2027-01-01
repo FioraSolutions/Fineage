@@ -1,25 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
 <engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <engine:Template name="AlertTemplate" src="project://database/Assets/Resources/Data/UI/_Elements/Template/DefaultAlertWindow.uxml?fileID=9197481963319205126&amp;guid=ff18b20ce9c354b4793e7275a5588057&amp;type=3#DefaultAlertWindow" />
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <engine:GroupBox name="SystemMessageComboBox" class="l2-drop-down-windows" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; width: 252px; height: 125px; flex-direction: row; position: absolute;">
-        <engine:Instance name="AlertTemplate" template="AlertTemplate" style="overflow: hidden; width: 252px; height: 125px; bottom: 0; position: absolute; max-width: none; max-height: none;">
-            <engine:VisualElement name="Back" style="flex-grow: 1; background-color: rgba(0, 0, 0, 0.21); width: auto; height: 50%; max-height: 85%; margin-top: 10px; margin-right: 10px; margin-bottom: 45px; margin-left: 10px; border-left-color: rgba(44, 42, 34, 0.6); border-right-color: rgba(44, 42, 34, 0.6); border-top-color: rgba(44, 42, 34, 0.6); border-bottom-color: rgba(44, 42, 34, 0.6); border-top-left-radius: 1px; border-top-right-radius: 1px; border-bottom-right-radius: 1px; border-bottom-left-radius: 1px; border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; display: none; visibility: hidden; overflow: hidden;" />
-            <engine:GroupBox name="Content" style="position: absolute; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 5px; padding-bottom: 5px; padding-left: 5px; height: 100%; width: 100%; max-width: 252px; max-height: 125px; padding-right: 5px;">
-                <engine:GroupBox name="Header" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0;">
-                    <engine:GroupBox name="Info1" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row; height: 45px; width: 268px; align-self: center; justify-content: center;">
-                        <engine:VisualElement style="flex-grow: 1; width: 32px; height: 32px; max-height: 32px; max-width: 32px; background-image: resource(&apos;Data/UI/Assets/Calculator/ICON_DF_Exclamation&apos;); min-width: 32px; min-height: 32px; display: none; visibility: hidden; overflow: hidden;" />
-                        <engine:Label text="Select a Unit" name="labelText" class="calculator-header-label" style="margin-top: 10px; margin-right: 0; margin-bottom: 0; margin-left: 8px; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(206, 206, 206); font-size: 11px; -unity-font-definition: resource(&apos;Data/UI/Font/tahoma&apos;);" />
+    <!-- Interlude unit-picker confirm (252×125) for SystemMessageWindow dropdown mode. -->
+    <engine:GroupBox name="SystemMessageComboBox" class="l2-drop-down-windows il-native-sysmsg-dropdown-root">
+        <engine:Instance name="AlertTemplate" template="AlertTemplate" class="il-native-sysmsg-dropdown-shell">
+            <engine:VisualElement name="Back" class="il-native-sysmsg-dropdown-back il-native-ui-hidden" />
+            <engine:GroupBox name="Content" class="il-native-sysmsg-dropdown-content">
+                <engine:GroupBox name="Header" class="il-native-sysmsg-dropdown-header">
+                    <engine:GroupBox name="Info1" class="il-native-sysmsg-dropdown-info">
+                        <engine:VisualElement class="il-native-sysmsg-dropdown-icon il-native-ui-hidden" />
+                        <engine:Label text="Select a Unit" name="labelText" class="calculator-header-label il-native-sysmsg-dropdown-title" />
                     </engine:GroupBox>
-                    <engine:DropdownField name="comboBox" class="dropdown-field" style="height: auto; width: 180px; margin-top: 0; margin-right: 0; margin-bottom: 18px; margin-left: 0; max-width: none; justify-content: space-between; align-content: stretch; min-width: 50%; align-items: center; flex-shrink: 0; align-self: center; flex-grow: 0; flex-direction: row;" />
+                    <engine:DropdownField name="comboBox" class="dropdown-field il-native-sysmsg-dropdown-field" />
                 </engine:GroupBox>
-                <engine:GroupBox name="Footer" style="margin-top: 1%; margin-right: 0; margin-bottom: 0; margin-left: 3px; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row; align-self: stretch; justify-content: center; align-items: stretch; flex-grow: 0; flex-shrink: 0; width: auto;">
-                    <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="OkButton" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0);">
+                <engine:GroupBox name="Footer" class="il-native-sysmsg-dropdown-footer">
+                    <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="OkButton" class="l2-button il-native-sysmsg-dropdown-btn">
                         <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                        <engine:Label text="OK" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label" style="letter-spacing: 0;" />
+                        <engine:Label text="OK" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label il-native-sysmsg-dropdown-btn-label" />
                     </engine:Button>
-                    <engine:Button text="CancelButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="CancelButton" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0);">
+                    <engine:Button text="CancelButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="CancelButton" class="l2-button il-native-sysmsg-dropdown-btn">
                         <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                        <engine:Label text="Cancel" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label" style="letter-spacing: 0;" />
+                        <engine:Label text="Cancel" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label il-native-sysmsg-dropdown-btn-label" />
                     </engine:Button>
                 </engine:GroupBox>
             </engine:GroupBox>
