@@ -83,6 +83,9 @@ public static class ItemEnchantEligibility
 
         if (!NetGearSession.TryGetCategoryFromZone(row, out ItemCategory category))
         {
+            Debug.LogError(
+                "[ItemEnchantWnd] Eligible-item scan: invalid Kind for objectId=" + item.ObjectId +
+                " itemId=" + item.ItemId + " Kind=\"" + (row.Kind ?? "") + "\".");
             rejection = GridRejection.BadKind;
             rejectionDetail = "Kind=\"" + (row.Kind ?? "") + "\"";
             return false;

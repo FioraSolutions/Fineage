@@ -12,7 +12,8 @@ public sealed class CatacombSurfaceEntityPick3054EditModeTests
     const string WolfPrefab = "Assets/Resources/Data/Animations/LineageMonsters/wolf_m00/wolf_m00.prefab";
     const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp.txt";
     const int WolfNpcId = 20120;
-    static readonly LayerMask TestClickThroughMask = 23158;
+    // Matches Game.unity World._clickThroughMask (includes StaticMeshMoveOnly).
+    static readonly LayerMask TestClickThroughMask = 33577590;
 
     readonly List<GameObject> _tearDown = new List<GameObject>();
     ItemDropPicker _dropPicker;

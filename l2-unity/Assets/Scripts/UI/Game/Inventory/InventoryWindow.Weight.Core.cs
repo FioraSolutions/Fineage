@@ -11,6 +11,7 @@ public partial class InventoryWindow
     public override void ShowWindow()
     {
         base.ShowWindow();
+        RefreshCrystallizeButtonVisibility();
         RefreshWeightFromPlayer();
     }
 

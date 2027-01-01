@@ -35,10 +35,10 @@ public sealed class MobSkillAnimTween3027EditModeTests
     };
 
     [OneTimeSetUp]
-    public void LoadAnimTween()
-    {
-        AnimTweenTable.Instance.Initialize();
-    }
+    public void LoadAnimTween() => EditModeAnimTween.Bind();
+
+    [OneTimeTearDown]
+    public void UnloadAnimTween() => EditModeAnimTween.Unbind();
 
     [Test]
     public void InterludeSkeletalMeshAnimation_maps_lilim_knight_m00_to_kinght_typo_mesh()

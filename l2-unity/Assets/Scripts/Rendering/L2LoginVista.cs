@@ -124,6 +124,7 @@ public static class L2LoginVista
         // heights vary by X) across the FOV. Official DrawScale stays until
         // JungleFill/FakeBackdrop framing is correct.
         SuppressWorldHazeOverlays();
+        LobbyPresentation.EnsureCameraSeesSkillEffect(cam);
     }
 
     public static void Apply(Camera cam)

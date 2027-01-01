@@ -16,6 +16,10 @@ public sealed class CorpseDeleteObjectFade3116EditModeTests
     readonly List<GameObject> _roots = new List<GameObject>();
     int _fadeFinishedCount;
     DeadData _lastFinished;
+    L2ActorFade _savedActorFadeBinding;
+
+    [SetUp]
+    public void SetUp() => _savedActorFadeBinding = ManagerInteractionPacketServices.ActorFade;
 
     [TearDown]
     public void TearDown()
@@ -29,6 +33,7 @@ public sealed class CorpseDeleteObjectFade3116EditModeTests
         _roots.Clear();
         _fadeFinishedCount = 0;
         _lastFinished = null;
+        ManagerInteractionPacketServices.Bind(actorFade: _savedActorFadeBinding);
     }
 
     [Test]
@@ -212,9 +217,14 @@ public sealed class CorpseDeleteObjectFade3116EditModeTests
         _roots.Add(fadeGo);
         DeadManager deadManager = fadeGo.AddComponent<DeadManager>();
         L2ActorFade actorFade = new L2ActorFade();
+        ManagerInteractionPacketServices.Bind(actorFade: actorFade);
 
         typeof(World).GetField("_deadManager", Inst).SetValue(world, deadManager);
         typeof(World).GetField("_entities", Inst).SetValue(world, new WorldEntityRegistry<Entity>());
+        typeof(World).GetField("_visibility", Inst).SetValue(world, new NoopVisibilityRoster());
+        typeof(World).GetField("_moveRoster", Inst).SetValue(world, new NoopMoveRoster());
+        typeof(World).GetField("_entityActions", Inst).SetValue(world, new NoopEntityActionRoster());
+        typeof(World).GetField("_animationRoster", Inst).SetValue(world, new NoopAnimationRoster());
 
         typeof(DeadManager).GetField("_actorFade", Inst).SetValue(deadManager, actorFade);
         typeof(DeadManager).GetField("_dict", Inst).SetValue(deadManager, new Dictionary<int, DeadData>());
@@ -309,5 +319,35 @@ public sealed class CorpseDeleteObjectFade3116EditModeTests
                 .GetValue(world);
         }
 
+    }
+
+    sealed class NoopVisibilityRoster : IVisibilityRoster
+    {
+        public int TrackedPawnCount => 0;
+
+        public void Register(int entityId, Transform root, bool isLocalPlayer = false) { }
+
+        public void Unregister(int entityId) { }
+    }
+
+    sealed class NoopAnimationRoster : IAnimationRoster
+    {
+        public void UnregisterController(EntityHandle expected) { }
+
+        public void RetireUnanimated(int objectId) { }
+    }
+
+    sealed class NoopMoveRoster : IMoveRoster
+    {
+        public bool IsMoving(int objId) => false;
+
+        public void Forget(int objId) { }
+
+        public void ReplayUserGait(int objId) { }
+    }
+
+    sealed class NoopEntityActionRoster : IEntityActionRoster
+    {
+        public void Remove(IWorldEntity entity) { }
     }
 }

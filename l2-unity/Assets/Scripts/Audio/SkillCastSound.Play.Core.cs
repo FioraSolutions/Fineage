@@ -64,15 +64,11 @@ public static partial class SkillCastSound
         if (!fromGrp)
             LogMissingSoundRow(dto.SkillId, dto.SkillLvl);
 
-        // Packet HitTime ≈ impact; projectile leaves at HitTime − flight.
-        // Same ResolveMagicFlightTimeMs as READY_TO_ACT / MagicCastData (not explode-gated).
-        // A self cast (Escape Shackle, Ultimate Evasion, Dash…) has nothing flying: release and the
-        // throw voice belong on the packet HitTime, not on a fake flight that lands a shout seconds
-        // after the animation already ended.
         Transform targetTf = ResolveTargetTransform(caster, dto.TargetId);
+        // Packet HitTime ≈ impact; projectile leaves at HitTime − flight until plan timing re-anchors release.
+        float shotDelay = InitialPacketReleaseDelaySec(dto, caster);
         bool selfCast = IsSelfCastTarget(caster, dto.TargetId, targetTf);
         float flightMs = SetupDurationHelper.ResolveMagicFlightTimeMs(dto.SkillId, dto.SkillLvl, selfCast);
-        float shotDelay = Mathf.Max(0f, (dto.HitTime - flightMs) / 1000f);
 
         float castLen = ClipLengthSec(SfxRoot, castClip);
         float shotLen = ClipLengthSec(SfxRoot, shotClip);
@@ -124,7 +120,7 @@ public static partial class SkillCastSound
             ExpEffects = expEffects ?? Array.Empty<SkillSoundCue>(),
             ShotPlayed = false,
             ExplodePlayed = false,
-            StartTime = Time.realtimeSinceStartup,
+            StartTime = CastClockNow,
             HitTimeMs = dto.HitTime,
             ShotDelaySec = shotDelay,
             SkillId = dto.SkillId,
@@ -137,31 +133,20 @@ public static partial class SkillCastSound
             _localReleaseCasterId = casterId;
         BeginThrowVoiceCast(casterId, scheduleGeneration, caster, dto.SkillId, throwVoice, shotDelay);
 
-        string shotCapture = shotClip ?? "";
-        string throwCapture = throwVoice ?? "";
-        Entity casterCapture = caster;
-        int idCapture = casterId;
-        int releaseGen = scheduleGeneration;
-        InterludeSfx.PlayAfter(shotDelay, () =>
+        // Local hero: release backup is scheduled from plan timing (Time.time anchor) in OnCastTimingApplied.
+        bool deferReleaseBackup = caster == DomainPacketServices.LocalPlayer;
+        if (!deferReleaseBackup)
         {
-            if (!IsScheduleCurrent(idCapture, releaseGen))
-                return;
-            PlayRelease(idCapture, casterCapture, shotCapture, throwCapture, "timer");
-        });
-
-        // Explode backup if projectile callback missed (impact ≈ HitTime in Fineage timing).
-        if (HasAnyCue(explodeCue, expEffects) || !string.IsNullOrEmpty(explodeClip))
-        {
-            int explodeGen = scheduleGeneration;
-            InterludeSfx.PlayAfter(explodeDelay, () =>
-            {
-                if (!IsScheduleCurrent(casterId, explodeGen))
-                    return;
-                Vector3 hitPos = impactFallback;
-                if (_pending.TryGetValue(casterId, out PendingCast explodePending))
-                    hitPos = ResolveImpactWorldPosition(explodePending);
-                TryPlayExplode(casterId, hitPos, "timer");
-            });
+            ScheduleReleaseTimer(
+                casterId,
+                scheduleGeneration,
+                caster,
+                shotClip ?? "",
+                throwVoice ?? "",
+                shotDelay,
+                "timer");
+            if (HasAnyCue(explodeCue, expEffects) || !string.IsNullOrEmpty(explodeClip))
+                ScheduleExplodeTimer(casterId, scheduleGeneration, explodeDelay, impactFallback);
         }
     }
 
@@ -182,6 +167,7 @@ public static partial class SkillCastSound
             // Legacy / test reset: drop schedules without touching playing channels.
             EndThrowVoiceCast(casterId, died: false, dropPendingVoice: true);
             BumpScheduleGeneration(casterId);
+            InvalidateCastBackupTimers(casterId);
             _pending.Remove(casterId);
             if (_localReleaseCasterId == casterId)
                 _localReleaseCasterId = 0;
@@ -247,6 +233,7 @@ public static partial class SkillCastSound
         {
             EndThrowVoiceCast(casterId, died, dropPendingVoice: true);
             BumpScheduleGeneration(casterId);
+            InvalidateCastBackupTimers(casterId);
             _pending.Remove(casterId);
             if (_localReleaseCasterId == casterId)
                 _localReleaseCasterId = 0;
@@ -289,7 +276,7 @@ public static partial class SkillCastSound
             " stopPlaying=" + stopPlaying +
             " stoppedCastSfx=" + stoppedCast +
             " stoppedVoice=" + stoppedVoice +
-            " t=" + Time.realtimeSinceStartup.ToString("F3"));
+            " t=" + CastClockNow.ToString("F3"));
     }
 
     /// <summary>Test sink: receives casterId when a cancelled cast's *_cast channel is stopped.</summary>

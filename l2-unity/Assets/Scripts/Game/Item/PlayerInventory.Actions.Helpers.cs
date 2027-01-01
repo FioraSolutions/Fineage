@@ -62,6 +62,25 @@ public partial class PlayerInventory
         ZoneCommands.Send(new RequestDestroyItemCommand(objectId, quantity));
     }
 
+    public void CrystallizeItem(int objectId, int quantity)
+    {
+        if (!Book.Contains(objectId))
+        {
+            Debug.LogError("[Inventory] crystallize objectId " + objectId + " is not in the inventory");
+            return;
+        }
+
+        IZoneTransport game = ZoneCommands.Transport;
+        if (game == null)
+        {
+            Debug.LogError(
+                "[Inventory] crystallize objectId " + objectId + " was not sent; zone transport is down");
+            return;
+        }
+
+        ZoneCommands.Send(new RequestCrystallizeItemCommand(objectId, quantity));
+    }
+
     public void DropItem(int objectId, int quantity, Vector3? dropWorldPos = null)
     {
         if (!Book.Contains(objectId))

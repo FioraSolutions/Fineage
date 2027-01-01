@@ -6,7 +6,12 @@ public static class VisibilityPacketServices
 
     public static IVisibilityRoster Manager => _manager;
 
-    public static void Bind(VisibilityManager manager) => _manager = manager;
+    public static void Bind(VisibilityManager manager)
+    {
+        _manager = manager;
+        if (manager == null)
+            FineageVisibilityPawnCountRegistry.Clear();
+    }
 
     /// <summary>Clears scene <see cref="VisibilityManager"/> binding and per-zone registries (#2825).</summary>
     public static void UnbindGameScope()
