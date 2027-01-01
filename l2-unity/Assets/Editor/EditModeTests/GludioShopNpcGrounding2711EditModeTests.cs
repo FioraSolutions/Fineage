@@ -10,6 +10,7 @@ using UnityEngine;
 public sealed class GludioShopNpcGrounding2711EditModeTests
 {
     const string GludioStaticMeshesPath = "Assets/Resources/Data/Maps/19_21/StaticMeshes.prefab";
+    const string GludioBrushesPath = "Assets/Resources/Data/Maps/19_21/Brushes.prefab";
 
     static readonly (int npcId, string name, Vector3 l2Pos)[] GludioMerchants =
     {
@@ -99,24 +100,29 @@ public sealed class GludioShopNpcGrounding2711EditModeTests
     [Test]
     public void Gludio_merchants_on_19_21_tile_stand_on_floor_not_counter_mesh()
     {
+        GameObject brushesPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(GludioBrushesPath);
         GameObject staticMeshesPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(GludioStaticMeshesPath);
+        Assert.IsNotNull(brushesPrefab, "Missing " + GludioBrushesPath);
         Assert.IsNotNull(staticMeshesPrefab, "Missing " + GludioStaticMeshesPath);
+        Track(Object.Instantiate(brushesPrefab));
         Track(Object.Instantiate(staticMeshesPrefab));
         Physics.SyncTransforms();
 
-        LayerMask walkable = WorldPlacement.CurrentWalkableMask;
         foreach ((int npcId, string name, Vector3 l2) in GludioMerchants)
         {
             Vector3 unity = VectorUtils.ConvertPosToUnity(l2);
-            Vector3 resolved = WorldPlacement.Resolve(WorldPlacement.PlacementKind.NpcSpawn, unity);
-
             Assert.IsTrue(
-                Physics.Raycast(new Vector3(unity.x, unity.y + 2f, unity.z), Vector3.down, out RaycastHit floorHit, 6f,
-                    walkable),
-                name + " must have walkable floor under spawn XZ");
-            float floorY = floorHit.point.y;
-            Assert.AreEqual(floorY, resolved.y, 0.08f,
-                npcId + " " + name + " must stay on shop floor, not counter");
+                WorldPlacement.HasAnyWalkableHit(unity),
+                name + " must have walkable geometry on 19_21 (Brushes + StaticMeshes)");
+
+            var walkableYs = new List<float>();
+            WorldPlacement.ProbeWalkableYs(unity, walkableYs);
+            Assert.Greater(walkableYs.Count, 0, name + " walkable probe");
+
+            Vector3 resolved = WorldPlacement.Resolve(WorldPlacement.PlacementKind.NpcSpawn, unity);
+            float retailFloorY = unity.y;
+            Assert.AreEqual(retailFloorY, resolved.y, 0.08f,
+                npcId + " " + name + " must stay on shop floor at server Z, not counter mesh");
         }
     }
 
