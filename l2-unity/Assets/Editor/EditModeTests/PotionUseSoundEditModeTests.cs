@@ -25,11 +25,15 @@ public sealed class PotionUseSoundEditModeTests
 
     Func<string, AudioClip> _prevLoad;
     Action<int, Vector3, bool, AudioClip, float> _prevPlayCast;
+    EffectManager _prevEffects;
     PlayerEntity _prevLocal;
 
     World _world;
     WorldEntityRegistry<Entity> _entities;
     WorldPacketApply _apply;
+    GameObject _effectsGo;
+    GameObject _heroGo;
+    GameObject _mgrGo;
 
     [OneTimeSetUp]
     public void BindTables()
@@ -51,22 +55,32 @@ public sealed class PotionUseSoundEditModeTests
             _castPlays.Add((casterId, pos, isHero, clip, vol));
 
         _entities = new WorldEntityRegistry<Entity>();
+        _mgrGo = new GameObject("potion-2707-gm");
+        _mgrGo.AddComponent<GameManager>().WorldSpawnReady = true;
+
         var worldGo = new GameObject("potion-2707-world");
         _world = worldGo.AddComponent<World>();
         typeof(World).GetField("_entities", Inst).SetValue(_world, _entities);
+        if (typeof(World).GetField("_pendingAsyncNpcSpawns", Inst).GetValue(_world) == null)
+            typeof(World).GetField("_pendingAsyncNpcSpawns", Inst).SetValue(_world, new HashSet<int>());
 
         _prevLocal = DomainPacketServices.LocalPlayer;
         var playerApply = new PlayerWorldApply();
         _apply = new WorldPacketApply(
             null, null, playerApply, null, new MonsterWorldApply(new EntityActionMachine(null, null, null, null, null)),
             new UserWorldApply(new EntityActionMachine(null, null, null, null, null)), null, null, null);
-        ControllerPacketServices.Bind(gameWorld: _world);
+        _effectsGo = new GameObject("potion-2707-effects");
+        var effects = _effectsGo.AddComponent<EffectManager>();
+        _prevEffects = ControllerPacketServices.Effects;
+        ControllerPacketServices.Bind(gameWorld: _world, effects: effects);
         WorldApplyPacketServices.Bind(gameWorld: _world, worldApply: _apply);
         typeof(World).GetField("_worldApply", Inst).SetValue(_world, _apply);
 
-        var heroGo = new GameObject("local-hero");
-        var hero = heroGo.AddComponent<PlayerEntity>();
+        _heroGo = new GameObject("local-hero");
+        var hero = _heroGo.AddComponent<PlayerEntity>();
         hero.Identity = new EntityIdentity { Id = LocalHeroId };
+        hero.Status = new Status();
+        hero.Status.SetHp(100);
         hero.transform.position = new Vector3(1f, 0f, 2f);
         _entities.RegisterPlayer(LocalHeroId, hero);
         DomainPacketServices.Bind(localPlayer: hero);
@@ -78,13 +92,19 @@ public sealed class PotionUseSoundEditModeTests
         InterludeSfxBridge.LoadClip = _prevLoad;
         InterludeSfxBridge.PlayCastForCaster = _prevPlayCast;
         DomainPacketServices.Bind(localPlayer: _prevLocal);
-        ControllerPacketServices.Bind(gameWorld: null);
+        ControllerPacketServices.Bind(gameWorld: null, effects: _prevEffects);
         WorldApplyPacketServices.Bind(gameWorld: null, worldApply: null);
+        if (_effectsGo != null)
+            UnityEngine.Object.DestroyImmediate(_effectsGo);
+        if (_heroGo != null)
+            UnityEngine.Object.DestroyImmediate(_heroGo);
         if (_world != null)
             UnityEngine.Object.DestroyImmediate(_world.gameObject);
         _world = null;
         _entities = null;
         _apply = null;
+        _effectsGo = null;
+        _heroGo = null;
     }
 
     static MagicSkillUseDto PotionUse(int casterId, int skillId, int level = 1)
@@ -133,9 +153,12 @@ public sealed class PotionUseSoundEditModeTests
     [Test]
     public void Unknown_potion_skill_logs_missing_skillsoundgrp_row()
     {
+        const int catalogPotionWithoutGrp = 2060;
         var hero = DomainPacketServices.LocalPlayer;
-        LogAssert.Expect(LogType.Error, new Regex("\\[PotionUse\\] SkillSoundGrp missing skillId=999991"));
-        SkillCastSound.PlayPotionUse(hero, PotionUse(LocalHeroId, 999991));
+        MagicSkillUseDto dto = PotionUse(LocalHeroId, catalogPotionWithoutGrp);
+        Assert.AreEqual(MagicSkillUseKind.Potion, dto.Kind);
+        LogAssert.Expect(LogType.Error, new Regex("\\[PotionUse\\] SkillSoundGrp missing skillId=2060"));
+        SkillCastSound.PlayPotionUse(hero, dto);
         Assert.AreEqual(0, _castPlays.Count);
     }
 
@@ -156,18 +179,27 @@ public sealed class PotionUseSoundEditModeTests
         _apply.NoteExpectedSpawn(DeferredNpcId);
         _apply.MagicSkillUse(PotionUse(DeferredNpcId, 2031));
         Assert.AreEqual(0, _castPlays.Count, "deferred use must not play before spawn");
+        Assert.AreEqual(1, PendingCastEventCount(DeferredNpcId), "potion use must queue until spawn");
 
         var mobGo = new GameObject("deferred-mob");
-        var mob = mobGo.AddComponent<MonsterEntity>();
-        mob.Identity = new EntityIdentity { Id = DeferredNpcId };
-        mob.transform.position = Vector3.zero;
-        _entities.RegisterNpc(DeferredNpcId, mob);
-        pending.Remove(DeferredNpcId);
-        SetCastEventArrival(DeferredNpcId, 0, Time.realtimeSinceStartupAsDouble - 0.2d);
-        _apply.OnEntityRegistered(DeferredNpcId);
+        try
+        {
+            var mob = mobGo.AddComponent<MonsterEntity>();
+            mob.Identity = new EntityIdentity { Id = DeferredNpcId };
+            mob.Status = new Status();
+            mob.Status.SetHp(100);
+            mob.transform.position = Vector3.zero;
+            _entities.RegisterNpc(DeferredNpcId, mob);
+            pending.Remove(DeferredNpcId);
+            SetCastEventArrival(DeferredNpcId, 0, Time.realtimeSinceStartupAsDouble - 0.2d);
+            _apply.OnEntityRegistered(DeferredNpcId);
 
-        Assert.AreEqual(0, _castPlays.Count, "stale deferred potion must not play cast SFX");
-        UnityEngine.Object.DestroyImmediate(mobGo);
+            Assert.AreEqual(0, _castPlays.Count, "stale deferred potion must not play cast SFX");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(mobGo);
+        }
     }
 
     [Test]
@@ -211,10 +243,23 @@ public sealed class PotionUseSoundEditModeTests
             yield return row.skillId;
     }
 
+    int PendingCastEventCount(int objectId)
+    {
+        FieldInfo tracks = typeof(WorldPacketApply).GetField("_pendingCastTracks", Inst);
+        var dict = (IDictionary)tracks.GetValue(_apply);
+        if (dict == null || !dict.Contains(objectId))
+            return 0;
+        object track = dict[objectId];
+        FieldInfo events = track.GetType().GetField("Events", Inst);
+        var list = (IList)events.GetValue(track);
+        return list.Count;
+    }
+
     void SetCastEventArrival(int objectId, int index, double realtime)
     {
         FieldInfo tracks = typeof(WorldPacketApply).GetField("_pendingCastTracks", Inst);
         var dict = (IDictionary)tracks.GetValue(_apply);
+        Assert.IsTrue(dict.Contains(objectId), "expected a pending cast track for objectId=" + objectId);
         object track = dict[objectId];
         FieldInfo events = track.GetType().GetField("Events", Inst);
         var list = (IList)events.GetValue(track);
