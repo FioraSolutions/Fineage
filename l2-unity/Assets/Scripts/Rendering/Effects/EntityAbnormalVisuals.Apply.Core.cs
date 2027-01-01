@@ -8,12 +8,37 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         _entity = GetComponent<Entity>() ?? GetComponentInParent<Entity>();
     }
 
+#if UNITY_EDITOR
+    float _editModeAveSimLastRealtime = -1f;
+#endif
+
     void LateUpdate()
     {
-        if (!Application.isPlaying)
+        if (Application.isPlaying)
+        {
+            SyncNow();
+            Tick(Time.deltaTime);
             return;
+        }
+
+#if UNITY_EDITOR
+        // ExecuteAlways: ParticleGroupV2.Update does not run in Edit Mode. Drive AVE particle sim with
+        // the same clock as EffectPart.Now() so [UnityTest] runs without per-test manual TickAt.
+        if (_activeFx.Count == 0 || !isActiveAndEnabled)
+        {
+            return;
+        }
+
         SyncNow();
-        Tick(Time.deltaTime);
+        float now = Time.realtimeSinceStartup;
+        float dt = _editModeAveSimLastRealtime > 0f ? Mathf.Max(0f, now - _editModeAveSimLastRealtime) : 0f;
+        _editModeAveSimLastRealtime = now;
+        if (dt > 0f)
+        {
+            Tick(dt);
+            AdvanceActiveFxParticleSimulation(now);
+        }
+#endif
     }
 
     /// <summary>
@@ -172,6 +197,9 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
     /// <summary>Detaches every active abnormal visual and restores animator, materials, and scales.</summary>
     public void ClearAllVisuals()
     {
+#if UNITY_EDITOR
+        _editModeAveSimLastRealtime = -1f;
+#endif
         ClearAnimFreeze();
         ClearTint();
         ClearAllFx();

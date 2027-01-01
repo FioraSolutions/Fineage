@@ -37,8 +37,11 @@ public static class AbnormalLoopEffectPlayback
         return anyEnabled;
     }
 
-    /// <summary>Bind host lifetime and start loop AVE only after the instance is inactive so Update cannot tick first.</summary>
-    public static void BindHostAndPlayInactive(BaseEffect effect)
+    /// <summary>
+    /// Host owns the effect GO (no per-Play destroy timer). Call while the instance is inactive so
+    /// particle streams cannot tick a cast window before host-owned emission is bound.
+    /// </summary>
+    public static void PrepareHostLifetimeInactive(BaseEffect effect)
     {
         if (effect == null)
         {
@@ -49,7 +52,18 @@ public static class AbnormalLoopEffectPlayback
         go.SetActive(false);
         effect.BindLifetimeToHost();
         effect.Setup(null, null, go.transform);
-        go.SetActive(true);
+    }
+
+    /// <summary>Bind host lifetime and start loop AVE only after the instance is inactive so Update cannot tick first.</summary>
+    public static void BindHostAndPlayInactive(BaseEffect effect)
+    {
+        if (effect == null)
+        {
+            return;
+        }
+
+        PrepareHostLifetimeInactive(effect);
+        effect.gameObject.SetActive(true);
         effect.Play();
     }
 }

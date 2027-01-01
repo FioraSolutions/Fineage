@@ -13,7 +13,7 @@ public partial class L2Particle
         _playStartedAt = Time.time;
         RebindHostOwnedEmissionIfNeeded();
         ResetTimer();
-        if (!_skipScheduledDestroyForDebug && !SkipsScheduledLifetimeDestroy)
+        if (!_skipScheduledDestroyForDebug && !SkipsScheduledLifetimeDestroy && _settings != null)
             DestoryEffect(_settings, _castData);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

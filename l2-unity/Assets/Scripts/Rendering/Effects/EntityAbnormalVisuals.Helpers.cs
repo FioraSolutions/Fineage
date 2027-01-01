@@ -577,6 +577,12 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         if (AbnormalVisualCatalog.IsTimedReplay(desc.Playback))
         {
             _periodicPool[desc.Flag] = entry;
+            if (baseEffect != null)
+            {
+                AbnormalLoopEffectPlayback.PrepareHostLifetimeInactive(baseEffect);
+            }
+
+            fx.SetActive(true);
             TriggerBurst(entry);
         }
         else if (baseEffect != null)
@@ -663,6 +669,32 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         entry.BurstCount++;
         if (entry.BaseEffect != null)
             entry.BaseEffect.Play();
+    }
+
+    void AdvanceActiveFxParticleSimulation(float now)
+    {
+        if (_activeFx.Count == 0)
+        {
+            return;
+        }
+
+        foreach (KeyValuePair<AbnormalAveFlags, ActiveFxEntry> kvp in _activeFx)
+        {
+            ActiveFxEntry entry = kvp.Value;
+            if (entry == null || entry.GameObject == null || !entry.GameObject.activeInHierarchy)
+            {
+                continue;
+            }
+
+            ParticleGroupV2[] groups = entry.GameObject.GetComponentsInChildren<ParticleGroupV2>(true);
+            for (int i = 0; i < groups.Length; i++)
+            {
+                if (groups[i] != null && groups[i].isActiveAndEnabled)
+                {
+                    groups[i].TickAt(now);
+                }
+            }
+        }
     }
 
     void ClearFx(AbnormalAveFlags flag)
