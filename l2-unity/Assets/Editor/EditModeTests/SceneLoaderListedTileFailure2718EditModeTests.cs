@@ -143,16 +143,18 @@ public sealed class SceneLoaderListedTileFailure2718EditModeTests
     }
 
     [Test]
-    public void Are_seamless_tiles_ready_when_neighbor_tile_failed()
+    public void Are_seamless_tiles_ready_when_neighbor_tile_failed_on_in_client_standing_gap()
     {
         Assume.That(TileStreamingManifest.Contains(MissingStandingNearAuthoredNeighbor), Is.False);
+        Assume.That(InterludeClientMapCatalog.Contains(MissingStandingNearAuthoredNeighbor), Is.True);
         Assume.That(TileStreamingManifest.Contains(AuthoredNeighborOfMissingStanding), Is.True);
 
         Vector3 unityPos = TileEdgeUnityToward(
             MissingStandingNearAuthoredNeighbor,
             AuthoredNeighborOfMissingStanding);
         _loader.TileLoads.GetState(AuthoredNeighborOfMissingStanding).ForceFailed();
-        Assert.IsTrue(_loader.AreSeamlessTilesReadyAt(unityPos));
+        LogAssert.Expect(LogType.Error, MapTileLoadPolicy.Missing(MissingStandingNearAuthoredNeighbor).Message);
+        Assert.IsFalse(_loader.AreSeamlessTilesReadyAt(unityPos));
     }
 
     [UnityTest]
