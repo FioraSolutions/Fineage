@@ -22,15 +22,27 @@ public partial class GravityNpc
     foreach (KeyValuePair<int, GravityData> kvp in _dict)
     {
       GravityData data = kvp.Value;
-      CharacterController controller = data.GetControllerToTypeEntity();
-      if (controller == null || !controller.enabled || !controller.gameObject.activeInHierarchy)
+      Entity entity = data.Entity;
+      if (entity == null || data.IsDead())
       {
         _remove.Add(kvp.Key);
         continue;
       }
 
-      if (data.IsDead())
+      Transform body = entity.transform;
+      if (body == null || !body.gameObject.activeInHierarchy)
+      {
+        _remove.Add(kvp.Key);
         continue;
+      }
+
+      CharacterController controller = data.GetControllerToTypeEntity();
+      // CharInfo XY stepping disables the capsule while moving; floor settle must continue (#3118).
+      if (controller != null && !controller.gameObject.activeInHierarchy)
+      {
+        _remove.Add(kvp.Key);
+        continue;
+      }
 
       if (data.ArmFrames > 0)
       {
@@ -38,9 +50,7 @@ public partial class GravityNpc
         continue;
       }
 
-      Transform body = controller.transform;
       Vector3 feet = body.position;
-      Entity entity = data.Entity;
       float refY = feet.y;
       if (entity != null && entity.Identity != null)
         refY = PawnGroundingAuthority.LocomotionGroundReferenceY(entity, feet.y);
@@ -78,7 +88,8 @@ public partial class GravityNpc
       if (entity != null && entity.Identity != null && moves != null)
         locomotion = moves.IsMoving(entity.Identity.Id);
 
-      if (data != null && !data.RestingAtFloor.ShouldProbeFloor(locomotion, serverAuth))
+      bool feetOnWalkMesh = WorldPlacement.HasFloorWithin(feet, WorldGrounding.SnapToleranceMeters);
+      if (data != null && !data.RestingAtFloor.ShouldProbeFloor(locomotion, serverAuth, feetOnWalkMesh))
         continue;
 
       Vector3 stood = PawnGroundingAuthority.KeepOnWalkGround(entity, feet);

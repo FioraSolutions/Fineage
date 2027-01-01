@@ -11,6 +11,8 @@ public partial class MovementData
             // MoveToPawn: already inside Dist of the pawn. Do not snap to pawn origin
             // (that ran UserEntity into the monster center).
             dest = _entity.transform.position;
+            if (_entity is MonsterEntity || _entity is NpcEntity)
+                dest = PawnGroundingAuthority.KeepOnWalkGround(_entity, dest);
         }
         else
         {
@@ -20,6 +22,8 @@ public partial class MovementData
         }
         if (_entity is UserEntity)
             EntitySpawnShared.ApplyGroundedTransform(_entity.gameObject, dest, _entity.transform.rotation);
+        else if (_entity is MonsterEntity || _entity is NpcEntity)
+            PawnGroundingAuthority.ApplyGroundedPose(_entity.gameObject, dest, _entity.transform.rotation);
         else
             _entity.transform.position = dest;
 
