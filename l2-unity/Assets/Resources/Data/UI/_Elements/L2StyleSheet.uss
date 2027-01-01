@@ -4846,6 +4846,379 @@
     letter-spacing: 0;
 }
 
+.il-native-multisell-window {
+    position: absolute;
+    width: 528px;
+    min-width: 528px;
+    max-width: 627px;
+    height: 448px;
+    min-height: 448px;
+    max-height: none;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+}
+
+.il-native-multisell-interior {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 32px 8px 8px 8px;
+    overflow: hidden;
+}
+
+.il-native-multisell-content {
+    position: relative;
+    align-self: center;
+    width: 500px;
+    height: 400px;
+    min-width: 500px;
+    max-width: 500px;
+    min-height: 400px;
+    max-height: 400px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    left: 9px;
+    top: 1px;
+    overflow: hidden;
+}
+
+.il-native-multisell-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    width: 100%;
+    height: 90%;
+    flex-direction: row;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-multisell-left {
+    width: 50%;
+    max-width: 246px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-multisell-tab-view {
+    flex-grow: 1;
+    flex-shrink: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 5px 0 0 0;
+}
+
+.il-native-multisell-tab-headers {
+    flex-direction: row-reverse;
+    flex-shrink: 0;
+    margin: 0 0 -4px 8px;
+    max-width: none;
+}
+
+.il-native-multisell-tab-header-line {
+    flex-grow: 1;
+    margin-right: 5px;
+    margin-bottom: -7px;
+    background-image: resource('Data/UI/Tab/Tab_DF_Bg_line');
+}
+
+.il-native-multisell-tab-pages {
+    flex-grow: 1;
+    flex-shrink: 0;
+    flex-direction: column-reverse;
+    background-image: resource('Data/UI/Tab/Tab_DF_bg 1');
+    -unity-slice-left: 10;
+    -unity-slice-top: 10;
+    -unity-slice-right: 10;
+    -unity-slice-bottom: 10;
+    padding: 7px 4px 8px 6px;
+    margin: 0 0 0 0;
+    width: auto;
+    max-width: none;
+}
+
+.il-native-multisell-center-divider {
+    width: 1px;
+    height: auto;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-multisell-right {
+    width: 48%;
+    flex-grow: 1;
+    flex-shrink: 0;
+    height: auto;
+    align-self: auto;
+    justify-content: center;
+    margin: 3px;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0.21);
+}
+
+.il-native-multisell-panel {
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-multisell-panel-item {
+    height: 37%;
+    margin-top: -2%;
+}
+
+.il-native-multisell-panel-necessary {
+    height: 40%;
+}
+
+.il-native-multisell-panel-action {
+    height: 18%;
+    margin-top: 8.5%;
+}
+
+.il-native-multisell-panel-label {
+    margin: 2% 0 1% 2%;
+    padding: 0;
+    color: rgb(223, 222, 222);
+    font-size: 12px;
+}
+
+.il-native-multisell-panel-back {
+    flex-grow: 1;
+    background-color: rgba(0, 0, 0, 0.03);
+    width: auto;
+    height: 50%;
+    max-height: none;
+    margin: 3px 3px 0 3px;
+    border-width: 1px;
+    border-color: rgba(44, 42, 34, 0.6);
+    border-radius: 1px;
+}
+
+.il-native-multisell-panel-necessary .il-native-multisell-panel-back {
+    margin-bottom: 3px;
+}
+
+.il-native-multisell-scroll {
+    flex-grow: 1;
+    margin: 1% 0 0 1%;
+}
+
+.il-native-multisell-scroll-slot-host {
+    flex-grow: 1;
+    flex-shrink: 0;
+    flex-direction: column;
+    flex-wrap: wrap;
+    padding: 0;
+    height: auto;
+    max-height: none;
+    min-height: auto;
+}
+
+.il-native-multisell-ingredient-host {
+    flex-direction: row;
+}
+
+.il-native-multisell-action-back {
+    height: 70%;
+    margin-bottom: 3px;
+}
+
+.il-native-multisell-qty-row {
+    flex-direction: row;
+    margin: 2% 0 0 2%;
+    padding: 0;
+}
+
+.il-native-multisell-id-row {
+    flex-direction: row;
+    height: 20px;
+    flex-shrink: 0;
+    width: 65%;
+    align-self: center;
+    padding-right: 0;
+    margin-top: 1px;
+    flex-grow: 1;
+}
+
+.il-native-multisell-id-bg {
+    flex-grow: 1;
+    position: absolute;
+    width: 100%;
+    height: 28px;
+    -unity-slice-left: 18;
+    -unity-slice-top: 18;
+    -unity-slice-right: 18;
+    -unity-slice-bottom: 18;
+    opacity: 1;
+    overflow: visible;
+}
+
+.il-native-multisell-qty-field {
+    height: 22px;
+    margin-top: -2px;
+    width: 198px;
+    overflow: visible;
+    margin-right: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-multisell-vertical-divider {
+    width: 4px;
+    margin: 0 1.5% 0 0;
+    padding: 0;
+    background-image: resource('Data/UI/Window/CharInfo/Divider_DF_Ver');
+}
+
+.il-native-multisell-delete-btn {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 30%;
+    margin-left: 0;
+    padding: 0;
+    border-width: 0;
+}
+
+.il-native-multisell-exchange-row {
+    margin: 3% 0 0 0;
+    padding: 0;
+    align-self: center;
+}
+
+.il-native-multisell-exchange-btn {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+    padding: 0;
+    border-width: 0;
+}
+
+.il-native-multisell-footer {
+    flex-direction: row;
+    align-self: center;
+    margin: 2% 0 0 0;
+    padding: 0;
+}
+
+.il-native-multisell-footer-btn {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+    padding: 0;
+    border-width: 0;
+}
+
+.il-native-multisell-button-label {
+    letter-spacing: 0;
+}
+
+.il-native-multisell-window .unity-base-text-field__input {
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+    color: rgb(220, 220, 220);
+}
+
+.il-native-multisell-window .unity-base-field__input {
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+    color: rgb(220, 220, 220);
+}
+
+.il-native-multisell-window .unity-text-field {
+    --unity-cursor-color: #17191b;
+    color: rgb(220, 220, 220);
+    font-size: 11px;
+    font-weight: 100;
+}
+
+.il-native-multisell-content #tab-header-container {
+    margin-left: 8px;
+}
+
+.il-native-multisell-content #tab-content-container {
+    flex-grow: 1;
+}
+
+.il-native-multisell-content .tab-header {
+    background-image: resource('Data/UI/Assets/Tab/Tab_DF_Tab_Unselected');
+    background-color: transparent;
+    -unity-slice-top: 24;
+    -unity-slice-left: 5;
+    -unity-slice-bottom: 0;
+    -unity-slice-right: 5;
+    -unity-slice-scale: 1px;
+    height: 25px;
+    padding: 0;
+    width: 64px;
+    justify-content: center;
+}
+
+.il-native-multisell-content .tab-header.active,
+.il-native-multisell-content .tab-header.currentlySelectedTab {
+    background-image: resource('Data/UI/Assets/Tab/Tab_DF_Tab_Selected');
+    -unity-slice-top: 24;
+    -unity-slice-left: 5;
+    -unity-slice-bottom: 0;
+    -unity-slice-right: 5;
+    -unity-slice-scale: 1px;
+}
+
+.il-native-multisell-content .tab-header:hover {
+    background-image: resource('Data/UI/Assets/Tab/Tab_DF_Tab_Unselected_Over');
+}
+
+.il-native-multisell-content .tab-header.active:hover,
+.il-native-multisell-content .tab-header.currentlySelectedTab:hover {
+    background-image: resource('Data/UI/Assets/Tab/Tab_DF_Tab_Selected');
+    -unity-slice-top: 24;
+    -unity-slice-left: 5;
+    -unity-slice-bottom: 0;
+    -unity-slice-right: 5;
+    -unity-slice-scale: 1px;
+}
+
+.il-native-multisell-content .tab-header-label {
+    color: rgb(220, 220, 220);
+    font-size: 11px;
+    padding-bottom: 2px;
+    margin: 0;
+    -unity-text-align: middle-center;
+}
+
+.il-native-multisell-content .unselected-tab {
+    display: none;
+}
+
+.il-native-multisell-content .l2-scroll-view .unity-scroll-view__content-and-vertical-scroll-container {
+    flex-direction: row;
+}
+
+.il-native-multisell-content .l2-scroll-view .unity-scroller {
+    width: 14px;
+    margin-right: 2px;
+    margin-left: 2px;
+}
+
+.il-native-multisell-content #unity-content-viewport {
+    margin: 0;
+    padding: 0;
+}
+
 .il-native-clan-ask-join-window {
     position: absolute;
     width: 300px;
