@@ -529,7 +529,7 @@ public static class L2InterludeStaticMeshColliders
         bool needsSlots = mf.sharedMesh != null && mats.Length < mf.sharedMesh.subMeshCount;
         for (int i = 0; i < mats.Length && !needsSlots; i++)
         {
-            if (mats[i] == null)
+            if (L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(mats[i]))
                 needsSlots = true;
         }
         if (!needsSlots)

@@ -1,0 +1,22 @@
+Materials[2] =
+{
+    Materials[0] =
+    {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Oren_tree_T.oren_elf_worldtree1_bark1'
+        EnableCollision = true
+    }
+    Materials[1] =
+    {
+        bNoDynamicShadowCast = true
+        EnableCollisionforShadow = true
+        Material = Shader'Oren_tree_T.oren_elf_worldtree1_leaf_1'
+        EnableCollision = false
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0

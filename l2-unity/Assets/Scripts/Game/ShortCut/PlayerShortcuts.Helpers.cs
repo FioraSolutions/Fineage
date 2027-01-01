@@ -173,7 +173,6 @@ public static class SkillActivationGate
     static void ApplySkillActivationUnlock(int rejectedSkillId, bool isLatestAttempt)
     {
         ShortcutPacketServices.Shortcuts?.SuppressSkillHoldRepeat(rejectedSkillId);
-
         // Only return a stale PHYSICAL_SKILLS / MAGIC_SKILLS state to idle when this unlock matches the
         // latest attempt (no newer skill request is still pending) and no live server cast lease is held.
         if (!isLatestAttempt)
