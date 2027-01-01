@@ -33,6 +33,17 @@ public static class L2EffectGeneratorMaterialConfigurator
         if (material == null || emitter == null)
             return "material configuration skipped";
 
+        string missingVelocityScaleKeysError = null;
+        if (!IsBeamEmitter(emitter.ClassName) &&
+            emitter.UseVelocityScale &&
+            emitter.VelocityScaleKeys.Count == 0)
+        {
+            Debug.LogError(
+                "[L2EffectGenerator] UseVelocityScale=true but VelocityScale keys are missing for emitter " +
+                emitter.EmitterName + " in effect " + (effectClassName ?? "(unknown)"));
+            missingVelocityScaleKeysError = "ERROR: missing VelocityScale keys for " + emitter.EmitterName;
+        }
+
         bool isMesh = IsMeshEmitter(emitter.ClassName);
         bool isBeam = IsBeamEmitter(emitter.ClassName);
         Shader shader = ResolveShader(emitter.ClassName);
@@ -92,6 +103,11 @@ public static class L2EffectGeneratorMaterialConfigurator
         // Last: skill tint (Prominence) then mesh-name black-atlas additive (must win).
         ApplyProminenceFlShading(material, emitter, effectClassName, ref texture);
         ApplyBlackAtlasMeshAdditive(material, emitter);
+
+        if (missingVelocityScaleKeysError != null)
+        {
+            return missingVelocityScaleKeysError;
+        }
 
         EditorUtility.SetDirty(material);
         AssetDatabase.SaveAssetIfDirty(material);
@@ -218,10 +234,15 @@ public static class L2EffectGeneratorMaterialConfigurator
         SetFloat(material, "_SpawnMode", 2f);
         SetFloat(material, "_PtvdMode", ResolvePtvdMode(emitter.GetVelocityDirectionFrom));
         SetFloat(material, "_MotionMode", ResolveMotionMode(emitter));
-        SetFloat(material, "_TransformMode",
+        float transformMode =
             string.Equals(L2EffectUcEmitterParser.NormalizeUseRotationFrom(emitter.UseRotationFrom), "PTRS_Actor", StringComparison.OrdinalIgnoreCase)
                 ? 1f
-                : 0f);
+                : 0f;
+        SetFloat(material, "_TransformMode", transformMode);
+        Debug.Assert(
+            Mathf.Abs(material.GetFloat("_TransformMode") - transformMode) < 1e-5f,
+            "[L2EffectGenerator] ConfigureMesh _TransformMode mismatch for " + emitter.EmitterName +
+            " (UC UseRotationFrom=" + emitter.UseRotationFrom + ")");
         SetFloat(material, "_OffsetSource", 0f);
         SetFloat(material, "_SizeMode", emitter.UniformSize ? 0f : 2f);
         SetFloat(material, "_SpinSpsMode", 1f);
@@ -471,14 +492,69 @@ public static class L2EffectGeneratorMaterialConfigurator
             emitter.BeamEndOffset.Z.Min, emitter.BeamEndOffset.Z.Max));
     }
 
+    /// <summary>
+    /// Final blend on committed effect materials: DrawStyle base plus VertMesh UseMeshBlendMode override.
+    /// </summary>
+    public static void ResolveCommittedBlendForAudit(
+        UcEmitterDefinition emitter,
+        out float src,
+        out float dst,
+        out float zWrite,
+        out float colorFadeAlphaBlend)
+    {
+        ResolveDrawStyleBlend(emitter.DrawStyle, out BlendMode srcMode, out BlendMode dstMode, out bool zw);
+        src = (float)srcMode;
+        dst = (float)dstMode;
+        zWrite = zw ? 1f : 0f;
+        colorFadeAlphaBlend = string.Equals(
+            L2EffectUcEmitterParser.NormalizeDrawStyle(emitter.DrawStyle),
+            "PTDS_AlphaBlend",
+            StringComparison.OrdinalIgnoreCase)
+            ? 1f
+            : 0f;
+
+        if (emitter == null
+            || !string.Equals(emitter.ClassName, "VertMeshEmitter", StringComparison.OrdinalIgnoreCase)
+            || !emitter.UseMeshBlendMode)
+        {
+            return;
+        }
+
+        string meshName = L2EffectGeneratorAssetOverrides.GetUcObjectName(emitter.StaticMeshReference);
+        L2VertMeshFrameBank bank = TryLoadVertMeshFrameBank(meshName);
+        if (bank == null || !bank.meshAlphaBlend)
+        {
+            return;
+        }
+
+        src = (float)BlendMode.SrcAlpha;
+        dst = (float)BlendMode.OneMinusSrcAlpha;
+        zWrite = 0f;
+        colorFadeAlphaBlend = 1f;
+    }
+
     static void ConfigureRenderState(
         Material material,
         UcEmitterDefinition emitter)
     {
-        BlendMode src = BlendMode.One;
-        BlendMode dst = BlendMode.One;
-        bool zWrite = false;
-        string drawStyle = L2EffectUcEmitterParser.NormalizeDrawStyle(emitter.DrawStyle);
+        ResolveDrawStyleBlend(emitter.DrawStyle, out BlendMode src, out BlendMode dst, out bool zWrite);
+        SetFloat(material, "_SrcBlend", (float)src);
+        SetFloat(material, "_DstBlend", (float)dst);
+        SetFloat(material, "_ZWrite", zWrite ? 1f : 0f);
+        bool cullOff = !IsMeshEmitter(emitter.ClassName) || emitter.RenderTwoSided;
+        SetFloat(material, "_Cull", cullOff ? (float)CullMode.Off : (float)CullMode.Back);
+    }
+
+    static void ResolveDrawStyleBlend(
+        string drawStyleRaw,
+        out BlendMode src,
+        out BlendMode dst,
+        out bool zWrite)
+    {
+        src = BlendMode.One;
+        dst = BlendMode.One;
+        zWrite = false;
+        string drawStyle = L2EffectUcEmitterParser.NormalizeDrawStyle(drawStyleRaw);
         if (string.Equals(drawStyle, "PTDS_Regular", StringComparison.OrdinalIgnoreCase))
         {
             src = BlendMode.One;
@@ -519,12 +595,6 @@ public static class L2EffectGeneratorMaterialConfigurator
             src = BlendMode.One;
             dst = BlendMode.One;
         }
-
-        SetFloat(material, "_SrcBlend", (float)src);
-        SetFloat(material, "_DstBlend", (float)dst);
-        SetFloat(material, "_ZWrite", zWrite ? 1f : 0f);
-        bool cullOff = !IsMeshEmitter(emitter.ClassName) || emitter.RenderTwoSided;
-        SetFloat(material, "_Cull", cullOff ? (float)CullMode.Off : (float)CullMode.Back);
     }
 
     static void ApplyMeshPackageExtras(

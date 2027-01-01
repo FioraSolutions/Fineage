@@ -20,7 +20,7 @@ public partial class L2Slot
 
         if (slotElement != null)
         {
-            if(type != SlotType.Trash)
+            if (type != SlotType.Trash && type != SlotType.Crystallize)
             {
                 ToolTipManager.GetInstance().RegisterSimple(type, _slotElement, position);
             }

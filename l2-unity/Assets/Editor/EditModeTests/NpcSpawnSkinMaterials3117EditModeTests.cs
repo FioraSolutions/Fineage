@@ -103,6 +103,8 @@ public sealed class NpcSpawnSkinMaterials3117EditModeTests
 
         MonsterEntity entity = RequireMonster(go);
         var fade = new L2ActorFade();
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "Instantiating material due to calling renderer\\.material"));
         Assert.IsTrue(fade.TryBegin(entity, 0, out Renderer[] _, out Material[][] _, out Material[][] _));
 
         go.SetActive(false);

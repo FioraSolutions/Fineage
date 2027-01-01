@@ -57,8 +57,17 @@ public static partial class NetEnchant
     }
 
     /// <summary>
+    /// After the result animation, close ItemEnchantWnd for every finished roll except
+    /// <see cref="ResultKeep"/> (blessed fail / level unchanged — window stays open for another target).
+    /// </summary>
+    public static bool CloseAfterResultAnimation(int result)
+    {
+        return result != ResultKeep;
+    }
+
+    /// <summary>
     /// Window animation for a finished Fineage Net roll. Cancel closes immediately.
-    /// Success, keep, reset, and crystallize play the result clip, then close.
+    /// Success plays success; keep, reset, and crystallize play the fail clip.
     /// Official Interlude EnchantResult ordinals are not used on this wire.
     /// </summary>
     public static ResultAnim AnimOf(int result)

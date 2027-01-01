@@ -94,6 +94,9 @@
                 <ui:VisualElement name="tab-content-container" picking-mode="Position" class="il-native-inventory-tab-pages" />
             </ui:VisualElement>
             <ui:VisualElement name="FooterRow" picking-mode="Ignore" class="il-native-inventory-footer">
+                <ui:Button text="" name="CrystallizeButton" class="il-native-inventory-crystallize-btn">
+                    <ui:VisualElement name="ButtonBg" picking-mode="Ignore" class="il-native-inventory-crystallize-bg" />
+                </ui:Button>
                 <ui:VisualElement name="FooterAdenaWeight" picking-mode="Ignore" class="il-native-inventory-footer-stats">
                     <ui:VisualElement name="AdenaRow" picking-mode="Ignore" class="il-native-inventory-adena-row">
                         <ui:VisualElement name="AdenaIcon" picking-mode="Ignore" class="il-native-inventory-adena-icon" />

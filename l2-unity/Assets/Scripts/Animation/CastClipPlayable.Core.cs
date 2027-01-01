@@ -15,20 +15,6 @@ public sealed partial class CastClipPlayable
             return;
         }
 
-        if (!MotionSnapshot.TryCapture(animator, owner, out MotionSnapshot snap))
-        {
-            Debug.LogError(
-                "[MotionPipeline] MotionSnapshot capture failed — cast graph not built for "
-                + owner.name + " objectId=" + owner.ObjectId
-                + " active=" + animator.isActiveAndEnabled
-                + " enabled=" + animator.enabled
-                + " initialized=" + animator.isInitialized
-                + " controller=" + (animator.runtimeAnimatorController != null
-                    ? animator.runtimeAnimatorController.name
-                    : "(null)"));
-            return;
-        }
-
         if (animator.avatar == null || !animator.avatar.isValid)
         {
             Debug.LogError(
@@ -42,6 +28,23 @@ public sealed partial class CastClipPlayable
             Debug.LogError(
                 "[MotionPipeline] Animator '" + animator.name
                 + "' on pawn '" + owner.name + "' has no recorded rig — call MotionGraphAvatar.Ensure on the bare pawn before equipping weapons.");
+            return;
+        }
+
+        // Lost / detached rig bones must fail bind loudly before snapshot capture can no-op (#2307).
+        MotionBoneScale.ValidateRecordedRigForBind(animator);
+
+        if (!MotionSnapshot.TryCapture(animator, owner, out MotionSnapshot snap))
+        {
+            Debug.LogError(
+                "[MotionPipeline] MotionSnapshot capture failed — cast graph not built for "
+                + owner.name + " objectId=" + owner.ObjectId
+                + " active=" + animator.isActiveAndEnabled
+                + " enabled=" + animator.enabled
+                + " initialized=" + animator.isInitialized
+                + " controller=" + (animator.runtimeAnimatorController != null
+                    ? animator.runtimeAnimatorController.name
+                    : "(null)"));
             return;
         }
 

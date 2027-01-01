@@ -184,6 +184,103 @@ public static class L2EffectSkillLaunchTable
         return false;
     }
 
+    public static bool TryValidateCompositeLaunchCoverage(
+        int skillVisualId,
+        IReadOnlyList<L2EffectGeneratorFolderBuilder.PlannedFolder> plannedFolders,
+        out string errorMessage)
+    {
+        errorMessage = null;
+        if (skillVisualId <= 0 || plannedFolders == null || plannedFolders.Count == 0)
+        {
+            return true;
+        }
+
+        if (!TryLoad(out string loadError))
+        {
+            errorMessage = loadError ?? "Launch table failed to load.";
+            Debug.LogError("[L2EffectGenerator] " + errorMessage);
+            return false;
+        }
+
+        for (int i = 0; i < plannedFolders.Count; i++)
+        {
+            L2EffectGeneratorFolderBuilder.PlannedFolder planned = plannedFolders[i];
+            if (planned == null)
+            {
+                continue;
+            }
+
+            List<LaunchRow> rows = RowsForComposite(
+                skillVisualId,
+                planned.ClassName,
+                planned.Suffix);
+            if (rows.Count > 0)
+            {
+                continue;
+            }
+
+            errorMessage =
+                "Launch table missing row for skill_visual_id=" + skillVisualId +
+                " effect=" + L2EffectSkillLaunchTable.ToEffectClassKey(planned.ClassName) +
+                " folder=" + planned.FolderName +
+                "; run tools/interlude-extract/sync_skill_effects_launch_table.py --write";
+            Debug.LogError("[L2EffectGenerator] " + errorMessage);
+            return false;
+        }
+
+        return true;
+    }
+
+    public static void ApplyUseCastWindowFromLaunchTable(
+        int skillVisualId,
+        IReadOnlyList<L2EffectGeneratorFolderBuilder.PlannedFolder> plannedFolders)
+    {
+        if (skillVisualId <= 0 || plannedFolders == null)
+        {
+            return;
+        }
+
+        if (!TryLoad(out _))
+        {
+            return;
+        }
+
+        for (int i = 0; i < plannedFolders.Count; i++)
+        {
+            L2EffectGeneratorFolderBuilder.PlannedFolder planned = plannedFolders[i];
+            if (planned == null)
+            {
+                continue;
+            }
+
+            if (UsesExplosionLaunchPhase(skillVisualId, planned))
+            {
+                planned.UseCastWindow = false;
+            }
+        }
+    }
+
+    public static bool UsesExplosionLaunchPhase(
+        int skillVisualId,
+        L2EffectGeneratorFolderBuilder.PlannedFolder planned)
+    {
+        if (planned == null || skillVisualId <= 0 || !TryLoad(out _))
+        {
+            return false;
+        }
+
+        List<LaunchRow> rows = RowsForComposite(skillVisualId, planned.ClassName, planned.Suffix);
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (string.Equals(rows[i].Phase, "ExplosionAction", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static List<LaunchRow> RowsForComposite(int skillId, string className, string suffix)
     {
         List<LaunchRow> found = FindRows(skillId, className);

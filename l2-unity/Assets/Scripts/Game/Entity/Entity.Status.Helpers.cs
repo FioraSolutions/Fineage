@@ -56,6 +56,7 @@ public partial class Entity
         // release its shot visuals: they spawn at once (#2178). Decided here, with the cast timing; written by Setup,
         // the one member writer of MagicCastData.
         _castData.Setup(timing, (this is NpcEntity || this is MonsterEntity) && !HasCreatureSkillSequence(skillId));
+        SkillCastSound.OnCastTimingApplied(this, timing);
     }
 
     bool HasCreatureSkillSequence(int skillId)

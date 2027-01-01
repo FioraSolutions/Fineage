@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -18,8 +19,30 @@ using UnityEngine.TestTools;
 /// </summary>
 public sealed class MagicSkillUseKindEditModeTests
 {
+    static readonly AudioClip StubClip = AudioClip.Create("magic-skill-use-kind-stub", 4410, 1, 44100, false);
+    static readonly Regex AttachFailure =
+        new Regex("\\[WeaponCharge\\] cannot attach", RegexOptions.Compiled);
+
+    Func<string, AudioClip> _prevLoad;
+
     [OneTimeSetUp]
     public void BindSkillgrp() => EditModeSkillgrp.Bind();
+
+    [SetUp]
+    public void BindWeaponChargeAudioStub()
+    {
+        _prevLoad = InterludeSfxBridge.LoadClip;
+        InterludeSfxBridge.LoadClip = _ => StubClip;
+    }
+
+    [TearDown]
+    public void RestoreWeaponChargeAudioStub() => InterludeSfxBridge.LoadClip = _prevLoad;
+
+    static void ArmPlayerChargeTestIdentity(PlayerEntity pawn, int objectId = 268_435_501) =>
+        pawn.Identity = new EntityIdentity { Id = objectId };
+
+    static void ExpectChargeAttachFailureOnce() =>
+        LogAssert.Expect(LogType.Error, AttachFailure);
 
     static MagicSkillUseDto Use(int skillId, int level = 1)
     {
@@ -182,9 +205,11 @@ public sealed class MagicSkillUseKindEditModeTests
         try
         {
             PlayerEntity pawn = go.AddComponent<PlayerEntity>();
+            ArmPlayerChargeTestIdentity(pawn);
             pawn.IsSoulshotCharged = !soul;
             pawn.IsSpiritshotCharged = !spirit;
             MagicSkillUseDto dto = Use(skillId);
+            ExpectChargeAttachFailureOnce();
             Assert.IsTrue(EntityActionSkill.TryApplyWeaponCharge(pawn, dto));
             Assert.AreEqual(soul, pawn.IsSoulshotCharged, "IsSoulshotCharged skillId=" + skillId);
             Assert.AreEqual(spirit, pawn.IsSpiritshotCharged, "IsSpiritshotCharged skillId=" + skillId);
@@ -211,11 +236,13 @@ public sealed class MagicSkillUseKindEditModeTests
         try
         {
             PlayerEntity hero = go.AddComponent<PlayerEntity>();
+            ArmPlayerChargeTestIdentity(hero);
             PlayerStateMachine machine = go.AddComponent<PlayerStateMachine>();
             machine.Player = hero;
             hero.IsSoulshotCharged = !soul;
             hero.IsSpiritshotCharged = !spirit;
 
+            ExpectChargeAttachFailureOnce();
             new NewPhysicalSkillsIntention(machine).Enter(Use(skillId));
 
             Assert.AreEqual(soul, hero.IsSoulshotCharged, "IsSoulshotCharged skillId=" + skillId);

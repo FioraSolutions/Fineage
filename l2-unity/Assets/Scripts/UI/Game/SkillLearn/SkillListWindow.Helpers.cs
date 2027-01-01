@@ -9,7 +9,7 @@ public partial class SkillListWindow : L2PopupWindow
 {
     protected override void InitWindow(VisualElement root)
     {
-        if (_windowEle == null || _windowEle.parent == null)
+        if (_windowEle == null)
             ResetSkillsPanelMountState();
 
         base.InitWindow(root);
@@ -54,6 +54,8 @@ public partial class SkillListWindow : L2PopupWindow
         }
 
         _skillsPanelRoot = body;
+        _skillsPanelRootFaultLogged = false;
+        _skillsPanelRootPermanentlyMissing = false;
         body.AddToClassList("skills-panel");
         body.AddToClassList("skills-embed");
         VisualElement cancelRow = body.Q("Buttons");

@@ -139,15 +139,9 @@ public static class NpcAnimationClipBinder
     {
         string hint = !string.IsNullOrEmpty(overrideClipName) ? overrideClipName : slotOriginalName;
         string fromHint = PrefixBeforeAo(hint);
-        if (fromHint != null)
-        {
-            if (string.Equals(fromHint, meshStem, StringComparison.OrdinalIgnoreCase))
-                return fromHint;
-            Debug.LogError(
-                "[NpcAnimationClipBinder] locomotion clip stem '"
-                + fromHint + "' does not match npc meshStem '" + meshStem
-                + "' (clip='" + hint + "') — using meshStem for Resources path");
-        }
+        if (fromHint != null
+            && string.Equals(fromHint, meshStem, StringComparison.OrdinalIgnoreCase))
+            return fromHint;
 
         return meshStem;
     }

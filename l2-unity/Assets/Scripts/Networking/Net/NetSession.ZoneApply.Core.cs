@@ -119,7 +119,9 @@ public sealed partial class NetSession
 
     internal void ApplyRemotePlayerSpawn(EntitySpawnMsg spawn)
     {
-        ZoneWireEntityRegistry.NoteWirePresence((int)spawn.EntityValue, spawn.EntityGeneration);
+        int objectId = (int)spawn.EntityValue;
+        ZoneWireEntityRegistry.NoteWirePresence(objectId, spawn.EntityGeneration);
+        WorldApplyPacketServices.WorldApply?.NoteExpectedSpawn(objectId);
 
         CharInfoDto dto = new CharInfoDto();
         dto.Identity.Id = (int)spawn.EntityValue;

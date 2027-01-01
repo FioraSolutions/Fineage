@@ -53,12 +53,20 @@ public partial class BufferPanel
         return 0;
     }
 
-    public float GetLeftTimeByPosition(int position)
+    public virtual float GetLeftTimeByPosition(int position)
     {
-        if (_bLink.IsBLink() == true)
+        if (_dictElement != null
+            && _dictElement.TryGetValue(position, out DataCell cell)
+            && cell != null
+            && cell.IsBusy())
         {
-            return _bLink.GetLeftTimeBySkillId(position);
+            float last = cell.GetLastRemainingTime();
+            if (last > 0f)
+                return last;
         }
+
+        if (_bLink != null && _bLink.IsBLink())
+            return _bLink.GetLeftTimeByPosition(position);
 
         return 0;
     }
@@ -89,7 +97,7 @@ public partial class BufferPanel
         }
     }
 
-    public SkillInstance GetCellByPosition(int position)
+    public virtual SkillInstance GetCellByPosition(int position)
     {
         DataCell data = _filterData.GetCellByPosition(position);
         return (data != null)? data.GetSkillInstance() : null;

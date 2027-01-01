@@ -64,4 +64,33 @@ public partial class BaseAnimationController
         ClearDeathPoseHoldForNewDeath();
         BindCastPlayableWhenActive();
     }
+
+    /// <summary>
+    /// Pooled corpse or already-dead spawn: re-snap Death at the held frame once the hierarchy is active (#2124).
+    /// </summary>
+    public void SnapCorpseDeathPoseAfterSpawnActivate(Entity entity)
+    {
+        if (entity == null || !entity.GetDead())
+            return;
+        if (!TryGetAnimator() || !_animator.isActiveAndEnabled || _animator.runtimeAnimatorController == null)
+            return;
+
+        int deathHash = Animator.StringToHash(MonsterAnim.Death);
+        if (!_animator.HasState(0, deathHash))
+            return;
+
+        bool holdRequested = entity.ActionSlot != null && entity.ActionSlot.DeathPoseHeld;
+        bool alreadyInDeath = _animator.GetCurrentAnimatorStateInfo(0).IsName(MonsterAnim.Death);
+        if (!holdRequested && !alreadyInDeath)
+            return;
+
+        float holdNorm = MonsterStateDeath.HoldNorm;
+        _animator.Play(deathHash, 0, holdNorm);
+        _animator.Update(0f);
+        _castPlayable?.SnapToState(deathHash, holdNorm);
+        if (entity.ActionSlot != null)
+            entity.ActionSlot.DeathPoseHeld = true;
+        SetAnimatorSpeed(0f);
+        _deathPoseHoldApplied = true;
+    }
 }
