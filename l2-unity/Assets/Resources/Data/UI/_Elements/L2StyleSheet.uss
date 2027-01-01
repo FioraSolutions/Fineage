@@ -5240,6 +5240,473 @@
     background-image: resource('Data/UI/Enchant/loading_anim/ItemEnchant_DF_Effect_Loading_33');
 }
 
+/* #3011 Batch 9: SkillLearnWindow + DescriptionSkillWindow native shells */
+.il-native-skill-learn-window,
+.il-native-skill-desc-window {
+    position: absolute;
+    width: 290px;
+    min-width: 290px;
+    max-width: 290px;
+    height: 400px;
+    min-height: 400px;
+    max-height: 400px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgb(0, 0, 0);
+    overflow: hidden;
+}
+
+.il-native-skill-learn-interior,
+.il-native-skill-desc-interior {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    position: relative;
+    flex-direction: column;
+    margin: 0;
+    padding: 32px 8px 8px 8px;
+    overflow: hidden;
+}
+
+.il-native-skill-learn-background,
+.il-native-skill-desc-background {
+    position: absolute;
+    left: 0;
+    top: 41px;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    width: 95%;
+    height: 88%;
+    align-self: center;
+    justify-content: center;
+    align-items: center;
+}
+
+.il-native-skill-learn-back-main {
+    position: absolute;
+    align-self: center;
+    top: 5%;
+    width: 95%;
+    height: 80%;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0.21);
+    border-width: 1px;
+    border-color: rgba(44, 42, 34, 0.6);
+    border-radius: 1px;
+}
+
+.il-native-skill-learn-back-footer {
+    position: absolute;
+    align-self: center;
+    top: 86%;
+    width: 95%;
+    height: 13%;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0.21);
+    border-width: 1px;
+    border-color: rgba(44, 42, 34, 0.6);
+    border-radius: 1px;
+}
+
+.il-native-skill-desc-back-upper {
+    position: absolute;
+    align-self: center;
+    top: 5%;
+    width: 95%;
+    height: 48%;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0.21);
+    border-width: 1px;
+    border-color: rgba(44, 42, 34, 0.6);
+    border-radius: 1px;
+}
+
+.il-native-skill-desc-back-mid {
+    position: absolute;
+    align-self: center;
+    top: 58%;
+    width: 95%;
+    height: 20%;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0.21);
+    border-width: 1px;
+    border-color: rgba(44, 42, 34, 0.6);
+    border-radius: 1px;
+}
+
+.il-native-skill-desc-back-footer {
+    position: absolute;
+    align-self: center;
+    top: 80%;
+    width: 95%;
+    height: 10%;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0.21);
+    border-width: 1px;
+    border-color: rgba(44, 42, 34, 0.6);
+    border-radius: 1px;
+}
+
+.il-native-skill-learn-content {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 9%;
+    width: 89%;
+    height: 88%;
+    margin: 0;
+    padding: 0;
+    align-self: center;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-start;
+}
+
+.il-native-skill-desc-content {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 9%;
+    width: 89%;
+    height: 88%;
+    margin: 0;
+    padding: 0;
+    align-self: center;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-start;
+}
+
+.il-native-skill-learn-head,
+.il-native-skill-desc-head,
+.il-native-skill-desc-conditions-head {
+    margin: 0;
+    padding: 0;
+    align-self: stretch;
+    flex-direction: column;
+    align-items: flex-start;
+    flex-shrink: 0;
+}
+
+.il-native-skill-learn-section-label,
+.il-native-skill-desc-section-label {
+    margin: 1% 0 0 3px;
+    padding: 0;
+    color: rgb(220, 220, 220);
+    font-size: 12px;
+    background-color: rgba(220, 220, 220, 0);
+}
+
+.il-native-skill-desc-section-label-head {
+    margin-top: 2%;
+}
+
+.il-native-skill-learn-body {
+    margin: 2.5% 0 0 0;
+    padding: 0;
+    align-self: stretch;
+    align-items: stretch;
+    justify-content: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    height: 105%;
+}
+
+.il-native-skill-desc-body {
+    margin: 5% 0 0 0;
+    padding: 0;
+    align-self: stretch;
+    align-items: flex-start;
+    justify-content: flex-start;
+    flex-grow: 1;
+    flex-shrink: 1;
+    height: 68%;
+}
+
+.il-native-skill-learn-scroll {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    width: auto;
+    height: auto;
+}
+
+.il-native-skill-learn-scroll-content {
+    flex-direction: column;
+    flex-wrap: wrap;
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    height: auto;
+    min-height: auto;
+    max-height: none;
+}
+
+.il-native-skill-learn-footer {
+    margin: 0;
+    padding: 0;
+    flex-direction: column;
+    width: 99%;
+    align-self: center;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 1;
+    flex-grow: 0;
+    height: 20%;
+}
+
+.il-native-skill-desc-footer {
+    margin: 0;
+    padding: 0;
+    flex-direction: column;
+    width: 99%;
+    align-self: center;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 1;
+    flex-grow: 0;
+    height: 13.5%;
+}
+
+.il-native-skill-learn-sp-row,
+.il-native-skill-desc-sp-row {
+    flex-direction: row;
+    margin: 0;
+    padding: 0;
+    align-self: stretch;
+    justify-content: flex-end;
+    align-items: center;
+    flex-shrink: 1;
+    flex-grow: 0;
+}
+
+.il-native-skill-learn-sp-label,
+.il-native-skill-desc-sp-label {
+    margin: 0;
+    padding: 0;
+    color: rgb(220, 220, 220);
+    font-size: 12px;
+    flex-grow: 0;
+}
+
+.il-native-skill-learn-sp-box,
+.il-native-skill-desc-sp-box {
+    flex-direction: row-reverse;
+    flex-grow: 1;
+    width: 50%;
+    max-width: 50%;
+    height: 18px;
+    margin: 0 0 0 10%;
+    padding: 0;
+    background-color: rgb(22, 22, 22);
+    border-width: 1px;
+    border-color: rgb(59, 59, 59);
+}
+
+.il-native-skill-learn-sp-value,
+.il-native-skill-desc-sp-value {
+    margin: 0 1px 5px 0;
+    padding: 0;
+    align-self: flex-end;
+    font-size: 11px;
+    color: rgb(223, 222, 222);
+    -unity-text-outline-color: rgba(0, 0, 0, 0.6);
+}
+
+.il-native-skill-desc-title-block {
+    margin: 0;
+    padding: 0;
+    align-items: stretch;
+}
+
+.il-native-skill-desc-title-row,
+.il-native-skill-desc-required-item-row {
+    flex-direction: row;
+    flex-grow: 1;
+}
+
+.il-native-skill-desc-icon-frame {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    max-width: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    margin: 0 0 1% 3px;
+    padding: 0;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0.45);
+    opacity: 1;
+}
+
+.il-native-skill-desc-icon {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    min-width: 32px;
+    min-height: 32px;
+    background-image: resource('Data/SysTextures/Icon/etc_equip_item_box_i00');
+}
+
+.il-native-skill-desc-title-text {
+    margin: 0.3% 0 0 3%;
+    padding: 0;
+}
+
+.il-native-skill-desc-name-row {
+    flex-direction: row;
+    height: 50%;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-skill-desc-skill-name {
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    color: rgb(223, 222, 222);
+    -unity-text-outline-width: 0.1px;
+    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
+}
+
+.il-native-skill-desc-setting-row {
+    flex-direction: row;
+    margin: -1% 0 0 0;
+    padding: 0;
+}
+
+.il-native-skill-desc-muted-label {
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    color: rgb(149, 149, 149);
+}
+
+.il-native-skill-desc-level-value {
+    padding-right: 10%;
+}
+
+.il-native-skill-desc-gold-label {
+    margin: 0;
+    padding: 0 2px 0 0;
+    font-size: 11px;
+    color: rgb(165, 143, 113);
+}
+
+.il-native-skill-desc-requirements-row,
+.il-native-skill-desc-range-row,
+.il-native-skill-desc-sp-requirement-row {
+    flex-direction: row;
+    margin: 1% 0 0 3px;
+    padding: 0;
+}
+
+.il-native-skill-desc-sp-requirement-row {
+    margin-top: 7px;
+}
+
+.il-native-skill-desc-mp-header,
+.il-native-skill-desc-range-header,
+.il-native-skill-desc-sp-header {
+    font-size: 12px;
+}
+
+.il-native-skill-desc-mp-value,
+.il-native-skill-desc-range-value,
+.il-native-skill-desc-sp-req-value {
+    margin-left: 10px;
+    font-size: 12px;
+}
+
+.il-native-skill-desc-description-block {
+    margin: 10px 0 0 3px;
+    padding: 0;
+    height: 29%;
+    width: 100%;
+}
+
+.il-native-skill-desc-description {
+    margin: 0;
+    padding: 0;
+    color: rgb(149, 149, 149);
+    font-size: 11px;
+}
+
+.il-native-skill-desc-conditions-block {
+    margin: 3% 0 0 0;
+    padding: 0;
+}
+
+.il-native-skill-desc-required-item {
+    margin: 4px 0 0 0;
+    padding: 0;
+    align-items: stretch;
+}
+
+.il-native-skill-desc-required-item-text {
+    margin: 0.3% 0 0 3%;
+    padding: 0;
+}
+
+.il-native-skill-desc-item-name {
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    color: rgb(223, 222, 222);
+    -unity-text-outline-width: 0.1px;
+    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
+}
+
+.il-native-skill-desc-buttons {
+    flex-direction: row;
+    margin: 0;
+    padding: 0;
+    align-self: center;
+}
+
+.il-native-skill-desc-action-btn {
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(188, 188, 188, 0);
+}
+
+.il-native-skill-desc-button-label {
+    letter-spacing: 0;
+}
+
+.il-native-skill-learn-loading-anim,
+.il-native-skill-desc-loading-anim {
+    width: 216px;
+    height: 216px;
+    position: absolute;
+    align-self: center;
+    top: 16%;
+    left: auto;
+    margin-left: 0;
+    flex-grow: 1;
+    display: none;
+    background-image: resource('Data/UI/Enchant/loading_anim/ItemEnchant_DF_Effect_Loading_33');
+}
+
 .il-native-exit-window {
     position: absolute;
     width: 240px;
