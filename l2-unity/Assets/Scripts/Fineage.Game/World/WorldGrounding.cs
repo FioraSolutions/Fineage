@@ -126,6 +126,15 @@ public static class WorldGrounding
     {
         elevatedY = pickedY;
         const float surfaceEpsilon = 0.02f;
+
+        // Shared rule (#3180 / #2711): a real floor at the server's height wins. When the packet already
+        // matches the picked walk deck within geodata quantization, do not step onto a thin solid mesh
+        // (shop counter, furniture) directly overhead. Only elevate when server Y sits materially below
+        // the picked surface (geodata under a plaza deck) or clearly targets a higher deck.
+        if (Mathf.Abs(serverY - pickedY) <= NearTieDeltaMeters
+            && serverY > pickedY - surfaceEpsilon)
+            return false;
+
         // Slack applies only when the server height sits on/near geodata below a picked low hit — not when
         // the packet Y is clearly on a raised plaza deck above the snapped terrain (#2529 Adventure Guildsman).
         if (serverY <= pickedY + surfaceEpsilon
