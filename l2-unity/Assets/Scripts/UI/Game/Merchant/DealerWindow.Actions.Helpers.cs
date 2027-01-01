@@ -39,7 +39,5 @@ public partial class DealerWindow
 
         yield return new WaitForEndOfFrame();
 
-        var dragArea = GetElementByClass("drag-area");
-
     }
 }

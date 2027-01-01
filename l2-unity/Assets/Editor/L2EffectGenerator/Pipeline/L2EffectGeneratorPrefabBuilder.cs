@@ -315,6 +315,12 @@ public static class L2EffectGeneratorPrefabBuilder
                     out int materialsCreated,
                     out string materialConfiguration);
                 createdMaterialCount += materialsCreated;
+                if (materialConfiguration != null &&
+                    materialConfiguration.IndexOf("ERROR:", StringComparison.Ordinal) >= 0)
+                {
+                    errorMessage = planned.Label + ": " + materialConfiguration;
+                    return false;
+                }
 
                 int slotCount = EnsureParticleSlots(emitterObject.transform, emitter, emitterMaterials);
                 EnsureBeamEmitterScripts(emitterObject, emitter, slotMesh);

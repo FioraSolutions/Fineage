@@ -171,7 +171,16 @@ public static class LobbyRosterEquipmentCollector
         CharSelectInfoPackage info,
         CharacterRaceAnimation race)
     {
-        PlayerAppearance appearance = info.Appreance;
+        PlayerAppearance appearance = info?.Appreance;
+        if (appearance == null)
+        {
+            AddDefaultSlotArmor(plan, armorDedup, items, race, ItemSlot.chest);
+            AddDefaultSlotArmor(plan, armorDedup, items, race, ItemSlot.legs);
+            AddDefaultSlotArmor(plan, armorDedup, items, race, ItemSlot.gloves);
+            AddDefaultSlotArmor(plan, armorDedup, items, race, ItemSlot.feet);
+            return;
+        }
+
         if (appearance.Chest == 0)
             AddDefaultSlotArmor(plan, armorDedup, items, race, ItemSlot.chest);
         if (appearance.Legs == 0)

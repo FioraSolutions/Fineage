@@ -25,10 +25,19 @@ public static class EditModeMainThreadDispatcherHarness
         field.SetValue(null, previous);
     }
 
+    public static void ClearUnityMainThreadDispatcherStaticInstance()
+    {
+        FieldInfo instanceField = typeof(UnityMainThreadDispatcher).GetField("_instance", StaticNonPublic);
+        Assert.IsNotNull(instanceField, "UnityMainThreadDispatcher._instance not found");
+        instanceField.SetValue(null, null);
+    }
+
     public static UnityMainThreadDispatcher InstallOn(GameObject host)
     {
+        ClearUnityMainThreadDispatcherStaticInstance();
         UnityMainThreadDispatcher dispatcher = host.AddComponent<UnityMainThreadDispatcher>();
         DispatcherPacketServices.Bind(dispatcher: dispatcher);
+        Assert.IsTrue(DispatcherPacketServices.Exists, "DispatcherPacketServices.Exists after EditMode install");
         return dispatcher;
     }
 
@@ -62,6 +71,7 @@ public static class EditModeMainThreadDispatcherHarness
         FieldInfo field = typeof(TablePacketServices).GetField("_sysStrings", StaticNonPublic);
         Assert.IsNotNull(field, "TablePacketServices._sysStrings not found");
         field.SetValue(null, sysStrings);
+        TablePacketServices.Bind(sysStrings: sysStrings);
         return sysStrings;
     }
 }

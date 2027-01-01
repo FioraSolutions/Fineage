@@ -147,10 +147,12 @@ defaultproperties
                     continue;
                 }
 
-                if (!TryExpectedBlend(emitter.DrawStyle, out float expSrc, out float expDst, out float expZw, out float expCfab))
-                {
-                    continue;
-                }
+                L2EffectGeneratorMaterialConfigurator.ResolveCommittedBlendForAudit(
+                    emitter,
+                    out float expSrc,
+                    out float expDst,
+                    out float expZw,
+                    out float expCfab);
 
                 foreach (string candidateDir in new[] { Path.Combine(ucDir, ucStem), ucDir })
                 {
@@ -200,53 +202,5 @@ defaultproperties
         }
 
         Assert.IsEmpty(mismatches, "Mismatched numeric DrawStyle materials:\n" + string.Join("\n", mismatches));
-    }
-
-    static bool TryExpectedBlend(
-        string drawStyle,
-        out float src,
-        out float dst,
-        out float zWrite,
-        out float colorFadeAlphaBlend)
-    {
-        src = 1f;
-        dst = 1f;
-        zWrite = 0f;
-        colorFadeAlphaBlend = 0f;
-        switch (drawStyle)
-        {
-            case "PTDS_Regular":
-                src = (float)BlendMode.One;
-                dst = (float)BlendMode.Zero;
-                zWrite = 1f;
-                return true;
-            case "PTDS_AlphaBlend":
-                src = (float)BlendMode.SrcAlpha;
-                dst = (float)BlendMode.OneMinusSrcAlpha;
-                colorFadeAlphaBlend = 1f;
-                return true;
-            case "PTDS_Modulated":
-                src = (float)BlendMode.DstColor;
-                dst = (float)BlendMode.SrcColor;
-                return true;
-            case "PTDS_Translucent":
-                src = (float)BlendMode.One;
-                dst = (float)BlendMode.One;
-                return true;
-            case "PTDS_AlphaModulate_MightNotFogCorrectly":
-                src = (float)BlendMode.One;
-                dst = (float)BlendMode.OneMinusSrcAlpha;
-                return true;
-            case "PTDS_Darken":
-                src = (float)BlendMode.Zero;
-                dst = (float)BlendMode.OneMinusSrcColor;
-                return true;
-            case "PTDS_Brighten":
-                src = (float)BlendMode.One;
-                dst = (float)BlendMode.OneMinusSrcColor;
-                return true;
-            default:
-                return false;
-        }
     }
 }
