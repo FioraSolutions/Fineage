@@ -34,6 +34,7 @@ public partial class World
         _entities.RegisterNpc(id, entity);
         _entityWait.Notify(id, entity);
         _worldApply?.OnEntityRegistered(id);
+        EntityAbnormalPresenceWire.ApplyAppearanceMask(entity);
         if (entity is MonsterEntity or NpcEntity)
         {
             L2ActorPointLights.TryRegisterActorRoot(entity.transform);
