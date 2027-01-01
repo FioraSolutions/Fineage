@@ -1,10 +1,8 @@
 namespace Fineage.Net.Contract
 {
-    /// <summary>Mobius <c>RadarControl</c> mapped to client model: <see cref="Show"/> is true for add, false for delete.</summary>
     public sealed class QuestDirectionNetMsg
     {
         public int QuestId { get; set; }
-        /// <summary>Add radar target (wire <c>showRadar</c> 0). False = delete (wire 1).</summary>
         public bool Show { get; set; }
         public int X { get; set; }
         public int Y { get; set; }

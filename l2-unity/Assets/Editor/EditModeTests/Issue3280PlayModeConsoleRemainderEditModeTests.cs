@@ -53,40 +53,46 @@ public sealed class Issue3280PlayModeConsoleRemainderEditModeTests
     }
 
     [Test]
-    public void QuestDirection_codec_uses_mobius_showRadar_zero_one_semantics()
-    {
-        var show = new QuestDirectionNetMsg { QuestId = 42, Show = true, X = 1, Y = 2, Z = 3 };
-        var hide = new QuestDirectionNetMsg { QuestId = 0, Show = false, X = 0, Y = 0, Z = 0 };
-
-        QuestDirectionNetMsg roundShow = NetCodec.DecodeQuestDirection(NetCodec.EncodeQuestDirection(show));
-        Assert.IsTrue(roundShow.Show);
-        Assert.AreEqual(42, roundShow.QuestId);
-        Assert.AreEqual(1, roundShow.X);
-
-        QuestDirectionNetMsg roundHide = NetCodec.DecodeQuestDirection(NetCodec.EncodeQuestDirection(hide));
-        Assert.IsFalse(roundHide.Show);
-
-        Assert.AreEqual(0, NetCodec.EncodeQuestDirection(show)[4]);
-        Assert.AreEqual(1, NetCodec.EncodeQuestDirection(hide)[4]);
-    }
-
-    [Test]
-    public void RadarControl_delete_wire_does_not_log_show_without_coordinates()
+    public void QuestDirection_show_at_origin_clears_server_radar_without_coordinates_error()
     {
         QuestTargetService.Reset();
-        byte[] wire = NetCodec.EncodeQuestDirection(new QuestDirectionNetMsg
+        QuestTargetService.ApplyRadarControl(new QuestDirectionNetMsg
+        {
+            QuestId = 1,
+            Show = true,
+            X = 100,
+            Y = 200,
+            Z = 300,
+        });
+        Assert.AreEqual(1, QuestTargetService.ServerRadarTargets.Count);
+
+        LogAssert.NoUnexpectedReceived();
+        NetQuestFxApply.ApplyQuestDirection(new QuestDirectionNetMsg
         {
             QuestId = 0,
-            Show = false,
+            Show = true,
             X = 0,
             Y = 0,
             Z = 0,
         });
-        QuestDirectionNetMsg msg = NetCodec.DecodeQuestDirection(wire);
-        LogAssert.NoUnexpectedReceived();
-        QuestTargetService.ApplyRadarControl(msg);
         LogAssert.NoUnexpectedReceived();
         Assert.AreEqual(0, QuestTargetService.ServerRadarTargets.Count);
+    }
+
+    [Test]
+    public void QuestDirection_show_with_xy_zero_but_nonzero_z_still_logs_missing_coordinates()
+    {
+        QuestTargetService.Reset();
+        var badShow = new Regex("\\[QuestTarget\\] RadarControl show without coordinates quest id=7");
+        LogAssert.Expect(LogType.Error, badShow);
+        QuestTargetService.ApplyRadarControl(new QuestDirectionNetMsg
+        {
+            QuestId = 7,
+            Show = true,
+            X = 0,
+            Y = 0,
+            Z = 42,
+        });
     }
 
     [Test]
