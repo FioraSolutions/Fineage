@@ -11,15 +11,13 @@ using UnityEngine;
 /// </summary>
 public sealed class PlayerIdleSkinnedVertex3273EditModeTests
 {
-    const float SkinnedVertexSlopM = 0.0015f;
+    internal const float SkinnedVertexSlopM = 0.0015f;
 
-    static readonly CharacterRaceAnimation[] IdleVertexProbeRaces =
+    public static IEnumerable<CharacterRaceAnimation> AllPlayerProfiles()
     {
-        CharacterRaceAnimation.FDarkElf,
-        CharacterRaceAnimation.MFighter,
-        CharacterRaceAnimation.MElf,
-        CharacterRaceAnimation.MOrc,
-    };
+        foreach (PlayerLocomotionBodyCatalog.Row row in PlayerLocomotionBodyCatalog.AllRows())
+            yield return row.Profile;
+    }
 
     [Test]
     public void Player_prefabs_skeleton_bones_have_unit_lossy_scale()
@@ -59,7 +57,7 @@ public sealed class PlayerIdleSkinnedVertex3273EditModeTests
             Assert.Fail("Player rigs with legacy skeleton scale (#3273 meter contract):\n" + string.Join("\n", failures));
     }
 
-    [TestCaseSource(nameof(IdleVertexProbeRaces))]
+    [TestCaseSource(nameof(AllPlayerProfiles))]
     public void Idle_wait_hand_skinned_body_matches_bind_space(CharacterRaceAnimation profile)
     {
         Assert.IsTrue(PlayerLocomotionBodyCatalog.TryGet(profile, out PlayerLocomotionBodyCatalog.Row row));
@@ -105,20 +103,7 @@ public sealed class PlayerIdleSkinnedVertex3273EditModeTests
             Assert.IsNotNull(bodySmr.sharedMesh, partName + " missing mesh");
             Assert.Greater(bodySmr.sharedMesh.vertexCount, 0);
 
-            int probeVertex = PickProbeVertex(bodySmr.sharedMesh);
-
-            float[] sampleFractions = { 0f, 0.12f, 0.25f, 0.4f, 0.55f, 0.7f, 0.85f, 1f };
-            float maxSlip = 0f;
-            for (int i = 0; i < sampleFractions.Length; i++)
-            {
-                waitClip.SampleAnimation(anim, waitClip.length * sampleFractions[i]);
-
-                Vector3 analytical = EvaluateSkinnedVertexWorld(bodySmr, probeVertex);
-                bodySmr.BakeMesh(baked);
-                Vector3 unityBaked = bodySmr.transform.TransformPoint(baked.vertices[probeVertex]);
-                maxSlip = Mathf.Max(maxSlip, Vector3.Distance(analytical, unityBaked));
-            }
-
+            float maxSlip = MeasureMaxSkinnedVertexSlip(anim, waitClip, bodySmr, baked);
             Assert.LessOrEqual(
                 maxSlip,
                 SkinnedVertexSlopM,
@@ -137,24 +122,130 @@ public sealed class PlayerIdleSkinnedVertex3273EditModeTests
 
     static void ResolveRigPaths(PlayerLocomotionBodyCatalog.Row row, out string animPrefabPath, out string bodyFbx)
     {
-        string clipResource = row.WaitHandClipResources;
-        string clipAsset = "Assets/Resources/" + clipResource + ".anim";
-        string clipsDir = Path.GetDirectoryName(clipAsset)?.Replace('\\', '/');
-        Assert.IsNotNull(clipsDir);
-        string raceDir = Path.GetDirectoryName(clipsDir)?.Replace('\\', '/');
-        Assert.IsNotNull(raceDir);
-        string actor = Path.GetFileName(raceDir);
-        animPrefabPath = raceDir + "/" + actor + "_anim_player.prefab";
-        bodyFbx = DefaultUnderwearFbx(raceDir, actor);
+        string clipAsset = "Assets/Resources/" + row.WaitHandClipResources + ".anim";
+        string clipActorDir = Path.GetDirectoryName(Path.GetDirectoryName(clipAsset)?.Replace('\\', '/'));
+        Assert.IsNotNull(clipActorDir);
+        string clipFamilyDir = Path.GetDirectoryName(clipActorDir)?.Replace('\\', '/');
+        Assert.IsNotNull(clipFamilyDir);
+        string clipFamily = Path.GetFileName(clipFamilyDir);
+        string actor = Path.GetFileName(clipActorDir);
+
+        animPrefabPath = ResolveAnimSkeletonPrefabPath(clipActorDir, actor);
+        Assert.IsNotNull(animPrefabPath, actor + " anim skeleton prefab missing");
+
+        Assert.IsTrue(
+            TryResolveModelsAssetDirectory(clipFamily, actor, out string modelsDir),
+            actor + " Models/ directory missing (clip family " + clipFamily + ")");
+        bodyFbx = DefaultUnderwearFbx(modelsDir, actor);
+        Assert.IsNotNull(
+            AssetDatabase.LoadAssetAtPath<GameObject>(bodyFbx),
+            "missing default underwear FBX for " + actor + ": " + bodyFbx);
     }
 
-    static string DefaultUnderwearFbx(string raceDir, string actor)
+    /// <summary>Same candidate order as retail anim nesting and <c>SkinnedMeshSyncPartBoneEditModeTests</c>.</summary>
+    static string ResolveAnimSkeletonPrefabPath(string clipActorDir, string actor)
     {
-        string models = raceDir + "/Models";
-        string m000 = $"{models}/{actor}_m000_u.fbx";
+        string[] candidates =
+        {
+            clipActorDir + "/" + actor + "_anim_player.prefab",
+            clipActorDir + "/Models/anim/" + actor + "_anim_player.prefab",
+            clipActorDir + "/Models/anim/" + actor + "_anim.prefab",
+            clipActorDir + "/Models/anim/" + actor + "_anim_user.prefab",
+            clipActorDir + "/" + actor + "_anim_user.prefab",
+        };
+        foreach (string path in candidates)
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null)
+                return path;
+        }
+        return null;
+    }
+
+    static bool TryResolveModelsAssetDirectory(string clipFamily, string actor, out string modelsAssetDir)
+    {
+        const string animations = "Assets/Resources/Data/Animations";
+        string underClip = $"{animations}/{clipFamily}/{actor}/Models";
+        if (EditorAssetExists(underClip))
+        {
+            modelsAssetDir = underClip;
+            return true;
+        }
+
+        string animationsDisk = Path.Combine(Application.dataPath, "Resources/Data/Animations");
+        if (!Directory.Exists(animationsDisk))
+        {
+            modelsAssetDir = null;
+            return false;
+        }
+
+        foreach (string packDir in Directory.GetDirectories(animationsDisk))
+        {
+            string candidate = Path.Combine(packDir, actor, "Models").Replace('\\', '/');
+            string assetPath = "Assets" + candidate.Substring(Application.dataPath.Length);
+            if (EditorAssetExists(assetPath))
+            {
+                modelsAssetDir = assetPath;
+                return true;
+            }
+        }
+
+        modelsAssetDir = null;
+        return false;
+    }
+
+    static string DefaultUnderwearFbx(string modelsAssetDir, string actor)
+    {
+        string m000 = $"{modelsAssetDir}/{actor}_m000_u.fbx";
         if (AssetDatabase.LoadAssetAtPath<GameObject>(m000) != null)
             return m000;
-        return $"{models}/{actor}_m001_u.fbx";
+        string m001 = $"{modelsAssetDir}/{actor}_m001_u.fbx";
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(m001) != null)
+            return m001;
+        string mUpper = $"{modelsAssetDir}/{actor}_M000_u.fbx";
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(mUpper) != null)
+            return mUpper;
+        return m001;
+    }
+
+    static bool EditorAssetExists(string assetsPath)
+    {
+        string disk = Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? string.Empty, assetsPath);
+        return File.Exists(disk) || Directory.Exists(disk);
+    }
+
+    internal static float MeasureMaxSkinnedVertexSlip(
+        GameObject animRoot,
+        AnimationClip clip,
+        SkinnedMeshRenderer smr,
+        Mesh bakedScratch)
+    {
+        int probeVertex = PickProbeVertex(smr.sharedMesh);
+        float[] sampleFractions = { 0f, 0.12f, 0.25f, 0.4f, 0.55f, 0.7f, 0.85f, 1f };
+        float maxSlip = 0f;
+        for (int i = 0; i < sampleFractions.Length; i++)
+        {
+            clip.SampleAnimation(animRoot, clip.length * sampleFractions[i]);
+
+            Vector3 analytical = EvaluateSkinnedVertexWorld(smr, probeVertex);
+            smr.BakeMesh(bakedScratch);
+            Vector3 unityBaked = smr.transform.TransformPoint(bakedScratch.vertices[probeVertex]);
+            maxSlip = Mathf.Max(maxSlip, Vector3.Distance(analytical, unityBaked));
+        }
+        return maxSlip;
+    }
+
+    internal static List<SkinnedMeshRenderer> CollectProbeSkinnedRenderers(GameObject root)
+    {
+        var list = new List<SkinnedMeshRenderer>();
+        foreach (SkinnedMeshRenderer smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            if (smr == null || smr.sharedMesh == null || smr.sharedMesh.vertexCount == 0)
+                continue;
+            if (L2ActorMeshPolicy.IsSkeletonPlaceholder(smr.name))
+                continue;
+            list.Add(smr);
+        }
+        return list;
     }
 
     static int PickProbeVertex(Mesh mesh)
