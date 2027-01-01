@@ -21,6 +21,24 @@ public sealed class NpcSpawnAnimResourceTake2601EditModeTests
     }
 
     [Test]
+    public void TryLoadCreatureLocomotion_fox_m00_locomotion_clips_load_from_npcgrp_folder()
+    {
+        string[] slots = { "wait", "walk", "run", "atk01", "atkwait" };
+        for (int i = 0; i < slots.Length; i++)
+        {
+            string slot = slots[i];
+            AnimationClip clip = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
+                "fox_m00",
+                "fox_m00",
+                "Fox_anim",
+                slot,
+                null);
+            Assert.IsNotNull(clip, "fox_m00 slot " + slot);
+            StringAssert.StartsWith("fox_m00.ao_", clip.name);
+        }
+    }
+
+    [Test]
     public void TryLoadCreatureLocomotion_plainRun_traderFElf_resolves_without_throw()
     {
         Assert.DoesNotThrow(() =>

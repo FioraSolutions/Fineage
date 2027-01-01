@@ -130,6 +130,11 @@ public final class ExportSkeletalMeshAnimations {
             Row yf = byLowerMesh.get("young_fox_m00");
             byLowerMesh.put("keltir_m00", new Row("keltir_m00", yf.meshAnimation, yf.meshPackage, yf.animPackage));
         }
+        // Npcgrp fox monsters use mesh_name LineageMonsters.fox_m00; UKX only exports young_fox_m00.
+        if (byLowerMesh.containsKey("young_fox_m00") && !byLowerMesh.containsKey("fox_m00")) {
+            Row yf = byLowerMesh.get("young_fox_m00");
+            byLowerMesh.put("fox_m00", new Row("fox_m00", yf.meshAnimation, yf.meshPackage, yf.animPackage));
+        }
 
         List<Row> rows = new ArrayList<>(byLowerMesh.values());
         rows.sort(Comparator.comparing(r -> r.meshStem.toLowerCase(Locale.ROOT)));
