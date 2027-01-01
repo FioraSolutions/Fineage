@@ -3,6 +3,16 @@ using UnityEngine.UIElements;
 
 public abstract partial class L2UI : MonoBehaviour
 {
+    /// <summary>
+    /// Reconcile <see cref="MouseOverUI"/> with a live panel pick so enter/leave manipulator drift cannot stick the flag.
+    /// </summary>
+    public bool SyncMouseOverUIFromPick()
+    {
+        bool overPanel = IsPointerOverPanel();
+        _mouseOverUI = overPanel;
+        return overPanel;
+    }
+
     public bool IsPointerOverPanel()
     {
         if (_rootElement == null || _rootElement.panel == null)
