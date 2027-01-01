@@ -226,17 +226,17 @@ public sealed class SummonPetWndChrome3005EditModeTests
         Vector2 center = button.worldBound.center;
         VisualElement picked = _panel.Pick(center);
         Assert.IsNotNull(picked, "panel.Pick must hit the title chrome button");
-        using (var down = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, button = 0, mousePosition = center }))
+        using (var down = PointerDownEvent.GetPooled(new UnityEngine.Event { type = EventType.MouseDown, button = 0, mousePosition = center }))
         {
             down.target = picked;
             picked.SendEvent(down);
         }
-        using (var up = PointerUpEvent.GetPooled(new Event { type = EventType.MouseUp, button = 0, mousePosition = center }))
+        using (var up = PointerUpEvent.GetPooled(new UnityEngine.Event { type = EventType.MouseUp, button = 0, mousePosition = center }))
         {
             up.target = picked;
             picked.SendEvent(up);
         }
-        using (var click = ClickEvent.GetPooled(new Event { type = EventType.MouseDown, button = 0, mousePosition = center }))
+        using (var click = ClickEvent.GetPooled(new UnityEngine.Event { type = EventType.MouseDown, button = 0, mousePosition = center }))
         {
             click.target = picked;
             picked.SendEvent(click);
