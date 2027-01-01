@@ -1,0 +1,88 @@
+using System;
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+/// <summary>
+/// Shared LineageSkillEffect.u attach_on rules for runtime (SkillVisualCatalog) and the L2 effect generator launch table.
+/// </summary>
+public static class SkillVisualAttachOnRules
+{
+    static readonly Regex RelativeRotationRegex = new Regex(
+        @"RelativeRotation=\(\s*pitch\s*=\s*(-?\d+(?:\.\d+)?)\s*,\s*yaw\s*=\s*(-?\d+(?:\.\d+)?)\s*,\s*roll\s*=\s*(-?\d+(?:\.\d+)?)\s*\)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Trail attach (attach_on=9) on the caster when <paramref name="onTarget"/> is false.
+    /// Matches <c>L2EffectSkillLaunchTable.ResolveAttachment</c> for PHYS_Trail placement.
+    /// </summary>
+    public static EffectAttachmentPoint ResolveAttachOnNineTrail(
+        string phase,
+        string effectClass)
+    {
+        string suffix = EffectClassSuffix(effectClass);
+        if (IsShotPhase(phase) && string.Equals(suffix, "_cs", StringComparison.OrdinalIgnoreCase))
+            return EffectAttachmentPoint.CasterCenter;
+
+        if (IsShotPhase(phase) || IsExplosionPhase(phase))
+            return EffectAttachmentPoint.TargetCenter;
+
+        return string.Equals(suffix, "_ca", StringComparison.Ordinal)
+            ? EffectAttachmentPoint.CasterRoot
+            : EffectAttachmentPoint.CasterCenter;
+    }
+
+    /// <summary>Generator launch phases (CastingAction) → catalog phases (casting).</summary>
+    public static string NormalizeLaunchPhase(string launchPhase)
+    {
+        if (string.IsNullOrEmpty(launchPhase))
+            return string.Empty;
+        if (launchPhase.EndsWith("Action", StringComparison.OrdinalIgnoreCase))
+            return launchPhase.Substring(0, launchPhase.Length - 6).ToLowerInvariant();
+        return launchPhase.ToLowerInvariant();
+    }
+
+    public static bool TryParseRelativeRotation(
+        string serializedProps,
+        out float pitch,
+        out float yaw,
+        out float roll)
+    {
+        pitch = yaw = roll = 0f;
+        if (string.IsNullOrEmpty(serializedProps))
+            return false;
+
+        Match match = RelativeRotationRegex.Match(serializedProps);
+        if (!match.Success)
+            return false;
+
+        if (!TryParseUeRotatorComponent(match.Groups[1].Value, out pitch) ||
+            !TryParseUeRotatorComponent(match.Groups[2].Value, out yaw) ||
+            !TryParseUeRotatorComponent(match.Groups[3].Value, out roll))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    public static string EffectClassSuffix(string effectClass)
+    {
+        if (string.IsNullOrEmpty(effectClass))
+            return string.Empty;
+        int underscore = effectClass.LastIndexOf('_');
+        return underscore < 0 || underscore >= effectClass.Length - 1
+            ? string.Empty
+            : effectClass.Substring(underscore);
+    }
+
+    static bool IsShotPhase(string phase) =>
+        string.Equals(phase, "shot", StringComparison.Ordinal);
+
+    static bool IsExplosionPhase(string phase) =>
+        string.Equals(phase, "explosion", StringComparison.Ordinal);
+
+    static bool TryParseUeRotatorComponent(string text, out float value)
+    {
+        return float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+    }
+}
