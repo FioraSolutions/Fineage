@@ -61,9 +61,9 @@ public sealed class MobSkillUnresolvedVfx3050GroupBEditModeTests
     {
         ServicePacketServices.Bind(effects: null);
         if (_fxGo != null)
-            Object.DestroyImmediate(_fxGo);
+            UnityEngine.Object.DestroyImmediate(_fxGo);
         if (_casterGo != null)
-            Object.DestroyImmediate(_casterGo);
+            UnityEngine.Object.DestroyImmediate(_casterGo);
     }
 
     [TestCaseSource(nameof(FixedGroupBCases))]
@@ -194,7 +194,7 @@ public sealed class MobSkillUnresolvedVfx3050GroupBEditModeTests
         }
         finally
         {
-            Object.DestroyImmediate(root);
+            UnityEngine.Object.DestroyImmediate(root);
         }
     }
 

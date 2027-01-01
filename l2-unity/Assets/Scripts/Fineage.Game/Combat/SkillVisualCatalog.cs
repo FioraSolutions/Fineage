@@ -28,7 +28,7 @@ public sealed class SkillVisualCatalog
     const bool H5DefaultSpawnOnTarget = true;
     const bool H5DefaultRelativeToCylinder = true;
     /// <summary>NSkillProjectile preshot stem; versioned import folders use <c>s_u003_d_v&lt;visualId&gt;_composite</c> in effect-prefabs.txt (#3050 group B).</summary>
-    internal const string NSkillProjectileBareAssetKey = "s_u003_d";
+    public const string NSkillProjectileBareAssetKey = "s_u003_d";
 
     // Unreal object names are case-insensitive. The group token in skillgrp
     // (ph, wh, oa) is not the usk outer name (phenomenon, White, at); the
