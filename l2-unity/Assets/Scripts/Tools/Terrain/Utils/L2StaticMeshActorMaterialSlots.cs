@@ -73,8 +73,9 @@ public static class L2StaticMeshActorMaterialSlots
             for (int i = 0; i < mats.Length; i++)
             {
                 string propsUeRef = i < refs.Count ? refs[i] : refs[refs.Count - 1];
+                string overrideUeRef = null;
                 bool hasActorOverride = actorSkinOverrides != null
-                    && actorSkinOverrides.TryGetValue(i, out string overrideUeRef)
+                    && actorSkinOverrides.TryGetValue(i, out overrideUeRef)
                     && !string.IsNullOrEmpty(overrideUeRef);
 
                 if (hasActorOverride)
