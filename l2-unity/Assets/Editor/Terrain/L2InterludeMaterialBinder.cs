@@ -48,12 +48,15 @@ public static class L2InterludeMaterialBinder
             scope = LoadTileScopePackages(tileScope);
             if (scope == null)
             {
-                Debug.LogError("[MatBinder] tile scope for " + tileScope + " has no Meta sources " +
-                               "(t3d / Brushes.json); bind nothing");
+                Debug.LogError("[MatBinder] tile scope for " + tileScope + " failed to load Meta t3d");
                 log.Add("ERROR: tile scope load failed for " + tileScope);
                 return;
             }
             log.Add("tile scope " + tileScope + ": " + scope.Count + " packages");
+            if (scope.Count == 0)
+            {
+                log.Add("tile scope empty: no static mesh or brush texture packages; skip material bind");
+            }
         }
 
         int copied = CopyTextures(roots);
@@ -237,6 +240,10 @@ public static class L2InterludeMaterialBinder
     }
 
     static readonly Regex T3dMeshRe = new Regex(@"StaticMesh=StaticMesh'([A-Za-z0-9_]+)\.", RegexOptions.Compiled);
+    /// <summary>BSP brush polygons use <c>Texture=Package.Group.Name</c>; terrain and actors use <c>Texture'Package...</c>.</summary>
+    static readonly Regex T3dTexturePkgRe = new Regex(
+        @"Texture(?:=|')(?:Texture')?([A-Za-z0-9_]+)\.",
+        RegexOptions.Compiled);
     static readonly Regex JsonRefRe = new Regex(@"""(?:texture|staticMesh)""\s*:\s*""([A-Za-z0-9_]+)\.", RegexOptions.Compiled);
 
     static HashSet<string> LoadTileScopePackages(string tile)
@@ -256,15 +263,20 @@ public static class L2InterludeMaterialBinder
         }
 
         if (dump.DumpPath != null)
-            foreach (Match m in T3dMeshRe.Matches(File.ReadAllText(dump.DumpPath)))
+        {
+            string t3dText = File.ReadAllText(dump.DumpPath);
+            foreach (Match m in T3dMeshRe.Matches(t3dText))
                 scope.Add(m.Groups[1].Value);
+            foreach (Match m in T3dTexturePkgRe.Matches(t3dText))
+                scope.Add(m.Groups[1].Value);
+        }
 
         string brushes = dump.SidecarPath("Brushes.json");
         if (File.Exists(brushes))
             foreach (Match m in JsonRefRe.Matches(File.ReadAllText(brushes)))
                 scope.Add(m.Groups[1].Value);
 
-        return scope.Count > 0 ? scope : null;
+        return scope;
     }
 
     [MenuItem("Shnok/0.2. [Interlude] Fix water / translucent StaticMesh materials")]
