@@ -228,4 +228,56 @@ public sealed class InventoryCrystallize3010EditModeTests
         table.Initialize();
         TablePacketServices.Bind(systemMessages: table);
     }
+
+    /// <summary>Read/restore injected slots without <see cref="ItemTable.Instance"/> fallback logs.</summary>
+    readonly struct SavedTableBindings
+    {
+        const BindingFlags StaticPrivate = BindingFlags.Static | BindingFlags.NonPublic;
+
+        public readonly ItemTable Items;
+        public readonly ItemNameTable ItemNames;
+        public readonly ArmorgrpTable ArmorGrps;
+        public readonly WeapongrpTable WeaponGrps;
+        public readonly EtcItemgrpTable EtcItemGrps;
+        public readonly bool ItemsEditModeOverride;
+
+        SavedTableBindings(
+            ItemTable items,
+            ItemNameTable itemNames,
+            ArmorgrpTable armorGrps,
+            WeapongrpTable weaponGrps,
+            EtcItemgrpTable etcItemGrps,
+            bool itemsEditModeOverride)
+        {
+            Items = items;
+            ItemNames = itemNames;
+            ArmorGrps = armorGrps;
+            WeaponGrps = weaponGrps;
+            EtcItemGrps = etcItemGrps;
+            ItemsEditModeOverride = itemsEditModeOverride;
+        }
+
+        public static SavedTableBindings Capture()
+        {
+            System.Type services = typeof(TablePacketServices);
+            return new SavedTableBindings(
+                (ItemTable)services.GetField("_items", StaticPrivate).GetValue(null),
+                (ItemNameTable)services.GetField("_itemNames", StaticPrivate).GetValue(null),
+                (ArmorgrpTable)services.GetField("_armorGrps", StaticPrivate).GetValue(null),
+                (WeapongrpTable)services.GetField("_weaponGrps", StaticPrivate).GetValue(null),
+                (EtcItemgrpTable)services.GetField("_etcItemGrps", StaticPrivate).GetValue(null),
+                (bool)services.GetField("_itemsEditModeOverride", StaticPrivate).GetValue(null));
+        }
+
+        public void Restore()
+        {
+            System.Type services = typeof(TablePacketServices);
+            services.GetField("_items", StaticPrivate).SetValue(null, Items);
+            services.GetField("_itemNames", StaticPrivate).SetValue(null, ItemNames);
+            services.GetField("_armorGrps", StaticPrivate).SetValue(null, ArmorGrps);
+            services.GetField("_weaponGrps", StaticPrivate).SetValue(null, WeaponGrps);
+            services.GetField("_etcItemGrps", StaticPrivate).SetValue(null, EtcItemGrps);
+            services.GetField("_itemsEditModeOverride", StaticPrivate).SetValue(null, ItemsEditModeOverride);
+        }
+    }
 }
