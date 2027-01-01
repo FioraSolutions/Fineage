@@ -21,16 +21,22 @@ public sealed class Gludio19_21TownTile1855EditModeTests
     const int ExpectedHiddenQuads = 1191;
     const int ExpectedDrawScale3DActors = 24;
 
+    static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
     static string ProjectRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
     static string TileDir => Path.Combine(Application.dataPath, "Resources/Data/Maps", TileId);
     static string MeshPath => Path.Combine(TileDir, TileId + "_Mesh.asset");
-    static string T3dPath => Path.Combine(TileDir, "Meta", TileId + ".t3d");
     static string DataRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "Resources", "Data"));
+
+    static string PlacementT3dPath()
+    {
+        L2MetaDump placementDump = L2MetaDumpResolver.Resolve(RepoRoot, TileId);
+        return L2MetaDumpResolver.RequireT3dPath(placementDump);
+    }
 
     [Test]
     public void Retail_QuadVisibilityBitmap_hides_1191_quads_on_19_21()
     {
-        int[] words = ReadBitmapWords(T3dPath);
+        int[] words = ReadBitmapWords(PlacementT3dPath());
         int hidden = 0;
         for (int z = 0; z < RetailQuadSide; z++)
         {
@@ -49,7 +55,7 @@ public sealed class Gludio19_21TownTile1855EditModeTests
     public void Shipped_19_21_terrain_sheet_matches_visibility_bitmap()
     {
         Assert.IsTrue(File.Exists(MeshPath), "missing shipped sheet mesh " + MeshPath);
-        int[] words = ReadBitmapWords(T3dPath);
+        int[] words = ReadBitmapWords(PlacementT3dPath());
         HashSet<int> hiddenByBitmap = HiddenBitmapQuads(words);
         Assert.AreEqual(ExpectedHiddenQuads, hiddenByBitmap.Count);
 
@@ -156,8 +162,9 @@ public sealed class Gludio19_21TownTile1855EditModeTests
     [Test]
     public void Committed_19_21_brush_bake_is_stale_until_winding_emitter_rebake()
     {
-        Assert.IsTrue(File.Exists(T3dPath), "missing " + T3dPath);
-        var brushes = L2T3DBrushParser.ParseFile(T3dPath);
+        string t3dPath = PlacementT3dPath();
+        Assert.IsTrue(File.Exists(t3dPath), "missing " + t3dPath);
+        var brushes = L2T3DBrushParser.ParseFile(t3dPath);
         string stale = L2BspBrushBakeStamp.StaleReason(TileAssetFolder, brushes, ProjectRoot);
         Assert.IsNotNull(stale, "pre-PR2 stamp should be stale once windingEmitterVersion ships");
         StringAssert.Contains("windingEmitterVersion", stale);
