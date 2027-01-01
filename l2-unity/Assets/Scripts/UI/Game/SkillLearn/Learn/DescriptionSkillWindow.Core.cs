@@ -32,7 +32,13 @@ public partial class DescriptionSkillWindow : L2PopupWindow
 
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/SkillLearn/Learn/DescriptionSkillWindow");
+        _windowTemplate = LoadAsset(DescriptionSkillWindowCatalog.UxmlResource);
+    }
+
+    protected override void InitWindow(VisualElement root)
+    {
+        base.InitWindow(root);
+        DescriptionSkillWindowChrome.Apply(this, _windowEle);
     }
 
     protected override IEnumerator BuildWindow(VisualElement root)
@@ -40,21 +46,13 @@ public partial class DescriptionSkillWindow : L2PopupWindow
         InitWindow(root);
         yield return new WaitForEndOfFrame();
 
-        var dragArea = GetElementByClass("drag-area");
-        DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-        dragArea.AddManipulator(drag);
-
         _content = GetElementById("Content");
         _spLabel = (Label)GetElementById("spCount");
         _backButton = (Button)GetElementById("BackButton");
         _okButton = (Button)GetElementById("LearnButton");
-        _backButton = (Button)GetElementById("BackButton");
         _backButton.RegisterCallback<ClickEvent>(OnBack);
         _okButton.RegisterCallback<ClickEvent>(OnLearnSkill);
 
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterClickWindowEvent(_windowEle, dragArea);
         OnCenterScreen(_root);
-
     }
 }
