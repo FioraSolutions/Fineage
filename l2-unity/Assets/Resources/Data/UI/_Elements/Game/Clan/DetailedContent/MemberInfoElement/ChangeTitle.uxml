@@ -1,34 +1,34 @@
 <engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <engine:GroupBox name="MemberInfoChangeRank" class="quantity-window" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; width: auto; height: auto; flex-direction: row; position: absolute; flex-shrink: 1; flex-grow: 1; align-content: stretch; align-self: center; justify-content: center;">
-        <engine:GroupBox name="Content" style="position: absolute; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; height: auto; width: auto; max-width: none; max-height: none; padding-right: 0; flex-shrink: 1; flex-grow: 1; align-items: stretch;">
-            <engine:GroupBox name="Header" style="margin-top: 0; margin-right: 0; margin-bottom: 10%; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; align-items: stretch; align-self: auto;">
-                <engine:GroupBox name="Info1" style="margin-top: 0; margin-right: 0; margin-bottom: 16.5%; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row; height: auto; width: auto; align-self: flex-start; justify-content: center; align-items: auto; align-content: flex-start;">
-                    <engine:VisualElement style="flex-grow: 1; width: 32px; height: 32px; max-height: 32px; max-width: 32px; background-image: resource(&apos;Data/UI/Assets/Calculator/ICON_DF_Exclamation&apos;); min-width: 32px; min-height: 32px; display: none; visibility: hidden; overflow: hidden;" />
-                    <engine:Label text="Enter name" name="labelText" class="calculator-header-label" style="margin-top: 10px; margin-right: 0; margin-bottom: 0; margin-left: 8px; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(206, 206, 206); font-size: 11px; -unity-font-definition: resource(&apos;Data/UI/Font/tahoma&apos;);" />
+    <engine:GroupBox name="MemberInfoChangeRank" class="l2-drop-down-windows il-native-clan-change-title-memberinfochangerank">
+        <engine:GroupBox name="Content" class="il-native-clan-change-title-content">
+            <engine:GroupBox name="Header" class="il-native-clan-change-title-header">
+                <engine:GroupBox name="Info1" class="il-native-clan-change-title-info1">
+                    <engine:VisualElement class="il-native-clan-change-title-visualelement-1 il-native-ui-hidden" />
+                    <engine:Label text="Enter name" name="labelText" class="calculator-header-label il-native-clan-change-title-labeltext" />
                 </engine:GroupBox>
-                <engine:VisualElement name="ID" picking-mode="Ignore" style="flex-grow: 1; flex-direction: row; height: 15px; flex-shrink: 1; width: auto; align-self: flex-start; align-items: stretch; margin-left: 0; padding-left: 0;">
-                    <engine:VisualElement name="IDInput" picking-mode="Ignore" class="login-input-container" style="margin-left: 0;">
-                        <engine:VisualElement name="UserInputBg" picking-mode="Ignore" class="calculator_field_bg" style="flex-grow: 1; position: absolute; width: 100%; height: 28px; -unity-slice-left: 18; -unity-slice-top: 18; -unity-slice-right: 18; -unity-slice-bottom: 18; opacity: 1; display: flex; visibility: visible; overflow: visible;" />
-                        <engine:TextField max-length="24" name="userInputField" tabindex="1" style="height: 22px; margin-top: 1px; width: auto; overflow: visible; margin-right: 0; flex-shrink: 1; flex-grow: 1; margin-bottom: 1px;" />
+                <engine:VisualElement name="ID" picking-mode="Ignore" class="il-native-clan-change-title-id">
+                    <engine:VisualElement name="IDInput" picking-mode="Ignore" class="login-input-container il-native-clan-change-title-idinput">
+                        <engine:VisualElement name="UserInputBg" picking-mode="Ignore" class="calculator_field_bg il-native-clan-change-title-userinputbg" />
+                        <engine:TextField max-length="24" name="userInputField" tabindex="1" class="il-native-clan-change-title-userinputfield" />
                     </engine:VisualElement>
                 </engine:VisualElement>
             </engine:GroupBox>
-            <engine:GroupBox name="Footer" style="margin-top: 11.5%; margin-right: 0; margin-bottom: 0; margin-left: 3px; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row; align-self: stretch; justify-content: center; align-items: stretch; flex-grow: 0; flex-shrink: 0; width: auto;">
-                <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="OkTitleButton" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0);">
+            <engine:GroupBox name="Footer" class="il-native-clan-change-title-footer">
+                <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="OkTitleButton" class="l2-button il-native-clan-detail-btn-base">
                     <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                    <engine:Label text="OK" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label" style="letter-spacing: 0;" />
+                    <engine:Label text="OK" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label il-native-sysmsg-dropdown-btn-label" />
                 </engine:Button>
-                <engine:Button text="CancelButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="CancelTitleButton" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0);">
+                <engine:Button text="CancelButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="CancelTitleButton" class="l2-button il-native-clan-detail-btn-base">
                     <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                    <engine:Label text="Cancel" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label" style="letter-spacing: 0;" />
+                    <engine:Label text="Cancel" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label il-native-sysmsg-dropdown-btn-label" />
                 </engine:Button>
             </engine:GroupBox>
-            <engine:GroupBox name="cancelTitle" style="margin-top: 15px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; flex-direction: row; padding-left: 5px;">
-                <engine:Label text="Remove clan title" name="cancelText" class="calculator-header-label" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(206, 206, 206); font-size: 11px; -unity-font-definition: resource(&apos;Data/UI/Font/tahoma&apos;); align-self: center;" />
-                <engine:Button parse-escape-sequences="true" display-tooltip-when-elided="true" name="DelTitleButton" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0); width: 52px; margin-left: 30.5%;">
+            <engine:GroupBox name="cancelTitle" class="il-native-clan-change-title-canceltitle">
+                <engine:Label text="Remove clan title" name="cancelText" class="calculator-header-label il-native-clan-change-title-canceltext" />
+                <engine:Button parse-escape-sequences="true" display-tooltip-when-elided="true" name="DelTitleButton" class="l2-button il-native-clan-change-title-deltitlebutton">
                     <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                    <engine:Label text="Delete" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label" style="letter-spacing: 0;" />
+                    <engine:Label text="Delete" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label il-native-sysmsg-dropdown-btn-label" />
                 </engine:Button>
             </engine:GroupBox>
         </engine:GroupBox>

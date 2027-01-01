@@ -16867,3 +16867,6335 @@
     padding-left: 0;
     flex-direction: row;
 }
+
+.il-native-sysmsg-dialog-btn {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+}
+.il-native-sysmsg-dialog-title {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 8px;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    color: rgb(206, 206, 206);
+    font-size: 11px;
+    -unity-font-definition: resource('Data/UI/Font/tahoma');
+}
+.il-native-sysmsg-dialog-icon {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    max-height: 32px;
+    max-width: 32px;
+    background-image: resource('Data/UI/Assets/Calculator/ICON_DF_Exclamation');
+    min-width: 32px;
+    min-height: 32px;
+}
+.il-native-sysmsg-dialog-info {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+    height: 50px;
+    width: 268px;
+}
+.il-native-sysmsg-dialog-shell {
+    overflow: hidden;
+    width: 321px;
+    height: 100%;
+    bottom: 0;
+    position: absolute;
+    max-width: none;
+    max-height: none;
+}
+.il-native-sysmsg-dialog-root {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 320px;
+    height: 150px;
+    flex-direction: row;
+    position: absolute;
+}
+/* #3011 Batch 16: final inline-only Game UXML */
+
+/* #3011 Batch 16: Action/ActionWindow.uxml */
+
+.il-native-action-actionwindow-defaultwindowsaction {
+    width: 317px;
+    height: 575px;
+    position: absolute;
+}
+
+.il-native-action-actionwindow-background {
+    flex-grow: 1;
+    min-width: auto;
+    min-height: auto;
+    justify-content: flex-start;
+    align-items: flex-start;
+    position: absolute;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    height: 91%;
+    top: 38px;
+    width: 95%;
+    left: 8px;
+    display: flex;
+    visibility: visible;
+    overflow: visible;
+    opacity: 1;
+}
+
+.il-native-action-actionwindow-boxheader {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    position: absolute;
+    top: 15px;
+    align-self: stretch;
+    height: 4%;
+    width: 88%;
+}
+
+.il-native-action-actionwindow-boxcontent {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    position: absolute;
+    top: 50px;
+    left: 15px;
+    align-self: stretch;
+    width: 92%;
+    height: 89%;
+}
+
+.il-native-action-actionwindow-top {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+.il-native-action-actionwindow-text {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 3%;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    top: auto;
+}
+
+.il-native-action-actionwindow-label-1 {
+    color: rgb(223, 222, 222);
+    font-size: 12px;
+    -unity-text-outline-width: 0.2px;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    left: 0;
+}
+
+.il-native-action-actionwindow-center {
+    margin-top: 1.5%;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 100%;
+}
+
+.il-native-action-actionwindow-box48 {
+    width: 289px;
+    height: 144px;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    background-image: resource('Data/UI/Window/Action/itemwindow_df_slotbox_4x8');
+}
+
+.il-native-action-actionwindow-rows1 {
+    margin-top: 1px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+}
+
+.il-native-action-actionwindow-row0 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image0 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action001');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image1 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action002');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image2 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action003');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row3 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image3 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action005');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row4 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image4 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action007');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row5 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image5 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action008');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row6 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image6 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action010');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row7 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image10 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action018');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-rows2 {
+    margin-top: 2px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+}
+
+.il-native-action-actionwindow-row0 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image28 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action028');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image40 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action040');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image55 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action044');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row3 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image57 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action046');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row4 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image58 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action047');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row5 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image59 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action048');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row6 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image61 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action050');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row7 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image64 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/Action053');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-rows3 {
+    margin-top: 2px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+}
+
+.il-native-action-actionwindow-row0 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image65 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/Action054');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image76 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action065');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image77 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action066');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row3 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image92 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action080');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row4 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image4 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row5 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image5 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row6 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image6 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row7 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image7 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-rows4 {
+    margin-top: 2px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+}
+
+.il-native-action-actionwindow-row0 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image0 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image1 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image2 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row3 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image3 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row4 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image4 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row5 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image5 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row6 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image6 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row7 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image7 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-text {
+    margin-top: 3%;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 3%;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+.il-native-action-actionwindow-label-2 {
+    color: rgb(223, 222, 222);
+    font-size: 12px;
+    -unity-text-outline-width: 0.2px;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    left: 0;
+}
+
+.il-native-action-actionwindow-box28 {
+    margin-top: 1.5%;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    background-image: resource('Data/UI/Window/Action/itemwindow_df_slotbox_2x8');
+    width: 289px;
+    height: 72px;
+}
+
+.il-native-action-actionwindow-rows0 {
+    margin-top: 1px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+}
+
+.il-native-action-actionwindow-row0 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image7 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action011');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image8 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action012');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image9 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action013');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row3 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image11 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action019');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row4 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image50 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action041');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row5 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image56 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action045');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row6 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image6 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row7 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image7 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-rows1 {
+    margin-top: 2px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+}
+
+.il-native-action-actionwindow-row0 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image0 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image1 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image2 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row3 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image3 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row4 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image4 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row5 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image5 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row6 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image6 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row7 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image7 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-text {
+    margin-top: 3%;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 3%;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+.il-native-action-actionwindow-label-3 {
+    color: rgb(223, 222, 222);
+    font-size: 12px;
+    -unity-text-outline-width: 0.2px;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    left: 0;
+}
+
+.il-native-action-actionwindow-box28 {
+    margin-top: 1.7%;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    background-image: resource('Data/UI/Window/Action/itemwindow_df_slotbox_2x8');
+    width: 289px;
+    height: 72px;
+}
+
+.il-native-action-actionwindow-rows0 {
+    margin-top: 1px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+}
+
+.il-native-action-actionwindow-row0 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image78 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action067');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image79 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action068');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image80 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action069');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row3 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image81 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action070');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row4 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image82 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action071');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row5 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image83 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action072');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row6 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image84 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action073');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row7 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image85 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action074');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-rows1 {
+    margin-top: 2px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+}
+
+.il-native-action-actionwindow-row0 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image0 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image1 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image2 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row3 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image3 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row4 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image4 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row5 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image5 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row6 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image6 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row7 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image7 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-text {
+    margin-top: 3%;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 3%;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+.il-native-action-actionwindow-label-4 {
+    color: rgb(223, 222, 222);
+    font-size: 12px;
+    -unity-text-outline-width: 0.2px;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    left: 0;
+}
+
+.il-native-action-actionwindow-box38 {
+    margin-top: 1.7%;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    background-image: resource('Data/UI/Window/Action/itemwindow_df_slotbox_3x8');
+    width: 289px;
+    height: 108px;
+}
+
+.il-native-action-actionwindow-rows0 {
+    margin-top: 1px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+}
+
+.il-native-action-actionwindow-row0 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image12 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action015');
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image13 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action016');
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image14 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action017');
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row3 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image24 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action020');
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row4 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image25 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action021');
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row5 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image26 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action022');
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row6 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image29 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action029');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row7 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image30 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action030');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-rows1 {
+    margin-top: 1px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+}
+
+.il-native-action-actionwindow-row0 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image31 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action031');
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image33 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action032');
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image34 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action033');
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row3 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image35 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action034');
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row4 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image62 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action051');
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row5 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image66 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/Action055');
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row6 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image71 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action060');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row7 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image72 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action061');
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-rows2 {
+    margin-top: 1px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+}
+
+.il-native-action-actionwindow-row0 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image73 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action062');
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image87 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action077');
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Action/Row/itemwindow_df_frame_Clear');
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image88 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: resource('Data/UI/Window/Action/Row/button_img/action078');
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row3 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image3 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row4 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image4 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row5 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image5 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+    margin-bottom: 0.5px;
+}
+
+.il-native-action-actionwindow-row6 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image6 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+.il-native-action-actionwindow-row7 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.il-native-action-actionwindow-grow {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-image: none;
+    min-width: 34px;
+    min-height: 34px;
+}
+
+.il-native-action-actionwindow-image7 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    background-image: none;
+    margin-top: 0.5px;
+}
+
+
+/* #3011 Batch 16: Action/NewUXMLTemplate.uxml */
+
+.il-native-action-newuxmltemplate-defaultwindowsaction {
+    width: 317px;
+    height: 575px;
+    position: absolute;
+}
+
+.il-native-action-newuxmltemplate-background {
+    flex-grow: 1;
+    min-width: auto;
+    min-height: auto;
+    justify-content: flex-start;
+    align-items: flex-start;
+    position: absolute;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    height: 91%;
+    top: 38px;
+    width: 95%;
+    left: 8px;
+    display: flex;
+    visibility: visible;
+    overflow: visible;
+    opacity: 1;
+}
+
+.il-native-action-newuxmltemplate-boxheader {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    position: absolute;
+    top: 15px;
+    align-self: stretch;
+    height: 4%;
+    width: 88%;
+}
+
+.il-native-action-newuxmltemplate-boxcontent {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+
+/* #3011 Batch 16: Calculator/QuantityInput.uxml */
+
+.il-native-calculator-quantityinput-2panels {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 465px;
+    height: 153px;
+    flex-direction: row;
+    position: absolute;
+}
+
+.il-native-calculator-quantityinput-alerttemplate {
+    overflow: hidden;
+    width: 321px;
+    height: 100%;
+    bottom: 0;
+    position: absolute;
+    max-width: none;
+    max-height: none;
+}
+
+.il-native-calculator-quantityinput-visualelement-1 {
+    flex-grow: 1;
+    position: absolute;
+    width: 322px;
+    height: 112px;
+    background-color: rgb(0, 0, 0);
+    opacity: 0.24;
+    top: 16px;
+    left: 16px;
+    display: none;
+    visibility: hidden;
+    overflow: hidden;
+}
+
+.il-native-calculator-quantityinput-content {
+    position: absolute;
+    margin-top: 20px;
+    margin-right: 20px;
+    margin-bottom: 20px;
+    margin-left: 20px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    height: 100%;
+    width: 100%;
+    max-width: 320px;
+    max-height: 110px;
+}
+
+.il-native-calculator-quantityinput-header {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+.il-native-calculator-quantityinput-info1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+    height: 50px;
+    width: 268px;
+}
+
+.il-native-calculator-quantityinput-visualelement-2 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    max-height: 32px;
+    max-width: 32px;
+    background-image: resource('Data/UI/Assets/Calculator/ICON_DF_Exclamation');
+}
+
+.il-native-calculator-quantityinput-labeltext {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 8px;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    color: rgb(222, 222, 222);
+    font-size: 11px;
+    -unity-font-definition: resource('Data/UI/Font/tahoma');
+}
+
+.il-native-calculator-quantityinput-body {
+    margin-top: 0;
+    margin-right: 20px;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+.il-native-calculator-quantityinput-id {
+    flex-grow: 1;
+    flex-direction: row;
+    height: 15px;
+    flex-shrink: 0;
+    width: 65%;
+    align-self: center;
+}
+
+.il-native-calculator-quantityinput-userinputbg {
+    flex-grow: 1;
+    position: absolute;
+    width: 100%;
+    height: 28px;
+    -unity-slice-left: 18;
+    -unity-slice-top: 18;
+    -unity-slice-right: 18;
+    -unity-slice-bottom: 18;
+    opacity: 1;
+    display: flex;
+    visibility: visible;
+    overflow: visible;
+}
+
+.il-native-calculator-quantityinput-userinputfield {
+    height: 22px;
+    margin-top: -2px;
+    width: 198px;
+    overflow: visible;
+    margin-right: 0;
+}
+
+.il-native-calculator-quantityinput-footer {
+    margin-top: 10%;
+    margin-right: 20px;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+    align-self: center;
+}
+
+.il-native-calculator-quantityinput-successbutton {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+}
+
+.il-native-calculator-quantityinput-buttonlabel {
+    letter-spacing: 0;
+}
+
+.il-native-calculator-quantityinput-closebutton {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+}
+
+.il-native-calculator-quantityinput-buttonlabel {
+    letter-spacing: 0;
+}
+
+.il-native-calculator-quantityinput-alerttemplate {
+    overflow: hidden;
+    width: 152px;
+    height: 100%;
+    bottom: 0;
+    position: absolute;
+    max-width: none;
+    max-height: none;
+    left: 313px;
+    flex-shrink: 0;
+    flex-grow: 1;
+    align-items: flex-start;
+}
+
+.il-native-calculator-quantityinput-content {
+    position: absolute;
+    margin-top: 17px;
+    margin-right: 20px;
+    margin-bottom: 5px;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    height: 123px;
+    width: 119px;
+    max-width: 440px;
+    max-height: 210px;
+    left: 8px;
+    top: 4px;
+    flex-direction: row;
+}
+
+.il-native-calculator-quantityinput-buttonnumber {
+    margin-top: 0;
+    margin-right: -6px;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    width: auto;
+}
+
+.il-native-calculator-quantityinput-row1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    width: auto;
+    height: 28px;
+    max-height: none;
+    max-width: none;
+    flex-direction: row;
+}
+
+.il-native-calculator-quantityinput-button1 {
+    height: 29px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 30px;
+    margin-right: 0;
+}
+
+.il-native-calculator-quantityinput-buttonbg {
+    height: 31px;
+    bottom: 0;
+    right: -9px;
+    width: 33px;
+    min-height: auto;
+}
+
+.il-native-calculator-quantityinput-buttonlabel {
+    letter-spacing: 0;
+    height: 20px;
+    width: 26px;
+    font-size: 11px;
+    color: rgba(210, 201, 173, 0.96);
+}
+
+.il-native-calculator-quantityinput-button2 {
+    height: 29px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 30px;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.il-native-calculator-quantityinput-buttonbg {
+    height: 31px;
+    bottom: 0;
+    right: -9px;
+    width: 33px;
+    min-height: auto;
+}
+
+.il-native-calculator-quantityinput-buttonlabel {
+    letter-spacing: 0;
+    height: 20px;
+    width: 26px;
+    font-size: 11px;
+    color: rgba(210, 201, 173, 0.96);
+}
+
+.il-native-calculator-quantityinput-button3 {
+    height: 29px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 30px;
+    margin-left: 0;
+}
+
+.il-native-calculator-quantityinput-buttonbg {
+    height: 31px;
+    bottom: 0;
+    right: -9px;
+    width: 33px;
+    min-height: auto;
+}
+
+.il-native-calculator-quantityinput-buttonlabel {
+    letter-spacing: 0;
+    height: 20px;
+    width: 26px;
+    font-size: 11px;
+    color: rgba(210, 201, 173, 0.96);
+}
+
+.il-native-calculator-quantityinput-row2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    width: auto;
+    height: 28px;
+    max-height: none;
+    max-width: none;
+    flex-direction: row;
+}
+
+.il-native-calculator-quantityinput-button4 {
+    height: 29px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 30px;
+    margin-right: 0;
+}
+
+.il-native-calculator-quantityinput-buttonbg {
+    height: 31px;
+    bottom: 0;
+    right: -9px;
+    width: 33px;
+    min-height: auto;
+}
+
+.il-native-calculator-quantityinput-buttonlabel {
+    letter-spacing: 0;
+    height: 20px;
+    width: 26px;
+    font-size: 11px;
+    color: rgba(210, 201, 173, 0.96);
+}
+
+.il-native-calculator-quantityinput-button5 {
+    height: 29px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 30px;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.il-native-calculator-quantityinput-buttonbg {
+    height: 31px;
+    bottom: 0;
+    right: -9px;
+    width: 33px;
+    min-height: auto;
+}
+
+.il-native-calculator-quantityinput-buttonlabel {
+    letter-spacing: 0;
+    height: 20px;
+    width: 26px;
+    font-size: 11px;
+    color: rgba(210, 201, 173, 0.96);
+}
+
+.il-native-calculator-quantityinput-button6 {
+    height: 29px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 30px;
+    margin-left: 0;
+}
+
+.il-native-calculator-quantityinput-buttonbg {
+    height: 31px;
+    bottom: 0;
+    right: -9px;
+    width: 33px;
+    min-height: auto;
+}
+
+.il-native-calculator-quantityinput-buttonlabel {
+    letter-spacing: 0;
+    height: 20px;
+    width: 26px;
+    font-size: 11px;
+    color: rgba(210, 201, 173, 0.96);
+}
+
+.il-native-calculator-quantityinput-row3 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    width: auto;
+    height: 28px;
+    max-height: none;
+    max-width: none;
+    flex-direction: row;
+}
+
+.il-native-calculator-quantityinput-button7 {
+    height: 29px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 30px;
+    margin-right: 0;
+}
+
+.il-native-calculator-quantityinput-buttonbg {
+    height: 31px;
+    bottom: 0;
+    right: -9px;
+    width: 33px;
+    min-height: auto;
+}
+
+.il-native-calculator-quantityinput-buttonlabel {
+    letter-spacing: 0;
+    height: 20px;
+    width: 26px;
+    font-size: 11px;
+    color: rgba(210, 201, 173, 0.96);
+}
+
+.il-native-calculator-quantityinput-button8 {
+    height: 29px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 30px;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.il-native-calculator-quantityinput-buttonbg {
+    height: 31px;
+    bottom: 0;
+    right: -9px;
+    width: 33px;
+    min-height: auto;
+}
+
+.il-native-calculator-quantityinput-buttonlabel {
+    letter-spacing: 0;
+    height: 20px;
+    width: 26px;
+    font-size: 11px;
+    color: rgba(210, 201, 173, 0.96);
+}
+
+.il-native-calculator-quantityinput-button9 {
+    height: 29px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 30px;
+    margin-left: 0;
+}
+
+.il-native-calculator-quantityinput-buttonbg {
+    height: 31px;
+    bottom: 0;
+    right: -9px;
+    width: 33px;
+    min-height: auto;
+}
+
+.il-native-calculator-quantityinput-buttonlabel {
+    letter-spacing: 0;
+    height: 20px;
+    width: 26px;
+    font-size: 11px;
+    color: rgba(210, 201, 173, 0.96);
+}
+
+.il-native-calculator-quantityinput-row4 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    width: auto;
+    height: 28px;
+    max-height: none;
+    max-width: none;
+    flex-direction: row;
+}
+
+.il-native-calculator-quantityinput-button0 {
+    height: 29px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 30px;
+    margin-right: 0;
+}
+
+.il-native-calculator-quantityinput-buttonbg {
+    height: 31px;
+    bottom: 0;
+    right: -9px;
+    width: 33px;
+    min-height: auto;
+}
+
+.il-native-calculator-quantityinput-buttonlabel {
+    letter-spacing: 0;
+    height: 20px;
+    width: 26px;
+    font-size: 11px;
+    color: rgba(210, 201, 173, 0.96);
+}
+
+.il-native-calculator-quantityinput-buttonall {
+    height: 29px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 50px;
+    margin-left: 0;
+}
+
+.il-native-calculator-quantityinput-buttonbg {
+    height: 31px;
+    bottom: 0;
+    right: 19px;
+    width: 63px;
+    min-height: auto;
+}
+
+.il-native-calculator-quantityinput-buttonlabel {
+    letter-spacing: 0;
+    height: 20px;
+    width: 55px;
+    font-size: 11px;
+    color: rgba(210, 201, 173, 0.96);
+}
+
+.il-native-calculator-quantityinput-buttonsupport {
+    padding-left: 0;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.il-native-calculator-quantityinput-rowbs {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    width: auto;
+    height: 58px;
+    max-height: none;
+    max-width: none;
+    flex-direction: column;
+}
+
+.il-native-calculator-quantityinput-buttonbs {
+    height: 47px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 30px;
+    margin-right: 0;
+    margin-left: 0;
+}
+
+.il-native-calculator-quantityinput-buttonbg {
+    height: 59px;
+    bottom: 0;
+    right: -9px;
+    width: 35px;
+    min-height: auto;
+}
+
+.il-native-calculator-quantityinput-buttonlabel {
+    letter-spacing: 0;
+    height: 48px;
+    width: 29px;
+    font-size: 11px;
+    color: rgba(210, 201, 173, 0.96);
+}
+
+.il-native-calculator-quantityinput-rowc {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    width: auto;
+    height: 58px;
+    max-height: none;
+    max-width: none;
+    flex-direction: column;
+}
+
+.il-native-calculator-quantityinput-buttonc {
+    height: 47px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 30px;
+    margin-right: 0;
+    margin-left: 0;
+    margin-top: 0;
+}
+
+.il-native-calculator-quantityinput-buttonbg {
+    height: 59px;
+    bottom: -26px;
+    right: -9px;
+    width: 35px;
+    min-height: auto;
+}
+
+.il-native-calculator-quantityinput-buttonlabel {
+    letter-spacing: 0;
+    height: 48px;
+    width: 29px;
+    font-size: 11px;
+    color: rgba(210, 201, 173, 0.96);
+}
+
+
+/* #3011 Batch 16: Clan/DetailedContent/MemberInfoElement/ChangeTitle.uxml */
+
+.il-native-clan-change-title-memberinfochangerank {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: auto;
+    height: auto;
+    flex-direction: row;
+    position: absolute;
+    flex-shrink: 1;
+    flex-grow: 1;
+    align-content: stretch;
+    align-self: center;
+    justify-content: center;
+}
+
+.il-native-clan-change-title-content {
+    position: absolute;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    height: auto;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    padding-right: 0;
+    flex-shrink: 1;
+    flex-grow: 1;
+    align-items: stretch;
+}
+
+.il-native-clan-change-title-header {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 10%;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-items: stretch;
+    align-self: auto;
+}
+
+.il-native-clan-change-title-info1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 16.5%;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+    height: auto;
+    width: auto;
+    align-self: flex-start;
+    justify-content: center;
+    align-items: auto;
+    align-content: flex-start;
+}
+
+.il-native-clan-change-title-visualelement-1 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    max-height: 32px;
+    max-width: 32px;
+    background-image: resource('Data/UI/Assets/Calculator/ICON_DF_Exclamation');
+    min-width: 32px;
+    min-height: 32px;
+    display: none;
+    visibility: hidden;
+    overflow: hidden;
+}
+
+.il-native-clan-change-title-labeltext {
+    margin-top: 10px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 8px;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    color: rgb(206, 206, 206);
+    font-size: 11px;
+    -unity-font-definition: resource('Data/UI/Font/tahoma');
+}
+
+.il-native-clan-change-title-id {
+    flex-grow: 1;
+    flex-direction: row;
+    height: 15px;
+    flex-shrink: 1;
+    width: auto;
+    align-self: flex-start;
+    align-items: stretch;
+    margin-left: 0;
+    padding-left: 0;
+}
+
+.il-native-clan-change-title-idinput {
+    margin-left: 0;
+}
+
+.il-native-clan-change-title-userinputbg {
+    flex-grow: 1;
+    position: absolute;
+    width: 100%;
+    height: 28px;
+    -unity-slice-left: 18;
+    -unity-slice-top: 18;
+    -unity-slice-right: 18;
+    -unity-slice-bottom: 18;
+    opacity: 1;
+    display: flex;
+    visibility: visible;
+    overflow: visible;
+}
+
+.il-native-clan-change-title-userinputfield {
+    height: 22px;
+    margin-top: 1px;
+    width: auto;
+    overflow: visible;
+    margin-right: 0;
+    flex-shrink: 1;
+    flex-grow: 1;
+    margin-bottom: 1px;
+}
+
+.il-native-clan-change-title-footer {
+    margin-top: 11.5%;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 3px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+    align-self: stretch;
+    justify-content: center;
+    align-items: stretch;
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: auto;
+}
+
+.il-native-clan-change-title-oktitlebutton {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+}
+
+.il-native-clan-change-title-buttonlabel {
+    letter-spacing: 0;
+}
+
+.il-native-clan-change-title-canceltitlebutton {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+}
+
+.il-native-clan-change-title-buttonlabel {
+    letter-spacing: 0;
+}
+
+.il-native-clan-change-title-canceltitle {
+    margin-top: 15px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    flex-direction: row;
+    padding-left: 5px;
+}
+
+.il-native-clan-change-title-canceltext {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    color: rgb(206, 206, 206);
+    font-size: 11px;
+    -unity-font-definition: resource('Data/UI/Font/tahoma');
+    align-self: center;
+}
+
+.il-native-clan-change-title-deltitlebutton {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 52px;
+    margin-left: 30.5%;
+}
+
+.il-native-clan-change-title-buttonlabel {
+    letter-spacing: 0;
+}
+
+
+/* #3011 Batch 16: Craft/Test.uxml */
+
+.il-native-craft-test-content {
+    flex-grow: 1;
+    flex-shrink: 1;
+    height: auto;
+    width: auto;
+}
+
+.il-native-craft-test-header {
+    flex-grow: 1;
+    width: auto;
+    height: auto;
+    margin-top: 2%;
+}
+
+.il-native-craft-test-containertext {
+    flex-grow: 0;
+    margin-left: 10%;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.il-native-craft-test-headertext {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.74);
+    align-self: auto;
+}
+
+.il-native-craft-test-body {
+    flex-grow: 1;
+    height: auto;
+    margin-top: 2%;
+    margin-right: 2%;
+    margin-bottom: 2%;
+    margin-left: 2%;
+    border-top-width: 5px;
+    border-right-width: 5px;
+    border-bottom-width: 5px;
+    border-left-width: 5px;
+    border-left-color: rgb(72, 31, 31);
+    border-right-color: rgb(72, 31, 31);
+    border-top-color: rgb(72, 31, 31);
+    border-bottom-color: rgb(72, 31, 31);
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+    border-bottom-right-radius: 5px;
+    border-bottom-left-radius: 5px;
+}
+
+.il-native-craft-test-containerbuttons {
+    flex-grow: 0;
+    flex-direction: row;
+    height: 32px;
+}
+
+.il-native-craft-test-conteinerborderbutton {
+    flex-grow: 0;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-left-color: rgba(0, 0, 0, 0.89);
+    border-right-color: rgba(0, 0, 0, 0.89);
+    border-top-color: rgba(0, 0, 0, 0.89);
+    border-bottom-color: rgba(0, 0, 0, 0.89);
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    margin-top: 2px;
+    margin-right: 2px;
+    margin-bottom: 2px;
+    margin-left: 2px;
+    align-self: flex-start;
+    align-items: center;
+}
+
+.il-native-craft-test-button1 {
+    flex-grow: 0;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    background-image: resource('Data/SysTextures/Icon/skill0049');
+}
+
+.il-native-craft-test-conteinerborderbutton {
+    flex-grow: 0;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-left-color: rgba(0, 0, 0, 0.89);
+    border-right-color: rgba(0, 0, 0, 0.89);
+    border-top-color: rgba(0, 0, 0, 0.89);
+    border-bottom-color: rgba(0, 0, 0, 0.89);
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    margin-top: 2px;
+    margin-right: 2px;
+    margin-bottom: 2px;
+    margin-left: 2px;
+    align-self: flex-start;
+    align-items: center;
+}
+
+.il-native-craft-test-button1 {
+    flex-grow: 0;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    background-image: resource('Data/SysTextures/Icon/skill0048');
+}
+
+.il-native-craft-test-conteinerborderbutton {
+    flex-grow: 0;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-left-color: rgba(0, 0, 0, 0.89);
+    border-right-color: rgba(0, 0, 0, 0.89);
+    border-top-color: rgba(0, 0, 0, 0.89);
+    border-bottom-color: rgba(0, 0, 0, 0.89);
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    margin-top: 2px;
+    margin-right: 2px;
+    margin-bottom: 2px;
+    margin-left: 2px;
+    align-self: flex-start;
+    align-items: center;
+}
+
+.il-native-craft-test-button1 {
+    flex-grow: 0;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    background-image: resource('Data/SysTextures/Icon/skill0054');
+}
+
+.il-native-craft-test-conteinerborderbutton {
+    flex-grow: 0;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-left-color: rgba(0, 0, 0, 0.89);
+    border-right-color: rgba(0, 0, 0, 0.89);
+    border-top-color: rgba(0, 0, 0, 0.89);
+    border-bottom-color: rgba(0, 0, 0, 0.89);
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    margin-top: 2px;
+    margin-right: 2px;
+    margin-bottom: 2px;
+    margin-left: 2px;
+    align-self: flex-start;
+    align-items: center;
+}
+
+.il-native-craft-test-button1 {
+    flex-grow: 0;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    background-image: resource('Data/SysTextures/Icon/skill0056');
+}
+
+.il-native-craft-test-conteinerborderbutton {
+    flex-grow: 0;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-left-color: rgba(0, 0, 0, 0.89);
+    border-right-color: rgba(0, 0, 0, 0.89);
+    border-top-color: rgba(0, 0, 0, 0.89);
+    border-bottom-color: rgba(0, 0, 0, 0.89);
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    margin-top: 2px;
+    margin-right: 2px;
+    margin-bottom: 2px;
+    margin-left: 2px;
+    align-self: flex-start;
+    align-items: center;
+}
+
+.il-native-craft-test-button1 {
+    flex-grow: 0;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    background-image: resource('Data/SysTextures/Icon/skill0096');
+}
+
+.il-native-craft-test-conteinerborderbutton {
+    flex-grow: 0;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-left-color: rgba(0, 0, 0, 0.89);
+    border-right-color: rgba(0, 0, 0, 0.89);
+    border-top-color: rgba(0, 0, 0, 0.89);
+    border-bottom-color: rgba(0, 0, 0, 0.89);
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    margin-top: 2px;
+    margin-right: 2px;
+    margin-bottom: 2px;
+    margin-left: 2px;
+    align-self: flex-start;
+    align-items: center;
+}
+
+.il-native-craft-test-button1 {
+    flex-grow: 0;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    background-image: resource('Data/SysTextures/Icon/skill0051');
+}
+
+.il-native-craft-test-conteinerborderbutton {
+    flex-grow: 0;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-left-color: rgba(0, 0, 0, 0.89);
+    border-right-color: rgba(0, 0, 0, 0.89);
+    border-top-color: rgba(0, 0, 0, 0.89);
+    border-bottom-color: rgba(0, 0, 0, 0.89);
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    margin-top: 2px;
+    margin-right: 2px;
+    margin-bottom: 2px;
+    margin-left: 2px;
+    align-self: flex-start;
+    align-items: center;
+}
+
+.il-native-craft-test-button1 {
+    flex-grow: 0;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    background-image: resource('Data/SysTextures/Icon/skill0069');
+}
+
+.il-native-craft-test-conteinerborderbutton {
+    flex-grow: 0;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-left-color: rgba(0, 0, 0, 0.89);
+    border-right-color: rgba(0, 0, 0, 0.89);
+    border-top-color: rgba(0, 0, 0, 0.89);
+    border-bottom-color: rgba(0, 0, 0, 0.89);
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    margin-top: 2px;
+    margin-right: 2px;
+    margin-bottom: 2px;
+    margin-left: 2px;
+    align-self: flex-start;
+    align-items: center;
+}
+
+.il-native-craft-test-button1 {
+    flex-grow: 0;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    background-image: resource('Data/SysTextures/Icon/skill0054');
+}
+
+.il-native-craft-test-conteinerborderbutton {
+    flex-grow: 0;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-left-color: rgba(0, 0, 0, 0.89);
+    border-right-color: rgba(0, 0, 0, 0.89);
+    border-top-color: rgba(0, 0, 0, 0.89);
+    border-bottom-color: rgba(0, 0, 0, 0.89);
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    margin-top: 2px;
+    margin-right: 2px;
+    margin-bottom: 2px;
+    margin-left: 2px;
+    align-self: flex-start;
+    align-items: center;
+}
+
+.il-native-craft-test-button1 {
+    flex-grow: 0;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    background-image: resource('Data/SysTextures/Icon/skill0054');
+}
+
+.il-native-craft-test-footer {
+    flex-grow: 1;
+    height: auto;
+    flex-direction: row;
+    align-self: auto;
+    width: 100%;
+    align-content: auto;
+    justify-content: center;
+    margin-bottom: 0;
+    margin-top: 3%;
+    align-items: flex-start;
+}
+
+.il-native-craft-test-mylocation {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+    align-self: flex-start;
+    display: flex;
+}
+
+.il-native-craft-test-buttonbg {
+    display: flex;
+}
+
+.il-native-craft-test-buttonlabel {
+    letter-spacing: 0;
+    display: flex;
+}
+
+.il-native-craft-test-button-1 {
+    margin-left: 50%;
+}
+
+.il-native-craft-test-buttonbg {
+    display: flex;
+}
+
+.il-native-craft-test-buttonlabel {
+    letter-spacing: 0;
+    display: flex;
+}
+
+
+/* #3011 Batch 16: Lineage2_Game.uxml */
+
+.il-native-lineage2-game-uicontainer {
+    opacity: 1;
+    display: flex;
+    background-color: rgba(173, 110, 0, 0);
+    flex-grow: 1;
+    position: absolute;
+    width: 100%;
+    height: 100%;
+}
+
+.il-native-lineage2-game-spacer {
+    flex-grow: 1;
+}
+
+.il-native-lineage2-game-uicontainerpopup {
+    opacity: 1;
+    display: flex;
+    background-color: rgba(173, 110, 0, 0);
+    flex-grow: 0;
+    width: 100%;
+    height: 100%;
+    flex-shrink: 0;
+}
+
+.il-native-lineage2-game-uicontainertooltip {
+    opacity: 1;
+    display: flex;
+    background-color: rgba(173, 110, 0, 0);
+    flex-grow: 0;
+    width: 100%;
+    height: 100%;
+    flex-shrink: 0;
+    position: absolute;
+}
+
+.il-native-lineage2-game-uicontainerslot {
+    opacity: 1;
+    display: flex;
+    background-color: rgba(173, 110, 0, 0);
+    flex-grow: 0;
+    width: 100%;
+    height: 100%;
+    flex-shrink: 0;
+    position: absolute;
+}
+
+.il-native-lineage2-game-loading {
+    flex-grow: 1;
+    position: absolute;
+    background-color: rgb(0, 0, 0);
+    width: 100%;
+    height: 100%;
+    align-self: center;
+    justify-content: flex-end;
+    display: none;
+}
+
+.il-native-lineage2-game-label-1 {
+    justify-content: space-around;
+    align-items: flex-end;
+    -unity-text-align: upper-right;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+    color: rgb(255, 255, 255);
+    margin-bottom: 17px;
+    margin-left: 3px;
+    margin-right: 19px;
+    font-size: 25px;
+}
+
+
+/* #3011 Batch 16: Map/MapAdenTemplate.uxml */
+
+.il-native-map-mapadentemplate-injectcontent {
+    flex-grow: 1;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+}
+
+.il-native-map-mapadentemplate-viewport {
+    flex-grow: 1;
+    overflow: hidden;
+    margin-left: 0;
+    margin-right: 0;
+    width: 328px;
+    height: 328px;
+    border-width: 0;
+}
+
+.il-native-map-mapadentemplate-map {
+    flex-grow: 0;
+    width: 1812px;
+    height: 2620px;
+    overflow: visible;
+    flex-shrink: 0;
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.il-native-map-mapadentemplate-minimappos {
+    flex-grow: 0;
+    background-image: resource('Data/UI/Map/MinimapPos');
+    flex-shrink: 0;
+    position: absolute;
+    width: 32px;
+    height: 32px;
+}
+
+.il-native-map-mapadentemplate-townmaplayer {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 328px;
+    height: 328px;
+    overflow: hidden;
+    background-color: rgb(0, 0, 0);
+}
+
+.il-native-map-mapadentemplate-townmapimage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1024px;
+    height: 1024px;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-map-mapadentemplate-townmapmarkers {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.il-native-map-mapadentemplate-townmapmarker {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    background-image: resource('Data/UI/Map/Town/town_pin');
+}
+
+
+/* #3011 Batch 16: SkillLearn/OnlySkillPanel.uxml */
+
+.il-native-skilllearn-onlyskillpanel-window {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 216px;
+    align-self: flex-start;
+}
+
+.il-native-skilllearn-onlyskillpanel-content {
+    display: flex;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+.il-native-skilllearn-onlyskillpanel-allpanel {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 100%;
+    height: auto;
+    background-image: none;
+    max-width: none;
+    max-height: none;
+}
+
+.il-native-skilllearn-onlyskillpanel-physicalcontent {
+    margin-top: 5px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    display: flex;
+}
+
+.il-native-skilllearn-onlyskillpanel-toplabel {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    height: 16px;
+    flex-direction: row;
+    display: none;
+    visibility: hidden;
+    overflow: hidden;
+}
+
+.il-native-skilllearn-onlyskillpanel-dfbutton {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 14px;
+    height: 14px;
+    border-left-width: 0;
+    border-bottom-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-left-color: rgba(149, 149, 149, 0);
+    border-right-color: rgba(149, 149, 149, 0);
+    border-top-color: rgba(149, 149, 149, 0);
+    border-bottom-color: rgba(149, 149, 149, 0);
+    background-color: rgba(188, 188, 188, 0);
+    align-self: center;
+    justify-content: flex-start;
+    align-items: center;
+    background-image: resource('Data/UI/Window/Skills/Button_DF_Skills_Down_v3');
+}
+
+.il-native-skilllearn-onlyskillpanel-linewhite {
+    flex-grow: 1;
+    background-image: resource('Data/UI/Window/Skills/GroupBox_df_LineBack');
+    width: 8.5px;
+    height: 2px;
+    max-width: 8.5px;
+    max-height: 2px;
+    align-self: center;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    margin-top: 41%;
+    -unity-text-outline-width: 0.3px;
+    -unity-text-outline-color: rgb(0, 0, 0);
+    border-top-left-radius: 0.4px;
+    border-top-right-radius: 0.4px;
+    border-bottom-right-radius: 0.4px;
+    border-bottom-left-radius: 0.4px;
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    border-left-color: rgba(0, 0, 0, 0);
+    border-right-color: rgba(0, 0, 0, 0);
+    border-top-color: rgba(0, 0, 0, 0);
+    border-bottom-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-skilllearn-onlyskillpanel-label-1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2%;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 8%;
+    padding-left: 0;
+    font-size: 12px;
+    color: rgb(223, 222, 222);
+    -unity-text-outline-width: 0.3px;
+    align-self: center;
+    -unity-font-style: normal;
+}
+
+.il-native-skilllearn-onlyskillpanel-skillbar {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 3px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 100%;
+    height: 35%;
+    background-image: none;
+    opacity: 1;
+}
+
+.il-native-skilllearn-onlyskillpanel-rowphysical {
+    margin-top: 5px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+.il-native-skilllearn-onlyskillpanel-magiccontent {
+    margin-top: 5%;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    display: flex;
+    visibility: visible;
+    overflow: visible;
+}
+
+.il-native-skilllearn-onlyskillpanel-toplabel {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    height: 16px;
+    flex-direction: row;
+    display: none;
+    visibility: hidden;
+    overflow: hidden;
+}
+
+.il-native-skilllearn-onlyskillpanel-dfbuttonmagic {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 14px;
+    height: 14px;
+    border-left-width: 0;
+    border-bottom-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-left-color: rgba(149, 149, 149, 0);
+    border-right-color: rgba(149, 149, 149, 0);
+    border-top-color: rgba(149, 149, 149, 0);
+    border-bottom-color: rgba(149, 149, 149, 0);
+    background-color: rgba(188, 188, 188, 0);
+    align-self: center;
+    justify-content: flex-start;
+    align-items: center;
+    background-image: resource('Data/UI/Window/Skills/Button_DF_Skills_Down_v3');
+}
+
+.il-native-skilllearn-onlyskillpanel-linewhite {
+    flex-grow: 1;
+    background-image: resource('Data/UI/Window/Skills/GroupBox_df_LineBack');
+    width: 8.5px;
+    height: 2px;
+    max-width: 8.5px;
+    max-height: 2px;
+    align-self: center;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    margin-top: 41%;
+    -unity-text-outline-width: 0.3px;
+    -unity-text-outline-color: rgb(0, 0, 0);
+    border-top-left-radius: 0.4px;
+    border-top-right-radius: 0.4px;
+    border-bottom-right-radius: 0.4px;
+    border-bottom-left-radius: 0.4px;
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    border-left-color: rgba(0, 0, 0, 0);
+    border-right-color: rgba(0, 0, 0, 0);
+    border-top-color: rgba(0, 0, 0, 0);
+    border-bottom-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-skilllearn-onlyskillpanel-label-2 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2%;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 8%;
+    padding-left: 0;
+    font-size: 12px;
+    color: rgb(223, 222, 222);
+    -unity-text-outline-width: 0.3px;
+    align-self: center;
+    -unity-font-style: normal;
+}
+
+.il-native-skilllearn-onlyskillpanel-skillbar {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 3px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 100%;
+    height: 35%;
+    background-image: none;
+    opacity: 1;
+}
+
+.il-native-skilllearn-onlyskillpanel-rowmagical {
+    margin-top: 5px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+
+/* #3011 Batch 16: SkillLearn/SkillLearnWindow.uxml */
+
+.il-native-skilllearn-skilllearnwindow-defaultwindowsskilllearn {
+    width: 317px;
+    height: 540px;
+    position: absolute;
+}
+
+.il-native-skilllearn-skilllearnwindow-background {
+    flex-grow: 1;
+    min-width: auto;
+    min-height: auto;
+    justify-content: flex-start;
+    align-items: flex-start;
+    position: absolute;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    height: 481px;
+    top: 49px;
+    width: 301px;
+    left: 8px;
+    display: flex;
+    visibility: visible;
+    overflow: visible;
+    opacity: 0.5;
+}
+
+.il-native-skilllearn-skilllearnwindow-boxheader {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    position: absolute;
+    top: 15px;
+    align-self: stretch;
+    height: 3.5%;
+    width: 88%;
+}
+
+.il-native-skilllearn-skilllearnwindow-boxcontent {
+    position: absolute;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    top: 40px;
+    width: 92%;
+    left: 11px;
+    align-self: flex-start;
+    justify-content: flex-start;
+    height: 90%;
+    align-items: center;
+    padding-left: 0;
+}
+
+.il-native-skilllearn-skilllearnwindow-toppanelbox {
+    margin-top: 2%;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 10px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 100%;
+    height: 18px;
+    flex-direction: row;
+    align-self: stretch;
+    align-items: center;
+    justify-content: flex-start;
+    max-height: none;
+}
+
+.il-native-skilllearn-skilllearnwindow-activetab {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 87px;
+    height: 100%;
+    min-height: auto;
+    min-width: auto;
+    display: flex;
+    align-self: center;
+    max-height: none;
+    align-items: stretch;
+}
+
+.il-native-skilllearn-skilllearnwindow-buttonactive {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 87px;
+    height: 100%;
+    border-left-color: rgba(149, 149, 149, 0);
+    border-right-color: rgba(149, 149, 149, 0);
+    border-top-color: rgba(149, 149, 149, 0);
+    border-bottom-color: rgba(149, 149, 149, 0);
+    background-color: rgba(188, 188, 188, 0);
+    background-image: resource('Data/UI/Window/Inventory/tab/chatting_tab1_180_clear2');
+    font-size: 12px;
+    -unity-text-align: lower-center;
+    color: rgb(214, 204, 177);
+    -unity-text-outline-width: 0.3px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.6);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    white-space: normal;
+    text-overflow: clip;
+    align-self: flex-start;
+    max-height: none;
+    align-items: auto;
+    justify-content: center;
+    -unity-slice-top: 15;
+    -unity-slice-left: 15;
+    -unity-slice-bottom: 0;
+    -unity-slice-right: 15;
+    -unity-slice-scale: 1px;
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+}
+
+.il-native-skilllearn-skilllearnwindow-label0 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: flex-start;
+    align-items: auto;
+    -unity-text-outline-width: 0.3px;
+    -unity-font-style: normal;
+}
+
+.il-native-skilllearn-skilllearnwindow-line {
+    flex-grow: 1;
+    font-weight: 900;
+    height: 1px;
+    max-height: 1px;
+    min-height: 1px;
+    background-image: resource('Data/UI/Window/Inventory/bg_windows/Skill_top_Line_Test1');
+    display: flex;
+    visibility: visible;
+    overflow: visible;
+    width: 107%;
+    align-self: flex-start;
+    margin-left: -3px;
+    opacity: 0.6;
+}
+
+.il-native-skilllearn-skilllearnwindow-passivetab {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 87px;
+    height: 100%;
+    min-height: auto;
+    min-width: auto;
+    display: flex;
+}
+
+.il-native-skilllearn-skilllearnwindow-buttonpassive {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: auto;
+    height: 100%;
+    border-left-color: rgba(149, 149, 149, 0);
+    border-right-color: rgba(149, 149, 149, 0);
+    border-top-color: rgba(149, 149, 149, 0);
+    border-bottom-color: rgba(149, 149, 149, 0);
+    background-color: rgba(188, 188, 188, 0);
+    background-image: resource('Data/UI/Window/Inventory/tab/chatting_tab1_180_clear2');
+    font-size: 12px;
+    -unity-text-align: lower-center;
+    color: rgb(214, 204, 177);
+    -unity-text-outline-width: 0.3px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.6);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    max-height: none;
+    justify-content: center;
+    align-self: stretch;
+    -unity-slice-left: 15;
+    -unity-slice-top: 15;
+    -unity-slice-right: 15;
+}
+
+.il-native-skilllearn-skilllearnwindow-label1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    justify-content: flex-start;
+    align-items: auto;
+    -unity-text-outline-width: 0.3px;
+}
+
+.il-native-skilllearn-skilllearnwindow-line {
+    flex-grow: 1;
+    height: 1px;
+    max-height: 1px;
+    min-height: 1px;
+    background-image: resource('Data/UI/Window/Inventory/bg_windows/Skill_top_Line_Test1');
+    display: flex;
+    visibility: visible;
+    overflow: visible;
+    opacity: 0.6;
+    width: 103%;
+}
+
+.il-native-skilllearn-skilllearnwindow-topframebox {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+    height: auto;
+    align-self: center;
+    width: 94.5%;
+    display: flex;
+    visibility: visible;
+    overflow: visible;
+    justify-content: center;
+    align-items: center;
+}
+
+.il-native-skilllearn-skilllearnwindow-leftbox {
+    align-self: stretch;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2px;
+    padding-bottom: 0;
+    padding-top: 0;
+    padding-left: 0;
+    background-image: resource('Data/UI/Window/Inventory/bg_windows/Windows_DF_Drawer_Bg_Left');
+    width: 1px;
+    height: 8px;
+    padding-right: 0;
+    opacity: 0.6;
+}
+
+.il-native-skilllearn-skilllearnwindow-centerbox {
+    background-image: resource('Data/UI/Window/Inventory/bg_windows/Windows_DF_Drawer_Bg_Top_Center');
+    align-self: stretch;
+    width: 8px;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    height: 1px;
+    opacity: 0.6;
+}
+
+.il-native-skilllearn-skilllearnwindow-centerbutton {
+    background-image: none;
+    align-self: center;
+    width: 93%;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    height: 1px;
+    justify-content: center;
+    align-items: center;
+}
+
+.il-native-skilllearn-skilllearnwindow-centerbox {
+    background-image: resource('Data/UI/Window/Inventory/bg_windows/Windows_DF_Drawer_Bg_Top_Center');
+    align-self: flex-start;
+    width: 23px;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 5px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    height: 1px;
+    justify-content: flex-start;
+    align-items: flex-start;
+    opacity: 0.6;
+}
+
+.il-native-skilllearn-skilllearnwindow-rightbox {
+    align-self: center;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    background-image: resource('Data/UI/Window/Inventory/bg_windows/Windows_DF_Drawer_Bg_Right_Rotaite');
+    padding-left: 0;
+    width: 1px;
+    height: 8px;
+    align-items: flex-start;
+    opacity: 0.6;
+}
+
+.il-native-skilllearn-skilllearnwindow-centerframebox {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+    width: 100%;
+    align-self: center;
+    height: 85%;
+    min-height: auto;
+    min-width: auto;
+}
+
+.il-native-skilllearn-skilllearnwindow-left {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    width: 1px;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Inventory/bg_windows/Windows_DF_Drawer_Bg_Left_Center');
+    padding-left: 0;
+    align-self: stretch;
+}
+
+.il-native-skilllearn-skilllearnwindow-center {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    height: 100%;
+    width: 100%;
+    align-self: stretch;
+    background-image: none;
+    flex-direction: row;
+}
+
+.il-native-skilllearn-skilllearnwindow-content {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 2%;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 96%;
+    align-self: center;
+    justify-content: flex-end;
+    align-items: flex-end;
+    height: 100%;
+}
+
+.il-native-skilllearn-skilllearnwindow-background {
+    flex-grow: 1;
+    min-width: auto;
+    min-height: auto;
+    justify-content: center;
+    align-items: auto;
+    position: relative;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    height: 200%;
+    top: auto;
+    width: 100%;
+    left: auto;
+    display: flex;
+    visibility: visible;
+    overflow: visible;
+    opacity: 1;
+    max-width: 100%;
+    max-height: none;
+    align-self: auto;
+    margin-bottom: 0;
+    margin-top: 0;
+}
+
+.il-native-skilllearn-skilllearnwindow-tabactive {
+    width: 100%;
+    height: 99%;
+    position: absolute;
+    display: flex;
+    align-self: flex-start;
+}
+
+.il-native-skilllearn-skilllearnwindow-tabpassive {
+    width: 100%;
+    height: 99%;
+    position: absolute;
+    display: none;
+    visibility: visible;
+    overflow: visible;
+}
+
+.il-native-skilllearn-skilllearnwindow-right {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: flex-end;
+    justify-content: flex-end;
+    width: 1px;
+    height: 100%;
+    background-image: resource('Data/UI/Window/Inventory/bg_windows/Windows_DF_Drawer_Bg_Left_Rotaite');
+    opacity: 0.1;
+    align-items: flex-end;
+}
+
+.il-native-skilllearn-skilllearnwindow-footerpenalebox {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    min-width: auto;
+    min-height: auto;
+    padding-left: 0;
+    align-self: center;
+    justify-content: flex-start;
+    flex-direction: row;
+    height: 1px;
+    width: 100%;
+}
+
+.il-native-skilllearn-skilllearnwindow-leftbg {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 1px;
+    height: 8px;
+    background-image: resource('Data/UI/Window/Inventory/bg_windows/Windows_DF_Drawer_Bg_Center_Down_Left');
+}
+
+.il-native-skilllearn-skilllearnwindow-centerbg {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: -6px;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    background-image: resource('Data/UI/Window/Inventory/bg_windows/Windows_DF_Drawer_Bg_Top_Center');
+    height: 1px;
+    width: 90%;
+    align-self: flex-end;
+    justify-content: space-around;
+    max-width: 100%;
+    min-width: 100%;
+}
+
+.il-native-skilllearn-skilllearnwindow-rightbg {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    background-image: resource('Data/UI/Window/Inventory/bg_windows/Windows_DF_Drawer_Bg_Center_Down_Rotate');
+    width: 1px;
+    height: 8px;
+}
+
+.il-native-skilllearn-skilllearnwindow-footerall {
+    margin-top: 4%;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    align-self: center;
+    width: 92px;
+    height: 20px;
+}
+
+.il-native-skilllearn-skilllearnwindow-closebutton {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+}
+
+.il-native-skilllearn-skilllearnwindow-buttonlabel {
+    letter-spacing: 0;
+}
+
+
+/* #3011 Batch 16: SystemMessageWindow.uxml */
+
+.il-native-sysmsg-dialog-2panels {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 320px;
+    height: 150px;
+    flex-direction: row;
+    position: absolute;
+}
+
+.il-native-sysmsg-dialog-alerttemplate {
+    overflow: hidden;
+    width: 321px;
+    height: 100%;
+    bottom: 0;
+    position: absolute;
+    max-width: none;
+    max-height: none;
+}
+
+.il-native-sysmsg-dialog-back {
+    flex-grow: 1;
+    background-color: rgba(0, 0, 0, 0.21);
+    width: auto;
+    height: 50%;
+    max-height: 85%;
+    margin-top: 10px;
+    margin-right: 10px;
+    margin-bottom: 45px;
+    margin-left: 10px;
+    border-left-color: rgba(44, 42, 34, 0.6);
+    border-right-color: rgba(44, 42, 34, 0.6);
+    border-top-color: rgba(44, 42, 34, 0.6);
+    border-bottom-color: rgba(44, 42, 34, 0.6);
+    border-top-left-radius: 1px;
+    border-top-right-radius: 1px;
+    border-bottom-right-radius: 1px;
+    border-bottom-left-radius: 1px;
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+}
+
+.il-native-sysmsg-dialog-content {
+    position: absolute;
+    margin-top: 20px;
+    margin-right: 20px;
+    margin-bottom: 20px;
+    margin-left: 20px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    height: 100%;
+    width: 100%;
+    max-width: 280px;
+    max-height: 110px;
+}
+
+.il-native-sysmsg-dialog-header {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+.il-native-sysmsg-dialog-info1 {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+    height: 50px;
+    width: 268px;
+}
+
+.il-native-sysmsg-dialog-visualelement-1 {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    max-height: 32px;
+    max-width: 32px;
+    background-image: resource('Data/UI/Assets/Calculator/ICON_DF_Exclamation');
+    min-width: 32px;
+    min-height: 32px;
+}
+
+.il-native-sysmsg-dialog-labeltext {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 8px;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    color: rgb(206, 206, 206);
+    font-size: 11px;
+    -unity-font-definition: resource('Data/UI/Font/tahoma');
+}
+
+.il-native-sysmsg-dialog-footer {
+    margin-top: 15%;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 3px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+    align-self: stretch;
+    justify-content: center;
+    align-items: stretch;
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 276px;
+}
+
+.il-native-sysmsg-dialog-okbutton {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+}
+
+.il-native-sysmsg-dialog-buttonlabel {
+    letter-spacing: 0;
+}
+
+.il-native-sysmsg-dialog-cancelbutton {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+}
+
+.il-native-sysmsg-dialog-buttonlabel {
+    letter-spacing: 0;
+}
+.il-native-clan-change-title-deltitlebutton {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+    width: 52px;
+    margin-left: 30.5%;
+}
+
+.il-native-sysmsg-dialog-btn {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+}
