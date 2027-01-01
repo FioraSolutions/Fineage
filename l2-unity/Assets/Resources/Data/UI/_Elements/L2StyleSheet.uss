@@ -4474,6 +4474,378 @@
     background-image: resource('Data/UI/Assets/Inventory/inventory_trash');
 }
 
+.il-native-crafting-item-window {
+    position: absolute;
+    width: 275px;
+    min-width: 275px;
+    max-width: 275px;
+    height: 410px;
+    min-height: 410px;
+    max-height: 410px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+}
+
+.il-native-crafting-item-interior {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 32px 8px 8px 8px;
+    overflow: hidden;
+}
+
+.il-native-crafting-item-content {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 0 5px 0 5px;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.il-native-crafting-item-head {
+    flex-shrink: 0;
+    margin: 1px 0 0 0;
+    padding: 0 0 0 3px;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    border-width: 1px;
+    border-color: rgba(76, 71, 47, 0.15);
+    border-radius: 1px;
+    align-items: stretch;
+}
+
+.il-native-crafting-item-head-box {
+    flex-direction: row;
+    flex-grow: 1;
+    align-self: flex-start;
+    margin: 5px;
+}
+
+.il-native-crafting-item-icon-frame {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    max-width: 34px;
+    min-height: 34px;
+    max-height: 34px;
+    margin: 3px 0 0 0;
+    padding: 0;
+    background-image: resource('Data/UI/ShortCut/demo_skills/fill_black');
+    align-self: flex-start;
+    justify-content: center;
+    align-items: center;
+}
+
+.il-native-crafting-item-icon {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    min-width: 32px;
+    min-height: 32px;
+    max-width: 32px;
+    max-height: 32px;
+    background-image: resource('Data/SysTextures/Icon/weapon_sword_of_damascus_i00');
+}
+
+.il-native-crafting-item-description {
+    flex-grow: 1;
+    margin: 0 0 0 10%;
+    padding: 0;
+}
+
+.il-native-crafting-item-name-row,
+.il-native-crafting-item-stat-row,
+.il-native-crafting-item-quantity-row {
+    flex-direction: row;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-crafting-item-label {
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    color: rgb(222, 222, 222);
+}
+
+.il-native-crafting-item-colon {
+    margin: 0 3% 0 0;
+    padding: 0;
+    font-size: 11px;
+    color: rgb(222, 222, 222);
+}
+
+.il-native-crafting-item-colon-mp {
+    margin-left: 43%;
+}
+
+.il-native-crafting-item-colon-chance {
+    margin-left: 13%;
+}
+
+.il-native-crafting-item-colon-receive {
+    margin-left: 11%;
+}
+
+.il-native-crafting-item-colon-quantity {
+    margin-left: 10%;
+}
+
+.il-native-crafting-item-grade {
+    flex-grow: 1;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    max-width: 16px;
+    min-height: 16px;
+    max-height: 16px;
+    margin: 0 0 0 3px;
+    padding: 0;
+    background-image: resource('Data/SysTextures/Icon/grade_c');
+}
+
+.il-native-crafting-item-change-frame {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    max-width: 34px;
+    min-height: 34px;
+    max-height: 34px;
+    margin: 3px 0 0 60%;
+    padding: 0;
+    background-image: resource('Data/UI/ShortCut/demo_skills/fill_black');
+    align-self: flex-end;
+    justify-content: center;
+    align-items: center;
+}
+
+.il-native-crafting-item-change-btn {
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-crafting-item-change-bg {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+}
+
+.il-native-crafting-item-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    height: 70%;
+}
+
+.il-native-crafting-item-section-label {
+    margin: 5px 0 1px 5px;
+    padding: 0;
+    font-size: 11px;
+    color: rgb(222, 222, 222);
+}
+
+.il-native-crafting-item-materials-box {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 2px;
+    max-width: 240px;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    border-width: 1px;
+    border-color: rgba(76, 71, 47, 0.15);
+    border-radius: 1px;
+}
+
+.il-native-crafting-item-mp-panel {
+    flex-shrink: 1;
+    flex-grow: 0;
+    flex-direction: row;
+    align-items: center;
+    align-self: stretch;
+    height: 25px;
+    margin: 3% 0 0 0;
+    padding: 0;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    border-width: 1px;
+    border-color: rgba(76, 71, 47, 0.15);
+    border-radius: 1px;
+}
+
+.il-native-crafting-item-mp-label-wrap {
+    flex-direction: row;
+    flex-shrink: 1;
+    flex-grow: 0;
+    height: 100%;
+    margin: 5px 0 0 6px;
+    padding: 0;
+    align-self: flex-start;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.il-native-crafting-item-mp-bar-wrap {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-self: center;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    width: auto;
+    height: 100%;
+    margin: 11px 5px 0 16%;
+    padding: 0;
+}
+
+.il-native-crafting-item-mp-bar-bg,
+.il-native-crafting-item-mp-bar-fill {
+    position: absolute;
+    left: 0;
+    flex-direction: row;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    align-self: stretch;
+    justify-content: flex-start;
+    align-items: flex-start;
+}
+
+.il-native-crafting-item-mp-bar-fill {
+    overflow: hidden;
+}
+
+.il-native-crafting-item-gauge-cap-bg-left,
+.il-native-crafting-item-gauge-cap-fill-left {
+    flex-grow: 1;
+    width: 4px;
+    min-width: 4px;
+    max-width: 4px;
+    height: 13px;
+    max-height: 13px;
+    -unity-slice-left: 2;
+    -unity-slice-top: 2;
+    -unity-slice-right: 2;
+    -unity-slice-bottom: 2;
+}
+
+.il-native-crafting-item-gauge-cap-bg-center,
+.il-native-crafting-item-gauge-cap-fill-center {
+    flex-grow: 1;
+    max-height: 13px;
+    min-width: auto;
+    align-self: stretch;
+    justify-content: flex-start;
+    -unity-slice-left: 2;
+    -unity-slice-top: 2;
+    -unity-slice-right: 2;
+    -unity-slice-bottom: 2;
+}
+
+.il-native-crafting-item-gauge-cap-bg-right,
+.il-native-crafting-item-gauge-cap-fill-right {
+    flex-grow: 1;
+    width: 4px;
+    min-width: 4px;
+    max-width: 4px;
+    height: 13px;
+    max-height: 13px;
+    -unity-slice-left: 2;
+    -unity-slice-top: 2;
+    -unity-slice-right: 2;
+    -unity-slice-bottom: 2;
+}
+
+.il-native-crafting-item-gauge-cap-bg-left {
+    background-image: resource('Data/UI/Status/Gauge/Gauge_DF_Attribute_Earth/Gauge_DF_Attribute_Earth_bg_Left');
+}
+
+.il-native-crafting-item-gauge-cap-bg-center {
+    background-image: resource('Data/UI/Status/Gauge/Gauge_DF_Attribute_Earth/Gauge_DF_Attribute_Earth_bg_Center');
+}
+
+.il-native-crafting-item-gauge-cap-bg-right {
+    background-image: resource('Data/UI/Status/Gauge/Gauge_DF_Attribute_Earth/Gauge_DF_Attribute_Earth_bg_Right');
+}
+
+.il-native-crafting-item-gauge-cap-fill-left {
+    background-image: resource('Data/UI/Status/Gauge/Gauge_DF_Attribute_Earth/Gauge_DF_Attribute_Earth_Left');
+}
+
+.il-native-crafting-item-gauge-cap-fill-center {
+    background-image: resource('Data/UI/Status/Gauge/Gauge_DF_Attribute_Earth/Gauge_DF_Attribute_Earth_Center');
+}
+
+.il-native-crafting-item-gauge-cap-fill-right {
+    background-image: resource('Data/UI/Status/Gauge/Gauge_DF_Attribute_Earth/Gauge_DF_Attribute_Earth_Right');
+}
+
+.il-native-crafting-item-result-box {
+    flex-shrink: 1;
+    flex-grow: 0;
+    height: 25%;
+    margin: 0;
+    padding: 0;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    border-width: 1px;
+    border-color: rgba(76, 71, 47, 0.15);
+    border-radius: 1px;
+}
+
+.il-native-crafting-item-quantity-row {
+    margin: 5px 0 0 4px;
+}
+
+.il-native-crafting-item-footer {
+    flex-shrink: 0;
+    flex-direction: row-reverse;
+    align-self: center;
+    margin: 2% 0 0 0;
+    padding: 0;
+}
+
+.il-native-crafting-item-footer-buttons {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-self: flex-start;
+    margin: 33% 0 0 0;
+    padding: 0;
+}
+
+.il-native-crafting-item-action-btn {
+    width: 78px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-crafting-item-close-btn {
+    margin-right: 1px;
+}
+
+.il-native-crafting-item-button-label {
+    letter-spacing: 0;
+}
+
 .il-native-clan-ask-join-window {
     position: absolute;
     width: 300px;
