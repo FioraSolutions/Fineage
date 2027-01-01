@@ -164,6 +164,9 @@ python3 scripts/check-uu-scale-single-definition.py
 python3 scripts/check-terrain-intensity.py
 python3 scripts/check-terrain-data-layout.py
 python3 scripts/check-terrain-mesh-grid.py
+python3 -m unittest -q scripts/test_check_major_town_tile_integrity.py
+python3 scripts/check-major-town-tile-integrity.py --self-test
+python3 scripts/check-major-town-tile-integrity.py --check
 
 backend_contract="${FINEAGE_BACKEND_CONTRACT:-$GITHUB_WORKSPACE/Fineage-Backend/src/Fineage.Net.Contract}"
 if [[ ! -d "$backend_contract" ]]; then
