@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from c6_parity_classic_audit_grep_excludes import CLASSIC_RUNTIME_AUDIT_3140_GREP_EXCLUDES
+
 REPO = Path(__file__).resolve().parents[1]
 REF_TSV = REPO / "l2-unity/docs/interlude-ref/dats/sysstring-e.tsv"
 RUNTIME_TSV = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/sysstring-e.tsv"
@@ -66,6 +68,7 @@ def main() -> int:
             "--",
             ":(exclude)scripts/check_sysstring_c6_parity.py",
             ":(exclude)l2-unity/Assets/Editor/EditModeTests/SysStringC6Parity3140EditModeTests.cs",
+            *CLASSIC_RUNTIME_AUDIT_3140_GREP_EXCLUDES,
         ],
         cwd=REPO,
         capture_output=True,
