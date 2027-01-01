@@ -12,9 +12,9 @@ using UnityEngine;
 public sealed class MobSkillUnresolvedVfx3050EditModeTests
 {
     const int MobUnresolvedBindingCount = 164;
-    const int MobReadyBaselineCount = 86;
-    const int AllowlistSkillCount = 78;
-    const int AllowlistedMissingReportRowBaselineCount = 956;
+    const int MobReadyBaselineCount = 97;
+    const int AllowlistSkillCount = 67;
+    const int AllowlistedMissingReportRowBaselineCount = 824;
     static readonly int[] UnresolvedMissingH5SkillIds = { 4144, 4159 };
 
     const string AllowlistPath = "docs/interlude-ref/skills/mob-unresolved-vfx-allowlist.tsv";
@@ -248,7 +248,7 @@ public sealed class MobSkillUnresolvedVfx3050EditModeTests
         return SkillVisualRuntime.Catalog();
     }
 
-    static bool HasPrefab(string assetKey)
+    internal static bool HasPrefab(string assetKey)
     {
         BaseEffect prefab;
         string path;
