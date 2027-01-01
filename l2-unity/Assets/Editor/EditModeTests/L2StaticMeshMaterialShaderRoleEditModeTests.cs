@@ -121,8 +121,21 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
         "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_wood06ader.mat",
         "Assets/Resources/Data/Textures/rune_village_01_t/Materials/rune_sapling.mat",
         "Assets/Resources/Data/Textures/schtgart_dwarf_startpoint_t/Materials/DW_fcrank_rail.mat",
-        "Assets/Resources/Data/Textures/Statues_t/Materials/Giran_CH_statue_deco01_a_spm.mat",
     };
+
+    const string GiranStatueSpmMat =
+        "Assets/Resources/Data/Textures/Statues_t/Materials/Giran_CH_statue_deco01_a_spm.mat";
+
+    [Test]
+    public void Giran_statue_deco_spm_committed_mat_uses_static_mesh_shader_not_speedtree()
+    {
+        Assert.IsTrue(File.Exists(GiranStatueSpmMat), GiranStatueSpmMat + " missing");
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(GiranStatueSpmMat);
+        Assert.IsNotNull(material);
+        Assert.IsNotNull(material.shader);
+        Assert.AreEqual(L2Ue2MaterialChain.ChainShaderName, material.shader.name);
+        Assert.IsTrue(material.HasProperty("_Cull"));
+    }
 
     [Test]
     public void Interior_committed_mat_uses_static_mesh_shader_not_speedtree()

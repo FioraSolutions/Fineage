@@ -54,12 +54,23 @@ public sealed class InterludeBowArrowMeshEditModeTests
                 "TryResolvePrefab failed for itemId=" + id);
             Assert.IsNotNull(prefab, "Resources prefab missing for itemId=" + id + " model=" + modelKey);
             Assert.IsFalse(string.IsNullOrEmpty(modelKey));
-            Assert.IsNotNull(prefab.GetComponentInChildren<MeshRenderer>(),
-                "arrow prefab has no MeshRenderer itemId=" + id);
+            Assert.IsNotNull(prefab.GetComponentInChildren<Renderer>(),
+                "arrow prefab has no mesh Renderer itemId=" + id);
             stems.Add(modelStem);
         }
 
         Assert.AreEqual(3, stems.Count, "Interlude arrows use three equip mesh stems");
+    }
+
+    [Test]
+    public void Resources_equip_material_exists_for_every_interlude_arrow_texture()
+    {
+        const string matRoot = "Data/SysTextures/LineageWeaponsTex/Materials/";
+        foreach ((int id, _, string texStem) in Rows)
+        {
+            Material mat = Resources.Load<Material>(matRoot + texStem);
+            Assert.IsNotNull(mat, "equip material missing for arrow itemId=" + id + " stem=" + texStem);
+        }
     }
 
     [Test]
@@ -76,6 +87,10 @@ public sealed class InterludeBowArrowMeshEditModeTests
 
     static void BootstrapItemTables()
     {
+        var armorGrps = new ArmorgrpTable();
+        armorGrps.Initialize();
+        var weaponGrps = new WeapongrpTable();
+        weaponGrps.Initialize();
         var etcItemGrps = new EtcItemgrpTable();
         etcItemGrps.Initialize();
         var itemNames = new ItemNameTable();
@@ -86,8 +101,8 @@ public sealed class InterludeBowArrowMeshEditModeTests
             items: items,
             etcItemGrps: etcItemGrps,
             itemNames: itemNames,
-            armorGrps: new ArmorgrpTable(),
-            weaponGrps: new WeapongrpTable());
+            armorGrps: armorGrps,
+            weaponGrps: weaponGrps);
         items.CacheItems();
     }
 

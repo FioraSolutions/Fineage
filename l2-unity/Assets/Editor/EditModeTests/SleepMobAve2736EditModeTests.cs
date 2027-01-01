@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using NUnit.Framework;
+using NUnit.Framework.Constraints;
 using UnityEditor;
 using UnityEngine;
 using Fineage.Net.Contract;
@@ -133,10 +134,9 @@ public sealed class SleepMobAve2736EditModeTests
 
         float aliasY = 10.2f / L2WorldUnits.UuPerMeter;
         Vector3 expectedOffset = entity.transform.rotation * new Vector3(0f, aliasY, 0f);
-        Vector3 expectedPos = head.position + expectedOffset;
         Assert.That(
-            Vector3.Distance(expectedPos, sleepFx.transform.position),
-            Is.LessThanOrEqualTo(0.02f),
+            sleepFx.transform.position,
+            Is.EqualTo(head.position + expectedOffset).Within(0.02f),
             "Gremlin e_bone Z offset from EffectBoneAlias.tsv");
     }
 
@@ -200,7 +200,7 @@ public sealed class SleepMobAve2736EditModeTests
 
     sealed class InlinePump : IMainThreadApplyPump
     {
-        public void QueueOnMainThread(Action action) => action();
+        public void QueueOnMainThread(System.Action action) => action();
     }
 
     sealed class NullLateBound<T> : ILateBound<T> where T : class
