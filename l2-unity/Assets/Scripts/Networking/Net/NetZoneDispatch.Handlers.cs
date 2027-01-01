@@ -64,7 +64,9 @@ public sealed partial class NetZoneDispatch
                 _session.ApplyPlayerStats((PlayerStatsMsg)packet.Body);
                 break;
             case NetOpcode.ItemList:
-                _session.ApplyItemList((ItemListNetMsg)packet.Body, packet.Envelope != null ? packet.Envelope.Payload : null);
+                _session.ApplyItemList(
+                    (ItemListNetMsg)packet.Body,
+                    packet.Envelope != null ? NetRxPayloadAccess.GetPayloadSpan(packet.Envelope) : System.ReadOnlySpan<byte>.Empty);
                 break;
             case NetOpcode.SkillList:
                 _session.ApplySkillList((SkillListNetMsg)packet.Body);
@@ -139,7 +141,9 @@ public sealed partial class NetZoneDispatch
                 _session.ApplyDropItem((DropItemNetMsg)packet.Body);
                 break;
             case NetOpcode.InventoryUpdate:
-                _session.ApplyInventoryUpdate((InventoryUpdateNetMsg)packet.Body, packet.Envelope != null ? packet.Envelope.Payload : null);
+                _session.ApplyInventoryUpdate(
+                    (InventoryUpdateNetMsg)packet.Body,
+                    packet.Envelope != null ? NetRxPayloadAccess.GetPayloadSpan(packet.Envelope) : System.ReadOnlySpan<byte>.Empty);
                 break;
             case NetOpcode.CreatureSay:
                 _session.ApplyCreatureSay((CreatureSayNetMsg)packet.Body);

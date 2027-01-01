@@ -24,19 +24,20 @@ public static class NetFramingPooled
             throw new InvalidOperationException("bad_frame_length");
 
         byte[] rented = ArrayPool<byte>.Shared.Rent((int)total);
-        try
-        {
-            if (!await ReadExactAsync(stream, rented, (int)total, ct).ConfigureAwait(false))
-                return null;
-
-            if (!NetFraming.TryDecode(rented.AsSpan(0, (int)total), out var envelope, out string error))
-                throw new InvalidOperationException(error ?? "decode");
-            return envelope;
-        }
-        finally
+        if (!await ReadExactAsync(stream, rented, (int)total, ct).ConfigureAwait(false))
         {
             ArrayPool<byte>.Shared.Return(rented);
+            return null;
         }
+
+        if (!RxPacketLease.TryCreate(rented, (int)total, out RxPacketLease lease, out string error))
+        {
+            ArrayPool<byte>.Shared.Return(rented);
+            throw new InvalidOperationException(error ?? "decode");
+        }
+
+        NetRxPayloadAccess.Register(lease);
+        return lease.Envelope;
     }
 
     static async Task<bool> ReadExactAsync(Stream stream, byte[] buffer, int length, CancellationToken ct)

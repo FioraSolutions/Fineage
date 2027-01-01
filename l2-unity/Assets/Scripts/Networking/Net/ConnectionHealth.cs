@@ -46,12 +46,12 @@ public static class ConnectionHealth
         {
             if (envelope.Opcode == NetOpcode.HelloAck)
             {
-                HelloAckMsg ack = NetCodec.DecodeHelloAck(envelope.Payload);
+                HelloAckMsg ack = NetCodec.DecodeHelloAck(NetRxPayloadAccess.GetPayloadSpan(envelope));
                 Monitor.OnHelloAck(ack.FeatureFlags, ProtocolCapabilities.FeaturePing);
             }
             else if (envelope.Opcode == NetOpcode.Pong)
             {
-                PongMsg pong = NetCodec.DecodePong(envelope.Payload);
+                PongMsg pong = NetCodec.DecodePong(NetRxPayloadAccess.GetPayloadSpan(envelope));
                 Monitor.OnPong(pong.Nonce);
             }
         }

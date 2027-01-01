@@ -8,21 +8,48 @@ public sealed partial class NetLobbyFlow
 {
     void OnLobbyPacket(PacketEnvelope envelope)
     {
-        if (envelope.Opcode == NetOpcode.HelloAck)
+        bool handedOff = false;
+        try
         {
-            HelloAckMsg ack = NetCodec.DecodeHelloAck(envelope.Payload);
-            _lobbyHelloFeatures = ack.FeatureFlags;
-            Thread.MemoryBarrier();
-            _helloLobby = true;
-        }
+            if (envelope.Opcode == NetOpcode.HelloAck)
+            {
+                HelloAckMsg ack = NetCodec.DecodeHelloAck(NetRxPayloadAccess.GetPayloadSpan(envelope));
+                _lobbyHelloFeatures = ack.FeatureFlags;
+                Thread.MemoryBarrier();
+                _helloLobby = true;
+            }
 
-        _post(() => HandleLobby(envelope));
+            _post(() =>
+            {
+                try
+                {
+                    HandleLobby(envelope);
+                }
+                finally
+                {
+                    NetRxPayloadAccess.ReleasePayload(envelope);
+                }
+            });
+            handedOff = true;
+        }
+        finally
+        {
+            if (!handedOff)
+                NetRxPayloadAccess.ReleasePayload(envelope);
+        }
     }
 
     internal void DispatchLobbyEnvelope(PacketEnvelope envelope)
     {
         if (envelope == null)
             return;
-        HandleLobby(envelope);
+        try
+        {
+            HandleLobby(envelope);
+        }
+        finally
+        {
+            NetRxPayloadAccess.ReleasePayload(envelope);
+        }
     }
 }
