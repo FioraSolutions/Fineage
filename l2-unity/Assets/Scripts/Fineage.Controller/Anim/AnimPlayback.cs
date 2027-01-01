@@ -98,6 +98,18 @@ public static class AnimPlayback
     public static bool IsAnimatorInFullBodySocial(Animator animator, int layer = 0) =>
         FullBodySocialAnimationClassification.IsBlockingLocomotion(animator, layer);
 
+    /// <inheritdoc cref="PickupGestureAnimationClassification.IsKnownAnimatorStateName"/>
+    public static bool IsPickupAnimatorState(string stateName) =>
+        PickupGestureAnimationClassification.IsKnownAnimatorStateName(stateName);
+
+    /// <inheritdoc cref="PickupGestureAnimationClassification.IsClipName"/>
+    public static bool IsPickupClipName(string clipName) =>
+        PickupGestureAnimationClassification.IsClipName(clipName);
+
+    /// <inheritdoc cref="PickupGestureAnimationClassification.IsBlockingLocomotion"/>
+    public static bool IsAnimatorInPickupGesture(Animator animator, int layer = 0) =>
+        PickupGestureAnimationClassification.IsBlockingLocomotion(animator, layer);
+
     /// <summary>
     /// Animator.speed so a Unity clip matches retail wall-clock (frameCount / sequence rate from anim-notifies).
     /// </summary>
