@@ -175,7 +175,16 @@ python3 -m unittest -q scripts/test_check_major_town_tile_integrity.py
 python3 scripts/check-major-town-tile-integrity.py --self-test
 python3 scripts/check-major-town-tile-integrity.py --check
 
-backend_contract="${FINEAGE_BACKEND_CONTRACT:-$GITHUB_WORKSPACE/Fineage-Backend/src/Fineage.Net.Contract}"
+backend_contract="${FINEAGE_BACKEND_CONTRACT:-}"
+if [[ -z "$backend_contract" && -n "${GITHUB_WORKSPACE:-}" ]]; then
+  backend_contract="$GITHUB_WORKSPACE/Fineage-Backend/src/Fineage.Net.Contract"
+fi
+if [[ -z "$backend_contract" ]]; then
+  sibling_backend="$(cd "$repo_root/.." && pwd)/Fineage-Backend/src/Fineage.Net.Contract"
+  if [[ -d "$sibling_backend" ]]; then
+    backend_contract="$sibling_backend"
+  fi
+fi
 if [[ ! -d "$backend_contract" ]]; then
   echo "ci-client-guards: Fineage-Backend Net contract missing at $backend_contract" >&2
   exit 1

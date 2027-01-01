@@ -70,7 +70,7 @@ public sealed class WeapongrpShieldTextureBindEditModeTests
         try
         {
             WeaponAttachApplicator.Apply(
-                shield, socket, mount, 1f, CharacterRaceAnimation.MFighter, BucklerGrp, itemId: 7);
+                shield, socket, mount, 1f, CharacterRaceAnimation.MFighter, BucklerGrp, paperdollItemId: 7);
 
             string rear = RearSlotMaterialBaseName(shield);
             Assert.AreEqual("buckler_t01_sh", rear,
@@ -91,10 +91,8 @@ public sealed class WeapongrpShieldTextureBindEditModeTests
         GameObject go = UnityEngine.Object.Instantiate(prefab);
         try
         {
-            LogAssert.Expect(LogType.Error, new Predicate<string>(msg =>
-                msg.Contains("[WeaponPaperdollMaterialSlots]")
-                && msg.Contains("missing material")
-                && msg.Contains("brigandine_shield_t00_sh")));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+                @"\[WeaponPaperdollMaterialSlots\].*missing material.*brigandine_shield_t00_sh"));
             WeaponPaperdollMaterialSlots.Bind(go, BrigandineOnDarkCrystalMeshGrp, itemId: 2493);
         }
         finally
@@ -119,10 +117,8 @@ public sealed class WeapongrpShieldTextureBindEditModeTests
         Transform socket = new GameObject("Shield_L_Bone").transform;
         try
         {
-            LogAssert.Expect(LogType.Error, new Predicate<string>(msg =>
-                msg.Contains("[WeaponPaperdollMaterialSlots]")
-                && msg.Contains("missing material")
-                && msg.Contains("dark_crystal_shield_t01_sh")));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+                @"\[WeaponPaperdollMaterialSlots\].*missing material.*dark_crystal_shield_t01_sh"));
             WeaponAttachApplicator.Apply(go, socket, mount: new WeaponAttachMount(
                 WeaponAttachSocket.Shield, grp.Model), paperdollGrp: grp, paperdollItemId: 641);
         }

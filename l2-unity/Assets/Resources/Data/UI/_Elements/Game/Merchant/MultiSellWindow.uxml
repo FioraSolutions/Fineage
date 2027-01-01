@@ -1,67 +1,69 @@
-<engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
-    <engine:Template name="WindowTemplate" src="project://database/Assets/Resources/Data/UI/_Elements/Template/WindowTemplate.uxml?fileID=9197481963319205126&amp;guid=57919e48a99c2de4787ca2b8810527ea&amp;type=3#WindowTemplate" />
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <engine:Instance name="WindowTemplate" template="WindowTemplate" class="quantity-window" style="overflow: hidden; width: 528px; height: 448px; bottom: 82px; position: absolute; max-width: 627px; max-height: none;">
-        <AttributeOverrides element-name="windows-name-label" text="Shop" />
-        <engine:GroupBox name="Content" class="merchant-window" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; position: absolute; align-self: center; width: 500px; height: 400px; flex-direction: column; left: 17px; top: 41px;">
-            <engine:GroupBox name="Body" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; width: 100%; height: 90%; flex-direction: row;">
-                <engine:GroupBox name="LeftBox" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; width: 50%; flex-grow: 1; max-width: 246px;">
-                    <engine:VisualElement name="InventoryTabView" focusable="true" style="flex-grow: 1; flex-shrink: 0; flex-direction: column; padding-left: 0; padding-top: 5px; padding-right: 0; padding-bottom: 0; display: flex;">
-                        <engine:VisualElement name="tab-header-container" style="flex-direction: row-reverse; margin-left: 8px; margin-bottom: -4px; max-width: none;">
-                            <engine:VisualElement name="TabLine" style="flex-grow: 1; margin-right: 5px; background-image: resource(&apos;Data/UI/Tab/Tab_DF_Bg_line&apos;); margin-bottom: -7px;" />
-                        </engine:VisualElement>
-                        <engine:VisualElement focusable="true" name="tab-content-container" style="flex-grow: 1; flex-shrink: 0; flex-direction: column-reverse; background-image: resource(&apos;Data/UI/Tab/Tab_DF_bg 1&apos;); -unity-slice-left: 10; -unity-slice-top: 10; -unity-slice-right: 10; -unity-slice-bottom: 10; padding-top: 7px; padding-right: 4px; padding-bottom: 8px; padding-left: 6px; margin-bottom: 0; width: auto; max-width: none;" />
-                    </engine:VisualElement>
-                </engine:GroupBox>
-                <engine:GroupBox name="CenterBox" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; height: auto; width: 1px;" />
-                <engine:GroupBox name="RightBox" style="margin-top: 3px; margin-right: 3px; margin-bottom: 3px; margin-left: 3px; padding-top: 0; padding-bottom: 0; padding-left: 0; width: 48%; background-color: rgba(0, 0, 0, 0.21); -unity-slice-right: 0; align-self: auto; justify-content: center; flex-shrink: 0; flex-grow: 1; height: auto;">
-                    <engine:GroupBox name="1Panel" style="margin-top: -2%; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; height: 37%;">
-                        <engine:Label text="Item" name="labelItem" style="margin-top: 2%; margin-right: 0; margin-bottom: 1%; margin-left: 2%; padding-top: 0; padding-right: 0; padding-left: 0; padding-bottom: 0; color: rgb(223, 222, 222); font-size: 12px;" />
-                        <engine:VisualElement name="1Panel-Back" style="flex-grow: 1; background-color: rgba(0, 0, 0, 0.03); width: auto; height: 50%; max-height: none; margin-top: 3px; margin-right: 3px; margin-bottom: 0; margin-left: 3px; border-left-color: rgba(44, 42, 34, 0.6); border-right-color: rgba(44, 42, 34, 0.6); border-top-color: rgba(44, 42, 34, 0.6); border-bottom-color: rgba(44, 42, 34, 0.6); border-top-left-radius: 1px; border-top-right-radius: 1px; border-bottom-right-radius: 1px; border-bottom-left-radius: 1px; border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px;">
-                            <engine:ScrollView vertical-scroller-visibility="AlwaysVisible" horizontal-page-size="1" name="1Panel-ScrollView" horizontal-scroller-visibility="Hidden" mouse-wheel-scroll-size="4.833333" touch-scroll-type="Clamped" class="l2-scroll-view" style="flex-grow: 1; margin-left: 1%; margin-top: 1%;">
-                                <engine:VisualElement name="Content" style="flex-grow: 1; padding-right: 0; flex-shrink: 0; flex-direction: column; flex-wrap: wrap; padding-top: 0; padding-bottom: 0; padding-left: 0; height: auto; max-height: none; min-height: auto;" />
-                            </engine:ScrollView>
-                        </engine:VisualElement>
-                    </engine:GroupBox>
-                    <engine:GroupBox name="2Panel" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; height: 40%;">
-                        <engine:Label text="Necessary" name="labelNecessary" style="margin-top: 2%; margin-right: 0; margin-bottom: 1%; margin-left: 2%; padding-top: 0; padding-right: 0; padding-left: 0; padding-bottom: 0; color: rgb(223, 222, 222); font-size: 12px;" />
-                        <engine:VisualElement name="2Panel-Back" style="flex-grow: 1; background-color: rgba(0, 0, 0, 0.03); width: auto; height: 50%; max-height: none; margin-top: 3px; margin-right: 3px; margin-bottom: 3px; margin-left: 3px; border-left-color: rgba(44, 42, 34, 0.6); border-right-color: rgba(44, 42, 34, 0.6); border-top-color: rgba(44, 42, 34, 0.6); border-bottom-color: rgba(44, 42, 34, 0.6); border-top-left-radius: 1px; border-top-right-radius: 1px; border-bottom-right-radius: 1px; border-bottom-left-radius: 1px; border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px;">
-                            <engine:ScrollView vertical-scroller-visibility="AlwaysVisible" horizontal-page-size="1" name="2Panel-ScrollView" horizontal-scroller-visibility="Hidden" mouse-wheel-scroll-size="4.833333" touch-scroll-type="Clamped" class="l2-scroll-view" style="flex-grow: 1; margin-top: 1%; margin-left: 1%;">
-                                <engine:VisualElement name="Content" style="flex-grow: 1; padding-right: 0; flex-shrink: 0; flex-direction: row; flex-wrap: wrap; padding-top: 0; padding-bottom: 0; padding-left: 0;" />
-                            </engine:ScrollView>
-                        </engine:VisualElement>
-                    </engine:GroupBox>
-                    <engine:GroupBox name="3Panel" style="margin-top: 8.5%; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; height: 18%;">
-                        <engine:VisualElement name="3Panel-Back" style="flex-grow: 1; background-color: rgba(0, 0, 0, 0.03); width: auto; height: 70%; max-height: none; margin-top: 3px; margin-right: 3px; margin-bottom: 3px; margin-left: 3px; border-left-color: rgba(44, 42, 34, 0.6); border-right-color: rgba(44, 42, 34, 0.6); border-top-color: rgba(44, 42, 34, 0.6); border-bottom-color: rgba(44, 42, 34, 0.6); border-top-left-radius: 1px; border-top-right-radius: 1px; border-bottom-right-radius: 1px; border-bottom-left-radius: 1px; border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px;">
-                            <engine:GroupBox style="margin-top: 2%; margin-right: 0; margin-bottom: 0; margin-left: 2%; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row;">
-                                <engine:VisualElement name="ID" picking-mode="Ignore" style="flex-grow: 1; flex-direction: row; height: 20px; flex-shrink: 0; width: 65%; align-self: center; padding-right: 0; margin-top: 1px;">
-                                    <engine:VisualElement name="IDInput" picking-mode="Ignore" class="login-input-container" style="margin-top: 0;">
-                                        <engine:VisualElement name="UserInputBg" picking-mode="Ignore" class="calculator_field_bg" style="flex-grow: 1; position: absolute; width: 100%; height: 28px; -unity-slice-left: 18; -unity-slice-top: 18; -unity-slice-right: 18; -unity-slice-bottom: 18; opacity: 1; display: flex; visibility: visible; overflow: visible;" />
-                                        <engine:TextField max-length="24" name="UserInputField" tabindex="1" style="height: 22px; margin-top: -2px; width: 198px; overflow: visible; margin-right: 0; display: flex; background-color: rgba(0, 0, 0, 0);" />
-                                    </engine:VisualElement>
-                                </engine:VisualElement>
-                                <engine:GroupBox name="Divider" style="margin-top: 0; margin-right: 1.5%; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; width: 4px; background-image: resource(&apos;Data/UI/Window/CharInfo/Divider_DF_Ver&apos;);" />
-                                <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="DeleteButton" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0); width: 30%; margin-left: 0;">
-                                    <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                                    <engine:Label text="Delete" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label" style="letter-spacing: 0;" />
-                                </engine:Button>
-                            </engine:GroupBox>
-                            <engine:GroupBox style="margin-top: 3%; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; align-self: center;">
-                                <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ExchangeButton" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0);">
-                                    <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                                    <engine:Label text="Exchange" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label" style="letter-spacing: 0;" />
-                                </engine:Button>
-                            </engine:GroupBox>
-                        </engine:VisualElement>
-                    </engine:GroupBox>
-                </engine:GroupBox>
-            </engine:GroupBox>
-            <engine:GroupBox name="FooterBotton" style="margin-top: 2%; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row; align-self: center;">
-                <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="CloseButton" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0);">
-                    <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                    <engine:Label text="Cancel" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label" style="letter-spacing: 0;" />
-                </engine:Button>
-            </engine:GroupBox>
-        </engine:GroupBox>
-    </engine:Instance>
-</engine:UXML>
+    <!-- Interlude MultiSellWnd: inventory tabs + exchange panels (528×448). -->
+    <ui:VisualElement name="MultiSellWnd" class="il-native-multisell-window" picking-mode="Position">
+        <ui:VisualElement name="Interior" picking-mode="Ignore" class="il-native-multisell-interior">
+            <ui:GroupBox name="Content" class="il-native-multisell-content">
+                <ui:GroupBox name="Body" class="il-native-multisell-body">
+                    <ui:GroupBox name="LeftBox" class="il-native-multisell-left">
+                        <ui:VisualElement name="InventoryTabView" focusable="true" class="il-native-multisell-tab-view">
+                            <ui:VisualElement name="tab-header-container" class="il-native-multisell-tab-headers">
+                                <ui:VisualElement name="TabLine" class="il-native-multisell-tab-header-line" />
+                            </ui:VisualElement>
+                            <ui:VisualElement name="tab-content-container" focusable="true" class="il-native-multisell-tab-pages" />
+                        </ui:VisualElement>
+                    </ui:GroupBox>
+                    <ui:GroupBox name="CenterBox" class="il-native-multisell-center-divider" />
+                    <ui:GroupBox name="RightBox" class="il-native-multisell-right">
+                        <ui:GroupBox name="1Panel" class="il-native-multisell-panel il-native-multisell-panel-item">
+                            <ui:Label text="Item" name="labelItem" picking-mode="Ignore" class="il-native-multisell-panel-label" />
+                            <ui:VisualElement name="1Panel-Back" class="il-native-multisell-panel-back">
+                                <ui:ScrollView vertical-scroller-visibility="AlwaysVisible" horizontal-page-size="1" name="1Panel-ScrollView" horizontal-scroller-visibility="Hidden" mouse-wheel-scroll-size="4.833333" touch-scroll-type="Clamped" class="l2-scroll-view il-native-multisell-scroll">
+                                    <ui:VisualElement name="Content" class="il-native-multisell-scroll-slot-host" />
+                                </ui:ScrollView>
+                            </ui:VisualElement>
+                        </ui:GroupBox>
+                        <ui:GroupBox name="2Panel" class="il-native-multisell-panel il-native-multisell-panel-necessary">
+                            <ui:Label text="Necessary" name="labelNecessary" picking-mode="Ignore" class="il-native-multisell-panel-label" />
+                            <ui:VisualElement name="2Panel-Back" class="il-native-multisell-panel-back">
+                                <ui:ScrollView vertical-scroller-visibility="AlwaysVisible" horizontal-page-size="1" name="2Panel-ScrollView" horizontal-scroller-visibility="Hidden" mouse-wheel-scroll-size="4.833333" touch-scroll-type="Clamped" class="l2-scroll-view il-native-multisell-scroll">
+                                    <ui:VisualElement name="Content" class="il-native-multisell-scroll-slot-host il-native-multisell-ingredient-host" />
+                                </ui:ScrollView>
+                            </ui:VisualElement>
+                        </ui:GroupBox>
+                        <ui:GroupBox name="3Panel" class="il-native-multisell-panel il-native-multisell-panel-action">
+                            <ui:VisualElement name="3Panel-Back" class="il-native-multisell-panel-back il-native-multisell-action-back">
+                                <ui:GroupBox class="il-native-multisell-qty-row">
+                                    <ui:VisualElement name="ID" picking-mode="Ignore" class="il-native-multisell-id-row">
+                                        <ui:VisualElement name="IDInput" picking-mode="Ignore" class="login-input-container il-native-multisell-id-input">
+                                            <ui:VisualElement name="UserInputBg" picking-mode="Ignore" class="calculator_field_bg il-native-multisell-id-bg" />
+                                            <ui:TextField max-length="24" name="UserInputField" tabindex="1" class="il-native-multisell-qty-field" />
+                                        </ui:VisualElement>
+                                    </ui:VisualElement>
+                                    <ui:GroupBox name="Divider" class="il-native-multisell-vertical-divider" />
+                                    <ui:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="DeleteButton" class="l2-button il-native-multisell-delete-btn">
+                                        <ui:VisualElement name="ButtonBg" class="l2-button-bg" />
+                                        <ui:Label text="Delete" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label il-native-multisell-button-label" />
+                                    </ui:Button>
+                                </ui:GroupBox>
+                                <ui:GroupBox class="il-native-multisell-exchange-row">
+                                    <ui:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ExchangeButton" class="l2-button il-native-multisell-exchange-btn">
+                                        <ui:VisualElement name="ButtonBg" class="l2-button-bg" />
+                                        <ui:Label text="Exchange" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label il-native-multisell-button-label" />
+                                    </ui:Button>
+                                </ui:GroupBox>
+                            </ui:VisualElement>
+                        </ui:GroupBox>
+                    </ui:GroupBox>
+                </ui:GroupBox>
+                <ui:GroupBox name="FooterBotton" class="il-native-multisell-footer">
+                    <ui:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="CloseButton" class="l2-button il-native-multisell-footer-btn">
+                        <ui:VisualElement name="ButtonBg" class="l2-button-bg" />
+                        <ui:Label text="Cancel" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label il-native-multisell-button-label" />
+                    </ui:Button>
+                </ui:GroupBox>
+            </ui:GroupBox>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

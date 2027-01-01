@@ -15,7 +15,7 @@ public partial class MultiSellWindow : L2PopupWindow
 
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/Merchant/MultiSellWindow");
+        _windowTemplate = LoadAsset(MultiSellWindowCatalog.UxmlResource);
         //_tabTemplate = LoadAsset("Data/UI/_Elements/Game/Inventory/InventoryTab");
         //_tabHeaderTemplate = LoadAsset("Data/UI/_Elements/Game/Inventory/InventoryTabHeader");
 
@@ -47,11 +47,6 @@ public partial class MultiSellWindow : L2PopupWindow
         _contentPanel1 = _scrollView1.contentContainer;
         _contentPanel2 = _scrollView2.contentContainer;
 
-        var dragArea = GetElementByClass("drag-area");
-        DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-        dragArea.AddManipulator(drag);
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterClickWindowEvent(_windowEle, dragArea);
         RegisterCloseWindowEventByName("CloseButton");
 
         _userInput.value = "1";
