@@ -1,35 +1,35 @@
 <engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <engine:GroupBox name="content" style="flex-shrink: 1; flex-grow: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0;">
-        <engine:GroupBox name="Head" style="margin-top: 1px; margin-right: 0; margin-bottom: 0; margin-left: 6px; padding-top: 0; padding-bottom: 0; padding-left: 3px; background-image: none; padding-right: 0; border-left-color: rgba(76, 71, 47, 0.15); border-right-color: rgba(76, 71, 47, 0.15); border-top-color: rgba(76, 71, 47, 0.15); border-bottom-color: rgba(76, 71, 47, 0.15); border-top-width: 0; border-right-width: 0; border-bottom-width: 0; border-left-width: 0; border-top-left-radius: 1px; border-top-right-radius: 1px; border-bottom-right-radius: 1px; border-bottom-left-radius: 1px;">
-            <engine:VisualElement name="headBox" style="flex-grow: 1;">
-                <engine:GroupBox name="GroupTitle" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row; flex-shrink: 1; flex-grow: 1; align-content: flex-start; align-self: auto; justify-content: flex-start;">
-                    <engine:Label text="Individual Ranking Privilege" name="titleLabel" style="margin-top: 3px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(165, 143, 113); font-size: 11px; display: flex;" />
-                    <engine:Button parse-escape-sequences="true" display-tooltip-when-elided="true" name="EditAuthButton" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0); width: 62px; align-self: flex-end; align-items: stretch; justify-content: flex-start; align-content: flex-start; margin-left: 18%; display: flex;">
-                        <engine:VisualElement name="ButtonBg" class="l2-button-bg" style="display: flex;" />
-                        <engine:Label text="Edit Auth." parse-escape-sequences="true" display-tooltip-when-elided="true" name="EditAuthLabel" picking-mode="Ignore" class="button-label" style="letter-spacing: 0; display: flex;" />
+    <engine:GroupBox name="content" class="il-native-clan-ranking-privilege-content">
+        <engine:GroupBox name="Head" class="il-native-clan-ranking-privilege-head">
+            <engine:VisualElement name="headBox" class="il-native-clan-ranking-privilege-headbox">
+                <engine:GroupBox name="GroupTitle" class="il-native-clan-ranking-privilege-grouptitle">
+                    <engine:Label text="Individual Ranking Privilege" name="titleLabel" class="il-native-clan-ranking-privilege-titlelabel" />
+                    <engine:Button parse-escape-sequences="true" display-tooltip-when-elided="true" name="EditAuthButton" class="l2-button il-native-clan-ranking-privilege-editauthbutton">
+                        <engine:VisualElement name="ButtonBg" class="l2-button-bg il-native-clan-ranking-privilege-buttonbg" />
+                        <engine:Label text="Edit Auth." parse-escape-sequences="true" display-tooltip-when-elided="true" name="EditAuthLabel" picking-mode="Ignore" class="button-label il-native-clan-ranking-privilege-editauthlabel" />
                     </engine:Button>
                 </engine:GroupBox>
             </engine:VisualElement>
         </engine:GroupBox>
-        <engine:GroupBox name="Center" style="margin-top: 2%; margin-right: 5px; margin-bottom: 0; margin-left: 6px; padding-top: 0; padding-bottom: 0; padding-left: 0; height: auto; width: auto; text-overflow: ellipsis; overflow: hidden; background-image: none; border-left-color: rgba(76, 71, 47, 0.15); border-right-color: rgba(76, 71, 47, 0.15); border-top-color: rgba(76, 71, 47, 0.15); border-bottom-color: rgba(76, 71, 47, 0.15); border-top-width: 0; border-right-width: 0; border-bottom-width: 0; border-left-width: 0; border-top-left-radius: 1px; border-top-right-radius: 1px; border-bottom-right-radius: 1px; border-bottom-left-radius: 1px; padding-right: 0; align-items: stretch; align-content: flex-start; align-self: stretch;">
-            <engine:GroupBox name="GroupCenterTitle" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row; flex-shrink: 1; flex-grow: 1;">
-                <engine:GroupBox name="BoxPrivilege" class="right-scroll-view" style="margin-top: 1%; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; height: auto; background-image: none; flex-shrink: 1; flex-grow: 1;">
-                    <engine:VisualElement name="ListPrivilege" style="flex-grow: 1; height: auto; width: auto; background-image: resource(&apos;Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha&apos;); padding-top: 1px; padding-right: 1px; padding-bottom: 1px; padding-left: 1px; border-left-color: rgba(76, 71, 47, 0.15); border-right-color: rgba(76, 71, 47, 0.15); border-top-color: rgba(76, 71, 47, 0.15); border-bottom-color: rgba(76, 71, 47, 0.15); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-top-left-radius: 1px; border-top-right-radius: 1px; border-bottom-right-radius: 1px; border-bottom-left-radius: 1px;">
-                        <engine:GroupBox name="body" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; align-self: stretch; align-items: stretch; width: auto; height: 100%; justify-content: center; flex-shrink: 1; flex-grow: 1;">
-                            <engine:ScrollView vertical-scroller-visibility="Hidden" horizontal-page-size="1" name="ScrollView" horizontal-scroller-visibility="Hidden" mouse-wheel-scroll-size="4.833333" touch-scroll-type="Clamped" class="l2-scroll-view" style="flex-grow: 1; margin-left: 0; margin-top: 0; padding-right: 0; width: auto; height: auto;">
-                                <engine:VisualElement name="Content" style="flex-grow: 1; padding-right: 0; flex-shrink: 1; flex-direction: column; flex-wrap: wrap; padding-top: 0; padding-bottom: 0; padding-left: 0; height: auto; max-height: none; min-height: auto;" />
+        <engine:GroupBox name="Center" class="il-native-clan-ranking-privilege-center">
+            <engine:GroupBox name="GroupCenterTitle" class="il-native-clan-ranking-privilege-groupcentertitle">
+                <engine:GroupBox name="BoxPrivilege" class="right-scroll-view il-native-clan-ranking-privilege-boxprivilege">
+                    <engine:VisualElement name="ListPrivilege" class="il-native-clan-ranking-privilege-listprivilege">
+                        <engine:GroupBox name="body" class="il-native-clan-ranking-privilege-body">
+                            <engine:ScrollView vertical-scroller-visibility="Hidden" horizontal-page-size="1" name="ScrollView" horizontal-scroller-visibility="Hidden" mouse-wheel-scroll-size="4.833333" touch-scroll-type="Clamped" class="l2-scroll-view il-native-clan-ranking-privilege-scrollview">
+                                <engine:VisualElement name="Content" class="il-native-clan-ranking-privilege-content-2" />
                             </engine:ScrollView>
                         </engine:GroupBox>
                     </engine:VisualElement>
                 </engine:GroupBox>
             </engine:GroupBox>
         </engine:GroupBox>
-        <engine:GroupBox name="FooterButtons" style="margin-top: 0; margin-right: 0; margin-bottom: 5px; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-shrink: 1; flex-grow: 1; justify-content: flex-end; align-items: center;">
-            <engine:GroupBox name="box2" style="flex-direction: row; margin-top: 3px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0;">
-                <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="CancelButtonBox2" class="l2-button" style="height: 20px; background-color: rgba(188, 188, 188, 0);">
+        <engine:GroupBox name="FooterButtons" class="il-native-clan-ranking-privilege-footerbuttons">
+            <engine:GroupBox name="box2" class="il-native-clan-ranking-privilege-box2">
+                <engine:Button text="CloseButton" parse-escape-sequences="true" display-tooltip-when-elided="true" name="CancelButtonBox2" class="l2-button il-native-clan-detail-btn-base">
                     <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                    <engine:Label text="Cancel" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label" style="letter-spacing: 0;" />
+                    <engine:Label text="Cancel" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ButtonLabel" picking-mode="Ignore" class="button-label il-native-sysmsg-dropdown-btn-label" />
                 </engine:Button>
             </engine:GroupBox>
         </engine:GroupBox>
