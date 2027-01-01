@@ -47,8 +47,8 @@ public static class LoginLobbyPresentation
     public static void EnterForestLogin(Camera loginCamera)
     {
         _presentationCamera = loginCamera;
-        LoginForestPresenter.RememberVistaCamera(loginCamera);
         ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Login, loginCamera);
+        LoginForestPresenter.RememberVistaCamera(loginCamera);
         LoginForestPresenter.PresentAfterLighting(loginCamera);
     }
 

@@ -86,6 +86,5 @@ public partial class TargetWindow
         _boundNpcId = -1;
         if (_propertiesRow != null)
             _propertiesRow.Clear();
-        SetExpanded(false);
     }
 }

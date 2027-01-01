@@ -174,6 +174,12 @@ public partial class SkillListWindow : L2PopupWindow
 
     void ApplySkillListToPanels(List<SkillInstance> list, string phase)
     {
+        if (ResolveSkillsPanelRoot() == null)
+        {
+            LogSkillsPanelRootFaultOnce(phase);
+            return;
+        }
+
         MountSkillTabPanels(phase);
 
         var activeSkills = list.Where(s => !s.IsPassive).ToList();

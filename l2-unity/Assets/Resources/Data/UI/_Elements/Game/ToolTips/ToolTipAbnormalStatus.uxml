@@ -1,0 +1,16 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="BoxContent" class="content il-abnormal-tooltip" style="flex-grow: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 4px; padding-right: 6px; padding-bottom: 4px; padding-left: 6px; min-width: 144px; width: auto; height: auto; background-color: rgba(22, 21, 18, 0.99); border-left-color: rgba(149, 149, 149, 0.5); border-right-color: rgba(149, 149, 149, 0.5); border-top-color: rgba(149, 149, 149, 0.5); border-bottom-color: rgba(149, 149, 149, 0.5); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px;">
+        <ui:Label name="abnormalName" text="" picking-mode="Ignore" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; font-size: 12px; color: rgb(223, 222, 222); white-space: normal;" />
+        <ui:Label name="abnormalAdditional" text="" picking-mode="Ignore" style="display: none; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 5px; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; font-size: 12px; color: rgb(255, 217, 105); white-space: normal;" />
+        <ui:VisualElement name="levelRow" picking-mode="Ignore" style="flex-direction: row; margin-top: 2px;">
+            <ui:Label name="levelPrefix" text="Lv" picking-mode="Ignore" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; font-size: 12px; color: rgb(163, 163, 163);" />
+            <ui:Label name="levelValue" text="" picking-mode="Ignore" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; font-size: 12px; color: rgb(176, 155, 121);" />
+        </ui:VisualElement>
+        <ui:VisualElement name="remainRow" picking-mode="Ignore" style="flex-direction: row; margin-top: 6px; display: none;">
+            <ui:Label name="remainPrefix" text="Remaining Time" picking-mode="Ignore" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; font-size: 12px; color: rgb(163, 163, 163);" />
+            <ui:Label name="remainColon" text=" : " picking-mode="Ignore" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; font-size: 12px; color: rgb(163, 163, 163);" />
+            <ui:Label name="remainValue" text="" picking-mode="Ignore" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; font-size: 12px; color: rgb(176, 155, 121);" />
+        </ui:VisualElement>
+        <ui:Label name="abnormalDesc" text="" picking-mode="Ignore" style="margin-top: 6px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; font-size: 10px; color: rgb(178, 177, 177); white-space: normal; max-width: 280px;" />
+    </ui:VisualElement>
+</ui:UXML>
