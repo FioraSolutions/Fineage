@@ -35,7 +35,7 @@ public sealed class DealerWindowNativeLayout3274EditModeTests
             {
                 Assert.AreEqual(DealerWindowCatalog.ItemIconSize, slot.resolvedStyle.width, 0.51f, "slot width");
                 Assert.AreEqual(DealerWindowCatalog.ItemIconSize, slot.resolvedStyle.height, 0.51f, "slot height");
-                Assert.AreEqual(Overflow.Hidden, slot.resolvedStyle.overflow, slot.name + " overflow");
+                Assert.AreEqual(Overflow.Hidden, slot.style.overflow.value, slot.name + " overflow");
             }
 
             Rect row0 = slots[0].worldBound;

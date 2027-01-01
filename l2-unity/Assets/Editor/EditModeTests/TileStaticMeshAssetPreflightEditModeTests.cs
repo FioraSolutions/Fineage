@@ -52,7 +52,6 @@ public class TileStaticMeshAssetPreflightEditModeTests
     }
 
     [Test]
-    [Test]
     public void Bake_pipeline_preflight_fails_GenerateStaticMeshScene_when_unity_mesh_missing()
     {
         string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));

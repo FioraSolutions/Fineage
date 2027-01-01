@@ -31,8 +31,10 @@ class TileStaticMeshParityTests(unittest.TestCase):
             root = Path(tmp)
             pkg = root / "Giran_Village_S"
             pkg.mkdir(parents=True)
-            (pkg / "Giran_V_Plaza_Wall04.FBX").write_text("not unity fbx")
+            wrong = pkg / "Giran_V_Plaza_Wall04.FBX"
+            wrong.write_text("not unity fbx")
             self.assertFalse(sma_mesh_on_disk("Giran_Village_S", "Giran_V_Plaza_Wall04", root))
+            wrong.unlink()
             (pkg / "Giran_V_Plaza_Wall04.fbx").write_text("ok")
             self.assertTrue(sma_mesh_on_disk("Giran_Village_S", "Giran_V_Plaza_Wall04", root))
 
