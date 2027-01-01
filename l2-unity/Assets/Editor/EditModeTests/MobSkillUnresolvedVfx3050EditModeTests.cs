@@ -106,7 +106,7 @@ public sealed class MobSkillUnresolvedVfx3050EditModeTests
         HashSet<int> allowlist = LoadAllowlistSkillIds();
         List<string> expected = LoadMissingRowBaseline();
         var actual = new List<string>();
-        string reportPath = DocsPath("skills/skill-visual-missing-assets.tsv");
+        string reportPath = DocsPath("docs/interlude-ref/skills/skill-visual-missing-assets.tsv");
         bool pastHeader = false;
         foreach (string line in File.ReadAllLines(reportPath))
         {

@@ -107,7 +107,6 @@ public sealed class SkillCastOutliveCleanup3052EditModeTests
             RegisterHandle(live, new SkillCastId(7034, 11UL), root, 0.5f, 1.0f, hasReleased: false);
             director.EndCast(new SkillCastId(7034, 11UL), SkillCastEndReason.Cancelled);
             Assert.IsTrue(root == null, "pre-hit cancel must tear down the live cast root immediately");
-            Assert.IsNull(root.GetComponent<SkillCastVisualOutlive>());
         }
         finally
         {
