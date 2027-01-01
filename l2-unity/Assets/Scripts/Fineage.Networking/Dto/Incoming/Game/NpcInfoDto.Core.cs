@@ -84,7 +84,8 @@ public partial class NpcInfoDto : IWireDto
         reader.ReadI();// Title color 0=client default
         reader.ReadI(); // pvp flag
         reader.ReadI(); // karma
-        int abnormalVisualEffects = reader.ReadI(); //_npc.isInvisible() ?
+        int abnormalVisualEffects = reader.ReadI();
+        Appearance.AbnormalVisualEffectMask = unchecked((uint)abnormalVisualEffects);
         int clanId = reader.ReadI();
         int clanCrest = reader.ReadI();
         int allyId = reader.ReadI();

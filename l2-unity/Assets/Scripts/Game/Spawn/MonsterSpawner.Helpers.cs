@@ -12,6 +12,13 @@ public sealed partial class MonsterSpawner
         monster.UpdateNpcRunningSpd(npcInfo.Stats.RunRealSpeed);
         monster.UpdateNpcWalkSpd(npcInfo.Stats.WalkRealSpeed);
         monster.Running = npcInfo.Identity.IsRunning;
+        if (npcInfo.Appearance != null)
+        {
+            if (monster.Appearance == null)
+                monster.Appearance = new Appearance();
+            monster.Appearance.AbnormalVisualEffectMask = npcInfo.Appearance.AbnormalVisualEffectMask;
+            EntityAbnormalPresenceWire.ApplyAppearanceMask(monster);
+        }
         // CharInfoSpeedLog.LogNpcPacket(monster, "OnNpcInfo update");
     }
 
