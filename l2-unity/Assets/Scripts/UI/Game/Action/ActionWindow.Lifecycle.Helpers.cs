@@ -13,27 +13,8 @@ public partial class ActionWindow : L2PopupWindow
 
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/ActionWindow");
+        _windowTemplate = LoadAsset(ActionWindowCatalog.UxmlResource);
         _slotTemplate = LoadAsset("Data/UI/_Elements/Template/ActionSlot");
-    }
-
-    protected override void InitWindow(VisualElement root)
-    {
-        base.InitWindow(root);
-
-        VisualElement dragArea = GetElementByClass("drag-area");
-        DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-        dragArea.AddManipulator(drag);
-
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterClickWindowEvent(_windowEle, dragArea);
-
-        Label _windowName = (Label)GetElementById("windows-name-label");
-        _windowName.text = "Actions";
-
-        _basicContainer = GetElementById("BasicSlots");
-        _partyContainer = GetElementById("PartySlots");
-        _socialContainer = GetElementById("SocialSlots");
     }
 
     protected override IEnumerator BuildWindow(VisualElement root)
@@ -42,10 +23,7 @@ public partial class ActionWindow : L2PopupWindow
 
         yield return new WaitForEndOfFrame();
 
-        // Center window
-        _windowEle.style.left = new Length(50, LengthUnit.Percent);
-        _windowEle.style.top = new Length(50, LengthUnit.Percent);
-        _windowEle.style.translate = new StyleTranslate(new Translate(new Length(-50, LengthUnit.Percent), new Length(-50, LengthUnit.Percent)));
+        OnCenterScreen(root);
 
         _slots = new List<ActionSlot>();
 

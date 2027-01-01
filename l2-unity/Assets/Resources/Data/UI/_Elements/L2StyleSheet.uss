@@ -4008,40 +4008,87 @@
     min-height: 34px;
 }
 
-.action-window-content {
-    flex-grow: 1;
+.il-native-action-window {
     position: absolute;
+    width: 315px;
+    min-width: 315px;
+    max-width: 315px;
+    height: 545px;
+    min-height: 545px;
+    max-height: 545px;
+    flex-direction: column;
+    flex-grow: 0;
     flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgb(0, 0, 0);
+    overflow: hidden;
+}
+
+.il-native-action-interior {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 32px 8px 8px 8px;
+    background-image: resource('Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-action-content {
+    position: absolute;
     left: 14px;
     top: 46px;
     width: 288px;
-}
-
-.action-window-category {
     flex-grow: 1;
+    flex-shrink: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
 }
 
-.action-window-category-title {
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 8px;
+.il-native-action-content.il-native-action-embed,
+.il-native-character-info-window #ActionsHost > .il-native-action-content {
+    position: relative;
+    left: 8px;
+    top: 2px;
+    width: 236px;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-action-category {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-action-category--follow {
+    margin-top: 2px;
+}
+
+.il-native-action-category-title {
+    margin: 0;
+    padding: 0 0 0 8px;
     -unity-text-outline-width: 0.1px;
     color: rgb(240, 240, 240);
     font-size: 11px;
     letter-spacing: 0;
+    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
 }
 
-.action-window-category-slots {
+.il-native-action-category-slots {
     flex-grow: 0;
+    flex-shrink: 0;
     flex-direction: row;
     flex-wrap: wrap;
     width: 216px;
     margin-top: 1px;
+    margin-left: 0;
+    padding: 0;
 }
 
 .minimized {
