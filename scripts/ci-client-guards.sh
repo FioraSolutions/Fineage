@@ -23,6 +23,9 @@ python3 scripts/check-streamingassets-runtime-paths.py --self-test
 python3 -m unittest -q scripts/test_check_streamingassets_runtime_paths.py
 python3 scripts/check-streamingassets-runtime-paths.py
 python3 tools/interlude-extract/build_icon_index.py --check
+python3 scripts/check-finder-copy-asset-names.py --self-test
+python3 -m unittest -q scripts/test_check_finder_copy_asset_names.py
+python3 scripts/check-finder-copy-asset-names.py --check
 python3 scripts/check-frozen-incoming-packet-actions.py
 python3 scripts/check-frozen-net-domain-maps.py
 python3 scripts/check-no-os-vault-login.py

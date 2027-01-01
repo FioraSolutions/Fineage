@@ -99,9 +99,6 @@ public sealed partial class ItemDropMaterialService
         if (dot >= 0 && dot < name.Length - 1)
             name = name.Substring(dot + 1);
 
-        Texture2D tex = Resources.Load<Texture2D>("Data/SysTextures/Icon/" + name);
-        if (tex != null)
-            return tex;
-        return Resources.Load<Texture2D>("Data/SysTextures/Icon/" + name + " 1");
+        return Resources.Load<Texture2D>("Data/SysTextures/Icon/" + name);
     }
 }
