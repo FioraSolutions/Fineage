@@ -63,20 +63,12 @@ public static class EntityPick
     /// </summary>
     public static bool IsWorldView(Camera cam)
     {
-        if (cam == null)
+        if (cam == null || !cam.enabled || !cam.gameObject.activeInHierarchy)
             return false;
         if (LoginLobbyPresentation.IsAccountLobbyCamera(cam) || LoginLobbyPresentation.IsForestLoginCamera(cam))
             return false;
-
-        Camera[] enabled = Camera.allCameras;
-        for (int i = 0; i < enabled.Length; i++)
-        {
-            Camera other = enabled[i];
-            if (other == null)
-                continue;
-            if (LoginLobbyPresentation.IsAccountLobbyCamera(other) || LoginLobbyPresentation.IsForestLoginCamera(other))
-                return false;
-        }
+        if (LoginLobbyPresentation.PresentationCameraOwnsPointer)
+            return false;
 
         return true;
     }
