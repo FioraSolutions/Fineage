@@ -38,7 +38,15 @@ public partial class SceneLoader
         VectorUtils.GetSwMapTile(l2, out int tx, out int ty);
         string standing = VectorUtils.FormatSwMapName(tx, ty);
         if (!CanLoadTile(standing))
+        {
+            if (MapTileCatalogGap.IsPendingInterludeShipTile(standing))
+            {
+                MapTileCatalogGap.LogShipTileMissingFromStreamingCatalogOnce(standing);
+                return false;
+            }
+
             return true;
+        }
 
         if (_tileLoads.GetState(standing).CurrentPhase == MapTilePrefabTileLoadState.Phase.Failed)
             return true;

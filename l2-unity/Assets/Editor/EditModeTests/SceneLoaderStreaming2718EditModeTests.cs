@@ -118,9 +118,10 @@ public sealed class SceneLoaderStreaming2718EditModeTests
     }
 
     [Test]
-    public void Are_seamless_tiles_ready_waits_for_loadable_neighbor_then_skips_missing_standing_mesh()
+    public void Are_seamless_tiles_ready_waits_for_loadable_neighbor_then_keeps_in_client_gap_blocked()
     {
         Assume.That(TileStreamingManifest.Contains(MissingStandingNearAuthoredNeighbor), Is.False);
+        Assume.That(InterludeClientMapCatalog.Contains(MissingStandingNearAuthoredNeighbor), Is.True);
         Assume.That(TileStreamingManifest.Contains(AuthoredNeighborOfMissingStanding), Is.True);
 
         Vector3 unityPos = TileEdgeUnityToward(
@@ -132,6 +133,26 @@ public sealed class SceneLoaderStreaming2718EditModeTests
         Assert.IsFalse(_loader.AreSeamlessTilesReadyAt(unityPos));
 
         loaded.Add(AuthoredNeighborOfMissingStanding);
+        LogAssert.Expect(LogType.Error, MapTileLoadPolicy.Missing(MissingStandingNearAuthoredNeighbor).Message);
+        Assert.IsFalse(_loader.AreSeamlessTilesReadyAt(unityPos));
+    }
+
+    [Test]
+    public void Are_seamless_tiles_ready_void_standing_tile_skips_mesh_after_neighbor_loaded()
+    {
+        const string voidStanding = "10_10";
+        const string authoredNeighbor = "16_24";
+        Assume.That(TileStreamingManifest.Contains(voidStanding), Is.False);
+        Assume.That(InterludeClientMapCatalog.Contains(voidStanding), Is.False);
+        Assume.That(TileStreamingManifest.Contains(authoredNeighbor), Is.True);
+
+        Vector3 unityPos = TileEdgeUnityToward(voidStanding, authoredNeighbor);
+        SetField(_loader, "_streamingBusy", false);
+        HashSet<string> loaded = GetLoadedTiles();
+
+        Assert.IsFalse(_loader.AreSeamlessTilesReadyAt(unityPos));
+
+        loaded.Add(authoredNeighbor);
         Assert.IsTrue(_loader.AreSeamlessTilesReadyAt(unityPos));
     }
 
