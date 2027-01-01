@@ -682,18 +682,36 @@ public static class L2Ue2MaterialChain
     {
         if (props.TryGetValue("TexCoordSource", out string source)
             && TryEnum(source, "TCS_", out _, out string sourceName)
-            && sourceName != "TCS_NoChange")
+            && !IsExecutedTexCoordSource(op, sourceName))
         {
             Error(ctx.Eval, ctx.Root, op, "property TexCoordSource '" + sourceName + "' is set and not executed");
         }
         if (props.TryGetValue("TexCoordCount", out string count)
             && TryEnum(count, "TCN_", out _, out string countName)
-            && countName != "TCN_2DCoords")
+            && !IsExecutedTexCoordCount(op, countName))
         {
             Error(ctx.Eval, ctx.Root, op, "property TexCoordCount '" + countName + "' is set and not executed");
         }
         if (Bool(props, "TexCoordProjected"))
             Error(ctx.Eval, ctx.Root, op, "property TexCoordProjected is set and not executed");
+    }
+
+    /// <summary>
+    /// Camera-space <see cref="TexEnvMap"/> slots (e.g. statue specular cubemaps) use
+    /// <c>TCS_CameraEnvMapCoords</c> + <c>TCN_3DCoords</c> — executed via <see cref="ResolveEnv"/>.
+    /// </summary>
+    static bool IsExecutedTexCoordSource(string op, string sourceName)
+    {
+        if (sourceName == "TCS_NoChange")
+            return true;
+        return op == "TexEnvMap" && sourceName == "TCS_CameraEnvMapCoords";
+    }
+
+    static bool IsExecutedTexCoordCount(string op, string countName)
+    {
+        if (countName == "TCN_2DCoords")
+            return true;
+        return op == "TexEnvMap" && countName == "TCN_3DCoords";
     }
 
     static Slot ResolvePanner(Ctx ctx, Dictionary<string, string> props)

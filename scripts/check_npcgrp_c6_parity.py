@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from c6_parity_classic_audit_grep_excludes import CLASSIC_RUNTIME_AUDIT_3140_GREP_EXCLUDES
+
 REPO = Path(__file__).resolve().parents[1]
 FORBIDDEN = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt"
 EXCLUDE_GREP = (
@@ -16,6 +18,7 @@ EXCLUDE_GREP = (
     ":(exclude)l2-unity/Assets/Editor/EditModeTests/NpcgrpC6Parity3140EditModeTests.cs",
     ":(exclude)Docs/architecture/duplicate-paths.md",
     ":(exclude)Docs/interlude-whitelist/removed.tsv",
+    *CLASSIC_RUNTIME_AUDIT_3140_GREP_EXCLUDES,
 )
 
 

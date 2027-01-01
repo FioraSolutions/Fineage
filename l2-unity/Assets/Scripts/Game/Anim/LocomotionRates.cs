@@ -11,6 +11,9 @@ public static class LocomotionRates
         if (actor == null)
             throw new System.ArgumentNullException(nameof(actor), "[LocomotionRates] no actor — the locomotion rates were not refreshed.");
 
+        if (actor is Entity entity && entity.Stats != null)
+            PawnMoveSpeed.EnsureAuthoredTemplateFromLive(entity.Stats);
+
         IAnimationController animation = actor.LocomotionController;
         if (animation == null)
             return;

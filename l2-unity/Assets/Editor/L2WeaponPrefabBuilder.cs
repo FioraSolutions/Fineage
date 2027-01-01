@@ -267,6 +267,10 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         return mats;
     }
 
+    /// <summary>Bow arrow etcitemgrp equip textures share mesh stems but distinct tex stems (#3275).</summary>
+    public static bool TryEnsureMaterialForTextureStem(string textureStem) =>
+        GetOrCreateMaterialForTextureStem(textureStem, textureStem) != null;
+
     static Material GetOrCreateMaterial(string meshName, Dictionary<string, string> texMap, int slotIndex = 0)
     {
         string texStem = null;
@@ -286,6 +290,11 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             }
         }
 
+        return GetOrCreateMaterialForTextureStem(texStem, meshName);
+    }
+
+    static Material GetOrCreateMaterialForTextureStem(string texStem, string meshNameForLog)
+    {
         string matPath = MatFolder + "/" + texStem + ".mat";
         Material existing = AssetDatabase.LoadAssetAtPath<Material>(matPath);
         if (existing != null)
@@ -302,13 +311,17 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         mat.name = texStem;
 
         Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(TexFolder + "/" + texStem + ".png");
-        if (tex != null)
+        if (tex == null)
         {
-            mat.SetTexture("_BaseMap", tex);
-            mat.SetTexture("_MainTex", tex);
-            if (!shield)
-                mat.SetTexture("_SpecMask", tex);
+            Debug.LogError("[L2WeaponPrefabBuilder] missing weapon texture for " + meshNameForLog
+                + " expected " + TexFolder + "/" + texStem + ".png");
+            return null;
         }
+
+        mat.SetTexture("_BaseMap", tex);
+        mat.SetTexture("_MainTex", tex);
+        if (!shield)
+            mat.SetTexture("_SpecMask", tex);
 
         if (!shield)
         {

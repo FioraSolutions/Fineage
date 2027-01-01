@@ -34,10 +34,10 @@ public static class ArrowEtcItemVisual
             return;
         }
 
-        MeshRenderer[] renderers = arrowRoot.GetComponentsInChildren<MeshRenderer>(true);
+        Renderer[] renderers = arrowRoot.GetComponentsInChildren<Renderer>(true);
         if (renderers == null || renderers.Length == 0)
         {
-            Debug.LogError("[Attack] arrow mesh has no MeshRenderer itemId=" + itemId
+            Debug.LogError("[Attack] arrow mesh has no Renderer itemId=" + itemId
                 + " model=" + grp.Model);
             return;
         }

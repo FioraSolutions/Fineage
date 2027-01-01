@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using NUnit.Framework;
+using NUnit.Framework.Constraints;
 using UnityEditor;
 using UnityEngine;
 using Fineage.Net.Contract;
@@ -199,7 +200,11 @@ public sealed class SleepMobAve2736EditModeTests
 
     sealed class InlinePump : IMainThreadApplyPump
     {
+<<<<<<< HEAD
         public void QueueOnMainThread(Action action) => action();
+=======
+        public void QueueOnMainThread(System.Action action) => action();
+>>>>>>> origin/dev
     }
 
     sealed class NullLateBound<T> : ILateBound<T> where T : class

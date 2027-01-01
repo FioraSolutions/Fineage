@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from c6_parity_classic_audit_grep_excludes import CLASSIC_RUNTIME_AUDIT_3140_GREP_EXCLUDES
+
 REPO = Path(__file__).resolve().parents[1]
 REF_TSV = REPO / "l2-unity/docs/interlude-ref/dats/skillname-e.tsv"
 RUNTIME_TSV = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/skillname-e.tsv"
@@ -18,6 +20,7 @@ FORBIDDEN = (
 EXCLUDE_GREP = (
     ":(exclude)scripts/check_skillname_c6_parity.py",
     ":(exclude)l2-unity/Assets/Editor/EditModeTests/SkillNameSkillgrpC6Parity3140EditModeTests.cs",
+    *CLASSIC_RUNTIME_AUDIT_3140_GREP_EXCLUDES,
 )
 
 
