@@ -71,7 +71,7 @@ public sealed class SkillListWindowPopulateEditModeTests
         hide.SetPassiveSkillTemplate(passiveTemplate, boxRow, gridRow, slot);
 
         var skillsPanel = new VisualElement();
-        skillsPanel.AddToClassList("skills-panel");
+        skillsPanel.AddToClassList(SkillListWindowCatalog.ContentClass);
         skillsPanel.style.width = 280;
 
         var tabHost = new VisualElement();
