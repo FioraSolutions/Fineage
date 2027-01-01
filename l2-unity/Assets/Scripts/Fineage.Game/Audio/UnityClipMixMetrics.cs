@@ -19,6 +19,12 @@ public static class UnityClipMixMetrics
     /// <summary>Last observed <see cref="AudioEmitterPool.ActiveVoice"/> after a successful claim.</summary>
     public static int LastActiveVoiceVoices;
 
+    public static long MixRefusedPerClipCap;
+    public static long MixAdmitted;
+    public static long MixEvictions;
+    public static float LastCrowdOutputGainScale = 1f;
+    public static WorldClipMixTier LastAdmittedTier;
+
     public static void RecordWorldPlayAttempt(int ownerId, int activeWorld, int activeVoice)
     {
         WorldPlayAttempts++;
@@ -28,5 +34,20 @@ public static class UnityClipMixMetrics
             WorldPlaysOwnerIdZero++;
         LastActiveWorldVoices = activeWorld;
         LastActiveVoiceVoices = activeVoice;
+    }
+
+    public static void RecordMixRefusal(string reason)
+    {
+        if (reason == WorldClipMixPolicy.ReasonPerClipCap)
+            MixRefusedPerClipCap++;
+    }
+
+    public static void RecordMixEviction() => MixEvictions++;
+
+    public static void RecordMixAdmission(WorldClipMixTier tier, float crowdOutputGainScale)
+    {
+        MixAdmitted++;
+        LastAdmittedTier = tier;
+        LastCrowdOutputGainScale = crowdOutputGainScale;
     }
 }
