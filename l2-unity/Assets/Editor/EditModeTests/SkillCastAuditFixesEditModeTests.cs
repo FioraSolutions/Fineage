@@ -72,6 +72,8 @@ public sealed class SkillCastAuditFixesEditModeTests
         EditModeWindStrike1177Voice.OnMagicSkillUseWithStubbedCastClips(caster, dto);
         if (caster is Entity entity)
             EditModeCastSoundScheduleHarness.ApplyPlanTimingForDto(entity, dto);
+        int gen = SkillCastSound.ScheduleGenerationForTests(CasterId);
+        SkillCastEndLedger.BindPipelineCast(CasterId, (ulong)gen, dto.SkillId);
     }
 
     [Test]

@@ -29,7 +29,7 @@ static class EditModeWindStrike1177Voice
             return;
         }
 
-        if (expectMissingCastSfx)
+        if (expectMissingCastSfx && SkillCastSound.EditModeCastSfxWouldLogMissingClip(skillId))
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=" + skillId + " phase=cast"));
         if (skillId != 1206)
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + skillId + " "));

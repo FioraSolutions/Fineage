@@ -413,6 +413,17 @@ public static partial class SkillCastSound
         return clip;
     }
 
+    /// <summary>
+    /// Mirrors cast SFX resolution in <see cref="OnMagicSkillUse"/> for EditMode LogAssert.Expect.
+    /// </summary>
+    internal static bool EditModeCastSfxWouldLogMissingClip(int skillId, int level = 1)
+    {
+        EnsureGrpLoaded();
+        if (!TryGetRow(skillId, level, out SkillSoundRow row) || !row.CastCue.HasClip)
+            return false;
+        return LoadCueClip(row.CastCue) == null;
+    }
+
     public static bool TryResolveEffectClip(
         string package,
         string name,
