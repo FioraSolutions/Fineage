@@ -7,7 +7,9 @@ public class EtcItemgrp : Abstractgrp {
     private ConsumeCategory _consume_typ;
 
     private string _model;
+    private string _texture;
     public string EtcItemType { get { return _etcItemType; } set { _etcItemType = value; } }
     public ConsumeCategory ConsumeType { get { return _consume_typ; } set { _consume_typ = value; } }
     public string Model { get { return _model; } set { _model = value; } }
+    public string Texture { get { return _texture; } set { _texture = value; } }
 }
