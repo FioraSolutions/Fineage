@@ -33,10 +33,10 @@ Material:
     - _AlphaClipThreshold: -1
     - _AlphaFromLuma: 0
     - _ColorFadeAlphaBlend: 0
-    - _ColorKey1Time: 0
-    - _ColorKey2Time: 0
-    - _ColorKey3Time: 0
-    - _ColorScaleCount: 1
+    - _ColorKey1Time: 1
+    - _ColorKey2Time: 1
+    - _ColorKey3Time: 1
+    - _ColorScaleCount: 2
     - _ColorScaleParam: 5
     - _CoordinateSystem: 1
     - _Cull: 0
@@ -67,7 +67,7 @@ Material:
     - _RgbBoost: 1
     - _Seed: 0
     - _SizeMode: 0
-    - _SizeScaleCount: 1
+    - _SizeScaleCount: 3
     - _SizeScaleRepeats: 0
     - _SpawnDeltaTime: 0.012
     - _SpawnMode: 3
@@ -92,10 +92,10 @@ Material:
     - _ZWrite: 0
     m_Colors:
     - _AccelerationUc: {r: 25.6, g: 0, b: 0, a: 0}
-    - _ColorKey0: {r: 1, g: 1, b: 1, a: 1}
-    - _ColorKey1: {r: 1, g: 1, b: 1, a: 1}
-    - _ColorKey2: {r: 1, g: 1, b: 1, a: 1}
-    - _ColorKey3: {r: 1, g: 1, b: 1, a: 1}
+    - _ColorKey0: {r: 0.36862746, g: 0.5686275, b: 0.9843137, a: 0}
+    - _ColorKey1: {r: 0, g: 0, b: 0, a: 0}
+    - _ColorKey2: {r: 0, g: 0, b: 0, a: 0}
+    - _ColorKey3: {r: 0, g: 0, b: 0, a: 0}
     - _ColorMulMax: {r: 1, g: 1, b: 1, a: 0}
     - _ColorMulMin: {r: 1, g: 1, b: 1, a: 0}
     - _InitialDelayRange: {r: 0, g: 0, b: 0, a: 0}
@@ -118,11 +118,11 @@ Material:
     - _RevolutionsPerSecondRangeXUc: {r: 0, g: 0, b: 0, a: 0}
     - _RevolutionsPerSecondRangeYUc: {r: 0, g: 0, b: 0, a: 0}
     - _RevolutionsPerSecondRangeZUc: {r: 0, g: 0, b: 0, a: 0}
-    - _SizeKey0: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey1: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey2: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey3: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey4: {r: 0, g: 1, b: 0, a: 0}
+    - _SizeKey0: {r: 0.28, g: 0.95, b: 0, a: 0}
+    - _SizeKey1: {r: 0.87, g: 0.4, b: 0, a: 0}
+    - _SizeKey2: {r: 1, g: 0.01, b: 0, a: 0}
+    - _SizeKey3: {r: 1, g: 0.01, b: 0, a: 0}
+    - _SizeKey4: {r: 1, g: 0.01, b: 0, a: 0}
     - _SizeRange: {r: 4, g: 5.6, b: 0, a: 0}
     - _SizeRangeXUc: {r: 4, g: 5.6, b: 0, a: 0}
     - _SizeRangeYUc: {r: 80, g: 80, b: 0, a: 0}
