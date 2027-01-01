@@ -598,6 +598,9 @@ public static class InterludeWindowLayout
                 if (element == null)
                     continue;
                 elements[i] = element;
+                if (InterludePartyPlayerNameLayout.IsPartyPlayerName(window.name, control))
+                    InterludePartyPlayerNameLayout.ApplyPlayerNamePlateRect(resolved, parentIndex, ref size);
+
                 ApplyRect(window.name, control, element, size);
                 BindTexturesOnce(window.name, control, element);
                 ApplyTextureRegion(window.name, control, element, size);
@@ -1241,6 +1244,10 @@ public static class InterludeWindowLayout
             Color color;
             if (TryParseColor("#FFDCDCDC", out color))
                 element.style.color = color;
+        }
+        else if (control.type == "NameCtrl" && element is Label nameLabel)
+        {
+            InterludeHudNameStyle.Apply(nameLabel);
         }
 
         // TextBox height 12 is the Tahoma 9 line. Autosized TextBoxes with height 0

@@ -1,7 +1,7 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <!-- Interlude PartyWnd host. The window is frameless in the original client: the xdat root has no
-         backTex and the client draws the frame natively, so the host stays an empty element and the
-         whole tree (two small buttons plus eight 176×46 member plates) comes from
-         WindowLayouts.json -> PartyWnd (docs/ui-original/PartyWnd.json). -->
-    <ui:VisualElement name="PartyWnd" class="party-window" />
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
+    <!-- Interlude PartyWnd host (176×368 at TOP_LEFT 0,152). Frameless root: the 12px left column is the
+         native SmallWnd rail (InterludeHudLeftFrameRail). Member plates, buttons and gauges are still
+         authored from WindowLayouts.json -> PartyWnd (docs/ui-original/PartyWnd.json) under this host. -->
+    <ui:VisualElement name="PartyWnd" class="party-window il-native-party-window" />
 </ui:UXML>
