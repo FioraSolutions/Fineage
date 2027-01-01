@@ -632,6 +632,16 @@ public class NetWireContractTests
         Assert.Equal(0, decoded.AttackActive);
     }
 
+    [Fact]
+    public void ActionFailed_is_empty_payload_at_0x034A()
+    {
+        byte[] payload = NetCodec.EncodeActionFailed();
+        Assert.Empty(payload);
+        Assert.Equal((ushort)0x034A, NetOpcode.ActionFailed);
+        NetCodec.DecodeActionFailed(payload);
+        Assert.Throws<FormatException>(() => NetCodec.DecodeActionFailed(new byte[] { 0 }));
+    }
+
     /// <summary>
     /// AutoAttackStart and AutoAttackStop share one body: an entity id and generation, no
     /// stance flag (the opcode carries it). The zone has been fanning both all along, but the

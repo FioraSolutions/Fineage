@@ -158,9 +158,23 @@ public static class SkillActivationGate
         if (!Tracker.TryConsumeRejection(code, out int rejectedSkillId, out bool isLatestAttempt))
             return;
 
+        ApplySkillActivationUnlock(rejectedSkillId, isLatestAttempt);
+    }
+
+    /// <summary>Mobius <c>ActionFailed</c> unlock for outbound UseSkill (no Reject body, no movement side effects).</summary>
+    public static void OnActionFailed()
+    {
+        if (!Tracker.TryConsumeActionFailed(out int rejectedSkillId, out bool isLatestAttempt))
+            return;
+
+        ApplySkillActivationUnlock(rejectedSkillId, isLatestAttempt);
+    }
+
+    static void ApplySkillActivationUnlock(int rejectedSkillId, bool isLatestAttempt)
+    {
         ShortcutPacketServices.Shortcuts?.SuppressSkillHoldRepeat(rejectedSkillId);
 
-        // Only return a stale PHYSICAL_SKILLS / MAGIC_SKILLS state to idle when this rejection matches the
+        // Only return a stale PHYSICAL_SKILLS / MAGIC_SKILLS state to idle when this unlock matches the
         // latest attempt (no newer skill request is still pending) and no live server cast lease is held.
         if (!isLatestAttempt)
             return;
