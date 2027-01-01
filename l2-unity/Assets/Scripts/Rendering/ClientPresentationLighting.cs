@@ -95,6 +95,7 @@ public static class ClientPresentationLighting
     public static void EnterWorld()
     {
         ActivePhase = Phase.World;
+        L2LoginVista.RestoreSuppressedHeightFog();
 
         DayNightCycle[] cycles = UnityEngine.Object.FindObjectsByType<DayNightCycle>(
             FindObjectsInactive.Include, FindObjectsSortMode.None);

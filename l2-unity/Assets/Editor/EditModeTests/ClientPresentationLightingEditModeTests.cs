@@ -1,3 +1,4 @@
+using AtmosphericHeightFog;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -9,6 +10,7 @@ public sealed class ClientPresentationLightingEditModeTests
     public void TearDown()
     {
         ClientPresentationLightingEditModeTestState.ResetActivePhase();
+        L2LoginVista.RestoreSuppressedHeightFog();
         L2EnvWorldLut.ClearDistanceFogOverride();
         L2ActorPointLights.PushEmptyGlobals();
         LobbyAccountRenderSettings.Release();
@@ -52,6 +54,33 @@ public sealed class ClientPresentationLightingEditModeTests
 
         ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Login);
         Assert.Greater(Shader.GetGlobalFloat("_L2FogEnable"), 0.5f);
+    }
+
+    [Test]
+    public void Login_vista_suppresses_height_fog_EnterWorld_restores_intensity()
+    {
+        const float originalIntensity = 0.42f;
+        var fogGo = new GameObject("HeightFog_EditModeHarness");
+        HeightFogGlobal heightFog = fogGo.AddComponent<HeightFogGlobal>();
+        heightFog.fogIntensity = originalIntensity;
+        RenderingPacketServices.Bind(heightFog: heightFog);
+
+        var loginGo = new GameObject("Login");
+        Camera loginCam = loginGo.AddComponent<Camera>();
+        try
+        {
+            ClientPresentationLightingEditModeTestState.EnsureLobbyTerrainSheetForVistaProbe();
+            ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Login, loginCam);
+            Assert.AreEqual(0f, heightFog.fogIntensity, 1e-5f);
+
+            ClientPresentationLighting.EnterWorld();
+            Assert.AreEqual(originalIntensity, heightFog.fogIntensity, 1e-5f);
+        }
+        finally
+        {
+            Object.DestroyImmediate(loginGo);
+            Object.DestroyImmediate(fogGo);
+        }
     }
 
     [Test]

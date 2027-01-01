@@ -169,6 +169,34 @@ public static class L2LoginVista
     }
 
     /// <summary>
+    /// Restores height fog and haze ring suppressed for login vista framing.
+    /// Called from world entry because <see cref="Restore"/> is skipped while
+    /// <see cref="ClientPresentationLighting.SuppressFrontEndLightingCleanup"/> is set.
+    /// </summary>
+    public static void RestoreSuppressedHeightFog()
+    {
+        if (!_heightFogSaved)
+            return;
+
+        HeightFogGlobal heightFog = RenderingPacketServices.HeightFog;
+        if (heightFog == null)
+        {
+            Debug.LogError(
+                "[LoginVista] HeightFogGlobal missing; cannot restore suppressed fog intensity (saved "
+                + _savedHeightFogIntensity.ToString("F2") + ")");
+            _heightFogSaved = false;
+            return;
+        }
+
+        heightFog.fogIntensity = _savedHeightFogIntensity;
+        _heightFogSaved = false;
+
+        L2HazeRing haze = L2HazeRing.Instance;
+        if (haze != null)
+            haze.enabled = true;
+    }
+
+    /// <summary>
     /// Temp: disable PF_FakeBackdrop meshes so HazeRing/Clouds cannot paint a
     /// teal band over Jungle03 while login framing is wrong.
     /// </summary>
@@ -306,17 +334,7 @@ public static class L2LoginVista
             _sun.intensity = _savedSunIntensity;
         }
 
-        if (_heightFogSaved)
-        {
-            HeightFogGlobal heightFog = RenderingPacketServices.HeightFog;
-            if (heightFog != null)
-                heightFog.fogIntensity = _savedHeightFogIntensity;
-            _heightFogSaved = false;
-        }
-
-        L2HazeRing haze = L2HazeRing.Instance;
-        if (haze != null)
-            haze.enabled = true;
+        RestoreSuppressedHeightFog();
 
         L2EnvWorldLut.ClearDistanceFogOverride();
 
