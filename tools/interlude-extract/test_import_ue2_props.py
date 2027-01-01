@@ -147,6 +147,16 @@ class ImporterTests(unittest.TestCase):
         self.assertEqual(imp.canonical_rel("SysTextures", Path("Shader/G/x.props.txt")), Path("Materials/x.props.txt"))
         self.assertEqual(imp.canonical_rel("StaticMeshes", Path("StaticMesh/x.props.txt")), Path("StaticMesh/x.props.txt"))
 
+    def test_remove_props_file_deletes_paired_meta(self) -> None:
+        dest = self.res / "Data/Textures/a_pkg/Shader/a_obj.props.txt"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(PROPS, encoding="utf-8")
+        imp.clone_meta(dest, self.meta)
+        self.assertTrue(dest.with_suffix(dest.suffix + ".meta").is_file())
+        imp.remove_props_file(dest)
+        self.assertFalse(dest.exists())
+        self.assertFalse(Path(str(dest) + ".meta").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

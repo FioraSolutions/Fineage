@@ -25,6 +25,8 @@ Rules, all loud:
 * A destination that already holds different bytes is an error naming the file, never an
   overwrite, unless `--replace` says the export is the newer truth.
 * Every new file gets a `.meta` cloned from a committed props meta with a fresh guid.
+* When removing duplicate or wrong-path props from the tree, call ``remove_props_file`` so the
+  paired ``.meta`` is deleted too (CI meta-integrity rejects orphan metas).
 * A package with no folder in the tree is an error naming the package (a case mismatch is
   resolved to the folder already on disk; a genuinely new package needs its own decision).
 """
@@ -114,6 +116,15 @@ def clone_meta(dest: Path, template: Path) -> None:
     text = re.sub(r"^guid: .+$", f"guid: {uuid.uuid4().hex}", template.read_text(encoding="utf-8"),
                   count=1, flags=re.M)
     meta.write_text(text, encoding="utf-8")
+
+
+def remove_props_file(dest: Path) -> None:
+    """Drop a committed props file and its Unity ``.meta`` together (never leave orphan metas)."""
+    meta = Path(str(dest) + ".meta")
+    if dest.is_file():
+        dest.unlink()
+    if meta.is_file():
+        meta.unlink()
 
 
 def main(argv: list[str] | None = None) -> int:
