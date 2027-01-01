@@ -21,6 +21,9 @@ public partial class SceneLoader
         _teleportStreamingHold = false;
     }
 
+    public bool IsTeleportDestinationCatalogGapAt(Vector3 unityPos) =>
+        TeleportDestinationReadiness.HasPendingShipTileInSeamlessSet(unityPos, AppendSeamlessWanted);
+
     public bool AreSeamlessTilesReadyAt(Vector3 unityPos)
     {
         if (_streamingBusy)

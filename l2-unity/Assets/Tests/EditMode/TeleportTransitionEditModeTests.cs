@@ -74,6 +74,22 @@ public sealed class TeleportTransitionEditModeTests
     }
 
     [Test]
+    public void Session_catalog_gap_stays_on_hold_past_max_wait()
+    {
+        var session = new TeleportTransitionSession();
+        session.Begin(Vector3.zero, destinationTilesReady: false, planarDistanceL2Uu: 90000f);
+        session.Advance(TeleportTransitionSession.FadeOutSeconds, destinationReady: false);
+        session.MarkSnapped();
+        session.Advance(
+            TeleportTransitionSession.MaxWaitReadySeconds + 2f,
+            destinationReady: false,
+            catalogGapBlocksTimeout: true);
+        Assert.AreEqual(TeleportTransitionPhase.Hold, session.Phase);
+        Assert.AreEqual(1f, session.OverlayAlpha, 1e-3f);
+        Assert.IsFalse(session.ShouldBeginFadeIn(destinationReady: false, catalogGapBlocksTimeout: true));
+    }
+
+    [Test]
     public void Session_force_complete_is_abort_state()
     {
         var session = new TeleportTransitionSession();

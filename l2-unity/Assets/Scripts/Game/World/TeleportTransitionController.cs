@@ -103,9 +103,11 @@ public sealed class TeleportTransitionController : MonoBehaviour
             }
 
             float dt = Time.unscaledDeltaTime;
+            bool catalogGap = _sceneLoader != null
+                && _sceneLoader.IsTeleportDestinationCatalogGapAt(grounded);
             bool ready = _sceneLoader != null && _sceneLoader.AreSeamlessTilesReadyAt(grounded);
 
-            if (_session.ShouldBeginFadeIn(ready) && entity != null && teleport != null)
+            if (_session.ShouldBeginFadeIn(ready, catalogGap) && entity != null && teleport != null)
             {
                 if (teleport.TryApplyTerrainResnapNow())
                 {
@@ -115,7 +117,7 @@ public sealed class TeleportTransitionController : MonoBehaviour
                 }
             }
 
-            _session.Advance(dt, ready);
+            _session.Advance(dt, ready, catalogGap);
 
             if (_session.ShouldSnapNow())
                 PerformSnap(entity, teleport, grounded, serverUnityPos, onSnapped);
