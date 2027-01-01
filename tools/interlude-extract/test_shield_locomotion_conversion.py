@@ -15,6 +15,7 @@ from shield_anim_yaml import (
     convert_retail_shield_to_unity,
     find_shield_bone_path,
     qnorm,
+    sample_shield_quat_at,
     unity_wait_quat_from_clip_text,
 )
 from patch_shield_locomotion_clips import build_key_times
@@ -33,35 +34,10 @@ def angle_deg(a: dict[str, float], b: dict[str, float]) -> float:
 
 
 def sample_clip_quat_at(yaml: str, bone_path: str, time: float) -> dict[str, float]:
-    import re
-
-    curves: dict[str, list[tuple[float, float]]] = {}
-    for comp in "xyzw":
-        marker = f"    attribute: m_LocalRotation.{comp}\n    path: {bone_path}\n"
-        idx = yaml.find(marker)
-        if idx < 0:
-            raise AssertionError(f"missing curve {comp}")
-        chunk = yaml[:idx]
-        start = chunk.rfind("      m_Curve:\n")
-        seg = yaml[start:idx]
-        curves[comp] = [
-            (float(m.group(1)), float(m.group(2)))
-            for m in re.finditer(r"        time: ([0-9.]+)\n        value: ([^\n]+)", seg)
-        ]
-
-    def eval_curve(keys: list[tuple[float, float]], t: float) -> float:
-        if t <= keys[0][0]:
-            return keys[0][1]
-        for i in range(1, len(keys)):
-            if t <= keys[i][0]:
-                t0, v0 = keys[i - 1]
-                t1, v1 = keys[i]
-                u = (t - t0) / (t1 - t0) if t1 > t0 else 0.0
-                return v0 + (v1 - v0) * u
-        return keys[-1][1]
-
-    q = {c: eval_curve(curves[c], time) for c in "xyzw"}
-    return qnorm(q)
+    q = sample_shield_quat_at(yaml, bone_path, time)
+    if q is None:
+        raise AssertionError(f"could not sample shield rotation at t={time}")
+    return q
 
 
 class ShieldLocomotionConversionTests(unittest.TestCase):
