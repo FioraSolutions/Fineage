@@ -1,15 +1,49 @@
 """UE2 StaticMeshActor collision flags for Meta t3d dumps (#2815).
 
-Collision line patching lives in meta_dump_resolver (the one StaticMeshActor parser).
-This module maps official export JSON properties to the five t3d flag names.
+The bake pre-write guard requires all five explicit t3d lines on every StaticMeshActor.
+Unreal serializes a bool only when it differs from the class default, so most actors in the
+official map dump carry no collision properties at all. Defaults follow committed Engine.uc:
+
+  Actor.uc defaultproperties: bBlockZeroExtentTraces / bBlockNonZeroExtentTraces = true
+  StaticMeshActor.uc defaultproperties: bCollideActors / bBlockActors / bBlockPlayers = true
+
+T3d block iteration and patching live in :mod:`meta_dump_resolver` so every consumer shares
+one StaticMeshActor parser (#2064).
 """
 from __future__ import annotations
 
-from meta_dump_resolver import (  # noqa: F401
-    REQUIRED_T3D_COLLISION_FLAGS as REQUIRED_T3D_FLAGS,
+from meta_dump_resolver import (
     count_missing_collision_flags,
+    patch_static_mesh_actor_block,
     patch_t3d_static_mesh_collision,
 )
+
+__all__ = (
+    "REQUIRED_T3D_FLAGS",
+    "build_flag_map_from_static_meshes",
+    "count_missing_collision_flags",
+    "default_collision_flags",
+    "patch_static_mesh_actor_block",
+    "patch_t3d_static_mesh_collision",
+    "resolve_collision_flags_from_dump_properties",
+)
+
+REQUIRED_T3D_FLAGS: tuple[str, ...] = (
+    "bCollideActors",
+    "bBlockActors",
+    "bBlockPlayers",
+    "bBlockZeroExtentTraces",
+    "bBlockNonZeroExtentTraces",
+)
+
+# Authoritative UE2 defaults for Engine.StaticMeshActor (Actor trace flags included).
+_CLASS_DEFAULTS: dict[str, bool] = {
+    "bCollideActors": True,
+    "bBlockActors": True,
+    "bBlockPlayers": True,
+    "bBlockZeroExtentTraces": True,
+    "bBlockNonZeroExtentTraces": True,
+}
 
 _JSON_TO_T3D = {
     "collideActors": "bCollideActors",
@@ -18,8 +52,6 @@ _JSON_TO_T3D = {
     "blockZeroExtentTraces": "bBlockZeroExtentTraces",
     "blockNonZeroExtentTraces": "bBlockNonZeroExtentTraces",
 }
-
-_CLASS_DEFAULTS: dict[str, bool] = {name: True for name in REQUIRED_T3D_FLAGS}
 
 
 def _prop(properties: list[dict] | None, name: str) -> dict | None:

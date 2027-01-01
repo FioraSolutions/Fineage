@@ -6,6 +6,9 @@ public partial class PlayerController
 {
     public void MoveToPoint(MovementTarget movementTarget)
     {
+        if (LocalMovementReconcile.IsLocalPlayerMovementBlocked())
+            return;
+
         bool wasMoving = _isMove;
         ActivateIfNotMoving(_isMove);
         if (!wasMoving)

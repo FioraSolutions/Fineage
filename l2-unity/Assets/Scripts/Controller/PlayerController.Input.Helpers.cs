@@ -14,6 +14,13 @@ public partial class PlayerController : MonoBehaviour
         if (_controller == null || !_controller.enabled)
             return;
 
+        if (LocalMovementReconcile.IsLocalPlayerMovementBlocked())
+        {
+            if (_isMove)
+                StopMove();
+            return;
+        }
+
         //Если мы не двигаемся но мы в состоянии MoveToPawnDto == true тогда мы следим за обьектом двинется он или нет если двинется мы подбегаем к нему
         //Если мы получим MoveToPawnDto == false мы останавливаем слежение
         RestartMoveElseMoveToPawnTrue(ref _isMove);

@@ -31,6 +31,9 @@ public partial class NewMoveToPawnIntention : IntentionBase
 
             if (ChaseStopRing.NeedsApproach(sourPosition, tarPosition, model.Distance()))
             {
+                if (LocalMovementReconcile.IsLocalPlayerMovementBlocked())
+                    return;
+
                 // Stop ring is the packet distance. ReachedDestination does not add collision radii for a pawn goal.
                 L2PawnRange.IgnorePawnCollision(DomainPacketServices.LocalPlayer, model.TarEntity());
                 PlayerStatePacketServices.PlayerState.IsMoveToPawn = true;
