@@ -215,6 +215,7 @@ meshes_for() {
   python3 "$REPO/tools/interlude/link_export_package_dirs.py"
   python3 "$REPO/tools/interlude/sync_export_props_to_resources.py" "$export_dir"
   python3 "$REPO/tools/interlude-extract/build_ue2_props_index.py"
+  python3 "$REPO/tools/interlude-extract/build_staticmesh_material_shader_roles.py"
   if command -v blender >/dev/null 2>&1; then
   if ! blender -b -P "$REPO/tools/interlude/pskx_to_fbx_batch.py" -- "$export_dir"; then
       echo "ERROR: blender fbx export failed for $tile" >&2
