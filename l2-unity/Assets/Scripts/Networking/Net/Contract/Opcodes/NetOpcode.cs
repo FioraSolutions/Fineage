@@ -88,6 +88,11 @@ namespace Fineage.Net.Contract
         /// Replaces the retired server-side quest-mark opcode; retail marks stay client-side.
         /// </summary>
         public const ushort AttackRefused = 0x0345;
+        /// <summary>
+        /// Zone → owner: Mobius <c>ActionFailed</c> (retail 0x25). Empty body — unlocks the client without changing
+        /// movement, cast swing, or gait (<see cref="ChangeMoveType"/>).
+        /// </summary>
+        public const ushort ActionFailed = 0x034A;
         /// <summary>Zone → client: Mobius <c>ExShowQuestMark(questId)</c> after a quest cond change (retail QuestTreeWnd event 730).</summary>
         public const ushort ShowQuestMark = 0x0347;
         /// <summary>Zone → client: newbie tutorial UI (TutorialShowHtml, question mark, client events).</summary>
@@ -538,6 +543,10 @@ namespace Fineage.Net.Contract
         public const ushort RequestPCCafeCouponUse = unchecked((ushort)(NetOpcodeMobius.ExClientBase | 0x20));
         /// <summary>Zone → client: Mobius <c>ExPCCafePointInfo</c> (wire 0xFE 0x31). ServerPackets.java:257.</summary>
         public const ushort ExPCCafePointInfo = unchecked((ushort)(NetOpcodeMobius.ExServerBase | 0x31));
+        /// <summary>Zone → client: aCis <c>ExStorageMaxCount</c> (wire 0xFE 0x2E).</summary>
+        public const ushort ExStorageMaxCount = unchecked((ushort)(NetOpcodeMobius.ExServerBase | 0x2E));
+        /// <summary>Zone → client: aCis <c>PledgeSkillList</c> (wire 0xFE 0x39).</summary>
+        public const ushort PledgeSkillList = unchecked((ushort)(NetOpcodeMobius.ExServerBase | 0x39));
         /// <summary>
         /// Client → zone: retail / Mobius / aCis <c>Appearing</c>, opcode <c>0x30</c>, empty body.
         /// aCis <c>Appearing.java</c> replies with <c>UserInfo</c> after a client-local teleport.

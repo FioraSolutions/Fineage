@@ -1,6 +1,9 @@
 using Fineage.Net.Contract;
 
-/// <summary>Self-craft detail window: materials come from recipe datapack; MP from last zone stats.</summary>
+/// <summary>
+/// Self-craft detail preview (Net v2 has no C→S make-info): materials/MP cost/success from recipe catalog;
+/// current MP from last zone player stats (<see cref="NetCraftSession"/>).
+/// </summary>
 public static class NetCraftLocalPreview
 {
     public static void OpenForRecipe(int recipeId)

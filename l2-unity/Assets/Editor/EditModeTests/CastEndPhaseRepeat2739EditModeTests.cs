@@ -52,7 +52,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     public void SetUp()
     {
         _phaseFinishCount = 0;
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
         AnimationManager.EditModeMagicPhaseFinished = (_, __) => _phaseFinishCount++;
 #endif
 
@@ -75,7 +75,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     [TearDown]
     public void TearDown()
     {
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
         AnimationManager.EditModeMagicPhaseFinished = null;
 #endif
         AnimationPacketServices.Bind(animations: _previousAnimations);
@@ -655,8 +655,12 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
 
         LogAssert.Expect(
             LogType.Exception,
-            new System.Text.RegularExpressions.Regex("\\[SkillAnimation\\] override clip missing.*CastEndMissing_2739"));
-        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("\\[SkillRun\\] run broken objectId=" + ObjectId));
+            new System.Text.RegularExpressions.Regex("override phase cannot be played.*CastEndMissing_2739"));
+        LogAssert.Expect(
+            LogType.Error,
+            new System.Text.RegularExpressions.Regex(
+                "\\[SkillRun\\] run broken objectId=" + ObjectId +
+                ".*threw InvalidOperationException.*override phase cannot be played"));
 
         _phaseFinishCount = 0;
         _fixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);

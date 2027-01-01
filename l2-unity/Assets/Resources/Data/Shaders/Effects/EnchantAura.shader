@@ -84,7 +84,6 @@ Shader "L2/Effects/EnchantAura"
                 float a = 1.0 - abs(2.0 * frac(_Time.y / period) - 1.0);
                 half3 fade = lerp(_Color1.rgb, _Color2.rgb, (half)a);
                 half3 s = SAMPLE_TEXTURECUBE(_Cube, sampler_Cube, IN.env).rgb * fade;
-                s = MixFogColor(s, half3(0.0, 0.0, 0.0), IN.fogCoord);
                 return half4(saturate(s), 1.0);
             }
             ENDHLSL

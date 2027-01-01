@@ -233,6 +233,7 @@ public sealed class ChatWindowNativeLayoutEditModeTests
     const string ChatUxml = "Assets/Resources/Data/UI/_Elements/Game/Chat/ChatWindow.uxml";
     const string SystemUxml = "Assets/Resources/Data/UI/_Elements/Game/Chat/SystemMsgWindow.uxml";
     const string LabelUxml = "Assets/Resources/Data/UI/_Elements/Game/Chat/MessageLabelTemplate.uxml";
+    const string StyleSheet = "Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss";
 
     GameObject _go;
     PanelSettings _settings;
@@ -266,6 +267,10 @@ public sealed class ChatWindowNativeLayoutEditModeTests
     {
         VisualElement root = _doc.rootVisualElement;
         Assert.IsNotNull(root, "UIDocument rootVisualElement is null in EditMode.");
+        StyleSheet sheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(StyleSheet);
+        Assert.IsNotNull(sheet, "L2StyleSheet.uss must load for native chat layout tests.");
+        if (!root.styleSheets.Contains(sheet))
+            root.styleSheets.Add(sheet);
         root.style.width = 1024;
         root.style.height = 768;
         return root;

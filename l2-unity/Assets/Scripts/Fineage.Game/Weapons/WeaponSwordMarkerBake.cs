@@ -1,0 +1,163 @@
+using UnityEngine;
+
+/// <summary>
+/// Shared LineageWeapons <c>Sword_Tip</c> / <c>Sword_Base</c> placement for prefab bake (Refs #3021).
+/// Baked span must match imported mesh geometry within <see cref="SpanRelativeTolerance"/> — not a
+/// runtime blade heuristic.
+/// </summary>
+public static class WeaponSwordMarkerBake
+{
+    /// <summary>Max |baked − reference| / reference when comparing socket vs mesh-geometry span.</summary>
+    public const float SpanRelativeTolerance = 0.01f;
+
+    public const string SwordTipName = "Sword_Tip";
+    public const string SwordBaseName = "Sword_Base";
+
+    public static Vector3 MarkerToMeshLocal(Transform marker, Transform meshXf)
+    {
+        if (marker == null || meshXf == null)
+        {
+            return Vector3.zero;
+        }
+
+        if (marker.parent == meshXf)
+        {
+            return marker.localPosition;
+        }
+
+        return meshXf.InverseTransformPoint(marker.position);
+    }
+
+    public static bool TryDominantAxisBoundsLocal(
+        Bounds meshBounds,
+        out Vector3 minLocal,
+        out Vector3 maxLocal,
+        out float span)
+    {
+        minLocal = default;
+        maxLocal = default;
+        span = 0f;
+
+        Vector3 size = meshBounds.size;
+        if (size.sqrMagnitude < 1e-12f)
+        {
+            return false;
+        }
+
+        if (size.x >= size.y && size.x >= size.z)
+        {
+            minLocal = new Vector3(meshBounds.min.x, meshBounds.center.y, meshBounds.center.z);
+            maxLocal = new Vector3(meshBounds.max.x, meshBounds.center.y, meshBounds.center.z);
+        }
+        else if (size.z >= size.x && size.z >= size.y)
+        {
+            minLocal = new Vector3(meshBounds.center.x, meshBounds.center.y, meshBounds.min.z);
+            maxLocal = new Vector3(meshBounds.center.x, meshBounds.center.y, meshBounds.max.z);
+        }
+        else
+        {
+            minLocal = new Vector3(meshBounds.center.x, meshBounds.min.y, meshBounds.center.z);
+            maxLocal = new Vector3(meshBounds.center.x, meshBounds.max.y, meshBounds.center.z);
+        }
+
+        span = Vector3.Distance(minLocal, maxLocal);
+        return span > 1e-6f;
+    }
+
+    /// <summary>
+    /// Resolves tip/base locals on the flat weapon prefab root (mesh-filter local space).
+    /// When imported FBX sockets disagree with mesh geometry by more than 1%, mesh bounds win
+    /// (vertex span matches retail FBX length; Unity socket import can be ~100× too short).
+    /// </summary>
+    public static bool TryResolveMarkerLocalsOnMeshRoot(
+        Transform srcRoot,
+        Transform srcMeshXf,
+        Mesh mesh,
+        out Vector3 tipLocal,
+        out Vector3 baseLocal,
+        out float referenceSpan)
+    {
+        tipLocal = default;
+        baseLocal = default;
+        referenceSpan = 0f;
+        if (srcMeshXf == null || mesh == null)
+        {
+            return false;
+        }
+
+        if (!TryDominantAxisBoundsLocal(mesh.bounds, out Vector3 boundsMin, out Vector3 boundsMax, out float boundsSpan))
+        {
+            return false;
+        }
+
+        Transform tipSocket = FindNamed(srcRoot, SwordTipName);
+        Transform baseSocket = FindNamed(srcRoot, SwordBaseName);
+        bool haveSockets = tipSocket != null && baseSocket != null;
+        if (haveSockets)
+        {
+            Vector3 tipMeshLocal = MarkerToMeshLocal(tipSocket, srcMeshXf);
+            Vector3 baseMeshLocal = MarkerToMeshLocal(baseSocket, srcMeshXf);
+            float socketSpan = Vector3.Distance(tipMeshLocal, baseMeshLocal);
+            float relErr = Mathf.Abs(socketSpan - boundsSpan) / Mathf.Max(boundsSpan, 1e-6f);
+            if (relErr <= SpanRelativeTolerance && socketSpan > 1e-6f)
+            {
+                tipLocal = tipMeshLocal;
+                baseLocal = baseMeshLocal;
+                referenceSpan = socketSpan;
+                return true;
+            }
+        }
+
+        // Handmade / mis-scaled sockets: retail blade length follows imported mesh vertices.
+        tipLocal = boundsMin;
+        baseLocal = boundsMax;
+        referenceSpan = boundsSpan;
+        return true;
+    }
+
+    public static bool ValidateBakedSpan(float referenceSpan, float bakedSpan, out string error)
+    {
+        error = null;
+        if (referenceSpan < 1e-6f)
+        {
+            error = "reference span is zero";
+            return false;
+        }
+
+        float rel = Mathf.Abs(bakedSpan - referenceSpan) / referenceSpan;
+        if (rel > SpanRelativeTolerance)
+        {
+            error =
+                "baked marker span " + bakedSpan.ToString("F6") + "m differs from reference " +
+                referenceSpan.ToString("F6") + "m by " + (rel * 100f).ToString("F2") +
+                "% (max " + (SpanRelativeTolerance * 100f).ToString("F1") + "%)";
+            return false;
+        }
+
+        return true;
+    }
+
+    public static Transform FindNamed(Transform root, string name)
+    {
+        if (root == null)
+        {
+            return null;
+        }
+
+        if (root.name == name)
+        {
+            return root;
+        }
+
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform found = FindNamed(root.GetChild(i), name);
+            if (found != null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+}

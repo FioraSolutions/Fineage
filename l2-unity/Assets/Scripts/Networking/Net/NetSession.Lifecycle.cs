@@ -67,6 +67,7 @@ public sealed partial class NetSession : MonoBehaviour
         NetGearSession.Reset();
         NetShortCutReceiver.Reset();
         NetAutoShot.Reset();
+        NetStorageLimits.Reset();
         ActionAvailabilityPacketServices.Availability.Reset();
         PetWindowPacketServices.Reset();
     }
@@ -80,5 +81,6 @@ public sealed partial class NetSession : MonoBehaviour
         NetGearSession.FlushPending();
         // Same for the hotbar: ShortCutInit lands during EnterWorld, before the skillbar.
         NetShortCutReceiver.FlushPending();
+        NetNpcWindows.Tick();
     }
 }

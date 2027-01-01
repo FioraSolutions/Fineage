@@ -49,7 +49,7 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
         SkillCastVisualTag.BeginStarting(session.CastId.CasterObjectId, session.CastId.Generation);
         try
         {
-            handle.VisualRoot = SkillVisualEffectDispatch.PlayFromSkillReturning(entity, skill, cast);
+            handle.VisualRoot = SkillVisualEffectDispatch.PlayFromSkillReturning(entity, skill, cast, session.CastId);
             handle.ServerHitSeconds = cast != null ? Mathf.Max(0f, cast.HitTime) : 0f;
             handle.PresentationLifeSeconds = ResolvePresentationLifeSeconds(cast, skill);
         }
@@ -65,7 +65,8 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
         {
             SkillCastVisualTag.EndStarting();
         }
-        SkillCastVisualTag.StampTree(handle.VisualRoot, session.CastId.CasterObjectId, session.CastId.Generation);
+        if (handle.VisualRoot != null)
+            SkillCastVisualTag.StampTree(handle.VisualRoot, session.CastId.CasterObjectId, session.CastId.Generation);
         LiveByCastId[session.CastId] = handle;
     }
 

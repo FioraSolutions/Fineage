@@ -187,6 +187,18 @@ class WorkflowGuard(unittest.TestCase):
         self.assertIn("|| curl -fsSL", unity)
         self.assertIn("GITHUB_BASE_REF:-dev", unity)
 
+    def test_unity_compile_skips_pr_without_run_unity_tests_label(self) -> None:
+        root = Path(__file__).resolve().parent.parent / ".github" / "workflows"
+        unity = (root / "unity-compile.yml").read_text(encoding="utf-8")
+        self.assertIn("run-unity-tests", unity)
+        self.assertIn("contains(github.event.pull_request.labels.*.name, 'run-unity-tests')", unity)
+
+    def test_codeql_has_no_pull_request_trigger(self) -> None:
+        root = Path(__file__).resolve().parent.parent / ".github" / "workflows"
+        codeql = (root / "codeql.yml").read_text(encoding="utf-8")
+        self.assertNotIn("\n  pull_request:\n", codeql)
+        self.assertIn("workflow_dispatch:", codeql)
+
 
 if __name__ == "__main__":
     unittest.main()

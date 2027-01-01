@@ -34,6 +34,9 @@ public sealed class ItemEnchantWnd3023EditModeTests
     {
         _savedDispatcher = EditModeMainThreadDispatcherHarness.CaptureDispatcherBinding();
         _savedSysStrings = EditModeMainThreadDispatcherHarness.CaptureSysStringsBinding();
+        _dispatcherGo = new GameObject("ItemEnchant3023Dispatcher");
+        _dispatcher = EditModeMainThreadDispatcherHarness.InstallOn(_dispatcherGo);
+        EditModeMainThreadDispatcherHarness.BindInitializedSysStrings();
     }
 
     [TearDown]
@@ -41,6 +44,19 @@ public sealed class ItemEnchantWnd3023EditModeTests
     {
         if (_window != null)
             _window.HideWindow();
+        InventoryPacketServices.Bind(inventory: null, window: null);
+        TablePacketServices.Bind(
+            items: null,
+            armorGrps: null,
+            weaponGrps: null,
+            etcItemGrps: null,
+            itemNames: null,
+            sysStrings: null);
+
+        EditModeMainThreadDispatcherHarness.RestoreDispatcherBinding(_savedDispatcher);
+        EditModeMainThreadDispatcherHarness.RestoreSysStringsBinding(_savedSysStrings);
+        EditModeMainThreadDispatcherHarness.ClearUnityMainThreadDispatcherStaticInstance();
+
         if (_hostGo != null)
             Object.DestroyImmediate(_hostGo);
         if (_inventoryGo != null)
@@ -56,17 +72,6 @@ public sealed class ItemEnchantWnd3023EditModeTests
         _panelSettings = null;
         _dispatcher = null;
         _dispatcherGo = null;
-
-        InventoryPacketServices.Bind(inventory: null, window: null);
-        TablePacketServices.Bind(
-            items: null,
-            armorGrps: null,
-            weaponGrps: null,
-            etcItemGrps: null,
-            itemNames: null,
-            sysStrings: null);
-        EditModeMainThreadDispatcherHarness.RestoreDispatcherBinding(_savedDispatcher);
-        EditModeMainThreadDispatcherHarness.RestoreSysStringsBinding(_savedSysStrings);
     }
 
     [Test]
@@ -272,20 +277,10 @@ public sealed class ItemEnchantWnd3023EditModeTests
             Kind = kind,
         };
 
-    void EnsureEditModeHarness()
-    {
-        if (_dispatcher == null)
-        {
-            _dispatcherGo = new GameObject("ItemEnchant3023Dispatcher");
-            _dispatcher = EditModeMainThreadDispatcherHarness.InstallOn(_dispatcherGo);
-        }
-
-        EditModeMainThreadDispatcherHarness.BindInitializedSysStrings();
-    }
-
     void BootstrapItemTables()
     {
-        EnsureEditModeHarness();
+        Assert.IsNotNull(_dispatcher, "SetUp must install EditMode main-thread dispatcher before inventory publish");
+        Assert.IsTrue(DispatcherPacketServices.Exists, "DispatcherPacketServices must be bound before ReplaceFromServer");
         var armorGrps = new ArmorgrpTable();
         armorGrps.Initialize();
         var weaponGrps = new WeapongrpTable();
@@ -328,6 +323,8 @@ public sealed class ItemEnchantWnd3023EditModeTests
         string expected = TablePacketServices.SysStrings.Get(InterludeButtonLabel.SysStringOk);
         Assert.IsFalse(string.IsNullOrEmpty(expected), "sysstring " + InterludeButtonLabel.SysStringOk + " must resolve from "
             + InterludeButtonLabel.TablePath);
+        Assert.That(expected, Does.Not.StartWith("[text ").And.Not.EndWith("]"),
+            "sysstring " + InterludeButtonLabel.SysStringOk + " must be loaded from " + InterludeButtonLabel.TablePath);
         VisualElement root = (VisualElement)typeof(L2Window).GetField("_windowEle", AnyInstance).GetValue(_window);
         Button okButton = root.Q<Button>(EnchantWindow.OkButtonName);
         Assert.IsNotNull(okButton, "btnOK");
@@ -384,8 +381,6 @@ public sealed class ItemEnchantWnd3023EditModeTests
 
     void BuildLiveEnchantWindow()
     {
-        EnsureEditModeHarness();
-
         _inventoryGo = new GameObject("ItemEnchant3023InventoryLive");
         _inventory = _inventoryGo.AddComponent<PlayerInventory>();
         InventoryPacketServices.Bind(inventory: _inventory);

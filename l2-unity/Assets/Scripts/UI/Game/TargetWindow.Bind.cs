@@ -15,6 +15,7 @@ public partial class TargetWindow
             ClearEffects();
             ClearProperties();
             _pledgeClanId = 0;
+            _expanded = false;
             ApplyLayout(TargetWindowLayoutResolver.Resolve(TargetKind.None, null, false, false));
             RefreshPlateHeight();
             return;

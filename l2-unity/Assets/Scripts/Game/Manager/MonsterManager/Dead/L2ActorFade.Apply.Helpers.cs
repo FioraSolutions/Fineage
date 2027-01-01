@@ -101,7 +101,7 @@ public sealed partial class L2ActorFade
             }
         }
 
-        Object.Destroy(instance);
+        FineageObjectDestroy.Destroy(instance);
     }
 
     static bool MaterialSupportsFade(Material mat)
