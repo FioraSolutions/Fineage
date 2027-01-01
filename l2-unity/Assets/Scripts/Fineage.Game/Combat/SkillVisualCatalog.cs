@@ -1490,17 +1490,6 @@ public sealed class SkillVisualCatalog
                 DrawScale = ParseFloat(cols, col["scale_size"]),
                 EffectSuper = Col(cols, col["effect_super"])
             };
-            if (col.TryGetValue("serialized_props", out int propsCol))
-            {
-                string props = Col(cols, propsCol);
-                if (SkillVisualAttachOnRules.TryParseRelativeRotation(props, out float pitch, out float yaw, out float roll))
-                {
-                    row.RotationPitch = pitch;
-                    row.RotationYaw = yaw;
-                    row.RotationRoll = roll;
-                }
-            }
-
             if (effect.Length > 0 && row.EffectSuper.Length == 0)
             {
                 error = H5PlacementPath + " line " + (i + 1).ToString(CultureInfo.InvariantCulture) +
@@ -1508,7 +1497,8 @@ public sealed class SkillVisualCatalog
                 return false;
             }
 
-            ApplyH5SerializedProps(row, Col(cols, col["serialized_props"]));
+            if (col.TryGetValue("serialized_props", out int propsCol))
+                ApplyH5SerializedProps(row, Col(cols, propsCol));
 
             List<UskAction> rows;
             if (!_h5ByClass.TryGetValue(cls, out rows))
@@ -1529,10 +1519,6 @@ public sealed class SkillVisualCatalog
         return true;
     }
 
-    static readonly Regex H5RelativeRotationRegex = new Regex(
-        @"RelativeRotation=\(\s*pitch\s*=\s*(-?\d+(?:\.\d+)?)\s*,\s*yaw\s*=\s*(-?\d+(?:\.\d+)?)\s*,\s*roll\s*=\s*(-?\d+(?:\.\d+)?)\s*\)",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
     static readonly Regex H5ScaleSizeRegex = new Regex(
         @"ScaleSize\s*=\s*(-?\d+(?:\.\d+)?)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -1548,12 +1534,12 @@ public sealed class SkillVisualCatalog
             return;
         }
 
-        Match rot = H5RelativeRotationRegex.Match(serializedProps);
-        if (rot.Success)
+        if (SkillVisualAttachOnRules.TryParseRelativeRotation(
+                serializedProps, out float pitch, out float yaw, out float roll))
         {
-            row.RotationPitch = ParseInvariantFloat(rot.Groups[1].Value);
-            row.RotationYaw = ParseInvariantFloat(rot.Groups[2].Value);
-            row.RotationRoll = ParseInvariantFloat(rot.Groups[3].Value);
+            row.RotationPitch = pitch;
+            row.RotationYaw = yaw;
+            row.RotationRoll = roll;
         }
 
         if (row.DrawScale <= 0f)
