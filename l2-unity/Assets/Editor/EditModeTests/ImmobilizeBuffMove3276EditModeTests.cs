@@ -15,6 +15,7 @@ public sealed class ImmobilizeBuffMove3276EditModeTests
     GameObject _pawnGo;
     GameObject _machineGo;
     GameObject _clickGo;
+    GameObject _targetsGo;
     PlayerController _pawn;
     PlayerStateMachine _machine;
     PlayerEntity _player;
@@ -26,6 +27,10 @@ public sealed class ImmobilizeBuffMove3276EditModeTests
     PlayerEntity _previousLocalPlayer;
     IZoneTransport _previousTransport;
     CameraController _previousCamera;
+    TargetManager _previousTargets;
+
+    MethodInfo _stepLocalMove;
+    const int AttackTargetId = 932761;
 
     [SetUp]
     public void SetUp()
@@ -35,6 +40,7 @@ public sealed class ImmobilizeBuffMove3276EditModeTests
         _previousLocalPlayer = DomainPacketServices.LocalPlayer;
         _previousTransport = ZoneCommands.Transport;
         _previousCamera = CameraPacketServices.Controller;
+        _previousTargets = ControllerPacketServices.Targets;
 
         _transport = new RecordingZoneTransport();
         ZoneCommands.Bind(_transport);
@@ -72,7 +78,14 @@ public sealed class ImmobilizeBuffMove3276EditModeTests
         _clickGo = new GameObject("ImmobilizeBuffMoveTestClicks");
         _clicks = _clickGo.AddComponent<ClickManager>();
 
+        _targetsGo = new GameObject("ImmobilizeBuffMoveTestTargets");
+        ControllerPacketServices.Bind(targets: _targetsGo.AddComponent<TargetManager>());
+
         _pawn.StopMove();
+
+        _stepLocalMove = typeof(PlayerController).GetMethod("StepLocalMove",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(_stepLocalMove);
     }
 
     [TearDown]
@@ -84,7 +97,10 @@ public sealed class ImmobilizeBuffMove3276EditModeTests
             UnityEngine.Object.DestroyImmediate(_machineGo);
         if (_clickGo != null)
             UnityEngine.Object.DestroyImmediate(_clickGo);
+        if (_targetsGo != null)
+            UnityEngine.Object.DestroyImmediate(_targetsGo);
 
+        ControllerPacketServices.Bind(targets: _previousTargets);
         ControllerPacketServices.Bind(player: _previousPlayer);
         DomainPacketServices.Bind(localPlayer: _previousLocalPlayer);
         typeof(PlayerStatePacketServices).GetField("_playerState", BindingFlags.NonPublic | BindingFlags.Static)
@@ -140,6 +156,26 @@ public sealed class ImmobilizeBuffMove3276EditModeTests
     void ServerMoveLeg(Vector3 from, Vector3 to)
     {
         _machine.ChangeIntention(Intention.INTENTION_MOVE_TO, CharMoveToLocationDto.FromUnity(ObjectId, to, from));
+    }
+
+    void TickLocalMove(float deltaTime) => _stepLocalMove.Invoke(_pawn, new object[] { deltaTime });
+
+    void SkipWalkWindUp()
+    {
+        typeof(PlayerController).GetField("_moveTimer", BindingFlags.NonPublic | BindingFlags.Instance)
+            ?.SetValue(_pawn, L2PlayerMoveGait.WalkSeconds + 0.05f);
+        typeof(PlayerController).GetField("_switchWalkToRun", BindingFlags.NonPublic | BindingFlags.Instance)
+            ?.SetValue(_pawn, true);
+    }
+
+    GameObject SpawnAttackableMonster(int objectId)
+    {
+        var go = new GameObject("mob-" + objectId);
+        var mob = go.AddComponent<MonsterEntity>();
+        mob.Identity = new EntityIdentity { Id = objectId };
+        mob.Status = new Status();
+        mob.Status.SetHp(100);
+        return go;
     }
 
     [Test]
@@ -205,6 +241,85 @@ public sealed class ImmobilizeBuffMove3276EditModeTests
         LocalMovementReconcile.OnSelfAbnormalEffectsUpdated();
 
         Assert.IsFalse(_pawn.RunningToDestination);
+    }
+
+    [Test]
+    public void StepLocalMove_does_not_translate_while_snipe_active()
+    {
+        Vector3 start = new Vector3(2f, 0f, 2f);
+        _pawnGo.transform.position = start;
+        SkipWalkWindUp();
+        _pawn.MoveToPoint(new MovementTarget(new Vector3(30f, 0f, 2f), 0.1f, true));
+        _machine.ChangeState(PlayerState.RUNNING);
+        Assert.IsTrue(_pawn.RunningToDestination);
+
+        ApplySnipe();
+        TickLocalMove(0.05f);
+
+        Assert.That(_pawnGo.transform.position, Is.EqualTo(start).Using(Vector3EqualityComparer.Instance));
+        Assert.IsFalse(_pawn.RunningToDestination);
+    }
+
+    [Test]
+    public void Late_pathfind_waypoints_do_not_resume_locomotion_while_snipe_active()
+    {
+        Vector3 here = new Vector3(0f, 0f, 0f);
+        _pawnGo.transform.position = here;
+        LocalMovementReconcile.NoteLocalMovePrediction(here);
+        int serial = LocalMovementReconcile.CurrentLocalMoveSerial;
+
+        ApplySnipe();
+        Assert.IsTrue(LocalMovementReconcile.IsLocalPlayerMovementBlocked());
+
+        var pathFinderGo = new GameObject("pathfinder-test");
+        var pathFinder = pathFinderGo.AddComponent<PathFinderController>();
+        MethodInfo onComplete = typeof(PathFinderController).GetMethod("OnPathfindComplete",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(onComplete);
+
+        var nodes = new List<Node>
+        {
+            new Node(Vector3.zero, here, 1f),
+            new Node(Vector3.right, new Vector3(10f, 0f, 0f), 1f),
+        };
+        onComplete.Invoke(pathFinder, new object[] { nodes, new Vector3(20f, 0f, 0f), true, serial });
+
+        Assert.IsFalse(_pawn.RunningToDestination);
+        Assert.That(_pawnGo.transform.position, Is.EqualTo(here).Using(Vector3EqualityComparer.Instance));
+
+        UnityEngine.Object.DestroyImmediate(pathFinderGo);
+    }
+
+    [Test]
+    public void Snipe_blocks_move_but_attack_still_sends()
+    {
+        ApplySnipe();
+        Assert.IsTrue(LocalMovementReconcile.IsLocalPlayerMovementBlocked());
+        Assert.IsFalse(MagicSkillPresentation.IsLocalCastLocked,
+            "Snipe immobilize must not lock unrelated skill presentation");
+
+        _transport.Commands.Clear();
+        GameObject mob = SpawnAttackableMonster(AttackTargetId);
+        var attack = new AttackAction();
+        attack.Bind(ControllerPacketServices.Targets);
+        ControllerPacketServices.Targets.SetTarget(new ObjectData(mob), "#ffffff");
+        attack.UseAction(wireForceAttack: false);
+
+        Assert.AreEqual(1, _transport.Commands.Count);
+        Assert.IsInstanceOf<ClickActionCommand>(_transport.Commands[0]);
+
+        UnityEngine.Object.DestroyImmediate(mob);
+    }
+
+    sealed class Vector3EqualityComparer : IEqualityComparer<Vector3>
+    {
+        public static readonly Vector3EqualityComparer Instance = new Vector3EqualityComparer();
+        const float Epsilon = 0.0001f;
+
+        public bool Equals(Vector3 x, Vector3 y) =>
+            Mathf.Abs(x.x - y.x) < Epsilon && Mathf.Abs(x.y - y.y) < Epsilon && Mathf.Abs(x.z - y.z) < Epsilon;
+
+        public int GetHashCode(Vector3 obj) => obj.GetHashCode();
     }
 
     sealed class RecordingZoneTransport : IZoneTransport
