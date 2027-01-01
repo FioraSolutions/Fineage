@@ -48,7 +48,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         public void Remove(IWorldEntity entity) { }
     }
 
-    sealed class RecordingMoves : IMoveAllCharacters
+    public sealed class RecordingMoves : IMoveAllCharacters
     {
         public int AddCount;
         public int LastAddId;

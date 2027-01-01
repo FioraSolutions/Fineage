@@ -269,7 +269,7 @@ public sealed class DeadEntityPointerPick3285EditModeTests
         }
 
         entity.NpcData = new NpcData(new NpcName { Name = "Npc" }, grp);
-        EnsureRuntime(entity, EntityType.Npc, npcId);
+        EnsureRuntime(entity, EntityType.NPC, npcId);
         EntitySpawnShared.EnsureEntityClickArea(instance);
         EntitySpawnShared.ApplyNpcPickVolume(instance, entity, grp);
         Physics.SyncTransforms();

@@ -24,7 +24,7 @@ internal static class NpcOrPetInfoApplyIncomingPacketServices
         }
         StorageNpc.getInstance().AddNpcInfo(packet);
         // Ingress before queued combat/spawn apply: MagicSkillUse on the same thread must see expected spawn.
-        ApplyWorld(apply => apply.OnNpcInfoWireApplied(packet));
+        WorldApplyIncomingPacketServices.ApplyWorld(apply => apply.OnNpcInfoWireApplied(packet));
         DomainKnownlistAdd add = InterludeDomainMap.Npc(packet);
         if (Domain != null && add != null)
             QueueDomain(domain => domain.ApplyKnownlistAdd(add));

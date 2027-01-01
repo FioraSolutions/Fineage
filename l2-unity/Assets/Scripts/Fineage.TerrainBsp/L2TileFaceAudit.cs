@@ -48,13 +48,11 @@ namespace Fineage.TerrainBsp
                 return list;
             }
 
+            Dictionary<string, bool> twoSidedByShader = LoadTwoSided(dataRoot);
             if (dump.T3dPath == null)
                 list.Add(Row(tileId, "missing-t3d", dump.ExpectedT3dPath, "tile t3d missing"));
             else
-            {
-                Dictionary<string, bool> twoSided = LoadTwoSided(dataRoot);
-                AuditBrushes(tileId, L2T3DBrushParser.ParseFile(dump.T3dPath), list, twoSided);
-            }
+                AuditBrushes(tileId, L2T3DBrushParser.ParseFile(dump.T3dPath), list, twoSidedByShader);
 
             string individuals = Path.Combine(dataRoot, "Maps", tileId, "Meta", "StaticMeshActorIndividuals.txt");
             if (!File.Exists(individuals))
@@ -80,9 +78,8 @@ namespace Fineage.TerrainBsp
                     packages.Add(package);
             }
 
-            Dictionary<string, bool> twoSided = LoadTwoSided(dataRoot);
             foreach (string package in packages)
-                AuditPackageMaterials(tileId, dataRoot, package, twoSided, list);
+                AuditPackageMaterials(tileId, dataRoot, package, twoSidedByShader, list);
             return list;
         }
 

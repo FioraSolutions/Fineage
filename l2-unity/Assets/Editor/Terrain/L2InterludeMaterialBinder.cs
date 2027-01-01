@@ -145,6 +145,7 @@ public static class L2InterludeMaterialBinder
                 (missingNames.Count > 0 ? " (e.g. " + string.Join(", ", missingNames) + ")" : ""));
         log.Add("translucent (water) materials fixed: " + FixTranslucent(props));
         log.Add("SpeedTree->Lit opaque shader mats fixed: " + FixSpeedTreeOpaque(props));
+        log.Add("elven bridge/stair deck mats opaque two-sided: " + FixElvenBridgeDeck(scope));
         log.Add("collision-only shader mats: " + FixCollisionOnlyFromProps(props));
         IEnumerable<string> postTiles = scope != null ? new[] { tileScope } : null;
         log.Add(L2InterludeStaticMeshColliders.Run(postTiles));
@@ -473,6 +474,27 @@ public static class L2InterludeMaterialBinder
             n++;
         }
         AssetDatabase.SaveAssets();
+        return n;
+    }
+
+    static int FixElvenBridgeDeck(HashSet<string> scope)
+    {
+        int n = 0;
+        foreach (string g in AssetDatabase.FindAssets("t:Material", new[] { MeshRoot, TexRoot }))
+        {
+            string mp = AssetDatabase.GUIDToAssetPath(g);
+            if (scope != null && !InTileScope(mp, scope))
+                continue;
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(mp);
+            if (m == null || !L2ElvenBridgeDeckMaterials.IsDeckMaterial(m.name))
+                continue;
+            if (!L2ElvenBridgeDeckMaterials.NormalizeDeckMaterial(m))
+                continue;
+            EditorUtility.SetDirty(m);
+            n++;
+        }
+        if (n > 0)
+            AssetDatabase.SaveAssets();
         return n;
     }
 

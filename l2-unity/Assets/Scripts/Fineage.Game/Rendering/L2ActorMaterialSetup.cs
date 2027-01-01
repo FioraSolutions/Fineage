@@ -352,6 +352,29 @@ public static partial class L2ActorMaterialSetup
     /// <summary>
     /// Paperdoll armor/body must ship on <see cref="ActorShaderName"/> (see L2ActorRaceMaterials).
     /// </summary>
+    /// <summary>
+    /// Spawn-time cull for ActorModulate2X skins: same retail TwoSided rule as
+    /// <see cref="L2ActorMaterialSetupEditor.ApplyToMaterial"/> (default TwoSided when props are unknown).
+    /// </summary>
+    public static void BindSpawnActorCull(Material material)
+    {
+        if (material == null || material.shader == null)
+            return;
+        if (material.shader.name.IndexOf("ActorModulate2X", StringComparison.Ordinal) < 0)
+            return;
+
+        bool twoSided = L2TwoSidedMaterials.TryResolve(material, out bool resolved) ? resolved : true;
+        L2TwoSidedMaterials.Apply(material, twoSided, material.name);
+    }
+
+    public static void BindSpawnActorCull(Material[] materials)
+    {
+        if (materials == null)
+            return;
+        for (int i = 0; i < materials.Length; i++)
+            BindSpawnActorCull(materials[i]);
+    }
+
     public static void ValidatePaperdollActorMaterial(Material material, string meshContext)
     {
         if (material == null)

@@ -15,6 +15,9 @@ public partial class SceneLoader
     static void BindMapTilePart(string tile, string part, GameObject go)
     {
         L2TwoSidedMaterials.BindHierarchy(go, logIfPropsMissing: false, "map tile " + tile);
+        if (MapTilePrefabInstantiatePolicy.MatchesPartName(part, MapTilePrefabInstantiatePolicy.BrushesPartName)
+            || MapTilePrefabInstantiatePolicy.MatchesPartName(part, MapTilePrefabInstantiatePolicy.StaticMeshesPartName))
+            L2ElvenBridgeDeckMaterials.BindHierarchy(go);
         if (MapTilePrefabInstantiatePolicy.MatchesPartName(part, MapTilePrefabInstantiatePolicy.StaticMeshesPartName))
         {
             L2StaticMeshSwaySystem.BindTile(tile, go);
