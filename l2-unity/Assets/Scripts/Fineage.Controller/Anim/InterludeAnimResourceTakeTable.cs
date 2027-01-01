@@ -90,6 +90,19 @@ public static class InterludeAnimResourceTakeTable
     /// Primary lookup keyed by (meshStem, animTweenSequence), falling back to (meshAnim, animTweenSequence)
     /// when meshStem is absent or has no mesh-specific row (e.g. keltir_m00 sharing young_fox_m00/Fox_anim).
     /// </summary>
+    /// <summary>
+    /// Meshes with an embedded fishing pole ship a mesh-specific <c>wait_Pole</c> catalog row
+    /// (e.g. Hufs / <c>a_fisherA_Mhuman_m00</c>, wharfinger guild NPCs). Traders sharing
+    /// <c>a_wharfinger_MHuman_anim</c> do not.
+    /// </summary>
+    public static bool MeshStemHasWaitPoleCatalogRow(string meshStem, string meshAnim)
+    {
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(meshStem) || string.IsNullOrEmpty(meshAnim))
+            return false;
+        return ByMeshStemSequence.ContainsKey(meshStem + "\0wait_Pole");
+    }
+
     public static bool TryGetResourcesTakeNameForMesh(
         string meshStem,
         string meshAnim,

@@ -87,7 +87,6 @@ public sealed class NpcSpawnAnimResourceTake2601EditModeTests
 
     [TestCase("a_fighterguild_teacher_fdarkelf_m00", "a_fighterguild_teacher_FDarkElf_anim", "wait")]
     [TestCase("a_mageguild_teacher_fdarkelf_m00", "a_mageguild_teacher_FDarkElf_anim", "wait")]
-    [TestCase("a_wharfinger_mhuman_m00", "a_wharfinger_MHuman_anim", "wait")]
     [TestCase("e_collector_teacher_mdwarf_m00", "e_collector_teacher_MDwarf_anim", "wait")]
     public void TryLoadCreatureLocomotion_plainWait_with_1hs_only_shipped_take_resolves(
         string folderStem,
@@ -102,6 +101,30 @@ public sealed class NpcSpawnAnimResourceTake2601EditModeTests
             null);
         Assert.IsNotNull(clip, "catalog must map plain " + slot + " to shipped *_1HS take for " + meshAnim);
         StringAssert.Contains("wait_1hs", clip.name.ToLowerInvariant());
+    }
+
+    [TestCase("a_wharfinger_mhuman_m00", "a_wharfinger_MHuman_anim")]
+    [TestCase("a_fisherA_Mhuman_m00", "a_wharfinger_MHuman_anim")]
+    public void TryLoadCreatureLocomotion_fishingGuildMesh_plainWait_resolves_wait_Pole_take(
+        string folderStem,
+        string meshAnim)
+    {
+        Assert.AreEqual(
+            "pole",
+            NpcAnimationClipBinder.NormalizeWeaponSuffixForMesh(
+                folderStem,
+                meshAnim,
+                null,
+                AnimTweenTable.Instance));
+
+        AnimationClip clip = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
+            folderStem,
+            folderStem,
+            meshAnim,
+            "wait",
+            "pole");
+        Assert.IsNotNull(clip);
+        StringAssert.Contains("wait_pole", clip.name.ToLowerInvariant());
     }
 
     [Test]
