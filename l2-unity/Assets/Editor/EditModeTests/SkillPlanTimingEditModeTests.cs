@@ -41,8 +41,10 @@ public sealed class SkillPlanTimingEditModeTests
     {
         _savedAnimations = ServicePacketServices.Animations;
         _savedAnimationPackets = AnimationPacketServices.Animations;
-        ServicePacketServices.Bind(animations: null);
-        AnimationPacketServices.Bind(animations: null);
+        AnimationPacketServices.UnbindGameScope();
+        ControllerPacketServices.UnbindGameScope();
+        GamePacketServices.UnbindGameScope();
+        ServicePacketServices.EditorClearAnimationsBinding();
 
         _root = new GameObject("TimingCaster");
         _caster = _root.AddComponent<PlayerEntity>();
@@ -52,8 +54,14 @@ public sealed class SkillPlanTimingEditModeTests
     [TearDown]
     public void DestroyCaster()
     {
-        ServicePacketServices.Bind(animations: _savedAnimations);
-        AnimationPacketServices.Bind(animations: _savedAnimationPackets);
+        if (_savedAnimations != null)
+            ServicePacketServices.Bind(animations: _savedAnimations);
+        else
+            ServicePacketServices.EditorClearAnimationsBinding();
+        if (_savedAnimationPackets != null)
+            AnimationPacketServices.Bind(animations: _savedAnimationPackets);
+        else
+            AnimationPacketServices.UnbindGameScope();
         SkillCastPipelinePacketServices.Pipeline.Clear();
         UnityEngine.Object.DestroyImmediate(_root);
     }

@@ -33,4 +33,36 @@ static class EditModeWindStrike1177Voice
         if (skillId != 1206)
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + skillId + " "));
     }
+
+    /// <summary>
+    /// Runs <see cref="SkillCastSound.OnMagicSkillUse"/> with retail grp voice expectations while stubbing
+    /// Interlude cast SFX clips (SkillSound + SkillVoice) that EditMode does not load from Resources.
+    /// </summary>
+    public static void OnMagicSkillUseWithStubbedCastClips(Entity caster, MagicSkillUseDto dto)
+    {
+        System.Func<string, AudioClip> previousLoad = InterludeSfxBridge.LoadClip;
+        InterludeSfxBridge.LoadClip = StubCastLoadClip(previousLoad);
+        try
+        {
+            ExpectCastVoiceFromGrp(dto.SkillId);
+            SkillCastSound.OnMagicSkillUse(caster, dto);
+        }
+        finally
+        {
+            InterludeSfxBridge.LoadClip = previousLoad;
+        }
+    }
+
+    static System.Func<string, AudioClip> StubCastLoadClip(System.Func<string, AudioClip> previousLoad) =>
+        path =>
+        {
+            if (path != null &&
+                (path.IndexOf("SkillVoice", System.StringComparison.Ordinal) >= 0 ||
+                 path.IndexOf("SkillSound", System.StringComparison.Ordinal) >= 0))
+            {
+                return AudioClip.Create("editmode-cast-sfx-stub", 100, 1, 1000, false);
+            }
+
+            return previousLoad(path);
+        };
 }

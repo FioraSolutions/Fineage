@@ -27,6 +27,11 @@ public static class ServicePacketServices
     /// <summary>Clears only statsConverter bound from game scope; _player/_animations/_effects are not game-scope-bound here.</summary>
     public static void UnbindGameScope() => _statsConverter = null;
 
+#if UNITY_EDITOR
+    /// <summary>EditMode: <see cref="Bind"/> ignores null; clear a prior test bind so getters can fall through.</summary>
+    public static void EditorClearAnimationsBinding() => _animations = null;
+#endif
+
     public static PlayerController Player =>
         _player != null ? _player : NetworkingPacketServices.Player;
 
