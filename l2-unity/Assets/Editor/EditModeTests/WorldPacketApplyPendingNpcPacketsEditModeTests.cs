@@ -27,6 +27,27 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         public void Unregister(int entityId) { }
     }
 
+    sealed class NoopAnimationRoster : IAnimationRoster
+    {
+        public void UnregisterController(EntityHandle expected) { }
+
+        public void RetireUnanimated(int objectId) { }
+    }
+
+    sealed class NoopMoveRoster : IMoveRoster
+    {
+        public bool IsMoving(int objId) => false;
+
+        public void Forget(int objId) { }
+
+        public void ReplayUserGait(int objId) { }
+    }
+
+    sealed class NoopEntityActionRoster : IEntityActionRoster
+    {
+        public void Remove(IWorldEntity entity) { }
+    }
+
     sealed class RecordingMoves : IMoveAllCharacters
     {
         public int AddCount;
@@ -59,6 +80,8 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
     RecordingMoves _recordingMoves;
     object _savedControllerMoves;
     IObjectResolver _savedGameContainer;
+    AnimationManager _animations;
+    IAnimationManager _savedAnimations;
 
     [OneTimeSetUp]
     public void BindSkillgrp() => EditModeSkillgrp.Bind();
@@ -74,6 +97,10 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
 
         _recordingMoves = new RecordingMoves();
         ControllerMovesField.SetValue(null, _recordingMoves);
+
+        _savedAnimations = AnimationPacketServices.Animations;
+        _animations = new AnimationManager();
+        AnimationPacketServices.Bind(animations: _animations);
 
         _entities = new WorldEntityRegistry<Entity>();
 
@@ -93,6 +120,9 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         _apply = new WorldPacketApply(null, null, null, null, monsterApply, null, manager, null, null);
         InjectWorldField("_entities", _entities);
         InjectWorldField("_visibility", new NoopVisibilityRoster());
+        InjectWorldField("_animationRoster", new NoopAnimationRoster());
+        InjectWorldField("_moveRoster", new NoopMoveRoster());
+        InjectWorldField("_entityActions", new NoopEntityActionRoster());
         InjectWorldField("_worldApply", _apply);
         WorldApplyPacketServices.Bind(gameWorld: _world, manager: manager, worldApply: _apply);
 
@@ -111,6 +141,8 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         DestroyGameLifetimeScope();
         ClearMoveAllCharactersSingleton();
         ControllerMovesField.SetValue(null, _savedControllerMoves);
+        AnimationPacketServices.Bind(animations: _savedAnimations);
+        _animations = null;
         App.GameContainer = _savedGameContainer;
         if (_entity != null)
             Object.DestroyImmediate(_entity.gameObject);
@@ -325,6 +357,14 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
     void RegisterMob()
     {
         RegisterEntity();
+        if (!_animations.TryGetEntityHandle(ObjectId, out _))
+        {
+            _animations.RegisterController(
+                ObjectId,
+                new SkillAnimationUnplayablePhaseEditModeTests.FakeAnimationController("MMagic"),
+                _entity);
+        }
+
         ClearNpcSpawnPending(_world, ObjectId);
         if (!_apply.IsExpectedSpawn(ObjectId))
             _apply.NoteExpectedSpawn(ObjectId);

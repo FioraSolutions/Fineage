@@ -124,29 +124,23 @@ public partial class L2BrushBuilder
                     var w = new Vector3[n];
                     for (int i = 0; i < n; i++)
                         w[i] = VectorUtils.ConvertPosToUnity(basePos + local[i]);
-                    Vector3 nrm = Vector3.Cross(w[1] - w[0], w[2] - w[0]);
-                    for (int i = 3; nrm.sqrMagnitude < 1e-10f && i < n; i++)
-                        nrm = Vector3.Cross(w[1] - w[0], w[i] - w[0]);
+                    Vector3 nrm = L2BrushBspWindingPolicy.ResolveFaceNormal(w, pd.normal);
                     if (nrm.sqrMagnitude < 1e-10f) continue;
-                    nrm.Normalize();
                     if (!subs.TryGetValue(mat, out var tris)) subs[mat] = tris = new List<int>();
-                    int colliderStart = verts.Count;
-                    for (int side = 0; side < 2; side++) {
-                        int s0 = verts.Count;
-                        for (int i = 0; i < n; i++) {
-                            verts.Add(w[i]);
-                            norms.Add(side == 0 ? nrm : -nrm);
-                            uvs.Add(L2BrushTexCoords.Project(local[i], pd.origin, pd.textureU, pd.textureV, tw, th));
-                        }
-                        for (int i = 1; i < n - 1; i++) {
-                            if (side == 0) { tris.Add(s0); tris.Add(s0 + i); tris.Add(s0 + i + 1); }
-                            else { tris.Add(s0); tris.Add(s0 + i + 1); tris.Add(s0 + i); }
-                        }
-                    }
-                    if (collide) {
-                        for (int i = colliderStart; i < verts.Count; i++)
-                            colliderSubs.Add(i);
-                    }
+                    L2BrushBspFaceEmitter.EmitWorldFace(
+                        local,
+                        w,
+                        pd,
+                        mat,
+                        tw,
+                        th,
+                        collide,
+                        verts,
+                        norms,
+                        uvs,
+                        tris,
+                        colliderSubs,
+                        out _);
                     polyN++;
                 }
             }

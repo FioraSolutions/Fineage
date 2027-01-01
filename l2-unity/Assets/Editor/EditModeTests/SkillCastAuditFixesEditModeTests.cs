@@ -15,6 +15,7 @@ public sealed class SkillCastAuditFixesEditModeTests
 
     readonly List<(float delay, Action action)> _delayed = new List<(float, Action)>();
     Action<float, Action> _previousDelayed;
+    Action<float, Action> _previousDelayedScaled;
     PlayerEntity _previousLocal;
 
     GameObject _casterRoot;
@@ -26,8 +27,7 @@ public sealed class SkillCastAuditFixesEditModeTests
     public void SetUp()
     {
         _delayed.Clear();
-        _previousDelayed = InterludeSfxBridge.PlayDelayed;
-        InterludeSfxBridge.PlayDelayed = (delay, action) => _delayed.Add((delay, action));
+        EditModeCastSoundScheduleHarness.WireDelayedCapture(_delayed, out _previousDelayedScaled, out _previousDelayed);
         _previousLocal = DomainPacketServices.LocalPlayer;
 
         _casterRoot = new GameObject("audit-caster");
@@ -46,7 +46,7 @@ public sealed class SkillCastAuditFixesEditModeTests
     [TearDown]
     public void TearDown()
     {
-        InterludeSfxBridge.PlayDelayed = _previousDelayed;
+        EditModeCastSoundScheduleHarness.RestoreDelayedCapture(_previousDelayedScaled, _previousDelayed);
         SkillCastSound.EndCast(CasterId);
         DomainPacketServices.Bind(localPlayer: _previousLocal);
         if (_casterRoot != null)
@@ -69,18 +69,11 @@ public sealed class SkillCastAuditFixesEditModeTests
     {
         if (caster is PlayerEntity player)
             EditModeWindStrike1177Voice.ConfigureHumanMageCaster(player);
-        Func<string, AudioClip> previousLoad = InterludeSfxBridge.LoadClip;
-        InterludeSfxBridge.LoadClip = path =>
-            path != null && path.Contains("SkillVoice") ? AudioClip.Create("voice-stub", 100, 1, 1000, false) : previousLoad(path);
-        try
-        {
-            EditModeWindStrike1177Voice.ExpectCastVoiceFromGrp(dto.SkillId);
-            SkillCastSound.OnMagicSkillUse(caster, dto);
-        }
-        finally
-        {
-            InterludeSfxBridge.LoadClip = previousLoad;
-        }
+        EditModeWindStrike1177Voice.OnMagicSkillUseWithStubbedCastClips(caster, dto);
+        if (caster is Entity entity)
+            EditModeCastSoundScheduleHarness.ApplyPlanTimingForDto(entity, dto);
+        int gen = SkillCastSound.ScheduleGenerationForTests(CasterId);
+        SkillCastEndLedger.BindPipelineCast(CasterId, (ulong)gen, dto.SkillId);
     }
 
     [Test]

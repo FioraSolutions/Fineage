@@ -12,7 +12,8 @@ public static class NetCraftMappings
             return dto;
 
         NetCraftSession.LastBookDwarven = msg.Dwarven;
-        dto.SetBookTab(msg.Dwarven);
+        int maxSlots = CraftRecipeBookCapacity.ResolveMaxSlots(msg.Dwarven);
+        dto.SetBookTab(msg.Dwarven, maxSlots);
         int[] ids = msg.RecipeIds ?? System.Array.Empty<int>();
         for (int i = 0; i < ids.Length; i++)
         {

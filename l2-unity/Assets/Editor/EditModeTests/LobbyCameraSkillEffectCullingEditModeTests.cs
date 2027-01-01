@@ -119,11 +119,14 @@ public sealed class LobbyCameraSkillEffectCullingEditModeTests
         IgnoreEditModeAudioBootstrap(() => manager.SwitchCamera(charSelectCam));
 
         int mask = charSelectCam.cullingMask;
+        int charSelectLayer = LobbyPresentation.Layer;
+        int charSelectBit = charSelectLayer >= 0 ? 1 << charSelectLayer : 0;
+        int expectedMask = BakedCharSelectCullingMask | skillEffectBit | charSelectBit;
         Assert.AreEqual(BakedCharSelectCullingMask, mask & BakedCharSelectCullingMask, "baked culling bits must be preserved");
         Assert.AreEqual(skillEffectBit, mask & skillEffectBit, "SkillEffect layer must be enabled on switch");
         Assert.AreEqual(
-            BakedCharSelectCullingMask | skillEffectBit,
+            expectedMask,
             mask,
-            "switch must only OR SkillEffect onto the baked CharSelect mask");
+            "switch must OR SkillEffect and CharSelect onto the baked CharSelect mask");
     }
 }

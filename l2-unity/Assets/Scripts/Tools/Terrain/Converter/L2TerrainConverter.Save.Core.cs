@@ -32,6 +32,15 @@ public partial class TerrainConverter
             Debug.LogError(msg);
             throw new InvalidOperationException(msg);
         }
+
+        // Same slot rules as GenerateMaterial: fail before mesh bake so destObject never enters the scene.
+        for (int i = 0; i < slotCount; i++)
+        {
+            L2TerrainSourceSlotRule.SlotKind kind = L2TerrainSourceSlotRule.Classify(mapToConvert, slots, i);
+            if (kind == L2TerrainSourceSlotRule.SlotKind.Empty
+                || kind == L2TerrainSourceSlotRule.SlotKind.SkippedTrailingNoAlphaMap)
+                continue;
+        }
     }
 
     private static Material GenerateMaterial(string saveFolder, L2TerrainInfo terrainInfo) {

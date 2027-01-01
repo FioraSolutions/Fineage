@@ -32,7 +32,7 @@ public partial class BaseAnimationController
             return;
         }
 
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
         EditModeCrossFadeInFixedTimeCount++;
 #endif
         int hash = Animator.StringToHash(stateName);

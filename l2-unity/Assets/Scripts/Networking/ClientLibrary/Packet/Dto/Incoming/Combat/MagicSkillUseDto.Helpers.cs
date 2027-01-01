@@ -74,11 +74,14 @@ public partial class MagicSkillUseDto : INetworkModel
     }
 
     /// <summary>
-    /// The cast-channel hold <see cref="MagicSkillPresentation.PresentLocal"/> opened for THIS cast
-    /// (<see cref="AnimChannel.Begin"/>). The skill run of this cast claims and releases exactly this hold
-    /// (<see cref="AnimChannel.Claim"/>); default (owns nothing) when no local channel was opened (remote bodies).
+    /// The cast-channel hold this cast opened once (<see cref="MagicSkillPresentation.OpenCast"/> at packet entry, or
+    /// <see cref="SkillCastResourceRegistry.Acquire"/> when execution starts without packet prep). The skill run claims and
+    /// releases exactly this hold (<see cref="AnimChannel.Claim"/>); default when no channel was opened yet.
     /// </summary>
     public AnimChannel.Handle CastHold { get; private set; }
+
+    /// <summary>True after <see cref="BindCastHold"/> opened the hold for this cast (packet entry or plan-time Acquire).</summary>
+    public bool IsCastHoldBound => _castHoldBound;
 
     /// <summary>Binds the hold opened for this cast. Once per cast: a second bind is a caller bug.</summary>
     public void BindCastHold(AnimChannel.Handle hold)
@@ -91,16 +94,16 @@ public partial class MagicSkillUseDto : INetworkModel
     bool _castHoldBound;
 
     /// <summary>
-    /// The one check of "this cast has no hold yet". <see cref="MagicSkillPresentation.PresentLocal"/> calls it BEFORE it
-    /// opens a hold, so a duplicate presentation fails without opening (and leaving current) a hold nobody is bound to;
-    /// <see cref="BindCastHold"/> calls it again as its own guard.
+    /// The one check of "this cast has no hold yet". <see cref="MagicSkillPresentation.OpenCast"/> and
+    /// <see cref="SkillCastResourceRegistry.Acquire"/> call it before opening; a duplicate open fails without leaving an
+    /// unbound hold current. <see cref="BindCastHold"/> uses it as its own guard.
     /// </summary>
     public void RequireCastHoldUnbound()
     {
         if (_castHoldBound)
             throw new InvalidOperationException(
                 "[MagicSkillUse] cast hold bound twice skill=" + SkillId + " objectId=" + AttackerObjId +
-                " (MagicSkillPresentation.PresentLocal opens one hold per MagicSkillUse)");
+                " (one hold per MagicSkillUse: OpenCast at packet entry or Acquire at plan time, never both)");
     }
 
     /// <summary>Immutable wire snapshot for deferred spawn replay (pool-safe; never queue the live DTO).</summary>
