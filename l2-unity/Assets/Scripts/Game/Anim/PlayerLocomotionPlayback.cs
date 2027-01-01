@@ -167,20 +167,30 @@ public static class PlayerLocomotionPlayback
         error = null;
         if (!AnimNotifySequenceResolver.TryResolve(clipName, owner, out string animation, out string sequence, out error))
             return false;
-        if (string.IsNullOrEmpty(animation)
-            || !AnimNotifyTable.TryGetSequenceClock(animation, sequence, out int frames, out float rate))
+        if (string.IsNullOrEmpty(animation))
         {
             error = "no sequence clock for animation=\"" + (animation ?? "") + "\" sequence=\"" + sequence + "\"";
             return false;
         }
-        if (rate <= 0f || frames <= 0)
+
+        if (AnimNotifyTable.TryGetSequenceClock(animation, sequence, out int frames, out float rate)
+            && rate > 0f
+            && frames > 0)
         {
-            error = "sequence=\"" + sequence + "\" missing rate=" + rate.ToString("G9") + " frames=" + frames;
-            return false;
+            officialSeconds = frames / rate;
+            return true;
         }
 
-        officialSeconds = frames / rate;
-        return true;
+        AnimTweenTable animTweens = TablePacketServices.AnimTweens;
+        if (animTweens != null
+            && animTweens.TryGetSequenceSeconds(animation, sequence, out officialSeconds)
+            && officialSeconds > 0f)
+        {
+            return true;
+        }
+
+        error = "no sequence clock for animation=\"" + animation + "\" sequence=\"" + sequence + "\"";
+        return false;
     }
 
     static void LogClock(string subject, string gait, string clipName, string detail)

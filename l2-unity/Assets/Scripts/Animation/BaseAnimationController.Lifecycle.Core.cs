@@ -154,10 +154,13 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
             return;
         if (!TryGetAnimator() || !_animator.isActiveAndEnabled || _animator.runtimeAnimatorController == null)
             return;
-        _spawnMissingGraphLogged = true;
         Entity entity = GetComponent<Entity>();
         if (entity == null)
             entity = GetComponentInParent<Entity>();
+        // Remote users intentionally defer cast graph bind until the first cast overlay (#2403 / WeaponPoseSpawn tests).
+        if (entity is UserEntity)
+            return;
+        _spawnMissingGraphLogged = true;
         int id = entity != null && entity.Identity != null ? entity.Identity.Id : _objectId;
         Debug.LogError(
             "[MotionPipeline] Active spawned pawn id=" + id + " go=" + name
