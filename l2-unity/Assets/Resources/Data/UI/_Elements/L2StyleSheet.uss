@@ -11827,3 +11827,350 @@
 .il-native-sell-crop-list-button-label {
     letter-spacing: 0;
 }
+
+/* Default hidden (UXML seeds; runtime may override display via inline style). */
+.il-native-ui-hidden {
+    display: none;
+}
+
+/* #3011 Batch 13: DeadWindow restart drawer + HUD utility UXML fragments */
+.il-native-dead-root {
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    margin-left: 0;
+    margin-bottom: 0;
+    margin-right: 0;
+    margin-top: 0;
+    position: absolute;
+    width: 165px;
+    height: auto;
+}
+
+.il-native-dead-container {
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+}
+
+.il-native-dead-bg {
+    padding-left: 0;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    background-image: resource('Data/UI/Windows/Windows_DF_Drawer_Bg_Darker');
+    height: auto;
+    min-height: 203px;
+    -unity-slice-left: 10;
+    -unity-slice-top: 10;
+    -unity-slice-right: 10;
+    -unity-slice-bottom: 10;
+    align-content: flex-start;
+    align-self: auto;
+    justify-content: flex-start;
+    align-items: center;
+    width: 152px;
+}
+
+.il-native-dead-content {
+    padding-left: 0;
+    padding-right: 0;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.il-native-dead-restart-btn {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+    margin-top: 0;
+    width: 120px;
+    padding-top: 0;
+}
+
+.il-native-dead-restart-btn--spaced {
+    margin-top: 2px;
+}
+
+.il-native-dead-restart-btn-label {
+    letter-spacing: 0;
+}
+
+.il-native-drag-content {
+    position: absolute;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 32px;
+    height: 32px;
+}
+
+.il-native-drag-icon {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    position: absolute;
+}
+
+.il-native-icon-overlay-box {
+    min-width: 34px;
+    min-height: 34px;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-left: 0;
+    width: 34px;
+    height: 34px;
+    max-width: 34px;
+    max-height: 34px;
+    padding-bottom: 0;
+}
+
+.il-native-icon-overlay-image {
+    flex-grow: 1;
+    width: 34px;
+    height: 34px;
+    max-width: 34px;
+    max-height: 34px;
+    background-image: none;
+}
+
+.il-native-inventory-min-btn {
+    flex-direction: column;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    border-top-width: 0;
+    border-right-width: 0;
+    border-bottom-width: 0;
+    border-left-width: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+    width: 36px;
+    height: 36px;
+    background-image: none;
+    -unity-slice-left: 0;
+    -unity-slice-top: 0;
+    -unity-slice-right: 0;
+    -unity-slice-bottom: 0;
+    -unity-slice-scale: 1px;
+    -unity-background-scale-mode: scale-to-fit;
+    background-color: rgba(188, 188, 188, 0);
+    position: absolute;
+}
+
+.il-native-inventory-min-btn-bg {
+    flex-grow: 0;
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-tab-page {
+    flex-grow: 1;
+    flex-shrink: 0;
+    height: 1px;
+    flex-direction: column-reverse;
+}
+
+.il-native-inventory-tab-scroll {
+    flex-grow: 1;
+}
+
+.il-native-inventory-tab-content {
+    flex-grow: 1;
+    padding-right: 0;
+    flex-shrink: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    height: auto;
+    width: auto;
+}
+
+.il-native-inventory-tab-header-label {
+    padding-top: 0;
+}
+
+.il-native-sysmsg-dropdown-root {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    width: 252px;
+    height: 125px;
+    flex-direction: row;
+    position: absolute;
+}
+
+.il-native-sysmsg-dropdown-shell {
+    overflow: hidden;
+    width: 252px;
+    height: 100%;
+    bottom: 0;
+    position: absolute;
+    max-width: none;
+    max-height: none;
+}
+
+.il-native-sysmsg-dropdown-back {
+    flex-grow: 1;
+    background-color: rgba(0, 0, 0, 0.21);
+    width: auto;
+    height: 50%;
+    max-height: 85%;
+    margin-top: 10px;
+    margin-right: 10px;
+    margin-bottom: 45px;
+    margin-left: 10px;
+    border-left-color: rgba(44, 42, 34, 0.6);
+    border-right-color: rgba(44, 42, 34, 0.6);
+    border-top-color: rgba(44, 42, 34, 0.6);
+    border-bottom-color: rgba(44, 42, 34, 0.6);
+    border-top-left-radius: 1px;
+    border-top-right-radius: 1px;
+    border-bottom-right-radius: 1px;
+    border-bottom-left-radius: 1px;
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    visibility: hidden;
+    overflow: hidden;
+}
+
+.il-native-sysmsg-dropdown-content {
+    position: absolute;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    padding-left: 5px;
+    height: 100%;
+    width: 100%;
+    max-width: 252px;
+    max-height: 125px;
+    padding-right: 5px;
+}
+
+.il-native-sysmsg-dropdown-header {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+.il-native-sysmsg-dropdown-info {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+    height: 45px;
+    width: 268px;
+    align-self: center;
+    justify-content: center;
+}
+
+.il-native-sysmsg-dropdown-icon {
+    flex-grow: 1;
+    width: 32px;
+    height: 32px;
+    max-height: 32px;
+    max-width: 32px;
+    background-image: resource('Data/UI/Assets/Calculator/ICON_DF_Exclamation');
+    min-width: 32px;
+    min-height: 32px;
+    visibility: hidden;
+    overflow: hidden;
+}
+
+.il-native-sysmsg-dropdown-title {
+    margin-top: 10px;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 8px;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    color: rgb(206, 206, 206);
+    font-size: 11px;
+    -unity-font-definition: resource('Data/UI/Font/tahoma');
+}
+
+.il-native-sysmsg-dropdown-field {
+    height: auto;
+    width: 180px;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 18px;
+    margin-left: 0;
+    max-width: none;
+    justify-content: space-between;
+    align-content: stretch;
+    min-width: 50%;
+    align-items: center;
+    flex-shrink: 0;
+    align-self: center;
+    flex-grow: 0;
+    flex-direction: row;
+}
+
+.il-native-sysmsg-dropdown-footer {
+    margin-top: 1%;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 3px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    flex-direction: row;
+    align-self: stretch;
+    justify-content: center;
+    align-items: stretch;
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: auto;
+}
+
+.il-native-sysmsg-dropdown-btn {
+    height: 20px;
+    background-color: rgba(188, 188, 188, 0);
+}
+
+.il-native-sysmsg-dropdown-btn-label {
+    letter-spacing: 0;
+}
