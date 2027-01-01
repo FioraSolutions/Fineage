@@ -83,6 +83,11 @@ public static class WorldPointerFootBlockerPolicy
         if (hit.normal.y < MinUpwardWalkNormalY)
             return false;
 
+        // Ignore walk sheets far above/below the feet (e.g. surface terrain over a catacomb mob).
+        float maxOffset = WorldPointerPick.WalkSurfaceAboveSubjectMeters + WorldPointerPick.BlockerClearanceMeters;
+        if (Mathf.Abs(hit.point.y - worldPosition.y) > maxOffset)
+            return false;
+
         groundY = hit.point.y;
         return true;
     }
