@@ -25,6 +25,7 @@ public sealed class SkillCastMoved2827EditModeTests
     IProjectileManager _previousProjectiles;
     object _previousProjectileManagerInstance;
     Action<float, Action> _previousDelayed;
+    Action<float, Action> _previousDelayedScaled;
     readonly List<Action> _delayedReleaseTimers = new List<Action>();
     PlayerEntity _caster;
     PlayerEntity _previousLocal;
@@ -70,7 +71,11 @@ public sealed class SkillCastMoved2827EditModeTests
         };
         ProjectilePacketServices.Bind(projectiles: _projectileManager);
 
-        _previousDelayed = InterludeSfxBridge.PlayDelayed;
+        EditModeCastSoundScheduleHarness.WireDelayedCapture(
+            new List<(float, Action)>(),
+            out _previousDelayedScaled,
+            out _previousDelayed);
+        InterludeSfxBridge.PlayDelayedScaled = (d, a) => _delayedReleaseTimers.Add(a);
         InterludeSfxBridge.PlayDelayed = (d, a) => _delayedReleaseTimers.Add(a);
         SkillCastPipeline.TestDeliverSink = (_, skill, __, ___) => _deliveredSkills.Add(skill);
         CastLease.Clear();
@@ -81,7 +86,7 @@ public sealed class SkillCastMoved2827EditModeTests
     [TearDown]
     public void TearDown()
     {
-        InterludeSfxBridge.PlayDelayed = _previousDelayed;
+        EditModeCastSoundScheduleHarness.RestoreDelayedCapture(_previousDelayedScaled, _previousDelayed);
         ProjectilePacketServices.Bind(projectiles: _previousProjectiles);
         ProjectileManagerInstanceField?.SetValue(null, _previousProjectileManagerInstance);
         PipelineServicesField?.SetValue(null, _previousPipeline);
@@ -213,6 +218,7 @@ public sealed class SkillCastMoved2827EditModeTests
             MagicSkillUseDto dto = Use(ObjectId, skillId);
             EditModeWindStrike1177Voice.ExpectCastVoiceFromGrp(skillId);
             SkillCastSound.OnMagicSkillUse(_caster, dto);
+            EditModeCastSoundScheduleHarness.ApplyPlanTimingForDto(_caster, dto);
         }
         finally
         {

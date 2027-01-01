@@ -14,7 +14,7 @@ public sealed partial class FineageZoneTransport
         RequestRecipeBookDestroyCommand destroy = command as RequestRecipeBookDestroyCommand;
         if (destroy != null)
         {
-            FineageLog.Warn(FineageLogCategory.GameNet, "TX dropped (no Net opcode): RequestRecipeBookDestroyCommand");
+            Session.SendRecipeBookDestroy(destroy.RecipeId);
             return true;
         }
 

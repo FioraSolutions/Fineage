@@ -82,9 +82,11 @@ public sealed class ChatScrollLayoutEditModeTests
     public void Chat_scroll_column_inset_matches_interlude_scroller_margin()
     {
         Assert.AreEqual(
-            L2InterludeScrollView.ScrollerMarginLeftPx,
+            L2InterludeScrollView.ChatHostScrollColumnInsetPx,
             L2InterludeScrollView.ChatScrollColumnInsetFromHostPx,
             0.01f);
+        string chatScrollBlock = ReadUssBlock(".il-native-chat-scroll {");
+        StringAssert.Contains("padding-left: 5px", chatScrollBlock);
     }
 
     [Test]

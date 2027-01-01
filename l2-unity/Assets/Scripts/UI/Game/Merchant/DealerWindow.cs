@@ -43,7 +43,6 @@ public partial class DealerWindow : L2PopupWindow
     private Label _panelSellHeaderName;
     private Label _panelBuyHeaderName;
     private int _listId;
-    private Label _windowName;
     [Obsolete("Use [Inject] / PacketServices instead")]
     public static DealerWindow Instance
     {
@@ -73,10 +72,7 @@ public partial class DealerWindow : L2PopupWindow
         _itemEvalutor.UpdateAllPrice(_listSell);
    }
 
-   public void SetHeaderNameSellPanel(string headerName)
-   {
-        _panelSellHeaderName.text = headerName;
-   }
+   public ProductType GetProductType() => _productType;
 
 
 

@@ -11,10 +11,10 @@ public sealed class NpcgrpC6Parity3140EditModeTests
     [Test]
     public void Runtime_npcgrp_matches_interlude_ref_authority()
     {
-        string root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
         string runtime = Path.Combine(
             Application.streamingAssetsPath, NpcgrpTable.InterludeNpcgrpRelativePath);
-        string authority = Path.Combine(root, "docs", "interlude-ref", "dats", "npcgrp-runtime.txt");
+        string authority = Path.GetFullPath(Path.Combine(
+            Application.dataPath, "..", "docs", "interlude-ref", "dats", "npcgrp-runtime.txt"));
 
         Assert.IsTrue(File.Exists(runtime), "runtime Npcgrp.txt missing: " + runtime);
         Assert.IsTrue(File.Exists(authority), "authority npcgrp-runtime.txt missing: " + authority);

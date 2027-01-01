@@ -23,6 +23,10 @@ public partial class L2SlotManager
             //QuantityInputPacketServices.Window.ShowWindow(this, source, type, listServer, position);
             DestroyItem();
         }
+        else if (_hoverSlot.Type == SlotType.Crystallize)
+        {
+            CrystallizeItem();
+        }
     }
 
     private void HandleInventoryDrag()
@@ -52,6 +56,9 @@ public partial class L2SlotManager
                 break;
             case SlotType.Trash:
                 DestroyItem();
+                break;
+            case SlotType.Crystallize:
+                CrystallizeItem();
                 break;
             case SlotType.SkillBar:
                 AddItemToSkillbar();

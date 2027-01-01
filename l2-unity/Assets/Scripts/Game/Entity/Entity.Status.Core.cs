@@ -34,7 +34,11 @@ public partial class Entity
         bool wasDead = _dead;
         _dead = dead;
         if (_dead)
+        {
+            if (Status == null)
+                Status = new Status();
             Status.SetHp(0);
+        }
         // A living entity (spawn, wake-up, reused object id) is alive for the combat pipeline too.
         else
             CombatPipelineRuntime.SyncAlive(this);

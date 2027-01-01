@@ -8,36 +8,22 @@ public partial class L2SlotManager
 {
     private void DestroyRecipe()
     {
-        if (_hoverSlot == null)
+        if (_hoverSlot == null || _draggedSlot == null)
+            return;
+
+        TradingSlot sourceSlot = (TradingSlot)_draggedSlot;
+        RecipeBookWindow book = CraftPacketServices.RecipeBook;
+        if (book == null)
         {
+            UnityEngine.Debug.LogError("[Craft] Recipe destroy: RecipeBookWindow is not bound.");
             return;
         }
 
-        SystemMessagePacketServices.Window.OnButtonOk += OkDestroyRecipe;
-        SystemMessagePacketServices.Window.OnButtonClosed += OnРЎancelRecipe;
-        SystemMessagePacketServices.Window.ShowWindowDialogYesOrNot("Are you sure you want to destroy the recipe?");
-
-        int position = _hoverSlot.Position;
-        TradingSlot sourceSlot = (TradingSlot)_draggedSlot;
-        _recipeId = CraftPacketServices.RecipeBook.GetRecipeIdByPosition(sourceSlot.Position);
-
-    }
-
-    private void OkDestroyRecipe()
-    {
-        ZoneCommands.Send(new RequestRecipeBookDestroyCommand(_recipeId));
-        CleanupMessageWindow();
-    }
-
-    private void OnРЎancelRecipe()
-    {
-
-        CleanupMessageWindow();
-    }
-
-    private void CleanupMessageWindow()
-    {
-        SystemMessageUtils.CancelEvent(SystemMessagePacketServices.Window, OkDestroyRecipe, OnРЎancelRecipe);
+        int position = sourceSlot.Position;
+        int recipeIdMk = book.GetRecipeIdByPosition(position);
+        ItemInstance recipeScroll = book.GetRecipeInstanceByPosition(position);
+        string displayName = CraftRecipeBookUi.ResolveRecipeDestroyDisplayName(recipeScroll, recipeIdMk);
+        CraftRecipeBookUi.ConfirmDestroy(recipeIdMk, displayName);
     }
 
     private void HandleSkillbarDrag()

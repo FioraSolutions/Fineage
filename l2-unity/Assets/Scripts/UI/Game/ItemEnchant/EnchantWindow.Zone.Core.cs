@@ -26,7 +26,8 @@ public partial class EnchantWindow
         ItemEnchantOutcome outcome = anim == NetEnchant.ResultAnim.Success
             ? ItemEnchantOutcome.Success
             : ItemEnchantOutcome.Fail;
-        _session.ApplyOutcome(outcome, true);
+        bool closeAfterAnim = NetEnchant.CloseAfterResultAnimation(result.Result);
+        _session.ApplyOutcome(outcome, closeAfterAnim);
         StartEnchantAnim(outcome == ItemEnchantOutcome.Success);
     }
 

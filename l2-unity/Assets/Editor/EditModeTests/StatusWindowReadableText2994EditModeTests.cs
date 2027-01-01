@@ -59,6 +59,7 @@ public sealed class StatusWindowReadableText2994EditModeTests
         Assert.IsNotNull(root, "StatusWnd root element");
         root.style.width = 176f;
         root.style.height = 84f;
+        InterludeHudGaugeBarLabelStyle.WireNativeStatusWndCaptionShadows(root);
         return root;
     }
 
@@ -129,7 +130,22 @@ public sealed class StatusWindowReadableText2994EditModeTests
 
     static TextShadow ResolvedTextShadow(VisualElement element)
     {
+        if (element is Label label)
+        {
+            StyleKeyword keyword = label.style.textShadow.keyword;
+            if (keyword != StyleKeyword.Null && keyword != StyleKeyword.Undefined)
+                return label.style.textShadow.value;
+        }
+
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        PropertyInfo resolvedTextShadow = typeof(IResolvedStyle).GetProperty("textShadow", flags);
+        if (resolvedTextShadow != null && element != null)
+        {
+            object fromResolved = resolvedTextShadow.GetValue(element.resolvedStyle);
+            if (fromResolved is TextShadow shadow)
+                return shadow;
+        }
+
         MethodInfo getter = typeof(VisualElement).GetMethod("get_textShadow", flags);
         if (getter != null && getter.ReturnType == typeof(TextShadow))
             return (TextShadow)getter.Invoke(element, null);

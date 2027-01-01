@@ -42,8 +42,7 @@ public sealed class RepeatedCharInfoRemoteRefresh2151EditModeTests
     static string LocomotionClipName(BaseAnimationController controller)
     {
         Animator animator = controller.GetAnimator();
-        AnimatorClipInfo[] clips = animator.GetCurrentAnimatorClipInfo(0);
-        return clips[0].clip.name;
+        return PlayerLocomotionPoseSync.ClipNameFromAnimator(animator, 0);
     }
 
     [Test]

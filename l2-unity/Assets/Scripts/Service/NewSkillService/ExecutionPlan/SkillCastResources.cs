@@ -46,10 +46,43 @@ public sealed class SkillCastResourceRegistry : ISkillCastResourceRegistry
                 "[SkillCastResources] cast " + castId + " already holds a lease (generation reuse)");
         }
 
+        AnimChannel.Handle handle;
+        if (magic != null && magic.IsCastHoldBound)
+        {
+            handle = magic.CastHold;
+            if (handle.ObjectId != pawn.ObjectId || handle.Kind != channel)
+            {
+                throw new InvalidOperationException(
+                    "[SkillCastResources] cast " + castId + " MagicSkillUse holds objectId=" + handle.ObjectId +
+                    " kind=" + handle.Kind + " but session expects pawn=" + pawn.ObjectId + " kind=" + channel);
+            }
+
+            if (!AnimChannel.IsCurrent(handle))
+            {
+                throw new InvalidOperationException(
+                    "[SkillCastResources] cast " + castId + " MagicSkillUse hold is no longer the current " + channel +
+                    " channel (opened at packet entry, superseded before plan)");
+            }
+        }
+        else
+        {
+            if (magic != null)
+                magic.RequireCastHoldUnbound();
+            CastLease.Begin(castId.CasterObjectId, castTimeMs);
+            handle = AnimChannel.Begin(channel, pawn);
+            if (magic != null)
+                magic.BindCastHold(handle);
+            _byCast[castId] = new Lease
+            {
+                CastId = castId,
+                Channel = channel,
+                ChannelHandle = handle,
+                Active = true,
+            };
+            return;
+        }
+
         CastLease.Begin(castId.CasterObjectId, castTimeMs);
-        AnimChannel.Handle handle = AnimChannel.Begin(channel, pawn);
-        if (magic != null)
-            magic.BindCastHold(handle);
         _byCast[castId] = new Lease
         {
             CastId = castId,

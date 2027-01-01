@@ -1,0 +1,66 @@
+dry_run_skill_effects_launch.py
+sync_scope_missing=0
+missing_classes_global_effect=18
+skipped_packs=14
+use_cast_window_changes=22
+
+=== Skipped (no GlobalEffect / no skill id) ===
+e_u005_b	no preferred skill_id (not in GlobalEffect; no _vNN suffix)
+e_u011_b	no preferred skill_id (not in GlobalEffect; no _vNN suffix)
+e_u830_entrance	no preferred skill_id (not in GlobalEffect; no _vNN suffix)
+el_wind_strike	no preferred skill_id (not in GlobalEffect; no _vNN suffix)
+it_healing_potion	no preferred skill_id (not in GlobalEffect; no _vNN suffix)
+it_quick_step_potion	no preferred skill_id (not in GlobalEffect; no _vNN suffix)
+m_u022_b	no preferred skill_id (not in GlobalEffect; no _vNN suffix)
+shot_N_atk_v1	preferred=[1]	deco/unbound (no launch rows for composite parts)
+shot_atk_simple	no preferred skill_id (not in GlobalEffect; no _vNN suffix)
+soul_N_bow	no preferred skill_id (not in GlobalEffect; no _vNN suffix)
+soul_N_stick	no preferred skill_id (not in GlobalEffect; no _vNN suffix)
+spirit_N_bow	no preferred skill_id (not in GlobalEffect; no _vNN suffix)
+spirit_N_stick	no preferred skill_id (not in GlobalEffect; no _vNN suffix)
+vampiric	no preferred skill_id (not in GlobalEffect; no _vNN suffix)
+
+=== Missing launch rows (bake would fail) ===
+curse_poison	preferred=1156	launch_table=1156	part=bl_body_to_mind_ca	class=bl_body_to_mind_ca	missing launch rows
+curse_poison	preferred=1156	launch_table=1156	part=bl_curse_poison_ta	class=bl_curse_poison_ta	missing launch rows
+it_power_striker	preferred=245	launch_table=245	part=it_power_striker_ca	class=it_power_striker_ca	missing launch rows
+might	preferred=1182	launch_table=1182	part=m_u004_a	class=m_u004_a	missing launch rows
+might	preferred=1182	launch_table=1182	part=m_u004_b	class=m_u004_b	missing launch rows
+shield	preferred=1232	launch_table=1232	part=m_u008_b	class=m_u008_b	missing launch rows
+shield	preferred=1232	launch_table=1232	part=wh_heal_ca	class=wh_heal_ca	missing launch rows
+viz_1255	preferred=1255	launch_table=1255	part=e_u005_a	class=e_u005_a	missing launch rows
+viz_1255	preferred=1255	launch_table=1255	part=e_u031_a	class=e_u031_a	missing launch rows
+viz_1391	preferred=1391	launch_table=1391	part=sa_mass_frenzy_ta	class=sa_mass_frenzy_ta	missing launch rows
+viz_190	preferred=190	launch_table=190	part=RibbonSet	class=ribbonset	missing launch rows
+viz_223	preferred=96	launch_table=223	part=RibbonSet	class=ribbonset	missing launch rows
+viz_6	preferred=6	launch_table=6	part=at_fatal_strike_ca	class=at_fatal_strike_ca	missing launch rows
+viz_6	preferred=6	launch_table=6	part=at_sonic_blast_fl	class=at_sonic_blast_fl	missing launch rows
+viz_6	preferred=6	launch_table=6	part=at_sonic_blast_ta	class=at_sonic_blast_ta	missing launch rows
+viz_92	preferred=352	launch_table=92	part=at_stun_attack_ca_1	class=at_stun_attack_ca	missing launch rows
+viz_92	preferred=352	launch_table=92	part=at_stun_attack_ca_2	class=at_stun_attack_ca	missing launch rows
+viz_92	preferred=352	launch_table=92	part=at_stun_attack_ta	class=at_stun_attack_ta	missing launch rows
+
+=== UseCastWindow deltas (suffix-only vs launch ExplosionAction) ===
+el_aura_burn_v1231	el_aura_flare_ta_1	class=el_aura_flare_ta	UseCastWindow True -> False	launch_table=1231	phases=[('ShotAction', 'LineageEffect.el_aura_flare_ta'), ('ExplosionAction', 'LineageEffect.el_aura_flare_ta')]
+el_aura_burn_v1231	el_aura_flare_ta_2	class=el_aura_flare_ta	UseCastWindow True -> False	launch_table=1231	phases=[('ShotAction', 'LineageEffect.el_aura_flare_ta'), ('ExplosionAction', 'LineageEffect.el_aura_flare_ta')]
+el_aura_burn_v1231	m_u009_c	class=m_u009_c	UseCastWindow True -> False	launch_table=1231	phases=[('ExplosionAction', 'LineageEffect.m_u009_c')]
+el_flame_strike_v1181	el_flame_strike_ra	class=el_flame_strike_ra	UseCastWindow True -> False	launch_table=1181	phases=[('ExplosionAction', 'LineageEffect.el_flame_strike_ra')]
+m_u000_c_v35	m_u006_d	class=m_u006_d	UseCastWindow True -> False	launch_table=35	phases=[('ExplosionAction', 'LineageEffect.m_u006_d')]
+m_u000_c_v35	m_u006_e	class=m_u006_e	UseCastWindow True -> False	launch_table=35	phases=[('ExplosionAction', 'LineageEffect.m_u006_e')]
+m_u006_c_v54	at_sonic_blast_ta_1	class=at_sonic_blast_ta	UseCastWindow True -> False	launch_table=54	phases=[('CastingAction', 'LineageEffect.at_sonic_blast_ta'), ('ExplosionAction', 'LineageEffect.at_sonic_blast_ta')]
+m_u006_c_v54	at_sonic_blast_ta_2	class=at_sonic_blast_ta	UseCastWindow True -> False	launch_table=54	phases=[('CastingAction', 'LineageEffect.at_sonic_blast_ta'), ('ExplosionAction', 'LineageEffect.at_sonic_blast_ta')]
+m_u006_d_v24	m_u006_d	class=m_u006_d	UseCastWindow True -> False	launch_table=24	phases=[('ExplosionAction', 'LineageEffect.m_u006_d')]
+m_u006_d_v24	m_u006_e	class=m_u006_e	UseCastWindow True -> False	launch_table=24	phases=[('ExplosionAction', 'LineageEffect.m_u006_e')]
+m_u006_d_v7	m_u006_d	class=m_u006_d	UseCastWindow True -> False	launch_table=7	phases=[('ExplosionAction', 'LineageEffect.m_u006_d')]
+m_u018_a_v2	at_fatal_strike_ta_1	class=at_fatal_strike_ta	UseCastWindow True -> False	launch_table=2	phases=[('ExplosionAction', 'LineageEffect.at_fatal_strike_ta')]
+m_u018_a_v2	at_fatal_strike_ta_2	class=at_fatal_strike_ta	UseCastWindow True -> False	launch_table=2	phases=[('ExplosionAction', 'LineageEffect.at_fatal_strike_ta')]
+m_u018_a_v2	m_u018_b_1	class=m_u018_b	UseCastWindow True -> False	launch_table=2	phases=[('ExplosionAction', 'LineageEffect.m_u018_b'), ('ShotAction', 'LineageEffect.m_u018_b')]
+m_u018_a_v2	m_u018_b_2	class=m_u018_b	UseCastWindow True -> False	launch_table=2	phases=[('ExplosionAction', 'LineageEffect.m_u018_b'), ('ShotAction', 'LineageEffect.m_u018_b')]
+m_u028_a_v1244	m_u028_c	class=m_u028_c	UseCastWindow True -> False	launch_table=1244	phases=[('ExplosionAction', 'LineageEffect.m_u028_c')]
+s_u003_d_v101	s_u505_c	class=s_u505_c	UseCastWindow True -> False	launch_table=101	phases=[('ExplosionAction', 'LineageEffect.s_u505_c')]
+s_u003_d_v19	p_u004_a	class=p_u004_a	UseCastWindow True -> False	launch_table=19	phases=[('ExplosionAction', 'LineageEffect.p_u004_a')]
+s_u003_d_v314	p_u004_a	class=p_u004_a	UseCastWindow True -> False	launch_table=314	phases=[('ExplosionAction', 'LineageEffect.p_u004_a')]
+s_u003_d_v343	s_u509_e	class=s_u509_e	UseCastWindow True -> False	launch_table=343	phases=[('ExplosionAction', 'LineageEffect.s_u509_e')]
+s_u003_d_v369	p_u004_a	class=p_u004_a	UseCastWindow True -> False	launch_table=369	phases=[('ExplosionAction', 'LineageEffect.p_u004_a')]
+s_u003_d_v56	p_u004_a	class=p_u004_a	UseCastWindow True -> False	launch_table=56	phases=[('ExplosionAction', 'LineageEffect.p_u004_a')]
+

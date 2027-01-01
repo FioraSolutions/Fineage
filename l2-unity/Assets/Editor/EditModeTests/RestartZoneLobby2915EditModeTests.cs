@@ -258,7 +258,7 @@ public sealed class RestartZoneLobby2915EditModeTests
         Assert.Greater(
             ReadOutboundStreamLength(zone),
             0,
-            "Ping must be sent on the zone transport (outbound pump may drain the queue immediately)");
+            "Ping must be written on the zone transport (pump may drain the send queue immediately)");
     }
 
     [Test]
