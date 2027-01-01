@@ -202,7 +202,7 @@ public sealed class CatacombSurfaceEntityPick3054EditModeTests
         Ray ray = RayLookingAt(new Vector3(0f, 4f, -5f), wolf.transform.position + Vector3.up * 0.05f);
         Physics.SyncTransforms();
 
-        Resolve(ray, out WorldPointerPick.Result pick);
+        Resolve(ray, shiftHeldForDeadEntityPick: true, out WorldPointerPick.Result pick);
         Assert.AreEqual(WorldPointerPick.Kind.Entity, pick.PickKind);
         Assert.AreSame(wolf, pick.Entity);
         if (pick.HasBlocker)
@@ -236,9 +236,20 @@ public sealed class CatacombSurfaceEntityPick3054EditModeTests
         Assert.AreSame(expected, pick.Entity);
     }
 
-    void Resolve(Ray ray, out WorldPointerPick.Result pick)
+    void Resolve(Ray ray, out WorldPointerPick.Result pick) =>
+        Resolve(ray, null, out pick);
+
+    void Resolve(Ray ray, bool? shiftHeldForDeadEntityPick, out WorldPointerPick.Result pick)
     {
-        WorldPointerPick.Resolve(ray, 200f, TestClickThroughMask, _dropPicker, null, null, out pick);
+        WorldPointerPick.Resolve(
+            ray,
+            200f,
+            TestClickThroughMask,
+            _dropPicker,
+            null,
+            null,
+            shiftHeldForDeadEntityPick,
+            out pick);
     }
 
     GameObject NewRoot(string name)
