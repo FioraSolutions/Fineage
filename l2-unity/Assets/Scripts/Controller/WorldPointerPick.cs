@@ -45,12 +45,27 @@ public static class WorldPointerPick
         ItemDropPicker dropPicker,
         ItemEntity stickyDrop,
         Transform localPlayerRoot,
+        out Result result) =>
+        Resolve(ray, maxDistance, clickThroughMask, dropPicker, stickyDrop, localPlayerRoot, null, out result);
+
+    /// <param name="shiftHeldForDeadEntityPick">
+    /// When null, live Shift keys apply (#3285). EditMode passes an explicit value.
+    /// </param>
+    public static void Resolve(
+        Ray ray,
+        float maxDistance,
+        LayerMask clickThroughMask,
+        ItemDropPicker dropPicker,
+        ItemEntity stickyDrop,
+        Transform localPlayerRoot,
+        bool? shiftHeldForDeadEntityPick,
         out Result result)
     {
         result = default;
         if (maxDistance <= 0f)
             return;
 
+        bool allowDeadEntityPick = shiftHeldForDeadEntityPick ?? GameShift.IsHeld;
         float maxDist = Mathf.Min(maxDistance, EntityPick.DefaultMaxDistance);
         TryGetNearestBlocker(ray, maxDist, localPlayerRoot, out bool hasBlocker, out float blockerDist, out RaycastHit blockerHit);
         result.HasBlocker = hasBlocker;
@@ -67,7 +82,7 @@ public static class WorldPointerPick
             return;
         }
 
-        if (TryGetNearestEntityHit(ray, maxDist, out Entity entity, out RaycastHit entityHit, out float entityAlong)
+        if (TryGetNearestEntityHit(ray, maxDist, allowDeadEntityPick, out Entity entity, out RaycastHit entityHit, out float entityAlong)
             && IsEntityHitClear(ray, maxDist, entityAlong, entity, localPlayerRoot)
             && !IsSubjectBelowWalkSurfaceHit(ray, maxDist, clickThroughMask, entity.transform.position, entity))
         {
@@ -355,6 +370,7 @@ public static class WorldPointerPick
     static bool TryGetNearestEntityHit(
         Ray ray,
         float maxDistance,
+        bool allowDeadEntityPick,
         out Entity entity,
         out RaycastHit hit,
         out float alongRay)
@@ -385,6 +401,8 @@ public static class WorldPointerPick
                 continue;
             Entity found = candidate.collider.GetComponentInParent<Entity>();
             if (found == null)
+                continue;
+            if (found.GetDead() && !allowDeadEntityPick)
                 continue;
             if (candidate.distance >= best)
                 continue;
