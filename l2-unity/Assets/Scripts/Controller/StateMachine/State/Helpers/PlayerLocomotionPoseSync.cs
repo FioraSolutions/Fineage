@@ -49,7 +49,10 @@ public static class PlayerLocomotionPoseSync
         if (!PlayerLocomotionAnim.TryResolve(finalAnimName, out string locoStateName, out _))
             return null;
 
-        if (PlayerLocomotionCrossFade.IsAlreadyPlaying(controller, locoStateName))
+        string playingWeapon = PlayerLocomotionPose.PlayingWeaponSuffix(
+            CurrentClipName(controller), family);
+        if (playingWeapon != null
+            && string.Equals(playingWeapon, equipSuffix, System.StringComparison.OrdinalIgnoreCase))
             return null;
 
         ControllerPacketServices.Animations.PlayAnimation(entity.Identity.Id, animRequest, true);

@@ -99,7 +99,10 @@ public static partial class EntityActionVisual
             return;
 
         AnimPlayback.PrepareGesture(controller);
-        controller.CrossFadeInFixedTime(socialState, LocomotionCrossFadeSettings.FixedDuration);
+        if (controller is BaseAnimationController motionBody)
+            motionBody.PlayGesture(socialState);
+        else
+            controller.CrossFadeInFixedTime(socialState, LocomotionCrossFadeSettings.FixedDuration);
     }
 
     /// <summary>Replays a wire SocialAction deferred during locomotion (#2501).</summary>
