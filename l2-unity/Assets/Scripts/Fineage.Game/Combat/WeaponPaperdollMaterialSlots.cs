@@ -143,8 +143,13 @@ public static class WeaponPaperdollMaterialSlots
         return mat;
     }
 
-    static string MaterialStemFromTextureKey(string textureKey) =>
-        BowArrowEtcItemMeshes.MeshStemFromModelKey(textureKey);
+    static string MaterialStemFromTextureKey(string textureKey)
+    {
+        if (string.IsNullOrEmpty(textureKey))
+            return null;
+        int dot = textureKey.IndexOf('.');
+        return dot >= 0 ? textureKey.Substring(dot + 1) : textureKey;
+    }
 
     static int SubmeshCount(Renderer renderer)
     {
