@@ -16,6 +16,11 @@ public static class ServerSelectCatalog
     public const float ChromeWidthPx = 300f;
     public const float ChromeHeightPx = 274f;
     public const float ChromeTitleBandHeightPx = 22f;
+    /// <summary>Horizontal inset inside serverselect_back frame art (#3272).</summary>
+    public const float ChromeInnerHorizontalInsetPx = 4f;
+    public const float ChromeInnerContentWidthPx =
+        ChromeWidthPx - (ChromeInnerHorizontalInsetPx * 2f);
+    public const float ListVerticalScrollbarWidthPx = 14f;
 
     public const float ButtonBarTopPx = 297f;
     public const float ButtonWidthPx = 76f;
@@ -57,13 +62,16 @@ public static class ServerSelectCatalog
         }
     }
 
-    /// <summary>Name / Traffic / Ping / Type — sysstrings 451, 452, 601, 602.</summary>
+    /// <summary>
+    /// Name / Traffic / Ping / Type — sysstrings 451, 452, 601, 602. nwindow registers 143+59+49+49 inside
+    /// 300px chrome; Unity toolkit rows use <see cref="ChromeInnerContentWidthPx"/> after frame insets (#3272).
+    /// </summary>
     public static readonly Column[] Columns =
     {
-        new Column("Name", 143f),
-        new Column("Traffic", 59f),
-        new Column("Ping", 49f),
-        new Column("Type", 49f),
+        new Column("Name", 139f),
+        new Column("Traffic", 57f),
+        new Column("Ping", 48f),
+        new Column("Type", 48f),
     };
 
     public const float PingRefreshSeconds = 1.5f;
