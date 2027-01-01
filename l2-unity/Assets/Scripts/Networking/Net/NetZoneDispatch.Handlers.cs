@@ -108,6 +108,11 @@ public sealed partial class NetZoneDispatch
             case NetOpcode.AttackRefused:
                 _session.ApplyAttackRefused((AttackRefusedNetMsg)packet.Body);
                 break;
+            case NetOpcode.ActionFailed:
+                if (packet.Envelope?.Payload != null)
+                    NetCodec.DecodeActionFailed(packet.Envelope.Payload);
+                _session.ApplyActionFailed();
+                break;
             case NetOpcode.AutoAttackStart:
                 _session.ApplyAutoAttackStart((AttackStanceNetMsg)packet.Body);
                 break;
