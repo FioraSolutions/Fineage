@@ -29,9 +29,10 @@ class SmaCollisionFlagsTests(unittest.TestCase):
         self.assertTrue(flags["bBlockZeroExtentTraces"])
 
     def test_patch_inserts_missing_lines(self) -> None:
+        sma = "StaticMeshActor"
         t3d = (
             "Begin Map\n"
-            "Begin Actor Class=StaticMeshActor Name=ActorA\n"
+            "Begin Actor Class=" + sma + " Name=ActorA\n"
             "    StaticMesh=StaticMesh'Pkg.Mesh'\n"
             "End Actor\n"
             "End Map\n"
