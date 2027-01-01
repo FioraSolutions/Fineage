@@ -1,36 +1,29 @@
-Materials[4] =
+Materials[5] =
 {
     Materials[0] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Texture'Quest_worldcamp_T.camp_orc.Quest_camp_orc07'
+        Material = Texture'camp_orc.Quest_camp_orc01'
         EnableCollision = true
-        
     }
     Materials[1] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Shader'Quest_worldcamp_T.camp_orc.Quest_camp_orccapet01_m'
+        Material = Texture'camp_orc.Quest_camp_orc07'
         EnableCollision = true
-        
     }
     Materials[2] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Shader'Quest_worldcamp_T.camp_orc.Quest_camp_orc08_m'
+        Material = Shader'camp_orc.Quest_camp_orccapet01_m'
         EnableCollision = true
-        
     }
     Materials[3] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Texture'Quest_worldcamp_T.camp_orc.Quest_camp_orc06'
+        Material = Shader'camp_orc.Quest_camp_orc08_m'
         EnableCollision = true
-        
+    }
+    Materials[4] =
+    {
+        Material = Texture'camp_orc.Quest_camp_orc06'
+        EnableCollision = true
     }
 }
 UseSimpleLineCollision = false

@@ -1,0 +1,23 @@
+Materials[3] =
+{
+    Materials[0] =
+    {
+        Material = Texture'tree.sch_LakeTreebark01rt'
+        EnableCollision = true
+    }
+    Materials[1] =
+    {
+        Material = Texture'tree.sch_Laketreebark01'
+        EnableCollision = true
+    }
+    Materials[2] =
+    {
+        Material = Shader'tree.sch_Laketreeleaf01_1'
+        EnableCollision = false
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0

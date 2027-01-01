@@ -1,0 +1,16 @@
+TexRotationType = TR_ConstantlyRotating (1)
+Rotation = { Yaw=300, Pitch=0, Roll=0 }
+UOffset = 20
+VOffset = 25
+OscillationRate = { Yaw=0, Pitch=0, Roll=0 }
+OscillationAmplitude = { Yaw=0, Pitch=0, Roll=0 }
+OscillationPhase = { Yaw=0, Pitch=0, Roll=0 }
+TexCoordSource = TCS_NoChange (13)
+TexCoordCount = TCN_2DCoords (0)
+TexCoordProjected = false
+Material = Texture'Effect.sp2f_fire02'
+FallbackMaterial = None
+DefaultMaterial = None
+SurfaceType = 0
+bUseTextureAsHeat = false
+HeatMaterial = None

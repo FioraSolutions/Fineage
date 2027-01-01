@@ -1,12 +1,21 @@
-Materials[1] =
+Materials[5] =
 {
-    Materials[0] =
+    Materials[0] = { Material=None, EnableCollision=true }
+    Materials[1] = { Material=None, EnableCollision=true }
+    Materials[2] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Texture'Primitive_FieldOBJ_T.LandMark.Primitive_tunnel_basic00'
+        Material = Texture'LandMark.Primitive_tunnel_basic01'
         EnableCollision = true
-        
+    }
+    Materials[3] =
+    {
+        Material = Texture'LandMark.Primitive_tunnel_basic00'
+        EnableCollision = true
+    }
+    Materials[4] =
+    {
+        Material = Texture'LandMark.PM_Port_LMtree1Leaf01'
+        EnableCollision = true
     }
 }
 UseSimpleLineCollision = false
