@@ -14,7 +14,9 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UNITY = REPO_ROOT / "l2-unity"
+sys.path.insert(0, str(REPO_ROOT / "tools" / "interlude"))
 sys.path.insert(0, str(REPO_ROOT / "scripts" / "lib"))
+from tile_terrain_official import load_official, resolve_placement  # noqa: E402
 from sma_collision_flags import (  # noqa: E402
     REQUIRED_T3D_FLAGS,
     _JSON_TO_T3D,
@@ -144,10 +146,12 @@ def load_quad_visibility(path: Path) -> list[int] | None:
         words.append(int(s))
     return words
 
-def build_terrain_info0(tile_id: str, meta: dict, tile_tex_pkg: str) -> str:
+def build_terrain_info0(
+    tile_id: str, meta: dict, tile_tex_pkg: str, terrain_map_line: str
+) -> str:
     # Layer 0 uses shared base; splat layers use T_XX_YY ground + Height alphas.
     lines = [
-        f"TerrainMap=Texture'{tile_tex_pkg}.Height.{tile_id}'",
+        terrain_map_line,
         "TerrainScale=(X=128.000000,Y=128.000000,Z=76.000000)",
     ]
     layer0 = (
@@ -401,18 +405,37 @@ def main() -> None:
     args = ap.parse_args()
     tile_id = args.tile_id
     tile_tex = args.tile_texture_package or f"T_{tile_id}"
+    official = load_official(tile_id)
     src = args.extract_dir / tile_id
     if not src.is_dir():
         raise SystemExit(f"missing extract dir {src}")
 
     meta_path = src / f"{tile_id}_metadata.txt"
-    raw_path = src / f"{tile_id}_heightmap.raw"
+    if not meta_path.is_file():
+        ref_pkg = official.terrain_map.package
+        if ref_pkg.upper().startswith("T_"):
+            ref_tile = ref_pkg[2:]
+            alt = args.extract_dir / ref_tile / f"{ref_tile}_metadata.txt"
+            if alt.is_file():
+                print(
+                    f"WARN {tile_id}: no {meta_path.name}; metadata from referenced tile {ref_tile}"
+                )
+                meta_path = alt
+    from tile_terrain_official import find_height_raw_path
+
+    raw_path = find_height_raw_path(tile_id, args.extract_dir)
+    if raw_path.parent != src:
+        staged = src / f"{tile_id}_heightmap.raw"
+        if not staged.is_file() or staged.read_bytes() != raw_path.read_bytes():
+            staged.write_bytes(raw_path.read_bytes())
+        raw_path = staged
     sm_path = src / "staticmeshes.json"
     for p in (meta_path, raw_path, sm_path):
         if not p.is_file():
             raise SystemExit(f"missing {p}")
 
     meta = parse_metadata(meta_path)
+    meta["location"] = resolve_placement(tile_id, meta["location"], official)
     raw_bytes = raw_path.read_bytes()
     side = int((len(raw_bytes) // 2) ** 0.5)
     if side * side * 2 != len(raw_bytes):
@@ -435,8 +458,11 @@ def main() -> None:
     meta_dir.mkdir(parents=True, exist_ok=True)
     tex_dir = TEXTURES / tile_tex
     tex_dir.mkdir(parents=True, exist_ok=True)
+    height_pkg_dir = TEXTURES / official.texture_package
+    height_pkg_dir.mkdir(parents=True, exist_ok=True)
+    height_tex_name = official.terrain_map.name
 
-    write_height_bmp(raw_path, tex_dir / f"Height.{tile_id}.bmp")
+    write_height_bmp(raw_path, height_pkg_dir / f"Height.{height_tex_name}.bmp")
 
     for layer_num, ground, _ in meta["splats"]:
         splat_file = src / f"{tile_id}_splatmap{layer_num}_layer{layer_num}.png"
@@ -469,7 +495,12 @@ def main() -> None:
     # In an existing tile only this importer's own fields are rewritten: Layers, DecoLayers and the
     # QuadVisibilityBitmap belong to tools/interlude-extract/rebuild_*.py and apply_quad_visibility.py.
     # Regenerating them here from the Phase A extract silently dropped official values (#1686/#1687/#1685).
-    terrain_info0 = build_terrain_info0(tile_id, meta, tile_tex)
+    terrain_info0 = build_terrain_info0(
+        tile_id,
+        meta,
+        tile_tex,
+        official.terrain_map_texture_line(),
+    )
     info0_path = meta_dir / "TerrainInfo0.txt"
     if info0_path.is_file():
         existing = info0_path.read_text(encoding="utf-8")
