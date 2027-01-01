@@ -17,7 +17,18 @@ public static class SkillVisualPlayback
     static readonly HashSet<string> _loggedMissingPrefabs = new HashSet<string>();
 
     /// <summary>Spawns resolved skill VFX; missing prefabs log once and are skipped (fail-soft).</summary>
-    public static GameObject Play(Entity entity, SkillVisualResolution resolution, MagicCastData cast, int targetId)
+    public static GameObject Play(Entity entity, SkillVisualResolution resolution, MagicCastData cast, int targetId) =>
+        Play(entity, resolution, cast, targetId, default(SkillCastId?));
+
+    /// <summary>
+    /// Spawns resolved skill VFX; when <paramref name="pipelineCastId"/> is set, stamps the visual root before playback (#2975).
+    /// </summary>
+    public static GameObject Play(
+        Entity entity,
+        SkillVisualResolution resolution,
+        MagicCastData cast,
+        int targetId,
+        SkillCastId? pipelineCastId)
     {
         if (entity == null)
             throw new ArgumentNullException(nameof(entity), "[SkillVisual] no caster for the visual");
@@ -36,7 +47,7 @@ public static class SkillVisualPlayback
         if (!TryBuildParts(entity, resolution, targetId, out CompositePart[] parts))
             return null;
 
-        EffectManager effects = ControllerPacketServices.Effects;
+        EffectManager effects = ServicePacketServices.Effects;
         if (effects == null)
         {
             Debug.LogError(
@@ -49,6 +60,12 @@ public static class SkillVisualPlayback
         go.transform.SetParent(entity.transform, false);
         CompositeEffectV2 composite = go.AddComponent<CompositeEffectV2>();
         composite.AssignResolvedParts(parts);
+
+        if (pipelineCastId.HasValue)
+        {
+            SkillCastId castId = pipelineCastId.Value;
+            SkillCastVisualTag.Stamp(go, castId.CasterObjectId, castId.Generation);
+        }
 
         EffectParticle settings = ScriptableObject.CreateInstance<EffectParticle>();
         settings.defaultLifeTime = ResolveDefaultLifeTime(resolution, cast);
@@ -84,6 +101,10 @@ public static class SkillVisualPlayback
                 resolution.MissingAssets[i],
                 "catalog resolution marked missing");
         }
+
+        // Missing catalog rows may still list placement actions; never instantiate them (fail-soft, log only above).
+        if (resolution.Status == SkillVisualStatus.Missing)
+            return false;
 
         var built = new List<CompositePart>(resolution.Actions.Count);
         var seenHomeOrbs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

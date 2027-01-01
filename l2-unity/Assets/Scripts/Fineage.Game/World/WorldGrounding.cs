@@ -126,6 +126,7 @@ public static class WorldGrounding
     {
         elevatedY = pickedY;
         const float surfaceEpsilon = 0.02f;
+
         // Slack applies only when the server height sits on/near geodata below a picked low hit — not when
         // the packet Y is clearly on a raised plaza deck above the snapped terrain (#2529 Adventure Guildsman).
         if (serverY <= pickedY + surfaceEpsilon
@@ -137,6 +138,11 @@ public static class WorldGrounding
             if (!IsWithinSnapRange(serverY, y, tolerance))
                 return;
             if (y - pickedY > MaxSolidDeckThicknessMeters)
+                return;
+            // #2711 / #3180: server height already on the picked walk surface — do not step onto a thin
+            // solid mesh (shop counter) directly overhead. Geodata-quantized plaza picks (|Δ| ≥ ε) still
+            // use elevated-deck stepping (#2529).
+            if (Mathf.Abs(serverY - pickedY) < surfaceEpsilon && y > pickedY + surfaceEpsilon)
                 return;
             if (!found || y > bestDeck)
             {

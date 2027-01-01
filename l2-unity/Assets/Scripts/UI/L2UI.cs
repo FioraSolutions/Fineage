@@ -23,20 +23,10 @@ public abstract partial class L2UI : MonoBehaviour, IUiLoading
     public bool HasTextInputFocus() =>
         _focusedElement is TextField || _focusedElement is BaseField<string>;
 
-
-
     /// <summary>
     /// MouseOverUI is a global flag toggled by enter/leave manipulators. When a window is hidden
     /// or rebuilt under the cursor, PointerLeave never fires and the flag sticks true, killing all
-    /// world clicks (targeting/move) until restart. Re-validate against a real panel pick.
+    /// world clicks (targeting/move) until restart. Use <see cref="SyncMouseOverUIFromPick"/> before
+    /// gating world pointer input; see also <see cref="IsPointerOverPanel"/>.
     /// </summary>
-
-    /// <summary>Fresh check: is the cursor over a real (non-background) UI Toolkit element right now.</summary>
-
-
-
-
-
-
-
 }

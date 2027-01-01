@@ -36,6 +36,14 @@ public partial class PetStatusWindow : L2Window
     /// <summary>Retail status icon row step.</summary>
     const float StatusIconStepY = 18f;
 
+    /// <summary>interface.xdat PetStatusWnd.StatusIcon: TOP_RIGHT anchor on the plate, offset x = −3, y = 5.</summary>
+    const float StatusTrayAnchorOffsetX = -3f;
+
+    const float StatusTrayAnchorOffsetY = 5f;
+
+    /// <summary>docs/ui-original/PetStatusWnd.json window width (176).</summary>
+    const float PetStatusPlateWidth = 176f;
+
     /// <summary>
     /// The two xdat plates this window can draw. Retail binds one summon at a time: PetStatusWnd.uc OnShow
     /// accepts <c>GetIsPetOrSummoned() == 2</c> (pet) and SummonedStatusWnd.uc OnShow only <c>== 1</c>

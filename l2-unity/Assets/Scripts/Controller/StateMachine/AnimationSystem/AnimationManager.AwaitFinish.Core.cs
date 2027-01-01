@@ -15,13 +15,13 @@ public partial class AnimationManager
             TryCompleteAwaitFromPhaseFinish(lease, name, "clip_complete");
     }
 
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
     internal static System.Action<int, string> EditModeMagicPhaseFinished;
 #endif
 
     public void NotifyMagicPhaseFinished(PhaseToken token, string phaseName)
     {
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
         EditModeMagicPhaseFinished?.Invoke(token.Entity.ObjectId, phaseName);
 #endif
         MagicGaitTrace.EventId(token.Entity.ObjectId, "NotifyMagicPhaseFinished", "phase=" + phaseName + " " + token);

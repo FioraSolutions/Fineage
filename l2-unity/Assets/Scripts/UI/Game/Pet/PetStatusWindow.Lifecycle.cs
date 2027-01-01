@@ -40,6 +40,7 @@ public partial class PetStatusWindow : L2Window
         // sibling Windows in the same HUD slot: switching kind only flips which plate is visible, so an updated
         // SummonInfo never has to rebuild the xdat tree mid-fight.
         PlaceHostAtSummonSlot();
+        ApplySummonHostSize();
         BuildPlate(_windowEle, PetLayoutName);
         BuildPlate(_windowEle, ServitorLayoutName);
 
@@ -71,6 +72,59 @@ public partial class PetStatusWindow : L2Window
     /// position). Both pet and servitor windows use exactly that record, so it is read once from PetStatusWnd and
     /// a disagreement between the two is reported instead of silently drawing the wrong slot.
     /// </summary>
+    /// <summary>PetStatusWnd / SummonedStatusWnd are 176×46 in interface.xdat — host must match, not grow with tray overflow.</summary>
+    private void ApplySummonHostSize()
+    {
+        if (!InterludeWindowLayout.TryWindowSize(PetLayoutName, out float width, out float height))
+        {
+            Debug.LogError(
+                "[Pet] " + PetLayoutName + " has no size in WindowLayouts.json — the summon status host cannot be sized.");
+            return;
+        }
+
+        _windowEle.style.width = width;
+        _windowEle.style.height = height;
+    }
+
+    /// <summary>
+    /// docs/ui-original/PetStatusWnd.json <c>PetName</c> NameCtrl at x = 16, y = 6 (no ClassIcon on this plate).
+    /// </summary>
+    private static void ApplyNameCtrlLayout(string layoutName, Label name)
+    {
+        if (name == null)
+            return;
+
+        if (!InterludeWindowLayout.TryControlRect(layoutName, "PetName", out float x, out float y, out float w, out float h))
+        {
+            Debug.LogError(
+                "[Pet] " + layoutName + ".PetName is missing from the extracted layout — the summon name cannot be placed.");
+            return;
+        }
+
+        name.style.left = x;
+        name.style.top = y;
+        name.style.width = w;
+        name.style.height = h;
+        name.style.unityTextAlign = TextAnchor.MiddleLeft;
+        name.style.whiteSpace = WhiteSpace.NoWrap;
+        name.style.overflow = Overflow.Hidden;
+    }
+
+    /// <summary>interface.xdat StatusIconCtrl anchored outside the plate's right edge (PartyWnd abnormal trays use the same offsets).</summary>
+    private static void AnchorStatusIconTray(VisualElement plate, VisualElement tray)
+    {
+        if (plate == null || tray == null)
+            return;
+
+        float plateWidth = plate.resolvedStyle.width;
+        if (float.IsNaN(plateWidth) || !float.IsFinite(plateWidth) || plateWidth <= 0f)
+            plateWidth = PetStatusPlateWidth;
+
+        tray.style.position = Position.Absolute;
+        tray.style.left = plateWidth + StatusTrayAnchorOffsetX;
+        tray.style.top = StatusTrayAnchorOffsetY;
+    }
+
     private void PlaceHostAtSummonSlot()
     {
         // Both plates are one xdat record each and both live at TOP_LEFT 0,84. If they ever disagree the host
@@ -157,8 +211,16 @@ public partial class PetStatusWindow : L2Window
         {
             // Retail hides the tray until btnBuff shows it (UpdateBuff(m_bBuff) starts false).
             statusIcon.style.display = _showBuffs ? DisplayStyle.Flex : DisplayStyle.None;
+            statusIcon.style.overflow = Overflow.Visible;
             statusIcon.pickingMode = PickingMode.Ignore;
+            AnchorStatusIconTray(plate, statusIcon);
+            statusIcon.RegisterCallback<GeometryChangedEvent>(_ => AnchorStatusIconTray(plate, statusIcon));
         }
+
+        if (plate != null)
+            plate.style.overflow = Overflow.Visible;
+
+        ApplyNameCtrlLayout(layoutName, name);
 
         _boundPlates[layoutName] = new BoundPlate
         {

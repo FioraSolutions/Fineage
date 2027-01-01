@@ -58,7 +58,7 @@ public sealed partial class UserSpawner
                 else
                 {
                     go.SetActive(false);
-                    UnityEngine.Object.Destroy(go);
+                    FineageObjectDestroy.Destroy(go);
                 }
             }
 
@@ -84,7 +84,7 @@ public sealed partial class UserSpawner
         {
             IPoolManager pool = ObjectPoolPacketServices.Pool;
             if (pool == null || !pool.ReturnToPool(ObjectType.User, go))
-                UnityEngine.Object.Destroy(go);
+                FineageObjectDestroy.Destroy(go);
             return null;
         }
 
