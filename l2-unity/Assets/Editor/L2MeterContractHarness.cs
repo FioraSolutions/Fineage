@@ -188,10 +188,16 @@ public static class L2MeterContractHarness
         return importers.All(i => Mathf.Approximately(i.globalScale, 1f) && i.useFileScale);
     }
 
+    static bool ForceBaselineCapture =>
+        string.Equals(
+            Environment.GetEnvironmentVariable("L2_METER_FORCE_CAPTURE"),
+            "1",
+            StringComparison.Ordinal);
+
     static (string report, bool ok) Capture(MeterRig rig, string baselinePath)
     {
         string absoluteEarly = Path.GetFullPath(Path.Combine(Application.dataPath, "..", baselinePath));
-        if (AlreadyMigrated(rig) && File.Exists(absoluteEarly))
+        if (!ForceBaselineCapture && AlreadyMigrated(rig) && File.Exists(absoluteEarly))
             return ($"skipped {rig.Id}: already meter and a baseline exists", true);
 
         Dataset data = BuildDataset(rig);
