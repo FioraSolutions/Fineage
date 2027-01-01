@@ -126,6 +126,51 @@ public sealed class PlayerLocomotionPoseSyncEditModeTests
     }
 
     [Test]
+    public void PlayingWeaponSuffix_ReadsWeaponToken_FromRetailClipNames()
+    {
+        Assert.AreEqual("Hand", PlayerLocomotionPose.PlayingWeaponSuffix(HandWaitClip, "wait"));
+        Assert.AreEqual("1HS", PlayerLocomotionPose.PlayingWeaponSuffix(OneHandWaitClip, "wait"));
+        Assert.AreEqual("1HS",
+            PlayerLocomotionPose.PlayingWeaponSuffix(
+                "MFighter_m000_b.ao_atkwait_1HS_MFighter", PlayerLocomotionPose.AtkWaitFamily));
+    }
+
+    [Test]
+    public void PlayingWeaponSuffix_ReturnsNull_WhenFamilyDoesNotMatchClip()
+    {
+        Assert.IsNull(PlayerLocomotionPose.PlayingWeaponSuffix(HandWaitClip, "run"));
+        Assert.IsNull(PlayerLocomotionPose.PlayingWeaponSuffix(OneHandWaitClip, null));
+    }
+
+    [Test]
+    public void StaleWait1HS_WithHandClip_IsNotTreatedAsAlreadyPosed()
+    {
+        string family = PlayerLocomotionPose.PlayingFamily(HandWaitClip);
+        string playingWeapon = PlayerLocomotionPose.PlayingWeaponSuffix(HandWaitClip, family);
+        const string equipSuffix = "1HS";
+
+        Assert.AreEqual("wait", family);
+        Assert.AreEqual("Hand", playingWeapon);
+        Assert.IsFalse(
+            string.Equals(playingWeapon, equipSuffix, System.StringComparison.OrdinalIgnoreCase),
+            "#2136: state name wait_1HS can match while the clip is still wait_Hand — "
+            + "sync must compare weapon suffixes, not animator state names");
+    }
+
+    [Test]
+    public void SyncFromPlayingClip_UsesPlayingWeaponSuffix_NotIsAlreadyPlaying()
+    {
+        string path = Path.Combine(
+            Application.dataPath,
+            "Scripts/Controller/StateMachine/State/Helpers/PlayerLocomotionPoseSync.cs");
+        string source = File.ReadAllText(path);
+        StringAssert.Contains("PlayerLocomotionPose.PlayingWeaponSuffix", source);
+        Assert.IsFalse(
+            source.Contains("IsAlreadyPlaying(controller, locoStateName)"),
+            "equip sync must not skip from animator state names alone");
+    }
+
+    [Test]
     public void IncomingWait1HS_ResolvesFinalStance_ForEquipSuffix()
     {
         string family = PlayerLocomotionPose.PlayingFamily(OneHandWaitClip);

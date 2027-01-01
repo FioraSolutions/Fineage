@@ -65,6 +65,36 @@ public static class PlayerLocomotionPose
     /// The authority is the token right after the <c>ao_</c> marker (the sequence marker in every extracted clip
     /// name): <c>ao_SitWait</c> is the seated pose, not a <c>wait</c> variant.
     /// </summary>
+    /// <summary>
+    /// Weapon suffix token from a locomotion clip name and its resolved family, e.g.
+    /// <c>MFighter_m000_b.ao_wait_Hand_MFighter</c> + <c>wait</c> → <c>Hand</c>.
+    /// Returns null when <paramref name="clipName"/> is not a locomotion clip for that family.
+    /// </summary>
+    public static string PlayingWeaponSuffix(string clipName, string family)
+    {
+        if (string.IsNullOrEmpty(clipName) || string.IsNullOrEmpty(family))
+            return null;
+
+        const string marker = ".ao_";
+        int at = clipName.IndexOf(marker, System.StringComparison.OrdinalIgnoreCase);
+        if (at < 0)
+            return null;
+
+        int start = at + marker.Length;
+        if (!clipName.Substring(start).StartsWith(family, System.StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        int suffixStart = start + family.Length;
+        if (suffixStart >= clipName.Length || clipName[suffixStart] != '_')
+            return null;
+
+        suffixStart++;
+        int suffixEnd = clipName.IndexOf('_', suffixStart);
+        return suffixEnd < 0
+            ? clipName.Substring(suffixStart)
+            : clipName.Substring(suffixStart, suffixEnd - suffixStart);
+    }
+
     public static string PlayingFamily(string clipName)
     {
         if (string.IsNullOrEmpty(clipName))
