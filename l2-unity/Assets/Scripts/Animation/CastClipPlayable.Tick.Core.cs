@@ -139,7 +139,10 @@ public sealed partial class CastClipPlayable
 
             _eventFired[i] = true;
             string payload = _events[i].stringParameter;
-            switch (_events[i].functionName)
+            string fn = _events[i].functionName;
+            if ((_finalShot || _spAtkCombat) && (fn == "OnAnimationShoot" || fn == "AttackShot"))
+                SkillCastSound.NotifyReleaseFromAnimation(_objectId);
+            switch (fn)
             {
                 case "OnAnimationShoot":
                     _owner.OnAnimationShoot(payload);

@@ -74,6 +74,9 @@ public static partial class AudioPacketServicesBridge
         InterludeSfxBridge.PlayDelayed = (delay, action) =>
             AudioPacketServices.Service?.PlayDelayed(delay, action);
 
+        InterludeSfxBridge.PlayDelayedScaled = (delay, action) =>
+            AudioPacketServices.Service?.PlayDelayedScaled(delay, action);
+
         InterludeSfxBridge.IsCastPlayingForCaster = casterId =>
             AudioPacketServices.Service != null &&
             AudioPacketServices.Service.IsCastPlayingForCaster(casterId);

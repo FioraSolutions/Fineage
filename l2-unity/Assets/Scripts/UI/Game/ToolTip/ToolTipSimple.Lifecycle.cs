@@ -49,6 +49,7 @@ public partial class ToolTipSimple : L2PopupWindow, IToolTips
         _windowTemplateRequiredAcccesories = LoadAsset("Data/UI/_Elements/Game/ToolTips/ToolTipRequiredAccessories");
         _windowTemplateArmor = LoadAsset("Data/UI/_Elements/Game/ToolTips/ToolTipArmor");
         _windowTemplateSkill = LoadAsset("Data/UI/_Elements/Game/ToolTips/ToolTipSkill");
+        _windowTemplateAbnormal = LoadAsset("Data/UI/_Elements/Game/ToolTips/ToolTipAbnormalStatus");
         _setsElements = LoadAsset("Data/UI/_Elements/Game/ToolTips/Elements/SetsElements");
         _setsEffects = LoadAsset("Data/UI/_Elements/Game/ToolTips/Elements/SetsEffectNameElements");
     }

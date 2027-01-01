@@ -134,9 +134,25 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         mr.sharedMaterials = GetOrCreateMaterials(name, srcFilter.sharedMesh, texMap);
 
         Transform srcMeshXf = srcFilter.transform;
-        Transform tip = CopyOrCreateMarker(go.transform, src.transform, srcMeshXf, "Sword_Tip", true);
-        Transform bladeBase = CopyOrCreateMarker(go.transform, src.transform, srcMeshXf, "Sword_Base", false);
-        EnsureTipIsBladeEnd(tip, bladeBase);
+        Transform tip = CreateMarkerChild(go.transform, WeaponSwordMarkerBake.SwordTipName);
+        Transform bladeBase = CreateMarkerChild(go.transform, WeaponSwordMarkerBake.SwordBaseName);
+        float referenceSpan = 0f;
+        if (!TryPlaceSwordMarkers(go.transform, src.transform, srcMeshXf, weaponMesh, tip, bladeBase, out referenceSpan))
+        {
+            Object.DestroyImmediate(go);
+            Object.DestroyImmediate(src);
+            return false;
+        }
+
+        float bakedSpan = Vector3.Distance(tip.localPosition, bladeBase.localPosition);
+        if (!WeaponSwordMarkerBake.ValidateBakedSpan(referenceSpan, bakedSpan, out string spanError))
+        {
+            Debug.LogError(
+                "[L2WeaponPrefabBuilder] " + prefabPath + ": " + spanError);
+            Object.DestroyImmediate(go);
+            Object.DestroyImmediate(src);
+            return false;
+        }
 
         PrefabUtility.SaveAsPrefabAsset(go, prefabPath);
         Object.DestroyImmediate(go);
@@ -145,50 +161,56 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         return true;
     }
 
-    static Transform CopyOrCreateMarker(
+    static Transform CreateMarkerChild(Transform destRoot, string markerName)
+    {
+        GameObject marker = new GameObject(markerName);
+        marker.transform.SetParent(destRoot, false);
+        return marker.transform;
+    }
+
+    static bool TryPlaceSwordMarkers(
         Transform destRoot,
         Transform srcRoot,
         Transform srcMeshXf,
-        string markerName,
-        bool isTip)
+        Mesh mesh,
+        Transform tip,
+        Transform bladeBase,
+        out float referenceSpan)
     {
-        Transform existing = FindNamed(srcRoot, markerName);
-        GameObject marker = new GameObject(markerName);
-        marker.transform.SetParent(destRoot, false);
-        if (existing != null)
+        referenceSpan = 0f;
+        if (destRoot == null || tip == null || bladeBase == null || mesh == null)
         {
-            marker.transform.localPosition = srcMeshXf.InverseTransformPoint(existing.position);
-            return marker.transform;
+            return false;
         }
 
-        MeshFilter mf = destRoot.GetComponent<MeshFilter>();
-        Mesh mesh = mf != null ? mf.sharedMesh : null;
-        if (mesh == null)
-            return marker.transform;
-
-        Bounds b = mesh.bounds;
-        Vector3 size = b.size;
-        Vector3 min;
-        Vector3 max;
-        if (size.x >= size.y && size.x >= size.z)
+        if (WeaponSwordMarkerBake.TryResolveMarkerLocalsOnMeshRoot(
+                srcRoot,
+                srcMeshXf,
+                mesh,
+                out Vector3 tipLocal,
+                out Vector3 baseLocal,
+                out referenceSpan))
         {
-            min = new Vector3(b.min.x, b.center.y, b.center.z);
-            max = new Vector3(b.max.x, b.center.y, b.center.z);
-        }
-        else if (size.z >= size.x && size.z >= size.y)
-        {
-            min = new Vector3(b.center.x, b.center.y, b.min.z);
-            max = new Vector3(b.center.x, b.center.y, b.max.z);
-        }
-        else
-        {
-            min = new Vector3(b.center.x, b.min.y, b.center.z);
-            max = new Vector3(b.center.x, b.max.y, b.center.z);
+            tip.localPosition = tipLocal;
+            bladeBase.localPosition = baseLocal;
+            EnsureTipIsBladeEnd(tip, bladeBase);
+            return true;
         }
 
-        // Handmade swords: Sword_Tip = more negative X (blade) after FBX import.
-        marker.transform.localPosition = isTip ? min : max;
-        return marker.transform;
+        if (!WeaponSwordMarkerBake.TryDominantAxisBoundsLocal(
+                mesh.bounds,
+                out Vector3 min,
+                out Vector3 max,
+                out referenceSpan))
+        {
+            return false;
+        }
+
+        // No sockets: bounds ends; EnsureTipIsBladeEnd applies handmade X convention.
+        tip.localPosition = min;
+        bladeBase.localPosition = max;
+        EnsureTipIsBladeEnd(tip, bladeBase);
+        return true;
     }
 
     static void EnsureTipIsBladeEnd(Transform tip, Transform bladeBase)
@@ -215,18 +237,8 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         }
     }
 
-    static Transform FindNamed(Transform root, string name)
-    {
-        if (root.name == name)
-            return root;
-        for (int i = 0; i < root.childCount; i++)
-        {
-            Transform found = FindNamed(root.GetChild(i), name);
-            if (found != null)
-                return found;
-        }
-        return null;
-    }
+    static Transform FindNamed(Transform root, string name) =>
+        WeaponSwordMarkerBake.FindNamed(root, name);
 
     /// <summary>
     /// One material per mesh submesh. Slot 0 → t00, slot 1 → t01, … (Weapongrp texture={t00;t01}).

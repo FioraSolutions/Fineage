@@ -58,7 +58,6 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             VisibilityPacketServices.Bind(null);
             VisibilityTierRegistry.Clear();
             WorldHearRangeGate.Clear();
-            FineageVisibilityPawnCountRegistry.Clear();
             VisibilityTerrainRegistry.Clear();
         }
     }
@@ -335,8 +334,9 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     }
 
     /// <summary>
-    /// Keep StepTiers scratch slots aligned with swap-remove in <see cref="Unregister"/> for indices still in roster.
-    /// Indices at or above <see cref="TrackedPawnCount"/> may remain stale until the next <see cref="StepTiers"/> refill.
+    /// Keep roster-indexed scratch ids aligned with swap-remove in <see cref="Unregister"/> for assertions before refill.
+    /// Tier/reason scratch is not copied — it is recomputed from live transforms on the next <see cref="StepTiers"/>.
+    /// Indices at or above <see cref="TrackedPawnCount"/> may remain stale until that refill.
     /// </summary>
     void CopyStepScratchSlot(int fromIndex, int toIndex)
     {
@@ -349,16 +349,13 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
 
         _entityIdsScratch[toIndex] = _entityIdsScratch[fromIndex];
         _distSqScratch[toIndex] = _distSqScratch[fromIndex];
-        _tierScratch[toIndex] = _tierScratch[fromIndex];
-        _reasonScratch[toIndex] = _reasonScratch[fromIndex];
-        _beforeCapScratch[toIndex] = _beforeCapScratch[fromIndex];
-        _beforeFrustumScratch[toIndex] = _beforeFrustumScratch[fromIndex];
     }
 
     void PublishTrackedPawnCount()
     {
-        if (VisibilityPacketServices.Manager == this)
-            FineageVisibilityPawnCountRegistry.Bind(() => _entries.Count);
+        if (VisibilityPacketServices.Manager != this)
+            VisibilityPacketServices.Bind(this);
+        FineageVisibilityPawnCountRegistry.Bind(() => _entries.Count);
     }
 
     static int CountCulled(CrowdDetailTier[] tiers, int count)
@@ -449,9 +446,12 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
 
             for (int i = 0; i < count; i++)
             {
-                if (tierScratch[i] == CrowdDetailTier.T0Hero || tierScratch[i] == CrowdDetailTier.TCulled)
+                if (tierScratch[i] == CrowdDetailTier.T0Hero)
                     continue;
 
+                // Always test frustum for non-hero pawns (including TCulled from distance/cap).
+                // IsVisible enforces draw distance from the player; this path never promotes TCulled
+                // back to a visible tier — it only assigns TCulled when outside the camera frustum.
                 if (!VisibilitySphereFrustumCull.IsVisible(
                         positions[i],
                         pawnBoundsRadius,

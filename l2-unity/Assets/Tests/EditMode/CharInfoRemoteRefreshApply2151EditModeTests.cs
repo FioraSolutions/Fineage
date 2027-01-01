@@ -55,7 +55,7 @@ public sealed class CharInfoRemoteRefreshApply2151EditModeTests
     public void Merge_uses_authoritative_packet_hp_when_flag_set()
     {
         var existingStatus = new PlayerStatus();
-        existingStatus.SetHp(100);
+        existingStatus.SetHp(400);
         var existingStats = new PlayerStats { MaxHp = 500 };
 
         CharInfoDto packet = StubRefreshPacket(maxHp: 500, stubHp: 250);

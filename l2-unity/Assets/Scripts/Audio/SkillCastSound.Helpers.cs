@@ -15,7 +15,7 @@ public static partial class SkillCastSound
         int skillId = 0;
         if (_pending.TryGetValue(casterId, out pending))
         {
-            t = Time.realtimeSinceStartup - pending.StartTime;
+            t = Time.time - pending.StartTime;
             planned = pending.ShotDelaySec;
             skillId = pending.SkillId;
             if (pending.ShotPlayed)
@@ -87,7 +87,8 @@ public static partial class SkillCastSound
         {
             SkillCastEndLedger.CastEndRecord releasingCast = SkillCastEndLedger.CurrentOf(casterId);
             ulong castGeneration = releasingCast != null ? releasingCast.PipelineGeneration : 0;
-            MagicSkillOrbLaunch.ForceAtRelease(caster, skillId, castGeneration);
+            if (castGeneration != 0)
+                MagicSkillOrbLaunch.ForceAtRelease(caster, skillId, castGeneration);
         }
 
         SkillCastEndLedger.CastEndRecord pipelineCast = SkillCastEndLedger.CurrentOf(casterId);
@@ -140,7 +141,7 @@ public static partial class SkillCastSound
             return;
         pending.ExplodePlayed = true;
         _pending[casterId] = pending;
-        float t = Time.realtimeSinceStartup - pending.StartTime;
+        float t = Time.time - pending.StartTime;
         Vector3 impactPos = string.Equals(reason, "projectile", StringComparison.Ordinal)
             ? pos
             : ResolveImpactWorldPosition(pending);
@@ -239,14 +240,9 @@ public static partial class SkillCastSound
     static Vector3 ResolveImpactPositionAtCapture(Entity target, Transform targetTf, Vector3 casterFeet)
     {
         if (target != null)
-            return ResolveTargetCylinderCenterWorld(target);
+            return target.transform.position;
         if (targetTf != null)
-        {
-            Entity fromTf = targetTf.GetComponent<Entity>();
-            if (fromTf != null)
-                return ResolveTargetCylinderCenterWorld(fromTf);
             return targetTf.position;
-        }
 
         return casterFeet;
     }
@@ -273,6 +269,15 @@ public static partial class SkillCastSound
     {
         Entity hero = DomainPacketServices.LocalPlayer;
         return hero != null && hero.Identity != null ? hero.Identity.Id : 0;
+    }
+
+    /// <summary>Local hero impacts are always audible (3D at target); distant impacts still respect hear range.</summary>
+    static bool ImpactAudibleAt(Vector3 pos, int casterId)
+    {
+        int localId = LocalHeroCasterId();
+        if (localId > 0 && casterId == localId)
+            return true;
+        return AudioWorldGate.IsWithinHearRange(pos);
     }
 
     static void PlayCastSfx(string clipName, float volume)
@@ -326,7 +331,7 @@ public static partial class SkillCastSound
             return false;
         }
 
-        if (!AudioWorldGate.IsWithinHearRange(pos))
+        if (!ImpactAudibleAt(pos, casterId))
             return false;
 
         float volume = overrideVolume >= 0f ? overrideVolume : VolumeFromTable(cue.Vol);
@@ -406,6 +411,17 @@ public static partial class SkillCastSound
         if (clip == null)
             clip = Load(SfxRoot, cue.Clip.ToLowerInvariant());
         return clip;
+    }
+
+    /// <summary>
+    /// Mirrors cast SFX resolution in <see cref="OnMagicSkillUse"/> for EditMode LogAssert.Expect.
+    /// </summary>
+    internal static bool EditModeCastSfxWouldLogMissingClip(int skillId, int level = 1)
+    {
+        EnsureGrpLoaded();
+        if (!TryGetRow(skillId, level, out SkillSoundRow row) || !row.CastCue.HasClip)
+            return false;
+        return LoadCueClip(row.CastCue) == null;
     }
 
     public static bool TryResolveEffectClip(

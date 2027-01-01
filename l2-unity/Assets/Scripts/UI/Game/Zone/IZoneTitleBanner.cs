@@ -14,4 +14,9 @@ public interface IZoneTitleBanner
 
     /// <summary>Flush pending UI and advance fade (call after <see cref="QueuePresentation"/> in tests).</summary>
     void Pump(float unscaledDeltaTime);
+
+    /// <summary>
+    /// Returns true once per on-screen <c>PresentZoneName</c> (consumed). Pending-only queues while blocked do not set it.
+    /// </summary>
+    bool ConsumePresentationCommitted();
 }

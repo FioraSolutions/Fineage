@@ -27,6 +27,8 @@ public sealed class SkillVisualCatalog
     const int H5DefaultAttachOn = 0;
     const bool H5DefaultSpawnOnTarget = true;
     const bool H5DefaultRelativeToCylinder = true;
+    /// <summary>NSkillProjectile preshot stem; versioned import folders use <c>s_u003_d_v&lt;visualId&gt;_composite</c> in effect-prefabs.txt (#3050 group B).</summary>
+    public const string NSkillProjectileBareAssetKey = "s_u003_d";
 
     // Unreal object names are case-insensitive. The group token in skillgrp
     // (ph, wh, oa) is not the usk outer name (phenomenon, White, at); the
@@ -235,9 +237,10 @@ public sealed class SkillVisualCatalog
         Func<string, bool> hasAsset)
     {
         bool h5MissingAsset = false;
+        string visualClass = h5Rows.Count > 0 ? h5Rows[0].ClassName : null;
         for (int i = 0; i < h5Rows.Count; i++)
         {
-            string key = h5Rows[i].AssetKey;
+            string key = ResolveCatalogAssetKey(h5Rows[i].AssetKey, source, visualClass, hasAsset);
             if (string.IsNullOrEmpty(key))
                 continue;
             if (hasAsset == null || !hasAsset(key))
@@ -340,6 +343,56 @@ public sealed class SkillVisualCatalog
         }
 
         return false;
+    }
+
+    static bool TryVisualSkillIdFromClassName(string visualClassName, out int refId)
+    {
+        refId = 0;
+        if (string.IsNullOrEmpty(visualClassName))
+            return false;
+
+        const string prefix = "l2_";
+        const string suffix = "_skill";
+        if (visualClassName.Length <= prefix.Length + suffix.Length ||
+            !visualClassName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+            !visualClassName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        string mid = visualClassName.Substring(prefix.Length, visualClassName.Length - prefix.Length - suffix.Length);
+        return int.TryParse(mid, NumberStyles.Integer, CultureInfo.InvariantCulture, out refId) && refId > 0;
+    }
+
+    /// <summary>
+    /// effect-prefabs.txt indexes NSkillProjectile copies per H5 visual id (<c>s_u003_d_v56_composite</c>), not the bare
+    /// effect-class stem <c>s_u003_d</c>. Map using the unresolved table source (desc=&lt;id&gt;/l2_&lt;id&gt;_skill) or the H5 class.
+    /// </summary>
+    internal static string ResolveCatalogAssetKey(
+        string assetKey,
+        string source,
+        string visualClassName,
+        Func<string, bool> hasAsset)
+    {
+        if (string.IsNullOrEmpty(assetKey) ||
+            !string.Equals(assetKey, NSkillProjectileBareAssetKey, StringComparison.OrdinalIgnoreCase))
+            return assetKey;
+
+        if (hasAsset != null && hasAsset(assetKey))
+            return assetKey;
+
+        int refId;
+        bool conflict;
+        if (!TryReferencedVisualSkillId(source, out refId, out conflict))
+        {
+            if (conflict || !TryVisualSkillIdFromClassName(visualClassName, out refId))
+                return assetKey;
+        }
+
+        string composite = NSkillProjectileBareAssetKey + "_v" +
+            refId.ToString(CultureInfo.InvariantCulture) + "_composite";
+        if (hasAsset != null && hasAsset(composite))
+            return composite;
+
+        return assetKey;
     }
 
     /// <summary>
@@ -537,7 +590,8 @@ public sealed class SkillVisualCatalog
             if (IsFlyingShotShape(row) && row.FlyingTime <= 0f && row.Speed <= 0f)
                 continue;
 
-            bool present = hasAsset != null && hasAsset(row.AssetKey);
+            string catalogAssetKey = ResolveCatalogAssetKey(row.AssetKey, source, className, hasAsset);
+            bool present = hasAsset != null && hasAsset(catalogAssetKey);
             if (!present)
                 result.MissingAssets.Add(row.AssetKey);
 
@@ -545,7 +599,7 @@ public sealed class SkillVisualCatalog
             {
                 Phase = row.Phase,
                 EffectClass = row.EffectClass,
-                AssetKey = row.AssetKey,
+                AssetKey = catalogAssetKey,
                 AttachOn = row.AttachOn,
                 AttachName = row.AttachName,
                 Bone = row.Bone,
