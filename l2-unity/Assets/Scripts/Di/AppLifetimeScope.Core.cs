@@ -90,6 +90,8 @@ public sealed partial class AppLifetimeScope : LifetimeScope
     /// </summary>
     sealed class LivePacketZoneClipAudio : IZoneSessionClipAudio
     {
+        internal static readonly LivePacketZoneClipAudio Instance = new LivePacketZoneClipAudio();
+
         public void EndZoneSession() => AudioPacketServices.Service?.EndZoneSession();
     }
 
@@ -104,7 +106,7 @@ public sealed partial class AppLifetimeScope : LifetimeScope
                     "AudioSessionBootstrap.EnsureSession must run in the app build callback before NetSession is created.");
             }
 
-            return new LivePacketZoneClipAudio();
+            return LivePacketZoneClipAudio.Instance;
         }, Lifetime.Singleton);
     }
 

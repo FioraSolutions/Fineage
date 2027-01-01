@@ -30,6 +30,9 @@ public sealed partial class NetSession
     public Task SendDestroyItemRequest(int objectId, int count) =>
         _commandSender.SendDestroyItemRequestAsync(objectId, count);
 
+    public Task SendCrystallizeItemRequest(int objectId, int count) =>
+        _commandSender.SendCrystallizeItemRequestAsync(objectId, count);
+
     public Task SendUseItem(int objectId) =>
         _commandSender.SendUseItemAsync(objectId);
 

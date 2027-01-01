@@ -191,5 +191,11 @@ public static class QuestTreeJournal
         RemoveStepKeysForQuest(questId, expandedSteps);
     }
 
-    static string Sys(Func<int, string> sysString, int id) => sysString(id);
+    static string Sys(Func<int, string> sysString, int id)
+    {
+        string s = sysString(id);
+        if (string.IsNullOrEmpty(s))
+            throw new InvalidOperationException($"[QuestTree] sysstring {id} is missing (sysstring-e.tsv).");
+        return s;
+    }
 }

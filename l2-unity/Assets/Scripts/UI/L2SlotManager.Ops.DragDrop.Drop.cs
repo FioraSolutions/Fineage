@@ -75,6 +75,55 @@ public partial class L2SlotManager
         CancelEvent();
     }
 
+    private void CrystallizeItem()
+    {
+        InventorySlot slot = (InventorySlot)_draggedSlot;
+        if (!InterludeCrystallizeRules.CanCrystallizeSlot(slot))
+            return;
+
+        _slotTemp = slot;
+        _pendingOp = PendingItemOp.Crystallize;
+        if (slot.Count > 1)
+        {
+            PauseAndShowQuantity(slot.Count);
+            return;
+        }
+
+        ShowCrystallizeConfirmDialog(slot);
+    }
+
+    private void ShowCrystallizeConfirmDialog(InventorySlot slot)
+    {
+        string displayName = ResolveCrystallizeItemDisplayName(slot);
+        string message = InterludeSystemMsgFormat.Format(336, displayName);
+        SystemMessagePacketServices.Window.OnButtonOk += OkCrystallize;
+        SystemMessagePacketServices.Window.OnButtonClosed += OnCancel;
+        SystemMessagePacketServices.Window.ShowWindowDialogYesOrNot(message);
+    }
+
+    static string ResolveCrystallizeItemDisplayName(InventorySlot slot)
+    {
+        if (slot?.ItemInstance == null)
+            return string.Empty;
+
+        ItemName name = TablePacketServices.ItemNames?.GetItemName(slot.ItemInstance.ItemId);
+        if (name != null && !string.IsNullOrEmpty(name.DisplayName))
+            return name.DisplayName;
+
+        Debug.LogError(
+            "[Crystallize] No itemname row for itemId="
+            + slot.ItemInstance.ItemId
+            + "; dialog sysmsg 336 cannot fill $s1.");
+        return "[item " + slot.ItemInstance.ItemId + "]";
+    }
+
+    private void OkCrystallize()
+    {
+        if (_slotTemp != null && InventoryPacketServices.Inventory != null)
+            InventoryPacketServices.Inventory.CrystallizeItem(_slotTemp.ObjectId, 1);
+        CancelEvent();
+    }
+
     private void OkDrop()
     {
         if (_slotTemp != null && InventoryPacketServices.Inventory != null)
@@ -90,6 +139,7 @@ public partial class L2SlotManager
     private void CancelEvent()
     {
         SystemMessagePacketServices.Window.OnButtonOk -= OkDestroy;
+        SystemMessagePacketServices.Window.OnButtonOk -= OkCrystallize;
         SystemMessagePacketServices.Window.OnButtonOk -= OkDrop;
         SystemMessagePacketServices.Window.OnButtonClosed -= OnCancel;
         _pendingOp = PendingItemOp.None;
@@ -116,6 +166,8 @@ public partial class L2SlotManager
         {
             if (_pendingOp == PendingItemOp.Drop)
                 SendDrop(_slotTemp.ObjectId, qty);
+            else if (_pendingOp == PendingItemOp.Crystallize)
+                InventoryPacketServices.Inventory.CrystallizeItem(_slotTemp.ObjectId, qty);
             else
                 InventoryPacketServices.Inventory.DestroyItem(_slotTemp.ObjectId, qty);
         }

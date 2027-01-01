@@ -86,7 +86,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
                 continue;
             ProxyOwners.Remove(proxy);
             if (Application.isPlaying)
-                UnityEngine.Object.Destroy(proxy.gameObject);
+                FineageObjectDestroy.Destroy(proxy.gameObject);
             else
                 UnityEngine.Object.DestroyImmediate(proxy.gameObject);
         }

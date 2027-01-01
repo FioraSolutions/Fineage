@@ -84,7 +84,9 @@ public partial class ToolTipSimple
                     return GetSkillContainer(skillItem);
                 case (int)SlotType.BuffPanel:
                     SkillInstance instance = AuxiliaryGameUIPacketServices.Buffer.GetCellByPosition(position);
-                    return GetSkillContainer(instance);
+                    if (instance != null && instance.SkillID > 0)
+                        return SwitchToAbnormalStatus();
+                    return null;
             }
         }
 

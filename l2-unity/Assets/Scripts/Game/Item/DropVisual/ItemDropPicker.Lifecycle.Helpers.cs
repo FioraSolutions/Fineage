@@ -19,14 +19,8 @@ public sealed partial class ItemDropPicker
         if (_groundPickMask >= 0)
             return _groundPickMask;
 
-        _groundPickMask = 0;
-        AddLayer(ref _groundPickMask, "Terrain");
-        AddLayer(ref _groundPickMask, "StaticMesh");
-        AddLayer(ref _groundPickMask, "Brush");
-        AddLayer(ref _groundPickMask, "Default");
-        AddLayer(ref _groundPickMask, "Unwalkable");
-        AddLayer(ref _groundPickMask, "AllowWalk");
-        AddLayer(ref _groundPickMask, "Obstacle");
+        LayerMask ground = L2InterludePhysicsLayers.TryGetGroundContactMask();
+        _groundPickMask = ground.value;
         return _groundPickMask;
     }
 }

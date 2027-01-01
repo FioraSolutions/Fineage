@@ -107,12 +107,14 @@ public class RecipeBookWindow : L2PopupWindow
         NetCraftLocalPreview.OpenForRecipe(recipeId);
     }
 
-    private void UpdateSizeLabel(Label sizeLabel , RecipeBookItemListDto packet)
+    private void UpdateSizeLabel(Label sizeLabel, RecipeBookItemListDto packet)
     {
-        if (sizeLabel != null & packet != null)
-        {
-            sizeLabel.text = "(" + _packet.ListItemInstance.Count + "/" + "0" + ")";
-        }
+        if (sizeLabel == null || packet == null)
+            return;
+
+        int count = packet.ListItemInstance.Count;
+        int max = packet.MaxBookSlots;
+        sizeLabel.text = max > 0 ? "(" + count + "/" + max + ")" : "(" + count + "/?)";
     }
 
     public int GetRecipeIdByPosition(int position)

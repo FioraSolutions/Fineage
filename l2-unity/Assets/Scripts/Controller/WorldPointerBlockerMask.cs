@@ -17,8 +17,9 @@ public static class WorldPointerBlockerMask
     {
         "Default",
         "Terrain",
-        "StaticMesh",
-        "StaticMeshBuildings",
+        L2InterludePhysicsLayers.StaticMeshSolidName,
+        L2InterludePhysicsLayers.StaticMeshClickOnlyName,
+        L2InterludePhysicsLayers.StaticMeshBuildingsName,
         "AllowWalk",
         "Unwalkable",
     };
@@ -27,15 +28,17 @@ public static class WorldPointerBlockerMask
     public static readonly string[] NameplateSolidLayerNames =
     {
         "Terrain",
-        "StaticMesh",
-        "StaticMeshBuildings",
+        L2InterludePhysicsLayers.StaticMeshSolidName,
+        L2InterludePhysicsLayers.StaticMeshClickOnlyName,
+        L2InterludePhysicsLayers.StaticMeshBuildingsName,
         "Brush",
         "Obstacle",
     };
 
     /// <summary>
-    /// Move ray <c>~clickThroughMask</c> from <c>World</c> scene defaults: walkable sheets but
-    /// click-through <c>Obstacle</c>, <c>Entity</c>, and bodies — unsuitable as the pick blocker mask.
+    /// Ground-click and move rays use <c>World</c> <c>_clickThroughMask</c> (see <see cref="EntityPick.TryPickMove"/>):
+    /// zero-extent mouse paths pass through <c>StaticMeshMoveOnly</c> but are blocked by
+    /// <c>StaticMesh</c> / <c>StaticMeshClickOnly</c>. That mask is separate from this blocker list.
     /// </summary>
     public static readonly string[] ExcludedFromBlockersComparedToMoveMask =
     {
@@ -51,28 +54,13 @@ public static class WorldPointerBlockerMask
         "Ignore Raycast",
     };
 
-    static bool _missingLayerLogged;
-
     public static bool TryGetMask(out LayerMask mask)
     {
         mask = 0;
         for (int i = 0; i < BlockerLayerNames.Length; i++)
         {
-            int layer = LayerMask.NameToLayer(BlockerLayerNames[i]);
-            if (layer < 0)
-            {
-                if (!_missingLayerLogged)
-                {
-                    _missingLayerLogged = true;
-                    FineageLog.Error(
-                        FineageLogCategory.World,
-                        "WorldPointerBlockerMask: missing Physics layer '"
-                        + BlockerLayerNames[i]
-                        + "'. Pointer pick blockers are disabled until ProjectSettings/TagManager defines it.");
-                }
-
+            if (!L2InterludePhysicsLayers.TryGetLayerIndex(BlockerLayerNames[i], out int layer))
                 return false;
-            }
 
             mask |= 1 << layer;
         }

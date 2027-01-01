@@ -302,6 +302,7 @@ public class L2TerrainMaskResizeAndConverterEditModeTests
         var flags = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
         t.GetField("mapToConvert", flags).SetValue(null, TempTileName);
         t.GetField("convertTerrain", flags).SetValue(null, true);
+        t.GetField("writeTerrainMaterial", flags).SetValue(null, true);
         t.GetField("createMapSafenet", flags).SetValue(null, false);
         t.GetField("convertDecoLayer", flags).SetValue(null, false);
         t.GetField("saveAssets", flags).SetValue(null, true);
