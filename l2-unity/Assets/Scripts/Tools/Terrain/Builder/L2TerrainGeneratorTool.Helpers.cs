@@ -48,6 +48,7 @@ public partial class L2TerrainGeneratorTool : MonoBehaviour
     }
 
     public static void GenerateStaticMeshesForMap(string mapName, float meshLocalYawFixDegrees) {
+        L2TileStaticMeshAssetPreflight.ValidateUnityAssetsOrThrow(mapName);
         ValidateTileStaticMeshT3dBeforeWrite(mapName);
         List<MapGenerationData> mapsToGenerate = new List<MapGenerationData>();
         MapGenerationData data = new MapGenerationData();

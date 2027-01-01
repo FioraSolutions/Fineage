@@ -157,6 +157,9 @@ python3 tools/interlude-extract/reconcile_sma_actors.py --check
 # Expand the tile list as more Orc Village / world tiles are reconciled (see prune_staticmeshes_prefab_from_t3d.py --all-tiles).
 python3 -m unittest scripts/test_prune_staticmeshes_prefab_from_t3d.py
 python3 scripts/prune_staticmeshes_prefab_from_t3d.py --tile 18_14
+python3 scripts/check-tile-staticmesh-parity.py --self-test
+python3 -m unittest -q scripts/test_check_tile_staticmesh_parity.py
+python3 scripts/check-tile-staticmesh-parity.py --check
 python3 scripts/check-water-materials.py
 python3 scripts/check-world-material-modulate2x.py --self-test
 python3 scripts/check-world-material-modulate2x.py
