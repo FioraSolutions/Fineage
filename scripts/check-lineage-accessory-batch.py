@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Guard: batch-1 LineageAccessory assets from Docs/manifests/lineage-accessory-import-batch-2705.txt exist."""
+"""Guard: imported LineageAccessory batches (manifest substrings) have prefabs + materials."""
 from __future__ import annotations
 
 import importlib.util
@@ -7,7 +7,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "Docs/manifests/lineage-accessory-import-batch-2705.txt"
+MANIFESTS = (
+    ROOT / "Docs/manifests/lineage-accessory-import-batch-2705.txt",
+    ROOT / "Docs/manifests/lineage-accessory-import-batch-2705-2.txt",
+)
+ABSENT = ROOT / "Docs/manifests/lineage-accessory-ukx-absent-2705.txt"
 ARMORGRP = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Armorgrp_interlude.txt"
 PREFAB_ROOT = ROOT / "l2-unity/Assets/Resources/Data/Animations/LineageAccessory"
 MAT_ROOT = ROOT / "l2-unity/Assets/Resources/Data/SysTextures/LineageAccessoryTex/Materials"
@@ -25,8 +29,18 @@ def load_importer():
 
 def main() -> int:
     mod = load_importer()
-    subs = mod.parse_batch_manifest(MANIFEST)
-    entries = mod.accessory_armorgrp_entries(ARMORGRP, subs)
+    absent = mod.parse_absent_mesh_list(ABSENT) if ABSENT.is_file() else set()
+    entries: dict[str, set[str]] = {}
+    for manifest in MANIFESTS:
+        if not manifest.is_file():
+            print(f"check-lineage-accessory-batch: missing manifest {manifest}", file=sys.stderr)
+            return 1
+        subs = mod.parse_batch_manifest(manifest)
+        batch = mod.accessory_armorgrp_entries(ARMORGRP, subs)
+        for mesh, texs in batch.items():
+            if mesh in absent:
+                continue
+            entries.setdefault(mesh, set()).update(texs)
     errors: list[str] = []
     for mesh in sorted(entries):
         prefab = PREFAB_ROOT / f"{mesh}.prefab"
@@ -44,9 +58,10 @@ def main() -> int:
     if errors:
         print(f"check-lineage-accessory-batch: {len(errors)} problem(s)", file=sys.stderr)
         return 1
+    names = ", ".join(m.name for m in MANIFESTS)
     print(
         f"check-lineage-accessory-batch OK: {len(entries)} meshes, {len(textures)} textures "
-        f"(manifest {MANIFEST.name})"
+        f"(manifests {names}; skipped {len(absent)} ukx-absent)"
     )
     return 0
 

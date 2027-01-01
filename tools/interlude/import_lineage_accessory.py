@@ -220,6 +220,17 @@ def parse_batch_manifest(path: Path) -> list[str]:
     return subs
 
 
+def parse_absent_mesh_list(path: Path | None) -> set[str]:
+    if path is None:
+        return set()
+    absent: set[str] = set()
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if line:
+            absent.add(canonical_mesh_asset(line))
+    return absent
+
+
 def accessory_armorgrp_entries(
     armorgrp_path: Path,
     mesh_substrings: list[str] | None,
@@ -348,6 +359,11 @@ def main() -> int:
     ap.add_argument("--tex-root", required=True)
     ap.add_argument("--armorgrp", type=Path, required=True)
     ap.add_argument("--batch", type=Path, help="Manifest of mesh-name substrings (see Docs/manifests/...)")
+    ap.add_argument(
+        "--absent-mesh-list",
+        type=Path,
+        help="Canonical mesh assets absent from retail ukx (skip import, do not fail batch)",
+    )
     ap.add_argument("--shader-root", help="umodel Shader/*.mat exports beside textures")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--overwrite-prefabs", action="store_true")
@@ -362,7 +378,10 @@ def main() -> int:
         return 0
 
     subs = parse_batch_manifest(args.batch) if args.batch else None
+    absent_meshes = parse_absent_mesh_list(args.absent_mesh_list)
     entries = accessory_armorgrp_entries(args.armorgrp, subs)
+    if absent_meshes:
+        entries = {k: v for k, v in entries.items() if k not in absent_meshes}
     if not entries:
         print("no LineageAccessory meshes matched", file=sys.stderr)
         return 1

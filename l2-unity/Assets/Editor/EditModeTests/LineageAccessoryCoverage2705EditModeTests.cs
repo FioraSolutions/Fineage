@@ -101,22 +101,25 @@ public sealed class LineageAccessoryCoverage2705EditModeTests
     [Test]
     public void Batch_manifest_textures_have_LineageAccessoryTex_materials()
     {
-        string manifest = Path.Combine(
-            Application.dataPath,
-            "..",
-            "..",
-            "Docs",
-            "manifests",
-            "lineage-accessory-import-batch-2705.txt");
-        manifest = Path.GetFullPath(manifest);
-        Assert.IsTrue(File.Exists(manifest), manifest);
+        string manifestDir = Path.GetFullPath(
+            Path.Combine(Application.dataPath, "..", "..", "Docs", "manifests"));
+        string[] manifestNames =
+        {
+            "lineage-accessory-import-batch-2705.txt",
+            "lineage-accessory-import-batch-2705-2.txt",
+        };
 
         var subs = new List<string>();
-        foreach (string raw in File.ReadAllLines(manifest))
+        foreach (string name in manifestNames)
         {
-            string line = raw.Split('#')[0].Trim().ToLowerInvariant();
-            if (line.Length > 0)
-                subs.Add(line);
+            string manifest = Path.Combine(manifestDir, name);
+            Assert.IsTrue(File.Exists(manifest), manifest);
+            foreach (string raw in File.ReadAllLines(manifest))
+            {
+                string line = raw.Split('#')[0].Trim().ToLowerInvariant();
+                if (line.Length > 0)
+                    subs.Add(line);
+            }
         }
 
         string armorgrp = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Armorgrp_interlude.txt");
