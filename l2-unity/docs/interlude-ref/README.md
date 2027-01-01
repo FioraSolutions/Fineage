@@ -26,6 +26,7 @@ Single committed files are split if they would exceed ~20 MB.
 | Path | Contents |
 |------|----------|
 | `dats/*.tsv` | Decrypted `system/*.dat` tables (Lineage2Ver413) |
+| `dats/classic-runtime-audit-3140.md` | Status of former client `*Classic*.txt` runtime tables vs these TSV authorities (#3140) |
 | `dats/summary.json` | Row counts and parse status per table |
 | `packages/exports.tsv` | Every Unreal export: package, object, class, size |
 | `packages/packages.json` | Per-package name/export/import counts |

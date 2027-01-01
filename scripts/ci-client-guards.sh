@@ -41,6 +41,8 @@ python3 scripts/check_npcname_c6_parity.py --check
 python3 scripts/check_skillname_c6_parity.py --check
 python3 scripts/check_skillgrp_c6_parity.py --check
 python3 scripts/check_npcgrp_c6_parity.py --check
+python3 scripts/check_classic_runtime_tables_3140.py --check
+python3 -m unittest -q scripts/test_check_classic_runtime_tables_3140.py
 python3 scripts/check_npcgrp_interlude_coverage.py --check
 python3 scripts/strip_noninterlude_npcgrp_packages.py --check > /dev/null
 python3 scripts/strip_unimported_npcgrp_packages.py --check > /dev/null
