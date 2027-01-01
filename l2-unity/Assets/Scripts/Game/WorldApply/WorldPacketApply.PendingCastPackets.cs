@@ -5,9 +5,12 @@ using UnityEngine;
 public sealed partial class WorldPacketApply
 {
     const int MaxPendingCastEventsPerMob = 32;
+    const int MaxOrphanCastTracks = 128;
+    const double OrphanCastBufferTtlSec = 5d;
     const double UnknownCasterWarnIntervalSec = 2d;
 
     readonly Dictionary<int, PendingCastTrack> _pendingCastTracks = new Dictionary<int, PendingCastTrack>();
+    readonly Dictionary<int, OrphanCastTrack> _orphanCastTracks = new Dictionary<int, OrphanCastTrack>();
 
     static readonly Dictionary<long, int> _unknownCasterSuppressed = new Dictionary<long, int>();
     static readonly Dictionary<long, double> _unknownCasterLastWarn = new Dictionary<long, double>();
@@ -23,6 +26,13 @@ public sealed partial class WorldPacketApply
     sealed class PendingCastTrack
     {
         public readonly List<PendingCastEvent> Events = new List<PendingCastEvent>(8);
+    }
+
+    sealed class OrphanCastTrack
+    {
+        public readonly List<PendingCastEvent> Events = new List<PendingCastEvent>(4);
+        public double FirstEnqueuedRealtime;
+        public bool ExpiryWarned;
     }
 
     sealed class PendingCastEvent
@@ -48,7 +58,7 @@ public sealed partial class WorldPacketApply
             return false;
 
         PendingCastTrack track = GetOrCreateCastTrack(dto.AttackerObjId);
-        EnqueueCastEvent(track, new PendingCastEvent
+        EnqueueCastEvent(track.Events, new PendingCastEvent
         {
             Kind = PendingCastEventKind.Use,
             ArrivalRealtime = Time.realtimeSinceStartupAsDouble,
@@ -57,13 +67,96 @@ public sealed partial class WorldPacketApply
         return true;
     }
 
+    bool TryBufferOrphanCastUse(MagicSkillUseDto dto)
+    {
+        if (dto == null)
+            return false;
+
+        ExpireOrphanCastBuffers();
+
+        int objectId = dto.AttackerObjId;
+        if (objectId <= 0 || IsExpectedSpawn(objectId))
+            return false;
+        if (GameWorld != null && GameWorld.GetEntityNoLockSync(objectId) != null)
+            return false;
+        if (StorageNpc.getInstance().KnowsObject(objectId))
+            return false;
+
+        if (_orphanCastTracks.Count >= MaxOrphanCastTracks && !_orphanCastTracks.ContainsKey(objectId))
+            return false;
+
+        OrphanCastTrack track = GetOrCreateOrphanTrack(objectId);
+        double now = Time.realtimeSinceStartupAsDouble;
+        if (track.Events.Count == 0)
+            track.FirstEnqueuedRealtime = now;
+        EnqueueCastEvent(track.Events, new PendingCastEvent
+        {
+            Kind = PendingCastEventKind.Use,
+            ArrivalRealtime = now,
+            Use = dto.CloneSnapshot()
+        });
+        return true;
+    }
+
+    void PromoteOrphanCastBuffer(int objectId)
+    {
+        if (objectId <= 0 || !_orphanCastTracks.Remove(objectId, out OrphanCastTrack orphan) || orphan.Events.Count == 0)
+            return;
+
+        PendingCastTrack track = GetOrCreateCastTrack(objectId);
+        for (int i = 0; i < orphan.Events.Count; i++)
+            EnqueueCastEvent(track.Events, orphan.Events[i]);
+
+        World world = GameWorld;
+        if (world == null)
+            return;
+        Entity entity = world.GetEntityNoLockSync(objectId);
+        if (entity != null)
+            FlushPendingCastPackets(objectId, entity);
+    }
+
+    void ExpireOrphanCastBuffers()
+    {
+        if (_orphanCastTracks.Count == 0)
+            return;
+
+        double now = Time.realtimeSinceStartupAsDouble;
+        List<int> expired = null;
+        foreach (KeyValuePair<int, OrphanCastTrack> row in _orphanCastTracks)
+        {
+            OrphanCastTrack track = row.Value;
+            if (now - track.FirstEnqueuedRealtime < OrphanCastBufferTtlSec)
+                continue;
+
+            if (!track.ExpiryWarned)
+            {
+                track.ExpiryWarned = true;
+                Debug.LogWarning(
+                    "[MagicSkillUse] orphan cast buffer expired objectId="
+                    + row.Key
+                    + " pendingEvents="
+                    + track.Events.Count
+                    + " ttlSec="
+                    + OrphanCastBufferTtlSec.ToString("0.###"));
+            }
+
+            (expired ??= new List<int>()).Add(row.Key);
+        }
+
+        if (expired == null)
+            return;
+
+        for (int i = 0; i < expired.Count; i++)
+            _orphanCastTracks.Remove(expired[i]);
+    }
+
     bool TryDeferCastLaunched(MagicSkillLaunchedDto dto)
     {
         if (dto == null || !CanDeferNpcCast(dto.ObjectId))
             return false;
 
         PendingCastTrack track = GetOrCreateCastTrack(dto.ObjectId);
-        EnqueueCastEvent(track, new PendingCastEvent
+        EnqueueCastEvent(track.Events, new PendingCastEvent
         {
             Kind = PendingCastEventKind.Launched,
             ArrivalRealtime = Time.realtimeSinceStartupAsDouble,
@@ -78,7 +171,7 @@ public sealed partial class WorldPacketApply
             return false;
 
         PendingCastTrack track = GetOrCreateCastTrack(objectId);
-        EnqueueCastEvent(track, new PendingCastEvent
+        EnqueueCastEvent(track.Events, new PendingCastEvent
         {
             Kind = PendingCastEventKind.Canceled,
             ArrivalRealtime = Time.realtimeSinceStartupAsDouble
@@ -92,11 +185,18 @@ public sealed partial class WorldPacketApply
             return;
 
         PendingCastTrack track = GetOrCreateCastTrack(objectId);
-        EnqueueCastEvent(track, new PendingCastEvent
+        EnqueueCastEvent(track.Events, new PendingCastEvent
         {
             Kind = PendingCastEventKind.Die,
             ArrivalRealtime = Time.realtimeSinceStartupAsDouble
         });
+    }
+
+    OrphanCastTrack GetOrCreateOrphanTrack(int objectId)
+    {
+        if (!_orphanCastTracks.TryGetValue(objectId, out OrphanCastTrack track))
+            _orphanCastTracks[objectId] = track = new OrphanCastTrack();
+        return track;
     }
 
     PendingCastTrack GetOrCreateCastTrack(int objectId)
@@ -106,24 +206,40 @@ public sealed partial class WorldPacketApply
         return track;
     }
 
-    void EnqueueCastEvent(PendingCastTrack track, PendingCastEvent entry)
+    void EnqueueCastEvent(List<PendingCastEvent> events, PendingCastEvent entry)
     {
-        if (track == null || entry == null)
+        if (events == null || entry == null)
             return;
 
-        while (track.Events.Count >= MaxPendingCastEventsPerMob)
-            track.Events.RemoveAt(0);
-        track.Events.Add(entry);
+        while (events.Count >= MaxPendingCastEventsPerMob)
+            events.RemoveAt(0);
+        events.Add(entry);
     }
 
     void ClearPendingCastTrack(int objectId)
     {
         _pendingCastTracks.Remove(objectId);
+        ClearOrphanCastTrack(objectId);
     }
+
+    void ClearOrphanCastTrack(int objectId) => _orphanCastTracks.Remove(objectId);
+
+    void ClearAllOrphanCastTracks() => _orphanCastTracks.Clear();
 
     void ClearAllPendingCastTracks()
     {
         _pendingCastTracks.Clear();
+        ClearAllOrphanCastTracks();
+    }
+
+    int CountPendingAndOrphanCastEvents(int objectId)
+    {
+        int count = 0;
+        if (_pendingCastTracks.TryGetValue(objectId, out PendingCastTrack pending))
+            count += pending.Events.Count;
+        if (_orphanCastTracks.TryGetValue(objectId, out OrphanCastTrack orphan))
+            count += orphan.Events.Count;
+        return count;
     }
 
     void FlushPendingCastPackets(int objectId, Entity entity)

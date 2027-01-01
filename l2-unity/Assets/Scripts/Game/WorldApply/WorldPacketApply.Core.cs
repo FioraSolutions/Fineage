@@ -71,10 +71,18 @@ public sealed partial class WorldPacketApply
             if (unresolvable)
             {
                 SpawnFrameBudget.RefundSpawnStart();
+                int clearedPendingCastEvents = CountPendingAndOrphanCastEvents(objectId);
                 StorageNpc.getInstance().RemoveNpc(objectId);
                 _spawnAttempts.Remove(objectId);
                 ClearExpectedSpawnState(objectId);
                 ClearPendingNpcPackets(objectId);
+                Debug.LogError(
+                    "[WorldSpawn] npc spawn unresolvable objectId="
+                    + objectId
+                    + " npcId="
+                    + npcInfo.Identity.NpcId
+                    + " clearedPendingCastEvents="
+                    + clearedPendingCastEvents);
                 return;
             }
 
