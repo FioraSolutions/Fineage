@@ -7,15 +7,19 @@ using UnityEngine;
 
 public partial class LogongrpTable
 {
+    /// <summary>Relative to <see cref="Application.streamingAssetsPath"/>; Linux player builds are case-sensitive.</summary>
+    public const string RelativePath = "Data/Meta/logongrp.txt";
+
     public void Initialize() {
         Readgrps();
     }
 
     private void Readgrps() {
         LogonGrps = new List<Logongrp>();
-        string dataPath = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Logongrp.txt");
+        string dataPath = Path.Combine(Application.streamingAssetsPath, RelativePath);
         if (!File.Exists(dataPath)) {
-            // Debug.LogWarning("File not found: " + dataPath);
+            Debug.LogError("[LogongrpTable] missing lobby pawn table at StreamingAssets/"
+                + RelativePath + " (full path: " + dataPath + ")");
             return;
         }
 

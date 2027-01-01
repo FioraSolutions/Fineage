@@ -12,6 +12,8 @@ public static class L2SkyBackdropMaterial
     const string SkyPackage = "l2_skies";
     const string SkyLayer = "L2Sky";
     public const string ShaderName = "L2/Sky/BackdropUnlit";
+    /// <summary>Lossless umodel export; ships in standalone StreamingAssets.</summary>
+    public const string SkiesJsonRelativePath = "Data/Meta/l2_skies.json";
 
     public static Material Create(string reference, IReadOnlyDictionary<string, string> props)
     {
@@ -144,7 +146,7 @@ public static class L2SkyBackdropMaterial
         var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var paths = new List<string>
         {
-            Path.Combine(Application.streamingAssetsPath, "Data/Meta/l2_skies.json"),
+            Path.Combine(Application.streamingAssetsPath, SkiesJsonRelativePath),
         };
 #if UNITY_EDITOR
         paths.Insert(0, Path.Combine(Application.dataPath, "../docs/interlude-ref/world/env/l2_skies.json"));
@@ -164,8 +166,9 @@ public static class L2SkyBackdropMaterial
             return props;
         }
 #endif
-        throw new FileNotFoundException("[L2Sky] lossless original l2_skies.json not found; "
-            + "umodel .props cannot resolve duplicate modifiers");
+        Debug.LogError("[L2Sky] missing lossless original " + SkiesJsonRelativePath
+            + " under StreamingAssets; umodel .props cannot resolve duplicate modifiers");
+        return null;
     }
 
     public static void LoadJson(string json, IDictionary<string, string> props)

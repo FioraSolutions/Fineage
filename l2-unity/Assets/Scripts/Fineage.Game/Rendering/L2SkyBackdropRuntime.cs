@@ -142,30 +142,45 @@ public sealed class L2SkyBackdropRuntime : MonoBehaviour
         FollowCamera();
 
         Dictionary<string, string> props = L2SkyBackdropMaterial.LoadProps();
+        if (props == null || props.Count == 0)
+            return;
         Material[] materials = renderer.sharedMaterials;
         for (int i = 0; i < materials.Length; i++)
         {
             Material material = materials[i];
             if (material == null)
-                throw new InvalidOperationException("[L2Sky] null material on baked sky shell");
+            {
+                Debug.LogError("[L2Sky] null material on baked sky shell");
+                return;
+            }
             string leaf = material.name.Replace("L2Sky_", "");
             L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(leaf, props);
             if (eval.Errors.Count > 0)
-                throw new InvalidOperationException("[L2Sky] baked material " + leaf
-                    + ": " + string.Join("; ", eval.Errors));
+            {
+                Debug.LogError("[L2Sky] baked material " + leaf + ": "
+                    + string.Join("; ", eval.Errors));
+                return;
+            }
             _materials.Add(new MaterialRuntime { material = material, eval = eval });
         }
 
-        BindSkySun(vista.skySun);
+        if (!TryBindSkySun(vista.skySun))
+            return;
         _bound = true;
     }
 
-    void BindSkySun(L2LoginVistaSkySun data)
+    bool TryBindSkySun(L2LoginVistaSkySun data)
     {
         if (data == null || data.location == null)
-            throw new InvalidOperationException("[L2Sky] original SkyZone NSun0 is missing; run build_login_vista.py");
+        {
+            Debug.LogError("[L2Sky] original SkyZone NSun0 is missing; run build_login_vista.py");
+            return false;
+        }
         if (data.skin != L2InterludeTextureReference.QualifiedNsun0Skin)
-            throw new InvalidOperationException("[L2Sky] unsupported NSun0 skin " + data.skin);
+        {
+            Debug.LogError("[L2Sky] unsupported NSun0 skin " + data.skin);
+            return false;
+        }
         Texture2D texture = L2InterludeTextureResources.LoadTexture(data.skin);
         _sunMesh = L2SkyBackdropMaterial.CreateSunQuad(data.radius, data.sunScale);
         _sunMaterial = L2SkyBackdropMaterial.CreateSkySun(texture);
@@ -181,6 +196,7 @@ public sealed class L2SkyBackdropRuntime : MonoBehaviour
         renderer.allowOcclusionWhenDynamic = false;
         _sunLocalPosition = VectorUtils.ConvertPosToUnity(new Vector3(
             data.location.x, data.location.y, data.location.z)) - _skyZoneLocation;
+        return true;
     }
 
     void OnDestroy()

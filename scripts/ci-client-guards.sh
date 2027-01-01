@@ -19,6 +19,9 @@ python3 scripts/test_prefab_nested_references.py
 python3 scripts/check-prefab-nested-references.py
 python3 scripts/check-runtime-repo-paths.py --self-test
 python3 scripts/check-runtime-repo-paths.py
+python3 scripts/check-streamingassets-runtime-paths.py --self-test
+python3 -m unittest -q scripts/test_check_streamingassets_runtime_paths.py
+python3 scripts/check-streamingassets-runtime-paths.py
 python3 tools/interlude-extract/build_icon_index.py --check
 python3 scripts/check-frozen-incoming-packet-actions.py
 python3 scripts/check-frozen-net-domain-maps.py
