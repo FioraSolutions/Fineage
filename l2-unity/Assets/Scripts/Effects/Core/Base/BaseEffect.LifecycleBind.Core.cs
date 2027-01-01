@@ -11,6 +11,16 @@ public abstract partial class BaseEffect
     /// Without the emission bind, a cast-window prefab drains after its authored Duration and
     /// fades out while the host is still alive.
     /// </summary>
+    /// <summary>
+    /// Host retains the effect GameObject (no scheduled destroy on <see cref="Play"/>) while particle
+    /// streams keep authored cast-window / periodic burst timing (DOT bleed, FloatingRoot AutoReset).
+    /// </summary>
+    public void BindGameObjectLifetimeToHost()
+    {
+        _lifetimeOwnedByHost = true;
+        CancelInvoke(nameof(BeginFadeOut));
+    }
+
     public void BindLifetimeToHost()
     {
         ParticleGroupV2[] groups = GetComponentsInChildren<ParticleGroupV2>(true);

@@ -31,13 +31,15 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
 
         SyncNow();
         float now = Time.realtimeSinceStartup;
-        float dt = _editModeAveSimLastRealtime > 0f ? Mathf.Max(0f, now - _editModeAveSimLastRealtime) : 0f;
-        _editModeAveSimLastRealtime = now;
-        if (dt > 0f)
+        if (_editModeAveSimLastRealtime < 0f)
         {
-            Tick(dt);
-            AdvanceActiveFxParticleSimulation(now);
+            _editModeAveSimLastRealtime = now - 0.05f;
         }
+
+        float dt = Mathf.Max(0f, now - _editModeAveSimLastRealtime);
+        _editModeAveSimLastRealtime = now;
+        Tick(dt);
+        AdvanceActiveFxParticleSimulation(now);
 #endif
     }
 

@@ -534,6 +534,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             pooled.GameObject.SetActive(true);
             _activeFx[desc.Flag] = pooled;
             TriggerBurst(pooled);
+            BootstrapEditModeAveParticles(pooled);
             return;
         }
 
@@ -579,17 +580,19 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             _periodicPool[desc.Flag] = entry;
             if (baseEffect != null)
             {
-                AbnormalLoopEffectPlayback.PrepareHostLifetimeInactive(baseEffect);
+                AbnormalLoopEffectPlayback.PrepareTimedReplayHostRetentionInactive(baseEffect);
             }
 
             fx.SetActive(true);
             TriggerBurst(entry);
+            BootstrapEditModeAveParticles(entry);
         }
         else if (baseEffect != null)
         {
             if (desc.Playback == AbnormalVisualPlayback.Loop)
             {
                 AbnormalLoopEffectPlayback.BindHostAndPlayInactive(baseEffect);
+                BootstrapEditModeAveParticles(entry);
             }
             else
             {
@@ -669,6 +672,30 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         entry.BurstCount++;
         if (entry.BaseEffect != null)
             entry.BaseEffect.Play();
+    }
+
+    static void BootstrapEditModeAveParticles(ActiveFxEntry entry)
+    {
+#if UNITY_EDITOR
+        if (Application.isPlaying || entry?.GameObject == null || !entry.GameObject.activeInHierarchy)
+        {
+            return;
+        }
+
+        float baseNow = Time.realtimeSinceStartup;
+        ParticleGroupV2[] groups = entry.GameObject.GetComponentsInChildren<ParticleGroupV2>(true);
+        for (float t = 0.05f; t <= 0.25f; t += 0.05f)
+        {
+            float tickAt = baseNow + t;
+            for (int i = 0; i < groups.Length; i++)
+            {
+                if (groups[i] != null && groups[i].isActiveAndEnabled)
+                {
+                    groups[i].TickAt(tickAt);
+                }
+            }
+        }
+#endif
     }
 
     void AdvanceActiveFxParticleSimulation(float now)

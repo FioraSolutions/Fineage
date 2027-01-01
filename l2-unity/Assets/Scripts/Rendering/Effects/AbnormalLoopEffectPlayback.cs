@@ -38,6 +38,22 @@ public static class AbnormalLoopEffectPlayback
     }
 
     /// <summary>
+    /// Retain the AVE GameObject on the entity without host-owned emission (periodic / AutoReset).
+    /// </summary>
+    public static void PrepareTimedReplayHostRetentionInactive(BaseEffect effect)
+    {
+        if (effect == null)
+        {
+            return;
+        }
+
+        GameObject go = effect.gameObject;
+        go.SetActive(false);
+        effect.BindGameObjectLifetimeToHost();
+        effect.Setup(null, null, go.transform);
+    }
+
+    /// <summary>
     /// Host owns the effect GO (no per-Play destroy timer). Call while the instance is inactive so
     /// particle streams cannot tick a cast window before host-owned emission is bound.
     /// </summary>
