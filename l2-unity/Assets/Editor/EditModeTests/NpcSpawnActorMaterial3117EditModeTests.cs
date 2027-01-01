@@ -26,10 +26,10 @@ public sealed class NpcSpawnActorMaterial3117EditModeTests
     [Test]
     public void BindSpawnActorCull_fox_prefab_texture_applies_retail_cull_off()
     {
-        Material source = AssetDatabase.LoadAssetAtPath<Material>(FoxMat);
-        Assert.IsNotNull(source);
-        Material mat = new Material(source);
-        mat.SetFloat("_Cull", L2TwoSidedMaterials.CullBack);
+        Shader actor = Shader.Find("L2/World/ActorModulate2X");
+        Assert.IsNotNull(actor);
+        Material mat = new Material(actor);
+        Assert.AreEqual(L2TwoSidedMaterials.CullBack, mat.GetFloat("_Cull"), 0.01f, "URP default cull");
         L2ActorMaterialSetup.BindSpawnActorCull(mat, "LineageMonstersTex.fox_t00");
         Assert.AreEqual(L2TwoSidedMaterials.CullOff, mat.GetFloat("_Cull"), 0.01f);
     }
