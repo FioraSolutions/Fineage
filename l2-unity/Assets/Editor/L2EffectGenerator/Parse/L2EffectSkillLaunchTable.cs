@@ -892,25 +892,9 @@ public static class L2EffectSkillLaunchTable
             case 3:
                 return EffectAttachmentPoint.LeftWeaponSocket;
             case 9:
-                // attach_on=9 Trail:
-                // - CastingAction: trail caster (_ca often feet/root, else center)
-                // - ShotAction + _cs: launch burst on the caster (prominence/eruption)
-                // - Shot/Explosion + _ta (and other trailers): hit pawn
-                if (string.Equals(phase, "ShotAction", StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(suffix, "_cs", StringComparison.OrdinalIgnoreCase))
-                {
-                    return EffectAttachmentPoint.CasterCenter;
-                }
-
-                if (string.Equals(phase, "ShotAction", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(phase, "ExplosionAction", StringComparison.OrdinalIgnoreCase))
-                {
-                    return EffectAttachmentPoint.TargetCenter;
-                }
-
-                return string.Equals(suffix, "_ca", StringComparison.Ordinal)
-                    ? EffectAttachmentPoint.CasterRoot
-                    : EffectAttachmentPoint.CasterCenter;
+                return SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
+                    SkillVisualAttachOnRules.NormalizeLaunchPhase(phase),
+                    row != null ? row.EffectClass : string.Empty);
             default:
                 if (isProjectile ||
                     string.Equals(suffix, "_pr", StringComparison.Ordinal) ||

@@ -809,7 +809,9 @@ public sealed class SkillVisualCatalog
 
                 return true;
             case 9:
-                attachment = row.OnTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
+                attachment = row.OnTarget
+                    ? EffectAttachmentPoint.TargetCenter
+                    : SkillVisualAttachOnRules.ResolveAttachOnNineTrail(row.Phase, row.EffectClass);
                 follow = true;
                 return true;
             case 101:
@@ -1423,7 +1425,7 @@ public sealed class SkillVisualCatalog
         {
             "class", "flying_time", "phase", "effect_class", "attach_on", "attach_bone_name", "b_spawn_on_target",
             "b_on_multi_target", "b_relative_to_cylinder", "offset_x", "offset_y", "offset_z", "scale_size",
-            "spawn_delay", "b_absolute", "effect_super"
+            "spawn_delay", "b_absolute", "effect_super", "serialized_props"
         };
         var col = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         bool header = false;
@@ -1487,6 +1489,17 @@ public sealed class SkillVisualCatalog
                 DrawScale = ParseFloat(cols, col["scale_size"]),
                 EffectSuper = Col(cols, col["effect_super"])
             };
+            if (col.TryGetValue("serialized_props", out int propsCol))
+            {
+                string props = Col(cols, propsCol);
+                if (SkillVisualAttachOnRules.TryParseRelativeRotation(props, out float pitch, out float yaw, out float roll))
+                {
+                    row.RotationPitch = pitch;
+                    row.RotationYaw = yaw;
+                    row.RotationRoll = roll;
+                }
+            }
+
             if (effect.Length > 0 && row.EffectSuper.Length == 0)
             {
                 error = H5PlacementPath + " line " + (i + 1).ToString(CultureInfo.InvariantCulture) +
