@@ -28,6 +28,22 @@ public partial class PlayerStateMachine : MonoBehaviour
         NotifyEvent(Event.WAIT_RETURN);
     }
 
+    /// <summary>
+    /// Mobius <c>ActionFailed</c>: drop a pending click-move intention without forcing IDLE locomotion state,
+    /// cast swing, or gait (the zone carries those on other opcodes when it wants them).
+    /// </summary>
+    public void ReleaseActionFailedUnlock()
+    {
+        if (_currentIntention != Intention.INTENTION_MOVE_TO &&
+            _currentIntention != Intention.INTENTION_MOVE_TO_PAWN)
+            return;
+
+        _intentionInstance?.Exit();
+        _currentIntention = Intention.INTENTION_IDLE;
+        InitializeIntention();
+        IsMoveToPawn = false;
+    }
+
     public void ToggleRide()
     {
         if (Player == null || _currentState == PlayerState.DEAD)
