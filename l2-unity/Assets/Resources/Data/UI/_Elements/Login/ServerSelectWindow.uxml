@@ -5,16 +5,19 @@
         <ui:VisualElement name="NCLoginServerWnd" picking-mode="Position" class="il-native-server-select-window">
             <ui:VisualElement name="ListSection" picking-mode="Position" class="il-native-server-select-list-section">
                 <ui:VisualElement name="ListChrome" picking-mode="Ignore" class="il-native-server-select-chrome">
-                    <ui:VisualElement name="ColumnHeader" picking-mode="Ignore" class="il-native-server-select-header-row">
-                        <ui:Label name="ColName" text="Name" picking-mode="Ignore" class="il-native-server-select-header-cell il-native-server-select-col-name" />
-                        <ui:Label name="ColTraffic" text="Traffic" picking-mode="Ignore" class="il-native-server-select-header-cell il-native-server-select-col-traffic" />
-                        <ui:Label name="ColPing" text="Ping" picking-mode="Ignore" class="il-native-server-select-header-cell il-native-server-select-col-ping" />
-                        <ui:Label name="ColType" text="Type" picking-mode="Ignore" class="il-native-server-select-header-cell il-native-server-select-col-type" />
-                    </ui:VisualElement>
-                    <ui:ScrollView name="ServerScroll" picking-mode="Position" class="il-native-server-select-scroll">
-                        <ui:VisualElement name="ServerContainer" picking-mode="Position" class="il-native-server-select-rows" />
-                    </ui:ScrollView>
+                    <ui:VisualElement name="ListChromeBack" picking-mode="Ignore" class="il-native-server-select-chrome-back" />
                     <ui:Label name="ListTitle" picking-mode="Ignore" text="Choose Server" class="il-native-server-select-list-title" />
+                    <ui:VisualElement name="ListBody" picking-mode="Position" class="il-native-server-select-list-body">
+                        <ui:VisualElement name="ColumnHeader" picking-mode="Ignore" class="il-native-server-select-header-row">
+                            <ui:Label name="ColName" text="Name" picking-mode="Ignore" class="il-native-server-select-header-cell il-native-server-select-col-name" />
+                            <ui:Label name="ColTraffic" text="Traffic" picking-mode="Ignore" class="il-native-server-select-header-cell il-native-server-select-col-traffic" />
+                            <ui:Label name="ColPing" text="Ping" picking-mode="Ignore" class="il-native-server-select-header-cell il-native-server-select-col-ping" />
+                            <ui:Label name="ColType" text="Type" picking-mode="Ignore" class="il-native-server-select-header-cell il-native-server-select-col-type" />
+                        </ui:VisualElement>
+                        <ui:ScrollView name="ServerScroll" picking-mode="Position" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto" class="il-native-server-select-scroll">
+                            <ui:VisualElement name="ServerContainer" picking-mode="Position" class="il-native-server-select-rows" />
+                        </ui:ScrollView>
+                    </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement name="ButtonBar" picking-mode="Position" class="il-native-server-select-buttons">
                     <ui:Button name="QualityButton" focusable="false" text="" class="il-native-btn-sm il-native-server-select-btn-quality">
@@ -29,8 +32,11 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="InfoPanel" picking-mode="Ignore" class="il-native-server-select-info">
-                <ui:Label name="InfoTitle" picking-mode="Ignore" text="Server Selection Information" class="il-native-server-select-info-title" />
-                <ui:Label name="InfoMessage" picking-mode="Ignore" text="" class="il-native-server-select-info-message" />
+                <ui:VisualElement name="InfoBack" picking-mode="Ignore" class="il-native-server-select-info-back" />
+                <ui:VisualElement name="InfoContent" picking-mode="Ignore" class="il-native-server-select-info-content">
+                    <ui:Label name="InfoTitle" picking-mode="Ignore" text="Server Selection Information" class="il-native-server-select-info-title" />
+                    <ui:Label name="InfoMessage" picking-mode="Ignore" text="" class="il-native-server-select-info-message" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
