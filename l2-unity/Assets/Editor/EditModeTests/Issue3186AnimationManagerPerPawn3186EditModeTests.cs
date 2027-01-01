@@ -69,6 +69,7 @@ public sealed class Issue3186AnimationManagerPerPawn3186EditModeTests
             CharacterRaceAnimation.FFighter,
             new PlayerAppearance(),
             EntityType.Pawn);
+        PrepareLobbyFighterGear(pawn);
         Logongrp slot = new Logongrp();
         harness.Creator.PlacePawn(pawn, slot, CharacterRaceAnimation.FFighter, "PawnA", new GameObject("slots"));
 
@@ -121,8 +122,8 @@ public sealed class Issue3186AnimationManagerPerPawn3186EditModeTests
             SelectableCharacterEntity selB = pawnB.GetComponent<SelectableCharacterEntity>();
             Assert.AreNotEqual(selA.AnimationObjectId, selB.AnimationObjectId);
 
-            Animator animA = pawnA.GetComponentInChildren<Animator>(true);
-            Animator animB = pawnB.GetComponentInChildren<Animator>(true);
+            Animator animA = LobbyBodyAnimator(pawnA);
+            Animator animB = LobbyBodyAnimator(pawnB);
             const string boolName = "wait_hand";
             AssumeAnimatorHasBool(animA, boolName);
             AssumeAnimatorHasBool(animB, boolName);
@@ -166,10 +167,11 @@ public sealed class Issue3186AnimationManagerPerPawn3186EditModeTests
                 CharacterRaceAnimation.FFighter,
                 new PlayerAppearance(),
                 EntityType.Pawn);
+            PrepareLobbyFighterGear(pawn);
             harness.Creator.PlacePawn(pawn, new Logongrp(), CharacterRaceAnimation.FFighter, "PawnWait", slots);
 
             Assert.IsNull(AnimationPacketServices.Animations);
-            Animator animator = pawn.GetComponentInChildren<Animator>(true);
+            Animator animator = LobbyBodyAnimator(pawn);
             const string boolName = "wait_hand";
             animator.SetBool(boolName, true);
             animator.Play("wait_hand", 0, 0f);
@@ -213,9 +215,10 @@ public sealed class Issue3186AnimationManagerPerPawn3186EditModeTests
                 CharacterRaceAnimation.FFighter,
                 new PlayerAppearance(),
                 EntityType.Pawn);
+            PrepareLobbyFighterGear(pawn);
             harness.Creator.PlacePawn(pawn, new Logongrp(), CharacterRaceAnimation.FFighter, "PawnReturn", slots);
 
-            Animator animator = pawn.GetComponentInChildren<Animator>(true);
+            Animator animator = LobbyBodyAnimator(pawn);
             const string boolName = "wait_hand";
             animator.SetBool(boolName, true);
             animator.Play("wait_hand", 0, 0f);
@@ -248,10 +251,27 @@ public sealed class Issue3186AnimationManagerPerPawn3186EditModeTests
             CharacterRaceAnimation.FFighter,
             new PlayerAppearance(),
             EntityType.Pawn);
+        PrepareLobbyFighterGear(pawn);
         GameObject slot = new GameObject(name + "_slot");
         slot.transform.SetParent(parent, false);
         harness.Creator.PlacePawn(pawn, new Logongrp(), CharacterRaceAnimation.FFighter, name, slot);
         return pawn;
+    }
+
+    static void PrepareLobbyFighterGear(GameObject pawn)
+    {
+        UserGear gear = pawn.GetComponent<UserGear>();
+        Assert.IsNotNull(gear, "lobby FFighter pawn requires UserGear before PlacePawn");
+        gear.Initialize(0, CharacterRaceAnimation.FFighter);
+    }
+
+    static Animator LobbyBodyAnimator(GameObject pawn)
+    {
+        BaseAnimationController body = pawn.GetComponent<BaseAnimationController>();
+        Assert.IsNotNull(body, pawn.name + " missing BaseAnimationController");
+        Animator animator = body.GetAnimator();
+        Assert.IsNotNull(animator, pawn.name + " missing lobby body Animator");
+        return animator;
     }
 
     static void AssumeAnimatorHasBool(Animator animator, string boolName)
