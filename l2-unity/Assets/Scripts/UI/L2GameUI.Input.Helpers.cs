@@ -50,7 +50,7 @@ public partial class L2GameUI
 
     public bool BlocksWorldPointerInput()
     {
-        return MouseOverUI || IsPointerOverPanel() || IsPointerOverBlockingPopup();
+        return SyncMouseOverUIFromPick() || IsPointerOverBlockingPopup();
     }
 
     public void OnGUI()
