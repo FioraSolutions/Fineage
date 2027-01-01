@@ -49,12 +49,14 @@ public sealed class TeleportTransitionSession
 
     public bool ShouldSnapNow() => !Snapped && Phase == TeleportTransitionPhase.Hold;
 
-    public bool ShouldBeginFadeIn(bool destinationReady)
+    public bool ShouldBeginFadeIn(bool destinationReady, bool catalogGapBlocksTimeout)
     {
         if (Phase != TeleportTransitionPhase.Hold || !Snapped)
             return false;
         if (destinationReady)
             return true;
+        if (catalogGapBlocksTimeout)
+            return false;
         return WaitReadyElapsed >= MaxWaitReadySeconds;
     }
 
@@ -106,7 +108,7 @@ public sealed class TeleportTransitionSession
 
     public void MarkSnapped() => Snapped = true;
 
-    public void Advance(float dt, bool destinationReady)
+    public void Advance(float dt, bool destinationReady, bool catalogGapBlocksTimeout = false)
     {
         if (Phase == TeleportTransitionPhase.Idle)
             return;
@@ -130,11 +132,13 @@ public sealed class TeleportTransitionSession
 
             if (!UsesOverlay && Snapped)
             {
+                if (catalogGapBlocksTimeout)
+                    return;
                 ForceComplete();
                 return;
             }
 
-            if (ShouldBeginFadeIn(destinationReady))
+            if (ShouldBeginFadeIn(destinationReady, catalogGapBlocksTimeout))
             {
                 Phase = TeleportTransitionPhase.FadeIn;
                 PhaseElapsed = 0f;
