@@ -37,9 +37,9 @@ public partial class DefaultEffectAttachmentResolver : IEffectAttachmentResolver
             case EffectAttachmentPoint.CasterLowerBody:
                 return ResolveLowerBody(context.CasterEntity, context.CasterTransform, out resolvedTransform, out worldPosition);
             case EffectAttachmentPoint.WeaponSocket:
-                return ResolveWeapon(context.CasterEntity, context.CasterTransform, leftHand: false, out resolvedTransform, out worldPosition);
+                return ResolveWeaponSocket(context, leftHand: false, out resolvedTransform, out worldPosition);
             case EffectAttachmentPoint.LeftWeaponSocket:
-                return ResolveWeapon(context.CasterEntity, context.CasterTransform, leftHand: true, out resolvedTransform, out worldPosition);
+                return ResolveWeaponSocket(context, leftHand: true, out resolvedTransform, out worldPosition);
             case EffectAttachmentPoint.TargetRoot:
                 return ResolveRoot(context.TargetTransform, out resolvedTransform, out worldPosition);
             case EffectAttachmentPoint.TargetLowerBody:

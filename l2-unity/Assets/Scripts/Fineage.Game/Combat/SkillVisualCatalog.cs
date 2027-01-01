@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 /// <summary>
@@ -1489,17 +1490,6 @@ public sealed class SkillVisualCatalog
                 DrawScale = ParseFloat(cols, col["scale_size"]),
                 EffectSuper = Col(cols, col["effect_super"])
             };
-            if (col.TryGetValue("serialized_props", out int propsCol))
-            {
-                string props = Col(cols, propsCol);
-                if (SkillVisualAttachOnRules.TryParseRelativeRotation(props, out float pitch, out float yaw, out float roll))
-                {
-                    row.RotationPitch = pitch;
-                    row.RotationYaw = yaw;
-                    row.RotationRoll = roll;
-                }
-            }
-
             if (effect.Length > 0 && row.EffectSuper.Length == 0)
             {
                 error = H5PlacementPath + " line " + (i + 1).ToString(CultureInfo.InvariantCulture) +
@@ -1507,6 +1497,8 @@ public sealed class SkillVisualCatalog
                 return false;
             }
 
+            if (col.TryGetValue("serialized_props", out int propsCol))
+                ApplyH5SerializedProps(row, Col(cols, propsCol));
 
             List<UskAction> rows;
             if (!_h5ByClass.TryGetValue(cls, out rows))
@@ -1525,6 +1517,44 @@ public sealed class SkillVisualCatalog
         }
 
         return true;
+    }
+
+    static readonly Regex H5ScaleSizeRegex = new Regex(
+        @"ScaleSize\s*=\s*(-?\d+(?:\.\d+)?)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// LineageSkillEffect.u emitter properties that appear only in the H5 serialized_props column
+    /// (RelativeRotation, ScaleSize when not duplicated in structured columns).
+    /// </summary>
+    static void ApplyH5SerializedProps(UskAction row, string serializedProps)
+    {
+        if (row == null || string.IsNullOrEmpty(serializedProps))
+        {
+            return;
+        }
+
+        if (SkillVisualAttachOnRules.TryParseRelativeRotation(
+                serializedProps, out float pitch, out float yaw, out float roll))
+        {
+            row.RotationPitch = pitch;
+            row.RotationYaw = yaw;
+            row.RotationRoll = roll;
+        }
+
+        if (row.DrawScale <= 0f)
+        {
+            Match scale = H5ScaleSizeRegex.Match(serializedProps);
+            if (scale.Success)
+            {
+                row.DrawScale = ParseInvariantFloat(scale.Groups[1].Value);
+            }
+        }
+    }
+
+    static float ParseInvariantFloat(string text)
+    {
+        return float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
     }
 
     const string TableBindingNone = "none";

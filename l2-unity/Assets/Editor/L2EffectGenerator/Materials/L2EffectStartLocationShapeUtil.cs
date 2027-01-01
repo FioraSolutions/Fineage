@@ -55,8 +55,39 @@ public static class L2EffectStartLocationShapeUtil
                 ordinal = All;
                 return true;
             default:
+                if (string.IsNullOrWhiteSpace(emitter.StartLocationShape) &&
+                    StartLocationPolarRangeIsNonempty(emitter))
+                {
+                    // UE2: non-zero StartLocationPolarRange without StartLocationShape => PTLS_Polar.
+                    ordinal = Polar;
+                    normalizedShape = "PTLS_Polar";
+                    return true;
+                }
+
                 return false;
         }
+    }
+
+    /// <summary>
+    /// Any axis of <see cref="UcEmitterDefinition.StartLocationPolarRange"/> is non-degenerate
+    /// (Interlude UC omits explicit StartLocationShape when polar ranges are authored).
+    /// </summary>
+    public static bool StartLocationPolarRangeIsNonempty(UcEmitterDefinition emitter)
+    {
+        if (emitter == null)
+        {
+            return false;
+        }
+
+        UcVectorRange polar = emitter.StartLocationPolarRange;
+        return PolarAxisRangeIsNonempty(polar.X) ||
+               PolarAxisRangeIsNonempty(polar.Y) ||
+               PolarAxisRangeIsNonempty(polar.Z);
+    }
+
+    static bool PolarAxisRangeIsNonempty(UcRange range)
+    {
+        return range.Max > 0f || range.Min > 0f || range.Max > range.Min;
     }
 
     public static void LogUnknownShape(string effectClassName, UcEmitterDefinition emitter)
@@ -78,7 +109,7 @@ public static class L2EffectStartLocationShapeUtil
     public static bool PolarRadiusIsNonempty(UcEmitterDefinition emitter)
     {
         UcRange z = emitter.StartLocationPolarRange.Z;
-        return z.Max > 0f || z.Min > 0f;
+        return PolarAxisRangeIsNonempty(z);
     }
 }
 #endif

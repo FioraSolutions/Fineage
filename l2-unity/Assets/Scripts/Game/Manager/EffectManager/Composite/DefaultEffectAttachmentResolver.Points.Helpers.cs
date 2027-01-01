@@ -103,10 +103,52 @@ public partial class DefaultEffectAttachmentResolver
         return false;
     }
 
+    private bool ResolveWeaponSocket(
+        EffectResolveContext context,
+        bool leftHand,
+        out Transform resolvedTransform,
+        out Vector3 worldPosition)
+    {
+        resolvedTransform = null;
+        worldPosition = Vector3.zero;
+        if (context == null)
+        {
+            return false;
+        }
+
+        Entity entity = context.WeaponSocketOnTarget ? context.TargetEntity : context.CasterEntity;
+        Transform fallbackRoot = context.WeaponSocketOnTarget ? context.TargetTransform : context.CasterTransform;
+        bool allowRootFallback = context.CastData == null || !context.WeaponSocketOnTarget;
+        if (!ResolveWeapon(entity, fallbackRoot, leftHand, allowRootFallback, out resolvedTransform, out worldPosition))
+        {
+            if (context.CastData != null)
+            {
+                if (context.WeaponSocketOnTarget && entity == null)
+                {
+                    Debug.LogError(
+                        "[SkillVisual] skill=" + context.CastData.SkillId +
+                        " attach_on=" + (leftHand ? "3" : "2") +
+                        " field=spawn_on_target: target entity missing for weapon socket");
+                }
+                else if (context.WeaponSocketOnTarget && leftHand)
+                {
+                    Debug.LogError(
+                        "[SkillVisual] skill=" + context.CastData.SkillId +
+                        " attach_on=3 field=left_weapon_socket: target has no left-hand weapon or shield bone");
+                }
+            }
+
+            return false;
+        }
+
+        return true;
+    }
+
     private bool ResolveWeapon(
         Entity entity,
         Transform fallbackRoot,
         bool leftHand,
+        bool allowRootFallback,
         out Transform resolvedTransform,
         out Vector3 worldPosition)
     {
@@ -164,7 +206,7 @@ public partial class DefaultEffectAttachmentResolver
             }
         }
 
-        if (fallbackRoot != null)
+        if (allowRootFallback && fallbackRoot != null)
         {
             resolvedTransform = fallbackRoot;
             worldPosition = fallbackRoot.position;

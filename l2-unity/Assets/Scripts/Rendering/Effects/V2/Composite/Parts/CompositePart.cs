@@ -20,6 +20,8 @@ public abstract partial class CompositePart : ISerializationCallbackReceiver
     /// <summary>Alias-table offset in follow-bone local space (applied once with <see cref="spawnOffset"/>).</summary>
     public Vector3 boneAliasLocalOffset;
     public bool boneOnTarget;
+    /// <summary>H5 attach_on 2/3 with bSpawnOnTarget: weapon socket on the target pawn.</summary>
+    public bool weaponSocketOnTarget;
     public bool follow = true;
     public bool inheritRotation;
     /// <summary>Authored Unreal rotator converted to Unity euler degrees.</summary>
