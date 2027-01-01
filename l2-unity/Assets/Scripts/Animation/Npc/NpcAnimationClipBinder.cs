@@ -91,7 +91,7 @@ public static class NpcAnimationClipBinder
         string clipHint = ClipNameHintForMeshStem(meshStem, overrides, template);
         string meshAnim = InterludeAnimationClipResolver.ResolveCreatureMeshAnimation(meshStem, clipHint);
         AnimTweenTable table = TablePacketServices.AnimTweens;
-        string effectiveWeapon = NormalizeWeaponSuffixForMesh(meshAnim, weaponSuffix, table);
+        string effectiveWeapon = NormalizeWeaponSuffixForMesh(meshStem, meshAnim, weaponSuffix, table);
         bool hasKnownWeaponStance = table != null
             && table.HasMeshAnimation(meshAnim)
             && table.HasLocomotionForWeapon(meshAnim, effectiveWeapon);
@@ -223,7 +223,14 @@ public static class NpcAnimationClipBinder
     ///    (e.g. a_fighterguild_master_MHuman_anim, a_common_peopleA_MHuman_anim, a_teleporter_FElf_anim) -> "1hs"
     ///    when 1hs locomotion exists (or the sole stance if only one exists).
     /// </summary>
-    public static string NormalizeWeaponSuffixForMesh(string meshAnim, string weaponSuffix, AnimTweenTable table)
+    public static string NormalizeWeaponSuffixForMesh(string meshAnim, string weaponSuffix, AnimTweenTable table) =>
+        NormalizeWeaponSuffixForMesh(null, meshAnim, weaponSuffix, table);
+
+    public static string NormalizeWeaponSuffixForMesh(
+        string meshStem,
+        string meshAnim,
+        string weaponSuffix,
+        AnimTweenTable table)
     {
         if (table == null || string.IsNullOrEmpty(meshAnim))
             return weaponSuffix;
@@ -233,6 +240,11 @@ public static class NpcAnimationClipBinder
 
         if (!string.IsNullOrEmpty(weaponSuffix) && table.HasLocomotionForWeapon(meshAnim, weaponSuffix))
             return weaponSuffix;
+
+        if (isUnarmedRequest
+            && InterludeAnimResourceTakeTable.MeshStemHasWaitPoleCatalogRow(meshStem, meshAnim)
+            && table.HasLocomotionForWeapon(meshAnim, "pole"))
+            return "pole";
 
         if (table.HasLocomotionForWeapon(meshAnim, null))
             return null;
