@@ -29,6 +29,7 @@ public partial class L2T3DStaticMeshImporter
         int textureInfoCount = 0;
         int missingMeshCount = 0;
         int missingTextureInfoCount = 0;
+        var missingExportPaths = new List<string>();
 
         foreach (L2StaticMesh mesh in staticMeshes) {
             if (mesh.staticMesh == null || mesh.staticMesh.Length == 0) continue;
@@ -40,7 +41,10 @@ public partial class L2T3DStaticMeshImporter
 
             if (!File.Exists(staticMeshPath)) {
                 missingMeshCount++;
-                // Debug.LogWarning("Mesh missing:" + staticMeshPath);
+                string who = string.IsNullOrEmpty(mesh.actorName) ? mesh.staticMesh : mesh.actorName;
+                Debug.LogError("[StaticMesh] umodel export missing FBX for " + mesh.staticMesh
+                    + " at '" + staticMeshPath + "' (actor " + who + ")");
+                missingExportPaths.Add(staticMeshPath);
             } else {
                 staticMeshCount++;
                 files.Add(staticMeshPath);
@@ -68,6 +72,13 @@ public partial class L2T3DStaticMeshImporter
         // Debug.Log($"{missingTextureInfoCount} missing staticmesh(es) textureinfo.");
 
         // Debug.LogWarning($"{files.Count} distinct files(s) will be imported.");
+
+        if (missingMeshCount > 0) {
+            throw new FileNotFoundException(
+                "[StaticMesh] import aborted: " + missingMeshCount + " mesh FBX file(s) missing from umodel export root '"
+                + dataFolder + "' (first: '" + missingExportPaths[0] + "')",
+                missingExportPaths[0]);
+        }
 
         return files;
     }

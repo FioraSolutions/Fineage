@@ -65,6 +65,12 @@ public static partial class L2InterludeTileBakePipeline
                 return false;
         }
 
+        if ((steps & L2InterludeBakeStep.GenerateStaticMeshScene) != 0)
+        {
+            if (!L2TileStaticMeshAssetPreflight.TryValidateUnityAssets(tileId, out error))
+                return false;
+        }
+
         L2InterludeBakeStep needsStaticMeshesPrefab =
             L2InterludeBakeStep.BindStaticMeshMaterials |
             L2InterludeBakeStep.StaticMeshColliders |
