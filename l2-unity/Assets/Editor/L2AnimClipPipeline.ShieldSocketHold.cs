@@ -197,8 +197,39 @@ public static partial class L2AnimClipPipeline
         }
 
         bool changed = false;
-        changed |= SetQuaternionEditorCurves(clip, bonePath, distinct);
-        changed |= SetQuaternionNativeCurve(clip, bonePath, distinct);
+        if (SetQuaternionNativeCurve(clip, bonePath, distinct))
+        {
+            changed = true;
+            changed |= ClearShieldRotationEditorCurves(clip, bonePath);
+        }
+        else
+        {
+            changed |= SetQuaternionEditorCurves(clip, bonePath, distinct);
+        }
+
+        return changed;
+    }
+
+    /// <summary>
+    /// Unity 6000+ drops redundant component editor curves when native quaternion curves exist;
+    /// keep clips canonical on disk so EditMode baseline digests match after import.
+    /// </summary>
+    static bool ClearShieldRotationEditorCurves(AnimationClip clip, string bonePath)
+    {
+        bool changed = false;
+        string[] comps = { "x", "y", "z", "w" };
+        for (int c = 0; c < comps.Length; c++)
+        {
+            var binding = EditorCurveBinding.FloatCurve(
+                bonePath,
+                typeof(Transform),
+                "m_LocalRotation." + comps[c]);
+            if (AnimationUtility.GetEditorCurve(clip, binding) == null)
+                continue;
+            AnimationUtility.SetEditorCurve(clip, binding, null);
+            changed = true;
+        }
+
         return changed;
     }
 
