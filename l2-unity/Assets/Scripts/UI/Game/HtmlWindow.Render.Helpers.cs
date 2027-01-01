@@ -57,7 +57,9 @@ public partial class HtmlWindow
 
     private void SetWindowTitle(string title)
     {
-        if (_titleLabel != null)
+        if (_windowEle != null)
+            InterludeWindowTitleChrome.SetRuntimeWindowTitle(_windowEle, title);
+        else if (_titleLabel != null)
             _titleLabel.text = title;
     }
 }
