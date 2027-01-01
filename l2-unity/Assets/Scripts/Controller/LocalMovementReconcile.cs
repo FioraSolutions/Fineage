@@ -159,4 +159,16 @@ public static class LocalMovementReconcile
         _answeredLocalMoveSerial = _localMoveSerial;
         return true;
     }
+
+    /// <summary>
+    /// Inbound <see cref="Fineage.Net.Contract.NetOpcode.ActionFailed"/>: retail unlock with no movement, cast, or gait side effects.
+    /// </summary>
+    public static void OnActionFailed()
+    {
+        if (_hasLocalMoveOrigin && _answeredLocalMoveSerial != _localMoveSerial)
+            _answeredLocalMoveSerial = _localMoveSerial;
+
+        PlayerStateMachine sm = PlayerStatePacketServices.PlayerState;
+        sm?.ReleaseActionFailedUnlock();
+    }
 }
