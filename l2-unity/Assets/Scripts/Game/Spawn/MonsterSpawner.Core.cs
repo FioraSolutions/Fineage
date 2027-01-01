@@ -30,7 +30,7 @@ public sealed partial class MonsterSpawner
                 // "MonsterSpawner: MonsterEntity missing on " + npcGo.name +
                 // " prefab=" + (request.Prefab != null ? request.Prefab.name : "null") +
                 // " npcId=" + identity.NpcId);
-            UnityEngine.Object.Destroy(npcGo);
+            FineageObjectDestroy.Destroy(npcGo);
             return null;
         }
         npc.NpcData = new NpcData(request.NpcName, request.Npcgrp);
