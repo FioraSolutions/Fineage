@@ -140,6 +140,7 @@ python3 scripts/audit-actor-alpha-materials.py
 python3 scripts/check-paperdoll-armor-shader.py
 python3 scripts/check-armor-material-coverage.py --self-test
 python3 scripts/check-armor-material-coverage.py
+python3 scripts/check-lineage-accessory-batch.py
 python3 scripts/check-npc-material-coverage.py --self-test
 python3 scripts/check-npc-material-coverage.py
 python3 scripts/check-l2-actor-material-setup-parity.py --self-test
