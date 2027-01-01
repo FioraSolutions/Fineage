@@ -39,10 +39,11 @@ public static partial class WorldPlacement
         LayerMask mask = groundMask.HasValue
             ? groundMask.Value
             : ResolveDefaultGroundMask();
-        mask |= LayerMask.GetMask("Default", "Terrain", "StaticMesh", "Brush", "AllowWalk", "Obstacle");
+        mask |= L2InterludePhysicsLayers.TryGetGroundContactMask();
         mask &= ~LayerMask.GetMask(
             "Entity", "EntityClick", "DropItem", "Player", "UI", "Ignore Raycast",
-            "SkillEffect", "Deco", "Water", "TransparentFX");
+            "SkillEffect", "Deco", "Water", "TransparentFX",
+            L2InterludePhysicsLayers.StaticMeshClickOnlyName);
         return mask;
     }
 }

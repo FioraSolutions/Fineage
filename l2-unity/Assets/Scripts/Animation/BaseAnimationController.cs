@@ -28,7 +28,7 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     internal bool IsBlendingOut => _castPlayable != null && _castPlayable.IsBlendingOut;
 
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
     internal int EditModeCrossFadeInFixedTimeCount { get; private set; }
 
     internal void EditModeResetCrossFadeCount() => EditModeCrossFadeInFixedTimeCount = 0;

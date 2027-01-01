@@ -29,6 +29,7 @@ public partial class DataCell : L2Slot
         _lastRemaningTime = 0;
         _skillInstance.RefreshData(-1, -1, false, false);
         _skill = null;
+        ClearAbnormalTooltipManipulator();
     }
 
     public void SetText(string text)
@@ -44,27 +45,26 @@ public partial class DataCell : L2Slot
         SetBusy(isbusy);
         _skillInstance.RefreshData(skillId , level , IsPassiveSkill() , false);
         if (isbusy != false) SetIcon(skillId, level);
-        RefreshAbnormalTooltip(skillId, level);
+        RefreshAbnormalCellChrome(skillId, level);
     }
 
-    void RefreshAbnormalTooltip(int skillId, int level)
+    void RefreshAbnormalCellChrome(int skillId, int level)
     {
-        if (_element == null || skillId <= 0)
-            return;
+        ClearAbnormalTooltipManipulator();
 
-        int remaining = Mathf.Max(0, Mathf.CeilToInt(GetLastRemainingTime()));
-        string tip = AbnormalEffectTooltipBuilder.Build(skillId, level, remaining, includeRemainingTime: true);
+        if (skillId > 0 && AbnormalEffectTooltipBuilder.TryFormatChargeLabel(skillId, level, out string chargeLabel))
+            SetText(chargeLabel);
+    }
+
+    void ClearAbnormalTooltipManipulator()
+    {
+        if (_element == null)
+            return;
         if (_tooltipManipulator != null)
         {
             _element.RemoveManipulator(_tooltipManipulator);
             _tooltipManipulator = null;
         }
-
-        _tooltipManipulator = new TooltipManipulator(_element, tip);
-        _element.AddManipulator(_tooltipManipulator);
-
-        if (AbnormalEffectTooltipBuilder.TryFormatChargeLabel(skillId, level, out string chargeLabel))
-            SetText(chargeLabel);
     }
 
     public SkillInstance GetSkillInstance()

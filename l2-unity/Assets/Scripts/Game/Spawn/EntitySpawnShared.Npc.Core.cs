@@ -140,6 +140,7 @@ public static partial class EntitySpawnShared
         if (entity != null && entity.GetDead())
         {
             controller.OnSpawnActivated();
+            controller.SnapCorpseDeathPoseAfterSpawnActivate(entity);
             return;
         }
 

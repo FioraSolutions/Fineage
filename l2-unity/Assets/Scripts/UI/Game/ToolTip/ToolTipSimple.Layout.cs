@@ -17,11 +17,15 @@ public partial class ToolTipSimple
         if (evt.newRect.height == 0)
             return;
 
-        if (_contentInside != null)
+        if (_contentInside != null && _selectShow != null)
         {
             _heightContent = _contentInside.worldBound.height;
             _widtchContent = _contentInside.worldBound.width;
-            _showToolTip.Show(_selectShow , _isForceBelow);
+            string[] ids = GetUniquePosition(_selectShow);
+            if (ids != null && ids.Length >= 2 && int.Parse(ids[1]) == (int)SlotType.BuffPanel)
+                PositionBuffTooltip(_selectShow);
+            else
+                _showToolTip.Show(_selectShow , _isForceBelow);
         }
 
     }

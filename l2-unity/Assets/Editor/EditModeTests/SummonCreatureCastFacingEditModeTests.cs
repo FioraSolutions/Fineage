@@ -50,7 +50,8 @@ public sealed class SummonCreatureCastFacingEditModeTests
     {
         EntityActionSkill.EditModeClearBodySequenceLogDedupe();
 
-        _prevFacing = CombatPacketServices.Facing;
+        _prevFacing = PeekBoundFacing();
+        ClearCombatFacingLocator();
         var facingGo = new GameObject("summon-cast-facing-service");
         _spawned.Add(facingGo);
         _facing = facingGo.AddComponent<CombatFacingService>();
@@ -99,7 +100,8 @@ public sealed class SummonCreatureCastFacingEditModeTests
         ServicePacketServices.Bind(animations: null, effects: _prevEffects);
         AnimationPacketServices.Bind(animations: _prevAnimPacket);
         ControllerPacketServices.Bind(animations: _prevCtrlAnim, gameWorld: null);
-        CombatPacketServices.Bind(facing: _prevFacing);
+        RestoreFacing(_prevFacing);
+        ClearCombatFacingLocator();
         ControllerPacketServices.EditorClearGameWorldBinding();
         _pipeline?.Clear();
         CastLease.Clear();
@@ -180,9 +182,22 @@ public sealed class SummonCreatureCastFacingEditModeTests
 
     void StepFacing(float deltaSeconds)
     {
+        PawnFacingTracker tracker = TrackerUnderTest();
+        tracker.Step(deltaSeconds, 0, false);
+    }
+
+    PawnFacingTracker TrackerUnderTest()
+    {
         PawnFacingTracker tracker = (PawnFacingTracker)typeof(CombatFacingService)
             .GetField("_tracker", InstanceNonPublic)?.GetValue(_facing);
-        tracker?.Step(deltaSeconds, 0, false);
+        if (tracker == null)
+        {
+            tracker = (PawnFacingTracker)typeof(CombatFacingService)
+                .GetProperty("Tracker", InstanceNonPublic)?.GetValue(_facing);
+        }
+
+        Assert.NotNull(tracker, "cast facing must register on CombatFacingService's tracker");
+        return tracker;
     }
 
     static float Yaw(Transform t) => t.eulerAngles.y;
@@ -191,6 +206,30 @@ public sealed class SummonCreatureCastFacingEditModeTests
     {
         FieldInfo field = typeof(World).GetField("_entities", InstanceNonPublic);
         field?.SetValue(world, entities);
+    }
+
+    static CombatFacingService PeekBoundFacing() =>
+        (CombatFacingService)typeof(CombatPacketServices)
+            .GetField("_facing", BindingFlags.Static | BindingFlags.NonPublic)
+            ?.GetValue(null);
+
+    static void RestoreFacing(CombatFacingService previous)
+    {
+        if (previous != null)
+            CombatPacketServices.Bind(facing: previous);
+        else
+            typeof(CombatPacketServices).GetField("_facing", BindingFlags.Static | BindingFlags.NonPublic)
+                ?.SetValue(null, null);
+    }
+
+    static void ClearCombatFacingLocator()
+    {
+        FieldInfo instField = typeof(CombatFacingService).GetField(
+            "_instance", BindingFlags.Static | BindingFlags.NonPublic);
+        var stale = instField?.GetValue(null) as CombatFacingService;
+        instField?.SetValue(null, null);
+        if (stale != null && stale.gameObject != null)
+            Object.DestroyImmediate(stale.gameObject);
     }
 
     static EffectManager CreateEffectManager()

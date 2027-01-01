@@ -33,6 +33,9 @@ public partial class L2SlotManager
             case SlotType.Trade:
                 HandleTradeDrag();
                 break;
+            case SlotType.PetInventory:
+                HandlePetInventoryDrag();
+                break;
             default:
                 break;
         }
