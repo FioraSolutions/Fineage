@@ -7545,11 +7545,22 @@
 }
 
 /* #2930 chat lists: same 14 px scrollbar body as inventory; clip native 16 px track/thumb inside the scroller column. */
+.il-native-chat .il-native-chat-scroll.l2-scroll-view .unity-scroller {
+    overflow: hidden;
+    margin-right: 0;
+    background-color: rgb(0, 0, 0);
+}
+
 .il-native-chat .il-native-chat-scroll.l2-scroll-view .unity-scroller--vertical {
     overflow: hidden;
 }
 
 .il-native-chat .il-native-chat-scroll.l2-scroll-view .unity-scroller--vertical .unity-base-slider__drag-container {
+    overflow: hidden;
+}
+
+.il-native-chat .il-native-chat-scroll.l2-scroll-view .unity-scroller__low-button,
+.il-native-chat .il-native-chat-scroll.l2-scroll-view .unity-scroller__high-button {
     overflow: hidden;
 }
 
