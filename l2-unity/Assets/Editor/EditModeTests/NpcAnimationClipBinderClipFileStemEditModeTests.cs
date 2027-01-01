@@ -33,10 +33,11 @@ public sealed class NpcAnimationClipBinderClipFileStemEditModeTests
             p.Key != null && NpcWaitClipResolver.IsBaseWaitSlot(p.Key.name)).Key;
         Assert.IsNotNull(waitKey, "base wait slot on " + TraderFOrcOc);
 
-        string firstOverrideClipName = pairs.Select(p => p.Value).FirstOrDefault(c => c != null)?.name;
-        Assert.IsNotNull(firstOverrideClipName, "precondition: OC has a first non-null override clip");
-        StringAssert.Contains("spwait", firstOverrideClipName.ToLowerInvariant(),
-            "precondition: bake order puts SpWait (or similar) before wait — this was poisoning clipFileStem");
+        string spWaitOverrideName = pairs.Select(p => p.Value)
+            .FirstOrDefault(c => c != null && c.name.IndexOf("spwait", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            ?.name;
+        Assert.IsNotNull(spWaitOverrideName,
+            "precondition: OC has a SpWait-style override that must not become the global clipFileStem");
 
         AnimatorOverrideController runtimeOc = Object.Instantiate(source);
         try
@@ -48,7 +49,7 @@ public sealed class NpcAnimationClipBinderClipFileStemEditModeTests
             AnimationClip boundWait = built[waitKey];
             Assert.IsNotNull(
                 boundWait,
-                "wait must resolve via meshStem=" + meshStem + ", not clip stem from " + firstOverrideClipName);
+                "wait must resolve via meshStem=" + meshStem + ", not clip stem from " + spWaitOverrideName);
             StringAssert.Contains("e_trader_forc", boundWait.name.ToLowerInvariant());
             StringAssert.Contains("wait_hand", boundWait.name.ToLowerInvariant());
             StringAssert.DoesNotContain("spwait", boundWait.name.ToLowerInvariant());

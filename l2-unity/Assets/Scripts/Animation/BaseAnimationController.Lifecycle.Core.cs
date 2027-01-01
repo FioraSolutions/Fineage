@@ -138,8 +138,9 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
     {
         // The graph self-evaluates in GameTime mode; this is the playable's per-frame step (phase
         // done, event dispatch). A caller that drives the graph by hand gets both through
-        // CastClipPlayable.Evaluate, which is the same production step.
-        EnsureCastPlayable();
+        // CastClipPlayable.Evaluate, which is the same production step. The cast graph is bound only
+        // when a cast phase plays (TryPlayCastPhase / OnSpawnActivated), not on every frame — combat
+        // triggers and empty updates must not imply an active cast overlay (#2809).
         LogMissingCastGraphOnceWhenSpawnedActive();
         _castPlayable?.Tick();
         StepGestureReturn();

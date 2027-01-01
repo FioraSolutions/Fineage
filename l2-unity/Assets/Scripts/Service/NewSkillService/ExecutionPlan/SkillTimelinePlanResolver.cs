@@ -60,6 +60,9 @@ public static class SkillTimelinePlanResolver
         return false;
     }
 
+    /// <summary>Release wall in ms — shared by the skill timeline plan and cast SFX scheduling.</summary>
+    public static int ReleaseNotifyMilliseconds(SkillPlanTiming timing) => ReleaseNotifyMsOf(timing);
+
     static int ReleaseNotifyMsOf(SkillPlanTiming timing)
     {
         CastPhaseTiming cast = timing.Cast;

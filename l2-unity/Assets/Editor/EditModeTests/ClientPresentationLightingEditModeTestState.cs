@@ -9,6 +9,7 @@ internal static class ClientPresentationLightingEditModeTestState
     const string LobbyTile = "l2_lobby";
 
     static GameObject _lobbyTerrainHarness;
+    static GameObject _lobbyStaticMeshesHarness;
 
     /// <summary>
     /// <see cref="L2LoginVista.ApplyCameraPresentation"/> raycasts the Terrain layer for the baked
@@ -45,10 +46,21 @@ internal static class ClientPresentationLightingEditModeTestState
         }
 
         Physics.SyncTransforms();
+
+        string staticMeshesPath = "Data/Maps/" + LobbyTile + "/StaticMeshes";
+        GameObject staticPrefab = Resources.Load<GameObject>(staticMeshesPath);
+        Assert.IsNotNull(staticPrefab, "missing Resources/" + staticMeshesPath + " for LoginVista lobby_back probe");
+        _lobbyStaticMeshesHarness = UnityEngine.Object.Instantiate(staticPrefab);
+        _lobbyStaticMeshesHarness.name = "StaticMeshes_EditModeVistaHarness";
     }
 
     public static void ReleaseLobbyTerrainSheetForVistaProbe()
     {
+        if (_lobbyStaticMeshesHarness != null)
+        {
+            UnityEngine.Object.DestroyImmediate(_lobbyStaticMeshesHarness);
+            _lobbyStaticMeshesHarness = null;
+        }
         if (_lobbyTerrainHarness == null)
             return;
         UnityEngine.Object.DestroyImmediate(_lobbyTerrainHarness);

@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 public sealed class NpcSpawnGroundingServerAuthority3118EditModeTests
 {
@@ -39,6 +40,8 @@ public sealed class NpcSpawnGroundingServerAuthority3118EditModeTests
         _pawn.transform.position = new Vector3(0f, 4f, 0f);
         _pawn.AddComponent<MonsterEntity>().Identity = identity;
 
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            @"\[PawnGrounding\] wire Y diverged from walk mesh \(>4\.2 m\) objectId=880311801"));
         EntitySpawnShared.ReapplyGroundAfterActivate(_pawn, identity);
 
         Assert.AreEqual(10f, _pawn.transform.position.y, 1e-3f);

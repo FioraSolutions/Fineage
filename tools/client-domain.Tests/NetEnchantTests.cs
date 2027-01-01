@@ -163,6 +163,16 @@ public class NetEnchantTests
     }
 
     [Fact]
+    public void CloseAfterResultAnimation_keeps_window_open_only_on_keep()
+    {
+        Assert.False(NetEnchant.CloseAfterResultAnimation(NetEnchant.ResultKeep));
+        Assert.True(NetEnchant.CloseAfterResultAnimation(NetEnchant.ResultSuccess));
+        Assert.True(NetEnchant.CloseAfterResultAnimation(NetEnchant.ResultReset));
+        Assert.True(NetEnchant.CloseAfterResultAnimation(NetEnchant.ResultCrystallize));
+        Assert.True(NetEnchant.CloseAfterResultAnimation(NetEnchant.ResultCancel));
+    }
+
+    [Fact]
     public void Busy_casting_and_store_rejects_clear_the_window()
     {
         Assert.True(NetEnchant.ClearsWindow("enchant_busy"));

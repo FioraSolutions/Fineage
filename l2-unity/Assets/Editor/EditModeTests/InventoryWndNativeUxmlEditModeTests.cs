@@ -69,8 +69,7 @@ public sealed class InventoryWndNativeUxmlEditModeTests
         Assert.IsNotNull(root.Q("InvenWeight__track"));
         Assert.IsNotNull(root.Q<Label>("InvenWeight__text"));
         Assert.IsNotNull(root.Q<Button>("TrashButton"));
-
-        Assert.IsNull(root.Q("CrystallizeButton"), "CrystallizeButton is out of scope for FIN-480");
+        Assert.IsNotNull(root.Q<Button>("CrystallizeButton"), "CrystallizeButton (xdat InventoryWnd)");
     }
 
     [Test]

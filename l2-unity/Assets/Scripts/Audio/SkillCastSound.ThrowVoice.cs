@@ -43,7 +43,7 @@ public static partial class SkillCastSound
             SkillId = skillId,
             Caster = caster,
             Kind = kind ?? "",
-            StartTime = Time.realtimeSinceStartup,
+            StartTime = Time.time,
             ReleaseSec = releaseSec,
         };
     }
@@ -130,7 +130,7 @@ public static partial class SkillCastSound
         {
             ThrowVoiceKind = kind ?? "",
             ShotPlayed = false,
-            StartTime = Time.realtimeSinceStartup,
+            StartTime = Time.time,
             ShotDelaySec = releaseSec,
             SkillId = skillId,
             ScheduleGeneration = gen,
@@ -149,14 +149,14 @@ public static partial class SkillCastSound
                 return;
             pending.ShotPlayed = true;
             _pending[casterId] = pending;
-            t = Time.realtimeSinceStartup - pending.StartTime;
+            t = Time.time - pending.StartTime;
             planned = pending.ShotDelaySec;
             skillId = pending.SkillId;
             throwKind = pending.ThrowVoiceKind;
         }
         else if (TryGetThrowVoiceCast(casterId, out ThrowVoiceCast cast))
         {
-            t = Time.realtimeSinceStartup - cast.StartTime;
+            t = Time.time - cast.StartTime;
             planned = cast.ReleaseSec;
             skillId = cast.SkillId;
             throwKind = cast.Kind;

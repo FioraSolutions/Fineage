@@ -71,6 +71,7 @@ public sealed class SkillHitPresentationKindEditModeTests
 
         Assert.IsTrue(_fx.Caster.IsSoulshotCharged, "spell rows must not consume soulshot on the mob impact path");
         _fx.AssertSpellRowsOnly(rowCount: 1);
+        _fx.ResetRecorder();
         Assert.IsTrue(
             CombatPipelineRuntime.Pipeline.OnClipNotify(
                 _fx.Caster, CasterId, CombatCueKind.AttackerVoice, "Atk01_1HS_FFighter", cycle: 1, float.NaN, float.NaN));

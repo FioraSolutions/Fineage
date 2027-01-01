@@ -26,6 +26,7 @@ public partial class ToolTipSimple : L2PopupWindow, IToolTips
 
     public void ForceHide()
     {
+        StopBuffPanelHoverWatch();
         TooltipLifecycle.Unwatch(ForceHide);
         if (_windowEle != null)
             _windowEle.style.display = DisplayStyle.None;
@@ -44,13 +45,27 @@ public partial class ToolTipSimple : L2PopupWindow, IToolTips
             _contentInside.MarkDirtyRepaint();
 
             AddData(ids, template);
-            bool isBelow = GetForceBelow(ids);
+            int slotType = int.Parse(ids[1]);
+            bool isBuffPanel = slotType == (int)SlotType.BuffPanel;
+            bool isBelow = isBuffPanel ? false : GetForceBelow(ids);
             _selectShow = ve;
             TooltipLifecycle.WatchSource(ve, ForceHide);
-            //esle position layout != 0 <--- (EndNewPosition add new Vector2(0,0))
-            //This means the layout did not return to the base, most likely this is an error. Restarting the transition to a new position
-            //if (_windowEle.worldBound.height != 0)
-            if (_contentInside.worldBound.height != 0)
+            if (isBuffPanel)
+            {
+                int layoutFrames = 0;
+                while (_contentInside != null
+                       && _contentInside.worldBound.height == 0f
+                       && layoutFrames < 60)
+                {
+                    layoutFrames++;
+                    yield return null;
+                }
+
+                PositionBuffTooltip(ve);
+                BeginBuffPanelHoverWatch(ids, ve);
+                yield return null;
+            }
+            else if (_contentInside.worldBound.height != 0)
             {
                 _showToolTip.Show(_selectShow , isBelow);
                 yield return new WaitForEndOfFrame();

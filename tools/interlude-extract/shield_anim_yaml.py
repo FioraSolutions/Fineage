@@ -42,6 +42,80 @@ def _editor_curve_block_before_marker(text: str, marker: str, lookback: int = 12
     return chunk[start:]
 
 
+def _native_shield_quat_keys(text: str, bone_path: str) -> list[tuple[float, dict[str, float]]] | None:
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        if lines[i] != "  - curve:":
+            i += 1
+            continue
+        j = i + 1
+        path_val = None
+        while j < len(lines):
+            if lines[j].startswith("    path: "):
+                path_val = lines[j][len("    path: ") :].strip()
+                break
+            if lines[j] == "  - curve:" or lines[j].startswith("  m_Compressed:"):
+                break
+            j += 1
+        if path_val == bone_path:
+            curve_start = None
+            for k in range(i, min(j + 80, len(lines))):
+                if lines[k] == "      m_Curve:":
+                    curve_start = k + 1
+                    break
+            if curve_start is None:
+                return None
+            keys: list[tuple[float, dict[str, float]]] = []
+            pat = re.compile(
+                r"        time: ([0-9.]+)\n"
+                r"        value: \{x: ([^,]+), y: ([^,]+), z: ([^,]+), w: ([^}]+)\}"
+            )
+            block = "\n".join(lines[curve_start : min(curve_start + 500, len(lines))])
+            for m in pat.finditer(block):
+                t = float(m.group(1))
+                q = {
+                    "x": float(m.group(2)),
+                    "y": float(m.group(3)),
+                    "z": float(m.group(4)),
+                    "w": float(m.group(5)),
+                }
+                keys.append((t, qnorm(q)))
+            return keys if keys else None
+        i += 1
+    return None
+
+
+def sample_shield_quat_at(text: str, bone_path: str, time: float) -> dict[str, float] | None:
+    has_editor = any(
+        f"{ROT_ATTR_PREFIX}{comp}\n    path: {bone_path}\n" in text for comp in "xyzw"
+    )
+    if has_editor:
+        wc = {}
+        for c in "xyzw":
+            v = editor_float_value_at(text, bone_path, c, time)
+            if v is None:
+                return _eval_native_shield_quat_at(text, bone_path, time)
+            wc[c] = v
+        return qnorm(wc)
+    return _eval_native_shield_quat_at(text, bone_path, time)
+
+
+def _eval_native_shield_quat_at(text: str, bone_path: str, time: float) -> dict[str, float] | None:
+    keys = _native_shield_quat_keys(text, bone_path)
+    if not keys:
+        return None
+    if time <= keys[0][0]:
+        return keys[0][1]
+    for i in range(1, len(keys)):
+        if time <= keys[i][0]:
+            t0, q0 = keys[i - 1]
+            t1, q1 = keys[i]
+            u = (time - t0) / (t1 - t0) if t1 > t0 else 0.0
+            return qnorm({c: q0[c] + (q1[c] - q0[c]) * u for c in "xyzw"})
+    return keys[-1][1]
+
+
 def editor_float_value_at(text: str, bone_path: str, comp: str, time: float = 0.0) -> float | None:
     marker = f"{ROT_ATTR_PREFIX}{comp}\n    path: {bone_path}\n"
     block = _editor_curve_block_before_marker(text, marker)

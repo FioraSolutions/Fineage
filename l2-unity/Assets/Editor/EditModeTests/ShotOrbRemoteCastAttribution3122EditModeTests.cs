@@ -34,6 +34,7 @@ public sealed class ShotOrbRemoteCastAttribution3122EditModeTests
     readonly List<(float delay, Action action)> _delayed = new List<(float, Action)>();
 
     Action<float, Action> _prevDelayed;
+    Action<float, Action> _prevDelayedScaled;
     Func<string, AudioClip> _prevLoad;
     object _prevPipeline;
     SkillExecutor _prevExecutor;
@@ -67,9 +68,8 @@ public sealed class ShotOrbRemoteCastAttribution3122EditModeTests
         CombatPacketServices.Bind(facing: _facing);
 
         _delayed.Clear();
-        _prevDelayed = InterludeSfxBridge.PlayDelayed;
+        EditModeCastSoundScheduleHarness.WireDelayedCapture(_delayed, out _prevDelayedScaled, out _prevDelayed);
         _prevLoad = InterludeSfxBridge.LoadClip;
-        InterludeSfxBridge.PlayDelayed = (d, a) => _delayed.Add((d, a));
         InterludeSfxBridge.LoadClip = _ => StubClip;
 
         _entities = new WorldEntityRegistry<Entity>();
@@ -115,7 +115,7 @@ public sealed class ShotOrbRemoteCastAttribution3122EditModeTests
     [TearDown]
     public void TearDown()
     {
-        InterludeSfxBridge.PlayDelayed = _prevDelayed;
+        EditModeCastSoundScheduleHarness.RestoreDelayedCapture(_prevDelayedScaled, _prevDelayed);
         InterludeSfxBridge.LoadClip = _prevLoad;
         SkillCastPipelinePacketServices.Bind(_prevPipeline as SkillCastPipeline);
         SkillExecutorPacketServices.Bind(_prevExecutor);

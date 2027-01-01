@@ -5,22 +5,22 @@ public class DataProviderCraftItem : AbstractDataFunction
 {
 
 
-    public void SetDataInfo(VisualElement container, ItemInstance itemInstance , RecipeData recipeData)
+    public void SetDataInfo(VisualElement container, ItemInstance itemInstance, RecipeData recipeData)
     {
-        if (container != null)
+        if (container == null)
+            return;
+
+        if (recipeData == null)
         {
+            Debug.LogError("[Craft] Craft detail header: RecipeData is null.");
+            return;
+        }
 
-            //labelName
-            //labelMpData
-            //labelChanceData
-            //labelReceiveData
-            //labellQuantityData
+        // MP cost and success % come from the recipe catalog (same source as server recipes.json).
+        int rate = recipeData.SuccessRate;
+        int mpCost = recipeData.MpCost;
 
-            int rate = recipeData.SuccessRate;
-            int mpCost = recipeData.MpCost;
-
-
-            IDataTips text = ToolTipManager.GetInstance().GetProductText(itemInstance);
+        IDataTips text = ToolTipManager.GetInstance().GetProductText(itemInstance);
 
             VisualElement groupBoxIcon = container.Q<VisualElement>("GrowIcon");
             VisualElement icon = container.Q<VisualElement>("icon");
@@ -50,7 +50,5 @@ public class DataProviderCraftItem : AbstractDataFunction
             string quantity = (inventory == null)? "0" : inventory.Count.ToString();
             Label labellQuantityData = container.Q<Label>("labellQuantityData");
             AddElementIfNotEmpty(labellQuantityData, labellQuantityData, quantity);
-
-        }
     }
 }

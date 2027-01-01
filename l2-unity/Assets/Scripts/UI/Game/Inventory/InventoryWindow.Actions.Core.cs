@@ -13,6 +13,15 @@ public partial class InventoryWindow : L2PopupWindow
         base.InitWindow(root);
 
         InitializeNativeChrome();
+        BindCrystallizeChrome();
+
+        Button crystallizeBtn = (Button)GetElementById("CrystallizeButton");
+        if (crystallizeBtn != null)
+        {
+            crystallizeBtn.AddManipulator(new ButtonClickSoundManipulator(crystallizeBtn));
+            crystallizeBtn.AddManipulator(new TooltipManipulator(crystallizeBtn, "Crystallize"));
+            _ = new L2Slot(crystallizeBtn, 101, SlotType.Crystallize);
+        }
 
         Button trashBtn = (Button)GetElementById("TrashButton");
         if (trashBtn != null)

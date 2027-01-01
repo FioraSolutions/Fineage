@@ -7405,6 +7405,41 @@
     color: rgb(220, 220, 220);
 }
 
+.il-native-inventory-crystallize-btn {
+    display: none;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    max-width: 34px;
+    max-height: 34px;
+    margin-left: 14px;
+    margin-top: 11px;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-crystallize-bg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 34px;
+    height: 34px;
+    background-image: resource('Data/UI/Inventory/adenacalculate_recipe');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-crystallize-btn:hover .il-native-inventory-crystallize-bg {
+    background-image: resource('Data/UI/Inventory/adenacalculate_recipe_over');
+}
+
+.il-native-inventory-crystallize-btn:active .il-native-inventory-crystallize-bg {
+    background-image: resource('Data/UI/Inventory/adenacalculate_recipe');
+}
+
 .il-native-inventory-trash-btn {
     width: 34px;
     height: 34px;
@@ -8124,4 +8159,264 @@
     color: rgb(220, 220, 220);
     font-size: 12px;
     -unity-font: resource('Data/UI/Font/tahoma');
+}
+
+/* ShopWnd / WarehouseWnd shared plate (docs/ui-original/ShopWnd.json, 256x401). */
+.il-native-dealer-window {
+    position: absolute;
+    width: 256px;
+    min-width: 256px;
+    max-width: 256px;
+    height: 401px;
+    min-height: 401px;
+    max-height: 401px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+}
+
+.il-native-dealer-back {
+    width: 256px;
+    height: 381px;
+    min-width: 256px;
+    max-width: 256px;
+    min-height: 381px;
+    max-height: 381px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-image: resource('Data/UI/Merchant/Interlude/Store1_back');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-dealer-panel-title {
+    margin-left: 11px;
+    margin-top: 12px;
+    height: 17px;
+    color: rgb(220, 217, 220);
+    font-size: 12px;
+    -unity-text-align: upper-left;
+    padding: 0;
+}
+
+.il-native-dealer-panel-title-bottom {
+    margin-top: 0;
+    position: absolute;
+    top: 178px;
+    left: 0;
+}
+
+.il-native-dealer-scroll {
+    position: absolute;
+    left: 9px;
+    width: 239px;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-dealer-scroll-top {
+    top: 48px;
+    height: 139px;
+    max-height: 139px;
+}
+
+.il-native-dealer-scroll-bottom {
+    top: 215px;
+    height: 104px;
+    max-height: 104px;
+}
+
+.il-native-dealer-slot-host {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+}
+
+.il-native-dealer-footer {
+    position: absolute;
+    left: 0;
+    top: 328px;
+    width: 256px;
+    height: 40px;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding-left: 28px;
+    padding-right: 9px;
+}
+
+.il-native-dealer-weight-row {
+    flex-direction: row;
+    align-items: flex-start;
+    width: 70px;
+    min-width: 70px;
+    max-width: 70px;
+    height: 12px;
+    flex-shrink: 0;
+    overflow: visible;
+}
+
+.il-native-dealer-weight-icon {
+    width: 16px;
+    height: 12px;
+    min-width: 16px;
+    max-width: 16px;
+    flex-shrink: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_WindowIconWeight');
+    background-size: 16px 16px;
+    background-position: left top;
+    background-repeat: no-repeat;
+}
+
+.il-native-dealer-weight {
+    width: 54px;
+    height: 12px;
+    min-width: 54px;
+    max-width: 54px;
+    position: relative;
+    margin-left: 0;
+    flex-shrink: 0;
+}
+
+.il-native-dealer-weight-track {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 12px;
+    background-color: rgb(22, 22, 22);
+    border-width: 1px;
+    border-color: rgb(59, 59, 59);
+}
+
+.il-native-dealer-weight-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 12px;
+    width: 0;
+    overflow: hidden;
+    flex-direction: row;
+}
+
+.il-native-dealer-weight-cap-left,
+.il-native-dealer-weight-cap-center,
+.il-native-dealer-weight-cap-right {
+    height: 12px;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-dealer-weight-cap-left {
+    width: 4px;
+    min-width: 4px;
+    max-width: 4px;
+    flex-shrink: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Weight1');
+}
+
+.il-native-dealer-weight-cap-center {
+    flex-grow: 1;
+    min-width: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Weight2');
+}
+
+.il-native-dealer-weight-cap-right {
+    width: 4px;
+    min-width: 4px;
+    max-width: 4px;
+    flex-shrink: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Weight3');
+}
+
+.il-native-dealer-weight-text {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 12px;
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    -unity-text-align: middle-center;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    color: rgb(220, 220, 220);
+}
+
+.il-native-dealer-price-column {
+    width: 147px;
+    min-width: 147px;
+    max-width: 147px;
+    height: 36px;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.il-native-dealer-const-label {
+    position: absolute;
+    right: 96px;
+    width: 60px;
+    height: 17px;
+    color: rgb(220, 217, 220);
+    font-size: 11px;
+    -unity-text-align: middle-right;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-dealer-price-const {
+    top: 4px;
+}
+
+.il-native-dealer-adena-const {
+    top: 23px;
+}
+
+.il-native-dealer-value-label {
+    position: absolute;
+    right: 0;
+    width: 89px;
+    height: 17px;
+    color: rgb(223, 222, 222);
+    font-size: 11px;
+    -unity-text-align: middle-right;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background-color: rgb(22, 22, 22);
+    border-width: 1px;
+    border-color: rgb(59, 59, 59);
+}
+
+.il-native-dealer-price-value {
+    top: 4px;
+}
+
+.il-native-dealer-adena-value {
+    top: 23px;
+}
+
+.il-native-dealer-footer-buttons {
+    position: absolute;
+    left: 51px;
+    top: 352px;
+    width: 156px;
+    height: 23px;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.il-native-dealer-action-btn {
+    width: 76px;
+    height: 23px;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
 }

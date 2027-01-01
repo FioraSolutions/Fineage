@@ -33,7 +33,10 @@ defaultproperties
          LifetimeRange=(Min=2.0000000,Max=2.0000000)
          InitialDelayRange=(Min=1.0000000,Max=1.0000000)
          UseVelocityScale=true
-         VelocityScale=/* Array type was not detected. */
+         VelocityScale(0)=(RelativeTime=0.0000000,RelativeVelocity=(X=0.0000000,Y=0.0000000,Z=5.0000000))
+         VelocityScale(1)=(RelativeTime=0.2900000,RelativeVelocity=(X=0.0000000,Y=0.0000000,Z=0.0000000))
+         VelocityScale(2)=(RelativeTime=0.5000000,RelativeVelocity=(X=0.0000000,Y=0.0000000,Z=0.0000000))
+         VelocityScale(3)=(RelativeTime=0.6000000,RelativeVelocity=(X=0.0000000,Y=0.0000000,Z=0.0000000))
          end object
      End Object
      Emitters(0)=VertMeshEmitter'VertMeshEmitter0'

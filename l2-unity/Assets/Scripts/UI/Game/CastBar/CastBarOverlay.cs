@@ -11,7 +11,7 @@ public sealed class CastBarOverlay : MonoBehaviour
 {
     static CastBarOverlay _instance;
 
-    float _endRealtime;
+    float _endTime;
     float _duration;
     bool _active;
 
@@ -28,10 +28,10 @@ public sealed class CastBarOverlay : MonoBehaviour
         }
 
         float duration = castTimeMs / 1000f;
-        float now = Time.realtimeSinceStartup;
+        float now = Time.time;
         _instance._duration = duration;
-        // Same clock as SkillCastSound / InterludeSfx.PlayAfter (realtime).
-        _instance._endRealtime = now + duration;
+        // Same clock as cast animation / SkillCastSound release scheduling (Time.time).
+        _instance._endTime = now + duration;
         _instance._active = true;
     }
 
@@ -48,7 +48,7 @@ public sealed class CastBarOverlay : MonoBehaviour
         {
             if (_instance == null || !_instance._active || _instance._duration <= 0f)
                 return -1f;
-            return Mathf.Clamp01((_instance._endRealtime - Time.realtimeSinceStartup) / _instance._duration);
+            return Mathf.Clamp01((_instance._endTime - Time.time) / _instance._duration);
         }
     }
 
@@ -57,7 +57,7 @@ public sealed class CastBarOverlay : MonoBehaviour
         if (!_active || _duration <= 0f)
             return;
 
-        if (_endRealtime - Time.realtimeSinceStartup > 0f)
+        if (_endTime - Time.time > 0f)
             return;
 
         _active = false;

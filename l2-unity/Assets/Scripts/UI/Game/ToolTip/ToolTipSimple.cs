@@ -14,6 +14,7 @@ public partial class ToolTipSimple : L2PopupWindow, IToolTips
     private VisualElement _content;
     private VisualTreeAsset _windowTemplateWeapon;
     private VisualTreeAsset _windowTemplateSkill;
+    private VisualTreeAsset _windowTemplateAbnormal;
     private VisualTreeAsset _windowTemplateSimple;
     private VisualTreeAsset _windowTemplateString;
     private VisualTreeAsset _windowTemplateAcccesories;

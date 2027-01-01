@@ -38,7 +38,11 @@ public static class PooledNpcAnimatorLifecycle
             return;
 
         Entity entity = ResolveEntity(root);
-        bool living = entity == null || !entity.GetDead();
+        bool pooledCorpseCheckout = !poolReturn
+            && entity != null
+            && entity.ActionSlot != null
+            && entity.ActionSlot.DeathPoseHeld;
+        bool living = entity == null || !entity.GetDead() || pooledCorpseCheckout;
 
         // Caller deactivated the corpse before ReturnToPool (#2599, #2124): the Animator snapshot is
         // already frozen — touching speed / rebind here can drop Death on an inactive hierarchy.
