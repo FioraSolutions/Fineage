@@ -2,11 +2,16 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 public partial class L2T3DInfoParser {
     public static L2TerrainInfo terrainInfo;
     public static string t3dPath;
+
+    static readonly Regex SkinOverrideRe = new Regex(
+        @"Skins\((?<index>\d+)\)\s*=\s*(?:Material|Texture|Shader)'(?<path>[^']+)'",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     public static L2TerrainInfo LoadMetadata(string mapName) {
         t3dPath = StaticMeshUtils.GetT3DPath(mapName);
@@ -147,6 +152,15 @@ public partial class L2T3DInfoParser {
                         if (line.StartsWith("bBlockNonZeroExtentTraces=")) {
                             mesh.collision.bBlockNonZeroExtentTraces = L2MetaDataUtils.ParseT3dBoolLine(line);
                             mesh.collision.parsedFlagsMask |= L2StaticMeshActorCollisionFlagMask.BlockNonZeroExtentTraces;
+                        }
+
+                        Match skinMatch = SkinOverrideRe.Match(line);
+                        if (skinMatch.Success) {
+                            int skinIndex = int.Parse(skinMatch.Groups["index"].Value);
+                            string skinPath = skinMatch.Groups["path"].Value;
+                            if (mesh.skinOverrides == null)
+                                mesh.skinOverrides = new Dictionary<int, string>();
+                            mesh.skinOverrides[skinIndex] = skinPath;
                         }
                     }
                     if (!sawStaticMesh) {
