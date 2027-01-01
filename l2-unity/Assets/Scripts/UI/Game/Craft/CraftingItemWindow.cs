@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 using VContainer;
 
 
-public class CraftingItemWindow : L2PopupWindow
+public partial class CraftingItemWindow : L2PopupWindow
 {
 
     private ICreatorSimpleTrade _creatorSimpleTrade;
@@ -47,19 +47,13 @@ public class CraftingItemWindow : L2PopupWindow
 
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/Craft/CraftingItemWindow");
+        _windowTemplate = LoadAsset(CraftingItemWindowCatalog.UxmlResource);
         _creatorSimpleTrade.LoadAsset(LoadAsset);
-
     }
 
     protected override IEnumerator BuildWindow(VisualElement root)
     {
         InitWindow(root);
-
-        var dragArea = GetElementByClass("drag-area");
-        DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-        dragArea.AddManipulator(drag);
-
 
         VisualElement containerTradeSlots = GetElementById("BodyBox");
         _creatorSimpleTrade.CreateSlots(containerTradeSlots, SlotType.RecipeCraftItem , 18);
@@ -70,13 +64,10 @@ public class CraftingItemWindow : L2PopupWindow
         var createButton = GetElementById("CreateButton");
         var backButton = GetElementById("BackButton");
 
-        // Register button callbacks
         closeButton.RegisterCallback<ClickEvent>(OnCloseButtonClick);
         createButton.RegisterCallback<ClickEvent>(OnCreateButtonClick);
         backButton.RegisterCallback<ClickEvent>(OnBackButtonClick);
 
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterClickWindowEvent(_windowEle, dragArea);
         OnCenterScreen(_root);
 
         yield return new WaitForEndOfFrame();
