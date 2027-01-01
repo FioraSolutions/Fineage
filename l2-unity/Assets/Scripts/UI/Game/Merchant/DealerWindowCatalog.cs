@@ -22,6 +22,14 @@ public static class DealerWindowCatalog
     public const float FooterPriceRowTop = 332f;
     public const float FooterAdenaRowTop = 351f;
     public const float FooterRowHeight = 17f;
+    public const float FooterButtonsTop = 372f;
+    public const float FooterButtonsHeight = 23f;
+
+    public const float ItemWindowWidth = 239f;
+    public const int ItemWindowColumns = 6;
+    public const float ItemIconSize = 32f;
+    public const float ItemGapX = 5f;
+    public const float ItemGapY = 3f;
 
     public const int SysstringPrivateWarehouseTitle = 1216;
     public const int SysstringClanWarehouseTitle = 1217;
