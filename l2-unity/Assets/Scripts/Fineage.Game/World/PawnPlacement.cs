@@ -52,6 +52,43 @@ public static class PawnPlacement
     /// Height of the lowest foot bone (Foot / Toe0, never a Nub) above the root, in the pose the rig has right now.
     /// Hair, face, armor and weapon meshes are irrelevant here: only the skeleton is read.
     /// </summary>
+    /// <summary>
+    /// Lowest foot-bone height above the root across several samples of a locomotion clip (Wait on spawn).
+    /// Caller should disable the <see cref="Animator"/> while sampling so poses are deterministic.
+    /// </summary>
+    public static bool TryMeasureLowestFootClearanceDuringClip(
+        GameObject rootGo,
+        AnimationClip clip,
+        int samples,
+        out float lowestClearance)
+    {
+        lowestClearance = 0f;
+        if (rootGo == null || clip == null || samples < 1)
+            return false;
+
+        Transform root = rootGo.transform;
+        float lowest = float.PositiveInfinity;
+        bool found = false;
+        int steps = samples;
+        for (int i = 0; i <= steps; i++)
+        {
+            float t = clip.length * i / steps;
+            clip.SampleAnimation(rootGo, t);
+            if (!TryMeasureFootClearance(root, out float clearance))
+                continue;
+            if (!found || clearance < lowest)
+            {
+                lowest = clearance;
+                found = true;
+            }
+        }
+
+        if (!found)
+            return false;
+        lowestClearance = lowest;
+        return true;
+    }
+
     public static bool TryMeasureFootClearance(Transform root, out float clearance)
     {
         clearance = 0f;

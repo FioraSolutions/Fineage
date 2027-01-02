@@ -59,6 +59,31 @@ public sealed class PawnPlacementEditModeTests
     }
 
     [Test]
+    public void Lowest_foot_clearance_during_clip_uses_the_minimum_sample()
+    {
+        var root = new GameObject("pawn");
+        var foot = new GameObject("Bip01_L_Toe0");
+        foot.transform.SetParent(root.transform, false);
+        var clip = new AnimationClip { name = "test", legacy = true };
+        clip.SetCurve(
+            "Bip01_L_Toe0",
+            typeof(Transform),
+            "localPosition.y",
+            new AnimationCurve(new Keyframe(0f, 0.05f), new Keyframe(1f, -0.35f)));
+        try
+        {
+            Assert.IsTrue(
+                PawnPlacement.TryMeasureLowestFootClearanceDuringClip(root, clip, 4, out float lowest));
+            Assert.Less(lowest, PawnFeetProfile.MinFootBoneClearanceMeters);
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+            Object.DestroyImmediate(clip);
+        }
+    }
+
+    [Test]
     public void Foot_clearance_reads_the_skeleton_and_ignores_head_height_meshes()
     {
         var root = new GameObject("pawn");
