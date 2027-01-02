@@ -1022,9 +1022,7 @@ public sealed class NetReceiveEditModeTests
         int total = frame.Length - 4;
         byte[] rented = ArrayPool<byte>.Shared.Rent(total);
         Buffer.BlockCopy(frame, 4, rented, 0, total);
-        Assert.IsTrue(RxPacketLease.TryCreate(rented, total, out RxPacketLease lease, out string error), error);
-        NetRxPayloadAccess.Register(lease);
-        return lease.Envelope;
+        return NetFramingPooled.AdoptRentedFrameBody(rented, total);
     }
 
     [Test]
