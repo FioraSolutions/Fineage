@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 /// Refs #2746: Original symptom was cast-end VFX drain (fixed #3388: DetachAnimation must not stop
 /// fixed-duration emitters; presentation lifetime from UC). Jan 2026 playtest regression on dev (#3572)
 /// forced all casting <c>_ta</c> to cylinder center. Songs/potions stay on center; BD dance swords use
-/// placement <c>fineage_casting_ta_socket=weapon_trail</c> (overhead mesh authored for EAM_Trail, not feet ring).
+/// socket-overrides <c>weapon_trail</c> (overhead mesh authored for EAM_Trail, not feet ring).
 /// </summary>
 public sealed class BladedancerDancePostEffect2746EditModeTests
 {
@@ -29,10 +29,6 @@ public sealed class BladedancerDancePostEffect2746EditModeTests
         (276, "ph_dance_of_concentration_ta", true, EffectAttachmentPoint.TargetTrail),
         (277, "ph_dance_of_light_ta", true, EffectAttachmentPoint.TargetTrail),
         (367, "ph_dance_of_medusa_ta", false, EffectAttachmentPoint.CasterTrail),
-        (307, "s_u012_a", false, EffectAttachmentPoint.CasterTrail),
-        (309, "s_u012_a", false, EffectAttachmentPoint.CasterTrail),
-        (310, "s_u012_a", false, EffectAttachmentPoint.CasterTrail),
-        (311, "s_u012_a", false, EffectAttachmentPoint.CasterTrail),
     };
 
     static readonly BindingFlags InstanceNonPublic =

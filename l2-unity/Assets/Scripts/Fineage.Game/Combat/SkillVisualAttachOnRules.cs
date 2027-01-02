@@ -26,23 +26,28 @@ public static class SkillVisualAttachOnRules
             return EffectAttachmentPoint.CasterTrail;
 
         // _ta (PHYS_Trailer): shot/explosion/union_target buff rings use cylinder center (#3536 / #3569).
-        // Casting/channeling: default cylinder center (#3572). Override via placement TSV
-        // fineage_casting_ta_socket=weapon_trail for overhead sword dances (#2746).
+        // Casting/channeling: default cylinder center (#3572). Override via socket-overrides TSV (#2746).
         if (string.Equals(suffix, "_ta", StringComparison.OrdinalIgnoreCase))
         {
             if (IsShotLikeImpactPhase(phase))
                 return onTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
-            if (IsCastBoundPhase(phase) &&
-                string.Equals(
-                    fineageCastingTaSocket,
-                    SkillEffectPlacementFineageSockets.WeaponTrail,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                return onTarget ? EffectAttachmentPoint.TargetTrail : EffectAttachmentPoint.CasterTrail;
-            }
 
             if (IsCastBoundPhase(phase))
-                return onTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
+            {
+                SkillEffectPlacementFineageSockets.RequireKnownCastingTaSocket(
+                    fineageCastingTaSocket,
+                    skillId: 0,
+                    phase,
+                    effectClass);
+                if (string.Equals(
+                        fineageCastingTaSocket,
+                        SkillEffectPlacementFineageSockets.WeaponTrail,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return onTarget ? EffectAttachmentPoint.TargetTrail : EffectAttachmentPoint.CasterTrail;
+                }
+            }
+
             return onTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
         }
 
@@ -70,6 +75,11 @@ public static class SkillVisualAttachOnRules
                 out string fromTable))
         {
             socket = fromTable;
+            SkillEffectPlacementFineageSockets.RequireKnownCastingTaSocket(
+                socket,
+                skillId,
+                NormalizeLaunchPhase(phase),
+                effectClass);
         }
 
         return ResolveAttachOnNineTrail(phase, effectClass, onTarget, socket);

@@ -5,8 +5,9 @@ using System.IO;
 using UnityEngine;
 
 /// <summary>
-/// Runtime/editor lookup for <c>skill-effect-placement.tsv</c> column
-/// <c>fineage_casting_ta_socket</c> (data override; not in retail LineageEffect dump).
+/// Committed overrides in <c>skill-effect-placement-socket-overrides.tsv</c> for casting/channeling
+/// <c>_ta</c> attach_on=9 when #3572 center default is wrong (BD overhead sword dances, #2746).
+/// Not part of the generated <c>skill-effect-placement.tsv</c>.
 /// </summary>
 public static class SkillEffectPlacementFineageSockets
 {
@@ -67,6 +68,30 @@ public static class SkillEffectPlacementFineageSockets
         return true;
     }
 
+    /// <summary>Reject typos; never silently treat an unknown socket as cylinder center.</summary>
+    public static void RequireKnownCastingTaSocket(
+        string socket,
+        int skillId,
+        string phase,
+        string effectClass)
+    {
+        if (string.IsNullOrEmpty(socket))
+            return;
+
+        if (string.Equals(socket, WeaponTrail, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(socket, CylinderCenter, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string message =
+            "[SkillVisual] unknown fineage_casting_ta_socket=\"" + socket + "\" skill_id=" +
+            skillId.ToString(CultureInfo.InvariantCulture) + " phase=" + (phase ?? "") + " effect_class=" +
+            (effectClass ?? "");
+        Debug.LogError(message);
+        throw new InvalidOperationException(message);
+    }
+
     static void EnsureLoaded()
     {
         if (_loadAttempted)
@@ -74,10 +99,14 @@ public static class SkillEffectPlacementFineageSockets
         _loadAttempted = true;
         _byRow = new Dictionary<Key, string>();
 
-        string path = Path.GetFullPath(
-            Path.Combine(Application.dataPath, "..", "docs", "interlude-ref", "skills", "skill-effect-placement.tsv"));
-        if (!File.Exists(path))
+        string path = ResolveOverridesPath();
+        if (path == null || !File.Exists(path))
+        {
+            Debug.LogError(
+                "[SkillVisual] missing skill-effect-placement-socket-overrides at " +
+                (path ?? "(null)") + "; BD dance _ta trail overrides unavailable");
             return;
+        }
 
         string[] lines = File.ReadAllLines(path);
         if (lines.Length < 2)
@@ -89,7 +118,10 @@ public static class SkillEffectPlacementFineageSockets
         int effectCol = IndexOf(header, "effect_class");
         int socketCol = IndexOf(header, "fineage_casting_ta_socket");
         if (skillCol < 0 || phaseCol < 0 || effectCol < 0 || socketCol < 0)
+        {
+            Debug.LogError("[SkillVisual] skill-effect-placement-socket-overrides.tsv header missing required columns");
             return;
+        }
 
         for (int i = 1; i < lines.Length; i++)
         {
@@ -104,8 +136,31 @@ public static class SkillEffectPlacementFineageSockets
             string socket = Col(cols, socketCol);
             if (socket.Length == 0)
                 continue;
+            RequireKnownCastingTaSocket(socket, skillId, phase, effect);
             _byRow[new Key { SkillId = skillId, Phase = phase, EffectClass = effect }] = socket;
         }
+    }
+
+    static string ResolveOverridesPath()
+    {
+        string streaming = Path.Combine(
+            Application.streamingAssetsPath,
+            "Data",
+            "Meta",
+            "SkillVisual",
+            "skill-effect-placement-socket-overrides.txt");
+        if (File.Exists(streaming))
+            return Path.GetFullPath(streaming);
+
+        string docs = Path.GetFullPath(
+            Path.Combine(
+                Application.dataPath,
+                "..",
+                "docs",
+                "interlude-ref",
+                "skills",
+                "skill-effect-placement-socket-overrides.tsv"));
+        return docs;
     }
 
     static int IndexOf(string[] header, string name)

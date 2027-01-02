@@ -173,6 +173,18 @@ public sealed class SkillVisualEamTrail2142EditModeTests
     }
 
     [Test]
+    public void Unknown_casting_ta_socket_throws_instead_of_center_fallback()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
+                "casting",
+                "ph_dance_of_warrior_ta",
+                onTarget: true,
+                fineageCastingTaSocket: "weapon_trai"));
+        StringAssert.Contains("unknown fineage_casting_ta_socket", ex.Message);
+    }
+
+    [Test]
     public void Song_264_and_dance_271_share_placement_fields_but_catalog_differs_trail_vs_center()
     {
         SkillVisualResolution r = LoadCatalog().Resolve(264, 1, Present);
