@@ -24,6 +24,8 @@ public static class L2StaticMeshRenderFlagsData
         public float l2LodViewDuration;
         public bool hasL2CurrentLod;
         public int l2CurrentLod;
+        public bool hasRangeForIgnoredRange;
+        public float rangeForIgnoredRangeUu;
     }
 
     static Dictionary<string, Dictionary<string, Actor>> _byTile;
@@ -69,7 +71,7 @@ public static class L2StaticMeshRenderFlagsData
 
         string header = lines[0].Trim();
         const string expected = "tile\tactor\tbUnlit\tbShadowCast\tbStaticLighting\tbIgnoredRange\t"
-            + "L2LodViewDuration\tL2CurrentLod";
+            + "L2LodViewDuration\tL2CurrentLod\tRangeForIgnoredRange";
         if (header != expected)
             throw new InvalidDataException(source + ": unexpected header: " + header);
 
@@ -79,8 +81,8 @@ public static class L2StaticMeshRenderFlagsData
             if (line.Length == 0)
                 continue;
             string[] cells = line.Split('\t');
-            if (cells.Length != 8)
-                throw new InvalidDataException(source + ":" + (i + 1) + " expected 8 columns: " + line);
+            if (cells.Length != 9)
+                throw new InvalidDataException(source + ":" + (i + 1) + " expected 9 columns: " + line);
 
             var actor = new Actor
             {
@@ -100,6 +102,11 @@ public static class L2StaticMeshRenderFlagsData
             {
                 actor.hasL2CurrentLod = true;
                 actor.l2CurrentLod = int.Parse(cells[7], CultureInfo.InvariantCulture);
+            }
+            if (cells[8].Length > 0)
+            {
+                actor.hasRangeForIgnoredRange = true;
+                actor.rangeForIgnoredRangeUu = float.Parse(cells[8], CultureInfo.InvariantCulture);
             }
 
             if (!byTile.TryGetValue(actor.Tile, out Dictionary<string, Actor> bucket))

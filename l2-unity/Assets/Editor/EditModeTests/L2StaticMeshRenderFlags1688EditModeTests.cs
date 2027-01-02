@@ -41,9 +41,10 @@ public sealed class L2StaticMeshRenderFlags1688EditModeTests
     {
         string[] lines =
         {
-            "tile\tactor\tbUnlit\tbShadowCast\tbStaticLighting\tbIgnoredRange\tL2LodViewDuration\tL2CurrentLod",
-            "17_25\tStaticMeshActor1\t0\t1\t1\t0\t\t",
-            "17_25\tStaticMeshActor2\t1\t0\t1\t1\t1.8\t2",
+            "tile\tactor\tbUnlit\tbShadowCast\tbStaticLighting\tbIgnoredRange\tL2LodViewDuration\tL2CurrentLod\tRangeForIgnoredRange",
+            "17_25\tStaticMeshActor1\t0\t1\t1\t0\t\t\t",
+            "17_25\tStaticMeshActor2\t1\t0\t1\t1\t1.8\t2\t",
+            "17_25\tStaticMeshActor577\t0\t1\t1\t1\t\t\t20000",
         };
         L2StaticMeshRenderFlagsData.Parse(lines, "test.tsv", out Dictionary<string, Dictionary<string, L2StaticMeshRenderFlagsData.Actor>> byTile);
 
@@ -53,6 +54,10 @@ public sealed class L2StaticMeshRenderFlags1688EditModeTests
         Assert.IsTrue(row.bIgnoredRange);
         Assert.IsTrue(row.hasL2LodViewDuration);
         Assert.AreEqual(2, row.l2CurrentLod);
+
+        Assert.IsTrue(byTile["17_25"].TryGetValue("StaticMeshActor577", out L2StaticMeshRenderFlagsData.Actor capped));
+        Assert.IsTrue(capped.hasRangeForIgnoredRange);
+        Assert.AreEqual(20000f, capped.rangeForIgnoredRangeUu, 1e-3f);
     }
 
     [Test]

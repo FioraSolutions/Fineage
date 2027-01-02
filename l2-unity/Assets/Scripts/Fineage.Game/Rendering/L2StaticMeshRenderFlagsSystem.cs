@@ -40,6 +40,8 @@ public static class L2StaticMeshRenderFlagsSystem
             component.l2LodViewDuration = row.l2LodViewDuration;
             component.hasL2CurrentLod = row.hasL2CurrentLod;
             component.l2CurrentLod = row.l2CurrentLod;
+            component.hasRangeForIgnoredRange = row.hasRangeForIgnoredRange;
+            component.rangeForIgnoredRangeUu = row.rangeForIgnoredRangeUu;
 
             L2StaticMeshRenderFlagsApply.ApplyToHierarchy(child.gameObject, component);
             bound++;

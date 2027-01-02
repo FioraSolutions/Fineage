@@ -117,6 +117,7 @@ public sealed class L2StaticMeshInstancedBatch : MonoBehaviour
 
         float modelScale = InterludeVisibilityOptions.TierDistanceScaleForModelDetail();
         _bands = L2StaticMeshClipDistances.Current;
+        float terrainClipScale = InterludeWorldViewDistance.Current.TerrainClipScale;
 
         foreach (Group group in _groups.Values)
         {
@@ -128,8 +129,13 @@ public sealed class L2StaticMeshInstancedBatch : MonoBehaviour
             {
                 Vector3 pos = group.Matrices[i].GetColumn(3);
                 float distance = Vector3.Distance(origin, pos) / Mathf.Max(modelScale, 1e-6f);
-                var flags = group.SourceRenderers[i].GetComponentInParent<L2InterludeStaticMeshActorRender>();
-                if (flags != null && L2StaticMeshLodDistancePolicy.ShouldCull(distance, flags, _bands))
+                MeshRenderer sourceRenderer = group.SourceRenderers[i];
+                var flags = sourceRenderer.GetComponentInParent<L2InterludeStaticMeshActorRender>();
+                L2StaticMeshLodRangeData.TryGet(
+                    L2StaticMeshActorRef.GetMeshRef(sourceRenderer.gameObject),
+                    out L2StaticMeshLodRangeData.MeshLod meshLod);
+                if (flags != null
+                    && L2StaticMeshLodDistancePolicy.ShouldCull(distance, flags, _bands, terrainClipScale, meshLod))
                     continue;
 
                 _chunk[write++] = group.Matrices[i];

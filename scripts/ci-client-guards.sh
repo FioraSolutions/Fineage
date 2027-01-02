@@ -176,6 +176,7 @@ python3 scripts/staticmesh_sway_actors.py
 python3 scripts/test_staticmesh_sway.py
 python3 scripts/staticmesh_actor_render.py
 python3 -m unittest -q scripts/test_staticmesh_actor_render.py
+python3 scripts/staticmesh_lod_range.py
 python3 scripts/test_tree_sway_materials.py
 python3 scripts/test_meta_dump_resolver.py
 python3 -m unittest -q scripts/test_sma_collision_flags.py

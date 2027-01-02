@@ -70,6 +70,7 @@ public static class L2StaticMeshLodCullSystem
 
         L2StaticMeshClipDistances.DrawBands bands = L2StaticMeshClipDistances.Current;
         float modelScale = InterludeVisibilityOptions.TierDistanceScaleForModelDetail();
+        float terrainClipScale = InterludeWorldViewDistance.Current.TerrainClipScale;
 
         for (int i = 0; i < Entries.Count; i++)
         {
@@ -84,8 +85,9 @@ public static class L2StaticMeshLodCullSystem
                 continue;
             }
 
+            L2StaticMeshLodRangeData.TryGet(L2StaticMeshActorRef.GetMeshRef(entry.gameObject), out L2StaticMeshLodRangeData.MeshLod meshLod);
             float distance = Vector3.Distance(origin, entry.transform.position) / Mathf.Max(modelScale, 1e-6f);
-            bool culled = L2StaticMeshLodDistancePolicy.ShouldCull(distance, flags, bands);
+            bool culled = L2StaticMeshLodDistancePolicy.ShouldCull(distance, flags, bands, terrainClipScale, meshLod);
             entry.ApplyDistanceCull(culled);
         }
     }
