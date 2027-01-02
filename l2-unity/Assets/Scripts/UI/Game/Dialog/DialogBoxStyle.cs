@@ -59,4 +59,7 @@ public static class DialogBoxIds
 
     /// <summary><c>ShopWnd.uc</c> / <c>PrivateShopWnd.uc</c> DIALOG_BOTTOM_TO_TOP (222) — cart → top qty.</summary>
     public const int ShopBottomToTop = 222;
+
+    /// <summary><c>PrivateShopWnd.uc</c> DIALOG_EDIT_SHOP_MESSAGE (555) — store display message (style 2 text box).</summary>
+    public const int EditShopMessage = 555;
 }

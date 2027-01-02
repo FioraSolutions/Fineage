@@ -34,7 +34,9 @@ public static class NetPrivateStoreUi
             dealer.BeginPrivateStoreBuyBrowse(
                 list.StoreObjectId,
                 goods,
-                (int)Math.Min(list.BuyerAdena, int.MaxValue));
+                (int)Math.Min(list.BuyerAdena, int.MaxValue),
+                list.Packaged,
+                list.StoreName);
             dealer.ShowWindowToCenter();
         }
         catch (Exception ex)
@@ -72,6 +74,7 @@ public static class NetPrivateStoreUi
             dealer.SetPrivateStoreMessage(list.Message);
             dealer.SetProductType(ProductType.PrivateStoreSellTo);
             dealer.ApplyInterludeChrome(SysstringPrivateShopTitle);
+            dealer.ApplyPrivateStoreWindowTitle(false, list.StoreName);
             dealer.UpdateBuyData(bag, true, list.StoreObjectId);
             dealer.UpdateDataForm((int)Math.Min(list.StoreAdena, int.MaxValue), 0, 0, 0);
             dealer.ShowWindowToCenter();
@@ -98,6 +101,7 @@ public static class NetPrivateStoreUi
             dealer.SetPrivateStorePackaged(0);
             dealer.SetProductType(ProductType.PrivateStoreManageBuy);
             dealer.ApplyInterludeChrome(SysstringPrivateShopTitle);
+            dealer.ApplyPrivateStoreWindowTitle(false, null);
             dealer.UpdateBuyData(bag, true, 0);
             dealer.UpdateDataForm(0, 0, 0, 0);
             dealer.ShowWindowToCenter();
@@ -124,6 +128,7 @@ public static class NetPrivateStoreUi
             dealer.SetPrivateStorePackaged(0);
             dealer.SetProductType(ProductType.PrivateStoreManageSell);
             dealer.ApplyInterludeChrome(SysstringPrivateShopTitle);
+            dealer.ApplyPrivateStoreWindowTitle(false, null);
             dealer.UpdateBuyData(bag, true, 0);
             dealer.UpdateDataForm(0, 0, 0, 0);
             dealer.ShowWindowToCenter();

@@ -31,7 +31,20 @@
                     <ui:Label name="AdenaText" text="0" class="il-native-dealer-value-label il-native-dealer-adena-value" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:Label name="BottomCountText" picking-mode="Ignore" class="il-native-dealer-bottom-count il-native-ui-hidden" text="" />
+            <ui:Toggle name="CheckBulk" focusable="false" class="il-native-dealer-check-bulk il-native-checkbox il-native-ui-hidden">
+                <ui:VisualElement name="CheckBulkBox" picking-mode="Ignore" class="il-native-checkbox-box" />
+                <ui:Label name="CheckBulkLabel" picking-mode="Ignore" class="il-native-dealer-check-bulk-label" text="" />
+            </ui:Toggle>
             <ui:VisualElement name="FooterButtons" class="il-native-dealer-footer-buttons">
+                <ui:Button name="StopButton" class="il-native-dealer-action-btn il-native-dealer-manage-btn il-native-ui-hidden">
+                    <ui:VisualElement name="ButtonBg" class="l2-button-bg" picking-mode="Ignore" />
+                    <ui:Label name="ButtonLabel" picking-mode="Ignore" class="button-label" text="" />
+                </ui:Button>
+                <ui:Button name="MessageButton" class="il-native-dealer-action-btn il-native-dealer-manage-btn il-native-ui-hidden">
+                    <ui:VisualElement name="ButtonBg" class="l2-button-bg" picking-mode="Ignore" />
+                    <ui:Label name="ButtonLabel" picking-mode="Ignore" class="button-label" text="" />
+                </ui:Button>
                 <ui:Button name="SuccessButton" class="il-native-dealer-action-btn">
                     <ui:VisualElement name="ButtonBg" class="l2-button-bg" picking-mode="Ignore" />
                     <ui:Label name="ButtonLabel" picking-mode="Ignore" class="button-label" text="" />

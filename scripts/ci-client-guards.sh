@@ -58,6 +58,8 @@ python3 scripts/pack-client.py --self-test
 
 python3 scripts/check-client-asmdef-layout.py
 python3 scripts/check-deco-archive-fixture.py
+python3 scripts/check-deco-density-mask-reader.py
+python3 -m unittest -q scripts/test_check_deco_density_mask_reader.py
 python3 scripts/check-terrain-deco-mesh-gap.py --self-test
 python3 -m unittest -q scripts/test_check_terrain_deco_mesh_gap.py
 python3 scripts/check-terrain-deco-mesh-gap.py --check
@@ -161,6 +163,7 @@ python3 scripts/check-shader-depth-passes.py
 python3 scripts/check-tree-wind-sway.py
 python3 scripts/staticmesh_sway_actors.py
 python3 scripts/test_staticmesh_sway.py
+python3 scripts/test_tree_sway_materials.py
 python3 scripts/test_meta_dump_resolver.py
 python3 -m unittest -q scripts/test_sma_collision_flags.py
 python3 scripts/check-meta-dump-resolver-usage.py --self-test
@@ -189,6 +192,9 @@ python3 scripts/check-terrain-mesh-grid.py
 python3 -m unittest -q scripts/test_check_major_town_tile_integrity.py
 python3 scripts/check-major-town-tile-integrity.py --self-test
 python3 scripts/check-major-town-tile-integrity.py --check
+python3 scripts/check-town-tile-geometry.py --self-test
+python3 -m unittest -q scripts/test_check_town_tile_geometry.py
+python3 scripts/check-town-tile-geometry.py --check
 
 backend_contract="${FINEAGE_BACKEND_CONTRACT:-}"
 if [[ -z "$backend_contract" && -n "${GITHUB_WORKSPACE:-}" ]]; then

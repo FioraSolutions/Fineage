@@ -21,9 +21,10 @@ public partial class CharacterAnimationAudioHandler : BaseAnimationAudioHandler
         PlaySound(soundEvent, Ue2SoundAudibility.PawnVoiceRadiusUu, 1f);
 
     public bool PlaySound(CharacterSoundEvent soundEvent, float radiusUu, float volumeScale) {
-        if (soundEvent == CharacterSoundEvent.Step) {
-            PlayStepSound();
-            return true;
+        if (soundEvent == CharacterSoundEvent.Step)
+        {
+            LogLegacyStepSoundOnce();
+            return false;
         }
 
         int entityId = ResolveEntityId();
@@ -94,14 +95,16 @@ public partial class CharacterAnimationAudioHandler : BaseAnimationAudioHandler
             || soundEvent == CharacterSoundEvent.Breath;
     }
 
-    private void PlayStepSound() {
-        AudioManager audio = RequiredAudioServices.RequireAudio(nameof(CharacterAnimationAudioHandler));
-        if (audio == null)
+    static readonly HashSet<string> LoggedLegacyStepSound = new HashSet<string>();
+
+    void LogLegacyStepSoundOnce()
+    {
+        string key = name + "@" + GetInstanceID();
+        if (!LoggedLegacyStepSound.Add(key))
             return;
-        if (_surfaceDetector != null)
-        {
-            string currentSurface = _surfaceDetector.GetSurfaceTag();
-            audio.PlayStepSound(currentSurface, transform.position, false);
-        }
+        FineageLog.Error(
+            FineageLogCategory.Audio,
+            "CharacterAnimationAudioHandler: CharacterSoundEvent.Step is retired; "
+            + "footsteps play from AnimNotify_Sound on \"" + name + "\".");
     }
 }

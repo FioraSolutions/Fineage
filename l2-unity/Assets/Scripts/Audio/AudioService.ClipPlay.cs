@@ -53,7 +53,7 @@ public partial class AudioService
 
         if (!AudioListenerLifecycle.TryPrepare())
         {
-            Trace("refuse", idForLog, "Clip2D", null, 0, 0f, 0f, volumeScale, 0, "no-listener");
+            Trace("refuse", idForLog, "Clip2D", null, 0, 0f, 0f, volumeScale, 0, "no-listener", category);
             return false;
         }
 
@@ -68,7 +68,7 @@ public partial class AudioService
         }
         else
             bus.PlayOneShot(clip, vol);
-        Trace("play", idForLog, "Clip2D", null, 0, 0f, 0f, volumeScale, 0, "ui");
+        Trace("play", idForLog, "Clip2D", null, 0, 0f, 0f, volumeScale, 0, "ui", category, vol);
         return true;
     }
 
@@ -95,7 +95,7 @@ public partial class AudioService
         if (!Ue2SoundAudibility.HasRadius(innerRadiusUu))
         {
             LogAudioErrorOnce("radius:" + (idForLog ?? ""), Ue2SoundAudibility.FormatMissingRadius(idForLog));
-            Trace("refuse", idForLog, source, ownerName, ownerId, 0f, innerRadiusUu, volumeScale, soundSlot, "missing-radius");
+            Trace("refuse", idForLog, source, ownerName, ownerId, 0f, innerRadiusUu, volumeScale, soundSlot, "missing-radius", category);
             // Not played: callers must see that, otherwise their fallbacks never run and the sound is lost silently.
             return false;
         }
@@ -103,14 +103,14 @@ public partial class AudioService
         if (!TryDistanceToListener(worldPos, out float distance))
         {
             LogAudioErrorOnce("listener", "AudioService: no listener for 3D sound \"" + (idForLog ?? "") + "\".");
-            Trace("refuse", idForLog, source, ownerName, ownerId, 0f, innerRadiusUu, volumeScale, soundSlot, "no-listener");
+            Trace("refuse", idForLog, source, ownerName, ownerId, 0f, innerRadiusUu, volumeScale, soundSlot, "no-listener", category);
             return true;
         }
 
         WorldSoundMix.Decision decision = WorldSoundMix.Evaluate(distance, innerRadiusUu, volumeScale);
         if (!decision.Audible)
         {
-            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, decision.Reason);
+            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, decision.Reason, category);
             return true;
         }
 
@@ -155,7 +155,7 @@ public partial class AudioService
             if (!mix.Admit)
             {
                 UnityClipMixMetrics.RecordMixRefusal(mix.Reason);
-                Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, mix.Reason);
+                Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, mix.Reason, category);
                 return true;
             }
 
@@ -169,14 +169,14 @@ public partial class AudioService
         float priority = mix.AdjustedPriority;
         if (!_pool.TryClaim(category, priority, ownerId, soundSlot, mix.Tier, out int slot, out bool replaced, out _))
         {
-            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, "rejected");
+            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, "rejected", category);
             return true;
         }
 
         if (!AudioListenerLifecycle.TryPrepare())
         {
             _pool.ReleaseIndex(category, slot);
-            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, "no-listener");
+            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, "no-listener", category);
             return true;
         }
 
@@ -209,7 +209,9 @@ public partial class AudioService
             emitter.MixPlayId = _clipMixLedger.RegisterPlay(clipId, mix.Tier, distance, priority);
         UnityClipMixMetrics.RecordWorldPlayAttempt(ownerId, _pool.ActiveWorld, _pool.ActiveVoice);
         UnityClipMixMetrics.RecordMixAdmission(mix.Tier, mix.OutputGainScale);
-        Trace(replaced ? "steal" : "play", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, slot, replaced ? "stolen" : "audible");
+        Trace(
+            replaced ? "steal" : "play", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale,
+            slot, replaced ? "stolen" : "audible", category, playGain);
         return true;
     }
 
@@ -252,11 +254,13 @@ public partial class AudioService
         float radiusUu,
         float volume,
         int slot,
-        string reason)
+        string reason,
+        AudioCategory category,
+        float appliedGain = float.NaN)
     {
         AudioPlayTrace.Write(
             action, Time.unscaledTime, clipId, source, ownerName, ownerId,
-            distance, radiusUu, volume, slot, reason);
+            distance, radiusUu, volume, slot, reason, category, appliedGain);
         if (CombatTrace.Enabled && source != "ui")
             CombatTrace.Write("snd." + action,
                 "clip=" + clipId + " src=" + source + " owner=" + ownerId + " dist=" + distance.ToString("F0") +

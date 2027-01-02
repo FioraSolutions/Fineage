@@ -59,6 +59,7 @@ public partial class DealerWindow : L2PopupWindow
         CreateInitBuy();
         _productType = ProductType.NONE;
         EnsureLocaleRefreshHook();
+        BindPrivateStoreManageChrome(root);
     }
 
     void EnsureDealerBackTexture()
@@ -77,5 +78,6 @@ public partial class DealerWindow : L2PopupWindow
         _productType = type;
         ApplyPanelHeadersForProductType();
         ApplyConstLabelsForProductType();
+        ApplyPrivateStoreManageChromeVisibility();
     }
 }

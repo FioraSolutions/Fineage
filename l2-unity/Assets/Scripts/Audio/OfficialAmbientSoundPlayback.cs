@@ -316,7 +316,8 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
             radiusUu,
             applied,
             Ue2SoundAudibility.SlotAmbient,
-            reason);
+            reason,
+            AudioCategory.Ambient);
     }
 
     static bool IsTypeActive(AmbientSoundType type)

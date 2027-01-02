@@ -3,6 +3,7 @@ using UnityEngine.UIElements;
 
 /// <summary>
 /// DontDestroyOnLoad full-screen cover for char-select → world entry. Survives Menu/Game scene toggles.
+/// Uses Interlude <c>LoadingWnd.BackTex</c> artwork instead of a flat black screen (#2764).
 /// </summary>
 public static class WorldTransitionOverlay
 {
@@ -90,16 +91,38 @@ public static class WorldTransitionOverlay
             }
 
             uiDocument.sortingOrder = (int)UiSortOrder;
-            VisualElement curtain = new VisualElement { name = "WorldTransitionCurtain" };
-            curtain.style.position = Position.Absolute;
-            curtain.style.left = 0;
-            curtain.style.right = 0;
-            curtain.style.top = 0;
-            curtain.style.bottom = 0;
-            curtain.style.backgroundColor = Color.black;
-            curtain.pickingMode = PickingMode.Ignore;
+
+            VisualTreeAsset overlayUxml =
+                Resources.Load<VisualTreeAsset>(ZoneLoadingCatalog.OverlayUxmlResource);
+            if (overlayUxml == null)
+            {
+                Debug.LogError(
+                    "[WorldTransitionOverlay] Missing UXML at Resources/"
+                    + ZoneLoadingCatalog.OverlayUxmlResource);
+                throw new System.InvalidOperationException("World loading overlay UXML missing");
+            }
+
+            TemplateContainer tree = overlayUxml.Instantiate();
+            VisualElement curtain = tree.Q<VisualElement>("WorldTransitionCurtain");
+            if (curtain == null)
+            {
+                Debug.LogError(
+                    "[WorldTransitionOverlay] WorldLoadingOverlay.uxml missing WorldTransitionCurtain root");
+                throw new System.InvalidOperationException("World loading overlay layout invalid");
+            }
+
+            if (Resources.Load<Texture2D>(ZoneLoadingCatalog.BackTextureResource) == null)
+            {
+                Debug.LogError(
+                    "[WorldTransitionOverlay] Missing LoadingWnd.BackTex texture at Resources/"
+                    + ZoneLoadingCatalog.BackTextureResource
+                    + " (export "
+                    + ZoneLoadingCatalog.OriginalBackTextureName
+                    + " from retail systextures/L2Font.utx — see tools/interlude-extract/place_login_assets.py)");
+            }
+
             curtain.style.display = DisplayStyle.None;
-            uiDocument.rootVisualElement.Add(curtain);
+            uiDocument.rootVisualElement.Add(tree);
 
             _root = root;
             _camera = camera;

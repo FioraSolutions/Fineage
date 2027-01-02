@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Import diffuse Texture PNGs required by world Shader *_mask / *_side materials.
+"""Import diffuse Texture PNGs required by world Shader *_mask / *_side and OB_Masked static_mesh materials.
 
 Shader props often reference inner UE2 packages (e.g. Texture'dion_punish_t.execution_tx.hope_gray09').
 Those objects export as flat stems under the owning texture package. This script finds committed
@@ -24,10 +24,13 @@ sys.path.insert(0, str(REPO / "scripts" / "lib"))
 from shader_world_diffuse import (  # noqa: E402
     diffuse_short_name,
     diffuse_texture_reference,
-    iter_world_shader_mask_side_props,
+    iter_world_shader_albedo_rebake_props,
 )
 
 TEX_ROOT = REPO / "l2-unity/Assets/Resources/Data/Textures"
+ROLE_TSV = (
+    REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-shader-role.tsv"
+)
 DEFAULT_META = TEX_ROOT / "dion_punish_t" / "hope_gray02.png.meta"
 _IMAGE_EXTS = {".png", ".tga", ".dds"}
 
@@ -78,7 +81,7 @@ def write_png_meta(out_png: Path, template: Path) -> None:
 def collect_missing() -> list[tuple[str, str, str, Path]]:
     """(package, shader_stem, diffuse_stem, props_path) rows needing a PNG."""
     missing: list[tuple[str, str, str, Path]] = []
-    for props_path in iter_world_shader_mask_side_props(TEX_ROOT):
+    for props_path in iter_world_shader_albedo_rebake_props(TEX_ROOT, ROLE_TSV):
         package = props_path.parts[props_path.parts.index("Textures") + 1]
         shader_stem = props_path.name[: -len(".props.txt")]
         ref = diffuse_texture_reference(props_path.read_text(encoding="utf-8", errors="replace"))

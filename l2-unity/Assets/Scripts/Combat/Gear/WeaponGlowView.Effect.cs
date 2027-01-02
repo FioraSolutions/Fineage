@@ -135,7 +135,9 @@ public sealed partial class WeaponGlowView
 
         anchor.localPosition = localPos;
         anchor.localRotation = localRot;
-        anchor.localScale = localScale;
+        anchor.localScale = WeaponAttachedLineageEffectScalePolicy.AnchorLocalScaleFromAuthoredDrawScale(
+            weaponRoot,
+            localScale);
     }
 
     static void SetLayerRecursively(GameObject root, int layer)

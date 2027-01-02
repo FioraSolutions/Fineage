@@ -1,9 +1,9 @@
 {
   "scannedAssets": "l2-unity/Assets image files (Library excluded)",
   "matchRule": "Case-insensitive alphanumeric stem equals the Unreal last component, or (if that component is at least 5 characters) ends with it. Example: Status_Interlude_Ps_HpBar matches ps_hpbar. Radar icon1–icon9 require an exact stem match so they are not confused with Status_Interlude_MainWndTabIconN.",
-  "referencedUnique": 68,
-  "presentCount": 68,
-  "missingCount": 0,
+  "referencedUnique": 196,
+  "presentCount": 164,
+  "missingCount": 32,
   "present": [
     {
       "texture": "L2UI_CH3.LobbyWnd.lobby_menuback",
@@ -178,8 +178,467 @@
       "lastComponent": "Chatting_Tab1",
       "unityPaths": [
         "l2-unity/Assets/Resources/Data/UI/Chat/chatting_tab1.png",
-        "l2-unity/Assets/Resources/Data/UI/Assets/Chat/chatting_tab1.png",
-        "l2-unity/Assets/Resources/Data/UI/Window/Inventory/tab/chatting_tab1.png"
+        "l2-unity/Assets/Resources/Data/UI/Window/Inventory/tab/chatting_tab1.png",
+        "l2-unity/Assets/Resources/Data/UI/Assets/Chat/chatting_tab1.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.Calculate.Calculate12_back",
+      "lastComponent": "Calculate12_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate12_back.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.dialog.minibar_back",
+      "lastComponent": "minibar_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_minibar_back.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.dialog.minibar_time1",
+      "lastComponent": "minibar_time1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_minibar_time1.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.button.btn1_normal",
+      "lastComponent": "btn1_normal",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Login/Interlude/btn1_normal.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.button.btn1_normalon",
+      "lastComponent": "btn1_normalon",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Login/Interlude/btn1_normalon.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.Calculate.Calculate1_back",
+      "lastComponent": "Calculate1_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_back.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_1",
+      "lastComponent": "Calculate1_1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_1.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_1_down",
+      "lastComponent": "Calculate1_1_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_1_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_1_over",
+      "lastComponent": "Calculate1_1_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_1_over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_2",
+      "lastComponent": "Calculate1_2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_2.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_2_down",
+      "lastComponent": "Calculate1_2_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_2_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_2_over",
+      "lastComponent": "Calculate1_2_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_2_over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_3",
+      "lastComponent": "Calculate1_3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_3.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_3_down",
+      "lastComponent": "Calculate1_3_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_3_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_3_over",
+      "lastComponent": "Calculate1_3_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_3_over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_4",
+      "lastComponent": "Calculate1_4",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_4.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_4_down",
+      "lastComponent": "Calculate1_4_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_4_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_4_over",
+      "lastComponent": "Calculate1_4_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_4_over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_5",
+      "lastComponent": "Calculate1_5",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_5.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_5_down",
+      "lastComponent": "Calculate1_5_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_5_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_5_over",
+      "lastComponent": "Calculate1_5_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_5_over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_6",
+      "lastComponent": "Calculate1_6",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_6.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_6_down",
+      "lastComponent": "Calculate1_6_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_6_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_6_over",
+      "lastComponent": "Calculate1_6_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_6_over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_7",
+      "lastComponent": "Calculate1_7",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_7.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_7_down",
+      "lastComponent": "Calculate1_7_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_7_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_7_over",
+      "lastComponent": "Calculate1_7_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_7_over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_8",
+      "lastComponent": "Calculate1_8",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_8.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_8_down",
+      "lastComponent": "Calculate1_8_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_8_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_8_over",
+      "lastComponent": "Calculate1_8_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_8_over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_9",
+      "lastComponent": "Calculate1_9",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_9.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_9_down",
+      "lastComponent": "Calculate1_9_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_9_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_9_over",
+      "lastComponent": "Calculate1_9_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_9_over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_0",
+      "lastComponent": "Calculate1_0",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_0.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_0_down",
+      "lastComponent": "Calculate1_0_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_0_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_0_over",
+      "lastComponent": "Calculate1_0_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_0_over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_all",
+      "lastComponent": "Calculate1_all",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_all.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_all_down",
+      "lastComponent": "Calculate1_all_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_all_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_all_over",
+      "lastComponent": "Calculate1_all_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_all_over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_bs",
+      "lastComponent": "Calculate1_bs",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_bs.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_bs_down",
+      "lastComponent": "Calculate1_bs_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_bs_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_bs_over",
+      "lastComponent": "Calculate1_bs_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_bs_over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_c",
+      "lastComponent": "Calculate1_c",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_c.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_c_down",
+      "lastComponent": "Calculate1_c_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_c_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Calculate.Calculate1_c_over",
+      "lastComponent": "Calculate1_c_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_c_over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_trash",
+      "lastComponent": "Inventory_trash",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Inventory/inventory_trash.png",
+        "l2-unity/Assets/Resources/Data/UI/Window/Inventory/btn/inventory_trash.png",
+        "l2-unity/Assets/Resources/Data/UI/Assets/Inventory/inventory_trash.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_trash_drag",
+      "lastComponent": "Inventory_trash_drag",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Inventory/inventory_trash_drag.png",
+        "l2-unity/Assets/Resources/Data/UI/Window/Inventory/btn/inventory_trash_drag.png",
+        "l2-unity/Assets/Resources/Data/UI/Assets/Inventory/inventory_trash_drag.png"
+      ]
+    },
+    {
+      "texture": "L2UI.WindowIcon.WindowIconAdena",
+      "lastComponent": "WindowIconAdena",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Inventory/Inventory_Interlude_WindowIconAdena.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.InventoryWnd.itemenchant_back",
+      "lastComponent": "itemenchant_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Inventory/itemenchant_back.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.LoginWnd.logon_back",
+      "lastComponent": "logon_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Login/Interlude/logon_back.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.SmallWnd.Smallwindow_back1",
+      "lastComponent": "Smallwindow_back1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_Smallwindow_Back1.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.SmallWnd.Smallwindow_back2",
+      "lastComponent": "Smallwindow_back2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_Smallwindow_Back2.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.SmallWnd.Smallwindow_back3",
+      "lastComponent": "Smallwindow_back3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_Smallwindow_Back3.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.MenuIcon.menuButton1",
+      "lastComponent": "menuButton1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton1.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.MenuIcon.menuButton1_down",
+      "lastComponent": "menuButton1_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton1_Down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.MenuIcon.menuButton1_over",
+      "lastComponent": "menuButton1_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton1_Over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.MenuIcon.menuButton2",
+      "lastComponent": "menuButton2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton2.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.MenuIcon.menuButton2_down",
+      "lastComponent": "menuButton2_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton2_Down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.MenuIcon.menuButton2_over",
+      "lastComponent": "menuButton2_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton2_Over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.MenuIcon.menuButton3",
+      "lastComponent": "menuButton3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton3.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.MenuIcon.menuButton3_down",
+      "lastComponent": "menuButton3_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton3_Down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.MenuIcon.menuButton3_over",
+      "lastComponent": "menuButton3_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton3_Over.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.MenuIcon.menuButton4",
+      "lastComponent": "menuButton4",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton4.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.MenuIcon.menuButton4_down",
+      "lastComponent": "menuButton4_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton4_Down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.MenuIcon.menuButton4_over",
+      "lastComponent": "menuButton4_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_MenuButton4_Over.png"
       ]
     },
     {
@@ -233,20 +692,6 @@
       ]
     },
     {
-      "texture": "L2UI_CH3.Button.Btn1_Normal",
-      "lastComponent": "Btn1_Normal",
-      "unityPaths": [
-        "l2-unity/Assets/Resources/Data/UI/Login/Interlude/btn1_normal.png"
-      ]
-    },
-    {
-      "texture": "L2UI_CH3.Button.Btn1_NormalOn",
-      "lastComponent": "Btn1_NormalOn",
-      "unityPaths": [
-        "l2-unity/Assets/Resources/Data/UI/Login/Interlude/btn1_normalon.png"
-      ]
-    },
-    {
       "texture": "L2UI_CH3.Button.SmallButton1",
       "lastComponent": "SmallButton1",
       "unityPaths": [
@@ -258,6 +703,194 @@
       "lastComponent": "SmallButton1_down",
       "unityPaths": [
         "l2-unity/Assets/Resources/Data/UI/Login/Interlude/smallbutton1_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back3_ex",
+      "lastComponent": "SmallWindow_Back3_ex",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Target/Interlude/Target_Interlude_SmallWindow_Back3_ex.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.SmallWnd.cpBar",
+      "lastComponent": "cpBar",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_Compact_CpBar.png",
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_CpBar.png",
+        "l2-unity/Assets/Resources/Data/UI/Status/Interlude/Status_Interlude_Ps_CpBar.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.SmallWnd.CpBar_back",
+      "lastComponent": "CpBar_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_Compact_CpBar_Back.png",
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_CpBar_Back.png",
+        "l2-unity/Assets/Resources/Data/UI/Status/Interlude/Status_Interlude_Ps_CpBar_Back.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.SmallWnd.HpBar",
+      "lastComponent": "HpBar",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Target/Interlude/Target_Interlude_SmallWnd_HpBar.png",
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_Compact_HpBar.png",
+        "l2-unity/Assets/Resources/Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.SmallWnd.HpBar_back",
+      "lastComponent": "HpBar_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Target/Interlude/Target_Interlude_SmallWnd_HpBar_Back.png",
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_Compact_HpBar_Back.png",
+        "l2-unity/Assets/Resources/Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar_Back.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.SmallWnd.MpBar",
+      "lastComponent": "MpBar",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Target/Interlude/Target_Interlude_SmallWnd_MpBar.png",
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_Compact_MpBar.png",
+        "l2-unity/Assets/Resources/Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.SmallWnd.MpBar_back",
+      "lastComponent": "MpBar_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Target/Interlude/Target_Interlude_SmallWnd_MpBar_Back.png",
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_Compact_MpBar_Back.png",
+        "l2-unity/Assets/Resources/Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar_Back.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.SmallWnd.FATIGUEBAR",
+      "lastComponent": "FATIGUEBAR",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_FatigueBar.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.SmallWnd.FATIGUEBAR_BACK",
+      "lastComponent": "FATIGUEBAR_BACK",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_FatigueBar_Back.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.PetWnd.Petinterface_back1",
+      "lastComponent": "Petinterface_back1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceBack1.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.PetWnd.Petinterface_back2",
+      "lastComponent": "Petinterface_back2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceBack2.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_foodbar",
+      "lastComponent": "ps_foodbar",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PsFoodbar.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_weightbar1",
+      "lastComponent": "ps_weightbar1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Status/Interlude/Status_Interlude_Ps_WeightBar1.png",
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PsWeightbar1.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.PetWnd.petinterface_back31",
+      "lastComponent": "petinterface_back31",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceBack31.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.PetWnd.petinterface_back32",
+      "lastComponent": "petinterface_back32",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceBack32.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.PetWnd.petinterface_back33",
+      "lastComponent": "petinterface_back33",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceBack33.png"
+      ]
+    },
+    {
+      "texture": "L2UI_Ch3.PetWnd.petinterface_tab2",
+      "lastComponent": "petinterface_tab2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceTab2.png"
+      ]
+    },
+    {
+      "texture": "L2UI_Ch3.PetWnd.petinterface_tab1",
+      "lastComponent": "petinterface_tab1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceTab1.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.ConsoleBtn.QuestBtn",
+      "lastComponent": "QuestBtn",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/QuestBtn.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.ConsoleBtn.QuestBtn_down",
+      "lastComponent": "QuestBtn_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/QuestBtn_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.ConsoleBtn.QuestBtn_light",
+      "lastComponent": "QuestBtn_light",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/QuestBtn_light.png"
+      ]
+    },
+    {
+      "texture": "l2ui_ch3.etc.glowbtn1",
+      "lastComponent": "glowbtn1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/glowbtn1.png"
+      ]
+    },
+    {
+      "texture": "l2ui_ch3.etc.glowbtn2",
+      "lastComponent": "glowbtn2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/glowbtn2.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.QUESTWND.QuestWndBack",
+      "lastComponent": "QuestWndBack",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndBack.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.QUESTWND.QuestWndToolTipBtn",
+      "lastComponent": "QuestWndToolTipBtn",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndToolTipBtn.png"
       ]
     },
     {
@@ -324,6 +957,27 @@
       ]
     },
     {
+      "texture": "L2UI_CH3.Serverselectwnd.Serverinfo_back",
+      "lastComponent": "Serverinfo_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Windows/MISC_DF_SERVERINFO_BACK.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.StoreWnd.Store1_back",
+      "lastComponent": "Store1_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Merchant/Interlude/Store1_back.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Button.DownButton",
+      "lastComponent": "DownButton",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Trade/Interlude/Trade_Interlude_DownButton.png"
+      ]
+    },
+    {
       "texture": "L2UI_CH3.SmallWnd.Smallwindow2_back1",
       "lastComponent": "Smallwindow2_back1",
       "unityPaths": [
@@ -342,7 +996,8 @@
       "lastComponent": "ps_sizecontrol1",
       "unityPaths": [
         "l2-unity/Assets/Resources/Data/UI/Assets/Frame/Frame_DF_Ver/ps_sizecontrol1.png",
-        "l2-unity/Assets/Resources/Data/UI/Frame/Frame_DF_Ver/ps_sizecontrol1.png"
+        "l2-unity/Assets/Resources/Data/UI/Frame/Frame_DF_Ver/ps_sizecontrol1.png",
+        "l2-unity/Assets/Resources/Data/UI/Status/Interlude/Status_Interlude_Ps_Sizecontrol1.png"
       ]
     },
     {
@@ -403,24 +1058,45 @@
       ]
     },
     {
-      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back1",
-      "lastComponent": "SmallWindow_Back1",
+      "texture": "L2UI_CH3.SummonWnd.summon_back1",
+      "lastComponent": "summon_back1",
       "unityPaths": [
-        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_Smallwindow_Back1.png"
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_SummonBack1.png"
       ]
     },
     {
-      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back2",
-      "lastComponent": "SmallWindow_Back2",
+      "texture": "L2UI_CH3.SummonWnd.summon_back2",
+      "lastComponent": "summon_back2",
       "unityPaths": [
-        "l2-unity/Assets/Resources/Data/UI/Menu/Interlude/Menu_Interlude_Smallwindow_Back2.png"
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_SummonBack2.png"
       ]
     },
     {
-      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back3_ex",
-      "lastComponent": "SmallWindow_Back3_ex",
+      "texture": "L2UI_ch3.SummonedWnd.petinterface_back31",
+      "lastComponent": "petinterface_back31",
       "unityPaths": [
-        "l2-unity/Assets/Resources/Data/UI/Target/Interlude/Target_Interlude_SmallWindow_Back3_ex.png"
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceBack31.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.SummonedWnd.petinterface_back32",
+      "lastComponent": "petinterface_back32",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceBack32.png"
+      ]
+    },
+    {
+      "texture": "L2UI_Ch3.SummonWnd.summon_tab2",
+      "lastComponent": "summon_tab2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_SummonTab2.png"
+      ]
+    },
+    {
+      "texture": "L2UI_Ch3.SummonWnd.summon_tab1",
+      "lastComponent": "summon_tab1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_SummonTab1.png"
       ]
     },
     {
@@ -445,38 +1121,6 @@
       ]
     },
     {
-      "texture": "L2UI_CH3.SmallWnd.HpBar",
-      "lastComponent": "HpBar",
-      "unityPaths": [
-        "l2-unity/Assets/Resources/Data/UI/Target/Interlude/Target_Interlude_SmallWnd_HpBar.png",
-        "l2-unity/Assets/Resources/Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar.png"
-      ]
-    },
-    {
-      "texture": "L2UI_CH3.SmallWnd.HpBar_back",
-      "lastComponent": "HpBar_back",
-      "unityPaths": [
-        "l2-unity/Assets/Resources/Data/UI/Target/Interlude/Target_Interlude_SmallWnd_HpBar_Back.png",
-        "l2-unity/Assets/Resources/Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar_Back.png"
-      ]
-    },
-    {
-      "texture": "L2UI_CH3.SmallWnd.MpBar",
-      "lastComponent": "MpBar",
-      "unityPaths": [
-        "l2-unity/Assets/Resources/Data/UI/Target/Interlude/Target_Interlude_SmallWnd_MpBar.png",
-        "l2-unity/Assets/Resources/Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar.png"
-      ]
-    },
-    {
-      "texture": "L2UI_CH3.SmallWnd.MpBar_back",
-      "lastComponent": "MpBar_back",
-      "unityPaths": [
-        "l2-unity/Assets/Resources/Data/UI/Target/Interlude/Target_Interlude_SmallWnd_MpBar_Back.png",
-        "l2-unity/Assets/Resources/Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar_Back.png"
-      ]
-    },
-    {
       "texture": "L2UI.MinimapWnd.MinimapBack",
       "lastComponent": "MinimapBack",
       "unityPaths": [
@@ -496,9 +1140,212 @@
       "unityPaths": [
         "l2-unity/Assets/Resources/Data/UI/Map/Town/icon_i00.png"
       ]
+    },
+    {
+      "texture": "L2UI_ch3.TradeWnd.Trade_Back",
+      "lastComponent": "Trade_Back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Trade/Interlude/Trade_Interlude_Trade_Back.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.ConsoleBtn.TutorialBtn",
+      "lastComponent": "TutorialBtn",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/TutorialBtn.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.ConsoleBtn.TutorialBtn_down",
+      "lastComponent": "TutorialBtn_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/TutorialBtn_down.png"
+      ]
+    },
+    {
+      "texture": "L2UI_ch3.ConsoleBtn.TutorialBtn_light",
+      "lastComponent": "TutorialBtn_light",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/TutorialBtn_light.png"
+      ]
+    },
+    {
+      "texture": "L2UI_CH3.Wnd.Store1_back",
+      "lastComponent": "Store1_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Merchant/Interlude/Store1_back.png"
+      ]
+    },
+    {
+      "texture": "L2ui_ch3.PlayerStatusWnd.fontdeco",
+      "lastComponent": "fontdeco",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Status/fontdeco.png"
+      ]
     }
   ],
-  "missing": [],
+  "missing": [
+    {
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_Back",
+      "lastComponent": "Inventory_Back",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_Mark",
+      "lastComponent": "Inventory_Mark",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_tab2",
+      "lastComponent": "Inventory_tab2",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_tab1",
+      "lastComponent": "Inventory_tab1",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_recipe",
+      "lastComponent": "Inventory_recipe",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_recipe_drag",
+      "lastComponent": "Inventory_recipe_drag",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.PartyWnd.party_buffbutton",
+      "lastComponent": "party_buffbutton",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.PartyWnd.party_buffbutton_down",
+      "lastComponent": "party_buffbutton_down",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.PartyWnd.party_optionbutton",
+      "lastComponent": "party_optionbutton",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.PartyWnd.party_optionbutton_down",
+      "lastComponent": "party_optionbutton_down",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.PARTYWND.SmallWindow_party_compact_back1",
+      "lastComponent": "SmallWindow_party_compact_back1",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.PARTYWND.SmallWindow_party_compact_back2",
+      "lastComponent": "SmallWindow_party_compact_back2",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.PARTYWND.SmallWindow_party_compact_back3",
+      "lastComponent": "SmallWindow_party_compact_back3",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.PARTYWND.Partywindow_option_back",
+      "lastComponent": "Partywindow_option_back",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.Etc.pet_button",
+      "lastComponent": "pet_button",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.Etc.pet_button_down",
+      "lastComponent": "pet_button_down",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.Button.UpButton",
+      "lastComponent": "UpButton",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.SystemMenuWnd.systemmenu_back",
+      "lastComponent": "systemmenu_back",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon1",
+      "lastComponent": "systemicon1",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon1_down",
+      "lastComponent": "systemicon1_down",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon2",
+      "lastComponent": "systemicon2",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon2_down",
+      "lastComponent": "systemicon2_down",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon3",
+      "lastComponent": "systemicon3",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon3_down",
+      "lastComponent": "systemicon3_down",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon4",
+      "lastComponent": "systemicon4",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon4_down",
+      "lastComponent": "systemicon4_down",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon5",
+      "lastComponent": "systemicon5",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon5_down",
+      "lastComponent": "systemicon5_down",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon6",
+      "lastComponent": "systemicon6",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon6_down",
+      "lastComponent": "systemicon6_down",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon7",
+      "lastComponent": "systemicon7",
+      "unityPaths": []
+    },
+    {
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon7_down",
+      "lastComponent": "systemicon7_down",
+      "unityPaths": []
+    }
+  ],
   "references": [
     {
       "window": "CharacterSelect",
@@ -1179,6 +2026,1656 @@
       "texture": "L2UI_CH3.ChatWnd.Chatting_Tab1"
     },
     {
+      "window": "DialogBox",
+      "control": "BackTexture",
+      "slot": "file",
+      "texture": "L2UI_ch3.Calculate.Calculate12_back"
+    },
+    {
+      "window": "DialogBox",
+      "control": "BackTexture",
+      "slot": "file",
+      "texture": "L2UI_ch3.Calculate.Calculate12_back"
+    },
+    {
+      "window": "DialogBox",
+      "control": "DialogProgress",
+      "slot": "backTexture",
+      "texture": "L2UI_ch3.dialog.minibar_back"
+    },
+    {
+      "window": "DialogBox",
+      "control": "DialogProgress",
+      "slot": "barTexture",
+      "texture": "L2UI_ch3.dialog.minibar_time1"
+    },
+    {
+      "window": "DialogBox",
+      "control": "DialogProgress",
+      "slot": "backTexture",
+      "texture": "L2UI_ch3.dialog.minibar_back"
+    },
+    {
+      "window": "DialogBox",
+      "control": "DialogProgress",
+      "slot": "barTexture",
+      "texture": "L2UI_ch3.dialog.minibar_time1"
+    },
+    {
+      "window": "DialogBox",
+      "control": "OKButton",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.button.btn1_normal"
+    },
+    {
+      "window": "DialogBox",
+      "control": "OKButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.button.btn1_normalon"
+    },
+    {
+      "window": "DialogBox",
+      "control": "OKButton",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.button.btn1_normal"
+    },
+    {
+      "window": "DialogBox",
+      "control": "OKButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.button.btn1_normalon"
+    },
+    {
+      "window": "DialogBox",
+      "control": "CancelButton",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.button.btn1_normal"
+    },
+    {
+      "window": "DialogBox",
+      "control": "CancelButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.button.btn1_normalon"
+    },
+    {
+      "window": "DialogBox",
+      "control": "CancelButton",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.button.btn1_normal"
+    },
+    {
+      "window": "DialogBox",
+      "control": "CancelButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.button.btn1_normalon"
+    },
+    {
+      "window": "DialogBox",
+      "control": "CenterOKButton",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.button.btn1_normal"
+    },
+    {
+      "window": "DialogBox",
+      "control": "CenterOKButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.button.btn1_normalon"
+    },
+    {
+      "window": "DialogBox",
+      "control": "CenterOKButton",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.button.btn1_normal"
+    },
+    {
+      "window": "DialogBox",
+      "control": "CenterOKButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.button.btn1_normalon"
+    },
+    {
+      "window": "DialogBox",
+      "control": "NumberPad",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.Calculate.Calculate1_back"
+    },
+    {
+      "window": "DialogBox",
+      "control": "NumberPad",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.Calculate.Calculate1_back"
+    },
+    {
+      "window": "DialogBox",
+      "control": "NumberPad",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.Calculate.Calculate1_back"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num1",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_1"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num1",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_1_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num1",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_1_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num1",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_1"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num1",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_1_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num1",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_1_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num2",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_2"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num2",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_2_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num2",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_2_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num2",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_2"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num2",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_2_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num2",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_2_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num3",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_3"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num3",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_3_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num3",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_3_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num3",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_3"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num3",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_3_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num3",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_3_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num4",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_4"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num4",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_4_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num4",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_4_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num4",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_4"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num4",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_4_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num4",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_4_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num5",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_5"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num5",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_5_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num5",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_5_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num5",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_5"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num5",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_5_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num5",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_5_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num6",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_6"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num6",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_6_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num6",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_6_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num6",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_6"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num6",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_6_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num6",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_6_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num7",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_7"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num7",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_7_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num7",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_7_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num7",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_7"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num7",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_7_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num7",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_7_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num8",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_8"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num8",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_8_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num8",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_8_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num8",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_8"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num8",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_8_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num8",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_8_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num9",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_9"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num9",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_9_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num9",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_9_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num9",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_9"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num9",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_9_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num9",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_9_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num0",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_0"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num0",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_0_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num0",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_0_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num0",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_0"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num0",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_0_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num0",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_0_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numAll",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_all"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numAll",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_all_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numAll",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_all_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numAll",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_all"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numAll",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_all_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numAll",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_all_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numBS",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_bs"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numBS",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_bs_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numBS",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_bs_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numBS",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_bs"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numBS",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_bs_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numBS",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_bs_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numC",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_c"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numC",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_c_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numC",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_c_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numC",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_c"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numC",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_c_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numC",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_c_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "BackTexture",
+      "slot": "file",
+      "texture": "L2UI_ch3.Calculate.Calculate12_back"
+    },
+    {
+      "window": "DialogBox",
+      "control": "DialogProgress",
+      "slot": "backTexture",
+      "texture": "L2UI_ch3.dialog.minibar_back"
+    },
+    {
+      "window": "DialogBox",
+      "control": "DialogProgress",
+      "slot": "barTexture",
+      "texture": "L2UI_ch3.dialog.minibar_time1"
+    },
+    {
+      "window": "DialogBox",
+      "control": "OKButton",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.button.btn1_normal"
+    },
+    {
+      "window": "DialogBox",
+      "control": "OKButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.button.btn1_normalon"
+    },
+    {
+      "window": "DialogBox",
+      "control": "CancelButton",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.button.btn1_normal"
+    },
+    {
+      "window": "DialogBox",
+      "control": "CancelButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.button.btn1_normalon"
+    },
+    {
+      "window": "DialogBox",
+      "control": "CenterOKButton",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.button.btn1_normal"
+    },
+    {
+      "window": "DialogBox",
+      "control": "CenterOKButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.button.btn1_normalon"
+    },
+    {
+      "window": "DialogBox",
+      "control": "NumberPad",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.Calculate.Calculate1_back"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num1",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_1"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num1",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_1_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num1",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_1_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num2",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_2"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num2",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_2_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num2",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_2_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num3",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_3"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num3",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_3_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num3",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_3_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num4",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_4"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num4",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_4_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num4",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_4_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num5",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_5"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num5",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_5_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num5",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_5_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num6",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_6"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num6",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_6_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num6",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_6_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num7",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_7"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num7",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_7_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num7",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_7_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num8",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_8"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num8",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_8_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num8",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_8_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num9",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_9"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num9",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_9_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num9",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_9_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num0",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_0"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num0",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_0_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "num0",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_0_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numAll",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_all"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numAll",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_all_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numAll",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_all_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numBS",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_bs"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numBS",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_bs_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numBS",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_bs_over"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numC",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_c"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numC",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_c_down"
+    },
+    {
+      "window": "DialogBox",
+      "control": "numC",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.Calculate.Calculate1_c_over"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "BackTexture",
+      "slot": "file",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_Back"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "BackTexture",
+      "slot": "file",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_Back"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "HennaItem",
+      "slot": "backgroundItemTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_Mark"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "HennaItem",
+      "slot": "backgroundItemTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_Mark"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "HennaItem",
+      "slot": "backgroundItemTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_Mark"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "InventoryTab.tab:InventoryItem",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_tab2"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "InventoryTab.tab:InventoryItem",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_tab1"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "InventoryTab.tab:QuestItem",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_tab2"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "InventoryTab.tab:QuestItem",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_tab1"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "CrystallizeButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_recipe"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "CrystallizeButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_recipe"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "CrystallizeButton",
+      "slot": "dropTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_recipe_drag"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "CrystallizeButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_recipe"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "CrystallizeButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_recipe"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "CrystallizeButton",
+      "slot": "dropTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_recipe_drag"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "TrashButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_trash"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "TrashButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_trash"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "TrashButton",
+      "slot": "dropTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_trash_drag"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "TrashButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_trash"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "TrashButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_trash"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "TrashButton",
+      "slot": "dropTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_trash_drag"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "AdenaIcon",
+      "slot": "file",
+      "texture": "L2UI.WindowIcon.WindowIconAdena"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "AdenaIcon",
+      "slot": "file",
+      "texture": "L2UI.WindowIcon.WindowIconAdena"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "BackTexture",
+      "slot": "file",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_Back"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "HennaItem",
+      "slot": "backgroundItemTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_Mark"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "InventoryTab.tab:InventoryItem",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_tab2"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "InventoryTab.tab:InventoryItem",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_tab1"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "InventoryTab.tab:QuestItem",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_tab2"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "InventoryTab.tab:QuestItem",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_tab1"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "CrystallizeButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_recipe"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "CrystallizeButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_recipe"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "CrystallizeButton",
+      "slot": "dropTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_recipe_drag"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "TrashButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_trash"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "TrashButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_trash"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "TrashButton",
+      "slot": "dropTex",
+      "texture": "L2UI_CH3.InventoryWnd.Inventory_trash_drag"
+    },
+    {
+      "window": "InventoryWnd",
+      "control": "AdenaIcon",
+      "slot": "file",
+      "texture": "L2UI.WindowIcon.WindowIconAdena"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "ItemEnchantWnd",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.InventoryWnd.itemenchant_back"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "ItemEnchantWnd",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.InventoryWnd.itemenchant_back"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "ItemEnchantWnd",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.InventoryWnd.itemenchant_back"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "btnOK",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.btn1_normal"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "btnOK",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.btn1_normalon"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "btnOK",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.btn1_normal"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "btnOK",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.btn1_normalon"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "btnCancel",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.btn1_normal"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "btnCancel",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.btn1_normalon"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "btnCancel",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.btn1_normal"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "btnCancel",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.btn1_normalon"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "ItemEnchantWnd",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.InventoryWnd.itemenchant_back"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "btnOK",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.btn1_normal"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "btnOK",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.btn1_normalon"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "btnCancel",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.btn1_normal"
+    },
+    {
+      "window": "ItemEnchantWnd",
+      "control": "btnCancel",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.btn1_normalon"
+    },
+    {
+      "window": "Login",
+      "control": "NCAuthWnd",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.LoginWnd.logon_back"
+    },
+    {
+      "window": "Login",
+      "control": "LoginButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.BigButton"
+    },
+    {
+      "window": "Login",
+      "control": "LoginButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.BigButton_down"
+    },
+    {
+      "window": "Login",
+      "control": "LoginButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.BigButton"
+    },
+    {
+      "window": "Login",
+      "control": "LoginButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.BigButton_down"
+    },
+    {
+      "window": "Login",
+      "control": "ExitButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.BigButton"
+    },
+    {
+      "window": "Login",
+      "control": "ExitButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.BigButton_down"
+    },
+    {
+      "window": "Login",
+      "control": "ExitButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.BigButton"
+    },
+    {
+      "window": "Login",
+      "control": "ExitButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.BigButton_down"
+    },
+    {
+      "window": "Login",
+      "control": "NCLoginFunctionWnd",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.LobbyWnd.lobby_menuback"
+    },
+    {
+      "window": "Login",
+      "control": "NewAccountButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.BigButton"
+    },
+    {
+      "window": "Login",
+      "control": "NewAccountButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.BigButton_down"
+    },
+    {
+      "window": "Login",
+      "control": "NewAccountButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.BigButton"
+    },
+    {
+      "window": "Login",
+      "control": "NewAccountButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.BigButton_down"
+    },
+    {
+      "window": "Login",
+      "control": "LostAccountButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.BigButton"
+    },
+    {
+      "window": "Login",
+      "control": "LostAccountButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.BigButton_down"
+    },
+    {
+      "window": "Login",
+      "control": "LostAccountButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.BigButton"
+    },
+    {
+      "window": "Login",
+      "control": "LostAccountButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.BigButton_down"
+    },
+    {
+      "window": "Login",
+      "control": "OptionsButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.BigButton"
+    },
+    {
+      "window": "Login",
+      "control": "OptionsButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.BigButton_down"
+    },
+    {
+      "window": "Login",
+      "control": "OptionsButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.BigButton"
+    },
+    {
+      "window": "Login",
+      "control": "OptionsButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.BigButton_down"
+    },
+    {
+      "window": "Login",
+      "control": "ProductionTeamButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.BigButton"
+    },
+    {
+      "window": "Login",
+      "control": "ProductionTeamButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.BigButton_down"
+    },
+    {
+      "window": "Login",
+      "control": "ProductionTeamButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.BigButton"
+    },
+    {
+      "window": "Login",
+      "control": "ProductionTeamButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.BigButton_down"
+    },
+    {
+      "window": "Login",
+      "control": "ReplayButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.BigButton"
+    },
+    {
+      "window": "Login",
+      "control": "ReplayButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.BigButton_down"
+    },
+    {
+      "window": "Login",
+      "control": "ReplayButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.BigButton"
+    },
+    {
+      "window": "Login",
+      "control": "ReplayButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.BigButton_down"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "MenuWndBackTexLeft",
+      "slot": "file",
+      "texture": "L2UI_ch3.SmallWnd.Smallwindow_back1"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "MenuWndBackTexLeft",
+      "slot": "file",
+      "texture": "L2UI_ch3.SmallWnd.Smallwindow_back1"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "MenuWndBackTexMiddle",
+      "slot": "file",
+      "texture": "L2UI_ch3.SmallWnd.Smallwindow_back2"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "MenuWndBackTexMiddle",
+      "slot": "file",
+      "texture": "L2UI_ch3.SmallWnd.Smallwindow_back2"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "MenuWndBackTexRight",
+      "slot": "file",
+      "texture": "L2UI_ch3.SmallWnd.Smallwindow_back3"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "MenuWndBackTexRight",
+      "slot": "file",
+      "texture": "L2UI_ch3.SmallWnd.Smallwindow_back3"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnCharInfo",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton1"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnCharInfo",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton1_down"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnCharInfo",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton1_over"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnCharInfo",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton1"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnCharInfo",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton1_down"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnCharInfo",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton1_over"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnInventory",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton2"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnInventory",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton2_down"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnInventory",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton2_over"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnInventory",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton2"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnInventory",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton2_down"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnInventory",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton2_over"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnMap",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton3"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnMap",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton3_down"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnMap",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton3_over"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnMap",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton3"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnMap",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton3_down"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnMap",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton3_over"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnSystemMenu",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton4"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnSystemMenu",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton4_down"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnSystemMenu",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton4_over"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnSystemMenu",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton4"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnSystemMenu",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton4_down"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnSystemMenu",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton4_over"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "MenuWndBackTexLeft",
+      "slot": "file",
+      "texture": "L2UI_ch3.SmallWnd.Smallwindow_back1"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "MenuWndBackTexMiddle",
+      "slot": "file",
+      "texture": "L2UI_ch3.SmallWnd.Smallwindow_back2"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "MenuWndBackTexRight",
+      "slot": "file",
+      "texture": "L2UI_ch3.SmallWnd.Smallwindow_back3"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnCharInfo",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton1"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnCharInfo",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton1_down"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnCharInfo",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton1_over"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnInventory",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton2"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnInventory",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton2_down"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnInventory",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton2_over"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnMap",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton3"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnMap",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton3_down"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnMap",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton3_over"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnSystemMenu",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton4"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnSystemMenu",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton4_down"
+    },
+    {
+      "window": "MenuWnd",
+      "control": "BtnSystemMenu",
+      "slot": "highlightTex",
+      "texture": "L2UI_CH3.MenuIcon.menuButton4_over"
+    },
+    {
       "window": "MinimapWnd",
       "control": "MinimapWnd",
       "slot": "backTex",
@@ -1797,6 +4294,1206 @@
       "texture": "L2UI_CH3.Button.Btn1_NormalOn"
     },
     {
+      "window": "PartyWnd",
+      "control": "btnBuff",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.PartyWnd.party_buffbutton"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "btnBuff",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.PartyWnd.party_buffbutton_down"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "btnBuff",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.PartyWnd.party_buffbutton"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "btnBuff",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.PartyWnd.party_buffbutton_down"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "btnCompact",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.PartyWnd.party_optionbutton"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "btnCompact",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.PartyWnd.party_optionbutton_down"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "btnCompact",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.PartyWnd.party_optionbutton"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "btnCompact",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.PartyWnd.party_optionbutton_down"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "BackTex1",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back1"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "BackTex1",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back1"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "BackTex2",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back2"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "BackTex2",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back2"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "BackTex3",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back3_ex"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "BackTex3",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back3_ex"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barCP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.cpBar"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barCP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.CpBar_back"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barCP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.cpBar"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barCP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.CpBar_back"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barHP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barHP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar_back"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barHP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barHP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar_back"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barMP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barMP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar_back"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barMP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barMP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar_back"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "btnBuff",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.PartyWnd.party_buffbutton"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "btnBuff",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.PartyWnd.party_buffbutton_down"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "btnCompact",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.PartyWnd.party_optionbutton"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "btnCompact",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.PartyWnd.party_optionbutton_down"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "BackTex1",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back1"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "BackTex2",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back2"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "BackTex3",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back3_ex"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barCP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.cpBar"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barCP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.CpBar_back"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barHP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barHP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar_back"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barMP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar"
+    },
+    {
+      "window": "PartyWnd",
+      "control": "barMP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar_back"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "btnBuff",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.PartyWnd.party_buffbutton"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "btnBuff",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.PartyWnd.party_buffbutton_down"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "btnBuff",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.PartyWnd.party_buffbutton"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "btnBuff",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.PartyWnd.party_buffbutton_down"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "btnOption",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.PartyWnd.party_optionbutton"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "btnOption",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.PartyWnd.party_optionbutton_down"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "btnOption",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.PartyWnd.party_optionbutton"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "btnOption",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.PartyWnd.party_optionbutton_down"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "BackTex1",
+      "slot": "file",
+      "texture": "L2UI_CH3.PARTYWND.SmallWindow_party_compact_back1"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "BackTex1",
+      "slot": "file",
+      "texture": "L2UI_CH3.PARTYWND.SmallWindow_party_compact_back1"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "BackTex2",
+      "slot": "file",
+      "texture": "L2UI_CH3.PARTYWND.SmallWindow_party_compact_back2"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "BackTex2",
+      "slot": "file",
+      "texture": "L2UI_CH3.PARTYWND.SmallWindow_party_compact_back2"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "BackTex3",
+      "slot": "file",
+      "texture": "L2UI_CH3.PARTYWND.SmallWindow_party_compact_back3"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "BackTex3",
+      "slot": "file",
+      "texture": "L2UI_CH3.PARTYWND.SmallWindow_party_compact_back3"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barCP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.cpBar"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barCP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.CpBar_back"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barCP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.cpBar"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barCP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.CpBar_back"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barHP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barHP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar_back"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barHP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barHP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar_back"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barMP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barMP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar_back"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barMP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barMP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar_back"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "btnBuff",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.PartyWnd.party_buffbutton"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "btnBuff",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.PartyWnd.party_buffbutton_down"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "btnOption",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.PartyWnd.party_optionbutton"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "btnOption",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.PartyWnd.party_optionbutton_down"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "BackTex1",
+      "slot": "file",
+      "texture": "L2UI_CH3.PARTYWND.SmallWindow_party_compact_back1"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "BackTex2",
+      "slot": "file",
+      "texture": "L2UI_CH3.PARTYWND.SmallWindow_party_compact_back2"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "BackTex3",
+      "slot": "file",
+      "texture": "L2UI_CH3.PARTYWND.SmallWindow_party_compact_back3"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barCP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.cpBar"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barCP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.CpBar_back"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barHP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barHP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar_back"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barMP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar"
+    },
+    {
+      "window": "PartyWndCompact",
+      "control": "barMP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar_back"
+    },
+    {
+      "window": "PartyWndOption",
+      "control": "PartyWndOption",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.PARTYWND.Partywindow_option_back"
+    },
+    {
+      "window": "PartyWndOption",
+      "control": "PartyWndOption",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.PARTYWND.Partywindow_option_back"
+    },
+    {
+      "window": "PartyWndOption",
+      "control": "PartyWndOption",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.PARTYWND.Partywindow_option_back"
+    },
+    {
+      "window": "PartyWndOption",
+      "control": "okbtn",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.Btn1_Normal"
+    },
+    {
+      "window": "PartyWndOption",
+      "control": "okbtn",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.Btn1_NormalOn"
+    },
+    {
+      "window": "PartyWndOption",
+      "control": "okbtn",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.Btn1_Normal"
+    },
+    {
+      "window": "PartyWndOption",
+      "control": "okbtn",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.Btn1_NormalOn"
+    },
+    {
+      "window": "PartyWndOption",
+      "control": "PartyWndOption",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.PARTYWND.Partywindow_option_back"
+    },
+    {
+      "window": "PartyWndOption",
+      "control": "okbtn",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.Btn1_Normal"
+    },
+    {
+      "window": "PartyWndOption",
+      "control": "okbtn",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.Btn1_NormalOn"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "BackTex1",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back1"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "BackTex1",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back1"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "BackTex2",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back2"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "BackTex2",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back2"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "BackTex3",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back3_ex"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "BackTex3",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back3_ex"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "btnBuff",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Etc.pet_button"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "btnBuff",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Etc.pet_button_down"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "btnBuff",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Etc.pet_button"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "btnBuff",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Etc.pet_button_down"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barHP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barHP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar_back"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barHP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barHP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar_back"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barMP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barMP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar_back"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barMP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barMP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar_back"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barFATIGUE",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.FATIGUEBAR"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barFATIGUE",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.FATIGUEBAR_BACK"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barFATIGUE",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.FATIGUEBAR"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barFATIGUE",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.FATIGUEBAR_BACK"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "BackTex1",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back1"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "BackTex2",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back2"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "BackTex3",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back3_ex"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "btnBuff",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Etc.pet_button"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "btnBuff",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Etc.pet_button_down"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barHP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barHP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar_back"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barMP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barMP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar_back"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barFATIGUE",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.FATIGUEBAR"
+    },
+    {
+      "window": "PetStatusWnd",
+      "control": "barFATIGUE",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.FATIGUEBAR_BACK"
+    },
+    {
+      "window": "PetWnd",
+      "control": "BackTexTop",
+      "slot": "file",
+      "texture": "L2UI_CH3.PetWnd.Petinterface_back1"
+    },
+    {
+      "window": "PetWnd",
+      "control": "BackTexTop",
+      "slot": "file",
+      "texture": "L2UI_CH3.PetWnd.Petinterface_back1"
+    },
+    {
+      "window": "PetWnd",
+      "control": "BackTexTop",
+      "slot": "file",
+      "texture": "L2UI_CH3.PetWnd.Petinterface_back2"
+    },
+    {
+      "window": "PetWnd",
+      "control": "BackTexTop",
+      "slot": "file",
+      "texture": "L2UI_CH3.PetWnd.Petinterface_back2"
+    },
+    {
+      "window": "PetWnd",
+      "control": "btnName",
+      "slot": "normalTex",
+      "texture": "L2UI_Ch3.BUTTON.btn1_normal"
+    },
+    {
+      "window": "PetWnd",
+      "control": "btnName",
+      "slot": "pushedTex",
+      "texture": "L2UI_Ch3.BUTTON.btn1_normalon"
+    },
+    {
+      "window": "PetWnd",
+      "control": "btnName",
+      "slot": "normalTex",
+      "texture": "L2UI_Ch3.BUTTON.btn1_normal"
+    },
+    {
+      "window": "PetWnd",
+      "control": "btnName",
+      "slot": "pushedTex",
+      "texture": "L2UI_Ch3.BUTTON.btn1_normalon"
+    },
+    {
+      "window": "PetWnd",
+      "control": "texHP",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_HPbar"
+    },
+    {
+      "window": "PetWnd",
+      "control": "texHP",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_HPbar"
+    },
+    {
+      "window": "PetWnd",
+      "control": "texMP",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_MPbar"
+    },
+    {
+      "window": "PetWnd",
+      "control": "texMP",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_MPbar"
+    },
+    {
+      "window": "PetWnd",
+      "control": "texExp",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_ExPbar"
+    },
+    {
+      "window": "PetWnd",
+      "control": "texExp",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_ExPbar"
+    },
+    {
+      "window": "PetWnd",
+      "control": "texFatigue",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_foodbar"
+    },
+    {
+      "window": "PetWnd",
+      "control": "texFatigue",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_foodbar"
+    },
+    {
+      "window": "PetWnd",
+      "control": "texWeight",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_weightbar1"
+    },
+    {
+      "window": "PetWnd",
+      "control": "texWeight",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_weightbar1"
+    },
+    {
+      "window": "PetWnd",
+      "control": "PetWnd_Status",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.PetWnd.petinterface_back31"
+    },
+    {
+      "window": "PetWnd",
+      "control": "PetWnd_Status",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.PetWnd.petinterface_back31"
+    },
+    {
+      "window": "PetWnd",
+      "control": "PetWnd_Status",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.PetWnd.petinterface_back31"
+    },
+    {
+      "window": "PetWnd",
+      "control": "PetWnd_Action",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.PetWnd.petinterface_back32"
+    },
+    {
+      "window": "PetWnd",
+      "control": "PetWnd_Action",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.PetWnd.petinterface_back32"
+    },
+    {
+      "window": "PetWnd",
+      "control": "PetWnd_Action",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.PetWnd.petinterface_back32"
+    },
+    {
+      "window": "PetWnd",
+      "control": "PetWnd_Inventory",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.PetWnd.petinterface_back33"
+    },
+    {
+      "window": "PetWnd",
+      "control": "PetWnd_Inventory",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.PetWnd.petinterface_back33"
+    },
+    {
+      "window": "PetWnd",
+      "control": "PetWnd_Inventory",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.PetWnd.petinterface_back33"
+    },
+    {
+      "window": "PetWnd",
+      "control": "TabCtrl.tab:PetWnd_Status",
+      "slot": "normalTex",
+      "texture": "L2UI_Ch3.PetWnd.petinterface_tab2"
+    },
+    {
+      "window": "PetWnd",
+      "control": "TabCtrl.tab:PetWnd_Status",
+      "slot": "pushedTex",
+      "texture": "L2UI_Ch3.PetWnd.petinterface_tab1"
+    },
+    {
+      "window": "PetWnd",
+      "control": "TabCtrl.tab:PetWnd_Action",
+      "slot": "normalTex",
+      "texture": "L2UI_Ch3.PetWnd.petinterface_tab2"
+    },
+    {
+      "window": "PetWnd",
+      "control": "TabCtrl.tab:PetWnd_Action",
+      "slot": "pushedTex",
+      "texture": "L2UI_Ch3.PetWnd.petinterface_tab1"
+    },
+    {
+      "window": "PetWnd",
+      "control": "TabCtrl.tab:PetWnd_Inventory",
+      "slot": "normalTex",
+      "texture": "L2UI_Ch3.PetWnd.petinterface_tab2"
+    },
+    {
+      "window": "PetWnd",
+      "control": "TabCtrl.tab:PetWnd_Inventory",
+      "slot": "pushedTex",
+      "texture": "L2UI_Ch3.PetWnd.petinterface_tab1"
+    },
+    {
+      "window": "PetWnd",
+      "control": "BackTexTop",
+      "slot": "file",
+      "texture": "L2UI_CH3.PetWnd.Petinterface_back1"
+    },
+    {
+      "window": "PetWnd",
+      "control": "BackTexTop",
+      "slot": "file",
+      "texture": "L2UI_CH3.PetWnd.Petinterface_back2"
+    },
+    {
+      "window": "PetWnd",
+      "control": "btnName",
+      "slot": "normalTex",
+      "texture": "L2UI_Ch3.BUTTON.btn1_normal"
+    },
+    {
+      "window": "PetWnd",
+      "control": "btnName",
+      "slot": "pushedTex",
+      "texture": "L2UI_Ch3.BUTTON.btn1_normalon"
+    },
+    {
+      "window": "PetWnd",
+      "control": "texHP",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_HPbar"
+    },
+    {
+      "window": "PetWnd",
+      "control": "texMP",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_MPbar"
+    },
+    {
+      "window": "PetWnd",
+      "control": "texExp",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_ExPbar"
+    },
+    {
+      "window": "PetWnd",
+      "control": "texFatigue",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_foodbar"
+    },
+    {
+      "window": "PetWnd",
+      "control": "texWeight",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_weightbar1"
+    },
+    {
+      "window": "PetWnd",
+      "control": "PetWnd_Status",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.PetWnd.petinterface_back31"
+    },
+    {
+      "window": "PetWnd",
+      "control": "PetWnd_Action",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.PetWnd.petinterface_back32"
+    },
+    {
+      "window": "PetWnd",
+      "control": "PetWnd_Inventory",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.PetWnd.petinterface_back33"
+    },
+    {
+      "window": "PetWnd",
+      "control": "TabCtrl.tab:PetWnd_Status",
+      "slot": "normalTex",
+      "texture": "L2UI_Ch3.PetWnd.petinterface_tab2"
+    },
+    {
+      "window": "PetWnd",
+      "control": "TabCtrl.tab:PetWnd_Status",
+      "slot": "pushedTex",
+      "texture": "L2UI_Ch3.PetWnd.petinterface_tab1"
+    },
+    {
+      "window": "PetWnd",
+      "control": "TabCtrl.tab:PetWnd_Action",
+      "slot": "normalTex",
+      "texture": "L2UI_Ch3.PetWnd.petinterface_tab2"
+    },
+    {
+      "window": "PetWnd",
+      "control": "TabCtrl.tab:PetWnd_Action",
+      "slot": "pushedTex",
+      "texture": "L2UI_Ch3.PetWnd.petinterface_tab1"
+    },
+    {
+      "window": "PetWnd",
+      "control": "TabCtrl.tab:PetWnd_Inventory",
+      "slot": "normalTex",
+      "texture": "L2UI_Ch3.PetWnd.petinterface_tab2"
+    },
+    {
+      "window": "PetWnd",
+      "control": "TabCtrl.tab:PetWnd_Inventory",
+      "slot": "pushedTex",
+      "texture": "L2UI_Ch3.PetWnd.petinterface_tab1"
+    },
+    {
+      "window": "QuestBtnWnd",
+      "control": "btnQuest",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.ConsoleBtn.QuestBtn"
+    },
+    {
+      "window": "QuestBtnWnd",
+      "control": "btnQuest",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.ConsoleBtn.QuestBtn_down"
+    },
+    {
+      "window": "QuestBtnWnd",
+      "control": "btnQuest",
+      "slot": "highlightTex",
+      "texture": "L2UI_ch3.ConsoleBtn.QuestBtn_light"
+    },
+    {
+      "window": "QuestBtnWnd",
+      "control": "btnQuest",
+      "slot": "effectTex1",
+      "texture": "l2ui_ch3.etc.glowbtn1"
+    },
+    {
+      "window": "QuestBtnWnd",
+      "control": "btnQuest",
+      "slot": "effectTex2",
+      "texture": "l2ui_ch3.etc.glowbtn2"
+    },
+    {
+      "window": "QuestBtnWnd",
+      "control": "btnQuest",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.ConsoleBtn.QuestBtn"
+    },
+    {
+      "window": "QuestBtnWnd",
+      "control": "btnQuest",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.ConsoleBtn.QuestBtn_down"
+    },
+    {
+      "window": "QuestBtnWnd",
+      "control": "btnQuest",
+      "slot": "highlightTex",
+      "texture": "L2UI_ch3.ConsoleBtn.QuestBtn_light"
+    },
+    {
+      "window": "QuestBtnWnd",
+      "control": "btnQuest",
+      "slot": "effectTex1",
+      "texture": "l2ui_ch3.etc.glowbtn1"
+    },
+    {
+      "window": "QuestBtnWnd",
+      "control": "btnQuest",
+      "slot": "effectTex2",
+      "texture": "l2ui_ch3.etc.glowbtn2"
+    },
+    {
+      "window": "QuestBtnWnd",
+      "control": "btnQuest",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.ConsoleBtn.QuestBtn"
+    },
+    {
+      "window": "QuestBtnWnd",
+      "control": "btnQuest",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.ConsoleBtn.QuestBtn_down"
+    },
+    {
+      "window": "QuestBtnWnd",
+      "control": "btnQuest",
+      "slot": "highlightTex",
+      "texture": "L2UI_ch3.ConsoleBtn.QuestBtn_light"
+    },
+    {
+      "window": "QuestBtnWnd",
+      "control": "btnQuest",
+      "slot": "effectTex1",
+      "texture": "l2ui_ch3.etc.glowbtn1"
+    },
+    {
+      "window": "QuestBtnWnd",
+      "control": "btnQuest",
+      "slot": "effectTex2",
+      "texture": "l2ui_ch3.etc.glowbtn2"
+    },
+    {
+      "window": "QuestTreeWnd",
+      "control": "QuestTreeWnd",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.QUESTWND.QuestWndBack"
+    },
+    {
+      "window": "QuestTreeWnd",
+      "control": "QuestTreeWnd",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.QUESTWND.QuestWndBack"
+    },
+    {
+      "window": "QuestTreeWnd",
+      "control": "QuestTreeWnd",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.QUESTWND.QuestWndBack"
+    },
+    {
+      "window": "QuestTreeWnd",
+      "control": "btnClose",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.BUTTON.Btn1_normal"
+    },
+    {
+      "window": "QuestTreeWnd",
+      "control": "btnClose",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.BUTTON.Btn1_normalOn"
+    },
+    {
+      "window": "QuestTreeWnd",
+      "control": "btnClose",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.BUTTON.Btn1_normal"
+    },
+    {
+      "window": "QuestTreeWnd",
+      "control": "btnClose",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.BUTTON.Btn1_normalOn"
+    },
+    {
+      "window": "QuestTreeWnd",
+      "control": "QuestToolTip",
+      "slot": "file",
+      "texture": "L2UI_CH3.QUESTWND.QuestWndToolTipBtn"
+    },
+    {
+      "window": "QuestTreeWnd",
+      "control": "QuestToolTip",
+      "slot": "file",
+      "texture": "L2UI_CH3.QUESTWND.QuestWndToolTipBtn"
+    },
+    {
+      "window": "QuestTreeWnd",
+      "control": "QuestTreeWnd",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.QUESTWND.QuestWndBack"
+    },
+    {
+      "window": "QuestTreeWnd",
+      "control": "btnClose",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.BUTTON.Btn1_normal"
+    },
+    {
+      "window": "QuestTreeWnd",
+      "control": "btnClose",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.BUTTON.Btn1_normalOn"
+    },
+    {
+      "window": "QuestTreeWnd",
+      "control": "QuestToolTip",
+      "slot": "file",
+      "texture": "L2UI_CH3.QUESTWND.QuestWndToolTipBtn"
+    },
+    {
       "window": "RadarWnd",
       "control": "icon1t",
       "slot": "file",
@@ -1957,6 +5654,174 @@
       "control": "icon9t",
       "slot": "file",
       "texture": "L2UI_CH3.Radar.icon9"
+    },
+    {
+      "window": "ServerSelect",
+      "control": "ServerInfoPanel",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.Serverselectwnd.Serverinfo_back"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "BackTexture",
+      "slot": "file",
+      "texture": "L2UI_CH3.StoreWnd.Store1_back"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "BackTexture",
+      "slot": "file",
+      "texture": "L2UI_CH3.StoreWnd.Store1_back"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "UpButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.UpButton"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "UpButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.UpButton"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "UpButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.UpButton"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "UpButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.UpButton"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "DownButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.DownButton"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "DownButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.DownButton"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "DownButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.DownButton"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "DownButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.DownButton"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "OKButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.Btn1_Normal"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "OKButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.Btn1_NormalOn"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "OKButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.Btn1_Normal"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "OKButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.Btn1_NormalOn"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "CancelButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.Btn1_Normal"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "CancelButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.Btn1_NormalOn"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "CancelButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.Btn1_Normal"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "CancelButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.Btn1_NormalOn"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "BackTexture",
+      "slot": "file",
+      "texture": "L2UI_CH3.StoreWnd.Store1_back"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "UpButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.UpButton"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "UpButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.UpButton"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "DownButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.DownButton"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "DownButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.DownButton"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "OKButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.Btn1_Normal"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "OKButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.Btn1_NormalOn"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "CancelButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.Btn1_Normal"
+    },
+    {
+      "window": "ShopWnd",
+      "control": "CancelButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.Btn1_NormalOn"
     },
     {
       "window": "StatusWnd",
@@ -2215,6 +6080,648 @@
       "control": "EXPBar",
       "slot": "backTexture",
       "texture": "L2UI_CH3.PlayerStatusWnd.ps_expbar_back"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "BackTex1",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back1"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "BackTex1",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back1"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "BackTex2",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back2"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "BackTex2",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back2"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "BackTex3",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back3_ex"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "BackTex3",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back3_ex"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "btnBuff",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Etc.pet_button"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "btnBuff",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Etc.pet_button_down"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "btnBuff",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Etc.pet_button"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "btnBuff",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Etc.pet_button_down"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "barHP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "barHP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar_back"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "barHP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "barHP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar_back"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "barMP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "barMP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar_back"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "barMP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "barMP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar_back"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "progFATIGUE",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.FATIGUEBAR_BACK"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "progFATIGUE",
+      "slot": "barTexture",
+      "texture": "L2UI_CH3.SmallWnd.FATIGUEBAR"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "progFATIGUE",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.FATIGUEBAR_BACK"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "progFATIGUE",
+      "slot": "barTexture",
+      "texture": "L2UI_CH3.SmallWnd.FATIGUEBAR"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "BackTex1",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back1"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "BackTex2",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back2"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "BackTex3",
+      "slot": "file",
+      "texture": "L2UI_CH3.SmallWnd.SmallWindow_Back3_ex"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "btnBuff",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Etc.pet_button"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "btnBuff",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Etc.pet_button_down"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "barHP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "barHP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.HpBar_back"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "barMP",
+      "slot": "foreTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "barMP",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.MpBar_back"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "progFATIGUE",
+      "slot": "backTexture",
+      "texture": "L2UI_CH3.SmallWnd.FATIGUEBAR_BACK"
+    },
+    {
+      "window": "SummonedStatusWnd",
+      "control": "progFATIGUE",
+      "slot": "barTexture",
+      "texture": "L2UI_CH3.SmallWnd.FATIGUEBAR"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "BackTexTop",
+      "slot": "file",
+      "texture": "L2UI_CH3.SummonWnd.summon_back1"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "BackTexTop",
+      "slot": "file",
+      "texture": "L2UI_CH3.SummonWnd.summon_back1"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "BackTexTop",
+      "slot": "file",
+      "texture": "L2UI_CH3.SummonWnd.summon_back2"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "BackTexTop",
+      "slot": "file",
+      "texture": "L2UI_CH3.SummonWnd.summon_back2"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "texHP",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_HPbar"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "texHP",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_HPbar"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "texMP",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_MPbar"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "texMP",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_MPbar"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "SummonedWnd_Status",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.SummonedWnd.petinterface_back31"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "SummonedWnd_Status",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.SummonedWnd.petinterface_back31"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "SummonedWnd_Status",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.SummonedWnd.petinterface_back31"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "SummonedWnd_Action",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.SummonedWnd.petinterface_back32"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "SummonedWnd_Action",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.SummonedWnd.petinterface_back32"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "SummonedWnd_Action",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.SummonedWnd.petinterface_back32"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "TabCtrl.tab:SummonedWnd_Status",
+      "slot": "normalTex",
+      "texture": "L2UI_Ch3.SummonWnd.summon_tab2"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "TabCtrl.tab:SummonedWnd_Status",
+      "slot": "pushedTex",
+      "texture": "L2UI_Ch3.SummonWnd.summon_tab1"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "TabCtrl.tab:SummonedWnd_Action",
+      "slot": "normalTex",
+      "texture": "L2UI_Ch3.SummonWnd.summon_tab2"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "TabCtrl.tab:SummonedWnd_Action",
+      "slot": "pushedTex",
+      "texture": "L2UI_Ch3.SummonWnd.summon_tab1"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "BackTexTop",
+      "slot": "file",
+      "texture": "L2UI_CH3.SummonWnd.summon_back1"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "BackTexTop",
+      "slot": "file",
+      "texture": "L2UI_CH3.SummonWnd.summon_back2"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "texHP",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_HPbar"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "texMP",
+      "slot": "file",
+      "texture": "L2UI_CH3.PlayerStatusWnd.ps_MPbar"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "SummonedWnd_Status",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.SummonedWnd.petinterface_back31"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "SummonedWnd_Action",
+      "slot": "backTex",
+      "texture": "L2UI_ch3.SummonedWnd.petinterface_back32"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "TabCtrl.tab:SummonedWnd_Status",
+      "slot": "normalTex",
+      "texture": "L2UI_Ch3.SummonWnd.summon_tab2"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "TabCtrl.tab:SummonedWnd_Status",
+      "slot": "pushedTex",
+      "texture": "L2UI_Ch3.SummonWnd.summon_tab1"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "TabCtrl.tab:SummonedWnd_Action",
+      "slot": "normalTex",
+      "texture": "L2UI_Ch3.SummonWnd.summon_tab2"
+    },
+    {
+      "window": "SummonedWnd",
+      "control": "TabCtrl.tab:SummonedWnd_Action",
+      "slot": "pushedTex",
+      "texture": "L2UI_Ch3.SummonWnd.summon_tab1"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "SystemMenuWnd",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemmenu_back"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "SystemMenuWnd",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemmenu_back"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "SystemMenuWnd",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemmenu_back"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnBBS",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon1"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnBBS",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon1_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnBBS",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon1"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnBBS",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon1_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnMacro",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon2"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnMacro",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon2_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnMacro",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon2"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnMacro",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon2_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnHelpHtml",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon3"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnHelpHtml",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon3_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnHelpHtml",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon3"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnHelpHtml",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon3_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnPetition",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon4"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnPetition",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon4_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnPetition",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon4"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnPetition",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon4_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnOption",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon5"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnOption",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon5_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnOption",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon5"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnOption",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon5_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnRestart",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon6"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnRestart",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon6_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnRestart",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon6"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnRestart",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon6_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnQuit",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon7"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnQuit",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon7_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnQuit",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon7"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnQuit",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon7_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "SystemMenuWnd",
+      "slot": "backTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemmenu_back"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnBBS",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon1"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnBBS",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon1_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnMacro",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon2"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnMacro",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon2_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnHelpHtml",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon3"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnHelpHtml",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon3_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnPetition",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon4"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnPetition",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon4_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnOption",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon5"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnOption",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon5_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnRestart",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon6"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnRestart",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon6_down"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnQuit",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon7"
+    },
+    {
+      "window": "SystemMenuWnd",
+      "control": "btnQuit",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.SystemMenuWnd.systemicon7_down"
     },
     {
       "window": "TargetStatusWnd",
@@ -2485,6 +6992,402 @@
       "control": "UserTex",
       "slot": "file",
       "texture": "town_map.icon_i00"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "BackTexture",
+      "slot": "file",
+      "texture": "L2UI_ch3.TradeWnd.Trade_Back"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "BackTexture",
+      "slot": "file",
+      "texture": "L2UI_ch3.TradeWnd.Trade_Back"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "MoveButton",
+      "slot": "normalTex",
+      "texture": "l2ui_ch3.button.downbutton"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "MoveButton",
+      "slot": "pushedTex",
+      "texture": "l2ui_ch3.button.downbutton"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "MoveButton",
+      "slot": "normalTex",
+      "texture": "l2ui_ch3.button.downbutton"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "MoveButton",
+      "slot": "pushedTex",
+      "texture": "l2ui_ch3.button.downbutton"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "OKButton",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.button.btn1_normal"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "OKButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.button.btn1_normalon"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "OKButton",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.button.btn1_normal"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "OKButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.button.btn1_normalon"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "CancelButton",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.button.btn1_normal"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "CancelButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.button.btn1_normalon"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "CancelButton",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.button.btn1_normal"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "CancelButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.button.btn1_normalon"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "BackTexture",
+      "slot": "file",
+      "texture": "L2UI_ch3.TradeWnd.Trade_Back"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "MoveButton",
+      "slot": "normalTex",
+      "texture": "l2ui_ch3.button.downbutton"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "MoveButton",
+      "slot": "pushedTex",
+      "texture": "l2ui_ch3.button.downbutton"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "OKButton",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.button.btn1_normal"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "OKButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.button.btn1_normalon"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "CancelButton",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.button.btn1_normal"
+    },
+    {
+      "window": "TradeWnd",
+      "control": "CancelButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.button.btn1_normalon"
+    },
+    {
+      "window": "TutorialBtnWnd",
+      "control": "btnTutorial",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.ConsoleBtn.TutorialBtn"
+    },
+    {
+      "window": "TutorialBtnWnd",
+      "control": "btnTutorial",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.ConsoleBtn.TutorialBtn_down"
+    },
+    {
+      "window": "TutorialBtnWnd",
+      "control": "btnTutorial",
+      "slot": "highlightTex",
+      "texture": "L2UI_ch3.ConsoleBtn.TutorialBtn_light"
+    },
+    {
+      "window": "TutorialBtnWnd",
+      "control": "btnTutorial",
+      "slot": "effectTex1",
+      "texture": "l2ui_ch3.etc.glowbtn1"
+    },
+    {
+      "window": "TutorialBtnWnd",
+      "control": "btnTutorial",
+      "slot": "effectTex2",
+      "texture": "l2ui_ch3.etc.glowbtn2"
+    },
+    {
+      "window": "TutorialBtnWnd",
+      "control": "btnTutorial",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.ConsoleBtn.TutorialBtn"
+    },
+    {
+      "window": "TutorialBtnWnd",
+      "control": "btnTutorial",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.ConsoleBtn.TutorialBtn_down"
+    },
+    {
+      "window": "TutorialBtnWnd",
+      "control": "btnTutorial",
+      "slot": "highlightTex",
+      "texture": "L2UI_ch3.ConsoleBtn.TutorialBtn_light"
+    },
+    {
+      "window": "TutorialBtnWnd",
+      "control": "btnTutorial",
+      "slot": "effectTex1",
+      "texture": "l2ui_ch3.etc.glowbtn1"
+    },
+    {
+      "window": "TutorialBtnWnd",
+      "control": "btnTutorial",
+      "slot": "effectTex2",
+      "texture": "l2ui_ch3.etc.glowbtn2"
+    },
+    {
+      "window": "TutorialBtnWnd",
+      "control": "btnTutorial",
+      "slot": "normalTex",
+      "texture": "L2UI_ch3.ConsoleBtn.TutorialBtn"
+    },
+    {
+      "window": "TutorialBtnWnd",
+      "control": "btnTutorial",
+      "slot": "pushedTex",
+      "texture": "L2UI_ch3.ConsoleBtn.TutorialBtn_down"
+    },
+    {
+      "window": "TutorialBtnWnd",
+      "control": "btnTutorial",
+      "slot": "highlightTex",
+      "texture": "L2UI_ch3.ConsoleBtn.TutorialBtn_light"
+    },
+    {
+      "window": "TutorialBtnWnd",
+      "control": "btnTutorial",
+      "slot": "effectTex1",
+      "texture": "l2ui_ch3.etc.glowbtn1"
+    },
+    {
+      "window": "TutorialBtnWnd",
+      "control": "btnTutorial",
+      "slot": "effectTex2",
+      "texture": "l2ui_ch3.etc.glowbtn2"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "BackTexture",
+      "slot": "file",
+      "texture": "L2UI_CH3.Wnd.Store1_back"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "BackTexture",
+      "slot": "file",
+      "texture": "L2UI_CH3.Wnd.Store1_back"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "UpButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.UpButton"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "UpButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.UpButton"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "UpButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.UpButton"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "UpButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.UpButton"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "DownButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.DownButton"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "DownButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.DownButton"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "DownButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.DownButton"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "DownButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.DownButton"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "OKButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.Btn1_Normal"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "OKButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.Btn1_NormalOn"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "OKButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.Btn1_Normal"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "OKButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.Btn1_NormalOn"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "CancelButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.Btn1_Normal"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "CancelButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.Btn1_NormalOn"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "CancelButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.Btn1_Normal"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "CancelButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.Btn1_NormalOn"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "BackTexture",
+      "slot": "file",
+      "texture": "L2UI_CH3.Wnd.Store1_back"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "UpButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.UpButton"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "UpButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.UpButton"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "DownButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.DownButton"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "DownButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.DownButton"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "OKButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.Btn1_Normal"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "OKButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.Btn1_NormalOn"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "CancelButton",
+      "slot": "normalTex",
+      "texture": "L2UI_CH3.Button.Btn1_Normal"
+    },
+    {
+      "window": "WarehouseWnd",
+      "control": "CancelButton",
+      "slot": "pushedTex",
+      "texture": "L2UI_CH3.Button.Btn1_NormalOn"
+    },
+    {
+      "window": "ZoneTitleWnd",
+      "control": "texZoneTitleFontDeco",
+      "slot": "file",
+      "texture": "L2ui_ch3.PlayerStatusWnd.fontdeco"
+    },
+    {
+      "window": "ZoneTitleWnd",
+      "control": "texZoneTitleFontDeco",
+      "slot": "file",
+      "texture": "L2ui_ch3.PlayerStatusWnd.fontdeco"
+    },
+    {
+      "window": "ZoneTitleWnd",
+      "control": "texZoneTitleFontDeco",
+      "slot": "file",
+      "texture": "L2ui_ch3.PlayerStatusWnd.fontdeco"
     }
   ]
 }

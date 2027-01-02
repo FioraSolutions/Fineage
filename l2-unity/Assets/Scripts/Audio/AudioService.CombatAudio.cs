@@ -18,7 +18,14 @@ public partial class AudioService
         int entityId,
         string fmodPath)
     {
-        if (!string.IsNullOrEmpty(fmodPath) && PlayFmodEvent(fmodPath, AudioCategory.Sfx, position, entityId, soundEvent.ToString()))
+        if (!string.IsNullOrEmpty(fmodPath)
+            && PlayFmodEvent(
+                fmodPath,
+                AudioCategory.Sfx,
+                position,
+                entityId,
+                soundEvent.ToString(),
+                innerRadiusUu: Ue2SoundAudibility.MonsterVoiceRadiusUu))
             return true;
 
         if (!MonsterCombatSound.TryLoadClip(soundEvent, npcClassName, out AudioClip clip) || clip == null)
@@ -44,7 +51,9 @@ public partial class AudioService
         AudioCategory category,
         Vector3? position,
         int entityId,
-        string eventLabel)
+        string eventLabel,
+        float innerRadiusUu = float.NaN,
+        float volumeScale = 1f)
     {
         if (_disabled || string.IsNullOrEmpty(eventPath))
             return false;
@@ -66,15 +75,92 @@ public partial class AudioService
         }
 
         if (position.HasValue)
-            RuntimeManager.PlayOneShot(er, position.Value);
-        else
-            RuntimeManager.PlayOneShot(er);
+        {
+            if (!TryEvaluateWorldFmodPlay(
+                    position.Value, innerRadiusUu, volumeScale, category, eventPath, "Fmod", eventLabel, entityId,
+                    out bool shouldPlay))
+                return true;
 
+            if (!shouldPlay)
+                return true;
+
+            RuntimeManager.PlayOneShot(er, position.Value);
+            return true;
+        }
+
+        if (!AudioListenerLifecycle.TryPrepare())
+        {
+            AudioPlayTrace.Write(
+                "refuse", Time.unscaledTime, eventPath, "Fmod", eventLabel, entityId, 0f, 0f, volumeScale, 0,
+                "no-listener", category);
+            return true;
+        }
+
+        RuntimeManager.PlayOneShot(er);
         AudioPlayTrace.Write(
-            "play", Time.unscaledTime, eventPath, "Fmod", eventLabel, entityId, 0f, 0f, 1f, 0, "fmod");
+            "play", Time.unscaledTime, eventPath, "Fmod", eventLabel, entityId, 0f, 0f, volumeScale, 0, "fmod-2d",
+            category, appliedGain: volumeScale);
         if (CombatTrace.Enabled)
             CombatTrace.Write("snd.fmod", "event=" + eventPath + " label=" + eventLabel + " owner=" + entityId +
                 " sinceDieMs=" + CombatTrace.SinceDieMs(entityId));
+        return true;
+    }
+
+    bool TryEvaluateWorldFmodPlay(
+        Vector3 worldPos,
+        float innerRadiusUu,
+        float volumeScale,
+        AudioCategory category,
+        string clipId,
+        string source,
+        string ownerName,
+        int ownerId,
+        out bool shouldPlay)
+    {
+        shouldPlay = false;
+        if (!Ue2SoundAudibility.HasRadius(innerRadiusUu))
+        {
+            LogAudioErrorOnce("radius:fmod:" + (clipId ?? ""), Ue2SoundAudibility.FormatMissingRadius(clipId));
+            AudioPlayTrace.Write(
+                "refuse", Time.unscaledTime, clipId, source, ownerName, ownerId, 0f, innerRadiusUu, volumeScale, 0,
+                "missing-radius", category);
+            return true;
+        }
+
+        if (!TryDistanceToListener(worldPos, out float distance))
+        {
+            LogAudioErrorOnce("listener", "AudioService: no listener for 3D FMOD \"" + (clipId ?? "") + "\".");
+            AudioPlayTrace.Write(
+                "refuse", Time.unscaledTime, clipId, source, ownerName, ownerId, 0f, innerRadiusUu, volumeScale, 0,
+                "no-listener", category);
+            return true;
+        }
+
+        WorldSoundMix.Decision decision = WorldSoundMix.Evaluate(distance, innerRadiusUu, volumeScale);
+        if (!decision.Audible)
+        {
+            AudioPlayTrace.Write(
+                "refuse", Time.unscaledTime, clipId, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, 0,
+                decision.Reason, category);
+            return true;
+        }
+
+        if (!AudioListenerLifecycle.TryPrepare())
+        {
+            AudioPlayTrace.Write(
+                "refuse", Time.unscaledTime, clipId, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale,
+                0, "no-listener", category);
+            return true;
+        }
+
+        float gain = CategoryVolume(category) * volumeScale * decision.Attenuation;
+        AudioPlayTrace.Write(
+            "play", Time.unscaledTime, clipId, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, 0,
+            "audible", category, gain);
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("snd.fmod", "event=" + clipId + " label=" + ownerName + " owner=" + ownerId +
+                " dist=" + distance.ToString("F0") + " sinceDieMs=" + CombatTrace.SinceDieMs(ownerId));
+        shouldPlay = true;
         return true;
     }
 

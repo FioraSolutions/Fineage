@@ -1,6 +1,9 @@
 using System;
 using System.IO;
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 /// <summary>
 /// Committed material binding for map static meshes: actor <c>Skins[]</c> overrides first,
@@ -33,10 +36,83 @@ public static class L2StaticMeshCommittedMatBinding
     }
 
     public static bool ShouldReplaceSlotMaterial(Material mat) =>
-        mat == null || IsStaticMeshesPackageUrpLitFork(mat);
+        mat == null || IsUrpLitImporterPlaceholder(mat);
+
+    /// <summary>
+    /// FBX / texture import often leaves <c>m_Name</c> as the stock URP Lit label while the asset file
+    /// stem is the UE2 shader or texture name. Bind paths must use the stem, not <see cref="Material.name"/>.
+    /// </summary>
+    public static bool IsUrpLitImporterPlaceholder(Material mat)
+    {
+        if (mat == null || mat.shader == null)
+            return false;
+        if (!string.Equals(mat.shader.name, UrpLitShaderName, StringComparison.Ordinal))
+            return false;
+#if UNITY_EDITOR
+        string path = AssetDatabase.GetAssetPath(mat);
+        if (string.IsNullOrEmpty(path))
+            return false;
+        path = path.Replace('\\', '/');
+        if (path.IndexOf("/Data/StaticMeshes/", StringComparison.Ordinal) >= 0
+            && path.IndexOf("/Materials/", StringComparison.Ordinal) >= 0)
+            return true;
+        if (path.IndexOf("/Data/Textures/", StringComparison.Ordinal) >= 0
+            && path.IndexOf("/Materials/", StringComparison.Ordinal) >= 0
+            && string.Equals(mat.name, UrpLitShaderName, StringComparison.Ordinal))
+            return true;
+#endif
+        return false;
+    }
+
+    /// <summary>UE2 shader/texture basename for props lookup and chain evaluation.</summary>
+    public static bool TryGetShaderMaterialName(Material material, string assetPath, out string shaderMaterialName)
+    {
+        shaderMaterialName = null;
+        if (material == null)
+            return false;
+#if UNITY_EDITOR
+        if (string.IsNullOrEmpty(assetPath))
+            assetPath = AssetDatabase.GetAssetPath(material);
+#endif
+        string stem = string.IsNullOrEmpty(assetPath)
+            ? null
+            : Path.GetFileNameWithoutExtension(assetPath.Replace('\\', '/'));
+        if (IsUrpLitImporterPlaceholder(material) && !string.IsNullOrEmpty(stem))
+        {
+            shaderMaterialName = stem;
+            return true;
+        }
+        if (!string.IsNullOrEmpty(material.name) && !string.Equals(material.name, UrpLitShaderName, StringComparison.Ordinal))
+        {
+            shaderMaterialName = L2TwoSidedMaterials.BaseName(material.name);
+            return !string.IsNullOrEmpty(shaderMaterialName);
+        }
+        if (!string.IsNullOrEmpty(stem))
+        {
+            shaderMaterialName = stem;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Committed world mesh slot that uses a plain UTexture (texture-index row, no Shader props).
+    /// </summary>
+    public static bool IsBareCommittedWorldTextureSlot(string shaderMaterialName)
+    {
+        if (string.IsNullOrEmpty(shaderMaterialName))
+            return false;
+        if (!L2StaticMeshMaterialRole.TryGetUniquePackage(shaderMaterialName, out string package))
+            return false;
+        if (L2TwoSidedMaterials.TryGetPackageProps(package, shaderMaterialName, out _))
+            return false;
+        if (!L2StaticMeshMaterialRole.TryGetRole(package, shaderMaterialName, out string role))
+            return false;
+        return role == L2StaticMeshMaterialRole.RoleStaticMesh;
+    }
 
 #if UNITY_EDITOR
-    public static Material LoadCommittedMaterial(string ueMaterialRef)
+    public static Material LoadCommittedMaterial(string ueMaterialRef, string meshPackageFolder = null)
     {
         if (string.IsNullOrEmpty(ueMaterialRef))
             return null;
@@ -44,6 +120,8 @@ public static class L2StaticMeshCommittedMatBinding
         string shortName = L2Ue2MaterialChain.ShortName(ueMaterialRef);
         if (string.IsNullOrEmpty(shortName))
             return null;
+        if (string.IsNullOrEmpty(package) && !string.IsNullOrEmpty(meshPackageFolder))
+            package = L2StaticMeshMaterialRole.TexturePackageForMeshPackage(meshPackageFolder);
         if (string.IsNullOrEmpty(package)
             && !L2StaticMeshMaterialRole.TryGetUniquePackage(shortName, out package))
             return null;

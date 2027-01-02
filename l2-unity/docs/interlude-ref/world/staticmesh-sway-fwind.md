@@ -33,17 +33,16 @@ Half-wave wall time when `S1` crosses `F`: **`t ≈ F / UnitsPerSecond`**. Examp
 
 `StaticMeshSwayFWindDeltaSecondsInterpretation` holds the numbers above for EditMode checks (not a second copy of the step math in assertions).
 
-## Deco grass (`L2DecoGrassWindGlobals` / `L2Grass`)
+## Deco grass (`TerrainInfo.DecoInfo` / `L2Grass`)
 
-Separate path from `FWind::Sway` — not part of #2348.
+Separate path from `FWind::Sway` — not part of #2348. See **`deco-grass-wind-decoinfo.md`** (#2038).
 
 | Piece | Role |
 |-------|------|
-| `env-wind.ini` | `[WIND]` Direction + Speed=48 (same file as StaticMesh wind direction) |
-| `L2DecoGrassWindGlobals` | Single timing scale: retail material `_WindMovement` × `MovementWindowScale` (0.22, pre-#2007 `L2WorldWind.speed`) × `Speed/48` |
-| `L2WorldWind` | Pushes globals each frame (bootstrap host) |
-| `L2DecoInstancedRenderer` | `MaterialPropertyBlock` applies the same scale on instanced deco draws |
+| `env-wind.ini` | `[WIND]` `DefaultWind`, `Direction`, `Speed=48`, `Accel=4` |
+| `L2DecoGrassWindStep` / `L2DecoGrassWindSystem` | Gust integration; `L2DecoInstance.WindDeco` per spawn |
+| `L2DecoGrassWindGlobals` | Material `_WindMovement` / `_Wind_Stength` × `CurrentSpeed / Speed`, env direction |
+| `L2WorldWind` | Ticks system + pushes globals |
+| `L2DecoInstancedRenderer` | `MaterialPropertyBlock` on instanced draws |
 
-Reference material: `Darkelf_grass002.mat` — `_WindMovement` 1.5, `_Wind_Stength` 0.06. Effective movement magnitude ≈ **0.33** at retail Speed=48.
-
-Full DecoInfo native update (#2038) is still outstanding; this aligns shader timing with the calm Interlude window without per-tile hacks.
+Reference material: `Darkelf_grass002.mat` — `_WindMovement` 1.5, `_Wind_Stength` 0.06 at full retail gust (`Speed=48`).

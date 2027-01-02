@@ -22,7 +22,11 @@ public sealed class L2WorldWind : MonoBehaviour
             Instance = null;
     }
 
-    void Update() => Push();
+    void Update()
+    {
+        L2DecoGrassWindSystem.Tick(Time.deltaTime);
+        Push();
+    }
 
     void Push() => L2DecoGrassWindGlobals.PushShaderGlobals();
 }

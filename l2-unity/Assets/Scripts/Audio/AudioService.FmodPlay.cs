@@ -45,8 +45,9 @@ public partial class AudioService
 
     public void PlayStepSound(string surfaceTag, Vector3 position, bool running)
     {
-        string eventKey = AudioPathResolver.StepEventKey(surfaceTag, running);
-        string path = AudioPathResolver.FmodStepSound(eventKey);
-        PlayFmodEvent(path, AudioCategory.Sfx, position);
+        LogAudioErrorOnce(
+            "step:fmod-retired",
+            "AudioService: PlayStepSound is retired; footsteps play from AnimNotify_Sound "
+            + "(surface=\"" + (surfaceTag ?? "") + "\" running=" + running + ").");
     }
 }

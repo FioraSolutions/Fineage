@@ -45,7 +45,8 @@ public static class CharacterCombatAudioDispatch
 
         string fmodBank = NpcChrSoundBankResolver.MapDamageBankToFmodBank(chrSoundBank);
         string path = AudioPathResolver.FmodChrSoundBank(fmodBank, soundEvent);
-        return service.PlayFmodEvent(path, AudioCategory.Sfx, position, entityId, soundEvent.ToString());
+        return service.PlayFmodEvent(
+            path, AudioCategory.Sfx, position, entityId, soundEvent.ToString(), radiusUu);
     }
 
     public static bool PlayCharacterRace(
@@ -85,7 +86,8 @@ public static class CharacterCombatAudioDispatch
             return true;
 
         string path = AudioPathResolver.FmodChrSound(race, soundEvent);
-        return servicePlay.PlayFmodEvent(path, AudioCategory.Sfx, position, entityId, soundEvent.ToString());
+        return servicePlay.PlayFmodEvent(
+            path, AudioCategory.Sfx, position, entityId, soundEvent.ToString(), radiusUu);
     }
 
     public static bool PlayMonster(MonsterSoundEvent soundEvent, string npcClassName, Vector3 position, int entityId)
@@ -255,7 +257,8 @@ public static class CharacterCombatAudioDispatch
         if (!string.IsNullOrEmpty(resourcesPath))
             return PlayCombatWave(service, resourcesPath, position, volumeScale, ItemSoundRadiusUu, entityId);
 
-        if (service.PlayFmodEvent(fmodEventPath, AudioCategory.Sfx, position, entityId, eventLabel))
+        if (service.PlayFmodEvent(
+                fmodEventPath, AudioCategory.Sfx, position, entityId, eventLabel, ItemSoundRadiusUu))
             return true;
 
         service.LogCombatAudioError(
