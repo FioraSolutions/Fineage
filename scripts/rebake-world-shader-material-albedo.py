@@ -34,7 +34,14 @@ TEX_SLOT_RE = re.compile(
     r"(- _(?:BaseMap|MainTex):\s*\n\s*m_Texture: )\{fileID: [^}]+\}",
     re.MULTILINE,
 )
-NAME_RE = re.compile(r"^(\s*m_Name:\s*).*$", re.MULTILINE)
+MATERIAL_NAME_RE = re.compile(
+    r"(^--- !u!21 &\d+\r?\nMaterial:.*?^\s*m_Name:\s*).*$",
+    re.MULTILINE | re.DOTALL,
+)
+
+
+def patch_material_name(text: str, shader_stem: str) -> str:
+    return MATERIAL_NAME_RE.sub(rf"\g<1>{shader_stem}", text, count=1)
 
 
 def meta_guid(png: Path) -> str | None:
@@ -62,7 +69,7 @@ def patch_mat_cutout_only(mat_path: Path, shader_stem: str, two_sided: bool) -> 
     new_text = SHADER_RE.sub(
         f"m_Shader: {{fileID: 4800000, guid: {STATIC_MESH_MOD2X}, type: 3}}", text, count=1
     )
-    new_text = NAME_RE.sub(rf"\g<1>{shader_stem}", new_text, count=1)
+    new_text = patch_material_name(new_text, shader_stem)
     if "_ALPHATEST_ON" not in new_text:
         if "  m_ValidKeywords: []" in new_text:
             new_text = new_text.replace(
@@ -121,7 +128,7 @@ def patch_mat(mat_path: Path, shader_stem: str, tex_guid: str, two_sided: bool) 
     new_text = SHADER_RE.sub(
         f"m_Shader: {{fileID: 4800000, guid: {STATIC_MESH_MOD2X}, type: 3}}", text, count=1
     )
-    new_text = NAME_RE.sub(rf"\g<1>{shader_stem}", new_text, count=1)
+    new_text = patch_material_name(new_text, shader_stem)
     new_text = TEX_SLOT_RE.sub(rf"\g<1>{binding}", new_text)
     if two_sided:
         new_text = re.sub(
