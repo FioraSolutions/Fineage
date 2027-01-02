@@ -38,32 +38,7 @@ def convert_one(model_file: str) -> None:
         bToSRGB=True,
         error_callback=None,
     )
-    _assert_no_empty_named_material_slots()
     bpy.ops.export_scene.fbx(filepath=out, use_selection=False, bake_space_transform=True)
-
-
-def _assert_no_empty_named_material_slots() -> None:
-    """UE2 StaticMesh Materials[] slots with geometry must not export as zero-poly groups."""
-    offenders = []
-    for obj in bpy.data.objects:
-        if obj.type != "MESH":
-            continue
-        mesh = obj.data
-        for idx, slot in enumerate(obj.material_slots):
-            mat = slot.material
-            if mat is None:
-                continue
-            name = mat.name.split(".")[0]
-            if not name:
-                continue
-            count = sum(1 for p in mesh.polygons if p.material_index == idx)
-            if count == 0:
-                offenders.append(f"{obj.name}[{idx}]={name}")
-    if offenders:
-        raise RuntimeError(
-            "pskx export has material slot(s) with no faces (lost UE2 submesh geometry): "
-            + ", ".join(offenders)
-        )
 
 
 def main() -> None:

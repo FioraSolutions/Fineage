@@ -370,105 +370,51 @@ public static class L2StaticMeshColliderBake
         int subMeshCount,
         string ownerId)
     {
+        ValidateNoConflictingDuplicateUe2SlotNames(entry, ownerId);
+        string[] ueNames = BuildUe2SlotMaterialNames(entry);
+        int[] map = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
+            ueNames,
+            materials,
+            subMeshCount,
+            ownerId + " (" + entry.FullRef + ")");
         var enabled = new bool[subMeshCount];
-        if (entry.Slots.Count == subMeshCount)
-        {
-            for (int i = 0; i < subMeshCount; i++)
-                enabled[i] = entry.Slots[i].EnableCollision;
-            return enabled;
-        }
+        for (int u = 0; u < subMeshCount; u++)
+            enabled[u] = entry.Slots[map[u]].EnableCollision;
+        return enabled;
+    }
 
-        // Blender/FBX merges duplicate UE2 material slots (same MaterialName) into one submesh
-        // while preserving first-occurrence order. Try deduplicating by MaterialName first
-        // (failing loud if duplicates disagree on EnableCollision).
-        var deduped = new List<L2Ue2StaticMeshCollisionSlot>(entry.Slots.Count);
-        var seenDedup = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
-        bool dedupConflict = false;
+    static string[] BuildUe2SlotMaterialNames(L2Ue2StaticMeshCollisionEntry entry)
+    {
+        var names = new string[entry.Slots.Count];
         for (int i = 0; i < entry.Slots.Count; i++)
-        {
-            var slot = entry.Slots[i];
-            if (string.IsNullOrEmpty(slot.MaterialName))
-            {
-                deduped.Add(slot);
-                continue;
-            }
-            if (seenDedup.TryGetValue(slot.MaterialName, out bool prevEc))
-            {
-                if (prevEc != slot.EnableCollision)
-                {
-                    dedupConflict = true;
-                    break;
-                }
-                continue;
-            }
-            seenDedup[slot.MaterialName] = slot.EnableCollision;
-            deduped.Add(slot);
-        }
-        if (!dedupConflict && deduped.Count == subMeshCount)
-        {
-            for (int i = 0; i < subMeshCount; i++)
-                enabled[i] = deduped[i].EnableCollision;
-            return enabled;
-        }
+            names[i] = entry.Slots[i].MaterialName;
+        return names;
+    }
 
-        // When UE2 StaticMesh.Materials also contains unused slots omitted by FBX export,
-        // match each Unity submesh material by name against entry.Slots; fail loud on missing or ambiguous.
-        if (materials == null || materials.Length != subMeshCount)
-        {
-            throw new InvalidDataException(
-                "[StaticMeshCollider] " + ownerId + " (" + entry.FullRef + "): UE2 slot count "
-                + entry.Slots.Count + " != Unity submesh count " + subMeshCount
-                + " and renderer material array does not match subMeshCount");
-        }
-
-        var byMaterialName = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+    static void ValidateNoConflictingDuplicateUe2SlotNames(
+        L2Ue2StaticMeshCollisionEntry entry,
+        string ownerId)
+    {
+        var seen = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         var ambiguous = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < entry.Slots.Count; i++)
         {
             string slotMat = entry.Slots[i].MaterialName;
-            if (string.IsNullOrEmpty(slotMat))
+            if (string.IsNullOrEmpty(slotMat) || ambiguous.Contains(slotMat))
                 continue;
-            if (ambiguous.Contains(slotMat))
-                continue;
-            if (byMaterialName.TryGetValue(slotMat, out bool existing))
+            if (seen.TryGetValue(slotMat, out bool existing))
             {
                 if (existing != entry.Slots[i].EnableCollision)
                 {
-                    byMaterialName.Remove(slotMat);
-                    ambiguous.Add(slotMat);
+                    throw new InvalidDataException(
+                        "[StaticMeshCollider] " + ownerId + " (" + entry.FullRef + "): UE2 material '"
+                        + slotMat + "' has conflicting EnableCollision across Materials[] slots");
                 }
             }
             else
             {
-                byMaterialName[slotMat] = entry.Slots[i].EnableCollision;
+                seen[slotMat] = entry.Slots[i].EnableCollision;
             }
         }
-
-        for (int i = 0; i < subMeshCount; i++)
-        {
-            Material mat = materials[i];
-            if (mat == null)
-            {
-                throw new InvalidDataException(
-                    "[StaticMeshCollider] " + ownerId + " (" + entry.FullRef + "): submesh " + i
-                    + " has null material (cannot match UE2 slot)");
-            }
-            string baseName = L2TwoSidedMaterials.BaseName(mat.name);
-            if (ambiguous.Contains(baseName))
-            {
-                throw new InvalidDataException(
-                    "[StaticMeshCollider] " + ownerId + " (" + entry.FullRef + "): submesh " + i
-                    + " material '" + baseName + "' has conflicting EnableCollision values across UE2 slots");
-            }
-            if (!byMaterialName.TryGetValue(baseName, out bool slotEnabled))
-            {
-                throw new InvalidDataException(
-                    "[StaticMeshCollider] " + ownerId + " (" + entry.FullRef + "): submesh " + i
-                    + " material '" + baseName + "' not found in UE2 Materials slots ("
-                    + entry.Slots.Count + " UE2 slots vs " + subMeshCount + " Unity submeshes)");
-            }
-            enabled[i] = slotEnabled;
-        }
-        return enabled;
     }
 }
