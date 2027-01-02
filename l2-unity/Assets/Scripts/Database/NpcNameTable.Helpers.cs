@@ -21,8 +21,13 @@ public partial class NpcNameTable
             return;
         }
 
-        _npcNames = ParseInterludeTsvText(File.ReadAllText(dataPath));
+        _npcNames = LocalizedMetaTableMerge.ParseNpcNamesWithLocale(
+            InterludeNpcNameRelativePath,
+            File.ReadAllText(dataPath));
     }
+
+    /// <summary>Sync reload when the UI language changes (tables already initialized).</summary>
+    public void ReloadForLocaleChange() => ReadNpcgrps();
 
     internal static Dictionary<int, NpcName> ParseInterludeTsvText(string text)
     {

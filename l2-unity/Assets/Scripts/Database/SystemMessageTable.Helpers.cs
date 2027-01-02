@@ -72,6 +72,11 @@ public partial class SystemMessageTable
 
             _systemMessages.TryAdd(id, row);
         }
+
+        LocalizedMetaTableMerge.ApplySystemMessageOverlay(
+            _systemMessages,
+            InterludeSystemMsgRelativePath,
+            LocalizedTablePathResolver.ActiveLocaleTag());
     }
 
     static int IndexOfColumn(string[] cols, string name)

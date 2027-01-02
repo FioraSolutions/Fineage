@@ -28,8 +28,11 @@ public partial class CharacterInfoWindow : L2PopupWindow, ICharacterInfoValues
     {
         VisualElement titleBar = InterludeWindowTitleChrome.EnsureTitleBar(
             _windowEle,
-            "Status",
+            L10n.Get("ui.window.status"),
             absolutePositioned: false);
+        Label titleLabel = titleBar?.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
+        if (titleLabel != null)
+            L10nUiBinder.SetText(titleLabel, "ui.window.status");
         InterludeWindowTitleChrome.ApplyOuterBorderOverlay(_windowEle);
         if (titleBar != null)
             titleBar.AddManipulator(new DragManipulator(titleBar, _windowEle));

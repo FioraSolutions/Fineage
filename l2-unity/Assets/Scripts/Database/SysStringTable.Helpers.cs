@@ -30,6 +30,11 @@ public partial class SysStringTable
             string text = line.Substring(tab + 1);
             _strings.TryAdd(id, new SysStringData { Id = id, Name = DatUtils.CleanupString(text) });
         }
+
+        LocalizedMetaTableMerge.ApplySysStringOverlay(
+            _strings,
+            InterludeSysStringRelativePath,
+            LocalizedTablePathResolver.ActiveLocaleTag());
     }
 
     string ResolveMissing(int id)
