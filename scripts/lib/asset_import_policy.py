@@ -570,7 +570,7 @@ def build_texture_expectation(asset_path: str, rules: dict[str, Any], source_pat
     )
 
 
-def _set_yaml_scalar(text: str, key: str, value: int | float, parent_indent: str = "  ") -> str:
+def _set_yaml_scalar(text: str, key: str, value: int | float | str, parent_indent: str = "  ") -> str:
     pattern = re.compile(rf"^{re.escape(parent_indent)}{re.escape(key)}: .*$", re.MULTILINE)
     replacement = f"{parent_indent}{key}: {value}"
     if pattern.search(text):
@@ -769,18 +769,52 @@ def _platform_settings_need_rewrite(text: str, expectation: TextureExpectation) 
     return False
 
 
-def apply_texture_meta(text: str, expectation: TextureExpectation) -> str:
+def _format_alpha_test_reference(reference: float) -> str:
+    if reference <= 0.0:
+        return "0"
+    text = f"{reference:.9f}".rstrip("0").rstrip(".")
+    return text or "0"
+
+
+def _mip_coverage_for_asset(asset_path: str, expectation: TextureExpectation) -> tuple[int, float | None]:
+    """Return (mipMapsPreserveCoverage 0/1, alphaTestReferenceValue to write or None to leave YAML)."""
+    if not expectation.mipmaps:
+        return 0, None
+    from l2_alpha_test_reference_index import preserves_coverage, try_get
+
+    cutout_ref = try_get(asset_path)
+    if cutout_ref is not None:
+        preserve = 1 if preserves_coverage(cutout_ref) else 0
+        return preserve, cutout_ref
+    if expectation.mip_maps_preserve_coverage:
+        # Transparent source matched world-alpha-cutout, but no cutout material reads AlphaRef.
+        return 0, None
+    return 0, None
+
+
+def apply_texture_meta(text: str, expectation: TextureExpectation, asset_path: str = "") -> str:
     text = _set_yaml_scalar(text, "isReadable", 1 if expectation.readable else 0)
     text = _set_yaml_scalar(text, "streamingMipmaps", 1 if expectation.streaming_mipmaps else 0, parent_indent="  ")
     text = _set_yaml_scalar(
         text, "enableMipMap", 1 if expectation.mipmaps else 0, parent_indent="    "
     )
     if expectation.mipmaps:
-        preserve = 1 if expectation.mip_maps_preserve_coverage else 0
-        if preserve and mip_alpha_reference(text) == 0.0:
-            # AlphaRef 0: no coverage to preserve (see degenerate_mip_coverage).
-            preserve = 0
+        preserve = 0
+        alpha_ref: float | None = None
+        if asset_path:
+            preserve, alpha_ref = _mip_coverage_for_asset(asset_path, expectation)
+        else:
+            preserve = 1 if expectation.mip_maps_preserve_coverage else 0
+            if preserve and mip_alpha_reference(text) == 0.0:
+                preserve = 0
         text = _set_yaml_scalar(text, "mipMapsPreserveCoverage", preserve, parent_indent="    ")
+        if alpha_ref is not None:
+            text = _set_yaml_scalar(
+                text,
+                "alphaTestReferenceValue",
+                _format_alpha_test_reference(alpha_ref),
+                parent_indent="    ",
+            )
     if expectation.filter_mode is not None:
         text = _set_yaml_scalar(text, "filterMode", expectation.filter_mode, parent_indent="    ")
     if expectation.npot_scale is not None:
@@ -862,7 +896,7 @@ def degenerate_mip_coverage(text: str) -> bool:
     return ref is not None and ref <= 0.0
 
 
-def texture_meta_matches(text: str, expectation: TextureExpectation) -> bool:
+def texture_meta_matches(text: str, expectation: TextureExpectation, asset_path: str = "") -> bool:
     current = read_texture_meta_values(text)
     if current["isReadable"] != (1 if expectation.readable else 0):
         return False
@@ -870,9 +904,18 @@ def texture_meta_matches(text: str, expectation: TextureExpectation) -> bool:
         return False
     if current["enableMipMap"] != (1 if expectation.mipmaps else 0):
         return False
-    if expectation.mip_maps_preserve_coverage and mip_alpha_reference(text) != 0.0:
-        mip_cov = re.search(r"^    mipMapsPreserveCoverage: (\d+)\s*$", text, re.MULTILINE)
-        if not mip_cov or int(mip_cov.group(1)) != 1:
+    want_preserve = 0
+    want_alpha_ref: float | None = None
+    if expectation.mipmaps and asset_path:
+        want_preserve, want_alpha_ref = _mip_coverage_for_asset(asset_path, expectation)
+    elif expectation.mip_maps_preserve_coverage and mip_alpha_reference(text) != 0.0:
+        want_preserve = 1
+    mip_cov = re.search(r"^    mipMapsPreserveCoverage: (\d+)\s*$", text, re.MULTILINE)
+    if not mip_cov or int(mip_cov.group(1)) != want_preserve:
+        return False
+    if want_alpha_ref is not None:
+        meta_ref = mip_alpha_reference(text)
+        if meta_ref is None or abs(meta_ref - want_alpha_ref) > 1e-5:
             return False
     if degenerate_mip_coverage(text):
         return False

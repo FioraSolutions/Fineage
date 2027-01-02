@@ -86,7 +86,7 @@ def import_pkg(export_root: Path, export_pkg: str, repo_pkg: str, meta_template:
         rel = out_png.relative_to(L2_UNITY).as_posix()
         expectation = build_texture_expectation(rel, load_rules(), out_png)
         if expectation is not None:
-            meta_text = apply_texture_meta(meta_text, expectation)
+            meta_text = apply_texture_meta(meta_text, expectation, rel)
         (out_png.parent / f"{out_png.name}.meta").write_text(meta_text, newline="\n")
         imported += 1
     return imported, errors
