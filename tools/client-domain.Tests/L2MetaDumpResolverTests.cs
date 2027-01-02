@@ -15,6 +15,20 @@ public sealed class L2MetaDumpResolverTests : IDisposable
     {
         root = Path.Combine(Path.GetTempPath(), "fineage-meta-dump-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
+        WriteMinimalSwayTable();
+    }
+
+    void WriteMinimalSwayTable()
+    {
+        string worldDir = Path.Combine(
+            root, "l2-unity", "Assets", "StreamingAssets", "Data", "Meta", "World");
+        Directory.CreateDirectory(worldDir);
+        File.WriteAllText(
+            Path.Combine(worldDir, L2MetaDumpActorRotation.MeshSwayTableFileName),
+            "mesh\tpackage\tbSwayObject\tFrequency\tMaxSwayAngle\n"
+            + "speaking1f_s.cylinder01\tspeaking1f_s\t0\t1.0\t1.0\n"
+            + "fx_e_s.flameset.default_flame01\tfx_e_s\t0\t1.0\t1.0\n"
+            + "giran_village_s.giran_platform01\tgiran_village_s\t0\t1.0\t1.0\n");
     }
 
     public void Dispose()
