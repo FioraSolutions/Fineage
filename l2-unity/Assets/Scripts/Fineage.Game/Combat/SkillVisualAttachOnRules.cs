@@ -75,8 +75,50 @@ public static class SkillVisualAttachOnRules
             : effectClass.Substring(underscore);
     }
 
+    /// <summary>
+    /// Cast-root presentation lifetime (#3052): cast/channel phases plus caster-attached stationary shot parts
+    /// (e.g. Wind Walk m_u010_c attach_on=9) that outlive server hit without being flying projectiles.
+    /// </summary>
+    public static bool ContributesToCastPresentationLifetime(SkillVisualAction action)
+    {
+        if (action == null)
+        {
+            return false;
+        }
+
+        if (IsCastBoundPhase(action.Phase))
+        {
+            return true;
+        }
+
+        return IsCasterAttachedSustainedShot(action);
+    }
+
+    public static bool IsCasterAttachedSustainedShot(SkillVisualAction action)
+    {
+        if (action == null || action.OnTarget || action.Kind == SkillVisualPartKind.Projectile)
+        {
+            return false;
+        }
+
+        return IsShotPhase(action.Phase);
+    }
+
+    static bool IsCastBoundPhase(string phase)
+    {
+        if (string.IsNullOrEmpty(phase))
+        {
+            return false;
+        }
+
+        return string.Equals(phase, "casting", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(phase, "cast", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(phase, "channeling", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(phase, "channel", StringComparison.OrdinalIgnoreCase);
+    }
+
     static bool IsShotPhase(string phase) =>
-        string.Equals(phase, "shot", StringComparison.Ordinal);
+        string.Equals(phase, "shot", StringComparison.OrdinalIgnoreCase);
 
     static bool IsExplosionPhase(string phase) =>
         string.Equals(phase, "explosion", StringComparison.Ordinal);
