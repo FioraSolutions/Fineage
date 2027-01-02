@@ -50,6 +50,15 @@ public partial class MovementTarget
         return ChaseStopRing.NeedsApproach(self, targetPosition, _distance);
     }
 
+    /// <summary>Wyvern flight uses full 3D distance for click-to-move point goals.</summary>
+    public bool NeedsApproachFly(Vector3 self, Vector3 targetPosition)
+    {
+        if (_kind == MovementTargetKind.Point)
+            return (targetPosition - self).sqrMagnitude > PointArrivalMeters * PointArrivalMeters;
+
+        return NeedsApproach(self, targetPosition);
+    }
+
     static MovementTargetKind KindFromObject(object objectPoint)
     {
         if (objectPoint is Transform)

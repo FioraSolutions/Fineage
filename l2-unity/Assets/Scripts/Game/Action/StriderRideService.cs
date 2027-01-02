@@ -7,8 +7,10 @@ using VContainer;
 
 public sealed partial class StriderRideService : ILateTickable
 {
-    const string PrefabFolder = "Data/Animations/LineageMonsters/strider_m00";
+    const string StriderPrefabFolder = "Data/Animations/LineageMonsters/strider_m00";
+    const string WyvernPrefabFolder = "Data/Animations/LineageMonsters/wyvern_m00";
     const string SeatBone = "Bone15";
+    const int WyvernTemplateNpcId = 12621;
 
     [System.Obsolete("Use [Inject] or AnimationPacketServices.StriderRide instead")]
     public static StriderRideService Instance { get; private set; }
@@ -30,6 +32,9 @@ public sealed partial class StriderRideService : ILateTickable
         public Transform Bone;
         public Animator Animator;
         public bool Running;
+        public byte MountKind;
+        public byte SavedInsideZone;
+        public bool SavedInsideZoneValid;
         public readonly List<SavedChild> Children = new List<SavedChild>();
         public readonly List<GameObject> HiddenPets = new List<GameObject>();
     }

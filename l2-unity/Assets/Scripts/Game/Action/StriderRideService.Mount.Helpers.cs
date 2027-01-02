@@ -22,7 +22,27 @@ public sealed partial class StriderRideService
         seat.Animator.CrossFade(running ? "run" : "wait", 0.12f, 0);
     }
 
-    static void HideOwnedStriders(Seat seat)
+    static void ApplyMountFlightMode(Seat seat, bool enable)
+    {
+        if (seat?.Rider?.Identity == null)
+            return;
+
+        if (enable && InterludeMountKind.IsFlyingMount(seat.MountKind))
+        {
+            seat.SavedInsideZone = seat.Rider.Identity.InsideZone;
+            seat.SavedInsideZoneValid = true;
+            seat.Rider.Identity.InsideZone = 2;
+            return;
+        }
+
+        if (!enable && seat.SavedInsideZoneValid)
+        {
+            seat.Rider.Identity.InsideZone = seat.SavedInsideZone;
+            seat.SavedInsideZoneValid = false;
+        }
+    }
+
+    static void HideOwnedMountPets(Seat seat)
     {
         Entity[] entities = UnityEngine.Object.FindObjectsByType<Entity>(FindObjectsSortMode.None);
         for (int i = 0; i < entities.Length; i++)
@@ -35,7 +55,7 @@ public sealed partial class StriderRideService
             if (!entity.Identity.Owned || !entity.gameObject.activeInHierarchy)
                 continue;
             int npcId = entity.Identity.NpcId;
-            if (npcId != 12526 && npcId != 12527 && npcId != 12528)
+            if (npcId != 12526 && npcId != 12527 && npcId != 12528 && npcId != WyvernTemplateNpcId)
                 continue;
             if (MoveAllCharactersPacketServices.Moves != null)
                 MoveAllCharactersPacketServices.Moves.Forget(entity.Identity.Id);

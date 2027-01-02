@@ -61,6 +61,21 @@ public sealed partial class KeyboardMoveController : MonoBehaviour
         Vector3 from = player.transform.position;
         Vector3 to = from + direction * _stepMeters;
 
+        if (PlayerWyvernFlightMovement.IsLocalWyvernFlightActive())
+        {
+            InputManager input = GameInput;
+            float vertical = 0f;
+            if (input != null)
+            {
+                if (input.JumpHeld)
+                    vertical += 1f;
+                if (input.SitHeld)
+                    vertical -= 1f;
+            }
+
+            to += Vector3.up * (vertical * _stepMeters);
+        }
+
         IZoneTransport game = ZoneCommands.Transport;
         if (game == null)
             return;

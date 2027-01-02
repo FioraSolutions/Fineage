@@ -96,6 +96,9 @@ public partial class World
         _visibility.Unregister(id);
 
         _moveRoster.Forget(id);
+        StriderRideService ride = AnimationPacketServices.StriderRide;
+        if (ride != null)
+            ride.ForgetRider(id);
         EntitySpawnShared.ForgetUserGround(id);
         _entities.Unregister(id);
         _entityWait.Fail(id);

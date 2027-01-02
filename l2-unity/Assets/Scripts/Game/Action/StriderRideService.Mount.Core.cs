@@ -34,22 +34,28 @@ public sealed partial class StriderRideService
 
     public bool TryMount(Entity rider)
     {
+        return TryMount(rider, InterludeMountKind.Strider);
+    }
+
+    bool TryMountInternal(Entity rider, byte mountKind)
+    {
         if (rider == null || rider.Identity == null)
             return false;
         int id = rider.Identity.Id;
-        if (_seats.ContainsKey(id))
-            return true;
 
-        GameObject prefab = LoadStrider();
+        GameObject prefab = LoadMountPrefab(mountKind);
         if (prefab == null)
             return false;
 
         GameObject mount = UnityEngine.Object.Instantiate(prefab);
-        mount.name = "strider_ride";
+        mount.name = InterludeMountKind.IsFlyingMount(mountKind) ? "wyvern_ride" : "strider_ride";
         DisableGameplay(mount);
         Transform bone = FindChild(mount.transform, SeatBone);
         if (bone == null)
         {
+            Debug.LogError(
+                "[StriderRideService] Seat bone '" + SeatBone + "' missing on mount prefab '"
+                + prefab.name + "' mountKind=" + mountKind + ".");
             UnityEngine.Object.Destroy(mount);
             return false;
         }
@@ -59,17 +65,21 @@ public sealed partial class StriderRideService
             Rider = rider,
             Mount = mount,
             Bone = bone,
-            Animator = mount.GetComponentInChildren<Animator>()
+            Animator = mount.GetComponentInChildren<Animator>(),
+            MountKind = mountKind
         };
         if (seat.Animator != null)
         {
             seat.Animator.Play("wait", 0, 0f);
             seat.Animator.Update(0f);
         }
+
+        ApplyMountFlightMode(seat, enable: true);
+        PlayerMountRideAnim.ApplyRidingBodyClip(rider, mountKind);
         Place(seat);
         AttachChildren(seat);
         _seats.Add(id, seat);
-        HideOwnedStriders(seat);
+        HideOwnedMountPets(seat);
         ActionAvailabilityPacketServices.Availability.NoteClientMountedVisual(true);
         return true;
     }

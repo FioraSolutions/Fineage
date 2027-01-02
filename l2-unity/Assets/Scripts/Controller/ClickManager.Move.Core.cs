@@ -95,10 +95,18 @@ public partial class ClickManager
         LocalMovementReconcile.NoteLocalMovePrediction(from);
         int moveSerial = LocalMovementReconcile.CurrentLocalMoveSerial;
         bool running = local.Running;
-        if (_pathFinder != null)
+        if (PlayerWyvernFlightMovement.SkipGeodataPathPrediction)
+        {
+            player.MoveToPoint(new MovementTarget(destination, MovementTarget.PointArrivalMeters, running));
+        }
+        else if (_pathFinder != null)
+        {
             _pathFinder.BeginLocalPredictedMove(from, destination, running, moveSerial);
+        }
         else
+        {
             Debug.LogError("[ClickManager] PathFinderController is missing; local click path prediction is disabled.");
+        }
 
         CharMoveToLocationDto dto = CharMoveToLocationDto.FromUnity(objectId, destination, from);
         state.ChangeIntention(Intention.INTENTION_MOVE_TO, dto);

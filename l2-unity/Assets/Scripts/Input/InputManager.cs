@@ -56,9 +56,11 @@ public partial class InputManager : MonoBehaviour
     [field: SerializeField] public bool Move { get; private set; }
     [field: SerializeField] public bool MoveForward { get; private set; }
     [field: SerializeField] public bool Jump { get; private set; }
+    [field: SerializeField] public bool JumpHeld { get; private set; }
     [field: SerializeField] public bool Attack { get; private set; }
     [field: SerializeField] public bool NextTarget { get; private set; }
     [field: SerializeField] public bool Sit { get; private set; }
+    [field: SerializeField] public bool SitHeld { get; private set; }
 
     // UI
     [field: Header("UI")]
