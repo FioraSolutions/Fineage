@@ -16,6 +16,7 @@ import csv
 import gzip
 import json
 import re
+import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -27,24 +28,9 @@ SKILL_EFFECTS_TSV = ROOT / "l2-unity/Assets/Editor/L2EffectGenerator/Data/skill-
 STREAM_PLACEMENT = (
     ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/SkillVisual/skill-effect-placement.txt"
 )
-LAUNCH_INDEX_DOCS = DOCS / "skills/skill-effect-placement-launch-index.tsv"
-LAUNCH_INDEX_STREAM = (
-    ROOT
-    / "l2-unity/Assets/StreamingAssets/Data/Meta/SkillVisual/skill-effect-placement-launch-index.txt"
-)
-LAUNCH_INDEX_HEADER = [
-    "skill_id",
-    "phase",
-    "effect_class",
-    "attach_on",
-    "attach_bone_name",
-    "b_spawn_on_target",
-    "b_relative_to_cylinder",
-    "offset_x",
-    "offset_y",
-    "offset_z",
-    "spawn_delay",
-]
+PHASE2_ATTACH_REPORT = OUT / "phase2-attach-sync-report.md"
+H5_ONLY_TSV = DOCS / "skills/skill-effects-launch-h5-only.tsv"
+H5_MANUAL_TSV = DOCS / "skills/skill-effects-launch-manual-append.tsv"
 ANIM_NOTIFY_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/AnimNotifies/anim-sequence-notifies.tsv"
 ANIM_GZ = DOCS / "sounds/anim-sequence-notifies.tsv.gz"
 NPCGRP = DOCS / "dats/npcgrp.tsv"
@@ -569,120 +555,407 @@ def effect_class_launch_name(short: str) -> str:
     return f"LineageEffect.{short}"
 
 
-def write_placement_launch_index_and_sync_launch_tsv() -> tuple[int, int]:
-    """Emit runtime launch index from placement and sync generator attach_on columns (#3569 phase 2)."""
+def _parse_attach_visual(text: str, *, source: str) -> int:
+    text = (text or "").strip()
+    if text == "":
+        raise SystemExit(f"{source}: attach_on_visual is empty (omitted ≠ zero without explicit 0)")
+    try:
+        return int(text)
+    except ValueError as exc:
+        raise SystemExit(f"{source}: attach_on_visual is not an integer: {text!r}") from exc
+
+
+def _launch_triple_from_cols(cols: list[str]) -> tuple[int, str, str]:
+    return (int(cols[0]), cols[1], cols[2])
+
+
+def _launch_sort_key(cols: list[str]) -> tuple:
+    delay = cols[5].strip() if len(cols) > 5 else ""
+    try:
+        delay_f = float(delay) if delay else 0.0
+    except ValueError:
+        delay_f = delay
+    return (delay_f, delay)
+
+
+def _placement_group_key(r: list[str], pcol: dict[str, int]) -> tuple[int, str, str]:
+    effect = effect_class_launch_name(r[pcol["effect_class"]].strip())
+    phase = PHASE_TO_LAUNCH.get(r[pcol["phase"]], r[pcol["phase"]])
+    return (int(r[pcol["skill_id"]]), phase, effect)
+
+
+def _placement_sort_key(r: list[str], pcol: dict[str, int]) -> tuple:
+    delay = r[pcol["spawn_delay"]].strip()
+    try:
+        delay_f = float(delay) if delay else 0.0
+    except ValueError:
+        delay_f = delay
+    ox = r[pcol["offset_x"]].strip()
+    oy = r[pcol["offset_y"]].strip()
+    oz = r[pcol["offset_z"]].strip()
+    return (delay_f, delay, ox, oy, oz)
+
+
+def _placement_row_fields(r: list[str], pcol: dict[str, int], group: tuple) -> dict:
+    return {
+        "attach": _parse_attach_visual(
+            r[pcol["attach_on_visual"]], source=f"placement {group} delay={r[pcol['spawn_delay']]}"
+        ),
+        "bone": (r[pcol["attach_bone_name"]] or "").strip(),
+        "on_target": (r[pcol["b_spawn_on_target"]] or "0").strip(),
+        "spawn_delay": r[pcol["spawn_delay"]].strip(),
+    }
+
+
+def _coalesce_placement_for_single_launch(rows: list[list[str]], pcol: dict[str, int], group: tuple) -> dict:
+    fields = [_placement_row_fields(r, pcol, group) for r in rows]
+    attaches = {f["attach"] for f in fields}
+    bones = {f["bone"] for f in fields}
+    on_targets = {f["on_target"] for f in fields}
+    if len(attaches) > 1:
+        raise SystemExit(
+            f"placement group {group} has conflicting attach_on_visual for one launch row: {sorted(attaches)}"
+        )
+    if len(bones) > 1:
+        raise SystemExit(f"placement group {group} has conflicting attach_bone_name for one launch row: {bones}")
+    if len(on_targets) > 1:
+        raise SystemExit(
+            f"placement group {group} has conflicting b_spawn_on_target for one launch row: {on_targets}"
+        )
+    return fields[0]
+
+
+def _effect_suffix(effect_class: str) -> str:
+    name = short_effect(effect_class)
+    us = name.rfind("_")
+    return name[us:] if us >= 0 else ""
+
+
+def _launch_defaults_on_target(phase: str, on_target_col: str) -> bool:
+    if on_target_col.strip():
+        return on_target_col.strip() in ("1", "true", "True")
+    return phase in ("ShotAction", "ExplosionAction")
+
+
+def _generator_spawn_attachment(
+    *,
+    has_attach: bool,
+    attach_on: int,
+    phase: str,
+    effect_class: str,
+    on_target: bool,
+) -> str:
+    suffix = _effect_suffix(effect_class)
+    if suffix == "_ta" and phase in ("ShotAction", "ExplosionAction"):
+        return "TargetCenter"
+    if on_target:
+        return "TargetCenter"
+    if not has_attach:
+        attach_on = 0
+    if attach_on == 9:
+        return "TrailRules"
+    if attach_on == 0:
+        return "TargetCenter" if on_target else "CasterRoot"
+    if attach_on == 1:
+        return "CasterPosition"
+    if attach_on == 2:
+        return "WeaponSocket"
+    if attach_on == 3:
+        return "LeftWeaponSocket"
+    if attach_on in (7, 8, 101, 102):
+        return "NamedBone"
+    return f"AttachOn={attach_on}"
+
+
+def _parse_launch_tsv_text(text: str) -> dict[tuple[int, str, str], list[list[str]]]:
+    groups: dict[tuple[int, str, str], list[list[str]]] = defaultdict(list)
+    for line in text.splitlines():
+        if line.startswith("#") or not line.strip() or line.startswith("skill_id"):
+            continue
+        c = line.split("\t")
+        if len(c) < 3:
+            continue
+        groups[_launch_triple_from_cols(c)].append(c)
+    return groups
+
+
+def _compute_attach_sync_changes_vs_file(
+    baseline_groups: dict[tuple[int, str, str], list[list[str]]],
+    p_header: list[str],
+    p_rows: list[list[str]],
+) -> list[tuple]:
+    pcol = {n: i for i, n in enumerate(p_header)}
+    placement_groups: dict[tuple[int, str, str], list[list[str]]] = defaultdict(list)
+    for r in p_rows:
+        if not r[pcol["effect_class"]].strip():
+            continue
+        placement_groups[_placement_group_key(r, pcol)].append(r)
+
+    changed: list[tuple] = []
+    for group, place_rows in placement_groups.items():
+        if group not in baseline_groups:
+            continue
+        dev_cols = baseline_groups[group]
+        if len(dev_cols) == 1:
+            pf = _coalesce_placement_for_single_launch(place_rows, pcol, group)
+            pairs = [(dev_cols[0], pf)]
+        elif len(dev_cols) == len(place_rows):
+            ps = sorted(place_rows, key=lambda r: _placement_sort_key(r, pcol))
+            ds = sorted(dev_cols, key=_launch_sort_key)
+            pairs = list(zip(ds, [_placement_row_fields(r, pcol, group) for r in ps], strict=True))
+        else:
+            continue
+        for cols, pf in pairs:
+            before = cols[3] if len(cols) > 3 else ""
+            if before == str(pf["attach"]):
+                continue
+            on_tgt = _launch_defaults_on_target(group[1], cols[7] if len(cols) > 7 else "")
+            before_anchor = _generator_spawn_attachment(
+                has_attach=before.strip() != "",
+                attach_on=int(before) if before.strip() else 0,
+                phase=group[1],
+                effect_class=group[2],
+                on_target=on_tgt,
+            )
+            after_anchor = _generator_spawn_attachment(
+                has_attach=True,
+                attach_on=pf["attach"],
+                phase=group[1],
+                effect_class=group[2],
+                on_target=_launch_defaults_on_target(group[1], pf["on_target"]),
+            )
+            changed.append(
+                (
+                    group[0],
+                    group[1],
+                    short_effect(group[2]),
+                    before or "<empty>",
+                    str(pf["attach"]),
+                    before_anchor,
+                    after_anchor,
+                )
+            )
+    return changed
+
+
+def sync_launch_tsv_from_placement() -> int:
+    """Single source: write retail attach/bone/on_target into skill-effects.tsv (generator only)."""
     p_header, p_rows = load_tsv(SKILL_PLACEMENT)
     pcol = {n: i for i, n in enumerate(p_header)}
-    index_rows: list[list[str]] = []
-    attach_by_key: dict[tuple[int, str, str], str] = {}
+    placement_groups: dict[tuple[int, str, str], list[list[str]]] = defaultdict(list)
     for r in p_rows:
-        effect_short = (r[pcol["effect_class"]] if "effect_class" in pcol else "").strip()
+        effect_short = r[pcol["effect_class"]].strip()
         if not effect_short:
             continue
-        sid = int(r[pcol["skill_id"]])
-        phase = PHASE_TO_LAUNCH.get(r[pcol["phase"]], r[pcol["phase"]])
-        effect_full = effect_class_launch_name(effect_short)
-        key = (sid, phase, short_effect(effect_full))
-        attach = r[pcol["attach_on_visual"]]
-        attach_by_key[key] = attach
-        index_rows.append(
-            [
-                str(sid),
-                phase,
-                effect_full,
-                attach,
-                r[pcol["attach_bone_name"]],
-                r[pcol["b_spawn_on_target"]],
-                r[pcol["b_relative_to_cylinder"]],
-                r[pcol["offset_x"]],
-                r[pcol["offset_y"]],
-                r[pcol["offset_z"]],
-                r[pcol["spawn_delay"]],
-            ]
-        )
-    write_tsv(LAUNCH_INDEX_DOCS, LAUNCH_INDEX_HEADER, index_rows)
-    LAUNCH_INDEX_STREAM.parent.mkdir(parents=True, exist_ok=True)
-    LAUNCH_INDEX_STREAM.write_text(
-        LAUNCH_INDEX_DOCS.read_text(encoding="utf-8"), encoding="utf-8"
-    )
+        placement_groups[_placement_group_key(r, pcol)].append(r)
 
-    synced = 0
     lines = SKILL_EFFECTS_TSV.read_text(encoding="utf-8").splitlines()
-    out: list[str] = []
-    for line in lines:
-        if (
-            line.startswith("#")
-            or not line.strip()
-            or line.startswith("skill_id\t")
-        ):
-            out.append(line)
+    data_indices: dict[tuple[int, str, str], list[int]] = defaultdict(list)
+    parsed_lines: list = []
+    for i, line in enumerate(lines):
+        if line.startswith("#") or not line.strip() or line.startswith("skill_id\t"):
+            parsed_lines.append(line)
             continue
         cols = line.split("\t")
         if len(cols) < 3:
-            out.append(line)
+            parsed_lines.append(line)
             continue
-        sid = int(cols[0])
-        phase = cols[1]
-        effect_key = short_effect(cols[2])
-        key = (sid, phase, effect_key)
-        if key not in attach_by_key:
-            out.append(line)
+        parsed_lines.append(cols)
+        data_indices[_launch_triple_from_cols(cols)].append(len(parsed_lines) - 1)
+
+    changed_rows: list[tuple] = []
+    synced = 0
+    for group, indices in data_indices.items():
+        if group not in placement_groups:
             continue
-        attach = attach_by_key[key]
-        while len(cols) < 8:
-            cols.append("")
-        if cols[3] != attach:
-            if cols[3] not in ("", attach):
-                raise SystemExit(
-                    f"skill-effects.tsv attach conflict skill={sid} phase={phase} "
-                    f"effect={effect_key}: launch={cols[3]!r} placement={attach!r}"
+        launch_slices = [parsed_lines[i] for i in indices if isinstance(parsed_lines[i], list)]
+        place_rows = placement_groups[group]
+        if len(launch_slices) == 1:
+            field_list = [_coalesce_placement_for_single_launch(place_rows, pcol, group)]
+            targets = launch_slices
+        elif len(launch_slices) == len(place_rows):
+            place_sorted = sorted(place_rows, key=lambda r: _placement_sort_key(r, pcol))
+            targets = sorted(launch_slices, key=_launch_sort_key)
+            field_list = [_placement_row_fields(r, pcol, group) for r in place_sorted]
+        else:
+            raise SystemExit(
+                f"skill-effects.tsv row count {len(launch_slices)} != placement "
+                f"{len(place_rows)} for {group}"
+            )
+
+        for cols, pf in zip(targets, field_list, strict=True):
+            while len(cols) < 8:
+                cols.append("")
+            before_attach = cols[3]
+            before_has = before_attach.strip() != ""
+            on_tgt = _launch_defaults_on_target(group[1], cols[7] if len(cols) > 7 else "")
+            before_anchor = _generator_spawn_attachment(
+                has_attach=before_has,
+                attach_on=int(before_attach) if before_has else 0,
+                phase=group[1],
+                effect_class=group[2],
+                on_target=on_tgt,
+            )
+            if before_attach != str(pf["attach"]):
+                synced += 1
+                after_on_tgt = _launch_defaults_on_target(group[1], pf["on_target"])
+                after_anchor = _generator_spawn_attachment(
+                    has_attach=True,
+                    attach_on=pf["attach"],
+                    phase=group[1],
+                    effect_class=group[2],
+                    on_target=after_on_tgt,
                 )
-            cols[3] = attach
-            synced += 1
-        out.append("\t".join(cols))
+                changed_rows.append(
+                    (
+                        group[0],
+                        group[1],
+                        short_effect(group[2]),
+                        before_attach or "<empty>",
+                        str(pf["attach"]),
+                        before_anchor,
+                        after_anchor,
+                    )
+                )
+            cols[3] = str(pf["attach"])
+            if pf["attach"] in (0, 9) and not pf["bone"]:
+                cols[4] = ""
+            else:
+                cols[4] = pf["bone"]
+            cols[7] = pf["on_target"]
+
+    out: list[str] = []
+    for entry in parsed_lines:
+        out.append("\t".join(entry) if isinstance(entry, list) else entry)
     SKILL_EFFECTS_TSV.write_text("\n".join(out) + "\n", encoding="utf-8")
-    print(
-        f"placement launch index rows={len(index_rows)} -> {LAUNCH_INDEX_DOCS}; "
-        f"synced attach_on on {synced} launch-table rows"
+    try:
+        dev_text = subprocess.check_output(
+            [
+                "git",
+                "show",
+                "origin/dev:l2-unity/Assets/Editor/L2EffectGenerator/Data/skill-effects.tsv",
+            ],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        report_rows = _compute_attach_sync_changes_vs_file(
+            _parse_launch_tsv_text(dev_text), p_header, p_rows
+        )
+    except (subprocess.CalledProcessError, OSError):
+        report_rows = changed_rows
+
+    write_phase2_attach_sync_report(placement_groups, data_indices, report_rows)
+    print(f"synced launch attach/bone/on_target from placement on {synced} attach column changes")
+    return synced
+
+
+def _load_h5_launch_keys() -> set[tuple[int, str, str]]:
+    keys: set[tuple[int, str, str]] = set()
+    for path in (H5_ONLY_TSV, H5_MANUAL_TSV):
+        if not path.is_file():
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("#") or not line.strip() or line.startswith("skill_id"):
+                continue
+            c = line.split("\t")
+            if len(c) < 3:
+                continue
+            keys.add((int(c[0]), c[1], c[2]))
+    return keys
+
+
+def write_phase2_attach_sync_report(
+    placement_groups: dict,
+    launch_indices: dict,
+    changed_rows: list[tuple],
+) -> None:
+    h5_keys = _load_h5_launch_keys()
+    missing = [g for g in placement_groups if g not in launch_indices]
+    extra = [g for g in launch_indices if g not in placement_groups]
+    extra_h5 = [g for g in extra if g in h5_keys]
+    extra_other = [g for g in extra if g not in h5_keys]
+
+    anchor_changed = sum(1 for row in changed_rows if row[5] != row[6])
+    if anchor_changed:
+        rebake_note = (
+            f"Prefab rebake required: **Yes for {anchor_changed} row(s)** where resolved generator spawn "
+            "attachment changes (mostly ShotAction `_fl` rows gaining explicit `attach_on=0` with `on_target=0`). "
+            f"**No for {len(changed_rows) - anchor_changed} row(s)** where only the TSV documents retail `attach_on` "
+            "without changing resolved attachment."
+        )
+    else:
+        rebake_note = (
+            "Prefab rebake required: **No** — rows below only added explicit `attach_on` where the "
+            "generator already treated omitted attach as default `0`. Resolved spawn attachment is "
+            "unchanged before vs after."
+        )
+    lines = [
+        "# Phase 2 attach sync report (#3569)",
+        "",
+        "Single mechanism: `skill-effects.tsv` is synced from `skill-effect-placement.tsv` "
+        "by `build_vfx_anchor_catalog.py` (no runtime overlay, no duplicate StreamingAssets index).",
+        "Runtime skill playback reads full placement via `skill-effect-placement.txt` in SkillVisualCatalog.",
+        "",
+        "## Attach_on TSV sync (generator resolved spawn attachment)",
+        "",
+        rebake_note,
+        "",
+        "| skill_id | phase | effect | launch attach before | launch attach after | generator anchor before | generator anchor after |",
+        "|---:|---|---|---:|---:|---|---|",
+    ]
+    for row in sorted(changed_rows):
+        lines.append(
+            f"| {row[0]} | {row[1]} | `{row[2]}` | {row[3]} | {row[4]} | {row[5]} | {row[6]} |"
+        )
+    lines.extend(
+        [
+            "",
+            f"Total explicit attach sync rows: **{len(changed_rows)}**",
+            "",
+            f"## Retail placement groups missing from launch table ({len(missing)})",
+            "",
+        ]
     )
-    return len(index_rows), synced
+    if missing:
+        lines.append("| skill_id | phase | effect_class |")
+        lines.append("|---:|---|---|")
+        for sid, phase, effect in sorted(missing):
+            lines.append(f"| {sid} | {phase} | `{short_effect(effect)}` |")
+    else:
+        lines.append("(none)")
+    lines.extend(["", "## Extra launch rows not in Interlude placement", ""])
+    lines.append(f"- **{len(extra_h5)}** rows documented as H5-only / manual append")
+    lines.append(f"- **{len(extra_other)}** other legacy launch rows (non–Interlude C6)")
+    lines.extend(["", "### H5 / manual documented rows (sample)", ""])
+    if extra_h5:
+        lines.append("| skill_id | phase | effect_class |")
+        lines.append("|---:|---|---|")
+        for sid, phase, effect in sorted(extra_h5)[:40]:
+            lines.append(f"| {sid} | {phase} | `{short_effect(effect)}` |")
+        if len(extra_h5) > 40:
+            lines.append(f"| … | | ({len(extra_h5) - 40} more in h5-only/manual TSVs) |")
+    lines.extend(["", "### Other extra launch rows (sample)", ""])
+    if extra_other:
+        lines.append("| skill_id | phase | effect_class |")
+        lines.append("|---:|---|---|")
+        for sid, phase, effect in sorted(extra_other)[:40]:
+            lines.append(f"| {sid} | {phase} | `{short_effect(effect)}` |")
+        if len(extra_other) > 40:
+            lines.append(f"| … | | ({len(extra_other) - 40} more) |")
+    lines.append("")
+    PHASE2_ATTACH_REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def compare_fineage_launch_table() -> str:
     p_header, p_rows = load_tsv(SKILL_PLACEMENT)
     pcol = {n: i for i, n in enumerate(p_header)}
-
-    placement_keys: dict[tuple, dict] = {}
+    placement_groups: dict[tuple[int, str, str], list[list[str]]] = defaultdict(list)
     for r in p_rows:
-        sid = int(r[pcol["skill_id"]])
-        phase = PHASE_TO_LAUNCH.get(r[pcol["phase"]], r[pcol["phase"]])
-        effect = short_effect(r[pcol["effect_class"]])
-        key = (sid, phase, effect)
-        placement_keys[key] = {
-            "attach_visual": r[pcol["attach_on_visual"]],
-            "bone": r[pcol["attach_bone_name"]],
-            "on_target": r[pcol["b_spawn_on_target"]],
-            "offset": (r[pcol["offset_x"]], r[pcol["offset_y"]], r[pcol["offset_z"]]),
-            "rel_cyl": r[pcol["b_relative_to_cylinder"]],
-        }
+        if not r[pcol["effect_class"]].strip():
+            continue
+        placement_groups[_placement_group_key(r, pcol)].append(r)
 
-    launch_rows: dict[tuple, dict] = {}
-    for line in SKILL_EFFECTS_TSV.read_text(encoding="utf-8").splitlines():
-        if line.startswith("#") or not line.strip():
-            continue
-        if line.startswith("skill_id"):
-            continue
-        c = line.split("\t")
-        if len(c) < 8:
-            continue
-        sid = int(c[0])
-        phase = c[1]
-        effect = short_effect(c[2])
-        launch_rows[(sid, phase, effect)] = {
-            "attach_on": c[3],
-            "bone": c[4],
-            "on_target": c[7],
-        }
+    launch_groups = _parse_launch_tsv_text(SKILL_EFFECTS_TSV.read_text(encoding="utf-8"))
 
     missing_in_launch = []
     attach_mismatch = []
@@ -690,20 +963,34 @@ def compare_fineage_launch_table() -> str:
     target_mismatch = []
     extra_in_launch = []
 
-    for key, p in placement_keys.items():
-        if key not in launch_rows:
+    for key, place_rows in placement_groups.items():
+        if key not in launch_groups:
             missing_in_launch.append(key)
             continue
-        l = launch_rows[key]
-        if (l["attach_on"] or "") != (p["attach_visual"] or ""):
-            attach_mismatch.append((key, p["attach_visual"], l["attach_on"]))
-        if (l["bone"] or "").strip() != (p["bone"] or "").strip():
-            bone_mismatch.append((key, p["bone"], l["bone"]))
-        if (l["on_target"] or "0") != (p["on_target"] or "0"):
-            target_mismatch.append((key, p["on_target"], l["on_target"]))
+        launch_cols = launch_groups[key]
+        if len(launch_cols) == 1:
+            expected = [_coalesce_placement_for_single_launch(place_rows, pcol, key)]
+            launch_pairs = launch_cols
+        elif len(launch_cols) == len(place_rows):
+            expected = [
+                _placement_row_fields(r, pcol, key)
+                for r in sorted(place_rows, key=lambda r: _placement_sort_key(r, pcol))
+            ]
+            launch_pairs = sorted(launch_cols, key=_launch_sort_key)
+        else:
+            raise SystemExit(f"compare: launch/placement row count mismatch for {key}")
+        for sample, p in zip(launch_pairs, expected, strict=True):
+            if (sample[3] or "") != str(p["attach"]):
+                attach_mismatch.append((key, str(p["attach"]), sample[3]))
+            launch_bone = sample[4] if len(sample) > 4 else ""
+            if (launch_bone or "").strip() != (p["bone"] or "").strip():
+                bone_mismatch.append((key, p["bone"], launch_bone))
+            launch_ot = sample[7] if len(sample) > 7 else ""
+            if (launch_ot or "0") != (p["on_target"] or "0"):
+                target_mismatch.append((key, p["on_target"], launch_ot))
 
-    for key in launch_rows:
-        if key not in placement_keys:
+    for key in launch_groups:
+        if key not in placement_groups:
             extra_in_launch.append(key)
 
     lines = [
@@ -714,8 +1001,8 @@ def compare_fineage_launch_table() -> str:
         "",
         "## Counts",
         "",
-        f"- Placement action rows (unique keys skill+phase+effect): **{len(placement_keys)}**",
-        f"- Launch table rows: **{len(launch_rows)}**",
+        f"- Placement groups (skill+phase+effect): **{len(placement_groups)}**",
+        f"- Launch table groups: **{len(launch_groups)}**",
         f"- Placement keys missing from launch table: **{len(missing_in_launch)}**",
         f"- Launch keys not in placement (H5/manual/legacy): **{len(extra_in_launch)}**",
         f"- Attach enum mismatches: **{len(attach_mismatch)}**",
@@ -779,7 +1066,7 @@ def write_manifest(stats: dict) -> None:
             "npc_persistent": "vfx-anchors/npc-grp-persistent-effects.tsv",
             "il_h5_fallback": "vfx-anchors/il-empty-desc-h5-placement.tsv",
             "skill_resolution": "vfx-anchors/skill-visual-resolution-lv1.tsv",
-            "placement_launch_index": "skills/skill-effect-placement-launch-index.tsv",
+            "phase2_attach_sync_report": "vfx-anchors/phase2-attach-sync-report.md",
             "fineage_mismatch": "vfx-anchors/fineage-launch-mismatch.md",
         },
         "stats": stats,
@@ -809,7 +1096,7 @@ def main() -> None:
     h5, r5 = skill_visual_resolution_index()
     write_tsv(OUT / "skill-visual-resolution-lv1.tsv", h5, r5)
 
-    index_rows, _synced = write_placement_launch_index_and_sync_launch_tsv()
+    attach_synced = sync_launch_tsv_from_placement()
 
     mismatch = compare_fineage_launch_table()
     (OUT / "fineage-launch-mismatch.md").write_text(mismatch, encoding="utf-8")
@@ -817,7 +1104,7 @@ def main() -> None:
     _, p_rows = load_tsv(SKILL_PLACEMENT)
     stats = {
         "skill_placement_rows": len(p_rows),
-        "placement_launch_index_rows": index_rows,
+        "phase2_attach_sync_rows": attach_synced,
         "anim_notify_objects": len(r1),
         "anim_notify_sequence_bindings": len(r2),
         "npc_persistent_rows": len(r3),

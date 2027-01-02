@@ -121,7 +121,6 @@ public static class L2EffectSkillLaunchTable
         }
 
         _rows = ParseTsv(File.ReadAllLines(fullPath));
-        ApplyPlacementLaunchIndexOverlay(_rows);
         _loadedPath = fullPath;
         _loadedWriteTimeUtc = writeTime;
         if (_rows.Count == 0)
@@ -998,41 +997,15 @@ public static class L2EffectSkillLaunchTable
         return spawnTiming != CompositePartSpawnTiming.OnHitCollider;
     }
 
-    static void ApplyPlacementLaunchIndexOverlay(List<LaunchRow> rows)
+    /// <summary>
+    /// Parse committed skill-effects.tsv without cache or placement overlay (EditMode contract checks).
+    /// Generator reads only the on-disk TSV; placement sync happens in
+    /// <c>tools/interlude-extract/build_vfx_anchor_catalog.py</c>.
+    /// </summary>
+    public static List<LaunchRow> ParseRowsFromDisk(string assetPath = null)
     {
-        if (rows == null)
-        {
-            return;
-        }
-
-        for (int i = 0; i < rows.Count; i++)
-        {
-            LaunchRow row = rows[i];
-            if (row == null)
-            {
-                continue;
-            }
-
-            int attachOn = row.AttachOn;
-            bool hasAttachOn = row.HasAttachOn;
-            string bone = row.Bone;
-            bool onTarget = row.OnTarget;
-            bool hasOnTarget = row.HasOnTarget;
-            SkillEffectPlacementLaunchLookup.ApplyInterludeOverlay(
-                row.SkillId,
-                row.Phase,
-                row.EffectClass,
-                ref attachOn,
-                ref hasAttachOn,
-                ref bone,
-                ref onTarget,
-                ref hasOnTarget);
-            row.AttachOn = attachOn;
-            row.HasAttachOn = hasAttachOn;
-            row.Bone = bone;
-            row.OnTarget = onTarget;
-            row.HasOnTarget = hasOnTarget;
-        }
+        string path = GetFullPath(assetPath ?? ResolveTablePath());
+        return ParseTsv(File.ReadAllLines(path));
     }
 
     private static List<LaunchRow> ParseTsv(string[] lines)

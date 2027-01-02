@@ -72,13 +72,15 @@ class VfxAnchorSpec3569Tests(unittest.TestCase):
         md = VFX / "fineage-launch-mismatch.md"
         self.assertTrue(md.is_file())
         body = md.read_text(encoding="utf-8")
-        self.assertIn("placement action rows", body.lower())
+        self.assertIn("placement groups", body.lower())
 
-    def test_placement_launch_index_exists(self) -> None:
-        path = ROOT / "l2-unity/docs/interlude-ref/skills/skill-effect-placement-launch-index.tsv"
-        self.assertTrue(path.is_file(), "run build_vfx_anchor_catalog.py")
-        lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
-        self.assertGreater(len(lines), 500)
+    def test_phase2_attach_sync_report_exists(self) -> None:
+        md = VFX / "phase2-attach-sync-report.md"
+        self.assertTrue(md.is_file(), "run build_vfx_anchor_catalog.py")
+        body = md.read_text(encoding="utf-8")
+        self.assertIn("Single mechanism", body)
+        self.assertIn("Total explicit attach sync rows", body)
+        self.assertNotIn("skill-effect-placement-launch-index", body)
 
     def test_fineage_launch_attach_mismatch_count_is_zero(self) -> None:
         md = VFX / "fineage-launch-mismatch.md"

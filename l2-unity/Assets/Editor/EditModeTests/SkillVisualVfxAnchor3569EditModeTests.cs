@@ -159,54 +159,207 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
     }
 
     [Test]
-    public void Launch_table_attach_on_matches_placement_launch_index_for_interlude_keys()
+    public void Raw_skill_effects_tsv_attach_matches_placement_groups()
     {
-        PlacementTable table = PlacementTable.Load(DocsPath(PlacementRelative));
-        Assert.IsTrue(L2EffectSkillLaunchTable.TryLoad(out string loadError), loadError ?? "launch table");
+        PlacementTable placement = PlacementTable.Load(DocsPath(PlacementRelative));
+        List<L2EffectSkillLaunchTable.LaunchRow> rawLaunch =
+            L2EffectSkillLaunchTable.ParseRowsFromDisk();
 
-        var mismatches = new List<string>();
-        foreach (PlacementRow row in table.Rows)
+        Dictionary<LaunchGroupKey, List<PlacementRow>> placementByGroup = GroupPlacement(placement);
+        Dictionary<LaunchGroupKey, List<L2EffectSkillLaunchTable.LaunchRow>> launchByGroup =
+            GroupLaunchRows(rawLaunch);
+
+        int extraLaunchOnlyGroups = 0;
+        foreach (LaunchGroupKey launchKey in launchByGroup.Keys)
         {
-            string launchPhase = ToLaunchPhase(row.Phase);
-            string effectFull = SkillEffectPlacementLaunchLookup.NormalizeEffectClass(row.EffectClass);
-            if (!SkillEffectPlacementLaunchLookup.TryGet(row.SkillId, launchPhase, effectFull, out SkillEffectPlacementLaunchLookup.Entry expected))
-                continue;
+            if (!placementByGroup.ContainsKey(launchKey))
+                extraLaunchOnlyGroups++;
+        }
+        var mismatches = new List<string>();
+        int skippedMissingLaunchGroup = 0;
 
-            L2EffectSkillLaunchTable.LaunchRow launch = null;
-            foreach (L2EffectSkillLaunchTable.LaunchRow candidate in L2EffectSkillLaunchTable.LoadedRows)
+        foreach (KeyValuePair<LaunchGroupKey, List<PlacementRow>> kv in placementByGroup)
+        {
+            if (!launchByGroup.TryGetValue(kv.Key, out List<L2EffectSkillLaunchTable.LaunchRow> launchRows))
             {
-                if (candidate.SkillId != row.SkillId ||
-                    !string.Equals(candidate.Phase, launchPhase, StringComparison.OrdinalIgnoreCase) ||
-                    !string.Equals(
-                        SkillEffectPlacementLaunchLookup.NormalizeEffectClass(candidate.EffectClass),
-                        effectFull,
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                launch = candidate;
-                break;
+                skippedMissingLaunchGroup++;
+                continue;
             }
 
-            if (launch == null)
-                continue;
+            List<PlacementRow> placeRows = kv.Value;
+            if (launchRows.Count == 1)
+            {
+                int expectedAttach = CoalesceAttach(placeRows, kv.Key);
+                L2EffectSkillLaunchTable.LaunchRow launch = launchRows[0];
+                if (!launch.HasAttachOn || launch.AttachOn != expectedAttach)
+                {
+                    mismatches.Add(FormatAttachMismatch(kv.Key, launch, expectedAttach));
+                }
 
-            if (!launch.HasAttachOn || launch.AttachOn != expected.AttachOn)
+                continue;
+            }
+
+            if (launchRows.Count != placeRows.Count)
             {
                 mismatches.Add(
-                    "skill=" + row.SkillId +
-                    " phase=" + launchPhase +
-                    " effect=" + row.EffectClass +
-                    " launch attach=" + (launch.HasAttachOn ? launch.AttachOn.ToString(CultureInfo.InvariantCulture) : "<unset>") +
-                    " placement=" + expected.AttachOn);
+                    "skill=" + kv.Key.SkillId + " phase=" + kv.Key.Phase + " effect=" + kv.Key.EffectClass +
+                    " launch_rows=" + launchRows.Count + " placement_rows=" + placeRows.Count);
+                continue;
+            }
+
+            placeRows.Sort(PlacementRow.CompareBySpawnDelay);
+            launchRows.Sort(LaunchRowCompareBySpawnDelay);
+            for (int i = 0; i < placeRows.Count; i++)
+            {
+                PlacementRow p = placeRows[i];
+                L2EffectSkillLaunchTable.LaunchRow l = launchRows[i];
+                if (!l.HasAttachOn || l.AttachOn != p.AttachOnVisual)
+                {
+                    mismatches.Add(
+                        "skill=" + kv.Key.SkillId + " phase=" + kv.Key.Phase +
+                        " effect=" + p.EffectClass + " delay=" + p.SpawnDelay.ToString("0.###", CultureInfo.InvariantCulture) +
+                        " launch=" + (l.HasAttachOn ? l.AttachOn.ToString(CultureInfo.InvariantCulture) : "<unset>") +
+                        " placement=" + p.AttachOnVisual);
+                }
             }
         }
 
         Assert.IsEmpty(
             mismatches,
-            "launch table vs placement launch index attach_on (" + mismatches.Count + "):\n" +
+            "raw skill-effects.tsv vs placement (" + mismatches.Count + " mismatches; " +
+            skippedMissingLaunchGroup + " placement groups missing from launch; " +
+            extraLaunchOnlyGroups + " extra launch-only groups):\n" +
             string.Join("\n", mismatches));
+        Assert.Greater(extraLaunchOnlyGroups, 0, "expected H5/manual launch-only groups");
+    }
+
+    [Test]
+    public void Generator_and_runtime_agree_on_every_launch_row_attach_resolution()
+    {
+        SkillVisualCatalog catalog = LoadInterludeCatalog();
+        Assert.IsTrue(L2EffectSkillLaunchTable.TryLoad(out string loadError), loadError ?? "launch table");
+
+        int examined = 0;
+        int skippedUnsetAttach = 0;
+        int skippedCatalog = 0;
+        int allowlistedSkips = 0;
+        var mismatches = new List<string>();
+        var unknownOverrides = new List<string>();
+
+        foreach (L2EffectSkillLaunchTable.LaunchRow row in L2EffectSkillLaunchTable.LoadedRows)
+        {
+            if (!row.HasAttachOn)
+            {
+                skippedUnsetAttach++;
+                continue;
+            }
+
+            examined++;
+            string shortClass = ShortLaunchEffectClass(row.EffectClass);
+            EffectAttachmentPoint generator = L2EffectSkillLaunchTable.ResolveGeneratorSpawnAttachment(row);
+
+            if (IsGeneratorAttachOverride(shortClass))
+            {
+                allowlistedSkips++;
+                continue;
+            }
+
+            EffectAttachmentPoint runtime = ResolveRuntimeAttachmentForLaunchRow(catalog, row, out bool resolved);
+            if (L2EffectGeneratorAssetOverrides.TryGetAttachmentOverride(shortClass, out EffectAttachmentPoint ovr) &&
+                generator == ovr &&
+                resolved &&
+                generator != runtime)
+            {
+                unknownOverrides.Add(
+                    "effect=" + shortClass +
+                    " generator=" + generator +
+                    " runtime=" + runtime +
+                    " (add to GeneratorAttachOverrideAllowlist if intentional)");
+                continue;
+            }
+            if (!resolved)
+            {
+                skippedCatalog++;
+                continue;
+            }
+
+            if (generator != runtime)
+            {
+                mismatches.Add(
+                    "skill=" + row.SkillId +
+                    " phase=" + row.Phase +
+                    " effect=" + shortClass +
+                    " attach_on=" + row.AttachOn +
+                    " generator=" + generator +
+                    " runtime=" + runtime);
+            }
+        }
+
+        Assert.Greater(examined, 0, "expected launch rows with explicit attach_on");
+        Assert.Greater(allowlistedSkips, 0, "allowlist should cover known generator overrides");
+        Assert.IsEmpty(
+            unknownOverrides,
+            "generator attach overrides not in allowlist:\n" + string.Join("\n", unknownOverrides));
+        Assert.IsEmpty(
+            mismatches,
+            "generator/runtime attach mismatches (" + mismatches.Count + " of " + examined + "; " +
+            allowlistedSkips + " allowlisted; " + skippedCatalog + " skipped no catalog row; " +
+            skippedUnsetAttach + " skipped unset attach_on):\n" + string.Join("\n", mismatches));
+    }
+
+    static EffectAttachmentPoint ResolveRuntimeAttachmentForLaunchRow(
+        SkillVisualCatalog catalog,
+        L2EffectSkillLaunchTable.LaunchRow row,
+        out bool resolved)
+    {
+        if (row.AttachOn == 9)
+        {
+            string shortClass = ShortLaunchEffectClass(row.EffectClass);
+            bool onTarget = LaunchRowDefaultsOnTarget(row);
+            string runtimePhase = SkillVisualAttachOnRules.NormalizeLaunchPhase(row.Phase);
+            resolved = true;
+            return SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
+                runtimePhase,
+                shortClass,
+                onTarget,
+                row.SkillId);
+        }
+
+        resolved = TryCatalogAttachmentForLaunchRow(catalog, row, out EffectAttachmentPoint attachment);
+        return attachment;
+    }
+
+    static bool TryCatalogAttachmentForLaunchRow(
+        SkillVisualCatalog catalog,
+        L2EffectSkillLaunchTable.LaunchRow row,
+        out EffectAttachmentPoint attachment)
+    {
+        attachment = default;
+        SkillVisualResolution resolution = catalog.Resolve(row.SkillId, 1, _ => true);
+        if (resolution.Status != SkillVisualStatus.Ready)
+            return false;
+
+        string shortClass = ShortLaunchEffectClass(row.EffectClass);
+        string catalogPhase = SkillVisualAttachOnRules.NormalizeLaunchPhase(row.Phase);
+        SkillVisualAction best = null;
+        for (int i = 0; i < resolution.Actions.Count; i++)
+        {
+            SkillVisualAction action = resolution.Actions[i];
+            if (!string.Equals(action.EffectClass, shortClass, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!string.Equals(action.Phase, catalogPhase, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (row.HasSpawnDelay && Math.Abs(action.Delay - row.SpawnDelay) > 0.0001f)
+                continue;
+            best = action;
+            break;
+        }
+
+        if (best == null)
+            return false;
+
+        attachment = best.Attachment;
+        return true;
     }
 
     static string ToLaunchPhase(string placementPhase)
@@ -227,73 +380,6 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
             default:
                 return placementPhase;
         }
-    }
-
-    [Test]
-    public void Generator_and_runtime_agree_on_every_attach_on_nine_launch_row()
-    {
-        Assert.IsTrue(L2EffectSkillLaunchTable.TryLoad(out string loadError), loadError ?? "launch table");
-
-        int examined = 0;
-        int allowlistedSkips = 0;
-        var mismatches = new List<string>();
-        var unknownOverrides = new List<string>();
-
-        foreach (L2EffectSkillLaunchTable.LaunchRow row in L2EffectSkillLaunchTable.LoadedRows)
-        {
-            if (!row.HasAttachOn || row.AttachOn != 9)
-                continue;
-
-            examined++;
-            string shortClass = ShortLaunchEffectClass(row.EffectClass);
-            bool onTarget = LaunchRowDefaultsOnTarget(row);
-            string runtimePhase = SkillVisualAttachOnRules.NormalizeLaunchPhase(row.Phase);
-            EffectAttachmentPoint runtime = SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
-                runtimePhase,
-                shortClass,
-                onTarget,
-                row.SkillId);
-            EffectAttachmentPoint generator = L2EffectSkillLaunchTable.ResolveGeneratorSpawnAttachment(row);
-
-            if (IsGeneratorAttachOverride(shortClass))
-            {
-                allowlistedSkips++;
-                continue;
-            }
-
-            if (L2EffectGeneratorAssetOverrides.TryGetAttachmentOverride(shortClass, out EffectAttachmentPoint ovr) &&
-                generator == ovr &&
-                generator != runtime)
-            {
-                unknownOverrides.Add(
-                    "effect=" + shortClass +
-                    " generator=" + generator +
-                    " runtime=" + runtime +
-                    " (add to GeneratorAttachOverrideAllowlist if intentional)");
-                continue;
-            }
-
-            if (generator != runtime)
-            {
-                mismatches.Add(
-                    "skill=" + row.SkillId +
-                    " phase=" + row.Phase +
-                    " effect=" + shortClass +
-                    " on_target=" + onTarget +
-                    " generator=" + generator +
-                    " runtime=" + runtime);
-            }
-        }
-
-        Assert.Greater(examined, 0, "expected attach_on=9 rows in skill-effects.tsv");
-        Assert.Greater(allowlistedSkips, 0, "allowlist should cover known generator overrides");
-        Assert.IsEmpty(
-            unknownOverrides,
-            "generator attach overrides not in allowlist:\n" + string.Join("\n", unknownOverrides));
-        Assert.IsEmpty(
-            mismatches,
-            "attach_on=9 generator/runtime mismatches (" + mismatches.Count + " of " + examined + ", " +
-            allowlistedSkips + " allowlisted):\n" + string.Join("\n", mismatches));
     }
 
     [Test]
@@ -364,6 +450,124 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
         string.Equals(phase, "explosion", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(phase, "union_target", StringComparison.OrdinalIgnoreCase);
 
+    readonly struct LaunchGroupKey : IEquatable<LaunchGroupKey>
+    {
+        public readonly int SkillId;
+        public readonly string Phase;
+        public readonly string EffectClass;
+
+        public LaunchGroupKey(int skillId, string phase, string effectClass)
+        {
+            SkillId = skillId;
+            Phase = phase ?? string.Empty;
+            EffectClass = effectClass ?? string.Empty;
+        }
+
+        public bool Equals(LaunchGroupKey other) =>
+            SkillId == other.SkillId &&
+            string.Equals(Phase, other.Phase, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(EffectClass, other.EffectClass, StringComparison.OrdinalIgnoreCase);
+
+        public override bool Equals(object obj) => obj is LaunchGroupKey other && Equals(other);
+
+        public override int GetHashCode()
+        {
+            unchecked
+            {
+                int hash = SkillId;
+                hash = (hash * 397) ^ StringComparer.OrdinalIgnoreCase.GetHashCode(Phase ?? string.Empty);
+                hash = (hash * 397) ^ StringComparer.OrdinalIgnoreCase.GetHashCode(EffectClass ?? string.Empty);
+                return hash;
+            }
+        }
+    }
+
+    static string LaunchEffectFullName(string shortOrFull)
+    {
+        if (string.IsNullOrEmpty(shortOrFull))
+            return string.Empty;
+        if (shortOrFull.IndexOf("LineageEffect.", StringComparison.OrdinalIgnoreCase) >= 0)
+            return shortOrFull;
+        return "LineageEffect." + shortOrFull;
+    }
+
+    static LaunchGroupKey LaunchKeyFromLaunchRow(L2EffectSkillLaunchTable.LaunchRow row) =>
+        new LaunchGroupKey(row.SkillId, row.Phase, row.EffectClass);
+
+    static LaunchGroupKey PlacementKeyFromRow(PlacementRow row) =>
+        new LaunchGroupKey(row.SkillId, ToLaunchPhase(row.Phase), LaunchEffectFullName(row.EffectClass));
+
+    static Dictionary<LaunchGroupKey, List<PlacementRow>> GroupPlacement(PlacementTable table)
+    {
+        var groups = new Dictionary<LaunchGroupKey, List<PlacementRow>>();
+        foreach (PlacementRow row in table.Rows)
+        {
+            LaunchGroupKey key = PlacementKeyFromRow(row);
+            if (!groups.TryGetValue(key, out List<PlacementRow> list))
+            {
+                list = new List<PlacementRow>();
+                groups[key] = list;
+            }
+
+            list.Add(row);
+        }
+
+        return groups;
+    }
+
+    static Dictionary<LaunchGroupKey, List<L2EffectSkillLaunchTable.LaunchRow>> GroupLaunchRows(
+        List<L2EffectSkillLaunchTable.LaunchRow> rows)
+    {
+        var groups = new Dictionary<LaunchGroupKey, List<L2EffectSkillLaunchTable.LaunchRow>>();
+        foreach (L2EffectSkillLaunchTable.LaunchRow row in rows)
+        {
+            LaunchGroupKey key = LaunchKeyFromLaunchRow(row);
+            if (!groups.TryGetValue(key, out List<L2EffectSkillLaunchTable.LaunchRow> list))
+            {
+                list = new List<L2EffectSkillLaunchTable.LaunchRow>();
+                groups[key] = list;
+            }
+
+            list.Add(row);
+        }
+
+        return groups;
+    }
+
+    static int CoalesceAttach(List<PlacementRow> placeRows, LaunchGroupKey key)
+    {
+        int attach = placeRows[0].AttachOnVisual;
+        for (int i = 1; i < placeRows.Count; i++)
+        {
+            if (placeRows[i].AttachOnVisual != attach)
+            {
+                Assert.Fail(
+                    "placement group skill=" + key.SkillId + " phase=" + key.Phase + " effect=" + key.EffectClass +
+                    " has conflicting attach_on_visual for one launch row: " + placeRows[i].AttachOnVisual + " vs " + attach);
+            }
+        }
+
+        return attach;
+    }
+
+    static string FormatAttachMismatch(
+        LaunchGroupKey key,
+        L2EffectSkillLaunchTable.LaunchRow launch,
+        int expectedAttach) =>
+        "skill=" + key.SkillId + " phase=" + key.Phase + " effect=" + ShortLaunchEffectClass(key.EffectClass) +
+        " launch=" + (launch.HasAttachOn ? launch.AttachOn.ToString(CultureInfo.InvariantCulture) : "<unset>") +
+        " placement=" + expectedAttach;
+
+    static int LaunchRowCompareBySpawnDelay(
+        L2EffectSkillLaunchTable.LaunchRow a,
+        L2EffectSkillLaunchTable.LaunchRow b)
+    {
+        float da = a.HasSpawnDelay ? a.SpawnDelay : 0f;
+        float db = b.HasSpawnDelay ? b.SpawnDelay : 0f;
+        int cmp = da.CompareTo(db);
+        return cmp != 0 ? cmp : string.Compare(a.EffectClass, b.EffectClass, StringComparison.Ordinal);
+    }
+
     static SkillVisualAction FindAction(SkillVisualResolution r, string effectClass)
     {
         SkillVisualAction a = TryFindAction(r, effectClass);
@@ -399,6 +603,7 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
             int attachCol = -1;
             int boneCol = -1;
             int onTargetCol = -1;
+            int spawnDelayCol = -1;
             for (int i = 0; i < lines.Length; i++)
             {
                 string line = lines[i];
@@ -413,11 +618,16 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
                     attachCol = IndexOf(cols, "attach_on_visual");
                     boneCol = IndexOf(cols, "attach_bone_name");
                     onTargetCol = IndexOf(cols, "b_spawn_on_target");
+                    spawnDelayCol = IndexOfOptional(cols, "spawn_delay");
                     continue;
                 }
 
                 if (cols.Length <= skillCol)
                     continue;
+                float spawnDelay = 0f;
+                if (spawnDelayCol >= 0 && spawnDelayCol < cols.Length && cols[spawnDelayCol].Length > 0)
+                    float.TryParse(cols[spawnDelayCol], NumberStyles.Float, CultureInfo.InvariantCulture, out spawnDelay);
+
                 table.Rows.Add(new PlacementRow
                 {
                     SkillId = int.Parse(cols[skillCol], CultureInfo.InvariantCulture),
@@ -426,6 +636,7 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
                     AttachOnVisual = int.Parse(cols[attachCol], CultureInfo.InvariantCulture),
                     Bone = boneCol >= 0 && boneCol < cols.Length ? cols[boneCol] : string.Empty,
                     OnTarget = ParseBool(cols[onTargetCol]),
+                    SpawnDelay = spawnDelay,
                 });
             }
 
@@ -434,13 +645,20 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
 
         static int IndexOf(string[] cols, string name)
         {
+            int idx = IndexOfOptional(cols, name);
+            if (idx < 0)
+                Assert.Fail("missing column " + name);
+            return idx;
+        }
+
+        static int IndexOfOptional(string[] cols, string name)
+        {
             for (int i = 0; i < cols.Length; i++)
             {
                 if (string.Equals(cols[i], name, StringComparison.Ordinal))
                     return i;
             }
 
-            Assert.Fail("missing column " + name);
             return -1;
         }
 
@@ -457,5 +675,12 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
         public int AttachOnVisual;
         public string Bone;
         public bool OnTarget;
+        public float SpawnDelay;
+
+        public static int CompareBySpawnDelay(PlacementRow a, PlacementRow b)
+        {
+            int cmp = a.SpawnDelay.CompareTo(b.SpawnDelay);
+            return cmp != 0 ? cmp : string.Compare(a.EffectClass, b.EffectClass, StringComparison.Ordinal);
+        }
     }
 }
