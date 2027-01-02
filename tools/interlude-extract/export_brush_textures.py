@@ -226,6 +226,8 @@ def export_textures(
     faces: list[Face],
     out_root: Path,
     present_roots: list[Path],
+    *,
+    java: str = "java",
 ) -> list[str]:
     pending = [face for face in faces if find_png(face, present_roots) is None]
     by_pkg: dict[str, list[Face]] = defaultdict(list)
@@ -251,7 +253,7 @@ def export_textures(
                 + ", ".join(face.format() for face in group if "," in face.name)
             )
         proc = subprocess.run(
-            ["java", "-cp", str(jar), str(EXPORT_JAVA), str(utx), str(out_dir), ",".join(names)],
+            [java, "-cp", str(jar), str(EXPORT_JAVA), str(utx), str(out_dir), ",".join(names)],
             text=True,
             capture_output=True,
         )

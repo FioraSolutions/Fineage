@@ -8,6 +8,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts" / "lib"))
+import audit_material_texture_gaps as amtg  # noqa: E402
 from audit_material_texture_gaps import (  # noqa: E402
     missing_shader_props,
     missing_texture_pngs,
@@ -60,6 +61,66 @@ class AuditMaterialTextureGapsTests(unittest.TestCase):
                 textures_root=root,
             )
             self.assertEqual(absent, {"pkg_t": {"need"}})
+
+    def test_missing_shader_props_when_textures_root_absent(self):
+        absent = missing_shader_props(
+            {"pkg_t": {"stem"}},
+            textures_root=Path("/path/that/does/not/exist"),
+        )
+        self.assertEqual(absent, {"pkg_t": {"stem"}})
+
+    def test_shader_resolved_props_path_without_double_txt_suffix(self):
+        rel_no_ext = "Data/Textures/pkg_t/Shader/foo.props"
+        rel_with_txt = f"{rel_no_ext}.txt"
+        tracked = {f"l2-unity/Assets/Resources/{rel_with_txt}"}
+        kwargs = dict(committed={}, props_paths={("pkg_t", "foo"): rel_with_txt}, tracked=tracked)
+        self.assertTrue(amtg._shader_resolved("pkg_t", "foo", **kwargs))
+        kwargs["props_paths"] = {("pkg_t", "foo"): rel_no_ext}
+        self.assertTrue(amtg._shader_resolved("pkg_t", "foo", **kwargs))
+        self.assertFalse(
+            amtg._shader_resolved(
+                "pkg_t",
+                "foo",
+                committed={},
+                props_paths={("pkg_t", "foo"): rel_with_txt},
+                tracked=set(),
+            )
+        )
+
+    def test_load_committed_mats_skips_short_and_comment_lines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "committed.tsv"
+            path.write_text(
+                "package\tname\tasset_path\n"
+                "# comment\n"
+                "pkg\tonly_two_cols\n"
+                "good_pkg\tgood_name\tAssets/Foo.mat\n",
+                encoding="utf-8",
+            )
+            with unittest.mock.patch.object(amtg, "COMMITTED_TSV", path):
+                loaded = amtg._load_committed_mats()
+            self.assertEqual(loaded, {("good_pkg", "good_name"): "Assets/Foo.mat"})
+
+    def test_load_texture_paths_skips_malformed_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tex.tsv"
+            path.write_text(
+                "name\tpackage\tresource_path\n"
+                "n1\tp1\n"
+                "texA\tpkgA\tData/Textures/pkgA/texA\n",
+                encoding="utf-8",
+            )
+            with unittest.mock.patch.object(amtg, "TEXTURE_INDEX", path):
+                loaded = amtg._load_texture_paths()
+            self.assertEqual(loaded, {("pkga", "texa"): "Data/Textures/pkgA/texA"})
+
+    def test_git_tracked_resources_on_failure_returns_empty(self):
+        with unittest.mock.patch.object(
+            amtg.subprocess,
+            "run",
+            return_value=unittest.mock.Mock(returncode=1, stdout="", stderr="fail"),
+        ):
+            self.assertEqual(amtg._git_tracked_resources(), set())
 
 
 if __name__ == "__main__":

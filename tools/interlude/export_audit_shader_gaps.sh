@@ -23,8 +23,11 @@ python3 "$REPO/tools/interlude/export_audit_shader_gaps.py" \
   --dump-dir "$DUMP_DIR" \
   --png-work "$PNG_WORK" "$@"
 
+# ue2-props-index.tsv
 python3 "$REPO/tools/interlude-extract/build_ue2_props_index.py"
+# staticmesh-material-shader-role.tsv + staticmesh-material-committed-mat.tsv
 python3 "$REPO/tools/interlude-extract/build_staticmesh_material_shader_roles.py"
+# ue2-texture-index.tsv + material-ops-gap.md
 python3 "$REPO/tools/interlude-extract/build_ue2_material_gap.py"
 
 echo "== Re-run: python3 scripts/audit_world_tiles.py --check (shrink baseline for fixed rows)"
