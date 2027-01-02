@@ -1,6 +1,6 @@
 # Interlude C6 visual-effect anchor specification (#3569)
 
-Authoritative placement for **player/NPC skills**, **monster animation FX**, and **NPC body FX** in the retail Interlude (Chronicle 6) client. Fineage runtime should consume the derived tables here instead of per-skill playtest offsets.
+Serialized placement catalog for **player/NPC skills**, **monster animation FX**, and **NPC body FX** in the retail Interlude (Chronicle 6) client. **Authoritative** here means fields taken verbatim from Interlude package/dat dumps (flags, offsets as stored, attach enums, notify props) — not inferred native coordinate math (§1.4, §6). Fineage runtime should consume the derived tables here instead of per-skill playtest offsets.
 
 **Verified from originals** (read-only on extractor Mac):
 
@@ -86,7 +86,7 @@ Serialization is authoritative; the native `Notify()` formula lives in **packed 
 
 Documented inference (see `skills/gap-report.md`):
 
-- When `bRelativeToCylinder` is **true** (default), offsets with **max |component| ≤ 5** are treated as **fractions of the pawn collision cylinder** from the attach point: Unity X = UE **Y** × radius, Unity Y = UE **Z** × half-height, Unity Z = UE **X** × radius. Example: offset `(0,0,-1)` with attach `EAM_Trail` places at **feet** under caster center.
+- When `bRelativeToCylinder` is **true** (default), offsets with **max |component| ≤ 5** are treated as **fractions of the pawn collision cylinder** from the attach point: Unity X = UE **Y** × radius, Unity Y = UE **Z** × half-height, Unity Z = UE **X** × radius. Example (**unverified** retail interpretation; see [#2746](https://github.com/FioraSolutions/Fineage/issues/2746) and PR #3578): serialized offset `(0,0,-1)` with `AttachOn` = `EAM_Trail` is *described* as feet-under-center in `skills/gap-report.md` — do not treat that as dump-ground truth.
 - Larger relative offsets may be absolute Unreal units — runtime must **log** when applying, not silently guess.
 
 When `bSpawnOnTarget` is true, `BaseActor`/`DestActor` roles in native code swap for the target anchor (**unverified** native detail; flag is authoritative).
@@ -113,7 +113,7 @@ Projectile skills (e.g. Wind Strike 1177): shot `Speed=1000`, `AccSpeed=3000` on
 
 ### 1.7 Empty `skillgrp.desc` (native + H5 evidence)
 
-1731+ skill IDs have empty lv1 `desc` in Interlude `skillgrp`. Example: player **Sonic Blaster (6)** — no `skill.usk` row; retail uses NPC visual `skill.py.4573` via hardcoded table in `Engine.dll`.
+1731+ skill IDs have empty lv1 `desc` in Interlude `skillgrp`. Example: player **Sonic Blaster (6)** — no `skill.usk` row; retail presumably maps to NPC visual `skill.py.4573` via a hardcoded table in `Engine.dll` (**unverified**; table not found in IL client data — §6).
 
 **H5 moved this table into data:** `skill-effects-h5-map.csv` + `il-empty-desc-h5-placement.tsv` (subset of H5 `LineageSkillEffect.u` placement). Fineage should treat H5 rows as **evidence of IL native behavior**, not as IL package bytes.
 
@@ -121,7 +121,7 @@ Projectile skills (e.g. Wind Strike 1177): shot `Speed=1000`, `AccSpeed=3000` on
 
 ## 2. Monster / NPC animation FX (`AnimNotify_Effect`)
 
-Declared in `Engine.u/AnimNotify_Effect.uc`. **223 sequence bindings** in player packages have **zero** `AnimNotify_Effect`; all committed bindings are in `LineageMonsters*.ukx` / `LineageNpcs*.ukx`.
+Declared in `Engine.u/AnimNotify_Effect.uc`. Interlude exposes **223** `AnimNotify_Effect` **sequence notify bindings** in `anim-sequence-notifies` (one row per animation sequence time slot), all in monster/NPC UKX packages (`LineageMonsters` 116, `LineageMonsters3` 82, `LineageMonsters2` 24, `LineageNpcs` 1). **Player** animation packages (`LineageCharacters*`, weapons, etc.) have **zero** such bindings. The catalog also lists **223** distinct `AnimNotify_Effect` **export objects** (`anim-notify-effect-objects.tsv`, one row per notify template in those UKX dumps); binding count and export-object count match because every binding resolves to a serialized export.
 
 | Property | Default (`.uc` defaultproperties) |
 |----------|-----------------------------------|
@@ -168,13 +168,17 @@ From `npcgrp.dat` (columns `effect`, `rb_effect_on`, `rb_effect`, `rb_effect_fl`
 
 ## 5. Fineage consumption
 
+This project targets **Interlude only** (Chronicle 6). Later-chronicle artifacts must not drive runtime behavior.
+
 | Runtime need | Read |
 |--------------|------|
 | Full skill phase placement | `StreamingAssets/.../skill-effect-placement.txt` or `skills/skill-effect-placement.json` |
 | Generator legacy subset | `Assets/Editor/L2EffectGenerator/Data/skill-effects.tsv` (incomplete vs placement) |
-| Native-fallback skills | `il-empty-desc-h5-placement.tsv` + `skill-effects-h5-map.csv` |
+| Native-fallback skills | `il-empty-desc-h5-placement.tsv` + `skill-effects-h5-map.csv` (see below) |
 | Mob anim FX | `anim-notify-effect-sequences.tsv` |
 | NPC body FX | `npc-grp-persistent-effects.tsv` |
+
+**`il-empty-desc-h5-placement.tsv`:** derived from **High Five** `LineageSkillEffect.u` / `skill-effects-h5-map.csv` as a **hint** for Interlude skills with empty `skillgrp.desc` and no `skill.usk` row. It is **not** Interlude package data. **Each row** (skill id, phase, attach, offset, effect class) must be checked against Interlude retail or other IL evidence before Fineage treats it as canonical; do not bulk-import H5 placement as Interlude truth.
 
 Mismatch report vs generator TSV: `fineage-launch-mismatch.md`.
 

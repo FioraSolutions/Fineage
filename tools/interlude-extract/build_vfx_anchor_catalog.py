@@ -185,6 +185,29 @@ def parse_anim_notify_export(exp: dict) -> dict:
     }
 
 
+_NOTIFY_NUM_RE = re.compile(r"^AnimNotify_Effect(\d+)$")
+
+
+def print_anim_notify_export_gaps(notify_objects: dict[tuple[str, str], dict]) -> None:
+    """Log numbered AnimNotify_Effect export slots absent from UKX dumps (not used by any sequence)."""
+    by_pkg: dict[str, list[int]] = defaultdict(list)
+    for (pkg, name) in notify_objects:
+        m = _NOTIFY_NUM_RE.match(name)
+        if m:
+            by_pkg[pkg].append(int(m.group(1)))
+    for pkg in sorted(by_pkg):
+        ids = sorted(by_pkg[pkg])
+        present = set(ids)
+        missing = [i for i in range(ids[0], ids[-1] + 1) if i not in present]
+        if not missing:
+            continue
+        labels = ", ".join(f"AnimNotify_Effect{n}" for n in missing)
+        print(
+            f"AnimNotify_Effect skipped ({pkg}.ukx): {labels} — "
+            "no export object in committed UKX dump (numeric gap; not referenced by anim sequences)"
+        )
+
+
 def load_anim_notify_objects() -> dict[tuple[str, str], dict]:
     """(package_stem, notify_name) -> placement fields."""
     by_key: dict[tuple[str, str], dict] = {}
@@ -312,6 +335,11 @@ def anim_notify_sequence_rows(notify_objects: dict[tuple[str, str], dict]) -> li
             ]
         )
     print(f"anim-notify-effect sequences: {len(rows_out)} joined={stats['joined']} missing_obj={stats['missing_notify_object']}")
+    if stats["missing_notify_object"]:
+        print(
+            "AnimNotify_Effect sequence bindings with no matching export object — "
+            "effect_class/bone columns left empty in anim-notify-effect-sequences.tsv"
+        )
     return header, rows_out
 
 
@@ -576,7 +604,7 @@ def compare_fineage_launch_table() -> str:
     lines = [
         "# Fineage vs Interlude placement mismatch summary",
         "",
-        "Authoritative source: `skills/skill-effect-placement.tsv` (lossless skill.usk dump).",
+        "Authoritative serialized source: `skills/skill-effect-placement.tsv` (lossless skill.usk dump; not offset math).",
         "Compared target: `Assets/Editor/L2EffectGenerator/Data/skill-effects.tsv` (generator launch table).",
         "",
         "## Counts",
@@ -659,6 +687,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
 
     notify_objects = load_anim_notify_objects()
+    print_anim_notify_export_gaps(notify_objects)
     h1, r1 = anim_notify_object_tsv(notify_objects)
     write_tsv(OUT / "anim-notify-effect-objects.tsv", h1, r1)
 

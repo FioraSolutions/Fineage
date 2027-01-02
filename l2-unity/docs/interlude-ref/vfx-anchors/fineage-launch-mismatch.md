@@ -1,6 +1,6 @@
 # Fineage vs Interlude placement mismatch summary
 
-Authoritative source: `skills/skill-effect-placement.tsv` (lossless skill.usk dump).
+Authoritative serialized source: `skills/skill-effect-placement.tsv` (lossless skill.usk dump; not offset math).
 Compared target: `Assets/Editor/L2EffectGenerator/Data/skill-effects.tsv` (generator launch table).
 
 ## Counts
