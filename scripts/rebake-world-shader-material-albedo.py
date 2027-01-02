@@ -184,7 +184,7 @@ def main() -> int:
             continue
         shader_stem = props_path.name[: -len(".props.txt")]
         body = props_path.read_text(encoding="utf-8", errors="replace")
-        ref = diffuse_texture_reference(body)
+        ref = diffuse_texture_reference(body, shader_package=package, textures_root=TEX_ROOT)
         if not ref:
             continue
         diffuse_stem = diffuse_short_name(ref)

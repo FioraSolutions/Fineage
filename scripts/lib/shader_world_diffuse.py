@@ -7,14 +7,46 @@ from pathlib import Path
 DIFFUSE_TEXTURE_RE = re.compile(
     r"^Diffuse\s*=\s*Texture'([^']+)'", re.MULTILINE | re.IGNORECASE
 )
+DIFFUSE_FINAL_BLEND_RE = re.compile(
+    r"^Diffuse\s*=\s*FinalBlend'([^']+)'", re.MULTILINE | re.IGNORECASE
+)
+FINAL_BLEND_MATERIAL_TEXTURE_RE = re.compile(
+    r"^Material\s*=\s*Texture'([^']+)'", re.MULTILINE | re.IGNORECASE
+)
 OB_MASKED_RE = re.compile(
     r"^OutputBlending\s*=\s*OB_Masked\b", re.MULTILINE | re.IGNORECASE
 )
 
 
-def diffuse_texture_reference(props_text: str) -> str | None:
+def _final_blend_leaf_texture(
+    final_blend_ref: str, shader_package: str, textures_root: Path
+) -> str | None:
+    """Resolve FinalBlend'importPkg.name' to the leaf Texture'…' used as Material."""
+    short = final_blend_ref.rsplit(".", 1)[-1]
+    for folder in ("FinalBlend", "finalblend"):
+        props_path = textures_root / shader_package / folder / f"{short}.props.txt"
+        if not props_path.is_file():
+            continue
+        body = props_path.read_text(encoding="utf-8", errors="replace")
+        m = FINAL_BLEND_MATERIAL_TEXTURE_RE.search(body)
+        if m:
+            return m.group(1)
+    return None
+
+
+def diffuse_texture_reference(
+    props_text: str,
+    *,
+    shader_package: str | None = None,
+    textures_root: Path | None = None,
+) -> str | None:
     m = DIFFUSE_TEXTURE_RE.search(props_text)
-    return m.group(1) if m else None
+    if m:
+        return m.group(1)
+    fb = DIFFUSE_FINAL_BLEND_RE.search(props_text)
+    if not fb or shader_package is None or textures_root is None:
+        return None
+    return _final_blend_leaf_texture(fb.group(1), shader_package, textures_root)
 
 
 def diffuse_short_name(reference: str) -> str:

@@ -227,7 +227,7 @@ python3 scripts/check-major-town-tile-integrity.py --check
 python3 scripts/check-town-tile-geometry.py --self-test
 python3 -m unittest -q scripts/test_check_town_tile_geometry.py
 python3 scripts/check-town-tile-geometry.py --check
-python3 -m unittest -q scripts/test_audit_world_tiles.py
+python3 -m unittest -q scripts/test_audit_world_tiles.py scripts/test_audit_material_texture_gaps.py
 python3 scripts/audit_world_tiles.py --check
 
 backend_contract="${FINEAGE_BACKEND_CONTRACT:-}"

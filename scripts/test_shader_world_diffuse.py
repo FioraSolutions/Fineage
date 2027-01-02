@@ -15,12 +15,28 @@ from shader_world_diffuse import (  # noqa: E402
     iter_world_ob_masked_static_mesh_shader_props,
 )
 
+_ADEN_NA_DETAIL_MASK = (
+    "Diffuse = FinalBlend'aden.na_detail_ALPHA'\n"
+    "OutputBlending = OB_Masked (1)\n"
+)
+
 
 class ShaderWorldDiffuseTests(unittest.TestCase):
     def test_diffuse_reference(self):
         text = "Diffuse = Texture'dion_punish_t.execution_tx.hope_gray09'\nOutputBlending = OB_Masked (1)\n"
         self.assertEqual(diffuse_texture_reference(text), "dion_punish_t.execution_tx.hope_gray09")
         self.assertEqual(diffuse_short_name("dion_punish_t.execution_tx.hope_gray09"), "hope_gray09")
+
+    def test_final_blend_diffuse_resolves_leaf_texture(self):
+        repo = Path(__file__).resolve().parents[1]
+        tex_root = repo / "l2-unity/Assets/Resources/Data/Textures"
+        ref = diffuse_texture_reference(
+            _ADEN_NA_DETAIL_MASK,
+            shader_package="aden_memorial_t",
+            textures_root=tex_root,
+        )
+        self.assertEqual(ref, "aden.nationalC_detail")
+        self.assertEqual(diffuse_short_name(ref), "nationalC_detail")
 
     def test_mask_side_stem(self):
         self.assertTrue(is_mask_or_side_shader_stem("hope_gray09_mask"))
