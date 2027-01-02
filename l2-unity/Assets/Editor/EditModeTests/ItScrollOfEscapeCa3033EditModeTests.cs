@@ -9,10 +9,10 @@ using UnityEngine.TestTools;
 public sealed class ItScrollOfEscapeCa3033EditModeTests
 {
     const string PrefabResourcesPath =
-        "Data/Effects/imported-missing/it_scroll_of_escape_ca/it_scroll_of_escape_ca/it_scroll_of_escape_ca";
+        "Data/Effects/it_scroll_of_escape_v2013/it_scroll_of_escape_ca/it_scroll_of_escape_ca";
 
     const string EffectAssetFolder =
-        "Assets/Resources/Data/Effects/imported-missing/it_scroll_of_escape_ca/it_scroll_of_escape_ca";
+        "Assets/Resources/Data/Effects/it_scroll_of_escape_v2013/it_scroll_of_escape_ca";
 
     const string UcAssetPath = EffectAssetFolder + "/it_scroll_of_escape_ca.uc";
 
