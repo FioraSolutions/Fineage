@@ -9,7 +9,7 @@ using UnityEngine;
 
 /// <summary>
 /// #1855 Town of Gludio (19_21): terrain hole bitmap, DrawScale3D placement, face-audit,
-/// and brush-bake winding stamp guards (code PR 1 — rebake lands in PR 2).
+/// and brush-bake winding stamp guards (#1855 PR 2 rebake).
 /// </summary>
 public sealed class Gludio19_21TownTile1855EditModeTests
 {
@@ -33,10 +33,12 @@ public sealed class Gludio19_21TownTile1855EditModeTests
         return L2MetaDumpResolver.RequireT3dPath(placementDump);
     }
 
+    static string RetailTerrainInfoPath() => Path.Combine(TileDir, "Meta", "TerrainInfo0.txt");
+
     [Test]
     public void Retail_QuadVisibilityBitmap_hides_1191_quads_on_19_21()
     {
-        int[] words = ReadBitmapWords(PlacementT3dPath());
+        int[] words = ReadBitmapWords(RetailTerrainInfoPath());
         int hidden = 0;
         for (int z = 0; z < RetailQuadSide; z++)
         {
@@ -55,7 +57,7 @@ public sealed class Gludio19_21TownTile1855EditModeTests
     public void Shipped_19_21_terrain_sheet_matches_visibility_bitmap()
     {
         Assert.IsTrue(File.Exists(MeshPath), "missing shipped sheet mesh " + MeshPath);
-        int[] words = ReadBitmapWords(PlacementT3dPath());
+        int[] words = ReadBitmapWords(RetailTerrainInfoPath());
         HashSet<int> hiddenByBitmap = HiddenBitmapQuads(words);
         Assert.AreEqual(ExpectedHiddenQuads, hiddenByBitmap.Count);
 
@@ -160,15 +162,13 @@ public sealed class Gludio19_21TownTile1855EditModeTests
     }
 
     [Test]
-    public void Committed_19_21_brush_bake_is_stale_until_winding_emitter_rebake()
+    public void Committed_19_21_brush_bake_matches_current_winding_emitter_stamp()
     {
         string t3dPath = PlacementT3dPath();
         Assert.IsTrue(File.Exists(t3dPath), "missing " + t3dPath);
         var brushes = L2T3DBrushParser.ParseFile(t3dPath);
         string stale = L2BspBrushBakeStamp.StaleReason(TileAssetFolder, brushes, ProjectRoot);
-        Assert.IsNotNull(stale, "pre-PR2 stamp should be stale once windingEmitterVersion ships");
-        StringAssert.Contains("windingEmitterVersion", stale);
-        StringAssert.Contains(TileId, stale);
+        Assert.IsNull(stale, TileId + " brush bake stale after #1855 rebake: " + stale);
     }
 
     static HashSet<int> HiddenBitmapQuads(int[] words)
