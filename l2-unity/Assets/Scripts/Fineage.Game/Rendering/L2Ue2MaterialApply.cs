@@ -223,7 +223,7 @@ public static class L2Ue2MaterialApply
                 packagedPaths.Add(uniquePaths[i]);
             }
             string group = L2Ue2MaterialChain.GroupSegment(reference);
-            if (!string.IsNullOrEmpty(group) && packagedPaths.Count > 1)
+            if (!string.IsNullOrEmpty(group) && packagedPaths.Count >= 1)
             {
                 var grouped = new List<string>();
                 for (int i = 0; i < packagedPaths.Count; i++)
@@ -240,6 +240,13 @@ public static class L2Ue2MaterialApply
                     errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
                     return null;
                 }
+                // Inner UE2 Package inside one .utx (e.g. execution_tx under dion_punish_t.utx): imports flatten
+                // to Data/Textures/<pkg>/<stem>.png with no /execution_tx/ path segment.
+                if (grouped.Count == 0
+                    && packagedPaths.Count == 1
+                    && !string.IsNullOrEmpty(material)
+                    && string.Equals(package, material, StringComparison.OrdinalIgnoreCase))
+                    return packagedPaths[0];
             }
             if (packagedPaths.Count == 1)
                 return packagedPaths[0];

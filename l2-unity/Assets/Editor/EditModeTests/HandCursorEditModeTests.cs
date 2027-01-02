@@ -5,8 +5,7 @@ using UnityEngine.UIElements;
 /// <summary>
 /// Interlude hand cursor (#1984). UWindow gives every window a <c>HandCursor</c>
 /// (<c>UWindow.Icons.MouseHand</c>, hotspot 11/1) and hands it to the controls that do something —
-/// buttons, the pannable map viewport, HTML links. Frames and static labels must stay on the arrow, so
-/// these tests pin which UI picks resolve to the hand (ground loot uses <c>Pickup.png</c> instead).
+/// buttons, HTML links. Map pan areas use the pickup gauntlet instead (#2122).
 /// </summary>
 public sealed class HandCursorEditModeTests
 {
@@ -27,10 +26,11 @@ public sealed class HandCursorEditModeTests
     }
 
     [Test]
-    public void Map_pan_viewport_resolves_to_hand()
+    public void Map_pan_viewport_resolves_to_pickup_not_hand()
     {
         var viewport = new VisualElement { name = "viewport" };
-        Assert.IsTrue(L2UiHandCursorPolicy.ResolvesToHand(viewport));
+        Assert.IsFalse(L2UiHandCursorPolicy.ResolvesToHand(viewport));
+        Assert.IsTrue(L2UiPickupCursorPolicy.ResolvesToPickup(viewport));
     }
 
     [Test]
@@ -55,7 +55,6 @@ public sealed class HandCursorEditModeTests
     [Test]
     public void Hand_art_and_hotspot_are_the_original_ones()
     {
-        // UWindowRootWindow.uc: HandCursor.Tex = UWindow.Icons.MouseHand, HotX 11, HotY 1.
         Assert.AreEqual(new Vector2(11f, 1f), GameCursor.HandHotspot);
 
         Texture2D hand = Resources.Load<Texture2D>("Data/UI/Assets/Cursor/Hand");
