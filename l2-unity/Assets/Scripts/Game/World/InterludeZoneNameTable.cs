@@ -60,9 +60,25 @@ public sealed class InterludeZoneNameTable
                 return null;
             }
 
+            LocalizedMetaTableMerge.ApplyZoneNameOverlay(table, RelativePath);
             _shared = table;
             return _shared;
         }
+    }
+
+    /// <summary>Clears the cached shared table so the next <see cref="Shared"/> load uses the active locale.</summary>
+    public static void ReloadForLocaleChange()
+    {
+        _sharedLoaded = false;
+        _shared = null;
+    }
+
+    internal bool TryOverrideZoneDisplayName(int id, string name)
+    {
+        if (string.IsNullOrEmpty(name) || !_byId.TryGetValue(id, out Row row) || row == null)
+            return false;
+        row.Name = name;
+        return true;
     }
 
     public static InterludeZoneNameTable Parse(string tsv, List<string> errors)

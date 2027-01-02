@@ -54,6 +54,7 @@ public static class InterludeActionNameFile
                 return false;
             }
 
+            ApplyLocaleOverlay(list, RelativePath);
             rows = list.ToArray();
             return true;
         }
@@ -125,6 +126,38 @@ public static class InterludeActionNameFile
             return string.Empty;
         string[] parts = icon.Split('.');
         return parts.Length > 1 ? parts[parts.Length - 1] : parts[0];
+    }
+
+    static void ApplyLocaleOverlay(List<Row> rows, string englishRelativePath)
+    {
+        string localeTag = LocalizedTablePathResolver.ActiveLocaleTag();
+        string overlayPath = LocalizedTablePathResolver.TryResolveLocaleOverlayAbsolute(
+            englishRelativePath,
+            localeTag);
+        if (overlayPath == null)
+            overlayPath = LocalizedTablePathResolver.TryResolveRetailLocaleParallelAbsolute(
+                englishRelativePath,
+                localeTag);
+        if (overlayPath == null)
+            return;
+
+        var byId = new Dictionary<int, Row>();
+        for (int i = 0; i < rows.Count; i++)
+            byId.TryAdd(rows[i].Id, rows[i]);
+
+        foreach (string line in File.ReadAllLines(overlayPath))
+        {
+            if (string.IsNullOrWhiteSpace(line) || line.StartsWith("//", StringComparison.Ordinal))
+                continue;
+            if (!TryParseLine(line, out Row overlay))
+                continue;
+            if (!byId.TryGetValue(overlay.Id, out Row target) || target == null)
+                continue;
+            if (!string.IsNullOrEmpty(overlay.Name))
+                target.Name = overlay.Name;
+            if (!string.IsNullOrEmpty(overlay.Desc))
+                target.Desc = overlay.Desc;
+        }
     }
 
     static int ParseInt(string value)

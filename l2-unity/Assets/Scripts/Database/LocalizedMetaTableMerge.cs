@@ -180,4 +180,43 @@ public static class LocalizedMetaTableMerge
                 entry.Description = DatUtils.CleanupStringOldData(cells[3]);
         }
     }
+
+    public static void ApplyZoneNameOverlay(InterludeZoneNameTable table, string englishRelativePath)
+    {
+        if (table == null)
+            return;
+
+        string localeTag = LocalizedTablePathResolver.ActiveLocaleTag();
+        string overlayPath = LocalizedTablePathResolver.TryResolveLocaleOverlayAbsolute(
+            englishRelativePath,
+            localeTag);
+        if (overlayPath == null)
+            overlayPath = LocalizedTablePathResolver.TryResolveRetailLocaleParallelAbsolute(
+                englishRelativePath,
+                localeTag);
+        if (overlayPath == null)
+            return;
+
+        foreach (string line in File.ReadLines(overlayPath))
+        {
+            if (string.IsNullOrWhiteSpace(line) || line.StartsWith("nbr\t", StringComparison.Ordinal))
+                continue;
+
+            string[] cells = line.Split('\t');
+            if (cells.Length < 2
+                || !int.TryParse(cells[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id))
+                continue;
+
+            string zoneName = cells.Length >= 7
+                ? cells[6].Trim()
+                : cells.Length > 1
+                    ? cells[1].Trim()
+                    : string.Empty;
+
+            if (zoneName.Length == 0)
+                continue;
+
+            table.TryOverrideZoneDisplayName(id, zoneName);
+        }
+    }
 }

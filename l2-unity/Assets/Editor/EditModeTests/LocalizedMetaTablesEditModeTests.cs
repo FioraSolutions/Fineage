@@ -12,6 +12,7 @@ public sealed class LocalizedMetaTablesEditModeTests
     {
         PlayerLanguage.LoadSavedForRuntime();
         PlayerLanguage.SetTag("en");
+        LocalizedMetaTables.EnsureLanguageChangeHook();
     }
 
     [TearDown]
@@ -108,13 +109,94 @@ public sealed class LocalizedMetaTablesEditModeTests
     {
         var table = new SysStringTable();
         TablePacketServices.Bind(sysStrings: table);
+        table.Initialize();
+        Assert.AreEqual("Item", table.Get(2));
 
         PlayerLanguage.SetTag("ru");
-        table.Initialize();
         Assert.AreEqual("Предмет", table.Get(2));
 
         PlayerLanguage.SetTag("en");
         Assert.AreEqual("Item", table.Get(2));
+    }
+
+    [Test]
+    public void Language_switch_reloads_itemname_table()
+    {
+        var table = new ItemNameTable();
+        TablePacketServices.Bind(itemNames: table);
+        table.Initialize();
+        ItemName adenaEn = table.GetItemName(57);
+        Assert.IsNotNull(adenaEn);
+        Assert.AreEqual("Adena", adenaEn.Name);
+
+        PlayerLanguage.SetTag("ru");
+        ItemName adenaRu = table.GetItemName(57);
+        Assert.IsNotNull(adenaRu);
+        Assert.AreEqual("Адена", adenaRu.Name);
+
+        PlayerLanguage.SetTag("en");
+        ItemName adenaBack = table.GetItemName(57);
+        Assert.AreEqual("Adena", adenaBack.Name);
+    }
+
+    [Test]
+    public void Language_switch_reloads_skillname_table()
+    {
+        var table = new SkillNameTable();
+        TablePacketServices.Bind(skillNames: table);
+        table.Initialize();
+
+        const int skillId = 3;
+        const int skillLevel = 1;
+        string enName = table.GetName(skillId, skillLevel).Name;
+        Assert.AreEqual("Power Strike", enName);
+
+        PlayerLanguage.SetTag("ru");
+        Assert.AreEqual("Сильный удар", table.GetName(skillId, skillLevel).Name);
+
+        PlayerLanguage.SetTag("en");
+        Assert.AreEqual(enName, table.GetName(skillId, skillLevel).Name);
+    }
+
+    [Test]
+    public void Questname_retail_russian_parallel_merges_description_and_falls_back_to_english_id()
+    {
+        var table = new QuestNameTable();
+        PlayerLanguage.SetTag("ru");
+        table.Initialize();
+
+        QuestName step = table.GetQuestName(1, 1);
+        Assert.IsNotNull(step);
+        StringAssert.Contains("Дарин", step.Description);
+        Assert.AreEqual("Letters of Love", step.Main_name);
+
+        Assert.IsNull(table.GetQuestName(999999, 1));
+    }
+
+    [Test]
+    public void Language_switch_reloads_questname_via_hook()
+    {
+        var table = new QuestNameTable();
+        TablePacketServices.Bind(questNames: table);
+        table.Initialize();
+        string enDesc = table.GetQuestName(1, 1).Description;
+
+        PlayerLanguage.SetTag("ru");
+        StringAssert.Contains("Дарин", table.GetQuestName(1, 1).Description);
+
+        PlayerLanguage.SetTag("en");
+        Assert.AreEqual(enDesc, table.GetQuestName(1, 1).Description);
+    }
+
+    [Test]
+    public void Retail_parallel_path_resolves_questname_russian_file()
+    {
+        string parallel = LocalizedTablePathResolver.TryResolveRetailLocaleParallelAbsolute(
+            QuestNameTable.DataFile,
+            "ru");
+        Assert.IsNotNull(parallel);
+        Assert.IsTrue(File.Exists(parallel));
+        StringAssert.Contains("Questname-r_interlude.txt", parallel);
     }
 
     [Test]
