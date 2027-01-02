@@ -192,7 +192,8 @@ public sealed class AttackRequestForcedWireEditModeTests
     void PrepareChatAttackCommandHarness()
     {
         WireMinimalLocalPlayer();
-        CreateWiredPlayerActionsForChat();
+        PlayerActions actions = CreateWiredPlayerActionsForChat();
+        ShortcutPacketServices.Bind(actions: actions);
     }
 
     PlayerActions CreateWiredPlayerActionsForChat()

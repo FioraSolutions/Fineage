@@ -21,6 +21,7 @@ public sealed class GameScopePacketServicesRegistryReflection2825EditModeTests
         "StatsConverterPacketServices",
         "CombatPacketServices",
         "ServicePacketServices",
+        "LocatorApplyIncomingPacketServices",
         "QueueApplyIncomingPacketServices",
         "SkillCastPipelinePacketServices",
         "VisibilityPacketServices",
