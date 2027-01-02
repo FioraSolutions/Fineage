@@ -214,4 +214,183 @@ public sealed class LocalizedMetaTablesEditModeTests
         NpcName gremlinEn = table.GetNpcName(20001);
         Assert.AreEqual("Gremlin", gremlinEn.Name);
     }
+
+    [Test]
+    public void Overlay_path_resolves_actionname_russian()
+    {
+        string relative = LocalizedTablePathResolver.TryResolveLocaleOverlayRelative(
+            InterludeActionNameFile.RelativePath,
+            "ru");
+        Assert.AreEqual("Data/Meta/ru/ActionName-Interlude.txt", relative);
+        Assert.IsTrue(File.Exists(LocalizedTablePathResolver.EnglishAbsolutePath(relative)));
+    }
+
+    [Test]
+    public void Overlay_path_resolves_zonename_russian()
+    {
+        string relative = LocalizedTablePathResolver.TryResolveLocaleOverlayRelative(
+            InterludeZoneNameTable.RelativePath,
+            "ru");
+        Assert.AreEqual("Data/Meta/ru/zonename.tsv", relative);
+        Assert.IsTrue(File.Exists(LocalizedTablePathResolver.EnglishAbsolutePath(relative)));
+    }
+
+    [Test]
+    public void Actionname_overlay_covers_all_english_ids()
+    {
+        Dictionary<int, InterludeActionNameFile.Row> english = ParseActionNameFile(
+            Path.Combine(Application.streamingAssetsPath, InterludeActionNameFile.RelativePath));
+        Dictionary<int, InterludeActionNameFile.Row> overlay = ParseActionNameFile(
+            Path.Combine(Application.streamingAssetsPath, "Data/Meta/ru/ActionName-Interlude.txt"));
+
+        Assert.AreEqual(102, english.Count);
+        Assert.AreEqual(english.Count, overlay.Count);
+        foreach (KeyValuePair<int, InterludeActionNameFile.Row> pair in english)
+        {
+            Assert.IsTrue(overlay.TryGetValue(pair.Key, out InterludeActionNameFile.Row ru), "overlay missing action id " + pair.Key);
+            Assert.IsFalse(string.IsNullOrEmpty(ru.Cmd), "empty cmd for action id " + pair.Key);
+            Assert.IsFalse(string.IsNullOrEmpty(ru.Name), "empty name for action id " + pair.Key);
+            Assert.IsTrue(ContainsCyrillic(ru.Cmd), "cmd lacks Cyrillic for action id " + pair.Key);
+            Assert.IsTrue(ContainsCyrillic(ru.Name), "name lacks Cyrillic for action id " + pair.Key);
+            Assert.AreEqual(pair.Value.Desc, ru.Desc, "desc must stay English key for action id " + pair.Key);
+        }
+    }
+
+    [Test]
+    public void Zonename_overlay_covers_all_english_ids()
+    {
+        string enPath = Path.Combine(Application.streamingAssetsPath, InterludeZoneNameTable.RelativePath);
+        string ruPath = Path.Combine(Application.streamingAssetsPath, "Data/Meta/ru/zonename.tsv");
+        string[] enLines = File.ReadAllLines(enPath);
+        string[] ruLines = File.ReadAllLines(ruPath);
+
+        Assert.AreEqual(
+            "nbr\tzone_color_id\tx_world_grid\ty_world_grid\ttop_z\tbottom_z\tzone_name\tcoords?\tunk01\tmap",
+            ruLines[0]);
+        Assert.AreEqual(enLines.Length, ruLines.Length);
+        Assert.AreEqual(363, enLines.Length);
+
+        var overlayById = new Dictionary<int, string[]>();
+        for (int i = 1; i < ruLines.Length; i++)
+        {
+            if (string.IsNullOrWhiteSpace(ruLines[i]))
+                continue;
+            string[] cells = ruLines[i].Split('\t');
+            Assert.GreaterOrEqual(cells.Length, 7, "bad overlay row line " + (i + 1));
+            Assert.IsTrue(int.TryParse(cells[0], out int id), "overlay id parse line " + (i + 1));
+            overlayById[id] = cells;
+        }
+
+        int englishRows = 0;
+        for (int i = 1; i < enLines.Length; i++)
+        {
+            if (string.IsNullOrWhiteSpace(enLines[i]))
+                continue;
+            englishRows++;
+            string[] enCells = enLines[i].Split('\t');
+            Assert.IsTrue(int.TryParse(enCells[0], out int id), "english id parse line " + (i + 1));
+            Assert.IsTrue(overlayById.TryGetValue(id, out string[] ruCells), "overlay missing zone id " + id);
+            Assert.AreEqual(enCells.Length, ruCells.Length, "column count mismatch for zone id " + id);
+            for (int c = 0; c < enCells.Length; c++)
+            {
+                if (c == 6)
+                    continue;
+                Assert.AreEqual(enCells[c], ruCells[c], "non-localized column " + c + " changed for zone id " + id);
+            }
+
+            Assert.IsFalse(string.IsNullOrEmpty(ruCells[6]), "empty zone_name for id " + id);
+            Assert.IsTrue(ContainsCyrillic(ruCells[6]), "zone_name lacks Cyrillic for id " + id);
+        }
+
+        Assert.AreEqual(362, englishRows);
+        Assert.AreEqual(englishRows, overlayById.Count);
+
+        var errors = new List<string>();
+        InterludeZoneNameTable parsed = InterludeZoneNameTable.Parse(File.ReadAllText(ruPath), errors);
+        Assert.AreEqual(0, errors.Count, string.Join("; ", errors));
+        Assert.AreEqual(362, parsed.Count);
+    }
+
+    [Test]
+    public void Language_switch_reloads_actionname_table()
+    {
+        var table = new ActionNameTable();
+        TablePacketServices.Bind(actionNames: table);
+        ActionNameTable.Bind(table);
+        table.Initialize();
+
+        ActionData sit = table.GetAction(ActionType.Sit);
+        Assert.IsNotNull(sit);
+        Assert.AreEqual("Sit/Stand", sit.Name);
+        StringAssert.Contains("Toggle Sit/Stand", sit.Descripion);
+
+        PlayerLanguage.SetTag("ru");
+        sit = table.GetAction(ActionType.Sit);
+        Assert.IsNotNull(sit);
+        Assert.AreEqual("Сесть/Встать", sit.Name);
+        StringAssert.Contains("Сесть/Встать", sit.Descripion);
+
+        PlayerLanguage.SetTag("en");
+        sit = table.GetAction(ActionType.Sit);
+        Assert.AreEqual("Sit/Stand", sit.Name);
+        StringAssert.Contains("Toggle Sit/Stand", sit.Descripion);
+    }
+
+    [Test]
+    public void Language_switch_reloads_zonename_via_shared_table()
+    {
+        InterludeZoneNameTable.ReloadForLocaleChange();
+        AssertZoneName(1, "Talking Island");
+        AssertZoneName(20, "Town of Gludio");
+        AssertZoneName(48, "Town of Dion");
+        AssertZoneName(43, "Giran Castle Town");
+
+        PlayerLanguage.SetTag("ru");
+        AssertZoneName(1, "Остров Говорящих");
+        AssertZoneName(20, "Деревня Глудио");
+        AssertZoneName(48, "Деревня Дион");
+        AssertZoneName(43, "Город Гиран");
+
+        PlayerLanguage.SetTag("en");
+        AssertZoneName(1, "Talking Island");
+        AssertZoneName(20, "Town of Gludio");
+        AssertZoneName(48, "Town of Dion");
+        AssertZoneName(43, "Giran Castle Town");
+    }
+
+    static Dictionary<int, InterludeActionNameFile.Row> ParseActionNameFile(string path)
+    {
+        var rows = new Dictionary<int, InterludeActionNameFile.Row>();
+        foreach (string line in File.ReadAllLines(path))
+        {
+            if (string.IsNullOrWhiteSpace(line) || line.StartsWith("//"))
+                continue;
+            Assert.IsTrue(InterludeActionNameFile.TryParseLine(line, out InterludeActionNameFile.Row row), "parse failed: " + line);
+            rows[row.Id] = row;
+        }
+
+        return rows;
+    }
+
+    static void AssertZoneName(int id, string expected)
+    {
+        InterludeZoneNameTable table = InterludeZoneNameTable.Shared;
+        Assert.IsNotNull(table);
+        Assert.IsTrue(table.TryGetById(id, out InterludeZoneNameTable.Row row), "missing zone id " + id);
+        Assert.AreEqual(expected, row.Name);
+    }
+
+    static bool ContainsCyrillic(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return false;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char ch = text[i];
+            if (ch >= '\u0400' && ch <= '\u04FF')
+                return true;
+        }
+
+        return false;
+    }
 }
