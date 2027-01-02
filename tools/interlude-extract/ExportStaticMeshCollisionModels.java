@@ -44,37 +44,22 @@ public final class ExportStaticMeshCollisionModels {
         return String.join(".", parts);
     }
 
-    static boolean hasCollisionChildMarker(Package pkg, int staticMeshExportOneBased) {
-        for (int idx = 0; idx < pkg.objects.length; idx++) {
-            ExportedObject obj = pkg.objects[idx];
-            if (obj == null) continue;
-            String cls = obj.classIndex.get().name().name;
-            if (!"Model".equals(cls) && !"KMeshProps".equals(cls)) continue;
-            if (obj.groupIndex != null && obj.groupIndex.index == staticMeshExportOneBased)
-                return true;
-        }
-        return false;
-    }
-
-    static ExportedObject findCollisionModelExport(Package pkg, ExportedObject staticMesh, int staticMeshIdx) {
+    /** UE2 CollisionModel is a child UModel export on the StaticMesh, not package-level brush debris. */
+    static int findCollisionModelExportIndex(Package pkg, int staticMeshIdx) {
         int smOneBased = staticMeshIdx + 1;
-        if (!hasCollisionChildMarker(pkg, smOneBased))
-            return null;
-        int outerGroup = staticMesh.groupIndex == null ? 0 : staticMesh.groupIndex.index;
-        ExportedObject found = null;
+        int foundIdx = -1;
         for (int idx = 0; idx < pkg.objects.length; idx++) {
             ExportedObject obj = pkg.objects[idx];
             if (obj == null) continue;
             if (!"Model".equals(obj.classIndex.get().name().name)) continue;
-            int objGroup = obj.groupIndex == null ? 0 : obj.groupIndex.index;
-            if (objGroup != outerGroup) continue;
-            if (found != null) {
-                throw new IllegalStateException("multiple Model exports for outer group " + outerGroup
-                    + " in package " + staticMesh.name.name);
+            if (obj.groupIndex == null || obj.groupIndex.index != smOneBased) continue;
+            if (foundIdx >= 0) {
+                throw new IllegalStateException("multiple child Model exports on StaticMesh export "
+                    + smOneBased);
             }
-            found = obj;
+            foundIdx = idx;
         }
-        return found;
+        return foundIdx;
     }
 
     static final class L2RawReader {
@@ -177,18 +162,18 @@ public final class ExportStaticMeshCollisionModels {
         return buf.array();
     }
 
-  /** L2 ships collision BSP Polys grouped with the mesh outer package (see {@code BrushDump} FPoly). */
-    static ExportedObject findPolysForOuterGroup(Package pkg, int outerGroup, String meshFullRef) {
+    /** Polys for a collision UModel are a direct child export of that Model (see {@code BrushDump} FPoly). */
+    static ExportedObject findPolysForModel(Package pkg, int modelExportIdx, String meshFullRef) {
+        int modelOneBased = modelExportIdx + 1;
         ExportedObject found = null;
         for (int idx = 0; idx < pkg.objects.length; idx++) {
             ExportedObject obj = pkg.objects[idx];
             if (obj == null) continue;
             if (!"Polys".equals(obj.classIndex.get().name().name)) continue;
-            int g = obj.groupIndex == null ? 0 : obj.groupIndex.index;
-            if (g != outerGroup) continue;
+            if (obj.groupIndex == null || obj.groupIndex.index != modelOneBased) continue;
             if (found != null) {
-                throw new IllegalStateException("multiple Polys exports for outer group " + outerGroup
-                    + " on collision mesh " + meshFullRef);
+                throw new IllegalStateException("multiple Polys exports for collision Model export "
+                    + modelOneBased + " on " + meshFullRef);
             }
             found = obj;
         }
@@ -234,19 +219,19 @@ public final class ExportStaticMeshCollisionModels {
                             if (!expected.contains(fullRef.toLowerCase(Locale.ROOT)))
                                 continue;
 
-                            ExportedObject modelExp = findCollisionModelExport(pkg, exp, idx);
-                            if (modelExp == null) {
+                            int modelIdx = findCollisionModelExportIndex(pkg, idx);
+                            if (modelIdx < 0) {
                                 System.err.printf(
-                                    "ERROR %s: hasCollisionModel in index but no UModel for outer group %d%n",
-                                    fullRef, exp.groupIndex == null ? 0 : exp.groupIndex.index);
+                                    "ERROR %s: hasCollisionModel in index but no child UModel on StaticMesh export %d%n",
+                                    fullRef, idx + 1);
                                 errors++;
                                 continue;
                             }
-                            int outerGroup = exp.groupIndex == null ? 0 : exp.groupIndex.index;
-                            ExportedObject polysExp = findPolysForOuterGroup(pkg, outerGroup, fullRef);
+                            ExportedObject modelExp = pkg.objects[modelIdx];
+                            ExportedObject polysExp = findPolysForModel(pkg, modelIdx, fullRef);
                             if (polysExp == null) {
-                                System.err.printf("ERROR %s: no Polys export in outer group %d (Model %s)%n",
-                                    fullRef, outerGroup, modelExp.name.name);
+                                System.err.printf("ERROR %s: no Polys export child of collision Model %s%n",
+                                    fullRef, modelExp.name.name);
                                 errors++;
                                 continue;
                             }

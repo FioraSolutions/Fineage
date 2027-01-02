@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -285,8 +286,9 @@ public sealed class L2StaticMeshColliderRuleEditModeTests
                 Assert.IsTrue(slot.EnableCollision, grateRef + " slot '" + slot.MaterialName + "' must keep EnableCollision=true");
         }
 
-        Assert.IsTrue(index.TryGet("Aden_tree_S.aden_castletree.aden_gardentree2", out var cmEntry));
-        Assert.IsTrue(cmEntry.HasCollisionModel, "aden_gardentree2 has a UE2 CollisionModel child export");
+        Assert.IsTrue(index.TryGet("Aden_tree_S.aden_castletree.aden_gardentree2", out var treeEntry));
+        Assert.IsFalse(treeEntry.HasCollisionModel,
+            "aden_gardentree2 only has default KMeshProps Karma data — not a UE2 CollisionModel");
 
         Assert.IsTrue(index.TryGet("field_deco_S.Dwarf_Grass.Dwarf_grass002", out var grassEntry));
         Assert.IsFalse(grassEntry.HasCollisionModel, "Dwarf_grass002 has no UE2 CollisionModel");
@@ -357,24 +359,67 @@ public sealed class L2StaticMeshColliderRuleEditModeTests
             L2StaticMeshColliderBake.ValidateTileActorFlagsBeforeWrite("tile", "ActorCmOff", "Pkg.MeshCm", off, index));
     }
 
+    static Mesh LoadFirstMeshFromFbx(string assetPath)
+    {
+        UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(assetPath);
+        Assert.IsNotNull(assets, "missing fbx: " + assetPath);
+        foreach (UnityEngine.Object o in assets)
+        {
+            if (o is Mesh mesh && mesh.vertexCount > 0)
+                return mesh;
+        }
+
+        Assert.Fail("no mesh in fbx: " + assetPath);
+        return null;
+    }
+
+    static void AssertBoundsNearlyEqual(Bounds expected, Bounds actual, float epsilon)
+    {
+        Assert.AreEqual(expected.min.x, actual.min.x, epsilon, "bounds min.x");
+        Assert.AreEqual(expected.min.y, actual.min.y, epsilon, "bounds min.y");
+        Assert.AreEqual(expected.min.z, actual.min.z, epsilon, "bounds min.z");
+        Assert.AreEqual(expected.max.x, actual.max.x, epsilon, "bounds max.x");
+        Assert.AreEqual(expected.max.y, actual.max.y, epsilon, "bounds max.y");
+        Assert.AreEqual(expected.max.z, actual.max.z, epsilon, "bounds max.z");
+    }
+
     [Test]
-    public void ResolveColliderMesh_loads_committed_collision_model_for_orc_pagrio_stone()
+    public void Orc_pagrio_stone_uses_render_mesh_collider_aligned_to_imported_bounds()
     {
         const string meshRef = "rion_orc_village_s.Orc_Pagrio_StoneImage";
-        Mesh render = MakeThreeSubmeshMesh();
-        var entry = MakeCollisionModelEntry(meshRef);
-        var result = L2StaticMeshColliderBake.ResolveColliderMesh(render, null, "StaticMeshActor141", entry);
-        Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.CollisionModel, result.Kind);
-        Assert.IsNotNull(result.Mesh);
-        Assert.Greater(result.Mesh.vertexCount, 0);
-        Assert.Greater(result.Mesh.triangles.Length, 0);
-        _cleanup.Add(result.Mesh);
+        Mesh render = LoadFirstMeshFromFbx("Assets/Resources/Data/StaticMeshes/Rion_Orc_Village_S/Orc_Pagrio_StoneImage.fbx");
+        Assert.IsTrue(L2Ue2StaticMeshCollisionIndex.Default.TryGet(meshRef, out var entry));
+        Assert.IsFalse(entry.HasCollisionModel, "retail mesh has KMeshProps only, not a child collision UModel");
+        Assert.IsFalse(L2StaticMeshCollisionModelMesh.TryLoad(meshRef, out _),
+            "wrong package-level Model/Polys must not produce a .l2cm for this mesh");
+
+        var resolved = L2StaticMeshColliderBake.ResolveColliderMesh(render, null, "StaticMeshActor141", entry);
+        Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.FullRenderMesh, resolved.Kind);
+        Assert.AreSame(render, resolved.Mesh);
+        AssertBoundsNearlyEqual(render.bounds, resolved.Mesh.bounds, 0.001f);
 
         var flags = MakeFlags(true, true, true, true, true);
         var evaluated = L2StaticMeshColliderBake.EvaluateActorRule(
             flags, render, null, meshRef, "18_14/StaticMeshActor141", L2Ue2StaticMeshCollisionIndex.Default);
-        Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.CollisionModel, evaluated.Kind);
-        Assert.AreEqual(L2StaticMeshColliderBake.StaticMeshLayerName, evaluated.LayerName);
+        Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.FullRenderMesh, evaluated.Kind);
+        AssertBoundsNearlyEqual(render.bounds, evaluated.Mesh.bounds, 0.001f);
+    }
+
+    [Test]
+    public void Aden_gardentree2_has_no_authored_collision_model_blob_or_wayward_hull()
+    {
+        const string meshRef = "Aden_tree_S.aden_castletree.aden_gardentree2";
+        Assert.IsTrue(L2Ue2StaticMeshCollisionIndex.Default.TryGet(meshRef, out var entry));
+        Assert.IsFalse(entry.HasCollisionModel);
+        foreach (var slot in entry.Slots)
+            Assert.IsFalse(slot.EnableCollision);
+        Assert.IsFalse(L2StaticMeshCollisionModelMesh.TryLoad(meshRef, out _));
+
+        // Retail UE bounds (aden_gardentree2.usx StaticMesh): approx ±40uu on X/Z; former wrong
+        // package-level Model4/Polys7 quad sat near UE Y=5622 outside this AABB.
+        var stubRender = MakeThreeSubmeshMesh();
+        var resolved = L2StaticMeshColliderBake.ResolveColliderMesh(stubRender, null, "tree", entry);
+        Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.NoCollider, resolved.Kind);
     }
 
     [Test]
@@ -391,7 +436,7 @@ public sealed class L2StaticMeshColliderRuleEditModeTests
     }
 
     [Test]
-    public void Default_collision_index_marks_exactly_the_two_meshes_with_collision_model()
+    public void Default_collision_index_marks_no_interlude_static_mesh_with_collision_model()
     {
         string path = Path.Combine(Application.streamingAssetsPath, L2Ue2StaticMeshCollisionIndex.RelativeStreamingAssetsPath);
         var marked = new List<string>();
@@ -399,11 +444,10 @@ public sealed class L2StaticMeshColliderRuleEditModeTests
         {
             if (string.IsNullOrWhiteSpace(line)) continue;
             string[] cols = line.Split('\t');
-            if (cols[6] == "1") marked.Add(cols[0]);
+            if (cols.Length > 6 && cols[6] == "1") marked.Add(cols[0]);
         }
-        CollectionAssert.AreEquivalent(
-            new[] { "Aden_tree_S.aden_castletree.aden_gardentree2", "rion_orc_village_s.Orc_Pagrio_StoneImage" },
-            marked);
+        Assert.IsEmpty(marked,
+            "Interlude retail StaticMeshes have no child UModel collision hulls; KMeshProps defaults must not set hasCollisionModel");
     }
 
     [Test]

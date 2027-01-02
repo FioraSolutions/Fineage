@@ -166,7 +166,7 @@ public sealed class CastEmitterPlaybackWindow3052EditModeTests
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SongEarthPrefab);
         Assert.IsNotNull(prefab);
         float serverHit = 2.5f;
-        float presentation = CastEmitterPlaybackWindow.MaxCastPresentationSeconds(serverHit, prefab);
+        float presentation = CastEmitterPlaybackWindow.MaxCastPresentationSeconds(serverHit, prefab.transform);
         Assert.Greater(presentation, serverHit + 1f,
             "Song cast VFX must outlive short server hit through fixed-duration sword/ring emitters");
         Assert.GreaterOrEqual(presentation, 11f);
