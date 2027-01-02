@@ -59,6 +59,33 @@ public partial class DealerWindow
                     SendServer(new RequestBuyItemCommand(listId, cart));
                     break;
 
+                case ProductType.PrivateStorePurchase:
+                    if (cart.Count == 0)
+                    {
+                        Debug.LogWarning("[PrivateStore] purchase OK with empty cart storeObjectId=" + listId);
+                        break;
+                    }
+                    SendServer(new RequestPrivateStoreBuyCommand(listId, PrivateStoreCartRows.ToPurchaseRows(cart)));
+                    break;
+
+                case ProductType.PrivateStoreSellTo:
+                    if (cart.Count == 0)
+                    {
+                        Debug.LogWarning("[PrivateStore] sell-to OK with empty cart storeObjectId=" + listId);
+                        break;
+                    }
+                    SendServer(new RequestPrivateStoreSellToCommand(listId, PrivateStoreCartRows.ToSellToRows(cart)));
+                    break;
+
+                case ProductType.PrivateStoreManageBuy:
+                    if (cart.Count == 0)
+                    {
+                        Debug.LogWarning("[PrivateStore] manage-buy OK with empty buy list");
+                        break;
+                    }
+                    SendServer(new RequestSetPrivateStoreBuyCommand(_privateStoreMessage, PrivateStoreCartRows.ToManageBuyRows(cart)));
+                    break;
+
                 case ProductType.WEAR:
                     SystemMessagePacketServices.Window.OnButtonOk += OkWear;
                     SystemMessagePacketServices.Window.OnButtonClosed += OnРЎancel;

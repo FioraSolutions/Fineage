@@ -7,6 +7,20 @@ public static class ShopPanelTransfer
     public static ShopTransferMode FromModifySellFlag(bool isModifySell) =>
         isModifySell ? ShopTransferMode.PlayerBagCommit : ShopTransferMode.NpcMerchantBuy;
 
+    public static ShopTransferMode ResolveMode(ProductType productType, bool isModifySell)
+    {
+        switch (productType)
+        {
+            case ProductType.PrivateStorePurchase:
+                return ShopTransferMode.NpcMerchantBuy;
+            case ProductType.PrivateStoreSellTo:
+            case ProductType.PrivateStoreManageBuy:
+                return ShopTransferMode.PlayerBagCommit;
+            default:
+                return FromModifySellFlag(isModifySell);
+        }
+    }
+
     public static Product CreateCartLine(ShopTransferMode mode, Product source, int quantity)
     {
         if (source == null)

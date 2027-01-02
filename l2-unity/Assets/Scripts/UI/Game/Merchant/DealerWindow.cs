@@ -34,6 +34,7 @@ public partial class DealerWindow : L2PopupWindow
     private ProductType _productType;
 
     private bool _isModifySell = false;
+    string _privateStoreMessage = "";
 
     public VisualTreeAsset InventorySlotTemplate { get { return _inventorySlotTemplate; } }
     private ShopItemEvaluator _itemEvalutor;
@@ -73,6 +74,11 @@ public partial class DealerWindow : L2PopupWindow
    }
 
    public ProductType GetProductType() => _productType;
+
+   public ShopTransferMode GetShopTransferMode() =>
+       ShopPanelTransfer.ResolveMode(_productType, _isModifySell);
+
+   public void SetPrivateStoreMessage(string message) => _privateStoreMessage = message ?? "";
 
 
 

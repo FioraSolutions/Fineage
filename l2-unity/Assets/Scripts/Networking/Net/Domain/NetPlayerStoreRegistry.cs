@@ -47,4 +47,14 @@ public static class NetPlayerStoreRegistry
 
     public static bool IsManufactureStore(int objectId) =>
         TryGet(objectId, out int type, out _) && PrivateStoreProtocolClient.IsManufacture((byte)type);
+
+    public static bool IsSellStore(int objectId) =>
+        TryGet(objectId, out int type, out _)
+        && (type == PrivateStoreProtocolClient.TypeSell || type == PrivateStoreProtocolClient.TypePackageSell);
+
+    public static bool IsBuyStore(int objectId) =>
+        TryGet(objectId, out int type, out _) && type == PrivateStoreProtocolClient.TypeBuy;
+
+    public static bool IsBrowsingStore(int objectId) =>
+        IsSellStore(objectId) || IsBuyStore(objectId);
 }

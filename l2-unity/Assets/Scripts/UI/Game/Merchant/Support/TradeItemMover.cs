@@ -11,7 +11,7 @@ public partial class TradeItemMover
 
     public void MovePanelPriceBuy(int selectCount, Product source, bool isModifySell, int position)
     {
-        ShopTransferMode mode = ShopPanelTransfer.FromModifySellFlag(isModifySell);
+        ShopTransferMode mode = _dealerWindow.GetShopTransferMode();
         if (source == null)
         {
             Debug.LogError("[Shop] MovePanelPriceBuy source=null position=" + position + " mode=" + mode);

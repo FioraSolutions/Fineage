@@ -9,7 +9,9 @@ public static class NetPrivateStoreApply
         if (msg == null)
             return;
 
-        NetPrivateStoreSession.ApplySellList(NetPrivateStoreMappings.ToSellList(msg));
+        NetPrivateStoreSellList list = NetPrivateStoreMappings.ToSellList(msg);
+        NetPrivateStoreSession.ApplySellList(list);
+        QueueApplyIncomingPacketServices.Queue(() => NetPrivateStoreUi.OpenSellStoreBrowse(list));
     }
 
     public static void ApplyPrivateStoreListBuy(PrivateStoreListBuyNetMsg msg)
@@ -17,7 +19,9 @@ public static class NetPrivateStoreApply
         if (msg == null)
             return;
 
-        NetPrivateStoreSession.ApplyBuyList(NetPrivateStoreMappings.ToBuyList(msg));
+        NetPrivateStoreBuyList list = NetPrivateStoreMappings.ToBuyList(msg);
+        NetPrivateStoreSession.ApplyBuyList(list);
+        QueueApplyIncomingPacketServices.Queue(() => NetPrivateStoreUi.OpenBuyStoreBrowse(list));
     }
 
     public static void ApplyPrivateStoreInfo(PrivateStoreInfoNetMsg msg)

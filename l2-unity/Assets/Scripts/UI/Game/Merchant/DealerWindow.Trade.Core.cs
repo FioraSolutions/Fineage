@@ -31,7 +31,7 @@ public partial class DealerWindow
             else
             {
                 source.SetCount(1);
-                _tradeItemMover.MovingBuyWithRemoval(ShopPanelTransfer.FromModifySellFlag(_isModifySell), source, position);
+                _tradeItemMover.MovingBuyWithRemoval(GetShopTransferMode(), source, position);
             }
 
 
@@ -53,13 +53,20 @@ public partial class DealerWindow
             }
             else
             {
-                source.SetCount(1);
-                _listSell = _tradeItemMover.MovingSellWithRemoval(
-                    ShopPanelTransfer.FromModifySellFlag(_isModifySell),
-                    _listSell,
-                    source,
-                    listServer,
-                    position);
+                if (_productType == ProductType.PrivateStoreManageBuy)
+                {
+                    MaybePromptManageBuyPrice(SlotType.PriceSell, listServer, position, 1);
+                }
+                else
+                {
+                    source.SetCount(1);
+                    _listSell = _tradeItemMover.MovingSellWithRemoval(
+                        GetShopTransferMode(),
+                        _listSell,
+                        source,
+                        listServer,
+                        position);
+                }
             }
         }
     }
