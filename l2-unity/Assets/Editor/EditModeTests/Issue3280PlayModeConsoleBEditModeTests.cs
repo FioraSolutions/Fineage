@@ -67,8 +67,22 @@ public sealed class Issue3280PlayModeConsoleBEditModeTests
     }
 
     [Test]
-    public void Weapon_shot_composite_setup_marks_standalone_ownership_without_tag()
+    public void Weapon_shot_composites_from_catalog_have_standalone_flag_and_play_without_tag()
     {
+        IReadOnlyList<string> paths = WeaponShotCompositeCatalog.AllCompositeAssetPaths();
+        Assert.AreEqual(16, paths.Count, "weapon_shot.int + it_* shot composites");
+
+        for (int i = 0; i < paths.Count; i++)
+        {
+            string assetPath = paths[i];
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            Assert.IsNotNull(prefab, assetPath);
+            var serialized = new SerializedObject(prefab.GetComponent<CompositeEffectV2>());
+            SerializedProperty flag = serialized.FindProperty("_standaloneWeaponShotVisual");
+            Assert.IsNotNull(flag, assetPath + " missing _standaloneWeaponShotVisual");
+            Assert.IsTrue(flag.boolValue, assetPath + " must set _standaloneWeaponShotVisual");
+        }
+
         AssertWeaponShotCompositePlaysWithoutTag(SoulNBowComposite);
         AssertWeaponShotCompositePlaysWithoutTag(ItSoulShotComposite);
     }
@@ -164,7 +178,17 @@ public sealed class Issue3280PlayModeConsoleBEditModeTests
             LogAssert.NoUnexpectedReceived();
 
             Assert.Greater(body.EditModeCrossFadeInFixedTimeCount, 0, "player stance crossfade after cast");
-            Assert.IsFalse(body.IsCastClipActive, "cast overlay must blend out for remote users");
+            Assert.IsTrue(
+                body.IsBlendingOut || !body.IsCastClipActive,
+                "BlendOutCastClip(duration) starts a blend; IsCastClipActive may stay true until the blend finishes");
+            float blendBudget = 3f;
+            while ((body.IsCastClipActive || body.CastOverlayMixerWeight > 0.01f) && blendBudget > 0f)
+            {
+                body.EvaluateMotionGraph(0.08f);
+                blendBudget -= 0.08f;
+            }
+
+            Assert.IsFalse(body.IsCastClipActive, "cast overlay inactive after blend-out elapses");
         }
         finally
         {
@@ -295,7 +319,7 @@ public sealed class Issue3280PlayModeConsoleBEditModeTests
     }
 
     [Test]
-    public void Disabled_creature_animator_applies_deferred_crossfade_on_enable()
+    public void Disabled_creature_animator_skips_crossfade_without_queue()
     {
         const int MonsterId = 3280009;
         GameObject root = CreateMonsterWithAnimator(MonsterId);
@@ -305,11 +329,16 @@ public sealed class Issue3280PlayModeConsoleBEditModeTests
         {
             animator.enabled = false;
             body.EditModeResetCrossFadeCount();
+            LogAssert.NoUnexpectedReceived();
             _animations.PlayCreatureAnimation(MonsterId, MonsterAnim.Wait);
-            Assert.AreEqual(0, body.EditModeCrossFadeInFixedTimeCount, "crossfade deferred while animator disabled");
+            LogAssert.NoUnexpectedReceived();
+            Assert.AreEqual(0, body.EditModeCrossFadeInFixedTimeCount, "no crossfade while animator disabled");
 
             animator.enabled = true;
-            Assert.Greater(body.EditModeCrossFadeInFixedTimeCount, 0, "crossfade runs when animator enables");
+            Assert.AreEqual(
+                0,
+                body.EditModeCrossFadeInFixedTimeCount,
+                "no deferred queue — spawn/re-enable paths set stance separately");
         }
         finally
         {
