@@ -46,6 +46,7 @@ public partial class SystemMessageWindow : L2PopupWindow
     protected override IEnumerator BuildWindow(VisualElement root)
     {
         InitWindow(root);
+        ApplySystemMessageChrome();
         yield return new WaitForEndOfFrame();
 
         _cancelButton = _windowEle.Q<Button>(_defaultNameCancel);

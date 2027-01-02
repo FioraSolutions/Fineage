@@ -76,6 +76,8 @@ public partial class ClanWindow
             ApplyUiCatalogLabel(root, control, uiKey, "ClanDetailed");
         }
 
+        ApplySysstringButtonLabel(root, "NotificationButton", ClanWindowCatalog.SysstringInvite, "ClanDetailed");
+
         foreach ((string control, int sysstringId) in ClanWindowCatalog.DetailedClanOkButtonSysstrings)
         {
             Button button = root.Q<Button>(control);
@@ -122,6 +124,21 @@ public partial class ClanWindow
         if (!TryGetSysstring(sysstringId, out string text, logPrefix))
             return;
         label.text = text;
+    }
+
+    static void ApplySysstringButtonLabel(VisualElement root, string buttonName, int sysstringId, string logPrefix)
+    {
+        Button button = root.Q<Button>(buttonName);
+        if (button == null)
+            return;
+        try
+        {
+            InterludeButtonLabel.Apply(button, sysstringId, logPrefix);
+        }
+        catch (InterludeDataMissingException ex)
+        {
+            Debug.LogError("[" + logPrefix + "] " + ex.Message);
+        }
     }
 
     static void ApplyUiCatalogButtonLabel(VisualElement root, string buttonName, string uiKey, string logPrefix)

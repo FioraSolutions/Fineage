@@ -16,16 +16,10 @@ public partial class ToolTipSimple
         if (_content == null || _windowTemplateAbnormal == null)
             return null;
 
-        _content.Clear();
-        var template = _windowTemplateAbnormal.CloneTree();
-        _content.Add(template);
+        TemplateContainer template = AttachTooltipTemplate(_windowTemplateAbnormal.CloneTree());
         _content.pickingMode = PickingMode.Ignore;
         if (_windowEle != null)
             _windowEle.pickingMode = PickingMode.Ignore;
-        _contentInside = template.Q<VisualElement>(className: "content")
-                         ?? template.Q<VisualElement>(className: AbnormalStatusTooltipBinder.AbnormalTooltipClass);
-        if (_contentInside != null)
-            _contentInside.RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
         return template;
     }
 

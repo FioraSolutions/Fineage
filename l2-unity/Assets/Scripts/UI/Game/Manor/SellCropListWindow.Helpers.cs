@@ -6,5 +6,6 @@ public partial class SellCropListWindow : L2PopupWindow
     {
         base.InitWindow(root);
         SellCropListWindowChrome.Apply(this, _windowEle);
+        ApplySellCropChrome();
     }
 }

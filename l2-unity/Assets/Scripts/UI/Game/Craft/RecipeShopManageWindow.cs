@@ -4,7 +4,7 @@ using Fineage.Net.Contract;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-public sealed class RecipeShopManageWindow : L2PopupWindow
+public sealed partial class RecipeShopManageWindow : L2PopupWindow
 {
     static RecipeShopManageWindow _instance;
     readonly List<RecipeShopRowNet> _rows = new List<RecipeShopRowNet>();
@@ -39,6 +39,7 @@ public sealed class RecipeShopManageWindow : L2PopupWindow
     {
         base.InitWindow(root);
         ShowListWindowChrome.Apply(this, _windowEle);
+        ApplyRecipeShopManageChrome();
     }
 
     protected override IEnumerator BuildWindow(VisualElement root)
@@ -67,6 +68,7 @@ public sealed class RecipeShopManageWindow : L2PopupWindow
 
     public void OpenForDwarvenManufacture()
     {
+        _dwarvenManufacture = true;
         _rows.Clear();
         RefreshRowList();
         _pickingRecipes = true;
@@ -76,6 +78,7 @@ public sealed class RecipeShopManageWindow : L2PopupWindow
 
     public void OpenForCommonManufacture()
     {
+        _dwarvenManufacture = false;
         _rows.Clear();
         RefreshRowList();
         _pickingRecipes = true;

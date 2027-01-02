@@ -33,6 +33,30 @@ public sealed class DetailedMapOverlay
     public event Action Opened;
     public event Action Closed;
 
+    /// <summary>Refreshes world-map hotspot tooltips after locale or zone tables reload.</summary>
+    public void RefreshHotspotTooltips()
+    {
+        DetailedMapCatalog.EnsureLoaded();
+        for (int i = 0; i < _hotspotButtons.Count; i++)
+        {
+            Button btn = _hotspotButtons[i];
+            if (btn == null)
+                continue;
+            string suffix = btn.name.StartsWith("detailed-map-plus-", System.StringComparison.Ordinal)
+                ? btn.name.Substring("detailed-map-plus-".Length)
+                : null;
+            if (string.IsNullOrEmpty(suffix))
+                continue;
+            foreach (DetailedMapZoneRecord zone in DetailedMapCatalog.Zones)
+            {
+                if (zone == null || zone.id != suffix)
+                    continue;
+                btn.tooltip = zone.name;
+                break;
+            }
+        }
+    }
+
     public DetailedMapOverlay(VisualElement worldMap, VisualElement layer)
     {
         _worldMap = worldMap;

@@ -35,6 +35,7 @@ public partial class SeedInfoWindow : L2PopupWindow
     private Button _buttonHarvst;
     private Button _buttonAll1;
     private Button _buttonAll2;
+    int _activeManorTab;
 
     [Inject] ItemNameTable _itemNames;
 
