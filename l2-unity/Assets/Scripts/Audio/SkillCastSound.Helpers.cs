@@ -398,11 +398,28 @@ public static partial class SkillCastSound
     {
         string path;
         string error;
+        bool hasPackage = !string.IsNullOrEmpty(cue.Package);
         if (TryResolveEffectClip(cue.Package, cue.Name, cue.Clip, out path, out error))
         {
             AudioClip official = InterludeSfx.Load(path);
             if (official != null)
                 return official;
+            if (hasPackage)
+            {
+                Debug.LogError(
+                    "[SkillCastSound] missing clip at official path=" + path +
+                    " package=" + cue.Package +
+                    " name=" + (cue.Name ?? cue.Clip ?? "") +
+                    " token=" + (cue.Token ?? ""));
+                return null;
+            }
+        }
+        else if (hasPackage)
+        {
+            if (string.IsNullOrEmpty(error))
+                error = OfficialWaveTable.FormatMissingWaveError(cue.Package, cue.Name ?? cue.Clip, "skillsoundgrp cue");
+            Debug.LogError("[SkillCastSound] " + error);
+            return null;
         }
 
         if (string.IsNullOrEmpty(cue.Clip))
