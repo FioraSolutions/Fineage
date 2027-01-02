@@ -39,6 +39,7 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
 
         // Leave attack playback rate so atkwait does not stay frozen at last swing speed.
         AnimPlayback.PrepareGesture(controller);
+        PlayerLocomotionCycleTiming.TryRefreshIdleCycleRate(controller.GetAnimator(), atkWaitStateName);
 
         // Always CrossFade — even if animator already in atkwait (stale transition / same pose).
         // Dual jatk often still mid-clip when wall cycle ends — longer blend softens the cut.

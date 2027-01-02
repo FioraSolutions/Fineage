@@ -119,8 +119,10 @@ public sealed class PlayerLocomotionCycle2012EditModeTests
         if (expectedRate.HasValue)
             Assert.AreEqual(expectedRate.Value, animatorSpeed, 0.02f, profile + " " + state);
 
+        animator.speed = 1f;
+        animator.SetFloat(PlayerLocomotionCycleTiming.IdleCycleRateParameter, animatorSpeed);
         float effective = PlayerLocomotionCycleTiming.EffectiveCycleSeconds(
-            clip.length, 1f, speedParameter, animatorSpeed);
+            clip.length, animatorSpeed, 1f, 1f);
         float tolerance = OneOfficialFrameTolerance(clip.name, official);
         Assert.AreEqual(official, effective, tolerance,
             profile + " " + state + " effective=" + effective + " official=" + official + " clipLen=" + clip.length);
