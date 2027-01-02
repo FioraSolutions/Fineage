@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="True">
+    <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
+    <ui:VisualElement name="LoginStartupLoadingRoot" picking-mode="Ignore" class="il-login-startup-loading-root il-native-ui-hidden">
+        <ui:VisualElement name="LoginStartupLoadingPanel" picking-mode="Ignore" class="il-login-startup-loading-panel">
+            <ui:VisualElement name="LogoTex" picking-mode="Ignore" class="il-login-startup-loading-logo" />
+            <ui:Label name="LoadingLabel" tabindex="-1" text="ui.loading.overlay" parse-escape-sequences="true" display-tooltip-when-elided="true" class="il-login-startup-loading-label l10n" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
