@@ -45,6 +45,31 @@ public sealed class RecipeBookSelfCraftEditModeTests
     }
 
     [Test]
+    public void RecipeBookCapacity_common_expand_uses_skill_1369_not_expand_trade()
+    {
+        Assert.AreEqual(1369, CraftRecipeBookCapacity.CommonExpandSkillId);
+        Assert.AreNotEqual(1370, CraftRecipeBookCapacity.CommonExpandSkillId);
+    }
+
+    [Test]
+    public void RecipeBookList_mapping_common_tab_includes_expand_craft_bonus()
+    {
+        SkillListWindow list = NewSkillListWithSkills(
+            new SkillInstance(CraftRecipeBookCapacity.CommonCreateSkillId, 1, true, false),
+            new SkillInstance(CraftRecipeBookCapacity.CommonExpandSkillId, 2, true, false));
+        SkillLearnPacketServices.Bind(skillList: list);
+
+        var dto = NetCraftMappings.ToRecipeBookListDto(new RecipeBookListNetMsg
+        {
+            Dwarven = 0,
+            RecipeIds = new int[0]
+        });
+
+        Assert.AreEqual(62, dto.MaxBookSlots);
+        Assert.AreEqual(0, dto.IsDwarven);
+    }
+
+    [Test]
     public void RecipeBookList_mapping_sets_book_slot_cap_from_skills()
     {
         SkillListWindow list = NewSkillListWithSkills(
