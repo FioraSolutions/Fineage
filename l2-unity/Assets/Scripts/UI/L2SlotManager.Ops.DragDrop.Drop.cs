@@ -78,17 +78,11 @@ public partial class L2SlotManager
     private void CrystallizeItem()
     {
         InventorySlot slot = (InventorySlot)_draggedSlot;
-        if (!InterludeCrystallizeRules.CanCrystallizeSlot(slot))
+        if (!InterludeCrystallizeRules.AcceptsCrystallizeDrop(slot))
             return;
 
         _slotTemp = slot;
         _pendingOp = PendingItemOp.Crystallize;
-        if (slot.Count > 1)
-        {
-            PauseAndShowQuantity(slot.Count);
-            return;
-        }
-
         ShowCrystallizeConfirmDialog(slot);
     }
 
@@ -166,8 +160,6 @@ public partial class L2SlotManager
         {
             if (_pendingOp == PendingItemOp.Drop)
                 SendDrop(_slotTemp.ObjectId, qty);
-            else if (_pendingOp == PendingItemOp.Crystallize)
-                InventoryPacketServices.Inventory.CrystallizeItem(_slotTemp.ObjectId, qty);
             else
                 InventoryPacketServices.Inventory.DestroyItem(_slotTemp.ObjectId, qty);
         }

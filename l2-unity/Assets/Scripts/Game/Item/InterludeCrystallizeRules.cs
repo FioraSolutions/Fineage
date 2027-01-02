@@ -94,7 +94,11 @@ public static class InterludeCrystallizeRules
         return true;
     }
 
-    public static bool CanCrystallizeSlot(InventorySlot slot)
+    /// <summary>
+    /// Interlude <c>InventoryWnd.uc</c> crystallize drop: <c>HasCrystallizeAbility</c> and
+    /// <c>IsCrystallizable</c> only. Grade vs skill is enforced on the zone.
+    /// </summary>
+    public static bool AcceptsCrystallizeDrop(InventorySlot slot)
     {
         if (slot == null || slot.ItemCategory == ItemCategory.Quest)
             return false;
@@ -103,9 +107,16 @@ public static class InterludeCrystallizeRules
             return false;
 
         int itemId = slot.ItemInstance != null ? slot.ItemInstance.ItemId : 0;
-        if (itemId <= 0 || !IsCrystallizableItem(itemId))
+        return itemId > 0 && IsCrystallizableItem(itemId);
+    }
+
+    /// <summary>Client preview gate: crystallizable item and Crystallize skill level covers item grade.</summary>
+    public static bool CanCrystallizeSlot(InventorySlot slot)
+    {
+        if (!AcceptsCrystallizeDrop(slot))
             return false;
 
+        int itemId = slot.ItemInstance.ItemId;
         if (!TryResolveGrp(itemId, out Abstractgrp grp, out _))
             return false;
 
