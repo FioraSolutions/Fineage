@@ -420,8 +420,22 @@ public sealed class ShieldLocomotionSocketEditModeTests
 
     static int CountShieldRotationKeys(AnimationClip clip, string path)
     {
-        var x = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.x"));
-        return x?.length ?? 0;
+        var so = new SerializedObject(clip);
+        so.Update();
+        SerializedProperty array = so.FindProperty("m_RotationCurves");
+        if (array == null || !array.isArray)
+            return 0;
+        for (int i = 0; i < array.arraySize; i++)
+        {
+            SerializedProperty entry = array.GetArrayElementAtIndex(i);
+            SerializedProperty p = entry.FindPropertyRelative("path");
+            if (p == null || p.stringValue != path)
+                continue;
+            SerializedProperty keys = entry.FindPropertyRelative("curve.m_Curve");
+            return keys != null && keys.isArray ? keys.arraySize : 0;
+        }
+
+        return 0;
     }
 
     static string FindShieldPath(AnimationClip clip)
@@ -438,19 +452,39 @@ public sealed class ShieldLocomotionSocketEditModeTests
 
     static bool TrySampleQuaternion(AnimationClip clip, string path, float time, out Quaternion q)
     {
-        q = default;
-        var x = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.x"));
-        var y = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.y"));
-        var z = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.z"));
-        var w = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.w"));
-        if (x != null && y != null && z != null && w != null)
-        {
-            q = new Quaternion(x.Evaluate(time), y.Evaluate(time), z.Evaluate(time), w.Evaluate(time));
-            q.Normalize();
+        if (TryReadNativeQuaternion(clip, path, time, out q))
             return true;
+
+        q = default;
+        EditorCurveBinding bindX = EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.x");
+        if (!TryGetRotationComponentCurve(clip, bindX, out AnimationCurve x))
+            return false;
+        EditorCurveBinding bindY = EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.y");
+        EditorCurveBinding bindZ = EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.z");
+        EditorCurveBinding bindW = EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation.w");
+        if (!TryGetRotationComponentCurve(clip, bindY, out AnimationCurve y)
+            || !TryGetRotationComponentCurve(clip, bindZ, out AnimationCurve z)
+            || !TryGetRotationComponentCurve(clip, bindW, out AnimationCurve w))
+            return false;
+
+        q = new Quaternion(x.Evaluate(time), y.Evaluate(time), z.Evaluate(time), w.Evaluate(time));
+        q.Normalize();
+        return true;
+    }
+
+    /// <summary>Runtime curve bindings from <see cref="AnimationUtility.GetCurveBindings"/>.</summary>
+    static bool TryGetRotationComponentCurve(AnimationClip clip, EditorCurveBinding binding, out AnimationCurve curve)
+    {
+        curve = null;
+        foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(clip))
+        {
+            if (b.path != binding.path || b.propertyName != binding.propertyName)
+                continue;
+            curve = AnimationUtility.GetEditorCurve(clip, b);
+            return curve != null;
         }
 
-        return TryReadNativeQuaternion(clip, path, time, out q);
+        return false;
     }
 
     static bool TryReadNativeQuaternion(AnimationClip clip, string path, float time, out Quaternion q)
