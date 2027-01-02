@@ -98,11 +98,25 @@ public static partial class EntityActionVisual
         if (!CreatureSocialAnimApply.ShouldPlayCreatureSocial(entity, animator))
             return;
 
-        AnimPlayback.PrepareGesture(controller);
-        if (controller is BaseAnimationController motionBody)
-            motionBody.PlayGesture(socialState);
-        else
-            controller.CrossFadeInFixedTime(socialState, LocomotionCrossFadeSettings.FixedDuration);
+        IAnimationManager animations = ControllerPacketServices.Animations;
+        if (animations == null)
+        {
+            Debug.LogError(
+                "[SocialAnim] action id=" + actionId + " entity=" + entity.name +
+                " missing IAnimationManager — cannot play social gesture with retail timing and gesture return.");
+            return;
+        }
+
+        int objectId = entity.Identity.Id;
+        if (animations.GetRegisteredController(objectId) == null)
+        {
+            Debug.LogError(
+                "[SocialAnim] action id=" + actionId + " entity=" + entity.name +
+                " objectId=" + objectId + " is not registered in the AnimationManager roster.");
+            return;
+        }
+
+        animations.PlayGesture(objectId, socialState);
     }
 
     /// <summary>Replays a wire SocialAction deferred during locomotion (#2501).</summary>
