@@ -20,6 +20,9 @@ public sealed class TileBindSinglePathEditModeTests
         Assert.IsTrue(File.Exists(path), path);
         string text = File.ReadAllText(path);
         Assert.IsTrue(
+            text.Contains("L2Ue2MaterialRuntime.EnsureOn(_instance.gameObject)"),
+            Owner + " must ensure L2Ue2MaterialRuntime before hierarchy rebuild (#3515 login fern bind race)");
+        Assert.IsTrue(
             text.Contains("L2Ue2MaterialRuntime.RebuildHierarchyAll(go)"),
             Owner + " must call L2Ue2MaterialRuntime.RebuildHierarchyAll when binding StaticMeshes "
             + "(#2842 flat tree crowns on stale baked URP Lit forks)");
