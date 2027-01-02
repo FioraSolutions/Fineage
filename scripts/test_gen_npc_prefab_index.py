@@ -144,6 +144,35 @@ class FixtureIndexTests(unittest.TestCase):
         second = json.dumps(self.mod.build_index(), indent=2, sort_keys=True)
         self.assertEqual(first, second)
 
+    def test_prefers_anim_tween_package_when_classic_and_c6_prefabs_exist(self) -> None:
+        stem = "a_teleporter_FHuman_m00"
+        mesh = "LineageNPCs." + stem
+        for pkg in ("LineageNPCs", "LineageNPCs4"):
+            rel = f"Data/Animations/{pkg}/{stem}/{stem}"
+            self._write_minimal_npc_prefab(rel, stem)
+
+        with open(os.path.join(self.meta, "ImportedMeshFolders.tsv"), "w", encoding="utf-8") as f:
+            f.write(
+                "ukx\tfolder\troot\n"
+                "lineagenpcs\tLineageNPCs\tAnimations\n"
+                "lineagenpcs\tLineageNPCs4\tAnimations\n"
+            )
+
+        with open(os.path.join(self.meta, "AnimTween.txt"), "w", encoding="utf-8") as f:
+            f.write("LineageNPCs4\ta_teleporter_FHuman_anim\tWait\t51\t30\t0\t0.20\n")
+
+        with open(self.mod.NPCGRP_TSV, "w", encoding="utf-8") as f:
+            f.write("id\tclass\tmesh\n1\tc\t%s\n" % mesh)
+        with open(self.mod.NPCGRP_RUNTIME, "w", encoding="utf-8") as f:
+            f.write("npc_begin\tmesh_name=[%s]\tnpc_end\n" % mesh)
+
+        built = self.mod.build_index()
+        entries = {row["mesh"]: row["path"] for row in built["entries"]}
+        self.assertEqual(
+            entries[mesh],
+            "Data/Animations/LineageNPCs4/a_teleporter_FHuman_m00/a_teleporter_FHuman_m00",
+        )
+
 
 def main() -> int:
     suite = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
