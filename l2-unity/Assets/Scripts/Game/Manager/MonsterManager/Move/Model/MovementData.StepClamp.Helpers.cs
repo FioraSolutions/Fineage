@@ -27,10 +27,15 @@ public partial class MovementData
         else
             _entity.transform.position = dest;
 
-        if (_entity.Identity != null && (_entity is MonsterEntity || _entity is NpcEntity))
+        if (_entity.Identity != null)
         {
-            IGravity gravity = GravityNpcPacketServices.Gravity;
-            gravity?.InvalidateRestingFloor(_entity.Identity.Id);
+            if (_entity is MonsterEntity || _entity is NpcEntity)
+            {
+                IGravity gravity = GravityNpcPacketServices.Gravity;
+                gravity?.InvalidateRestingFloor(_entity.Identity.Id);
+            }
+            else if (L2PawnWalkEntity.IsCharInfoPawn(_entity))
+                _charInfoWalkGroundProbe.Invalidate();
         }
 
         SetEventToTypeEntity(_entity);

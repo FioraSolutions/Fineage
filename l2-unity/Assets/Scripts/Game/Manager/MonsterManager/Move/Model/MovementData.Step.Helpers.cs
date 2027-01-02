@@ -2,11 +2,43 @@ using UnityEngine;
 
 public partial class MovementData
 {
-    private Vector3 ApplyCharInfoGravityAndGround(Vector3 position, float deltaTime, out bool grounded)
+    private Vector3 ApplyCharInfoGravityAndGround(
+        Vector3 position,
+        float deltaTime,
+        out bool grounded,
+        bool locomotionActive)
     {
+        if (L2PawnWalkEntity.IsCharInfoPawn(_entity)
+            && _entity.Identity != null
+            && !PawnGroundingAuthority.ExemptFromWalkGroundClamp(_entity))
+        {
+            Vector3 serverAuth = _entity.Identity.ServerPosition;
+            bool feetOnWalkMesh = locomotionActive
+                || WorldPlacement.HasFloorWithin(position, WorldGrounding.SnapToleranceMeters);
+            if (!_charInfoWalkGroundProbe.ShouldProbeFloor(
+                    locomotionActive,
+                    position,
+                    serverAuth,
+                    feetOnWalkMesh))
+            {
+                _verticalVelocity = 0f;
+                grounded = feetOnWalkMesh;
+                return position;
+            }
+        }
+
         Vector3 stood = PawnGroundingAuthority.KeepOnWalkGround(_entity, position);
         _verticalVelocity = 0f;
         grounded = Mathf.Abs(stood.y - position.y) <= 0.05f || stood.y > position.y;
+
+        if (L2PawnWalkEntity.IsCharInfoPawn(_entity)
+            && _entity.Identity != null
+            && !locomotionActive
+            && !PawnGroundingAuthority.ExemptFromWalkGroundClamp(_entity))
+        {
+            _charInfoWalkGroundProbe.MarkAtRestOnFloor(position, _entity.Identity.ServerPosition);
+        }
+
         return stood;
     }
 

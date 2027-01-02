@@ -1,15 +1,34 @@
 using Fineage.Net.Contract;
 using UnityEngine;
 
-/// <summary>Applies private-store broadcasts to world nameplates.</summary>
+/// <summary>Applies private-store zone packets to registry, session state, and world nameplates.</summary>
 public static class NetPrivateStoreApply
 {
+    public static void ApplyPrivateStoreListSell(PrivateStoreListSellNetMsg msg)
+    {
+        if (msg == null)
+            return;
+
+        NetPrivateStoreSession.ApplySellList(NetPrivateStoreMappings.ToSellList(msg));
+    }
+
+    public static void ApplyPrivateStoreListBuy(PrivateStoreListBuyNetMsg msg)
+    {
+        if (msg == null)
+            return;
+
+        NetPrivateStoreSession.ApplyBuyList(NetPrivateStoreMappings.ToBuyList(msg));
+    }
+
     public static void ApplyPrivateStoreInfo(PrivateStoreInfoNetMsg msg)
     {
         if (msg == null)
             return;
 
         NetPlayerStoreRegistry.Note(msg);
+
+        if (!PrivateStoreProtocolClient.IsOpen((byte)msg.StoreType))
+            NetPrivateStoreSession.NoteStoreClosed(msg.ObjectId);
 
         QueueApplyIncomingPacketServices.Queue(() =>
         {

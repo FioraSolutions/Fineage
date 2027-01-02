@@ -33,6 +33,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     int _rendererHierarchyCount = -1;
     readonly HashSet<string> _logged = new HashSet<string>();
     readonly HashSet<string> _firedThisLoop = new HashSet<string>();
+    readonly List<AnimatorClipInfo> _clipInfoScratch = new List<AnimatorClipInfo>(4);
     static Plane[] _frustum = new Plane[6];
     static int _frustumFrame = -1;
     static Camera _frameCamera;
@@ -127,20 +128,9 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         // During a crossfade the Animator still reports the source state as "current". A one-shot clip that starts with
         // a crossfade (monster death: gremlin_death at 0.0078, swish at 0.047, inside the 0.15 s blend) would have its
         // first notifies observed on the wrong clip and lost. Notifies follow the state being blended in.
-        bool inTransition = _animator.IsInTransition(0);
-        AnimatorClipInfo[] infos = inTransition
-            ? _animator.GetNextAnimatorClipInfo(0)
-            : _animator.GetCurrentAnimatorClipInfo(0);
-        if (inTransition && (infos == null || infos.Length == 0 || infos[0].clip == null))
-        {
-            inTransition = false;
-            infos = _animator.GetCurrentAnimatorClipInfo(0);
-        }
-
-        if (infos == null || infos.Length == 0 || infos[0].clip == null)
+        if (!AnimatorLayerClipInfoScratch.TryResolveDominantClipForLayer0(
+                _animator, _clipInfoScratch, out string clipName, out bool inTransition))
             return;
-
-        string clipName = infos[0].clip.name;
         AnimatorStateInfo state = inTransition
             ? _animator.GetNextAnimatorStateInfo(0)
             : _animator.GetCurrentAnimatorStateInfo(0);

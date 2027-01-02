@@ -68,6 +68,9 @@ public sealed partial class NetSession : MonoBehaviour
         NetShortCutReceiver.Reset();
         NetAutoShot.Reset();
         NetStorageLimits.Reset();
+        NetCraftSession.Reset();
+        NetPrivateStoreSession.Reset();
+        NetPlayerStoreRegistry.Reset();
         ActionAvailabilityPacketServices.Availability.Reset();
         PetWindowPacketServices.Reset();
     }
