@@ -12,37 +12,32 @@ public sealed class GrassWindSwayEditModeTests
         "Data/Textures/field_deco_T/Materials/Darkelf_grass002";
 
     [Test]
-    public void Shared_movement_window_matches_pre_2007_l2_world_wind_speed()
-    {
-        Assert.AreEqual(0.22f, L2DecoGrassWindGlobals.MovementWindowScale, 1e-6f);
-    }
-
-    [Test]
-    public void Dark_elf_reference_material_movement_scales_to_calm_retail_rate()
+    public void Dark_elf_reference_material_movement_scales_with_env_gust_ratio_only()
     {
         var mat = Resources.Load<Material>(DarkelfGrassMaterialResource);
         Assert.IsNotNull(mat, DarkelfGrassMaterialResource);
         Assert.IsTrue(L2Ue2MaterialApply.IsGrassShader(mat.shader), mat.shader.name);
 
         Vector4 baked = mat.GetVector(L2DecoGrassWindGlobals.GrassMovementProperty);
-        Assert.AreEqual(L2DecoGrassWindGlobals.ReferenceMaterialMovement, baked.x, 1e-3f);
-        Assert.AreEqual(L2DecoGrassWindGlobals.ReferenceMaterialMovement, baked.y, 1e-3f);
+        Assert.AreEqual(L2DecoGrassWindGlobals.ReferenceMaterialMovementMagnitude, baked.x, 1e-3f);
+        Assert.AreEqual(L2DecoGrassWindGlobals.ReferenceMaterialMovementMagnitude, baked.y, 1e-3f);
 
-        Vector4 scaled = L2DecoGrassWindGlobals.ScaledMovement(baked);
-        float expected = L2DecoGrassWindGlobals.ReferenceMaterialMovement
-            * L2DecoGrassWindGlobals.MovementWindowScale;
-        Assert.AreEqual(expected, scaled.x, 1e-4f);
-        Assert.AreEqual(expected, scaled.y, 1e-4f);
-        Assert.AreEqual(0.33f, scaled.x, 1e-3f, "1.5 * 0.22 calm window");
+        float halfScale = 0.5f;
+        Vector4 scaled = L2DecoGrassWindGlobals.ScaledMovement(baked, halfScale);
+        Assert.AreEqual(0.75f, scaled.x, 1e-4f);
+        Assert.AreEqual(0.75f, scaled.y, 1e-4f);
     }
 
     [Test]
-    public void Env_wind_ini_direction_and_speed_match_retail_deco_grass_inputs()
+    public void Env_wind_ini_direction_speed_and_accel_match_retail_deco_grass_inputs()
     {
         string path = Path.Combine(Application.streamingAssetsPath, L2StaticMeshSwayData.WindRelative);
         Assert.IsTrue(File.Exists(path), path);
-        Assert.AreEqual(48f, L2DecoGrassWindGlobals.EnvWindSpeed, 1e-3f);
-        Assert.AreEqual(new Vector2(0f, 1f), L2DecoGrassWindGlobals.Direction);
+        string text = File.ReadAllText(path);
+        Assert.IsTrue(L2DecoGrassWindEnv.TryParse(text, path, out L2DecoGrassWindEnv.Snapshot env));
+        Assert.AreEqual(48f, env.Speed, 1e-3f);
+        Assert.AreEqual(4f, env.Accel, 1e-3f);
+        Assert.AreEqual(new Vector2(0f, 1f), env.Direction);
     }
 
     [Test]
@@ -51,9 +46,10 @@ public sealed class GrassWindSwayEditModeTests
         string path = Path.Combine(Application.dataPath, "Scripts/Fineage.Game/Rendering/L2WorldWind.cs");
         string source = File.ReadAllText(path);
         StringAssert.Contains("L2DecoGrassWindGlobals.PushShaderGlobals", source);
+        StringAssert.Contains("L2DecoGrassWindSystem.Tick", source);
         StringAssert.DoesNotContain("grassSwayIntensity", source);
         StringAssert.DoesNotContain("public float speed", source);
-        StringAssert.DoesNotContain("Shader.SetGlobalFloat", source);
+        StringAssert.DoesNotContain("MovementWindowScale", source);
     }
 
     [Test]
@@ -90,8 +86,9 @@ public sealed class GrassWindSwayEditModeTests
         var block = new MaterialPropertyBlock();
         L2DecoGrassWindGlobals.ApplyTo(mat, block);
         Vector4 applied = block.GetVector(L2DecoGrassWindGlobals.GrassMovementProperty);
-        Vector4 scaled = L2DecoGrassWindGlobals.ScaledMovement(mat.GetVector(L2DecoGrassWindGlobals.GrassMovementProperty));
-        Assert.AreEqual(scaled.x, applied.x, 1e-5f);
-        Assert.AreEqual(scaled.y, applied.y, 1e-5f);
+        Vector4 baked = mat.GetVector(L2DecoGrassWindGlobals.GrassMovementProperty);
+        float mag = new Vector2(baked.x, baked.y).magnitude;
+        Assert.AreEqual(0f, applied.x, 1e-5f);
+        Assert.AreEqual(mag, applied.y, 1e-5f);
     }
 }

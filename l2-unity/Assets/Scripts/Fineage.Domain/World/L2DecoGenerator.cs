@@ -22,6 +22,8 @@ public struct L2DecoInstance
     public byte G;
     public byte B;
     public byte A;
+    /// <summary>Per-instance wind state (<c>TerrainInfo.DecoInfo</c>).</summary>
+    public L2DecoGrassWindStep.DecoInfo WindDeco;
 }
 
 public static class L2DecoGenerator
@@ -133,7 +135,7 @@ public static class L2DecoGenerator
                 if (count <= 0)
                     continue;
                 for (int n = 0; n < count; n++)
-                    into.Add(MakeInstance(tile, layer, layerIndex, qx, qy, ref state));
+                    into.Add(MakeInstance(tile, layer, layerIndex, qx, qy, n, ref state));
             }
         }
     }
@@ -144,7 +146,7 @@ public static class L2DecoGenerator
     }
 
     static L2DecoInstance MakeInstance(
-        L2DecoTileFile tile, L2DecoLayerInput layer, int layerIndex, int qx, int qy, ref uint state)
+        L2DecoTileFile tile, L2DecoLayerInput layer, int layerIndex, int qx, int qy, int spawnIndex, ref uint state)
     {
         float fx = AppFrand(ref state);
         float fy = AppFrand(ref state);
@@ -178,6 +180,8 @@ public static class L2DecoGenerator
         spawn.G = 255;
         spawn.B = 255;
         spawn.A = 255;
+        spawn.WindDeco = L2DecoGrassWindStep.CreateDecoInfo(
+            yaw, qx, qy, spawnIndex, L2DecoGrassWindStep.RetailEnvWindAccel);
         if (layer.ColorRgba != null && layer.ColorWidth > 0 && layer.ColorHeight > 0)
         {
             int tx = Texel(qx, tile.QuadsX, layer.ColorWidth);
