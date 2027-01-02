@@ -23,7 +23,9 @@ public static class ShopQuantityLimits
             return 1;
 
         bool fromPlayerBag =
-            slot == SlotType.PriceSell && windowType == ProductType.SELL && modifySell;
+            slot == SlotType.PriceSell
+            && modifySell
+            && (windowType == ProductType.SELL || windowType == ProductType.PrivateStoreManageSell);
 
         if (fromPlayerBag)
             return Math.Max(1, source.Count);

@@ -95,6 +95,7 @@ public static class NetPrivateStoreUi
         try
         {
             dealer.SetPrivateStoreMessage("");
+            dealer.SetPrivateStorePackaged(0);
             dealer.SetProductType(ProductType.PrivateStoreManageBuy);
             dealer.ApplyInterludeChrome(SysstringPrivateShopTitle);
             dealer.UpdateBuyData(bag, true, 0);
@@ -104,6 +105,32 @@ public static class NetPrivateStoreUi
         catch (Exception ex)
         {
             Debug.LogWarning("[PrivateStore] manage buy window: " + ex.Message);
+        }
+    }
+
+    public static void OpenManageSellStore()
+    {
+        DealerWindow dealer = MerchantPacketServices.Dealer;
+        if (dealer == null)
+        {
+            FineageLog.Error(FineageLogCategory.GameNet, "PrivateStoreManageSell: DealerWindow is not bound.");
+            return;
+        }
+
+        var bag = NetPrivateStoreProducts.FromLocalInventory();
+        try
+        {
+            dealer.SetPrivateStoreMessage("");
+            dealer.SetPrivateStorePackaged(0);
+            dealer.SetProductType(ProductType.PrivateStoreManageSell);
+            dealer.ApplyInterludeChrome(SysstringPrivateShopTitle);
+            dealer.UpdateBuyData(bag, true, 0);
+            dealer.UpdateDataForm(0, 0, 0, 0);
+            dealer.ShowWindowToCenter();
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning("[PrivateStore] manage sell window: " + ex.Message);
         }
     }
 }

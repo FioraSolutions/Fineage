@@ -86,6 +86,18 @@ public partial class DealerWindow
                     SendServer(new RequestSetPrivateStoreBuyCommand(_privateStoreMessage, PrivateStoreCartRows.ToManageBuyRows(cart)));
                     break;
 
+                case ProductType.PrivateStoreManageSell:
+                    if (cart.Count == 0)
+                    {
+                        Debug.LogWarning("[PrivateStore] manage-sell OK with empty sell list");
+                        break;
+                    }
+                    SendServer(new RequestSetPrivateStoreSellCommand(
+                        _privateStoreMessage,
+                        _privateStorePackaged,
+                        PrivateStoreCartRows.ToManageSellRows(cart)));
+                    break;
+
                 case ProductType.WEAR:
                     SystemMessagePacketServices.Window.OnButtonOk += OkWear;
                     SystemMessagePacketServices.Window.OnButtonClosed += OnРЎancel;

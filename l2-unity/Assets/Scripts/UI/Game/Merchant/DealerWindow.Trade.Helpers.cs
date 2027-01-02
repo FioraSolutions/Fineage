@@ -53,9 +53,9 @@ public partial class DealerWindow
         if (selectCount <= 0)
             return;
 
-        if (_productType == ProductType.PrivateStoreManageBuy && type == SlotType.PriceSell)
+        if (IsManageStoreSetup(_productType) && type == SlotType.PriceSell)
         {
-            MaybePromptManageBuyPrice(type, listServer, position, selectCount);
+            MaybePromptManageStorePrice(type, listServer, position, selectCount);
             return;
         }
 

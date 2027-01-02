@@ -72,6 +72,7 @@ public partial class DealerWindow
             ProductType.PrivateStorePurchase => (137, 139),
             ProductType.PrivateStoreSellTo => (137, 502),
             ProductType.PrivateStoreManageBuy => (137, 139),
+            ProductType.PrivateStoreManageSell => (503, 137),
             ProductType.WHDepositList => (138, 132),
             ProductType.WHWithdrawList => (132, 133),
             _ => (137, 139),
@@ -83,7 +84,7 @@ public partial class DealerWindow
         return type switch
         {
             ProductType.BUY => 142,
-            ProductType.SELL => 143,
+            ProductType.SELL or ProductType.PrivateStoreManageSell => 143,
             ProductType.WHDepositList or ProductType.WHWithdrawList => DealerWindowCatalog.SysstringFeeLabel,
             _ => 142,
         };

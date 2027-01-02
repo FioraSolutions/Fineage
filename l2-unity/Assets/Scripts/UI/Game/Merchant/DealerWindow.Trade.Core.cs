@@ -45,9 +45,9 @@ public partial class DealerWindow
             }
             else
             {
-                if (_productType == ProductType.PrivateStoreManageBuy)
+                if (IsManageStoreSetup(_productType))
                 {
-                    MaybePromptManageBuyPrice(SlotType.PriceSell, listServer, position, 1);
+                    MaybePromptManageStorePrice(SlotType.PriceSell, listServer, position, 1);
                 }
                 else
                 {
