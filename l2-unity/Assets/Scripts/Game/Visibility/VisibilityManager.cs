@@ -51,7 +51,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         VisibilityTierRegistry.Bind(GetTier, ShouldShowNameplate, () => _histogramLine);
         WorldHearRangeGate.Bind(AudioWorldGate.IsWithinHearRange);
         PublishTrackedPawnCount();
-        VisibilityTerrainRegistry.PublishTerrainDecoDrawMeters(InterludeVisibilityOptions.TerrainDrawDistanceMeters);
+        InterludeWorldViewDistanceRuntime.PublishDerived(InterludeWorldViewDistance.Current);
     }
 
     void OnDestroy()
@@ -531,16 +531,20 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
 
     void ApplyTerrainDrawDistance()
     {
-        float meters = InterludeVisibilityOptions.TerrainDrawDistanceMeters;
-        VisibilityTerrainRegistry.PublishTerrainDecoDrawMeters(meters);
+        InterludeWorldViewDistance.Derived derived = InterludeWorldViewDistance.Current;
+        InterludeWorldViewDistanceRuntime.PublishDerived(derived);
 
-        if (Mathf.Abs(meters - _terrainAppliedMeters) < 0.5f)
+        if (Mathf.Abs(derived.TerrainDrawMeters - _terrainAppliedMeters) < 0.5f)
             return;
-        _terrainAppliedMeters = meters;
+        _terrainAppliedMeters = derived.TerrainDrawMeters;
 
         Camera cam = GameplayCamera();
-        if (cam != null && cam.farClipPlane < meters)
-            cam.farClipPlane = meters;
+        if (cam != null)
+        {
+            float targetFar = derived.CameraFarClipMeters;
+            if (Mathf.Abs(cam.farClipPlane - targetFar) > 0.5f)
+                cam.farClipPlane = targetFar;
+        }
     }
 
     Camera GameplayCamera()
