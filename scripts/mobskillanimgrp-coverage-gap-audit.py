@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MOBSKILL = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/MobSkillAnimgrp_Interlude.txt"
-NPCGRP_FINEAGE = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt"
+NPCGRP_FINEAGE = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Npcgrp.txt"
 NPCGRP_RETAIL = ROOT / "l2-unity/docs/interlude-ref/dats/npcgrp.tsv"
 ANIM_TWEEN = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/AnimTween.txt"
 SKEL_MESH = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/InterludeSkeletalMeshAnimation.tsv"
