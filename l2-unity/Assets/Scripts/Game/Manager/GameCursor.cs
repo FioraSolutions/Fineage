@@ -15,23 +15,14 @@ public static class GameCursor
     public const int PickupId = 3;
 
     /// <summary>
-    /// Interlude force-attack dagger, shown while Ctrl (force-use / force-attack) is held. The original
-    /// client swaps its whole cursor set for this pair: <c>CURSOR 8</c> over an ordinary target and
-    /// <c>CURSOR 9</c> over an attackable one — the only two 31x32 cursors in <c>nwindow.dll</c>.
+    /// Ctrl (force-use / force-attack) held over a target. Art is the 32×32 sword
+    /// (<see cref="L2InterludeGameCursorCatalog.AttackAsset"/>), same glyph as ordinary attack hover (#2122).
     /// </summary>
     public const int ForceAttackId = 4;
     public const int ForceAttackHostileId = 5;
 
-    /// <summary>
-    /// Original cursor hotspots from <c>GROUP_CURSOR</c> in <c>nwindow.dll</c>: the 32x32 arrows carry
-    /// (1,8) and the 31x32 force-attack daggers carry (1,24).
-    /// </summary>
+    /// <summary>Original 32×32 nwindow / UWindow world cursors share hotspot (1,8) from <c>GROUP_CURSOR</c>.</summary>
     public static readonly Vector2 ArrowHotspot = new Vector2(1f, 8f);
-    public static readonly Vector2 DaggerHotspot = new Vector2(1f, 24f);
-
-    /// <summary>Original <c>nwindow.dll</c> CURSOR 8/9 are the only 31x32 entries in the whole cursor set.</summary>
-    public const int DaggerArtWidth = 31;
-    public const int DaggerArtHeight = 32;
 
     /// <summary>
     /// The L2 hand for UI affordances — buttons, the pannable map, HTML links. Ground loot uses
