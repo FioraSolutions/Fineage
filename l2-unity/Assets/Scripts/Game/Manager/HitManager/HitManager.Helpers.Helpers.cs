@@ -102,7 +102,7 @@ public partial class HitManager
             return;
         }
 
-        MonsterEntity entity = target.GetComponent<MonsterEntity>();
+        MonsterEntity entity = target.GetComponentInParent<MonsterEntity>();
         if (entity == null)
         {
             return;
