@@ -146,6 +146,7 @@ public sealed class TargetWindowNativeUxmlEditModeTests
         Assert.AreEqual(PickingMode.Ignore, root.Q("BackTex").pickingMode);
         Assert.AreEqual(PickingMode.Ignore, root.Q<Label>("UserName").pickingMode);
         Assert.AreEqual(PickingMode.Ignore, root.Q("barHP__fill").pickingMode);
+        Assert.AreEqual(PickingMode.Position, root.Q("NpcInfo").pickingMode);
     }
 
     [Test]

@@ -7,6 +7,7 @@ public partial class TooltipManipulator : PointerManipulator
     private void PointerOverHandler(MouseOverEvent evt)
     {
         _pointerOver = true;
+        ShowTooltip();
     }
 
     private void PointerOutHandler(PointerOutEvent evt)

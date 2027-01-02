@@ -23,7 +23,9 @@ public partial class TooltipManipulator : PointerManipulator
         target.UnregisterCallback<PointerOutEvent>(PointerOutHandler);
     }
 
-    protected virtual void OnPointerEnterTooltip(PointerEnterEvent evt)
+    protected virtual void OnPointerEnterTooltip(PointerEnterEvent evt) => ShowTooltip();
+
+    protected void ShowTooltip()
     {
         if (target != null && HudCorePacketServices.ToolTip != null && _text.Length > 0)
             HudCorePacketServices.ToolTip.UpdateTooltip(_text, target);

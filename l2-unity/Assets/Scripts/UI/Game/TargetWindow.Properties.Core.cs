@@ -67,5 +67,7 @@ public partial class TargetWindow
 
         if (iconsAdded == 0)
             return;
+
+        EnsurePropertyRowReceivesPointerHover();
     }
 }

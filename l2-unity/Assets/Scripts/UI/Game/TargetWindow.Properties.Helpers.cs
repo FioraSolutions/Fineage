@@ -87,4 +87,18 @@ public partial class TargetWindow
         if (_propertiesRow != null)
             _propertiesRow.Clear();
     }
+
+    /// <summary>
+    /// Interlude pledge rows and the NpcInfo tree share <c>ExpandedBody</c>; pledge chrome is
+    /// absolutely positioned over the same band as NpcInfo (y=40..73). Keep the property row on
+    /// top so hover tooltips receive pointer events (Refs #2552 / #2936).
+    /// </summary>
+    void EnsurePropertyRowReceivesPointerHover()
+    {
+        if (_propertiesRow == null)
+            return;
+
+        _propertiesRow.pickingMode = PickingMode.Position;
+        _propertiesRow.BringToFront();
+    }
 }
