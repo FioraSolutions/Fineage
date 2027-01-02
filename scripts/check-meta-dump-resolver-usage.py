@@ -72,6 +72,8 @@ PATH_ALLOWED = {
     # Unity path helper: the only editor/domain place a t3d path is spelled, and it goes
     # through the resolver.
     ROOT / "l2-unity" / "Assets" / "Scripts" / "Tools" / "Terrain" / "L2InterludeMapPaths.cs",
+    # EditMode unit test writes a throwaway t3d under TemporaryCache (not a tile Meta dump).
+    ROOT / "l2-unity" / "Assets" / "Editor" / "EditModeTests" / "MetaT3dSwayRotation2095EditModeTests.cs",
 }
 
 # Every consumer asks the resolver for the path it needs. A file that spells a t3d name itself
@@ -98,6 +100,8 @@ PARSER_ALLOWED = {
     ROOT / "scripts" / "test_meta_dump_resolver.py",
     ROOT / "l2-unity" / "Assets" / "Scripts" / "Fineage.Domain" / "World" / "L2MetaDumpResolver.cs",
     ROOT / "scripts" / "lib" / "meta_dump_resolver.py",
+    # EditMode unit test writes a throwaway t3d under TemporaryCache to exercise L2T3DInfoParser.
+    ROOT / "l2-unity" / "Assets" / "Editor" / "EditModeTests" / "MetaT3dSwayRotation2095EditModeTests.cs",
 }
 
 SOURCE_SUFFIXES = {".py", ".cs", ".sh"}
