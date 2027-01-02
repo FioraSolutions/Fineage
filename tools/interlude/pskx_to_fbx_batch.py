@@ -42,6 +42,33 @@ def sanitize_mesh_uvs() -> int:
     return repaired
 
 
+def report_unused_psk_material_slots(obj: bpy.types.Object) -> list[int]:
+    """PSK material slots with zero faces: Unity FBX import drops them; alignment handles empty UE2 slots."""
+    me = obj.data
+    if me is None or len(me.vertices) < 1:
+        return []
+    used = {p.material_index for p in me.polygons}
+    slot_count = len(me.materials)
+    return [i for i in range(slot_count) if i not in used]
+
+
+def warn_psk_material_submesh_gaps() -> None:
+    for obj in bpy.data.objects:
+        if obj.type != "MESH":
+            continue
+        missing = report_unused_psk_material_slots(obj)
+        if not missing:
+            continue
+        print(
+            "ERROR mesh "
+            + repr(obj.name)
+            + " PSK material slot(s) "
+            + repr(missing)
+            + " have zero faces; not fabricating geometry (Unity import may drop empty slots; "
+            + "L2Ue2StaticMeshUnitySubmeshAlign / L2StaticMeshRetailMaterialSubmeshImport handle parity)"
+        )
+
+
 def convert_one(model_file: str) -> None:
     out = os.path.splitext(model_file)[0] + ".fbx"
     out = out.replace("StaticMesh" + os.sep, "").replace("StaticMesh/", "")
@@ -67,6 +94,7 @@ def convert_one(model_file: str) -> None:
         error_callback=None,
     )
     sanitize_mesh_uvs()
+    warn_psk_material_submesh_gaps()
     if bpy.ops.export_scene.fbx(filepath=out, use_selection=False, bake_space_transform=True) != {"FINISHED"}:
         raise RuntimeError(f"FBX export failed for {model_file}")
 

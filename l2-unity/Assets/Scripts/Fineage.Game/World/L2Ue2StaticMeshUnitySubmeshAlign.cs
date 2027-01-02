@@ -66,7 +66,7 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
                     + " has null material (cannot align to UE2 Materials[])");
             }
             string baseName = L2TwoSidedMaterials.BaseName(mat.name);
-            int ueSlot = FindNextUnusedUe2SlotByName(ueMaterialNames, baseName, used);
+            int ueSlot = ResolveUe2SlotForUnityMaterial(ueMaterialNames, baseName, used);
             if (ueSlot < 0)
             {
                 throw new InvalidDataException(
@@ -161,6 +161,63 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
             deduped.Add(i);
         }
         return deduped;
+    }
+
+    static int ResolveUe2SlotForUnityMaterial(
+        IReadOnlyList<string> ueMaterialNames,
+        string baseName,
+        bool[] used)
+    {
+        if (TryParseFbxImportMaterialSlotIndex(baseName, out int idx)
+            && idx < ueMaterialNames.Count
+            && !used[idx]
+            && IsFbxMaterialIndexSlotCompatible(ueMaterialNames, baseName, idx))
+            return idx;
+
+        return FindNextUnusedUe2SlotByName(ueMaterialNames, baseName, used);
+    }
+
+    /// <summary>
+    /// FBX names empty UE2 slots <c>material_N</c>; do not steal index N when retail Materials[N] is a
+    /// different named slot still needed by another Unity submesh.
+    /// </summary>
+    internal static bool IsFbxMaterialIndexSlotCompatible(
+        IReadOnlyList<string> ueMaterialNames,
+        string fbxBaseName,
+        int idx)
+    {
+        if (idx < 0 || idx >= ueMaterialNames.Count)
+            return false;
+        string ueName = ueMaterialNames[idx];
+        if (string.IsNullOrEmpty(ueName))
+            return true;
+        if (string.Equals(ueName, fbxBaseName, StringComparison.OrdinalIgnoreCase))
+            return true;
+        const string prefix = "material_";
+        if (fbxBaseName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            && int.TryParse(fbxBaseName.Substring(prefix.Length), out int parsed)
+            && parsed == idx
+            && string.Equals(ueName, "material_" + idx, StringComparison.OrdinalIgnoreCase))
+            return true;
+        return false;
+    }
+
+    /// <summary>
+    /// umodel/Blender name empty UE2 material sections <c>material_N</c> when the slot still carries triangles.
+    /// FBX import preserves that index in the material asset name; map to UE2 Materials[N].
+    /// </summary>
+    internal static bool TryParseFbxImportMaterialSlotIndex(string baseName, out int slotIndex)
+    {
+        slotIndex = -1;
+        if (string.IsNullOrEmpty(baseName))
+            return false;
+        const string prefix = "material_";
+        if (!baseName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            return false;
+        string suffix = baseName.Substring(prefix.Length);
+        if (!int.TryParse(suffix, out slotIndex) || slotIndex < 0)
+            return false;
+        return true;
     }
 
     static int FindNextUnusedUe2SlotByName(

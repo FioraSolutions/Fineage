@@ -65,6 +65,22 @@ public static class L2StaticMeshActorMaterialSlots
                     expanded[i] = i < mats.Length ? mats[i] : null;
                 mats = expanded;
             }
+            else if (mats.Length > submeshCount)
+            {
+                for (int i = submeshCount; i < mats.Length; i++)
+                {
+                    if (mats[i] != null)
+                    {
+                        throw new InvalidDataException("[StaticMesh] " + meshRef + " renderer "
+                            + mr.gameObject.name + " has " + mats.Length + " materials but mesh subMeshCount is "
+                            + submeshCount + "; extra slot " + i + " is non-null (would be dropped)");
+                    }
+                }
+
+                var trimmed = new Material[submeshCount];
+                Array.Copy(mats, trimmed, submeshCount);
+                mats = trimmed;
+            }
 
             string[] ueSlotNames = BuildUe2SlotNamesFromPropsRefs(refs);
             Material[] alignMats = MaterialsForSubmeshAlignment(mats, meshFbxPath, submeshCount, meshRef);
@@ -74,8 +90,8 @@ public static class L2StaticMeshActorMaterialSlots
                 submeshCount,
                 meshRef);
 
-            bool changed = mr.sharedMaterials == null || mats.Length != mr.sharedMaterials.Length;
-            for (int i = 0; i < mats.Length; i++)
+            bool changed = mr.sharedMaterials == null || mr.sharedMaterials.Length != submeshCount;
+            for (int i = 0; i < submeshCount; i++)
             {
                 string propsUeRef = refs[submeshToUeSlot[i]];
                 string overrideUeRef = null;
@@ -169,7 +185,21 @@ public static class L2StaticMeshActorMaterialSlots
                 changed = true;
                 L2StaticMeshCommittedMatBinding.RequireTreeLeafShader(mats[i], meshRef, i, propsUeRef);
             }
-            if (changed)
+
+            for (int i = 0; i < submeshCount; i++)
+            {
+                string propsUeRef = refs[submeshToUeSlot[i]];
+                if (propsUeRef == null)
+                    continue;
+                if (mats[i] == null)
+                {
+                    throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + i
+                        + " is null after AssignMissingSlots but retail props Material='" + propsUeRef
+                        + "' (subMeshCount=" + submeshCount + ", mesh " + meshFbxPath + ")");
+                }
+            }
+
+            if (changed || mr.sharedMaterials == null || mr.sharedMaterials.Length != submeshCount)
                 mr.sharedMaterials = mats;
         }
     }
@@ -421,12 +451,16 @@ public static class L2StaticMeshActorMaterialSlots
         }
 
         Material[] importMats = mr.sharedMaterials;
-        if (importMats == null || importMats.Length != submeshCount)
+        if (importMats == null || importMats.Length == 0)
         {
             throw new InvalidDataException("[StaticMesh] " + meshRef
-                + ": FBX " + path + " renderer '" + mr.gameObject.name
-                + "' has " + (importMats?.Length ?? 0) + " import materials, expected "
-                + submeshCount);
+                + ": FBX " + path + " renderer '" + mr.gameObject.name + "' has no import materials");
+        }
+        if (importMats.Length != submeshCount)
+        {
+            throw new InvalidDataException("[StaticMesh] " + meshRef
+                + ": FBX " + path + " renderer '" + mr.gameObject.name + "' import material count "
+                + importMats.Length + " != mesh subMeshCount " + submeshCount);
         }
 
         for (int i = 0; i < importMats.Length; i++)
