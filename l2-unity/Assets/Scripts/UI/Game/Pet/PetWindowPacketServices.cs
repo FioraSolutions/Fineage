@@ -98,7 +98,6 @@ public static class PetWindowPacketServices
             return false;
         }
 
-        SentItemCommands.Add(msg);
         _ = session.SendSummonCommand(msg);
         return true;
     }

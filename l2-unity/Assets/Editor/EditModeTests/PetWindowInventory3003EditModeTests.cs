@@ -13,15 +13,23 @@ using UnityEngine.UIElements;
 /// </summary>
 public sealed class PetWindowInventory3003EditModeTests
 {
+    const int WolfNpcId = 12077;
+    const int WolfFoodItemId = 2515;
+    const int IronCanineItemId = 2505;
+    const int StriderChestItemId = 5170;
+
     IPanel _panel;
     PanelSettings _panelSettings;
     GameObject _hostGo;
     PetWindow _window;
+    ItemTable _savedItems;
 
     [SetUp]
     public void SetUp()
     {
         InterludeWindowLayout.ResetForEditModeTests();
+        _savedItems = TablePacketServices.Items;
+        BootstrapItemTables();
         PetWindowPacketServices.SentItemCommands.Clear();
         PetWindowPacketServices.ItemCommandTransport = msg => true;
         PetInventoryCommandGate.ReleaseAll();
@@ -31,6 +39,7 @@ public sealed class PetWindowInventory3003EditModeTests
     [TearDown]
     public void TearDown()
     {
+        TablePacketServices.RestoreItemsForEditModeTests(_savedItems);
         PetWindowPacketServices.ItemCommandTransport = null;
         PetWindowPacketServices.Bind(null);
         PetWindowPacketServices.SentItemCommands.Clear();
@@ -207,6 +216,152 @@ public sealed class PetWindowInventory3003EditModeTests
         InvokePrivate(_window, "OnGiveCountConfirmed", DialogBoxIds.PetGiveItemCount, 0);
         InvokePrivate(_window, "OnGiveCountConfirmed", DialogBoxIds.PetGiveItemCount, 100);
         Assert.AreEqual(before, PetWindowPacketServices.SentItemCommands.Count);
+    }
+
+    [Test]
+    public void PetInventory_codec_roundtrip_preserves_equipped_flag()
+    {
+        var msg = new PetInventoryNetMsg
+        {
+            PetObjectId = 42,
+            Items = new[]
+            {
+                new PetItemNet
+                {
+                    ObjectId = 1,
+                    ItemId = IronCanineItemId,
+                    Count = 1,
+                    EnchantLevel = 0,
+                    Equipped = true
+                },
+                new PetItemNet
+                {
+                    ObjectId = 2,
+                    ItemId = WolfFoodItemId,
+                    Count = 3,
+                    EnchantLevel = 0,
+                    Equipped = false
+                }
+            }
+        };
+        byte[] wire = NetCodec.EncodePetInventory(msg);
+        PetInventoryNetMsg back = NetCodec.DecodePetInventory(wire);
+        Assert.AreEqual(42, back.PetObjectId);
+        Assert.AreEqual(2, back.Items.Length);
+        Assert.IsTrue(back.Items[0].Equipped);
+        Assert.IsFalse(back.Items[1].Equipped);
+        Assert.AreEqual(3, back.Items[1].Count);
+    }
+
+    [Test]
+    public void Equipped_wolf_weapon_and_strider_armor_show_petitem_click_overlay()
+    {
+        BuildLivePetWindow();
+        StubActivePetOnWindow();
+        _window.ApplyInventory(new PetInventoryNetMsg
+        {
+            PetObjectId = 1,
+            Items = new[]
+            {
+                new PetItemNet { ObjectId = 701, ItemId = IronCanineItemId, Count = 1, Equipped = true },
+                new PetItemNet { ObjectId = 702, ItemId = StriderChestItemId, Count = 1, Equipped = true },
+                new PetItemNet { ObjectId = 703, ItemId = WolfFoodItemId, Count = 5, Equipped = false }
+            }
+        });
+
+        VisualElement grid = _panel.visualTree.Q<VisualElement>("PetInvenWnd");
+        Assert.IsNotNull(grid.Q<VisualElement>(InterludeItemGrid.CellName(0)).Q<VisualElement>("pet-equipped"));
+        Assert.IsNotNull(grid.Q<VisualElement>(InterludeItemGrid.CellName(1)).Q<VisualElement>("pet-equipped"));
+        Assert.IsNull(grid.Q<VisualElement>(InterludeItemGrid.CellName(2)).Q<VisualElement>("pet-equipped"));
+    }
+
+    [Test]
+    public void Feeding_and_equip_toggle_send_UseItem_with_pet_object_ids()
+    {
+        BuildLivePetWindow();
+        StubActivePetOnWindow();
+        const int foodOid = 8801;
+        const int weaponOid = 8802;
+        InvokePrivate(_window, "OnPetInventoryUseItem", foodOid);
+        InvokePrivate(_window, "OnPetInventoryUseItem", weaponOid);
+        Assert.AreEqual(2, PetWindowPacketServices.SentItemCommands.Count);
+        Assert.AreEqual(SummonCommandKind.UseItem, PetWindowPacketServices.SentItemCommands[0].Kind);
+        Assert.AreEqual(foodOid, PetWindowPacketServices.SentItemCommands[0].ItemObjectId);
+        Assert.AreEqual(SummonCommandKind.UseItem, PetWindowPacketServices.SentItemCommands[1].Kind);
+        Assert.AreEqual(weaponOid, PetWindowPacketServices.SentItemCommands[1].ItemObjectId);
+    }
+
+    [Test]
+    public void Drag_rules_accept_secondary_bag_tab()
+    {
+        Assert.IsTrue(PetInventoryDragRules.TryResolveGiveFromBag(
+            SlotType.InventoryBis, SlotType.PetInventory, out SummonCommandKind give));
+        Assert.AreEqual(SummonCommandKind.GiveItem, give);
+        Assert.IsTrue(PetInventoryDragRules.TryResolveTakeToBag(
+            SlotType.PetInventory, SlotType.InventoryBis, out SummonCommandKind take));
+        Assert.AreEqual(SummonCommandKind.TakeItem, take);
+    }
+
+    [Test]
+    public void Item_commands_require_live_pet_not_servitor_or_dead()
+    {
+        BuildLivePetWindow();
+        _window.ApplyInfo(new SummonInfoNetMsg
+        {
+            ObjectId = 9,
+            Kind = SummonKindNet.Servitor,
+            NpcId = 1,
+            Level = 50,
+            Hp = 1,
+            MaxHp = 1,
+            Mp = 1,
+            MaxMp = 1
+        });
+        Assert.IsFalse(PetWindowPacketServices.TrySendItemCommand(SummonCommandKind.UseItem, 1, 1));
+
+        _window.ApplyInfo(new SummonInfoNetMsg
+        {
+            ObjectId = 10,
+            Kind = SummonKindNet.Pet,
+            NpcId = WolfNpcId,
+            Dead = true,
+            Level = 10,
+            Hp = 0,
+            MaxHp = 1,
+            Mp = 1,
+            MaxMp = 1
+        });
+        Assert.IsFalse(PetWindowPacketServices.TrySendItemCommand(SummonCommandKind.GiveItem, 1, 1));
+    }
+
+    [Test]
+    public void PetWnd_has_inventory_tab_and_servitor_plate_does_not()
+    {
+        BuildLivePetWindow();
+        Assert.IsNotNull(_panel.visualTree.Q<Button>("TabCtrl_PetWnd_Inventory"));
+        Assert.IsNotNull(_panel.visualTree.Q<VisualElement>("PetWnd_Inventory"));
+        Assert.IsNull(_panel.visualTree.Q<Button>("TabCtrl_SummonedWnd_Inventory"));
+    }
+
+    static void BootstrapItemTables()
+    {
+        var armorGrps = new ArmorgrpTable();
+        armorGrps.Initialize();
+        var weaponGrps = new WeapongrpTable();
+        weaponGrps.Initialize();
+        var etcItemGrps = new EtcItemgrpTable();
+        etcItemGrps.Initialize();
+        var itemNames = new ItemNameTable();
+        itemNames.Initialize();
+        var items = new ItemTable();
+        items.Initialize();
+        items.CacheItems();
+        TablePacketServices.Bind(
+            items: items,
+            armorGrps: armorGrps,
+            weaponGrps: weaponGrps,
+            etcItemGrps: etcItemGrps,
+            itemNames: itemNames);
     }
 
     void BuildLivePetWindow()
