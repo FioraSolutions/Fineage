@@ -10,6 +10,8 @@ public sealed class InventoryCrystallize3010EditModeTests
 {
     const int BoneHelmetItemId = 45;
     const int BoneHelmetCrystalCount = 56;
+    /// <summary>C-grade breastplate; Crystallize skill 1 covers D only (Interlude client still opens confirm).</summary>
+    const int CGradeCrystallizableItemId = 357;
 
     static readonly BindingFlags AnyStatic = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
     static readonly BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -169,12 +171,30 @@ public sealed class InventoryCrystallize3010EditModeTests
         Assert.True(InterludeCrystallizeRules.CanCrystallizeSlot(slot));
     }
 
-    static InventorySlot MakeSlot(int itemId)
+    [Test]
+    public void Interlude_drop_gate_accepts_c_grade_before_zone_grade_check()
+    {
+        BindSkillList(skill248Level: 1);
+        Assert.True(InterludeCrystallizeRules.IsCrystallizableItem(CGradeCrystallizableItemId));
+        InventorySlot slot = MakeSlot(CGradeCrystallizableItemId);
+        Assert.True(InterludeCrystallizeRules.AcceptsCrystallizeDrop(slot));
+        Assert.False(InterludeCrystallizeRules.CanCrystallizeSlot(slot));
+    }
+
+    [Test]
+    public void Quest_items_are_rejected_for_crystallize_drop()
+    {
+        BindSkillList(skill248Level: 5);
+        InventorySlot slot = MakeSlot(BoneHelmetItemId, ItemCategory.Quest);
+        Assert.False(InterludeCrystallizeRules.AcceptsCrystallizeDrop(slot));
+    }
+
+    static InventorySlot MakeSlot(int itemId, ItemCategory category = ItemCategory.Item)
     {
         var host = new UnityEngine.UIElements.VisualElement();
         var slot = new InventorySlot(0, host, SlotType.Inventory);
         ItemInstance item = new ItemInstance(42, itemId, ItemLocation.Inventory,
-            0, 1, ItemCategory.Item, false, ItemSlot.none, 0, -1);
+            0, 1, category, false, ItemSlot.none, 0, -1);
         slot.AssignItemAtIndexImage(item, 0);
         return slot;
     }
