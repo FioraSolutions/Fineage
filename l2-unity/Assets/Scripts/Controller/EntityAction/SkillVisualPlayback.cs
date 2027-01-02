@@ -186,7 +186,7 @@ public static class SkillVisualPlayback
             for (int i = 0; i < resolution.Actions.Count; i++)
             {
                 SkillVisualAction action = resolution.Actions[i];
-                if (action == null || !IsCastPhase(action.Phase))
+                if (action == null || !SkillVisualAttachOnRules.ContributesToCastPresentationLifetime(action))
                 {
                     continue;
                 }
@@ -208,19 +208,6 @@ public static class SkillVisualPlayback
         }
 
         return maxEmitterEnd;
-    }
-
-    static bool IsCastPhase(string phase)
-    {
-        if (string.IsNullOrEmpty(phase))
-        {
-            return false;
-        }
-
-        return string.Equals(phase, "casting", System.StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(phase, "cast", System.StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(phase, "channeling", System.StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(phase, "channel", System.StringComparison.OrdinalIgnoreCase);
     }
 
     static bool HasChanneling(SkillVisualResolution resolution)
