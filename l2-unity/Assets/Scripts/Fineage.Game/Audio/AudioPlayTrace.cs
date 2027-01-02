@@ -33,13 +33,15 @@ public static class AudioPlayTrace
         float radiusUu,
         float volume,
         int voiceSlot,
-        string reason)
+        string reason,
+        AudioCategory category = AudioCategory.Sfx,
+        float appliedGain = float.NaN)
     {
         if (!IsEnabled)
             return;
         FineageLog.Info(FineageLogCategory.Audio, Format(
             action, timeSeconds, clipId, source, ownerName, ownerId,
-            distanceMeters, radiusUu, volume, voiceSlot, reason));
+            distanceMeters, radiusUu, volume, voiceSlot, reason, category, appliedGain));
     }
 
     public static string Format(
@@ -53,10 +55,12 @@ public static class AudioPlayTrace
         float radiusUu,
         float volume,
         int voiceSlot,
-        string reason)
+        string reason,
+        AudioCategory category = AudioCategory.Sfx,
+        float appliedGain = float.NaN)
     {
         CultureInfo c = CultureInfo.InvariantCulture;
-        return (action ?? "play")
+        string line = (action ?? "play")
             + " t=" + timeSeconds.ToString("0.000", c)
             + " clip=\"" + (clipId ?? "") + "\""
             + " source=" + (string.IsNullOrEmpty(source) ? "AudioService" : source)
@@ -64,9 +68,19 @@ public static class AudioPlayTrace
             + " id=" + ownerId.ToString(c)
             + " dist=" + distanceMeters.ToString("0.00", c)
             + " radiusUu=" + radiusUu.ToString("0.###", c)
-            + " vol=" + volume.ToString("0.00", c)
-            + " slot=" + voiceSlot.ToString(c)
-            + " reason=" + (reason ?? "");
+            + " cat=" + category
+            + " vol=" + volume.ToString("0.00", c);
+        if (!float.IsNaN(appliedGain) && !float.IsInfinity(appliedGain))
+            line += " gain=" + appliedGain.ToString("0.00", c);
+        if (Ue2SoundAudibility.HasRadius(radiusUu))
+        {
+            line += " innerM=" + Ue2SoundAudibility.InnerRadiusMeters(radiusUu).ToString("0.###", c)
+                    + " outerM=" + Ue2SoundAudibility.OuterRadiusMeters(radiusUu).ToString("0.###", c);
+        }
+
+        return line
+               + " slot=" + voiceSlot.ToString(c)
+               + " reason=" + (reason ?? "");
     }
 
     public static void ClearForTests() => EnabledOverride = null;

@@ -62,13 +62,17 @@ public sealed class Ue2WorldSoundEditModeTests
         Assert.IsFalse(AudioPlayTrace.IsEnabled);
         string line = AudioPlayTrace.Format(
             "refuse", 1.25f, "AmbSound.Harbor.h_seagull_01", "Ambient", "AmbSound01", 21,
-            3.5f, 32f, 190f, 4, "actor-default");
+            3.5f, 32f, 190f, 4, "actor-default", AudioCategory.Ambient, 0.42f);
         StringAssert.Contains("t=1.250", line);
         StringAssert.Contains("clip=\"AmbSound.Harbor.h_seagull_01\"", line);
         StringAssert.Contains("source=Ambient", line);
         StringAssert.Contains("owner=\"AmbSound01\"", line);
         StringAssert.Contains("id=21", line);
         StringAssert.Contains("radiusUu=32", line);
+        StringAssert.Contains("cat=Ambient", line);
+        StringAssert.Contains("gain=0.42", line);
+        StringAssert.Contains("innerM=", line);
+        StringAssert.Contains("outerM=", line);
         StringAssert.Contains("reason=actor-default", line);
         AudioPlayTrace.ClearForTests();
     }
