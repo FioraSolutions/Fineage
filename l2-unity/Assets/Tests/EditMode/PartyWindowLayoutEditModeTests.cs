@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -9,15 +8,10 @@ using UnityEngine.UIElements;
 /// member's plate, gauges, class icon or abnormal tray cannot be drawn.
 /// </summary>
 /// <remarks>
-/// Disabled on purpose. Most of the suite is the same rect-restates-the-json shape as
-/// <see cref="InterludeWindowLayoutEditModeTests"/>. The asset checks do fail for a real reason: the 33
-/// Party faces resolve by name in <c>docs/ui-original/textures-map.json</c> and sit on the author's disk,
-/// but they are NOT committed to git, so a clean checkout has no
-/// <c>Assets/Resources/Data/UI/Party/Interlude</c> at all and <c>Resources.Load</c> returns null for
-/// every class icon (<c>classId 0 -&gt; missing ...StyleIcon1_1</c>) and for <c>Party_Interlude_BtnBuff</c>.
-/// That commit gap is tracked separately; this suite is the check that closes it.
+/// Layout rects mirror <see cref="InterludeWindowLayoutEditModeTests"/>; texture and
+/// <see cref="InterludePartyClassIcon"/> cases guard the committed
+/// <c>Assets/Resources/Data/UI/Party/Interlude</c> faces used by <c>PartyMemberListWindow</c>.
 /// </remarks>
-[Ignore("The 33 Party faces are uncommitted (present locally, absent from git), so a clean checkout cannot load them; commit gap tracked separately.")]
 public sealed class PartyWindowLayoutEditModeTests
 {
     [SetUp]

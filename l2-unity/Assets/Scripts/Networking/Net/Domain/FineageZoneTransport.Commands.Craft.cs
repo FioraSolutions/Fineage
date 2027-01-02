@@ -72,6 +72,51 @@ public sealed partial class FineageZoneTransport
             return true;
         }
 
+        RequestSetPrivateStoreSellCommand setSell = command as RequestSetPrivateStoreSellCommand;
+        if (setSell != null)
+        {
+            Session.SendSetPrivateStoreSell(new SetPrivateStoreSellNetMsg
+            {
+                Message = setSell.Message ?? "",
+                Packaged = setSell.Packaged,
+                Items = setSell.Items ?? System.Array.Empty<PrivateStoreSellRowNet>()
+            });
+            return true;
+        }
+
+        RequestSetPrivateStoreBuyCommand setBuy = command as RequestSetPrivateStoreBuyCommand;
+        if (setBuy != null)
+        {
+            Session.SendSetPrivateStoreBuy(new SetPrivateStoreBuyNetMsg
+            {
+                Message = setBuy.Message ?? "",
+                Items = setBuy.Items ?? System.Array.Empty<PrivateStoreBuyRowNet>()
+            });
+            return true;
+        }
+
+        RequestPrivateStoreBuyCommand buy = command as RequestPrivateStoreBuyCommand;
+        if (buy != null)
+        {
+            Session.SendPrivateStoreBuy(new PrivateStoreBuyNetMsg
+            {
+                StoreObjectId = buy.StoreObjectId,
+                Items = buy.Items ?? System.Array.Empty<PrivateStoreSellRowNet>()
+            });
+            return true;
+        }
+
+        RequestPrivateStoreSellToCommand sellTo = command as RequestPrivateStoreSellToCommand;
+        if (sellTo != null)
+        {
+            Session.SendPrivateStoreSellTo(new PrivateStoreSellToNetMsg
+            {
+                StoreObjectId = sellTo.StoreObjectId,
+                Items = sellTo.Items ?? System.Array.Empty<PrivateStoreSellRowNet>()
+            });
+            return true;
+        }
+
         return false;
     }
 
