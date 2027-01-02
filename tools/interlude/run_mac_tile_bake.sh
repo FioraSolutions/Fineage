@@ -148,13 +148,8 @@ phase_a() {
     exit 1
   fi
   local unr="$CLIENT/maps/${tile}.unr"
-  local utx="$CLIENT/textures/t_${tile}.utx"
   if [[ ! -f "$unr" ]]; then
     echo "Missing map: $unr" >&2
-    exit 1
-  fi
-  if [[ ! -f "$utx" ]]; then
-    echo "Missing terrain texture package: $utx" >&2
     exit 1
   fi
   if [[ ! -d "$EXTRACTOR" ]]; then
@@ -163,15 +158,45 @@ phase_a() {
   fi
   mkdir -p "$EXTRACT"
   echo "== Phase A ($tile): L2TerrainExtractor -> $EXTRACT/$tile"
-  local jar height_utx
-  height_utx="$(python3 "$REPO/tools/interlude/tile_terrain_official.py" "$tile" --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["height_utx"])')"
-  echo "== Phase A ($tile): official height package ${height_utx}.utx"
-  jar="$(ls "$EXTRACTOR"/build/libs/*-all.jar 2>/dev/null | head -1 || true)"
-  if [[ -f "$EXTRACT/$tile/${tile}_metadata.txt" && -f "$EXTRACT/$tile/staticmeshes.json" && -f "$EXTRACT/$tile/${tile}_heightmap.raw" ]]; then
+  local jar height_utx height_source
+  jar="$(ls "$EXTRACTOR"/build/libs/l2terrain-1.0.0-all.jar 2>/dev/null | head -1)"
+  if [[ -z "$jar" ]]; then
+    jar="$(ls "$EXTRACTOR"/build/libs/*-all.jar 2>/dev/null | head -1 || true)"
+  fi
+  local official_json
+  official_json="$(python3 "$REPO/tools/interlude/tile_terrain_official.py" "$tile" --json --client "$CLIENT" --jar "$jar")"
+  height_utx="$(echo "$official_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["height_utx"])')"
+  height_source="$(echo "$official_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["height_source"])')"
+  echo "== Phase A ($tile): TerrainMap height package ${height_utx}.utx (source=${height_source})"
+  local cache_ok=0
+  if [[ -f "$EXTRACT/$tile/${tile}_metadata.txt" && -f "$EXTRACT/$tile/staticmeshes.json" ]]; then
+    if [[ "$height_source" == "missing_retail_height_package" ]]; then
+      if [[ ! -f "$EXTRACT/$tile/${tile}_heightmap.raw" ]]; then
+        cache_ok=1
+      fi
+    elif [[ -f "$EXTRACT/$tile/${tile}_heightmap.raw" ]]; then
+      cache_ok=1
+    fi
+  fi
+  if [[ "$cache_ok" == "1" ]]; then
     echo "extract cache hit: $EXTRACT/$tile"
   elif [[ -n "$jar" ]]; then
-    (cd "$EXTRACTOR" && java -jar "$jar" "$CLIENT/textures" -p "${height_utx}.utx" --maps="$CLIENT/maps" --detail-maps="$CLIENT/textures" --static-meshes --terrain-textures -o "$EXTRACT")
-    python3 -c "from pathlib import Path; import sys; sys.path.insert(0, '$REPO/tools/interlude'); from tile_terrain_official import stage_height_raw_for_tile; stage_height_raw_for_tile('$tile', Path('$EXTRACT'))"
+    if [[ "$height_source" == "client_utx" ]]; then
+      (cd "$EXTRACTOR" && java -jar "$jar" "$CLIENT/textures" -p "${height_utx}.utx" --maps="$CLIENT/maps" --detail-maps="$CLIENT/textures" --static-meshes --terrain-textures -o "$EXTRACT")
+      python3 -c "from pathlib import Path; import sys; sys.path.insert(0, '$REPO/tools/interlude'); from tile_terrain_official import stage_height_raw_for_tile; stage_height_raw_for_tile('$tile', Path('$EXTRACT'))"
+    elif [[ "$height_source" == "level_vertex_grid" ]]; then
+      echo "== Phase A ($tile): retail client has no ${height_utx}.utx; height from TerrainInfo vertex grid"
+      python3 "$REPO/tools/interlude/tile_terrain_official.py" extract-level-height "$tile" \
+        --client "$CLIENT" --extract "$EXTRACT" --jar "$jar"
+      python3 -c "from pathlib import Path; import sys; sys.path.insert(0, '$REPO/tools/interlude'); from tile_terrain_official import stage_height_raw_for_tile; stage_height_raw_for_tile('$tile', Path('$EXTRACT'))"
+    elif [[ "$height_source" == "missing_retail_height_package" ]]; then
+      echo "== Phase A ($tile): retail missing ${height_utx}.utx — shell extract (no height synthesis)"
+      python3 "$REPO/tools/interlude/tile_terrain_official.py" ensure-shell-extract "$tile" \
+        --client "$CLIENT" --extract "$EXTRACT" --jar "$jar"
+    else
+      echo "ERROR: unknown height_source=${height_source} for $tile" >&2
+      exit 1
+    fi
   else
     (cd "$EXTRACTOR" && ./gradlew run --args="--client-root $CLIENT --map $tile --output $EXTRACT/$tile --static-meshes")
   fi

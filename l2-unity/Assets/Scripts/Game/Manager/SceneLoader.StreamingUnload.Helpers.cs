@@ -54,7 +54,7 @@ public partial class SceneLoader
         // baked prefab names without the tile prefix.
         var parts = new HashSet<string>(StringComparer.Ordinal)
         {
-            tile, tile + "_DecoLayer", "DecoLayer", "StaticMeshes", "Brushes", tile + "_AmbientSounds", "AmbientSounds"
+            tile, tile + "_DecoLayer", "DecoLayer", "StaticMeshes", "SkyBackdrop", "Brushes", tile + "_AmbientSounds", "AmbientSounds"
         };
         bool staticMeshes = false;
         for (int i = 0; i < roots.Length; i++)

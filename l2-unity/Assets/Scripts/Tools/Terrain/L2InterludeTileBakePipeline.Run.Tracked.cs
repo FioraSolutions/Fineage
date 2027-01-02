@@ -247,8 +247,29 @@ public static partial class L2InterludeTileBakePipeline
         return succeeded;
     }
 
+    static bool TrySkipWhenRetailHeightUnavailable(string tileId, out string detail, out bool succeeded)
+    {
+        if (!L2TerrainHeightAvailability.TryReadUnavailable(tileId, out string terrainMap, out string reason))
+        {
+            detail = null;
+            succeeded = false;
+            return false;
+        }
+
+        string msg = "[Interlude terrain] " + tileId + ": retail height package unavailable"
+            + (string.IsNullOrEmpty(terrainMap) ? "" : " (TerrainMap=" + terrainMap + ")")
+            + " — " + reason;
+        Debug.LogError(msg);
+        detail = "skipped: retail TerrainMap height not on client";
+        succeeded = true;
+        return true;
+    }
+
     static bool TryGenerateTerrain(string tileId, out string detail, out bool succeeded)
     {
+        if (TrySkipWhenRetailHeightUnavailable(tileId, out detail, out succeeded))
+            return true;
+
         Terrain terrain = L2TerrainGeneratorTool.GenerateTerrainForMap(tileId);
         if (terrain == null)
         {
@@ -337,6 +358,18 @@ public static partial class L2InterludeTileBakePipeline
 
     static bool TryConvertTerrainToMesh(string tileId, out string detail, out bool succeeded)
     {
+        if (L2TerrainHeightAvailability.TryReadUnavailable(tileId, out _, out string _))
+        {
+            if (L2RetailMissingHeightStreamAnchorPrefabBuilder.TryBuild(tileId, out detail))
+            {
+                succeeded = true;
+                return true;
+            }
+
+            succeeded = false;
+            return false;
+        }
+
         if (!TerrainConverter.ConvertTerrainToMeshForMap(tileId))
         {
             detail = "terrain prefab missing or conversion failed";
@@ -351,6 +384,9 @@ public static partial class L2InterludeTileBakePipeline
 
     static bool TryGenerateDecoLayerMesh(string tileId, out string detail, out bool succeeded)
     {
+        if (TrySkipWhenRetailHeightUnavailable(tileId, out detail, out succeeded))
+            return true;
+
         if (!TerrainConverter.GenerateDecoLayerMeshForMap(tileId))
         {
             detail = "terrain prefab or t3d missing for deco layer";

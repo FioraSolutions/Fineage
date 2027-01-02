@@ -78,6 +78,9 @@ public sealed class MapTileStubAuditEditModeTests
             return;
         }
 
+        if (IsRetailMissingTerrainHeightTile(tileId))
+            return;
+
         string text = File.ReadAllText(prefab);
         Match mesh = Regex.Match(
             text,
@@ -129,4 +132,12 @@ public sealed class MapTileStubAuditEditModeTests
     {
         return path.StartsWith(project) ? path.Substring(project.Length + 1) : path;
     }
+
+    static bool IsRetailMissingTerrainHeightTile(string tileId) =>
+        File.Exists(Path.Combine(
+            Application.dataPath,
+            "Resources/Data/Maps",
+            tileId,
+            "Meta",
+            "terrain_height_unavailable.json"));
 }

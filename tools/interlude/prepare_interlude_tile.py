@@ -16,7 +16,14 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 UNITY = REPO_ROOT / "l2-unity"
 sys.path.insert(0, str(REPO_ROOT / "tools" / "interlude"))
 sys.path.insert(0, str(REPO_ROOT / "scripts" / "lib"))
-from tile_terrain_official import load_official, resolve_placement  # noqa: E402
+from tile_terrain_official import (  # noqa: E402
+    TERRAIN_HEIGHT_UNAVAILABLE_JSON,
+    height_raw_available,
+    is_retail_missing_height_package_tile,
+    load_official,
+    resolve_placement,
+    write_terrain_height_unavailable_marker,
+)
 from sma_collision_flags import (  # noqa: E402
     REQUIRED_T3D_FLAGS,
     _JSON_TO_T3D,
@@ -124,6 +131,8 @@ def check_grid_location(tile_id: str, loc: tuple[float, float, float]) -> None:
 
 
 def _quad_visibility_lines(meta: dict) -> list[str]:
+    if meta.get("retail_missing_height_package"):
+        return []
     words = meta.get("quad_words")
     if not words:
         words = [-1] * 2048
@@ -402,6 +411,82 @@ def merge_terrain_info0(existing: str, generated: str) -> str:
     return "\n".join(fill_missing_fields(existing.splitlines(), generated)) + trailing
 
 
+def _finish_t3d_and_static_mesh_list(
+    tile_id: str,
+    src: Path,
+    meta_dir: Path,
+    t3d_body: str,
+    individuals: list[str],
+    static_meshes: list[dict],
+    terrain_info0: str,
+) -> None:
+    brushes_t3d = src / "brushes.t3d"
+    level_bsp_t3d = src / "level_bsp.t3d"
+    merged_brush_text = ""
+    if level_bsp_t3d.is_file() and not brushes_t3d.is_file():
+        raise SystemExit(
+            f"ERROR {tile_id}: {brushes_t3d} is missing but {level_bsp_t3d} exists; "
+            f"BrushDump must succeed (tools/interlude/BrushDump.java) before merge"
+        )
+    if brushes_t3d.is_file():
+        if not level_bsp_t3d.is_file():
+            raise SystemExit(
+                f"ERROR {tile_id}: {level_bsp_t3d} is missing; the compiled level BSP is the source of the "
+                f"tile's CSG boundary (tools/interlude/LevelBspDump.java) and the authored brush polygons "
+                f"alone lose every surface drawn on a CSG_Subtract brush"
+            )
+        merged_t3d = src / "brushes_merged.t3d"
+        subprocess.run(
+            [
+                sys.executable,
+                str(REPO_ROOT / "tools/interlude/merge_level_bsp.py"),
+                "--authored",
+                str(brushes_t3d),
+                "--compiled",
+                str(level_bsp_t3d),
+                "--out",
+                str(merged_t3d),
+            ],
+            check=True,
+        )
+        merged_brush_text = merged_t3d.read_text(encoding="utf-8")
+        t3d_body = append_merged_brush_dump(t3d_body, merged_brush_text)
+        print(f"{tile_id}: appended BSP brushes (sky authored + compiled level BSP) from {merged_t3d}")
+    elif level_bsp_t3d.is_file():
+        raise SystemExit(
+            f"ERROR {tile_id}: {level_bsp_t3d} without {brushes_t3d}; BrushDump must succeed before prepare"
+        )
+    else:
+        print(f"WARN {tile_id}: no {brushes_t3d} (BSP decks/floors will be missing)")
+    uniq_individuals = sorted(set(individuals))
+    t3d_path = meta_dir / f"{tile_id}.t3d"
+    if t3d_path.is_file():
+        existing = t3d_path.read_text(encoding="utf-8")
+        body = patch_t3d_terrain_actor(existing, terrain_info0)
+        if brushes_t3d.is_file():
+            body = strip_brush_actors(body)
+            body = append_merged_brush_dump(body, merged_brush_text)
+        collision_map = build_flag_map_from_static_meshes(static_meshes)
+        body, flag_lines = patch_t3d_static_mesh_collision(body, collision_map)
+        if body != existing:
+            t3d_path.write_text(body, encoding="utf-8")
+            print(
+                f"{tile_id}: updated {t3d_path.name} (terrain patch"
+                + (" + compiled BSP brushes)" if brushes_t3d.is_file() else "")
+                + (f"; +{flag_lines} SMA collision flag line(s)" if flag_lines else "")
+                + ")"
+            )
+    else:
+        collision_map = build_flag_map_from_static_meshes(static_meshes)
+        t3d_body, flag_lines = patch_t3d_static_mesh_collision(t3d_body, collision_map)
+        t3d_path.write_text(t3d_body, encoding="utf-8")
+        if flag_lines:
+            print(f"{tile_id}: wrote {flag_lines} SMA collision flag line(s) into new {t3d_path.name}")
+    (meta_dir / "StaticMeshActorIndividuals.txt").write_text(
+        "\n".join(uniq_individuals) + "\n", encoding="utf-8"
+    )
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("tile_id", help="e.g. 22_22")
@@ -434,6 +519,52 @@ def main() -> None:
                     f"WARN {tile_id}: no {meta_path.name}; metadata from referenced tile {ref_tile}"
                 )
                 meta_path = alt
+    sm_path = src / "staticmeshes.json"
+    for p in (meta_path, sm_path):
+        if not p.is_file():
+            raise SystemExit(f"missing {p}")
+
+    meta_dir = MAPS / tile_id / "Meta"
+    meta_dir.mkdir(parents=True, exist_ok=True)
+    unavailable_marker = meta_dir / TERRAIN_HEIGHT_UNAVAILABLE_JSON
+
+    has_height = height_raw_available(tile_id, args.extract_dir)
+    if not has_height:
+        if not is_retail_missing_height_package_tile(tile_id):
+            from tile_terrain_official import find_height_raw_path
+
+            find_height_raw_path(tile_id, args.extract_dir)
+        meta = parse_metadata(meta_path)
+        meta["location"] = resolve_placement(tile_id, meta["location"], official)
+        meta["sectors"] = 256
+        meta["splats"] = meta.get("splats") or []
+        meta["retail_missing_height_package"] = True
+        write_terrain_height_unavailable_marker(meta_dir, tile_id, official)
+        sm_data = json.loads(sm_path.read_text(encoding="utf-8"))
+        static_meshes = sm_data["staticMeshes"]
+        terrain_info0 = build_terrain_info0(
+            tile_id,
+            meta,
+            tile_tex,
+            official.terrain_map_texture_line(),
+        )
+        info0_path = meta_dir / "TerrainInfo0.txt"
+        info0_path.write_text(terrain_info0, encoding="utf-8")
+        print(f"ERROR {tile_id}: retail TerrainMap height unavailable — wrote {unavailable_marker.name}")
+        t3d_body, individuals = build_t3d(tile_id, terrain_info0, static_meshes)
+        _finish_t3d_and_static_mesh_list(
+            tile_id, src, meta_dir, t3d_body, individuals, static_meshes, terrain_info0
+        )
+        print(
+            f"Wrote meta for {tile_id} without height bmp ({len(static_meshes)} actors); "
+            "terrain bake steps will skip in Unity"
+        )
+        return
+
+    if unavailable_marker.is_file():
+        unavailable_marker.unlink()
+        print(f"{tile_id}: removed stale {unavailable_marker.name} (height raw is present)")
+
     from tile_terrain_official import find_height_raw_path
 
     raw_path = find_height_raw_path(tile_id, args.extract_dir)
@@ -442,10 +573,6 @@ def main() -> None:
         if not staged.is_file() or staged.read_bytes() != raw_path.read_bytes():
             staged.write_bytes(raw_path.read_bytes())
         raw_path = staged
-    sm_path = src / "staticmeshes.json"
-    for p in (meta_path, raw_path, sm_path):
-        if not p.is_file():
-            raise SystemExit(f"missing {p}")
 
     meta = parse_metadata(meta_path)
     meta["location"] = resolve_placement(tile_id, meta["location"], official)
@@ -467,8 +594,6 @@ def main() -> None:
     sm_data = json.loads(sm_path.read_text(encoding="utf-8"))
     static_meshes = sm_data["staticMeshes"]
 
-    meta_dir = MAPS / tile_id / "Meta"
-    meta_dir.mkdir(parents=True, exist_ok=True)
     tex_dir = TEXTURES / tile_tex
     tex_dir.mkdir(parents=True, exist_ok=True)
     height_pkg_dir = TEXTURES / official.texture_package
@@ -527,77 +652,15 @@ def main() -> None:
         print(f"{tile_id}: wrote {info0_path.name}")
 
     t3d_body, individuals = build_t3d(tile_id, terrain_info0, static_meshes)
-    # BSP brushes (tools/interlude/BrushDump.java -> <extract>/<tile>/brushes.t3d): walk decks/floors that are not
-    # StaticMeshes (e.g. Elven Village bridge decks over O_E_Brg). L2BrushBuilder bakes them into Brushes.prefab.
-    brushes_t3d = src / "brushes.t3d"
-    level_bsp_t3d = src / "level_bsp.t3d"
-    if level_bsp_t3d.is_file() and not brushes_t3d.is_file():
-        raise SystemExit(
-            f"ERROR {tile_id}: {brushes_t3d} is missing but {level_bsp_t3d} exists; "
-            f"BrushDump must succeed (tools/interlude/BrushDump.java) before merge"
-        )
-    if brushes_t3d.is_file():
-        if not level_bsp_t3d.is_file():
-            raise SystemExit(
-                f"ERROR {tile_id}: {level_bsp_t3d} is missing; the compiled level BSP is the source of the "
-                f"tile's CSG boundary (tools/interlude/LevelBspDump.java) and the authored brush polygons "
-                f"alone lose every surface drawn on a CSG_Subtract brush"
-            )
-        merged_t3d = src / "brushes_merged.t3d"
-        subprocess.run(
-            [
-                sys.executable,
-                str(REPO_ROOT / "tools/interlude/merge_level_bsp.py"),
-                "--authored",
-                str(brushes_t3d),
-                "--compiled",
-                str(level_bsp_t3d),
-                "--out",
-                str(merged_t3d),
-            ],
-            check=True,
-        )
-        merged_brush_text = merged_t3d.read_text(encoding="utf-8")
-        t3d_body = append_merged_brush_dump(t3d_body, merged_brush_text)
-        print(f"{tile_id}: appended BSP brushes (sky authored + compiled level BSP) from {merged_t3d}")
-    elif level_bsp_t3d.is_file():
-        raise SystemExit(
-            f"ERROR {tile_id}: {level_bsp_t3d} without {brushes_t3d}; BrushDump must succeed before prepare"
-        )
-    else:
-        print(f"WARN {tile_id}: no {brushes_t3d} (BSP decks/floors will be missing)")
-    uniq_individuals = sorted(set(individuals))
-    t3d_path = meta_dir / f"{tile_id}.t3d"
-    if t3d_path.is_file():
-        # TerrainInfo placement fields only; BSP brushes are always replaced from the merged dump so
-        # stale authored subtract shells cannot survive beside compiled Model<N> geometry (#2333).
-        existing = t3d_path.read_text(encoding="utf-8")
-        body = patch_t3d_terrain_actor(existing, terrain_info0)
-        if brushes_t3d.is_file():
-            body = strip_brush_actors(body)
-            body = append_merged_brush_dump(body, merged_brush_text)
-        collision_map = build_flag_map_from_static_meshes(static_meshes)
-        body, flag_lines = patch_t3d_static_mesh_collision(body, collision_map)
-        if body != existing:
-            t3d_path.write_text(body, encoding="utf-8")
-            print(f"{tile_id}: updated {t3d_path.name} (terrain patch"
-                  + (" + compiled BSP brushes)" if brushes_t3d.is_file() else "")
-                  + (f"; +{flag_lines} SMA collision flag line(s)" if flag_lines else "") + ")")
-    else:
-        collision_map = build_flag_map_from_static_meshes(static_meshes)
-        t3d_body, flag_lines = patch_t3d_static_mesh_collision(t3d_body, collision_map)
-        t3d_path.write_text(t3d_body, encoding="utf-8")
-        if flag_lines:
-            print(f"{tile_id}: wrote {flag_lines} SMA collision flag line(s) into new {t3d_path.name}")
-    (meta_dir / "StaticMeshActorIndividuals.txt").write_text(
-        "\n".join(uniq_individuals) + "\n", encoding="utf-8"
+    _finish_t3d_and_static_mesh_list(
+        tile_id, src, meta_dir, t3d_body, individuals, static_meshes, terrain_info0
     )
     # watervolumes.json is owned by tools/interlude-extract/rebuild_water_volumes.py (official brush
     # bounds + the map's water shader from the #1670 dump). This importer does not write it at all:
     # a Phase A extract carries coarser volumes, and replacing them broke the water on 17_25 (#2050).
 
 
-    print(f"Wrote meta for {tile_id}: {len(static_meshes)} actors, {len(uniq_individuals)} unique meshes")
+    print(f"Wrote meta for {tile_id}: {len(static_meshes)} actors")
 
 
 if __name__ == "__main__":
