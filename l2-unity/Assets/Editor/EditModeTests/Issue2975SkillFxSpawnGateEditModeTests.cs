@@ -130,11 +130,9 @@ public sealed class Issue2975SkillFxSpawnGateEditModeTests
         profile.maxConcurrentSkillFxT3 = 1;
         try
         {
-            Assert.IsTrue(FxBudgetRegistry.TryAcquire(CrowdDetailTier.T3Far, profile));
-            Assert.AreEqual(1, FxBudgetRegistry.ActiveT3);
-
             var fxGo = new GameObject("fx-budget-release");
-            FxBudgetEffectRelease.AttachIfNeeded(fxGo, RemoteCaster, highPriority: false);
+            Assert.IsTrue(FxBudgetEffectRelease.TryTrackSpawn(fxGo, RemoteCaster, highPriority: false));
+            Assert.AreEqual(1, FxBudgetRegistry.ActiveT3);
             Object.DestroyImmediate(fxGo);
 
             Assert.AreEqual(0, FxBudgetRegistry.ActiveT3);
@@ -211,6 +209,103 @@ public sealed class Issue2975SkillFxSpawnGateEditModeTests
         manager.database = database;
         host.SetActive(true);
         return manager;
+    }
+
+    [Test]
+    public void Fifty_T1_near_casters_all_pass_gate_with_zero_budget_skips()
+    {
+        const int count = 50;
+        const int baseId = 2975100;
+        for (int i = 0; i < count; i++)
+            _tiers[baseId + i] = CrowdDetailTier.T1Near;
+
+        for (int i = 0; i < count; i++)
+        {
+            Assert.IsTrue(
+                SkillFxSpawnGate.TryAllowSpawn(baseId + i, 0, out SkillFxSpawnSkipReason reason),
+                "casterIndex=" + i);
+            Assert.AreEqual(SkillFxSpawnSkipReason.None, reason);
+        }
+
+        Assert.AreEqual(0, SkillFxSpawnGate.BudgetT2SkipCount);
+        Assert.AreEqual(0, SkillFxSpawnGate.BudgetT3SkipCount);
+        Assert.AreEqual(0, FxBudgetRegistry.ActiveT2);
+        Assert.AreEqual(0, FxBudgetRegistry.ActiveT3);
+    }
+
+    [Test]
+    public void Fifty_T3_casters_under_profile_cap_all_track_budget_then_release()
+    {
+        const int count = 50;
+        const int baseId = 2975200;
+        CrowdLodProfile profile = CrowdLodProfileCatalog.LoadActive();
+        Assert.GreaterOrEqual(profile.maxConcurrentSkillFxT3, count);
+
+        for (int i = 0; i < count; i++)
+            _tiers[baseId + i] = CrowdDetailTier.T3Far;
+
+        var tracked = new List<GameObject>(count);
+        try
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Assert.IsTrue(
+                    SkillFxSpawnGate.TryAllowSpawn(baseId + i, 0, out SkillFxSpawnSkipReason reason),
+                    "gate i=" + i);
+                Assert.AreEqual(SkillFxSpawnSkipReason.None, reason);
+
+                var fxGo = new GameObject("fx-t3-" + i);
+                Assert.IsTrue(
+                    FxBudgetEffectRelease.TryTrackSpawn(fxGo, baseId + i, highPriority: false),
+                    "track i=" + i);
+                tracked.Add(fxGo);
+            }
+
+            Assert.AreEqual(count, FxBudgetRegistry.ActiveT3);
+            Assert.AreEqual(0, SkillFxSpawnGate.BudgetT3SkipCount);
+
+            for (int i = 0; i < tracked.Count; i++)
+                Object.DestroyImmediate(tracked[i]);
+
+            Assert.AreEqual(0, FxBudgetRegistry.ActiveT3);
+        }
+        finally
+        {
+            for (int i = 0; i < tracked.Count; i++)
+            {
+                if (tracked[i] != null)
+                    Object.DestroyImmediate(tracked[i]);
+            }
+            ReleaseAllBudgetSlots();
+        }
+    }
+
+    [Test]
+    public void Fifty_interleaved_pipeline_roots_stamp_before_play_survives_BeginStarting()
+    {
+        const int count = 50;
+        const int baseId = 2975300;
+
+        for (int i = 0; i < count; i++)
+        {
+            int casterId = baseId + i;
+            ulong generation = (ulong)(i + 1);
+            var go = new GameObject("skill-visual-" + casterId);
+            SkillCastVisualTag.Stamp(go, casterId, generation);
+
+            if (i % 3 == 0)
+            {
+                SkillCastVisualTag.BeginStarting(baseId + count + 1, 999UL);
+                SkillCastVisualTag.EndStarting();
+            }
+
+            Assert.IsTrue(
+                SkillCastVisualTag.TryRequireForPlayback(go, out int tagCaster, out ulong tagGen),
+                "casterId=" + casterId);
+            Assert.AreEqual(casterId, tagCaster);
+            Assert.AreEqual(generation, tagGen);
+            Object.DestroyImmediate(go);
+        }
     }
 
     sealed class Issue2975StubEffect : BaseEffect

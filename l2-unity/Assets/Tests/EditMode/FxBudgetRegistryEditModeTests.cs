@@ -19,6 +19,19 @@ public sealed class FxBudgetRegistryEditModeTests
     }
 
     [Test]
+    public void HasCapacity_tracks_active_slots()
+    {
+        var profile = ScriptableObject.CreateInstance<CrowdLodProfile>();
+        profile.maxConcurrentSkillFxT3 = 2;
+        Assert.IsTrue(FxBudgetRegistry.HasCapacity(CrowdDetailTier.T3Far, profile));
+        Assert.IsTrue(FxBudgetRegistry.TryAcquire(CrowdDetailTier.T3Far, profile));
+        Assert.IsTrue(FxBudgetRegistry.HasCapacity(CrowdDetailTier.T3Far, profile));
+        Assert.IsTrue(FxBudgetRegistry.TryAcquire(CrowdDetailTier.T3Far, profile));
+        Assert.IsFalse(FxBudgetRegistry.HasCapacity(CrowdDetailTier.T3Far, profile));
+        Object.DestroyImmediate(profile);
+    }
+
+    [Test]
     public void T3_caps_concurrent_other_casts()
     {
         var profile = ScriptableObject.CreateInstance<CrowdLodProfile>();
