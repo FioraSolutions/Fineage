@@ -149,7 +149,11 @@ public partial class L2SlotManager
 
     private void PauseAndShowQuantity(int count)
     {
-        QuantityInputPacketServices.Window.ShowWindow(count);
+        string name = ResolveCrystallizeItemDisplayName(_slotTemp);
+        string prompt = string.IsNullOrEmpty(name)
+            ? string.Empty
+            : InterludeSystemMsgFormat.Format(ShopQuantityLimits.SystemMsgMoveQuantity, name);
+        QuantityInputPacketServices.Window.ShowWindow(count, prompt);
         QuantityInputPacketServices.Window.OnButtonOk += OnSelectedQuantity;
     }
 

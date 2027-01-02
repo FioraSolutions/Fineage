@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Opens <see cref="DealerWindow"/> for private-store purchase / sell-to / manage-buy flows.</summary>
@@ -6,17 +7,21 @@ public static class NetPrivateStoreUi
 {
     const int SysstringPrivateShopTitle = 498;
 
-    public static void OpenSellStoreBrowse(NetPrivateStoreSellList list)
+    /// <summary>Browse another player's sell store (Refs #3007 quantity + #3008 purchase).</summary>
+    public static void OnSellListReceived(NetPrivateStoreSellList list)
     {
+        if (list.StoreObjectId <= 0)
+            return;
+
         DealerWindow dealer = MerchantPacketServices.Dealer;
         if (dealer == null)
         {
-            FineageLog.Error(FineageLogCategory.Net, "PrivateStoreListSell: DealerWindow is not bound.");
+            Debug.LogError("[PrivateStore] DealerWindow is not bound; cannot open sell-list browse.");
             return;
         }
 
-        var products = NetPrivateStoreProducts.FromSellList(list);
-        if (products.Count == 0)
+        List<Product> goods = ProductsFromSellList(list.Items);
+        if (goods.Count == 0)
         {
             FineageLog.Warn(
                 FineageLogCategory.Net,
@@ -26,16 +31,23 @@ public static class NetPrivateStoreUi
         try
         {
             dealer.SetPrivateStoreMessage(list.Message);
-            dealer.SetProductType(ProductType.PrivateStorePurchase);
-            dealer.ApplyInterludeChrome(SysstringPrivateShopTitle);
-            dealer.UpdateBuyData(products, false, list.StoreObjectId);
-            dealer.UpdateDataForm((int)Math.Min(list.BuyerAdena, int.MaxValue), 0, 0, 0);
+            dealer.BeginPrivateStoreBuyBrowse(
+                list.StoreObjectId,
+                goods,
+                (int)Math.Min(list.BuyerAdena, int.MaxValue));
             dealer.ShowWindowToCenter();
         }
         catch (Exception ex)
         {
             Debug.LogWarning("[PrivateStore] sell browse window: " + ex.Message);
         }
+    }
+
+    /// <summary>Used by #3007 EditMode reflection; delegates to <see cref="NetPrivateStoreProducts"/>.</summary>
+    static List<Product> ProductsFromSellList(NetPrivateStoreSellRow[] items)
+    {
+        var list = new NetPrivateStoreSellList { StoreObjectId = 0, Items = items ?? Array.Empty<NetPrivateStoreSellRow>() };
+        return NetPrivateStoreProducts.FromSellList(list);
     }
 
     public static void OpenBuyStoreBrowse(NetPrivateStoreBuyList list)

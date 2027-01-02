@@ -2,14 +2,26 @@ using System.Collections.Generic;
 using UnityEngine;
 using static L2Slot;
 
-/// <summary>Private-store manage-buy price entry after quantity (Interlude PrivateShopWnd dialog 333 / 444).</summary>
+/// <summary>Private-store browse commit (#3007) and manage-buy price entry (#3008).</summary>
 public partial class DealerWindow
 {
+    const int SysstringPrivateShopTitle = 498;
     const int DialogIdPrivateStorePrice = 9333;
+
     Product _pendingManageBuySource;
     int _pendingManageBuyCount;
     int _pendingManageBuyPosition;
     List<Product> _pendingManageBuyServerList;
+
+    /// <summary>Browse another player's sell store (buy from list).</summary>
+    public void BeginPrivateStoreBuyBrowse(int storeObjectId, List<Product> goods, int buyerAdena)
+    {
+        SetProductType(ProductType.PrivateStorePurchase);
+        ApplyInterludeChrome(SysstringPrivateShopTitle);
+        UpdateBuyData(goods, false, storeObjectId);
+        double percent = _maxWeight > 0 ? (_currentDataWeight * 100.0) / _maxWeight : 0;
+        UpdateDataForm(buyerAdena, percent, _currentDataWeight, _maxWeight);
+    }
 
     void MaybePromptManageBuyPrice(SlotType type, List<Product> listServer, int position, int selectCount)
     {

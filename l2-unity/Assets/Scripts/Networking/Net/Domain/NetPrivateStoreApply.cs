@@ -11,7 +11,7 @@ public static class NetPrivateStoreApply
 
         NetPrivateStoreSellList list = NetPrivateStoreMappings.ToSellList(msg);
         NetPrivateStoreSession.ApplySellList(list);
-        QueueApplyIncomingPacketServices.Queue(() => NetPrivateStoreUi.OpenSellStoreBrowse(list));
+        QueueApplyIncomingPacketServices.Queue(() => NetPrivateStoreUi.OnSellListReceived(list));
     }
 
     public static void ApplyPrivateStoreListBuy(PrivateStoreListBuyNetMsg msg)

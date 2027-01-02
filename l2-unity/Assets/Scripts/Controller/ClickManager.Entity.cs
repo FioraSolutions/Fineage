@@ -66,8 +66,7 @@ public partial class ClickManager
             Targets.SetAttackTarget();
 
         if (clickedEntity is PlayerEntity && !GameCtrl.IsHeld
-            && (NetPlayerStoreRegistry.IsManufactureStore(clickTarget.Identity.Id)
-                || NetPlayerStoreRegistry.IsBrowsingStore(clickTarget.Identity.Id)))
+            && NetPlayerStoreRegistry.HasOpenStore(clickTarget.Identity.Id))
         {
             ZoneCommands.Send(new RequestPrivateStoreListCommand(clickTarget.Identity.Id));
             return;
