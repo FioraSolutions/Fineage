@@ -57,7 +57,7 @@ public partial class ToolTipSimple
                 break;
             case (int)SlotType.BuffPanel:
                 SkillInstance instance = AuxiliaryGameUIPacketServices.Buffer.GetCellByPosition(position);
-                SetBuffPanelToolTip(instance, template);
+                SetBuffPanelToolTip(instance, template, position);
                 break;
             case (int)SlotType.Gear:
                 SetSimpleItemSingleToolTip(GetGearTooltipItem(
@@ -66,25 +66,25 @@ public partial class ToolTipSimple
         }
     }
 
-    private void SetBuffPanelToolTip(SkillInstance instance , TemplateContainer template)
+    private void SetBuffPanelToolTip(SkillInstance instance, TemplateContainer template, int trayPosition)
     {
-        if (instance != null)
+        if (instance == null || instance.SkillID <= 0)
         {
-            int skillId = instance.SkillID;
-            float buffTimeLeft = AuxiliaryGameUIPacketServices.Buffer.GetLeftTimeByPosition(skillId);
-
-            VisualElement updateElement = SetSkillToolTip(instance, template, buffTimeLeft);
-            BindingLeftTime(updateElement, buffTimeLeft, skillId);
+            _windowEle.style.display = DisplayStyle.None;
+            _showToolTip.Hide(null);
+            return;
         }
-    }
 
-    private void BindingLeftTime(VisualElement updateElement , float buffTimeLeft , int skillId)
-    {
-        if (updateElement != null && buffTimeLeft > 0)
-        {
-            Action<int, float> timeUpdateHandler = (skillId, timeLeft) => HandleTimeLeftUpdated(skillId, timeLeft, updateElement);
-            AuxiliaryGameUIPacketServices.Buffer.TrackSkillId(skillId);
-            AuxiliaryGameUIPacketServices.Buffer.SetSubscrible(timeUpdateHandler);
-        }
+        float buffTimeLeft = AuxiliaryGameUIPacketServices.Buffer.GetLeftTimeByPosition(trayPosition);
+        AbnormalStatusTooltipBinder.Bind(
+            template,
+            instance.SkillID,
+            instance.Level,
+            buffTimeLeft,
+            ResolveSysString,
+            TablePacketServices.SkillNames,
+            BuffRemainingTimeFormatter.ResolveSecondsSuffix());
+        _buffTooltipTemplate = template;
+        _buffHoverSkillId = instance.SkillID;
     }
 }

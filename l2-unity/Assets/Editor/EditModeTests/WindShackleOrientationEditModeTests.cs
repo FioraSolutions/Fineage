@@ -108,7 +108,7 @@ public sealed class WindShackleOrientationEditModeTests
         Assert.IsNotNull(cast, "skill 1206 casting m_u009_a");
         Assert.IsNotNull(shot, "skill 1206 shot m_u009_c");
 
-        Assert.AreEqual(EffectAttachmentPoint.CasterCenter, cast.Attachment, "casting attachment");
+        Assert.AreEqual(EffectAttachmentPoint.CasterTrail, cast.Attachment, "casting attachment");
         Assert.IsFalse(cast.OnTarget, "casting on caster");
         Assert.IsTrue(cast.Follow, "casting follow");
         Assert.IsTrue(cast.RelativeToCylinder, "casting relative-to-cylinder");
@@ -116,7 +116,7 @@ public sealed class WindShackleOrientationEditModeTests
         Assert.AreEqual(0f, cast.OffsetY, 1e-4f, "casting offset y");
         Assert.AreEqual(-1f, cast.OffsetZ, 1e-4f, "casting offset z (cylinder units)");
 
-        Assert.AreEqual(EffectAttachmentPoint.TargetCenter, shot.Attachment, "shot attachment");
+        Assert.AreEqual(EffectAttachmentPoint.TargetCenter, shot.Attachment, "shot _ta ring at target cylinder center");
         Assert.AreEqual(0f, shot.OffsetX, 1e-4f, "shot offset x");
         Assert.AreEqual(0f, shot.OffsetY, 1e-4f, "shot offset y");
         Assert.AreEqual(0f, shot.OffsetZ, 1e-4f, "shot offset z");

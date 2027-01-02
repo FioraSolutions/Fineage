@@ -42,9 +42,8 @@ public static class TargetWindowLayoutResolver
             ShowRankName = false,
             ShowPledge = pledgeBlock,
             ShowAlliance = pledgeBlock,
-            // Crest pipeline not wired; keep hidden even when pledge text shows (retail uses crest + offset names).
-            ShowPledgeCrest = false,
-            ShowAllianceCrest = false,
+            ShowPledgeCrest = pledgeBlock && targetData?.Identity != null && targetData.Identity.ClanCrestId > 0,
+            ShowAllianceCrest = pledgeBlock && targetData?.Identity != null && targetData.Identity.AllyCrestId > 0,
             // The frame expand button belongs to the window frame, so it shows for every target.
             ShowExpandButton = true,
             ShowMobProperties = isMobLike && expanded && hasMobPropertyIcons,

@@ -12,9 +12,8 @@ public static class MagicCastMotionOwnership
     /// True while the pawn's live skill run is executing a <see cref="SkillPlanPlayback.CastOverride"/> phase
     /// on a bound cast motion graph (local hero and remote users / watchers).
     /// </summary>
-    public static bool CastGraphOwnsPhases(int objectId)
+    public static bool CastGraphOwnsPhases(int objectId, IAnimationManager animations)
     {
-        IAnimationManager animations = AnimationPacketServices.Animations;
         if (animations == null)
             return false;
 

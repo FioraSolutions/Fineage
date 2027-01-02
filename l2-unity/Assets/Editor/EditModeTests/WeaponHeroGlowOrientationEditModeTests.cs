@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// Hero weapon glow must use the same UE weapon-axis frame as enchant glow (junk1A/B vs junk2A/B).

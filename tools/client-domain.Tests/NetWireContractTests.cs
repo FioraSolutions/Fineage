@@ -425,6 +425,7 @@ public class NetWireContractTests
         Assert.Equal(0x035C, NetOpcode.ShortCutDelete);
         Assert.Equal(0x035D, NetOpcode.EtcStatusUpdate);
         Assert.Equal(0x03E1, NetOpcode.ClientSetTime);
+        Assert.Equal(0x0400, NetOpcode.DoorGateAnswer);
 
         // Lobby 0x02xx
         Assert.Equal(0x0207, NetOpcode.SelectCharacter);
@@ -611,6 +612,35 @@ public class NetWireContractTests
         Assert.Equal(5, forced.Length);
         Assert.True(NetCodec.DecodeAttackRequest(forced).Forced);
         Assert.Equal(1, forced[4]);
+    }
+
+    [Fact]
+    public void AttackRefused_carries_target_forced_and_attack_active()
+    {
+        byte[] payload = NetCodec.EncodeAttackRefused(new AttackRefusedNetMsg
+        {
+            TargetObjectId = 42,
+            Forced = 1,
+            AttackActive = 0
+        });
+
+        Assert.Equal(6, payload.Length);
+        Assert.Equal((ushort)0x0345, NetOpcode.AttackRefused);
+
+        AttackRefusedNetMsg decoded = NetCodec.DecodeAttackRefused(payload);
+        Assert.Equal(42, decoded.TargetObjectId);
+        Assert.Equal(1, decoded.Forced);
+        Assert.Equal(0, decoded.AttackActive);
+    }
+
+    [Fact]
+    public void ActionFailed_is_empty_payload_at_0x034A()
+    {
+        byte[] payload = NetCodec.EncodeActionFailed();
+        Assert.Empty(payload);
+        Assert.Equal((ushort)0x034A, NetOpcode.ActionFailed);
+        NetCodec.DecodeActionFailed(payload);
+        Assert.Throws<FormatException>(() => NetCodec.DecodeActionFailed(new byte[] { 0 }));
     }
 
     /// <summary>

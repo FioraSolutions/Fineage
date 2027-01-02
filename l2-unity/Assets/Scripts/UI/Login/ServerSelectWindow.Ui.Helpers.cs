@@ -1,69 +1,89 @@
-using System;
-
 using System.Collections;
 using System.Collections.Generic;
+using Fineage.Net.Contract;
 using UnityEngine;
-using UnityEngine.UIElements;
-using VContainer;
 
 public partial class ServerSelectWindow : L2Window
 {
-    public void UpdateServerList(int lastServer, List<ServerData> serverData, Dictionary<int, int> charsOnServers) {
+    /// <summary>L2J legacy ServerList path (Interlude LoginClient).</summary>
+    public void UpdateServerList(int lastServer, List<ServerData> serverData, Dictionary<int, int> charsOnServers)
+    {
+        _ = charsOnServers;
+        _netLiveList = null;
+        _netPingMsByServerId.Clear();
         ResetWindow();
 
         _serverData = serverData;
+        var legacyRows = new List<(int serverId, string name, string traffic, string type, bool online)>();
+        for (int i = 0; i < serverData.Count; i++)
+        {
+            ServerData entry = serverData[i];
+            legacyRows.Add((
+                entry.serverId,
+                ParseServerName(entry.serverId),
+                ParseServerTraffic(entry.status),
+                "Normal",
+                entry.status != 0));
+        }
 
-        for (int i = 0; i < serverData.Count; i++) {
-            charsOnServers.TryGetValue(serverData[i].serverId, out int charCount);
+        ApplyPresentation(ServerSelectPresentation.FromLegacyRows(legacyRows, lastServer));
 
-            AddServerRow(i, ParseServerName(serverData[i].serverId), ParseServerPing(serverData[i].status), ParseServerStatus(serverData[i].status), charCount);
-
-            if (serverData[i].serverId == lastServer) {
+        for (int i = 0; i < serverData.Count; i++)
+        {
+            if (serverData[i].serverId == lastServer)
                 SelectServer(i);
-            }
         }
 
-        for(int i = serverData.Count; i < 20; i++) {
-            //AddServerRow(i, "", "", "" ,  -1);
-        }
-
-        if(lastServer == 0 && _serverData != null && _serverData.Count > 0) {
+        if (lastServer == 0 && _serverData != null && _serverData.Count > 0)
             SelectServer(0);
-        }
 
         if (FineageDev.AutoAdvanceLobby && _serverData != null && _serverData.Count > 0)
-            StartCoroutine(AutoConfirm());
+            StartCoroutine(AutoConfirmLegacy());
     }
 
-    private IEnumerator AutoConfirm() {
+    void ApplyPresentation(ServerSelectListPresentation presentation)
+    {
+        _listPresentation = presentation;
+        if (_listContentContainer == null || _rowTemplate == null)
+            return;
+
+        _serverRowElements = ServerSelectUiBinder.BindRows(
+            _listContentContainer,
+            _rowTemplate,
+            presentation,
+            SelectServer);
+    }
+
+    IEnumerator AutoConfirmLegacy()
+    {
         yield return null;
         yield return null;
         if (!_isWindowHidden)
             ConfirmButtonPressed();
     }
 
-    public void SelectServer(int rowId) {
-        for (int i = 0; i < _serverElements.Count; i++) {
-            _serverElements[i].RemoveFromClassList("selected");
-        }
-
-        if(_serverElements.Count - 1 < rowId) {
+    public void SelectServer(int rowId)
+    {
+        if (_charSelectEntryLock)
             return;
-        }
 
-        _serverElements[rowId].AddToClassList("selected");
+        _selectedRowIndex = rowId;
+        ServerSelectUiBinder.SelectRowIndex(_serverRowElements, rowId);
 
-        if(_serverData == null || _serverData.Count == 0 
-            || _serverData.Count - 1 < rowId || _serverData[rowId].ip == null) {
+        if (_listPresentation == null || rowId < 0 || rowId >= _listPresentation.Rows.Count)
             return;
+
+        _selectedServerId = _listPresentation.Rows[rowId].ServerId;
+
+        if (_netLiveList != null)
+            SetNetConfirmEnabled(IsSelectedServerSelectableForNet());
+
+        if (_serverData != null && rowId < _serverData.Count)
+        {
+            ServerData entry = _serverData[rowId];
+            if (entry.ip == null)
+                return;
+            _selectServerData = entry;
         }
-
-        _selectServerData = _serverData[rowId];
-        SetServerId(_serverData[rowId].serverId);
-
-        //Debug.Log("Server selected: " + _selectedServerId);
-
-        // Net has no server-list step: FineageWireConfig.ZoneHost/ZonePort already point at the
-        // zone we hand off to, so the Interlude ServerIp/ServerPort stash is gone.
     }
 }

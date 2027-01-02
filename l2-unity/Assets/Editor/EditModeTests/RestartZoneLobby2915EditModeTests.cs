@@ -255,7 +255,10 @@ public sealed class RestartZoneLobby2915EditModeTests
         Invoke(session, "BeginZoneLobbyRestartToCharacterSelect");
         Invoke(session, "TickConnectionHealth");
         Assert.IsTrue(monitor.HasUnansweredPing, "zone lobby must drive Ping without SessionObjectId");
-        Assert.Greater(ReadOutboundPumpQueueCount(zone), 0, "Ping must be queued on the zone transport");
+        Assert.Greater(
+            ReadOutboundStreamLength(zone),
+            0,
+            "Ping must be written on the zone transport (pump may drain the send queue immediately)");
     }
 
     [Test]
@@ -698,7 +701,12 @@ public sealed class RestartZoneLobby2915EditModeTests
 
         var transport = new NetTransport(_ => { }, null);
         SetPrivate(transport, "_client", client);
-        SetPrivate(transport, "_stream", new MemoryStream());
+        var stream = new MemoryStream();
+        SetPrivate(transport, "_stream", stream);
+        object outbound = GetPrivate(transport, "_outbound");
+        outbound.GetType()
+            .GetMethod("Attach", InstanceAny, null, new[] { typeof(Stream) }, null)
+            .Invoke(outbound, new object[] { stream });
         return transport;
     }
 
@@ -716,6 +724,17 @@ public sealed class RestartZoneLobby2915EditModeTests
         PropertyInfo countProperty = queue.GetType().GetProperty("Count", InstanceAny);
         Assert.IsNotNull(countProperty, queue.GetType().Name + ".Count");
         return (int)countProperty.GetValue(queue);
+    }
+
+    static long ReadOutboundStreamLength(NetTransport transport)
+    {
+        object stream = GetPrivate(transport, "_stream");
+        Assert.IsNotNull(stream, "NetTransport._stream");
+        if (stream is MemoryStream memory)
+            return memory.Length;
+        PropertyInfo length = stream.GetType().GetProperty("Length", InstanceAny);
+        Assert.IsNotNull(length, stream.GetType().Name + ".Length");
+        return (long)length.GetValue(stream);
     }
 
     static Type FindType(string name)

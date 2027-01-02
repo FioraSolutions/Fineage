@@ -18,6 +18,9 @@ OPCODE_PATH = OPCODE_DIR / "NetOpcode.cs"
 HANDLERS_PATH = REPO_ROOT / "l2-unity/Assets/Scripts/Networking/Net/NetZoneDispatch.Handlers.cs"
 
 CONST_RE = re.compile(r"public const ushort (?P<name>\w+)\s*=\s*0x(?P<hex>[0-9A-Fa-f]+)")
+UNCHECKED_CONST_RE = re.compile(
+    r"public const ushort (?P<name>\w+)\s*=\s*unchecked\s*\("
+)
 CASE_RE = re.compile(
     r"case\s+(?:NetOpcode|WeddingNetOpcode)\.(?P<name>\w+)\s*:"
 )
@@ -48,6 +51,11 @@ OUTBOUND_EXPLICIT = frozenset(
         "DeleteCharacter",
         "DeleteResult",
         "RestoreCharacter",
+        # Lobby 0x020C..0x020F — login-port server select; not NetZoneDispatch (#1556).
+        "ListServers",
+        "ServerList",
+        "SelectServer",
+        "SelectServerResult",
         "ZoneAuth",
         "EnterWorld",
         "MoveInput",
@@ -78,6 +86,8 @@ OUTBOUND_EXPLICIT = frozenset(
         "TradeAnswerRequest",
         "TradeAddItemRequest",
         "TradeDoneRequest",
+        "DoorGateAnswer",
+        "EvaluateRequest",
         "ValidatePosition",
         "RequestActionUse",
         "RequestAutoSoulShot",
@@ -193,13 +203,21 @@ def main() -> int:
         print(f"missing handlers file: {args.handlers_file}", file=sys.stderr)
         return 1
 
+    opcode_text_parts: list[str] = []
     opcodes: dict[str, str] = {}
     if args.opcode_file.is_file():
-        opcodes.update(parse_opcodes(args.opcode_file.read_text(encoding="utf-8")))
+        text = args.opcode_file.read_text(encoding="utf-8")
+        opcode_text_parts.append(text)
+        opcodes.update(parse_opcodes(text))
     for extra in sorted(OPCODE_DIR.glob("*.cs")):
         if extra == args.opcode_file:
             continue
-        opcodes.update(parse_opcodes(extra.read_text(encoding="utf-8")))
+        text = extra.read_text(encoding="utf-8")
+        opcode_text_parts.append(text)
+        opcodes.update(parse_opcodes(text))
+    unchecked_names: set[str] = set()
+    for text in opcode_text_parts:
+        unchecked_names.update(m.group("name") for m in UNCHECKED_CONST_RE.finditer(text))
     handled = parse_handled(args.handlers_file.read_text(encoding="utf-8"))
 
     missing: list[str] = []
@@ -215,7 +233,8 @@ def main() -> int:
             continue
         missing.append(f"{name} (no direction comment; not handled and not OUTBOUND_EXPLICIT)")
 
-    unknown_handled = sorted(name for name in handled if name not in opcodes)
+    known_names = set(opcodes.keys()) | unchecked_names
+    unknown_handled = sorted(name for name in handled if name not in known_names)
     if unknown_handled:
         print("NetZoneDispatch references unknown NetOpcode names:", file=sys.stderr)
         for name in unknown_handled:

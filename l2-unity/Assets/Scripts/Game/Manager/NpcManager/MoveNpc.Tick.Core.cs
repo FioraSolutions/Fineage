@@ -37,10 +37,9 @@ public partial class MoveNpc : MonoBehaviour
                     Vector3 dest = new Vector3(gravityOffTarget.x, transform.position.y, gravityOffTarget.z);
                     if (L2PawnWalk.TryStep(transform.position, dest, monsterSpeed, Time.deltaTime, out Vector3 stepped))
                     {
-                        float serverY = _entity?.Identity != null
-                            ? _entity.Identity.ServerPosition.y
-                            : transform.position.y;
-                        transform.position = WorldPlacement.KeepOnBrushForPawn(stepped, serverY);
+                        transform.position = _entity != null
+                            ? PawnGroundingAuthority.KeepOnWalkGround(_entity, stepped)
+                            : stepped;
                     }
 
                     if (lookDir.sqrMagnitude > 0.0001f)
@@ -70,11 +69,10 @@ public partial class MoveNpc : MonoBehaviour
         _isMove = false;
         _isFollow = false;
 
-        float serverY = _entity?.Identity != null
-            ? _entity.Identity.ServerPosition.y
-            : transform.position.y;
-        Vector3 dest = new Vector3(target.x, serverY, target.z);
-        transform.position = WorldPlacement.KeepOnBrushForPawn(dest, serverY);
+        Vector3 dest = new Vector3(target.x, transform.position.y, target.z);
+        transform.position = _entity != null
+            ? PawnGroundingAuthority.KeepOnWalkGround(_entity, dest)
+            : dest;
         _detectedIsMove = false;
         if (EntityActionPacketServices.Actions != null)
             EntityActionPacketServices.Actions.NotifyArrived(_entity);

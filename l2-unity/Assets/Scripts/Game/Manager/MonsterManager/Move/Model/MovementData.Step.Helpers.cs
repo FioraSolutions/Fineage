@@ -2,26 +2,48 @@ using UnityEngine;
 
 public partial class MovementData
 {
-    private Vector3 ApplyCharInfoGravityAndGround(Vector3 position, float deltaTime, out bool grounded)
+    private Vector3 ApplyCharInfoGravityAndGround(
+        Vector3 position,
+        float deltaTime,
+        out bool grounded,
+        bool locomotionActive)
     {
-        // GroundMask is only Terrain | StaticMesh | Brush. Orc-camp sheets often
-        // sit on Default, so a SphereCast on that mask misses and the old gravity
-        // branch walked the pawn through the mesh. KeepOnBrush uses the same
-        // walkable layers as spawn and does not free-fall on a miss.
-        float serverY = PawnGroundReferenceY(position.y);
-        Vector3 stood = WorldPlacement.KeepOnBrushForPawn(position, serverY);
+        if (L2PawnWalkEntity.IsCharInfoPawn(_entity)
+            && _entity.Identity != null
+            && !PawnGroundingAuthority.ExemptFromWalkGroundClamp(_entity))
+        {
+            Vector3 serverAuth = _entity.Identity.ServerPosition;
+            bool feetOnWalkMesh = locomotionActive
+                || WorldPlacement.HasFloorWithin(position, WorldGrounding.SnapToleranceMeters);
+            if (!_charInfoWalkGroundProbe.ShouldProbeFloor(
+                    locomotionActive,
+                    position,
+                    serverAuth,
+                    feetOnWalkMesh))
+            {
+                _verticalVelocity = 0f;
+                grounded = feetOnWalkMesh;
+                return position;
+            }
+        }
+
+        Vector3 stood = PawnGroundingAuthority.KeepOnWalkGround(_entity, position);
         _verticalVelocity = 0f;
         grounded = Mathf.Abs(stood.y - position.y) <= 0.05f || stood.y > position.y;
+
+        if (L2PawnWalkEntity.IsCharInfoPawn(_entity)
+            && _entity.Identity != null
+            && !locomotionActive
+            && !PawnGroundingAuthority.ExemptFromWalkGroundClamp(_entity))
+        {
+            _charInfoWalkGroundProbe.MarkAtRestOnFloor(position, _entity.Identity.ServerPosition);
+        }
+
         return stood;
     }
 
-    float PawnGroundReferenceY(float fallbackY)
-    {
-        if (_entity?.Identity == null)
-            return fallbackY;
-        _entity.Identity.RememberServerPosition();
-        return _entity.Identity.ServerPosition.y;
-    }
+    float PawnGroundReferenceY(float fallbackY) =>
+        PawnGroundingAuthority.LocomotionGroundReferenceY(_entity, fallbackY);
 
     public void Move(Vector3 direction , float speed)
     {

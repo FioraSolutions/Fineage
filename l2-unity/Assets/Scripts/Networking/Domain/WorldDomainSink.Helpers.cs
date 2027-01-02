@@ -16,7 +16,6 @@ public sealed partial class WorldDomainSink : IWorldDomainSink
                 add.UserAppearance,
                 add.UserAlikeDead,
                 add.UserCurHpAuthoritative);
-            _worldApply.OnCharInfoWireApplied(charInfo);
             _worldApply.UpdateUser(charInfo);
         }
         else if (add.Kind == KnownlistKind.Npc && add.NpcIdentity != null)
@@ -26,7 +25,6 @@ public sealed partial class WorldDomainSink : IWorldDomainSink
                 add.NpcStatus,
                 add.NpcStats,
                 add.NpcAppearance);
-            _worldApply.OnNpcInfoWireApplied(npcInfo);
             _worldApply.UpdateNpc(npcInfo);
         }
     }

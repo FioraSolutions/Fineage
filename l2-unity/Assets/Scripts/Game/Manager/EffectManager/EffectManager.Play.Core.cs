@@ -6,6 +6,8 @@ using VContainer.Unity;
 
 public partial class EffectManager
 {
+    static readonly HashSet<string> MissingPrefabLogged = new HashSet<string>(StringComparer.Ordinal);
+
     public void PlayEffect(int id, Transform target, MagicCastData castData = null)
     {
         // PlayEffect parents under target — container is only for impact proxies.
@@ -22,19 +24,24 @@ public partial class EffectManager
 
         if (!found || prefab == null || target == null)
         {
-            Debug.LogWarning(
-                "[EffectManager] abort id=" + id +
-                " found=" + found +
-                " prefab=" + (prefab != null ? prefab.name : "null") +
-                " target=" + (target != null) +
-                " comment=" + (found ? entry.Comment : ""));
+            string mesh = target != null ? EffectBoneAliasResolver.PrimaryMeshNameForEntity(target.gameObject) : "-";
+            string key = id + "|" + mesh;
+            if (MissingPrefabLogged.Add(key))
+            {
+                Debug.LogError(
+                    "[EffectManager] missing charge/effect prefab id=" + id +
+                    " found=" + found +
+                    " prefab=" + (prefab != null ? prefab.name : "null") +
+                    " targetMesh=" + mesh +
+                    " comment=" + (found ? entry.Comment : ""));
+            }
             return;
         }
 
         if (!WorldShortEffectVisibility.ShouldShowEphemeralPlayEffect(id, target))
             return;
 
-        if (!TryGateSkillFx(target, castData))
+        if (!TryGateSkillFx(target, castData, out _))
             return;
 
         CompositeEffectV2 srcV2 = prefab as CompositeEffectV2;
@@ -55,12 +62,23 @@ public partial class EffectManager
         instance.gameObject.SetActive(true);
         using (MagicSkillUseTrace.Measure("effect.setup"))
             instance.Setup(entry.Settings, castData, target);
+        if (found && entry.UseWeaponShot && instance is CompositePrefabEffect weaponShotComposite)
+            weaponShotComposite.BindStandaloneWeaponShotPlayback();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // EffectDoublePlayLog.TrackManagerPlay(id, prefab != null ? prefab.name : "null");
 #endif
         using (MagicSkillUseTrace.Measure("effect.play"))
             instance.Play();
-        TrackFxBudget(instance.gameObject, target, castData);
+        if (!TrackFxBudget(instance.gameObject, target, castData))
+        {
+            Debug.LogError(
+                "[EffectManager] charge/effect id=" + id + " lost T2/T3 FX budget after play objectId=" +
+                ResolveCasterEntityId(target));
+            EffectSettings settings = entry.Settings;
+            FineageObjectDestroy.Destroy(instance.gameObject, settings != null
+                ? settings.defaultLifeTime + settings.hideTime
+                : 4f);
+        }
         CompositeEffectV2 v2 = instance as CompositeEffectV2;
         ShotOrbDebug.Log(
             "[ShotOrb] EffectManager.Play done id=" + id +

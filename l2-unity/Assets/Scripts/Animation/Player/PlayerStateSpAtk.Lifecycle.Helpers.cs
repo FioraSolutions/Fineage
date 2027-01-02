@@ -82,17 +82,13 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
 
     public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        if (Animations != null)
-        {
-            // The same name the finish reports (SwitchToIdle): the played state, else this state's motion.
-            int enterId = AnimatorUtils.GetObjectId(animator);
-            string entered = Animations.GetCurrentAnimationName(enterId);
-            _phaseToken = Animations.RecordStateEnter(enterId, string.IsNullOrEmpty(entered) ? motionName : entered);
-        }
-        else
-        {
-            _phaseToken = default;
-        }
+        // The same name the finish reports (SwitchToIdle): the played state, else this state's motion.
+        int enterId = AnimatorUtils.GetObjectId(animator);
+        IAnimationManager roster = Animations(animator);
+        if (roster == null)
+            return;
+        string entered = roster.GetCurrentAnimationName(enterId);
+        _phaseToken = roster.RecordStateEnter(enterId, string.IsNullOrEmpty(entered) ? motionName : entered);
         _isSwitchIdle = false;
 
         float startHit = AnimationDataCache.GetEventTimeByName(animator, motionName, eventStartHitName);
@@ -122,19 +118,19 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
             {
                 _linearPatkSpd = AnimPlayback.AuthoredRate;
             }
-            Animations.SetStatePAtkSpeed(objectId, _linearPatkSpd, "PlayerStateSpAtk.Lifecycle.Helpers.cs");
+            Animations(animator)?.SetStatePAtkSpeed(objectId, _linearPatkSpd, "PlayerStateSpAtk.Lifecycle.Helpers.cs");
         }
         else if (serverTimeMs > 0 && _eventHitTimeInClip > 0.01f)
         {
             _linearPatkSpd = SpAtkSpeedMath.HitWindowSpeed(_eventHitTimeInClip, serverTimeMs);
-            Animations.SetStatePAtkSpeed(objectId, _linearPatkSpd, "PlayerStateSpAtk.Lifecycle.Helpers.cs");
+            Animations(animator)?.SetStatePAtkSpeed(objectId, _linearPatkSpd, "PlayerStateSpAtk.Lifecycle.Helpers.cs");
         }
         else
         {
             World world = WorldApplyPacketServices.GameWorld;
             Entity entity = world != null ? world.GetEntityNoLockSync(objectId) : null;
-            _linearPatkSpd = Animations.ApplyLinearMeleePAtkSpeed(
-                objectId, motionName, clipLength);
+            _linearPatkSpd = Animations(animator)?.ApplyLinearMeleePAtkSpeed(
+                objectId, motionName, clipLength) ?? _linearPatkSpd;
         }
 
         // The cast playable graph owns this Animator. Update from OnStateEnter

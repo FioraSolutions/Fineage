@@ -1,8 +1,8 @@
 <engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <engine:Template name="AlertTemplate" src="project://database/Assets/Resources/Data/UI/_Elements/Template/DefaultAlertWindow.uxml?fileID=9197481963319205126&amp;guid=ff18b20ce9c354b4793e7275a5588057&amp;type=3#DefaultAlertWindow" />
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <engine:Instance name="AlertTemplate" template="AlertTemplate" style="overflow: visible; width: 257px; height: 384px; bottom: 0; position: absolute; max-width: none; max-height: none;">
+    <engine:Instance name="AlertTemplate" template="AlertTemplate" class="il-native-clan-detailed-info-alerttemplate">
         <AttributeOverrides element-name="Darkener" enabled="true" />
-        <engine:GroupBox name="content" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 5px; padding-bottom: 5px; padding-left: 3px; position: absolute; flex-shrink: 1; flex-grow: 1; width: 100%; height: 98%; top: 2px; padding-right: 8px;" />
+        <engine:GroupBox name="content" class="il-native-clan-detailed-info-content" />
     </engine:Instance>
 </engine:UXML>

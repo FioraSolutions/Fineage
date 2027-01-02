@@ -12,9 +12,11 @@ REPO = Path(__file__).resolve().parents[2]
 
 OPAQUE_SPECULAR_SHADER_TABLE_RELATIVE = "Data/Meta/Materials/ue2-shader-opaque-specular.tsv"
 MASKED_TEXTURE_TABLE_RELATIVE = "Data/Meta/Materials/ue2-texture-masked.tsv"
+ARMOR_CUTOUT_TABLE_RELATIVE = "Data/Meta/Materials/ue2-actor-armor-cutout.tsv"
 
 OPAQUE_SPECULAR_SHADER_TABLE = REPO / "l2-unity/Assets/StreamingAssets" / OPAQUE_SPECULAR_SHADER_TABLE_RELATIVE
 MASKED_TEXTURE_TABLE = REPO / "l2-unity/Assets/StreamingAssets" / MASKED_TEXTURE_TABLE_RELATIVE
+ARMOR_CUTOUT_TABLE = REPO / "l2-unity/Assets/StreamingAssets" / ARMOR_CUTOUT_TABLE_RELATIVE
 
 
 def naming_implies_cutout(name: str) -> bool:

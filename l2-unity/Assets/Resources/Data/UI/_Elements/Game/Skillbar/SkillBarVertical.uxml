@@ -5,7 +5,7 @@
       12 px top rail (SmallWndTopRail) + 46x492 shortcut_backv at y=12.
       Top controls (0..32) absolute; 3 slot groups (453 px) + bottom controls (19 px) in native flex (32 + 453 + 19 = 504).
     -->
-    <ui:VisualElement name="SkillBar1" class="skillbar skillbar-vertical">
+    <ui:VisualElement name="SkillBar1" class="skillbar skillbar-vertical il-native-skillbar-vertical">
         <ui:VisualElement name="ShortcutBack" class="il-shortcut-back-v" picking-mode="Ignore" />
         <ui:VisualElement name="DragArea" class="skillbar-drag-vertical" />
         <ui:VisualElement name="TopControls" class="il-shortcut-top-controls-v" picking-mode="Ignore">

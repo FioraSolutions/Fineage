@@ -784,6 +784,7 @@ NEEDED = {
     "MenuWnd": ["MenuWnd"],
     "SystemMenuWnd": ["SystemMenuWnd"],
     "ZoneTitleWnd": ["ZoneTitleWnd"],
+    "LoadingWnd": ["LoadingWnd"],
 }
 
 

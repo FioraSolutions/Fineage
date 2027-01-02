@@ -119,6 +119,13 @@ public sealed partial class FineageZoneTransport
             return true;
         }
 
+        DoorGateAnswerCommand netDoorGateAnswer = command as DoorGateAnswerCommand;
+        if (netDoorGateAnswer != null)
+        {
+            Session.SendDoorGateAnswer(netDoorGateAnswer.Response);
+            return true;
+        }
+
         if (command is RequestWithdrawalPartyCommand)
         {
             Session.SendPartyLeaveRequest();
@@ -228,6 +235,13 @@ public sealed partial class FineageZoneTransport
         RequestTradeCommand netRequestTrade = command as RequestTradeCommand;        if (netRequestTrade != null)
         {
             Session.SendTradeRequest(netRequestTrade.TargetObjectId);
+            return true;
+        }
+
+        RequestEvaluateCommand netRequestEvaluate = command as RequestEvaluateCommand;
+        if (netRequestEvaluate != null)
+        {
+            Session.SendEvaluateRequest(netRequestEvaluate.TargetObjectId);
             return true;
         }
 

@@ -4,13 +4,23 @@ using UnityEngine;
 public static partial class EntitySpawnShared
 {
     /// <summary>
-    /// Client pick volume for NPC/monster hover and click (#930, #2310, #3017).
-    ///
-    /// Gameplay uses the retail collision cylinder from npcgrp (unchanged here for range, movement, packets).
-    /// The <c>click_area</c> trigger box is the axis-aligned union of that cylinder and the Wait-pose body mesh
-    /// bounds measured in pawn root local space (several samples of the Wait clip, body renderers only).
-    /// Results are cached per model mesh id and root draw scale.
+    /// Rebuilds <c>click_area</c> after visual grounding and idle sampling so Wait body bounds match
+    /// the grounded mesh in world space (#3284). Call once per spawn after
+    /// <see cref="NpcSpawnVisualGrounding.TryApply"/>.
     /// </summary>
+    public static void RefreshNpcPickVolumeAfterSpawnVisuals(GameObject go, Entity entity)
+    {
+        if (go == null || entity == null)
+            return;
+
+        Npcgrp grp = ResolveNpcgrpForPickVolume(entity);
+        if (grp == null)
+            return;
+
+        NpcPickVolumeBounds.InvalidateWaitBodyCache(go, grp);
+        ApplyNpcPickVolume(go, entity, grp);
+    }
+
     public static void ApplyNpcPickVolume(GameObject go, Entity npc, Npcgrp npcgrp)
     {
         if (go == null)
@@ -116,5 +126,20 @@ public static partial class EntitySpawnShared
         throw new InvalidOperationException(
             "[NpcPickVolume] npc id=" + npcId + " class=" + (npcgrp != null ? npcgrp.ClassName : "<no npcgrp>")
             + ": no collision_radius/collision_height in npcgrp and no Interlude class default, cannot build the pick volume");
+    }
+
+    static Npcgrp ResolveNpcgrpForPickVolume(Entity entity)
+    {
+        if (entity is MonsterEntity monster
+            && monster.NpcData != null
+            && monster.NpcData.Npcgrp != null)
+            return monster.NpcData.Npcgrp;
+
+        if (entity is NpcEntity npc
+            && npc.NpcData != null
+            && npc.NpcData.Npcgrp != null)
+            return npc.NpcData.Npcgrp;
+
+        return null;
     }
 }

@@ -7,7 +7,7 @@
 # A playtest-* or v* tag runs this file from the tagged commit, so the first
 # client can be published before the workflow exists on main.
 # Personal activation is UNITY_EMAIL + UNITY_PASSWORD via game-ci/unity-builder v6.
-# Host defaults: fineage.evpoint.by, login.fineage.evpoint.by:2106, game.fineage.evpoint.by:7777.
+# Host defaults: fineage.world, login.fineage.world:2106, game.fineage.world:7777.
 # See Docs/PLAYTEST_RELEASE.md.
 
 name: release-clients
@@ -39,15 +39,15 @@ on:
         required: false
         type: string
       public_host:
-        description: Override landing host (default fineage.evpoint.by)
+        description: Override landing host (default fineage.world)
         required: false
         type: string
       login_host:
-        description: Override login host (default login.fineage.evpoint.by)
+        description: Override login host (default login.fineage.world)
         required: false
         type: string
       game_host:
-        description: Override game host (default game.fineage.evpoint.by)
+        description: Override game host (default game.fineage.world)
         required: false
         type: string
       login_port:

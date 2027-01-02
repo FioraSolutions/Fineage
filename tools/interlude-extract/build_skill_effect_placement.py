@@ -25,6 +25,8 @@ DOCS = ROOT / "l2-unity/docs/interlude-ref"
 SKILLS = DOCS / "skills"
 README = DOCS / "README.md"
 STREAM = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/SkillVisual"
+SOCKET_OVERRIDES = SKILLS / "skill-effect-placement-socket-overrides.tsv"
+SOCKET_OVERRIDE_VALUES = frozenset({"weapon_trail", "cylinder_center"})
 MAX_PART = 18 * 1024 * 1024
 
 # Interlude Engine.u SkillAction_LocateEffect.EAttachMethod
@@ -450,6 +452,44 @@ def write_placement(rows) -> None:
     print(f"placement rows={len(rows)} -> {tsv}")
 
 
+def copy_socket_overrides() -> None:
+    """Sync committed casting _ta socket overrides (not generated with placement)."""
+    path = SOCKET_OVERRIDES
+    if not path.is_file():
+        raise SystemExit(f"missing {path}")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if len(lines) < 2:
+        raise SystemExit(f"{path} has no data rows")
+    header = lines[0].split("\t")
+    required = (
+        "skill_id",
+        "phase",
+        "effect_class",
+        "fineage_casting_ta_socket",
+        "fineage_casting_ta_socket_source",
+    )
+    for name in required:
+        if name not in header:
+            raise SystemExit(f"{path} header missing {name}")
+    socket_col = header.index("fineage_casting_ta_socket")
+    for i, line in enumerate(lines[1:], start=2):
+        if not line.strip() or line.startswith("#"):
+            continue
+        cols = line.split("\t")
+        if len(cols) <= socket_col:
+            raise SystemExit(f"{path}:{i} missing socket column")
+        socket = cols[socket_col].strip()
+        if socket and socket not in SOCKET_OVERRIDE_VALUES:
+            raise SystemExit(f"{path}:{i} unknown fineage_casting_ta_socket={socket!r}")
+    STREAM.mkdir(parents=True, exist_ok=True)
+    dest = STREAM / "skill-effect-placement-socket-overrides.txt"
+    dest.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    data_rows = sum(
+        1 for line in lines[1:] if line.strip() and not line.startswith("#")
+    )
+    print(f"socket overrides rows={data_rows} -> {dest}")
+
+
 def write_gap(rows, stats, sound_rows=None, sound_stats=None) -> None:
     def skills_where(pred):
         return {r["skill_id"] for r in rows if pred(r)}
@@ -760,6 +800,7 @@ def main() -> None:
             shard_lineageeffect()
     rows, stats = build_placement()
     write_placement(rows)
+    copy_socket_overrides()
     from build_skill_effect_sounds import build_sound_rows, write_sounds
     sound_rows, sound_stats = build_sound_rows(rows)
     write_sounds(sound_rows, sound_stats)

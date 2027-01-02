@@ -21,6 +21,24 @@ public sealed class NpcSpawnAnimResourceTake2601EditModeTests
     }
 
     [Test]
+    public void TryLoadCreatureLocomotion_fox_m00_locomotion_clips_load_from_npcgrp_folder()
+    {
+        string[] slots = { "wait", "walk", "run", "atk01", "atkwait" };
+        for (int i = 0; i < slots.Length; i++)
+        {
+            string slot = slots[i];
+            AnimationClip clip = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
+                "fox_m00",
+                "fox_m00",
+                "Fox_anim",
+                slot,
+                null);
+            Assert.IsNotNull(clip, "fox_m00 slot " + slot);
+            StringAssert.StartsWith("fox_m00.ao_", clip.name);
+        }
+    }
+
+    [Test]
     public void TryLoadCreatureLocomotion_plainRun_traderFElf_resolves_without_throw()
     {
         Assert.DoesNotThrow(() =>
@@ -69,7 +87,6 @@ public sealed class NpcSpawnAnimResourceTake2601EditModeTests
 
     [TestCase("a_fighterguild_teacher_fdarkelf_m00", "a_fighterguild_teacher_FDarkElf_anim", "wait")]
     [TestCase("a_mageguild_teacher_fdarkelf_m00", "a_mageguild_teacher_FDarkElf_anim", "wait")]
-    [TestCase("a_wharfinger_mhuman_m00", "a_wharfinger_MHuman_anim", "wait")]
     [TestCase("e_collector_teacher_mdwarf_m00", "e_collector_teacher_MDwarf_anim", "wait")]
     public void TryLoadCreatureLocomotion_plainWait_with_1hs_only_shipped_take_resolves(
         string folderStem,
@@ -86,6 +103,30 @@ public sealed class NpcSpawnAnimResourceTake2601EditModeTests
         StringAssert.Contains("wait_1hs", clip.name.ToLowerInvariant());
     }
 
+    [TestCase("a_wharfinger_mhuman_m00", "a_wharfinger_MHuman_anim")]
+    [TestCase("a_fisherA_Mhuman_m00", "a_wharfinger_MHuman_anim")]
+    public void TryLoadCreatureLocomotion_fishingGuildMesh_plainWait_resolves_wait_Pole_take(
+        string folderStem,
+        string meshAnim)
+    {
+        Assert.AreEqual(
+            "pole",
+            NpcAnimationClipBinder.NormalizeWeaponSuffixForMesh(
+                folderStem,
+                meshAnim,
+                null,
+                AnimTweenTable.Instance));
+
+        AnimationClip clip = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
+            folderStem,
+            folderStem,
+            meshAnim,
+            "wait",
+            "pole");
+        Assert.IsNotNull(clip);
+        StringAssert.Contains("wait_pole", clip.name.ToLowerInvariant());
+    }
+
     [Test]
     public void TryLoadCreatureLocomotion_missingResourceTakeRow_logs_error_and_returns_null()
     {
@@ -93,7 +134,7 @@ public sealed class NpcSpawnAnimResourceTake2601EditModeTests
             LogType.Error,
             new Regex(
                 @"\[InterludeAnim\] clip missing InterludeAnimResourceTake catalog row missing.*"
-                + "animTweenSequence=atk01 meshAnim=a_fighterguild_teacher_Mhuman_anim"));
+                + @"sequence=atk01.*reason=missing_take_row.*meshAnim=a_fighterguild_teacher_Mhuman_anim"));
 
         AnimationClip clip = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
             "a_fighterguild_teacher_mhuman_m00",

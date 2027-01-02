@@ -31,6 +31,7 @@ public partial class NpcNameTable
 
 
     private Dictionary<int, NpcName> _npcNames;
+    private HashSet<int> _loggedMissingIds = new HashSet<int>();
 
     public Dictionary<int, NpcName> NpcNames { get { return _npcNames; } }
 

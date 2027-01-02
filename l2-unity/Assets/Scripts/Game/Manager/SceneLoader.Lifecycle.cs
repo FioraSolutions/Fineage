@@ -69,7 +69,7 @@ public partial class SceneLoader : MonoBehaviour
 
     private IEnumerator LoadLobbyAndCacheGame()
     {
-        WorldTransitionOverlay.Show();
+        LoginStartupLoadingOverlay.Show();
         Manager.StartLoading();
         var lobbyLoadResult = new MapTileLoadAttemptResult[1] { MapTileLoadAttemptResult.None };
         yield return LoadSceneAdditiveIfNeeded(_lobbyScene, MapTileLoadInvocation.WorldEntry, lobbyLoadResult);

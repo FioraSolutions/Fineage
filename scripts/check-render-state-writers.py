@@ -46,6 +46,10 @@ OWN_STATE = {
     "Scripts/UI/Game/Nameplate/Rendering/L2NameplateScreenBatch.Core.cs": (1, "nameplate batch"),
     "Scripts/UI/Game/Nameplate/Rendering/L2NameplateScreenBatch.Upload.Core.cs": (1, "nameplate batch"),
     "Scripts/Fineage.Game/Rendering/Terrain/L2TerrainLayerStack.cs": (1, "terrain layer stack material"),
+    "Scripts/Combat/Gear/WeaponGlowView.Effect.cs": (
+        3,
+        "weapon enchant glow overlay: additive One/One blend and ZWrite off on c_u effect materials",
+    ),
 }
 TO_ROUTE = {
     "Editor/Terrain/L2InterludeMaterialBinder.cs": (17, "bake binder writes cull/clip/blend/ZWrite from props itself "

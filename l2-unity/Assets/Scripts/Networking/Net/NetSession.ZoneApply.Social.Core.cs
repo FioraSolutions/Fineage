@@ -17,8 +17,12 @@ public sealed partial class NetSession
     {
         string shown = NetSystemLines.Resolve(message.Id, message.Text, message.Params);
         NetChatFeed.NoteSystem(shown);
+        if (PetInventoryCommandGate.HasPending)
+            PetWindowPacketServices.OnSystemMessageDisplayed();
 
-        if (message.Id == SysMsgResurrectionOffer)
+        if (DoorGateConfirmAsk.IsGateConfirmMessage(message.Id))
+            DoorGateConfirmAsk.HandleFromSystemMessage(message.Id, shown);
+        else if (message.Id == SysMsgResurrectionOffer)
             ShowResurrectionOffer(shown);
     }
 

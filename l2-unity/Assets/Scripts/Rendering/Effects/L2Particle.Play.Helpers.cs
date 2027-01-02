@@ -13,7 +13,7 @@ public partial class L2Particle
         _playStartedAt = Time.time;
         RebindHostOwnedEmissionIfNeeded();
         ResetTimer();
-        if (!_skipScheduledDestroyForDebug && !SkipsScheduledLifetimeDestroy)
+        if (!_skipScheduledDestroyForDebug && !SkipsScheduledLifetimeDestroy && _settings != null)
             DestoryEffect(_settings, _castData);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -43,6 +43,11 @@ public partial class L2Particle
 
     public void ResetTimer()
     {
+        if (!IsLifetimeOwnedByHost)
+        {
+            ClearLifetimeHostBinding();
+        }
+
         RebindHostOwnedEmissionIfNeeded();
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -51,6 +56,7 @@ public partial class L2Particle
 #endif
         RefreshParticleGroups();
         L2FxAlphaBlendDrawOrder.Apply(this);
+        L2FxEmitterIndexDrawOrder.Apply(this);
         ConfigurePrePlayModules();
 
         for (int i = 0; i < _particleGroups.Length; i++)
@@ -129,5 +135,11 @@ public partial class L2Particle
         }
 
         _particleGroups = refreshed.ToArray();
+    }
+
+    /// <summary>UC <c>Emitters(n)</c> order from baked <see cref="_particleGroups"/>.</summary>
+    public EffectPart[] GetParticleGroupsInAuthoringOrder()
+    {
+        return _particleGroups;
     }
 }

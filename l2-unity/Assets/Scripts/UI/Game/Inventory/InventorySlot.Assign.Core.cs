@@ -6,6 +6,9 @@ public partial class InventorySlot
 {
     public void AssignEmpty()
     {
+        if (_objectId != 0 || _id != 0)
+            ResetItemClickTiming();
+
         //_slotElement.AddToClassList("empty");
         _empty = true;
         _id = 0;
@@ -18,7 +21,12 @@ public partial class InventorySlot
         RefreshEnchantMark();
         if (_slotElement != null)
         {
-            if (_slotElement.ClassListContains("il-native-inventory-bag-slot"))
+            if (L2SlotIconView.IsDealerItemSlot(_slotElement))
+            {
+                L2SlotIconView.Clear(_slotElement);
+                L2SlotIconView.PaintEmptyDealerItemSlot(_slotBg);
+            }
+            else if (_slotElement.ClassListContains("il-native-inventory-bag-slot"))
             {
                 L2SlotIconView.Clear(_slotElement);
                 if (_slotBg != null)
@@ -45,7 +53,11 @@ public partial class InventorySlot
     public void AssignProduct(Product item)
     {
         _slotElement.RemoveFromClassList("empty");
-        
+
+        int nextObjectId = item != null ? item.ObjId : 0;
+        int nextItemId = item != null ? item.ItemId : 0;
+        if (nextObjectId != _objectId || nextItemId != _id)
+            ResetItemClickTiming();
 
         if (item != null)
         {
@@ -69,6 +81,8 @@ public partial class InventorySlot
         {
             if (_id > 0)
                 L2SlotIconView.SetItemIcon(_slotBg, _id);
+            else if (L2SlotIconView.IsDealerItemSlot(_slotElement))
+                L2SlotIconView.PaintEmptyDealerItemSlot(_slotBg);
             else
                 L2SlotIconView.PaintEmptyInventorySlot(_slotBg, _slotElement);
             // Shop/dealer products never use inventory/trade drag (floating DragIcon).

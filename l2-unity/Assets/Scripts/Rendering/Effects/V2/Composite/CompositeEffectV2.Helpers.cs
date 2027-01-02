@@ -18,6 +18,9 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
 
     protected override void PlayV2()
     {
+        if (!TryBeginCompositePlayback())
+            return;
+
         RepairEmptyV2PartsIfNeeded();
         int partCount = _v2Parts != null ? _v2Parts.Length : 0;
         int spawnable = 0;
@@ -42,6 +45,7 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
         if (!HasSpawnableV2Parts)
         {
             ShotOrbDebug.LogWarning("[ShotOrb] PlayV2 abort — no spawnable V2 parts on " + name);
+            ScheduleCompositeRootLifetimeDestroy();
             return;
         }
 
@@ -61,15 +65,20 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
             SpawnPendingAnimationShootParts(shotsOnly: false);
         StartV2PendingRoutineIfNeeded();
         StartV2ShootWatchdogIfNeeded();
-        if (!SkipDestroyCompositeByLifetime && !SkipsScheduledLifetimeDestroy)
-        {
-            EffectSettings lifeTimeSettings = SelectLifetimeSettings();
-            if (lifeTimeSettings != null)
-            {
-                ExtendLifetimeThroughProjectileImpact(lifeTimeSettings);
-                DestoryEffect(lifeTimeSettings, _castData);
-            }
-        }
+        ScheduleCompositeRootLifetimeDestroy();
+    }
+
+    void ScheduleCompositeRootLifetimeDestroy()
+    {
+        if (SkipDestroyCompositeByLifetime || SkipsScheduledLifetimeDestroy)
+            return;
+
+        EffectSettings lifeTimeSettings = SelectLifetimeSettings();
+        if (lifeTimeSettings == null)
+            return;
+
+        ExtendLifetimeThroughProjectileImpact(lifeTimeSettings);
+        DestoryEffect(lifeTimeSettings, _castData);
     }
 
     protected override void PreparePartPlayback(CompositePrefabPart part, BaseEffect instance)

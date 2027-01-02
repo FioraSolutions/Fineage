@@ -11,17 +11,35 @@ public sealed class DeadMobPickVolume3048EditModeTests
 {
     const string WolfPrefab = "Assets/Resources/Data/Animations/LineageMonsters/wolf_m00/wolf_m00.prefab";
     const string WolfDeathClip = "Assets/Resources/Data/Animations/LineageMonsters/wolf_m00/wolf_m00.ao_death.anim";
-    const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt";
+    const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp.txt";
     const int WolfNpcId = 20120;
 
     readonly List<GameObject> _tearDown = new List<GameObject>();
+    AnimationManager _animations;
+    IAnimationManager _previousAnimations;
+    readonly List<EntityHandle> _registeredAnimHandles = new List<EntityHandle>();
 
     [SetUp]
-    public void SetUp() => NpcPickVolumeBounds.ClearForTests();
+    public void SetUp()
+    {
+        NpcPickVolumeBounds.ClearForTests();
+        _animations = new AnimationManager();
+        _previousAnimations = ControllerPacketServices.Animations;
+        ControllerPacketServices.Bind(animations: _animations);
+        EntitySpawnShared.SetEditModeSpawnAnimationFallback(_animations);
+    }
 
     [TearDown]
     public void TearDown()
     {
+        for (int i = _registeredAnimHandles.Count - 1; i >= 0; i--)
+            _animations.UnregisterController(_registeredAnimHandles[i]);
+        _registeredAnimHandles.Clear();
+
+        ControllerPacketServices.Bind(animations: _previousAnimations);
+        _previousAnimations = null;
+        _animations = null;
+
         for (int i = _tearDown.Count - 1; i >= 0; i--)
         {
             if (_tearDown[i] != null)
@@ -30,6 +48,7 @@ public sealed class DeadMobPickVolume3048EditModeTests
 
         _tearDown.Clear();
         NpcPickVolumeBounds.ClearForTests();
+        EntitySpawnShared.SetEditModeSpawnAnimationFallback(null);
     }
 
     static Npcgrp LoadNpcgrpRow(int npcId)
@@ -64,16 +83,36 @@ public sealed class DeadMobPickVolume3048EditModeTests
         instance.SetActive(true);
         _tearDown.Add(instance);
 
-        MonsterEntity entity = instance.GetComponent<MonsterEntity>();
+        MonsterEntity entity = EntitySpawnShared.FindOnPrefab<MonsterEntity>(instance);
         if (entity == null)
-            entity = instance.AddComponent<MonsterEntity>();
+        {
+            Animator animator = instance.GetComponentInChildren<Animator>(true);
+            GameObject host = animator != null ? animator.gameObject : instance;
+            entity = host.GetComponent<MonsterEntity>();
+            if (entity == null)
+                entity = host.AddComponent<MonsterEntity>();
+        }
+
         entity.NpcData = new NpcData(new NpcName { Name = "Wolf" }, grp);
         EnsureRuntime(entity);
+        entity.Initialize();
+        RegisterWolfAnimation(instance, entity);
 
         EntitySpawnShared.EnsureEntityClickArea(instance);
         EntitySpawnShared.ApplyNpcPickVolume(instance, entity, grp);
         Physics.SyncTransforms();
         return entity;
+    }
+
+    void RegisterWolfAnimation(GameObject instance, MonsterEntity entity)
+    {
+        NetworkAnimationController nac = EntitySpawnShared.FindOnPrefab<NetworkAnimationController>(instance);
+        Assert.IsNotNull(nac, "wolf prefab must have NetworkAnimationController for creature death visuals");
+        EntitySpawnShared.BindPawnAnimationManager(nac, _animations, entity.Identity.Id);
+        PooledNpcAnimatorLifecycle.ResetAnimators(instance);
+        nac.Initialize();
+        AnimPlayback.RestoreAnimatorSpeed(nac);
+        _registeredAnimHandles.Add(_animations.RegisterController(entity.Identity.Id, nac, entity));
     }
 
     static void EnsureRuntime(MonsterEntity entity)
@@ -86,11 +125,21 @@ public sealed class DeadMobPickVolume3048EditModeTests
             entity.Identity = new EntityIdentity { Id = 304800 + entity.GetInstanceID(), EntityType = EntityType.Monster, NpcId = WolfNpcId };
     }
 
-    static BoxCollider PickBox(GameObject go)
+    static BoxCollider PickBox(MonsterEntity entity)
     {
-        Transform area = go.transform.Find(EntitySpawnShared.ClickAreaName);
+        GameObject pawnRoot = NpcPickVolumeLifeSync.ResolvePawnRootForEntity(entity);
+        Assert.IsNotNull(pawnRoot, "pawn root with click_area missing");
+        Transform area = pawnRoot.transform.Find(EntitySpawnShared.ClickAreaName);
         Assert.IsNotNull(area, "click_area missing");
         return area.GetComponent<BoxCollider>();
+    }
+
+    static CharacterController LivingController(MonsterEntity entity)
+    {
+        CharacterController cc = entity.GetCharacterController();
+        Assert.IsNotNull(cc, "wolf prefab must have CharacterController");
+        Assert.IsTrue(cc.enabled, "precondition: living wolf uses CharacterController");
+        return cc;
     }
 
     static Entity PickEntity(Ray ray)
@@ -118,11 +167,11 @@ public sealed class DeadMobPickVolume3048EditModeTests
     {
         MonsterEntity front = SpawnWolf(new Vector3(0f, 0f, 0f));
         MonsterEntity back = SpawnWolf(new Vector3(0f, 0f, 6f));
-        float livingPickHeight = PickBox(front.gameObject).bounds.size.y;
+        float livingPickHeight = PickBox(front).bounds.size.y;
         Assert.Greater(livingPickHeight, 1f, "precondition: living wolf pick volume is tall");
 
         KillViaPlayDeath(front, alreadyCorpse: false);
-        float corpsePickHeight = PickBox(front.gameObject).bounds.size.y;
+        float corpsePickHeight = PickBox(front).bounds.size.y;
         Assert.Less(corpsePickHeight, livingPickHeight * 0.65f, "corpse pick must be much shorter than living");
 
         float aimY = livingPickHeight * 0.45f;
@@ -152,9 +201,9 @@ public sealed class DeadMobPickVolume3048EditModeTests
     public void Mob_already_dead_on_spawn_gets_flat_pick_volume_immediately()
     {
         MonsterEntity entity = SpawnWolf(Vector3.zero);
-        float livingHeight = PickBox(entity.gameObject).bounds.size.y;
+        float livingHeight = PickBox(entity).bounds.size.y;
         KillViaPlayDeath(entity, alreadyCorpse: true);
-        float corpseHeight = PickBox(entity.gameObject).bounds.size.y;
+        float corpseHeight = PickBox(entity).bounds.size.y;
         Assert.Less(corpseHeight, livingHeight * 0.65f);
         Assert.GreaterOrEqual(corpseHeight, NpcPickVolumeBounds.CorpsePickMinHeightMeters * 0.9f);
     }
@@ -163,13 +212,13 @@ public sealed class DeadMobPickVolume3048EditModeTests
     public void Revive_and_pool_reuse_restore_standing_pick_volume()
     {
         MonsterEntity entity = SpawnWolf(Vector3.zero);
-        float livingHeight = PickBox(entity.gameObject).bounds.size.y;
+        float livingHeight = PickBox(entity).bounds.size.y;
         KillViaPlayDeath(entity, alreadyCorpse: false);
-        Assert.Less(PickBox(entity.gameObject).bounds.size.y, livingHeight * 0.65f);
+        Assert.Less(PickBox(entity).bounds.size.y, livingHeight * 0.65f);
 
         entity.SetDead(false);
         Physics.SyncTransforms();
-        float revivedHeight = PickBox(entity.gameObject).bounds.size.y;
+        float revivedHeight = PickBox(entity).bounds.size.y;
         Assert.AreEqual(livingHeight, revivedHeight, 0.05f, "SetDead(false) / revive must restore living pick volume");
 
         KillViaPlayDeath(entity, alreadyCorpse: true);
@@ -177,8 +226,47 @@ public sealed class DeadMobPickVolume3048EditModeTests
         EntitySpawnShared.ResetNpcRuntimeForSpawn(entity);
         EntitySpawnShared.ApplyNpcPickVolume(entity.gameObject, entity, entity.NpcData.Npcgrp);
         Physics.SyncTransforms();
-        float respawnHeight = PickBox(entity.gameObject).bounds.size.y;
+        float respawnHeight = PickBox(entity).bounds.size.y;
         Assert.AreEqual(livingHeight, respawnHeight, 0.05f, "pool-style respawn must restore living pick volume");
+    }
+
+    [Test]
+    public void Living_corpse_keeps_CharacterController_enabled_until_death_pose_holds()
+    {
+        MonsterEntity entity = SpawnWolf(Vector3.zero);
+        CharacterController cc = LivingController(entity);
+        entity.SetDead(true);
+        Assert.IsTrue(cc.enabled, "CC stays up while the death clip falls to the floor");
+        entity.ActionSlot.DeathPoseHeld = true;
+        NpcCorpseCharacterControllerLifeSync.OnCorpseLanded(entity);
+        Assert.IsFalse(cc.enabled, "landed corpse must disable CharacterController");
+    }
+
+    [Test]
+    public void Already_corpse_play_death_disables_CharacterController_immediately()
+    {
+        MonsterEntity entity = SpawnWolf(Vector3.zero);
+        CharacterController cc = LivingController(entity);
+        KillViaPlayDeath(entity, alreadyCorpse: true);
+        Assert.IsFalse(cc.enabled);
+    }
+
+    [Test]
+    public void Revive_and_pool_reuse_re_enable_CharacterController()
+    {
+        MonsterEntity entity = SpawnWolf(Vector3.zero);
+        CharacterController cc = LivingController(entity);
+        KillViaPlayDeath(entity, alreadyCorpse: true);
+        Assert.IsFalse(cc.enabled);
+
+        entity.SetDead(false);
+        Assert.IsTrue(cc.enabled, "SetDead(false) must re-enable CharacterController");
+
+        KillViaPlayDeath(entity, alreadyCorpse: true);
+        entity.SetDead(false);
+        EntitySpawnShared.ResetNpcRuntimeForSpawn(entity);
+        EntitySpawnShared.ApplyNpcPickVolume(entity.gameObject, entity, entity.NpcData.Npcgrp);
+        Assert.IsTrue(cc.enabled, "pool-style respawn must re-enable CharacterController");
     }
 
     [Test]
@@ -187,7 +275,7 @@ public sealed class DeadMobPickVolume3048EditModeTests
         MonsterEntity wolf = SpawnWolf(Vector3.zero);
         KillViaPlayDeath(wolf, alreadyCorpse: false);
         SampleDeathVisible(wolf.gameObject);
-        Bounds pick = PickBox(wolf.gameObject).bounds;
+        Bounds pick = PickBox(wolf).bounds;
 
         Renderer[] bodies = NpcPickVolumeBounds.CollectBodyRenderers(wolf.gameObject);
         Assert.Greater(bodies.Length, 0);

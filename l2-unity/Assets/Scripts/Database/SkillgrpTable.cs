@@ -11,6 +11,9 @@ using VContainer;
 
 public partial class SkillgrpTable : ISkillgrpLookup
 {
+    /// <summary>Non-visual skillgrp columns for rows that exist in Interlude skillgrp.dat (#3140).</summary>
+    public const string InterludeSkillgrpSupplementRelativePath = "Data/Meta/Skillgrp_Supplement.txt";
+
     private static SkillgrpTable _instance;
 
     [Obsolete("Use [Inject] SkillgrpTable or TablePacketServices.SkillGrps instead")]

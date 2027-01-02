@@ -1,0 +1,8 @@
+# Frozen baseline for Fineage #3050: mob skill_id>=4000, binding=unresolved, level 1 — shrink-only (remove when Ready at all checked levels).
+# Listed skills are not Ready at L1 (Missing / Unresolved), not necessarily skill_visual_effect=[None].
+
+skill_id	level	name	group	source_note	reason
+4159	1	none	F	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	H5 class in table source missing from skill-effects-h5-placement.txt; Resolve Unresolved fail-soft (table source desc=4159 -> l2_4159_skill)
+4584	1	none	E	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	Effect class not in effect-prefabs index / not imported under Resources/Data/Effects: s_u099_rapier_ca_a
+4656	1	none	E	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	Effect class not in effect-prefabs index / not imported under Resources/Data/Effects: s_u820_magic_cs; s_u820_magic_fl; s_u820_magic_long_ca; s_u820_magic_ta
+4776	1	none	E	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	Effect class not in effect-prefabs index / not imported under Resources/Data/Effects: s_u215_ca; s_u215_ca_sp

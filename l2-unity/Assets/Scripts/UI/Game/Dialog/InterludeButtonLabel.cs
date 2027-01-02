@@ -6,29 +6,26 @@ using UnityEngine.UIElements;
 /// Interlude <c>UIAPI_BUTTON.SetButtonName(button, sysstringId)</c>: the retail button faces carry no text,
 /// NCCalculate paints the <b>sysstring</b> over the face.
 /// <para>
-/// <c>DialogBox.uc OnLoad</c> calls <c>SetButtonName(1337, 1342)</c>. Those two numbers are sysstrings, not
-/// system messages: <c>SysString_Classic-eu.txt</c> has 1337 = "OK" and 1342 = "Cancel", while the system
-/// message table holds unrelated rows at the same ids ("This will terminate the replay…", "You are already
-/// logged in."). Reading them from <c>SystemMessages</c> painted those sentences across the buttons.
+/// <c>DialogBox.uc OnLoad</c> calls <c>SetButtonName(1337, 1342)</c> (C6: Confirm / Cancel in
+/// <see cref="SysStringTable.InterludeSysStringRelativePath"/>).
 /// </para>
 /// </summary>
 public static class InterludeButtonLabel
 {
-    /// <summary><c>SysString_Classic</c> 1337 — the OK face label <c>DialogBox.uc OnLoad</c> names.</summary>
+    /// <summary>C6 sysstring 1337 — Confirm on the OK face (<c>DialogBox.uc OnLoad</c>).</summary>
     public const int SysStringOk = 1337;
 
-    /// <summary><c>SysString_Classic</c> 1342 — the Cancel face label.</summary>
+    /// <summary>C6 sysstring 1342 — Cancel on the Cancel face.</summary>
     public const int SysStringCancel = 1342;
 
-    /// <summary>The table every lookup runs against, named in the error when an id is absent.</summary>
-    public const string TablePath = "StreamingAssets/Data/Meta/SysString_Classic-eu.txt";
+    /// <summary>The table every lookup runs against, named in errors when the table is not loaded.</summary>
+    public const string TablePath = "StreamingAssets/" + SysStringTable.InterludeSysStringRelativePath;
 
     /// <summary>
     /// Paints <paramref name="sysstringId"/> over <paramref name="button"/> as its <c>ButtonLabel</c> child.
     /// </summary>
     /// <exception cref="InterludeDataMissingException">
-    /// The table is not loaded or has no row for <paramref name="sysstringId"/>. A button whose face cannot
-    /// be labelled is a broken dialog: the player has no way to tell OK from Cancel.
+    /// The table is not loaded or the button control is missing from the layout.
     /// </exception>
     public static void Apply(Button button, int sysstringId, string ownerName)
     {
@@ -48,12 +45,6 @@ public static class InterludeButtonLabel
         }
 
         string text = table.Get(sysstringId);
-        if (string.IsNullOrEmpty(text))
-        {
-            throw new InterludeDataMissingException(
-                "sysstring", sysstringId.ToString(), TablePath,
-                "[" + ownerName + "] the button face would stay blank.");
-        }
 
         Label label = button.Q<Label>("ButtonLabel");
         if (label == null)

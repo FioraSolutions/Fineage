@@ -366,7 +366,7 @@ public class ContentPreviewWindow : EditorWindow
         if (!EntitySpawnShared.TryResolveNpc(identity, null, null, null, null, out request))
         {
             Debug.LogError("[ContentPreview] Cannot resolve NPC id=" + _npcId +
-                ". Check Npcgrp_Classic.txt and NpcName data.");
+                ". Check Npcgrp.txt and NpcName data.");
             return null;
         }
 

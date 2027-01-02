@@ -24,12 +24,15 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
     {
         _objectId = AnimatorUtils.GetObjectId(animator);
         ResetPerEnterFields();
-        _graphOwnedVisit = MagicCastMotionOwnership.CastGraphOwnsPhases(_objectId);
+        IAnimationManager roster = Animations(animator);
+        if (roster == null)
+            return;
+        _graphOwnedVisit = MagicCastMotionOwnership.CastGraphOwnsPhases(_objectId, roster);
         if (_graphOwnedVisit)
             return;
 
         // The same name the finish reports (parameterName).
-        _phaseToken = Animations != null ? Animations.RecordStateEnter(_objectId, parameterName) : default;
+        _phaseToken = roster.RecordStateEnter(_objectId, parameterName);
         _castData = EntityActionSkill.ResolveCastData(_objectId);
         // The speed of this state comes from the plan of the run that plays it (#2178); a late enter after the run ended is
         // RunPhaseSpeedLookup's one warning (the state keeps the neutral animator speed 1); an enter before the runner handed
@@ -37,7 +40,7 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
         float targetSpeed = 1.0f;
         if (stateIndex >= 0 && stateIndex <= 2 &&
             RunPhaseSpeedLookup.TryReadState(
-                Animations, _objectId, stateIndex, "PlayerOverriddenMagicAtk " + parameterName, out float planSpeed))
+                roster, _objectId, stateIndex, "PlayerOverriddenMagicAtk " + parameterName, out float planSpeed))
             targetSpeed = planSpeed;
 
         AnimPlayback.SetAnimatorSpeed(animator, targetSpeed);

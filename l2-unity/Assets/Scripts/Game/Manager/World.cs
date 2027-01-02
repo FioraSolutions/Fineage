@@ -68,6 +68,8 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
         get { return _animations; }
     }
 
+    public IAnimationManager SpawnAnimations => _animations;
+
     public void RegisterSpawnAnimation(int objectId, ISpawnAnimator animator, IWorldEntity entity)
     {
         if (animator == null)
@@ -140,6 +142,7 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
 
     public bool OfflineMode { get { return _offlineMode; } }
     public LayerMask GroundMask { get { return _groundMask; } }
+    public LayerMask ClickThroughMask { get { return _clickThroughMask; } }
 
     private static World _instance;
     [System.Obsolete("Use [Inject] instead")]

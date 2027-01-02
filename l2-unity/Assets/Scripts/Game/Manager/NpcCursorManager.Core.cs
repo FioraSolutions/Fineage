@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.UIElements;
 using VContainer;
 
 public partial class NpcCursorManager : MonoBehaviour
@@ -44,76 +45,54 @@ public partial class NpcCursorManager : MonoBehaviour
             TryReloadCursors();
 
         Camera cam = ResolvePickCamera();
-        if (cam == null)
-        {
-            ApplyCursor(DefaultCursorId, _defaultCursor);
-            return;
-        }
-
-        Ray ray = cam.ScreenPointToRay(PollInput.MousePosition);
-        ItemEntity dropEntity = null;
-        ItemDropPicker dropPicker = DropPicker;
-        bool dropHit = dropPicker != null &&
-            dropPicker.TryPick(ray, PickDistance, _stickyDropItem, out dropEntity, out _);
-        _stickyDropItem = dropHit ? dropEntity : null;
-
-        if (dropHit && dropEntity != null)
-        {
-            // Ground loot uses the in-world pickup glyph from nwindow.dll GROUP_CURSOR 107 (Pickup.png),
-            // not UWindow's UI hand (MouseHand) reserved for buttons, map pan, and HTML links.
-            ApplyCursor(PickupCursorId, _hoverCursorPickup);
-            return;
-        }
-
-        // MouseOverUI sticks after the target window opens. The sword cursor
-        // then never comes back while the pointer is on the mob. Trust a fresh pick.
         L2UI ui = SystemUIPacketServices.Ui;
-        if (ui != null && ui.IsPointerOverClickable())
+        VisualElement uiPicked = ui != null ? ui.GetPointerPickedElement() : null;
+        bool pointerOverPanel = ui != null && ui.IsPointerOverPanel();
+
+        WorldPointerPick.Kind worldKind = WorldPointerPick.Kind.None;
+        Entity entity = null;
+
+        if (cam != null)
         {
-            ApplyHandCursor();
-            return;
+            Ray ray = cam.ScreenPointToRay(PollInput.MousePosition);
+            ItemDropPicker dropPicker = DropPicker;
+            Transform localPlayerRoot = ResolveLocalPlayerRootForPick();
+            WorldPointerPick.Resolve(
+                ray,
+                PickDistance,
+                ResolveClickThroughMask(),
+                dropPicker,
+                _stickyDropItem,
+                localPlayerRoot,
+                out WorldPointerPick.Result pick);
+
+            _stickyDropItem = pick.PickKind == WorldPointerPick.Kind.Drop ? pick.Drop : null;
+            worldKind = pick.PickKind;
+            entity = pick.Entity;
         }
 
-        if (ui != null && ui.IsPointerOverPanel())
+        var request = new L2InterludeCursorResolver.Request
         {
-            ApplyCursor(DefaultCursorId, _defaultCursor);
-            return;
-        }
+            WorldKind = worldKind,
+            Entity = entity,
+            UiPicked = uiPicked,
+            PointerOverPanel = pointerOverPanel,
+            ForceAttack = GameCtrl.IsHeld,
+        };
 
-        // Hover cursor SoT (#930): Attackable / talkable on hover, not only when targeted.
-        if (!EntityPick.TryPick(ray, PickDistance, out Entity entity, out _))
-        {
-            ApplyCursor(DefaultCursorId, _defaultCursor);
-            return;
-        }
-
-        ApplyEntityCursor(entity);
+        L2InterludeCursorResolver.ResolvedKind resolved = L2InterludeCursorResolver.ResolveKind(in request);
+        ApplyResolved(resolved);
     }
 
-    void ApplyEntityCursor(Entity entity)
+    void ApplyResolved(L2InterludeCursorResolver.ResolvedKind resolved)
     {
-        switch (EntityInteraction.ResolveCursor(entity))
-        {
-            case EntityInteraction.CursorKind.Attack:
-                ApplyCursor(AtkCursorId, _hoverCursorAtk);
-                break;
-            case EntityInteraction.CursorKind.Talk:
-                ApplyCursor(TalkCursorId, _hoverCursorTalk);
-                break;
-            case EntityInteraction.CursorKind.ForceAttack:
-                GameCursor.Apply(ForceAttackCursorId, _forceAttackCursor, DaggerHotspot);
-                break;
-            case EntityInteraction.CursorKind.ForceAttackHostile:
-                GameCursor.Apply(ForceAttackHostileCursorId, _forceAttackHostileCursor, DaggerHotspot);
-                break;
-            default:
-                ApplyCursor(DefaultCursorId, _defaultCursor);
-                break;
-        }
-    }
+        string assetName = L2InterludeCursorResolver.AssetName(resolved);
+        Texture2D texture = LoadCursorTexture(assetName);
+        if (texture == null)
+            return;
 
-    void ApplyHandCursor()
-    {
-        GameCursor.Apply(HandCursorId, _handCursor, GameCursor.HandHotspot);
+        int id = L2InterludeCursorResolver.GameCursorId(resolved);
+        Vector2 hotspot = L2InterludeCursorResolver.Hotspot(resolved);
+        GameCursor.Apply(id, texture, hotspot);
     }
 }

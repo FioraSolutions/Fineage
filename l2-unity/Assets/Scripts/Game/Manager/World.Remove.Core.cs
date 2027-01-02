@@ -34,6 +34,9 @@ public partial class World
         if (_npcDeco != null)
             _npcDeco.Stop(id);
 
+        EntityWeaponChargeState.ClearCharges(entity);
+        EntityPawnAttachedSkillEffectCleanup.ClearForPawn(entity);
+        EntityPawnStuckArrowCleanup.ClearForPawn(entity);
         UnregisterObject(id, entity);
         if (_appearFade != null)
             _appearFade.Cancel(id);
@@ -76,18 +79,7 @@ public partial class World
         // Debug.Log($"[DeleteObject] RemoveObject DESTROY id={id} name={goName}");
     }
 
-    static void DestroyEntityBodyGameObject(GameObject go)
-    {
-        if (go == null)
-            return;
-
-#if UNITY_EDITOR
-        if (!Application.isPlaying)
-            UnityEngine.Object.DestroyImmediate(go);
-        else
-#endif
-            UnityEngine.Object.Destroy(go);
-    }
+    static void DestroyEntityBodyGameObject(GameObject go) => FineageObjectDestroy.Destroy(go);
 
     void UnregisterObject(int id, Entity entity)
     {
@@ -120,6 +112,11 @@ public partial class World
 
     void BeginActorDisappear(int id, Entity entity, Action<GameObject> onFinished)
     {
+        if (entity != null && entity.Identity != null && entity.Identity.Id > 0)
+        {
+            SkillCastCasterVisualCleanup.EndDetachedCastPresentationForCaster(entity.Identity.Id, entity.transform);
+        }
+
         EntityActionVisual.CancelMove(entity);
         EntityActionVisual.PlayDisappearWait(entity);
         GameObject go = entity != null ? entity.gameObject : null;

@@ -12,7 +12,7 @@ using UnityEngine;
 ///   (line 512), new row offset 3 (line 519); NpcInfo only for NPCs while expanded (lines 277-291).
 /// - interface.xdat TargetStatusWnd.NpcInfo TreeCtrl x=18 y=40 158x33 (docs/ui-original/TargetStatusWnd.json).
 /// - Interlude npcgrp.dat property_list (docs/interlude-ref/dats/npcgrp.tsv) via UIDATA_NPC.GetNpcProperty
-///   (TargetStatusWnd.uc:282-283). Npcgrp_Classic.txt carries later-chronicle extras / level changes.
+///   (TargetStatusWnd.uc:282-283). Npcgrp.txt carries later-chronicle extras / level changes.
 /// </summary>
 public sealed class TargetWindowMobIcons2308EditModeTests
 {
@@ -51,7 +51,7 @@ public sealed class TargetWindowMobIcons2308EditModeTests
 
     static Dictionary<int, string> ReadClassicPropertyLists()
     {
-        string path = Path.Combine(Application.streamingAssetsPath, MetaDir + "/Npcgrp_Classic.txt");
+        string path = Path.Combine(Application.streamingAssetsPath, MetaDir + "/Npcgrp.txt");
         var map = new Dictionary<int, string>();
         foreach (string line in File.ReadAllLines(path))
         {

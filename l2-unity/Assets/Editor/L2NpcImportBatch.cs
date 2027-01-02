@@ -111,9 +111,9 @@ public static class L2NpcImportBatch
     static string BuildOne(Item item, AnimatorController basic, Shader shader)
     {
         string folder = AnimRoot + "/" + item.package + "/" + item.asset;
-        string fbxPath = folder + "/Model/" + item.asset + ".fbx";
-        if (!File.Exists(Abs(fbxPath)))
-            throw new Exception("FBX missing " + fbxPath);
+        string fbxPath = ResolveModelFbxAssetPath(folder, item.asset);
+        if (string.IsNullOrEmpty(fbxPath))
+            throw new Exception("FBX missing under " + folder + "/Model for stem " + item.asset);
 
         AssetDatabase.ImportAsset(fbxPath, ImportAssetOptions.ForceUpdate);
         L2TownNpcFbxImport.EnsureMeterContract(fbxPath);
@@ -149,6 +149,7 @@ public static class L2NpcImportBatch
         {
             mats = BindMaterials(item, shader);
             AssignMaterials(instance, mats, fbxPath, item);
+            SyncFbxPlaceholderModelMaterials(fbxPath, item, mats);
         }
         L2ActorMeshPolicy.DisableSkeletonPlaceholders(instance.transform);
         L2ActorMeshPolicy.DisableAlphaOverlays(instance.transform);
@@ -309,6 +310,26 @@ public static class L2NpcImportBatch
         return asset.Substring(0, cut);
     }
 
+    /// <summary>Interlude mesh folders often name the FBX without the <c>_m00</c> suffix (e.g. a_chamberlain_MHuman.fbx).</summary>
+    internal static string ResolveModelFbxAssetPath(string npcFolderAssetPath, string meshStem)
+    {
+        if (string.IsNullOrEmpty(npcFolderAssetPath) || string.IsNullOrEmpty(meshStem))
+            return null;
+        string modelDir = npcFolderAssetPath + "/Model";
+        string[] candidates =
+        {
+            modelDir + "/" + meshStem + ".fbx",
+            modelDir + "/" + MeshBaseName(meshStem) + ".fbx",
+        };
+        for (int i = 0; i < candidates.Length; i++)
+        {
+            if (File.Exists(Abs(candidates[i])))
+                return candidates[i];
+        }
+
+        return null;
+    }
+
     static string[] Append(string[] src, string extra)
     {
         for (int i = 0; i < src.Length; i++)
@@ -338,6 +359,26 @@ public static class L2NpcImportBatch
         else
             EditorUtility.CopySerialized(canonical, copy);
         EditorUtility.SetDirty(copy);
+    }
+
+    /// <summary>
+    /// FBX import leaves URP Lit stubs under Model/Materials for each Material:: name in the file
+    /// (often different casing from SysTextures). Mirror the resolved actor material for every slot.
+    /// </summary>
+    static void SyncFbxPlaceholderModelMaterials(string fbxPath, Item item, Dictionary<string, Material> mats)
+    {
+        if (mats == null || mats.Count == 0)
+            return;
+        string modelMatDir = AnimRoot + "/" + item.package + "/" + item.asset + "/Model/Materials";
+        foreach (string fbxName in ReadFbxMaterialNames(Abs(fbxPath)))
+        {
+            if (string.IsNullOrEmpty(fbxName) || fbxName.StartsWith("material_", StringComparison.OrdinalIgnoreCase))
+                continue;
+            Material canonical = ResolveSlotMaterial(fbxName, mats);
+            if (canonical == null)
+                continue;
+            SyncModelMaterialCopy(modelMatDir, fbxName, canonical);
+        }
     }
 
     static string FindTexAsset(string folder, string asset)
@@ -681,7 +722,42 @@ public static class L2NpcImportBatch
             }
         }
 
+        MergeSiblingModelAnimClips(stem, outDir, map);
         return map;
+    }
+
+    /// <summary>
+    /// Town NPC mesh FBXs are often static (meter contract) while locomotion lives as sibling
+    /// <c>Model/*.anim</c> exports. Import must wire overrides from those clips, not only embedded FBX takes.
+    /// </summary>
+    internal static void MergeSiblingModelAnimClips(
+        string stem,
+        string modelDirAssetPath,
+        Dictionary<string, AnimationClip> map)
+    {
+        if (map == null || string.IsNullOrEmpty(stem) || string.IsNullOrEmpty(modelDirAssetPath))
+            return;
+
+        string prefix = stem + ".ao_";
+        string absDir = Abs(modelDirAssetPath);
+        if (!Directory.Exists(absDir))
+            return;
+
+        foreach (string absPath in Directory.EnumerateFiles(absDir, prefix + "*.anim", SearchOption.TopDirectoryOnly))
+        {
+            string assetPath = modelDirAssetPath + "/" + Path.GetFileName(absPath);
+            AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(assetPath);
+            if (clip == null)
+                continue;
+
+            string fileStem = Path.GetFileNameWithoutExtension(absPath);
+            string takePart = fileStem.Length > prefix.Length
+                ? fileStem.Substring(prefix.Length)
+                : fileStem;
+            string key = Normalize(takePart);
+            if (!map.ContainsKey(key))
+                map[key] = clip;
+        }
     }
 
     static void PostProcessNpcClip(AnimationClip clip) =>

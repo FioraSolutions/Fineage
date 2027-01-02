@@ -63,7 +63,7 @@ No networking classes, no VContainer scopes, no `GameClient`.
 
 ## NPC / Monster preview
 
-- **NPC ID**: integer from `Npcgrp_Classic.txt` (e.g. `20006` = Orc Archer).
+- **NPC ID**: integer from `Npcgrp.txt` (e.g. `20006` = Orc Archer).
 - **Name filter**: type ≥2 chars to search by name in the loaded
   `NpcNameTable` (up to 50 results).
 - Weapons from `npcgrp.Rhand` / `npcgrp.Lhand` are auto-equipped.

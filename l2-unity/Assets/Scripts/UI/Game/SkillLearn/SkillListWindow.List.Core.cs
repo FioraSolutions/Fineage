@@ -9,17 +9,21 @@ public partial class SkillListWindow : L2PopupWindow
 {
     protected override IEnumerator BuildWindow(VisualElement root)
     {
+        ResetSkillsPanelMountState();
         InitWindow(root);
 
         yield return new WaitForEndOfFrame();
 
-        var dragArea = GetElementByClass("drag-area");
-        DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-        dragArea.AddManipulator(drag);
+        OnCenterScreen(root);
 
-        var content = (VisualElement)GetElementById("content");
-        content?.AddToClassList("skills-panel");
-        VisualElement tabView = content?.Q("InventoryTabView") ?? content;
+        if (!TryBindSkillsPanelRootFromWindowShell())
+        {
+            LogSkillsPanelRootFaultOnce("BuildWindow");
+            yield break;
+        }
+
+        VisualElement content = ResolveSkillsPanelRoot();
+        VisualElement tabView = QuerySkillsPanelElement("InventoryTabView") ?? content;
 
         if (!EnsureSkillListTemplatesLoaded("BuildWindow"))
             yield break;
@@ -50,7 +54,8 @@ public partial class SkillListWindow : L2PopupWindow
 
         if (!CanApplySkillListToPanels(out string deferReason))
         {
-            _pendingSkills = list;
+            if (!_skillsPanelRootPermanentlyMissing)
+                _pendingSkills = list;
             LogSkillListDeferOnce(deferReason, list.Count, phase);
             return;
         }
@@ -81,7 +86,8 @@ public partial class SkillListWindow : L2PopupWindow
     {
         _builderTabs.InitContentTabs(new string[2] { _activeName, _passiveName });
         _builderTabs.CreateTabs(tabView, _tabTemplate, _tabHeaderTemplate);
-        L2SkillsPanelLayout.ApplyMagicSkillTabHostsFromPanel(GetElementById("content") ?? _windowEle);
+        ApplySkillListStaticLabels();
+        L2SkillsPanelLayout.ApplyMagicSkillTabHostsFromPanel(ResolveSkillsPanelRoot());
         _builderTabs.EventSwitchOut += OnSwitchEventOut;
 
         VisualElement element = _builderTabs.GetActiveContent();
@@ -90,11 +96,6 @@ public partial class SkillListWindow : L2PopupWindow
         VisualElement passiveHost = _builderTabs.GetTabContent(_passiveName);
         if (passiveHost != null)
             _supportPassiveSkills.GetOrCreateTab(passiveHost);
-
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterCloseWindowEventByName("CloseButton");
-        RegisterClickWindowEvent(_windowEle, GetElementByClass("drag-area"));
-        OnCenterScreen(_root);
 
         MarkSkillListTabsReady();
         FlushPendingSkillList(phase);
@@ -133,6 +134,20 @@ public partial class SkillListWindow : L2PopupWindow
             return false;
         }
 
+        if (_skillsPanelRootPermanentlyMissing)
+        {
+            deferReason = "skills panel root missing";
+            return false;
+        }
+
+        if (ResolveSkillsPanelRoot() == null)
+        {
+            if (_skillListTabsReady)
+                LogSkillsPanelRootFaultOnce("CanApplySkillListToPanels");
+            deferReason = "skills panel root missing";
+            return false;
+        }
+
         deferReason = null;
         return true;
     }
@@ -152,6 +167,12 @@ public partial class SkillListWindow : L2PopupWindow
 
     void ApplySkillListToPanels(List<SkillInstance> list, string phase)
     {
+        if (ResolveSkillsPanelRoot() == null)
+        {
+            LogSkillsPanelRootFaultOnce(phase);
+            return;
+        }
+
         MountSkillTabPanels(phase);
 
         var activeSkills = list.Where(s => !s.IsPassive).ToList();
@@ -161,14 +182,16 @@ public partial class SkillListWindow : L2PopupWindow
         RefreshInterludeSkillRowLayout(phase);
         ValidateSkillSlotsAfterApply(phase, list, activeSkills, passiveSkills);
         RefreshCooldownOverlays();
+        InventoryPacketServices.Window?.RefreshCrystallizeButtonVisibility();
     }
 
     void RefreshInterludeSkillRowLayout(string phase)
     {
-        VisualElement searchRoot = GetElementById("content");
+        VisualElement searchRoot = ResolveSkillsPanelRoot();
         if (searchRoot == null)
         {
-            Debug.LogError("[SkillList] " + phase + ": cannot refresh row layout — skills content root missing.");
+            if (_skillListTabsReady)
+                LogSkillsPanelRootFaultOnce(phase);
             return;
         }
 
@@ -318,6 +341,6 @@ public partial class SkillListWindow : L2PopupWindow
 
     public bool IsSkillListSingletonOwnerForTests => _instance == this;
 
-    public VisualElement EditorTestQueryContent() => GetElementById("content");
+    public VisualElement EditorTestQueryContent() => ResolveSkillsPanelRoot();
 #endif
 }

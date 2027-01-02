@@ -34,6 +34,7 @@ public sealed partial class WorldPacketApply
         if (!_expectedSpawns.Contains(id))
             NoteExpectedSpawn(id);
         MergePendingPresenceFromNpc(npcInfo);
+        PromoteOrphanCastBuffer(id);
     }
 
     /// <summary>
@@ -51,6 +52,7 @@ public sealed partial class WorldPacketApply
         if (!_expectedSpawns.Contains(id))
             NoteExpectedSpawn(id);
         MergePendingPresenceFromChar(info);
+        PromoteOrphanCastBuffer(id);
     }
 
     public bool IsExpectedSpawn(int objectId) => objectId > 0 && _expectedSpawns.Contains(objectId);
@@ -68,6 +70,7 @@ public sealed partial class WorldPacketApply
     {
         _expectedSpawns.Clear();
         _pendingSpawnCombat.Clear();
+        ClearAllOrphanCastTracks();
     }
 
     public bool TryDeferStatusUntilSpawned(
@@ -158,6 +161,8 @@ public sealed partial class WorldPacketApply
     /// </summary>
     public void OnEntityRegistered(int objectId)
     {
+        ZoneWireEntityRegistry.NoteLocalInstanceBound(objectId);
+
         World world = GameWorld;
         if (world == null || objectId <= 0)
             return;
@@ -174,6 +179,7 @@ public sealed partial class WorldPacketApply
         world.RefreshLocalPlayerStatusUiAfterDeferredSpawnFlush(entity);
 
         AbnormalStatusUpdateApplyIncomingPacketServices.FlushPendingPeerAbnormals(objectId);
+        FlushPendingCastPackets(objectId, entity);
         ReplayPendingNpcPackets(objectId);
     }
 

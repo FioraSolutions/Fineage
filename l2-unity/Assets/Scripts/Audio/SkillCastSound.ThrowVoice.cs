@@ -43,7 +43,7 @@ public static partial class SkillCastSound
             SkillId = skillId,
             Caster = caster,
             Kind = kind ?? "",
-            StartTime = Time.realtimeSinceStartup,
+            StartTime = Time.time,
             ReleaseSec = releaseSec,
         };
     }
@@ -130,7 +130,7 @@ public static partial class SkillCastSound
         {
             ThrowVoiceKind = kind ?? "",
             ShotPlayed = false,
-            StartTime = Time.realtimeSinceStartup,
+            StartTime = Time.time,
             ShotDelaySec = releaseSec,
             SkillId = skillId,
             ScheduleGeneration = gen,
@@ -149,14 +149,14 @@ public static partial class SkillCastSound
                 return;
             pending.ShotPlayed = true;
             _pending[casterId] = pending;
-            t = Time.realtimeSinceStartup - pending.StartTime;
+            t = Time.time - pending.StartTime;
             planned = pending.ShotDelaySec;
             skillId = pending.SkillId;
             throwKind = pending.ThrowVoiceKind;
         }
         else if (TryGetThrowVoiceCast(casterId, out ThrowVoiceCast cast))
         {
-            t = Time.realtimeSinceStartup - cast.StartTime;
+            t = Time.time - cast.StartTime;
             planned = cast.ReleaseSec;
             skillId = cast.SkillId;
             throwKind = cast.Kind;
@@ -165,8 +165,36 @@ public static partial class SkillCastSound
         PlayThrowVoiceAtRelease(casterId, throwKind, t, planned);
     }
 
-    internal static void PlayReleaseForTests(int casterId, Entity caster, string shotClip, string throwVoiceKind, string reason) =>
+    internal static void PlayReleaseForTests(
+        int casterId,
+        Entity caster,
+        string shotClip,
+        string throwVoiceKind,
+        string reason,
+        int skillId = 0,
+        int skillLevel = 1)
+    {
+        if (skillId > 0)
+        {
+            if (_pending.TryGetValue(casterId, out PendingCast pending))
+            {
+                pending.SkillId = skillId;
+                pending.SkillLevel = skillLevel > 0 ? skillLevel : 1;
+                _pending[casterId] = pending;
+            }
+            else
+            {
+                _pending[casterId] = new PendingCast
+                {
+                    SkillId = skillId,
+                    SkillLevel = skillLevel > 0 ? skillLevel : 1,
+                    StartTime = Time.time,
+                };
+            }
+        }
+
         PlayRelease(casterId, caster, shotClip, throwVoiceKind, reason);
+    }
 
     internal static void ThrowVoiceEndForTests(int casterId, bool died) =>
         EndThrowVoiceCast(casterId, died, dropPendingVoice: true);

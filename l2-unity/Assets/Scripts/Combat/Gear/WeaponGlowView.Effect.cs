@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public sealed partial class WeaponGlowView
 {
@@ -36,6 +37,7 @@ public sealed partial class WeaponGlowView
             bool wasHidden = !_effectAnchor.activeSelf || !_liveEffect.gameObject.activeSelf;
             _effectAnchor.SetActive(true);
             _liveEffect.gameObject.SetActive(true);
+            ApplyEnchantEffectDrawOrder(_liveEffect.gameObject);
             if (wasHidden)
                 _liveEffect.Play();
             return;
@@ -75,10 +77,38 @@ public sealed partial class WeaponGlowView
         instance.gameObject.SetActive(true);
         instance.BindLifetimeToHost();
         instance.Setup(null, null, _effectAnchor.transform);
+        ApplyEnchantEffectDrawOrder(instance.gameObject);
         instance.Play();
 
         _liveEffect = instance;
         _liveEffectName = state.EffectName;
+    }
+
+    /// <summary>
+    /// Raised render queue for weapon-attached c_u instances only (baked prefabs stay at default Transparent).
+    /// </summary>
+    public static void ApplyEnchantEffectDrawOrder(GameObject effectRoot)
+    {
+        if (effectRoot == null)
+            return;
+
+        foreach (Renderer r in effectRoot.GetComponentsInChildren<Renderer>(true))
+        {
+            Material[] mats = r.materials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                Material m = mats[i];
+                if (m == null)
+                    continue;
+                m.renderQueue = EffectRenderQueue;
+                if (m.HasProperty("_ZWrite"))
+                    m.SetFloat("_ZWrite", 0f);
+                if (m.HasProperty("_SrcBlend"))
+                    m.SetFloat("_SrcBlend", (float)BlendMode.One);
+                if (m.HasProperty("_DstBlend"))
+                    m.SetFloat("_DstBlend", (float)BlendMode.One);
+            }
+        }
     }
 
     void EnsureEffectAnchor()
@@ -94,7 +124,9 @@ public sealed partial class WeaponGlowView
 
     static void ApplyEffectTransform(Transform anchor, ResolvedWeaponGlow state)
     {
+        Transform weaponRoot = anchor.parent;
         WeaponGlowAxis.ComputeEffectPose(
+            weaponRoot,
             state.EffectOffsetUe,
             state.EffectScale,
             out Vector3 localPos,
@@ -103,7 +135,9 @@ public sealed partial class WeaponGlowView
 
         anchor.localPosition = localPos;
         anchor.localRotation = localRot;
-        anchor.localScale = localScale;
+        anchor.localScale = WeaponAttachedLineageEffectScalePolicy.AnchorLocalScaleFromAuthoredDrawScale(
+            weaponRoot,
+            localScale);
     }
 
     static void SetLayerRecursively(GameObject root, int layer)

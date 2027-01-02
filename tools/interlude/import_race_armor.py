@@ -351,9 +351,9 @@ def resolve_texture_source(tex_root: Path, shader_root: Path | None, asset: str)
     """The exported texture file for an armour material: its Shader Diffuse, else the naming variants."""
     diffuse = shader_diffuse(shader_root, asset)
     if diffuse:
-        for p in sorted(tex_root.iterdir()):
-            if p.suffix.lower() in {".tga", ".png"} and p.stem.lower() == diffuse.lower():
-                return p
+        found = find_texture(tex_root, diffuse)
+        if found is not None:
+            return found
     # try lowercase asset too (umodel dump)
     return find_texture(tex_root, asset) or find_texture(tex_root, asset.lower())
 
@@ -382,9 +382,10 @@ def import_texture(tex_root: Path, asset: str, tex_pkg: str, png_meta_template: 
     # New texture metas must satisfy ImportPolicy from birth (check-asset-import-policy.py).
     from asset_import_policy import L2_UNITY, apply_texture_meta, build_texture_expectation, load_rules  # noqa: PLC0415
 
-    expectation = build_texture_expectation(out_png.relative_to(L2_UNITY).as_posix(), load_rules(), out_png)
+    rel = out_png.relative_to(L2_UNITY).as_posix()
+    expectation = build_texture_expectation(rel, load_rules(), out_png)
     if expectation is not None:
-        meta_text = apply_texture_meta(meta_text, expectation)
+        meta_text = apply_texture_meta(meta_text, expectation, rel)
     (out_png.parent / f"{out_png.name}.meta").write_text(meta_text, newline="\n")
     return g
 

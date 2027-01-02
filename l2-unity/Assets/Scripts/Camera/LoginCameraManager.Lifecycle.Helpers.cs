@@ -30,12 +30,19 @@ public partial class LoginCameraManager : MonoBehaviour
     public void SwitchCamera(Camera camera) {
         DisableLoginCameras();
 
-        LobbyPresentation.EnsureCameraSeesLobby(camera);
+        // Race/gender cameras already carry the baked CharSelect culling mask; only SkillEffect is added (#2788).
+        LobbyPresentation.EnsureCameraSeesSkillEffect(camera);
         camera.enabled = true;
         _activeCamera = camera;
 
         // Race/gender cams are not the credentials Login camera — hide forest root.
         LoginLobbyPresentation.OnSwitchCamera(camera);
+
+        if (LoginLobbyPresentation.IsAccountLobbyCamera(camera)
+            && L2LobbyCameraPresentation.TryResolveSwitchKey(camera, out string switchKey, out bool applyWorldPose))
+        {
+            L2LobbyCameraPresentation.Apply(camera, switchKey, applyWorldPose);
+        }
 
         EnsureStudioListener(camera);
         UpdateListenerPosition();

@@ -13,24 +13,19 @@ public static class LocalMovementReconcile
     /// <summary>Zero-length <c>MoveState</c> tolerance (metres), shared with <c>NewMoveToIntention</c>.</summary>
     public const float ZeroLengthStopMeters = 0.12f;
 
-    /// <summary>
-    /// Crowd-control visuals that stop voluntary movement on the zone (Mobius immobilize slots:
-    /// SLEEP, ROOT_MAGICALLY, ROOT_PHYSICALLY, STUN, PARALYZE, HOLD, TURN_STONE).
-    /// </summary>
-    const AbnormalAveFlags ImmobilizingFlags =
-        AbnormalAveFlags.Stun
-        | AbnormalAveFlags.Sleep
-        | AbnormalAveFlags.Root
-        | AbnormalAveFlags.Paralyze
-        | AbnormalAveFlags.FleshStone
-        | AbnormalAveFlags.FloatingRoot
-        | AbnormalAveFlags.DanceRoot
-        | AbnormalAveFlags.GhostStun;
-
     static bool _hasLocalMoveOrigin;
     static Vector3 _localMoveOrigin;
     static int _localMoveSerial;
     static int _answeredLocalMoveSerial;
+
+    /// <summary>Increments on each click-side local move prediction; pathfind callbacks must match.</summary>
+    public static int CurrentLocalMoveSerial => _localMoveSerial;
+
+    /// <summary>True while <paramref name="serial"/> is still the latest click and no server move leg answered it.</summary>
+    public static bool LocalMovePredictionStillPending(int serial)
+    {
+        return serial == _localMoveSerial && _answeredLocalMoveSerial != serial;
+    }
 
     /// <summary>
     /// The click started local predicted locomotion from <paramref name="originUnity"/>; the next server
@@ -63,13 +58,17 @@ public static class LocalMovementReconcile
             && PostureTracker.LogicalOf(local.Identity.Id) == PostureLogical.Sitting)
             return true;
 
-        AbnormalAveFlags flags = AbnormalVisualCatalog.ResolveFlags(
+        return AbnormalVisualCatalog.BlocksVoluntaryMovement(
             local.AbnormalEffectMask,
             local.SpecialAbnormalEffectMask,
-            local.TargetEffects,
-            out _,
-            out _);
-        return (flags & ImmobilizingFlags) != 0;
+            local.TargetEffects);
+    }
+
+    /// <summary>Self abnormal list changed — drop queued locomotion when a new immobilize buff lands.</summary>
+    public static void OnSelfAbnormalEffectsUpdated()
+    {
+        if (IsLocalPlayerMovementBlocked())
+            LocalCastStop.HaltQueuedLocomotion();
     }
 
     /// <summary>
@@ -115,6 +114,7 @@ public static class LocalMovementReconcile
             && Vector3.Dot(toDest.normalized, snapDelta.normalized) > -0.25f)
             return;
 
+        LocalPathWaypointQueue.Clear();
         LocalCastStop.HaltQueuedLocomotion();
     }
 
@@ -158,5 +158,17 @@ public static class LocalMovementReconcile
 
         _answeredLocalMoveSerial = _localMoveSerial;
         return true;
+    }
+
+    /// <summary>
+    /// Inbound <see cref="Fineage.Net.Contract.NetOpcode.ActionFailed"/>: retail unlock with no movement, cast, or gait side effects.
+    /// </summary>
+    public static void OnActionFailed()
+    {
+        if (_hasLocalMoveOrigin && _answeredLocalMoveSerial != _localMoveSerial)
+            _answeredLocalMoveSerial = _localMoveSerial;
+
+        PlayerStateMachine sm = PlayerStatePacketServices.PlayerState;
+        sm?.ReleaseActionFailedUnlock();
     }
 }

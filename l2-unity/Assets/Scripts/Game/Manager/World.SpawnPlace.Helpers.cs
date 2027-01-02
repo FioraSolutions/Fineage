@@ -61,6 +61,12 @@ public partial class World
         request.Stats = stats;
         request.Appearance = appearance;
 
+        if (_pendingAsyncNpcSpawns.Contains(identity.Id))
+        {
+            _latestPendingNpcRequests[identity.Id] = request;
+            return;
+        }
+
         if (request.Prefab != null)
         {
             SpawnNpcWithRequest(request);
@@ -99,18 +105,15 @@ public partial class World
             // $"[DeleteObject] HANDLER id={objectId} found type={typeName} name={entity.name} " +
             // $"activeInHierarchy={entity.gameObject.activeInHierarchy}");
 
-        if (entity.GetType() == typeof(MonsterEntity))
+        if (entity is MonsterEntity)
         {
             if (entity.IsDead())
             {
-                if (_deadManager != null)
-                    _deadManager.AddDeadAndRemove(objectId, new DeadData(entity));
-                // Debug.Log($"[DeleteObject] HANDLER id={objectId} Monster DEAD → DeadManager");
+                BeginDetachedCorpseFade(objectId, entity);
             }
             else
             {
                 RemoveObject(objectId);
-                // Debug.Log($"[DeleteObject] HANDLER id={objectId} Monster → RemoveObject");
             }
         }
         else if (entity is ItemEntity)
@@ -125,15 +128,13 @@ public partial class World
         }
         else if (entity is NpcEntity)
         {
-            if (entity.IsDead() && _deadManager != null)
+            if (entity.IsDead())
             {
-                _deadManager.AddDeadAndRemove(objectId, new DeadData(entity));
-                // Debug.Log($"[DeleteObject] HANDLER id={objectId} NpcEntity DEAD → DeadManager");
+                BeginDetachedCorpseFade(objectId, entity);
             }
             else
             {
                 BeginActorDisappear(objectId, entity, FinishDisappearedNpc);
-                // Debug.Log($"[DeleteObject] HANDLER id={objectId} NpcEntity → disappear fade");
             }
         }
         else if (entity is UserEntity)

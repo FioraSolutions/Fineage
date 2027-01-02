@@ -64,7 +64,9 @@ public sealed partial class NetZoneDispatch
                 _session.ApplyPlayerStats((PlayerStatsMsg)packet.Body);
                 break;
             case NetOpcode.ItemList:
-                _session.ApplyItemList((ItemListNetMsg)packet.Body, packet.Envelope != null ? packet.Envelope.Payload : null);
+                _session.ApplyItemList(
+                    (ItemListNetMsg)packet.Body,
+                    packet.Envelope != null ? NetRxPayloadAccess.GetPayloadSpan(packet.Envelope) : System.ReadOnlySpan<byte>.Empty);
                 break;
             case NetOpcode.SkillList:
                 _session.ApplySkillList((SkillListNetMsg)packet.Body);
@@ -87,6 +89,12 @@ public sealed partial class NetZoneDispatch
             case NetOpcode.MoveState:
                 _session.ApplyMoveState((MoveStateMsg)packet.Body);
                 break;
+            case NetOpcode.StopMove:
+                if (packet.Body is MoveStateMsg stopAtCell)
+                    _session.ApplyServerWireStop(stopAtCell);
+                else
+                    Debug.LogError("[Net] inbound StopMove without MoveState payload — cannot halt locomotion.");
+                break;
             case NetOpcode.ChangeMoveType:
                 NetShortCutReceiver.ApplyChangeMoveType((ChangeMoveTypeNetMsg)packet.Body);
                 break;
@@ -105,11 +113,17 @@ public sealed partial class NetZoneDispatch
             case NetOpcode.AttackState:
                 _session.ApplyAttackState((AttackStateMsg)packet.Body);
                 break;
+            case NetOpcode.AttackRefused:
+                _session.ApplyAttackRefused((AttackRefusedNetMsg)packet.Body);
+                break;
+            case NetOpcode.ActionFailed:
+                InboundActionFailedApply.Apply();
+                break;
             case NetOpcode.AutoAttackStart:
-                _session.ApplyAutoAttackStart((int)((AttackStanceNetMsg)packet.Body).EntityValue);
+                _session.ApplyAutoAttackStart((AttackStanceNetMsg)packet.Body);
                 break;
             case NetOpcode.AutoAttackStop:
-                _session.ApplyAutoAttackStop((int)((AttackStanceNetMsg)packet.Body).EntityValue);
+                _session.ApplyAutoAttackStop((AttackStanceNetMsg)packet.Body);
                 break;
             case NetOpcode.AutoSoulShot:
             {
@@ -133,7 +147,9 @@ public sealed partial class NetZoneDispatch
                 _session.ApplyDropItem((DropItemNetMsg)packet.Body);
                 break;
             case NetOpcode.InventoryUpdate:
-                _session.ApplyInventoryUpdate((InventoryUpdateNetMsg)packet.Body, packet.Envelope != null ? packet.Envelope.Payload : null);
+                _session.ApplyInventoryUpdate(
+                    (InventoryUpdateNetMsg)packet.Body,
+                    packet.Envelope != null ? NetRxPayloadAccess.GetPayloadSpan(packet.Envelope) : System.ReadOnlySpan<byte>.Empty);
                 break;
             case NetOpcode.CreatureSay:
                 _session.ApplyCreatureSay((CreatureSayNetMsg)packet.Body);
@@ -252,6 +268,12 @@ public sealed partial class NetZoneDispatch
             case NetOpcode.FriendList:
                 _ = (FriendListNetMsg)packet.Body;
                 break;
+            case NetOpcode.ExStorageMaxCount:
+                _session.ApplyExStorageMaxCount((ExStorageMaxCountNetMsg)packet.Body);
+                break;
+            case NetOpcode.PledgeSkillList:
+                _session.ApplyPledgeSkillList((PledgeSkillListNetMsg)packet.Body);
+                break;
             case NetOpcode.BossStatus:
                 _ = (BossStatusNetMsg)packet.Body;
                 break;
@@ -268,10 +290,10 @@ public sealed partial class NetZoneDispatch
                 _ = (SevenSignsSkyNetMsg)packet.Body;
                 break;
             case NetOpcode.PrivateStoreListSell:
-                _ = (PrivateStoreListSellNetMsg)packet.Body;
+                _session.ApplyPrivateStoreListSell((PrivateStoreListSellNetMsg)packet.Body);
                 break;
             case NetOpcode.PrivateStoreListBuy:
-                _ = (PrivateStoreListBuyNetMsg)packet.Body;
+                _session.ApplyPrivateStoreListBuy((PrivateStoreListBuyNetMsg)packet.Body);
                 break;
             case NetOpcode.RecipeBookList:
                 _session.ApplyRecipeBookList((RecipeBookListNetMsg)packet.Body);
@@ -340,8 +362,11 @@ public sealed partial class NetZoneDispatch
                 _ = (VehicleStartedNetMsg)packet.Body;
                 break;
             case NetOpcode.CrestData:
-                _ = (CrestDataNetMsg)packet.Body;
+            {
+                var crest = (CrestDataNetMsg)packet.Body;
+                QueueApplyIncomingPacketServices.Queue(() => CrestPacketServices.ApplyCrestData(crest));
                 break;
+            }
             case NetOpcode.RelationChanged:
                 _session.ApplyRelationChanged((RelationChangedNetMsg)packet.Body);
                 break;

@@ -8,6 +8,12 @@ using VContainer;
 
 public partial class SeedInfoWindow : L2PopupWindow
 {
+    protected override void InitWindow(VisualElement root)
+    {
+        base.InitWindow(root);
+        SeedInfoWindowChrome.Apply(this, _windowEle);
+    }
+
     private void Start()
     {
         WireAuxiliaryGameUIPacketServices();
@@ -23,9 +29,6 @@ public partial class SeedInfoWindow : L2PopupWindow
         InitWindow(root);
         yield return new WaitForEndOfFrame();
 
-        var dragArea = GetElementByClass("drag-area");
-        DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-        dragArea.AddManipulator(drag);
         var content = (VisualElement)GetElementById("content");
 
         _footerContainer = content.Q<VisualElement>("footerContent");
@@ -41,10 +44,8 @@ public partial class SeedInfoWindow : L2PopupWindow
         _creatorWindow.EventSwitchTabByIndexOfTab += OnSwitchTab;
         AddContent0Footer(_creatorWindow , _footerContainer);
 
+        ApplySeedInfoChrome();
 
-
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterClickWindowEvent(_windowEle, dragArea);
         OnCenterScreen(_root);
 
     }

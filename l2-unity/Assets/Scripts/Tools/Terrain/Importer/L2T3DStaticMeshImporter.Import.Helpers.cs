@@ -19,32 +19,43 @@ public partial class L2T3DStaticMeshImporter
             dataFolder = @"D:\Stock\Projects\L2-Unity\umodel_win32\export";
         }
 
-        List<string> files = ProcessStaticMeshInfo(dataFolder, terrainInfo.staticMeshes);
-        ImportFiles(dataFolder, files, overwrite);
+        var canonicalByFbx = new Dictionary<string, string>();
+        List<string> files = ProcessStaticMeshInfo(dataFolder, terrainInfo.staticMeshes, canonicalByFbx);
+        ImportFiles(dataFolder, files, overwrite, canonicalByFbx);
     }
 
-    private static List<string> ProcessStaticMeshInfo(string dataFolder, List<L2StaticMesh> staticMeshes) {
+    private static List<string> ProcessStaticMeshInfo(
+        string dataFolder,
+        List<L2StaticMesh> staticMeshes,
+        Dictionary<string, string> canonicalPackageBySourceFbx) {
         List<string> files = new List<string>();
         int staticMeshCount = 0;
         int textureInfoCount = 0;
         int missingMeshCount = 0;
         int missingTextureInfoCount = 0;
+        var missingExportPaths = new List<string>();
 
         foreach (L2StaticMesh mesh in staticMeshes) {
             if (mesh.staticMesh == null || mesh.staticMesh.Length == 0) continue;
-            string[] parts = mesh.staticMesh.Split('.');
-            string folder = parts[0];
-            string file = parts[parts.Length - 1];
+            if (!L2MetaDataUtils.TrySplitPackageAssetRef(mesh.staticMesh, out string folder, out string file)) {
+                Debug.LogError("[StaticMesh] invalid static mesh ref '" + mesh.staticMesh + "'");
+                continue;
+            }
 
-            string staticMeshPath = Path.Combine(dataFolder, folder, file + ".fbx");
+            string exportPackageDir = ResolveExportPackageDirectory(dataFolder, folder);
+            string staticMeshPath = Path.Combine(exportPackageDir, file + ".fbx");
 
             if (!File.Exists(staticMeshPath)) {
                 missingMeshCount++;
-                // Debug.LogWarning("Mesh missing:" + staticMeshPath);
+                string who = string.IsNullOrEmpty(mesh.actorName) ? mesh.staticMesh : mesh.actorName;
+                Debug.LogError("[StaticMesh] umodel export missing FBX for " + mesh.staticMesh
+                    + " at '" + staticMeshPath + "' (actor " + who + ")");
+                missingExportPaths.Add(staticMeshPath);
             } else {
                 staticMeshCount++;
                 files.Add(staticMeshPath);
-                string textureInfoPath = Path.Combine(dataFolder, folder, "StaticMesh", file + ".props.txt");
+                canonicalPackageBySourceFbx[staticMeshPath] = folder;
+                string textureInfoPath = Path.Combine(exportPackageDir, "StaticMesh", file + ".props.txt");
                 if (!File.Exists(textureInfoPath)) {
                     missingTextureInfoCount++;
                     // Debug.LogWarning("Texture info missing:" + textureInfoPath);
@@ -68,6 +79,13 @@ public partial class L2T3DStaticMeshImporter
         // Debug.Log($"{missingTextureInfoCount} missing staticmesh(es) textureinfo.");
 
         // Debug.LogWarning($"{files.Count} distinct files(s) will be imported.");
+
+        if (missingMeshCount > 0) {
+            throw new FileNotFoundException(
+                "[StaticMesh] import aborted: " + missingMeshCount + " mesh FBX file(s) missing from umodel export root '"
+                + dataFolder + "' (first: '" + missingExportPaths[0] + "')",
+                missingExportPaths[0]);
+        }
 
         return files;
     }

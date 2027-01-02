@@ -5,7 +5,7 @@
       12 px left rail (InterludeSmallWndLeftRail) + 492x46 shortcut_back at x=12.
       Left controls (0..32) absolute; 3 slot groups (453 px) + right controls (19 px) in native flex (32 + 453 + 19 = 504).
     -->
-    <ui:VisualElement name="SkillBar1" class="skillbar skillbar-horizontal">
+    <ui:VisualElement name="SkillBar1" class="skillbar skillbar-horizontal il-native-skillbar-horizontal">
         <ui:VisualElement name="ShortcutBack" class="il-shortcut-back-h" picking-mode="Ignore" />
         <ui:VisualElement name="DragArea" class="skillbar-drag" />
         <ui:VisualElement name="LeftControls" class="il-shortcut-left-controls-h" picking-mode="Ignore">

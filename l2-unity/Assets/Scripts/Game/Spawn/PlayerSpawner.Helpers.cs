@@ -49,7 +49,7 @@ public sealed partial class PlayerSpawner
         if (controller == null)
         {
             // Debug.LogError("PlayerSpawner: PlayerController missing on " + go.name);
-            UnityEngine.Object.Destroy(go);
+            FineageObjectDestroy.Destroy(go);
             return null;
         }
         EnsureLocalPlayerComponents(go);
@@ -66,10 +66,16 @@ public sealed partial class PlayerSpawner
             identity.Position,
             identity.Heading,
             localSimulatedCharacterController: true);
-        go.SetActive(true);
 
         PlayerAnimationController animation = EntitySpawnShared.RequireAnimation<PlayerAnimationController>(
             "PlayerSpawner", "local player objectId=" + identity.Id + " name=" + identity.Name + " raceId=" + raceId, go);
+        EntitySpawnShared.BindPawnAnimationManager(
+            animation,
+            EntitySpawnShared.ResolveSpawnAnimations(world),
+            identity.Id);
+
+        go.SetActive(true);
+
         EntitySpawnShared.RegisterAnimation(world, identity.Id, animation, player);
 
         Gear gear = go.GetComponent<Gear>();
@@ -78,17 +84,20 @@ public sealed partial class PlayerSpawner
 
         PlayerStats statsIntr = (PlayerStats)player.Stats;
         player.Initialize();
+
+        // #3280: bind cast motion graph on the same frame as SetActive(true), right after player.Initialize()
+        // has bound _gear and equipped initial items so GetEquipAnimName sees the real weapon stance.
+        EntitySpawnShared.InitializePlayerAnimation(animation, player);
         // Face/hair after Initialize (#933); then remap armor SMRs onto live skeleton.
         if (gear is UserGear userGear)
         {
             _characterBuilder.AttachFaceAndHair(userGear, raceId, appearance);
             userGear.SyncSkinnedMeshes();
         }
-        float run = statsIntr.RunRealSpeed > 0.001f ? statsIntr.RunRealSpeed : 120f;
-        float walk = statsIntr.WalkRealSpeed > 0.001f ? statsIntr.WalkRealSpeed : 80f;
+        float run = statsIntr.RunRealSpeed;
+        float walk = statsIntr.WalkRealSpeed;
         player.UpdateRunSpeed(run);
         player.UpdateWalkSpeed(walk);
-        // Direct apply — Guarantees PlayerController has speeds even if anim path threw.
         controller.UpdateRunSpeed(StatsConverterPacketServices.Converter.ConvertStat(Stat.SPEED, run));
         controller.UpdateWalkSpeed(StatsConverterPacketServices.Converter.ConvertStat(Stat.SPEED, walk));
         player.UpdatePAtkSpeedPlayer((int)statsIntr.BasePAtkSpeed);
@@ -111,7 +120,6 @@ public sealed partial class PlayerSpawner
         if (PlayerStatePacketServices.PlayerState != null)
             PlayerStatePacketServices.PlayerState.Player = player;
 
-        EntitySpawnShared.InitializePlayerAnimation(animation, player);
         EntitySpawnShared.FinalizePlayerSpawnGear(player);
         world.RegisterPlayer(player);
         AbnormalStatusUpdateApplyIncomingPacketServices.FlushPendingSelfTargetEffects();

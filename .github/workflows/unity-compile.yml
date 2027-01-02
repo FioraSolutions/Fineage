@@ -1,16 +1,9 @@
 # Unity batchmode compile + EditMode + PlayMode (#737 / #131).
-# Push dev, and PRs into dev that touch l2-unity code/assets/packages → EditMode (+ PlayMode
-# when a PlayMode test assembly is affected). PRs that only touch docs, scripts/ or tools/
-# report success from the Scope step without Unity.
+# PR → dev: does NOT run by default (saves org runner slots). Opt in with the `run-unity-tests`
+# label; then EditMode/PlayMode use scripts/ci-unity-test-selection.py (red-proof body list,
+# affected assemblies, or full when unmappable — see AGENTS.md). Required PR gate is unity-compiles.
 # Push dev/main + nightly 01:00 UTC + workflow_dispatch → FULL EditMode (and PlayMode) suite, always.
-# Pull requests run a subset picked by scripts/ci-unity-test-selection.py (see AGENTS.md,
-# "CI: red-proof and affected tests"): red-proof PRs run only the tests named in the PR body
-# (`RedProofTests:`), sliced by platform — each job runs only its slice and fails if its slice's
-# filter matched zero named tests; other PRs run the test assemblies affected by the changed
-# paths and fall back to the full suite whenever a change cannot be mapped. PlayMode reports
-# success without Unity when no PlayMode assembly is affected (mode=none). The decision is
-# printed in the "Select … tests" step and in the job summary. The compile check is always full.
-# Neither leg is a required status check. Both legs share one Library cache lineage (matrix).
+# Neither leg is a required status check on dev PRs. Both legs share one Library cache lineage (matrix).
 # Requires UNITY_EMAIL + UNITY_PASSWORD (Personal seat). Library cache key: engine version + package
 # manifest (prefix) and a content hash of the Unity project tree (exact). Restored by prefix — newest
 # wins — on every run, saved only off PRs; see "Hash Unity project for Library cache" for why the old
@@ -19,14 +12,13 @@
 name: unity-compile
 
 on:
-  # No workflow-level `paths:` — the job always starts and decides in the "Scope" step, so the
-  # `unity-editmode` check always reports (a skipped required check would block a PR forever).
-  # Unity runs when Unity project input changed: l2-unity/** except l2-unity/docs/** and *.md,
-  # or .github/workflows/unity-compile.yml. schedule / workflow_dispatch always run.
+  # PR → dev is label-gated at the job level (`run-unity-tests`), not skipped as a required check
+  # (unity-editmode / unity-playmode are not required on dev). schedule / workflow_dispatch always run.
   push:
     branches: [dev, main]
   pull_request:
     branches: [dev]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   schedule:
     - cron: "0 1 * * *"
   workflow_dispatch:
@@ -44,9 +36,11 @@ jobs:
       fail-fast: false
       matrix:
         platform: [editmode, playmode]
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-unity-tests'))
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
     permissions:
       contents: read
       checks: write

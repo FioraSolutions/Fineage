@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -9,15 +8,10 @@ using UnityEngine.UIElements;
 /// member's plate, gauges, class icon or abnormal tray cannot be drawn.
 /// </summary>
 /// <remarks>
-/// Disabled on purpose. Most of the suite is the same rect-restates-the-json shape as
-/// <see cref="InterludeWindowLayoutEditModeTests"/>. The asset checks do fail for a real reason: the 33
-/// Party faces resolve by name in <c>docs/ui-original/textures-map.json</c> and sit on the author's disk,
-/// but they are NOT committed to git, so a clean checkout has no
-/// <c>Assets/Resources/Data/UI/Party/Interlude</c> at all and <c>Resources.Load</c> returns null for
-/// every class icon (<c>classId 0 -&gt; missing ...StyleIcon1_1</c>) and for <c>Party_Interlude_BtnBuff</c>.
-/// That commit gap is tracked separately; this suite is the check that closes it.
+/// Layout rects mirror <see cref="InterludeWindowLayoutEditModeTests"/>; texture and
+/// <see cref="InterludePartyClassIcon"/> cases guard the committed
+/// <c>Assets/Resources/Data/UI/Party/Interlude</c> faces used by <c>PartyMemberListWindow</c>.
 /// </remarks>
-[Ignore("The 33 Party faces are uncommitted (present locally, absent from git), so a clean checkout cannot load them; commit gap tracked separately.")]
 public sealed class PartyWindowLayoutEditModeTests
 {
     [SetUp]
@@ -50,14 +44,41 @@ public sealed class PartyWindowLayoutEditModeTests
     }
 
     [Test]
+    public void PartyWnd_PlayerName_layout_pass_uses_icon_band_plus_gap_not_xdat_eight()
+    {
+        var host = new VisualElement();
+        host.style.width = 176f;
+        host.style.height = 368f;
+        Assert.IsTrue(InterludeWindowLayout.Apply(host, "PartyWnd"));
+
+        VisualElement row = host.Q("PartyStatusWnd0");
+        Assert.IsNotNull(row);
+        Label name = row.Q<Label>("PlayerName");
+        Assert.IsNotNull(name);
+        Assert.AreEqual(
+            InterludePartyPlayerNameLayout.PlayerNameLeftPx,
+            name.style.left.value.value,
+            0.01f,
+            "InterludeWindowLayout must place PlayerName after the ClassIcon band (18px), not xdat x=8");
+        Assert.IsTrue(name.ClassListContains(InterludeHudNameStyle.ClassName));
+
+        host.style.height = 414f;
+        host.MarkDirtyRepaint();
+        Assert.AreEqual(
+            InterludePartyPlayerNameLayout.PlayerNameLeftPx,
+            name.style.left.value.value,
+            0.01f,
+            "geometry refresh must not restore xdat PlayerName.x=8");
+    }
+
+    [Test]
     public void PartyWnd_has_eight_stacked_member_plates()
     {
         for (int i = 0; i < 8; i++)
         {
             string row = "PartyStatusWnd" + i;
             AssertControl("PartyWnd", row, 12f, 46f * i, 164f, 46f);
-            // Rects are parent-relative: the row starts at x = 12 inside the window and the name box is
-            // authored at x = 8 inside the row, so its own left stays 8.
+            // TryControlRect reflects raw xdat numbers (PlayerName x=8). Applied layout uses InterludePartyPlayerNameLayout.
             AssertControl("PartyWnd", row + "/PlayerName", 8f, 8f, 150f, 14f);
             AssertControl("PartyWnd", row + "/barCP", 4f, 21f, 150f, 5f);
             AssertControl("PartyWnd", row + "/barHP", 4f, 28f, 150f, 5f);

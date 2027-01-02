@@ -14,7 +14,7 @@ using UnityEngine;
 public class NpcMeshPrefabResolutionEditModeTests
 {
     const string AnimRoot = "Assets/Resources/Data/Animations";
-    const string Npcgrp = "Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt";
+    const string Npcgrp = "Assets/StreamingAssets/Data/Meta/Npcgrp.txt";
 
     static readonly string[] Batch =
     {

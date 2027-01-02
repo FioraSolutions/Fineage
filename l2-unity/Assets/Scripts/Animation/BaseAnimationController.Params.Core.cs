@@ -32,7 +32,7 @@ public partial class BaseAnimationController
             return;
         }
 
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
         EditModeCrossFadeInFixedTimeCount++;
 #endif
         int hash = Animator.StringToHash(stateName);
@@ -93,6 +93,8 @@ public partial class BaseAnimationController
     {
         if (paramName == AnimatorUtils.OBJECT_ID)
             _objectId = value;
+        if (!AnimatorBoolSet.HasInt(_animator, paramName))
+            return;
         _animator.SetInteger(paramName, value);
         _castPlayable?.SetInteger(paramName, value);
     }

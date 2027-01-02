@@ -54,7 +54,9 @@ public partial class CharacterSelector
         if (entity == null || entity.CharacterInfoInterlude == null)
             return;
 
-        if (entity.CharacterInfoInterlude.Slot == _selectedCharacterSlot)
+        if (LobbyCharSelectMotionPolicy.ShouldPlayVictoryOnPawnClick(
+                entity.CharacterInfoInterlude.Slot == _selectedCharacterSlot,
+                entity.IsWalking))
         {
             entity.TryPlayVictory();
             return;

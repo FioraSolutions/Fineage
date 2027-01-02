@@ -61,15 +61,36 @@ public static partial class L2ActorMaterialSetup
                 return result;
             }
 
-            if (ue2.mode == L2Ue2ShaderProps.RenderMode.Opaque)
+            if (ue2.mode == L2Ue2ShaderProps.RenderMode.Opaque && !ue2.alphaTest)
             {
-                result.mode = SurfaceMode.OpaqueBody;
-                result.detail = "UE2 opaque";
-                return result;
+                if (!L2ActorArmorMaterial.IsArmorBodyMaterialName(key))
+                {
+                    result.mode = SurfaceMode.OpaqueBody;
+                    result.detail = "UE2 opaque";
+                    return result;
+                }
             }
 
             if (!result.propsFound && !string.IsNullOrEmpty(ue2.detail))
                 result.detail = ue2.detail;
+        }
+
+        string propsKey = NormalizePropsKey(materialOrTextureName);
+        if (propsByName != null && propsByName.Count > 0
+            && TryAnalyzeArmorUe2Props(propsKey, propsByName, out int propsAlphaRef, out string propsDetail))
+        {
+            result.propsFound = true;
+            result.mode = SurfaceMode.AlphaCutout;
+            result.detail = propsDetail + " alphaRef=" + propsAlphaRef;
+            return result;
+        }
+
+        if (L2ActorArmorMaterial.TryGetCutoutAlphaRef(propsKey, out int tableAlphaRef)
+            && L2ActorArmorMaterial.ArmorNeedsCutout(tableAlphaRef))
+        {
+            result.mode = SurfaceMode.AlphaCutout;
+            result.detail = "ue2-actor-armor-cutout.tsv alphaRef=" + tableAlphaRef;
+            return result;
         }
 
         if (IsOriginalOpaqueSpecularShader(materialOrTextureName))
@@ -96,6 +117,40 @@ public static partial class L2ActorMaterialSetup
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Paperdoll armor often stores FinalBlend props on the stem or the nested <c>_sh</c> Shader export.
+    /// </summary>
+    internal static bool TryAnalyzeArmorUe2Props(
+        string propsKey,
+        IReadOnlyDictionary<string, string> propsByName,
+        out int alphaRef,
+        out string detail)
+    {
+        alphaRef = 0;
+        detail = null;
+        if (!L2ActorArmorMaterial.IsArmorBodyMaterialName(propsKey))
+            return false;
+
+        foreach (string candidate in new[] { propsKey, propsKey + "_sh" })
+        {
+            L2Ue2ShaderProps.PropsInfo ue2 = L2Ue2ShaderProps.Analyze(candidate, propsByName);
+            if (string.IsNullOrEmpty(ue2.propsPath))
+                continue;
+            if (ue2.mode == L2Ue2ShaderProps.RenderMode.Opaque
+                && !ue2.alphaTest)
+                continue;
+
+            if (ue2.alphaTest || ue2.mode == L2Ue2ShaderProps.RenderMode.MaskedCutout)
+            {
+                alphaRef = ue2.alphaRef > 0 ? ue2.alphaRef : 128;
+                detail = "UE2 armor props " + candidate;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -211,11 +266,18 @@ public static partial class L2ActorMaterialSetup
 
     public static bool MaterialLooksLikeActorOpaqueMismatch(Material mat)
     {
-        if (mat == null || !NamingImpliesCutout(mat.name) || IsOriginalOpaqueSpecularShader(mat.name))
+        if (mat == null || IsOriginalOpaqueSpecularShader(mat.name))
             return false;
+
+        var props = CollectPropsIndex(null);
+        SetupResult resolve = Resolve(mat.name, props);
+        bool expectsCutout = resolve.mode == SurfaceMode.AlphaCutout;
+        if (!expectsCutout)
+            return false;
+
         if (mat.shader == null || mat.shader.name.IndexOf("ActorModulate2X", StringComparison.Ordinal) < 0)
             return true;
-        return !mat.IsKeywordEnabled("_ALPHATEST_ON") || mat.GetFloat("_AlphaClip") < 0.5f;
+        return !L2Ue2MaterialApply.MaterialHasCommittedAlphaTest(mat);
     }
 
     public static void LogOpaqueAlphaMismatch(Material mat, string meshContext)
@@ -340,11 +402,21 @@ public static partial class L2ActorMaterialSetup
     public static float CutoffFromProps(string materialName, IReadOnlyDictionary<string, string> propsByName)
     {
         string key = NormalizePropsKey(materialName);
-        if (propsByName != null && propsByName.TryGetValue(key, out string path))
+        if (propsByName != null)
         {
-            int alphaRef = ParseAlphaRef(path, 128);
-            return Mathf.Clamp01(alphaRef / 255f);
+            if (TryAnalyzeArmorUe2Props(key, propsByName, out int propsAlphaRef, out _))
+                return L2ActorArmorMaterial.CutoffForAlphaRef(propsAlphaRef > 0 ? propsAlphaRef : 128);
+
+            if (propsByName.TryGetValue(key, out string path))
+            {
+                int alphaRef = ParseAlphaRef(path, 128);
+                return Mathf.Clamp01(alphaRef / 255f);
+            }
         }
+
+        if (L2ActorArmorMaterial.TryGetCutoutAlphaRef(key, out int tableAlphaRef)
+            && L2ActorArmorMaterial.ArmorNeedsCutout(tableAlphaRef))
+            return L2ActorArmorMaterial.CutoffForAlphaRef(tableAlphaRef);
 
         return DefaultCutoff;
     }
@@ -352,6 +424,75 @@ public static partial class L2ActorMaterialSetup
     /// <summary>
     /// Paperdoll armor/body must ship on <see cref="ActorShaderName"/> (see L2ActorRaceMaterials).
     /// </summary>
+    /// <summary>
+    /// Spawn-time cull for ActorModulate2X skins from retail UE2 Shader/Materials props or plain Texture flags.
+    /// </summary>
+    public static void BindSpawnActorCull(Material material, string qualifiedNpcgrpTexture = null)
+    {
+        if (material == null || material.shader == null)
+            return;
+        if (material.shader.name.IndexOf("ActorModulate2X", StringComparison.Ordinal) < 0)
+            return;
+
+        if (!TryResolveSpawnTwoSided(material, qualifiedNpcgrpTexture, out bool twoSided))
+        {
+            Debug.LogError("[L2ActorMaterial] missing retail TwoSided data for spawn skin material="
+                + material.name
+                + " npcgrpTexture="
+                + (qualifiedNpcgrpTexture ?? "(none)")
+                + "; expected Shader/Materials props or row in "
+                + L2Ue2PlainTextureFlags.TableRelative);
+            return;
+        }
+
+        L2TwoSidedMaterials.Apply(material, twoSided, material.name);
+    }
+
+    public static void BindSpawnActorCull(Material[] materials, string[] qualifiedNpcgrpTextures = null)
+    {
+        if (materials == null)
+            return;
+        for (int i = 0; i < materials.Length; i++)
+        {
+            string tex = qualifiedNpcgrpTextures != null && i < qualifiedNpcgrpTextures.Length
+                ? qualifiedNpcgrpTextures[i]
+                : null;
+            BindSpawnActorCull(materials[i], tex);
+        }
+    }
+
+    public static bool TryResolveSpawnTwoSided(Material material, string qualifiedNpcgrpTexture, out bool twoSided)
+    {
+        twoSided = false;
+        if (!string.IsNullOrEmpty(qualifiedNpcgrpTexture))
+        {
+            string normalized = qualifiedNpcgrpTexture.Trim();
+            if (normalized.StartsWith("[", StringComparison.Ordinal) && normalized.EndsWith("]", StringComparison.Ordinal))
+                normalized = normalized.Substring(1, normalized.Length - 2);
+            if (L2TwoSidedMaterials.TryResolve(normalized, out twoSided))
+                return true;
+            if (L2Ue2PlainTextureFlags.TryGetTwoSidedFromQualified(normalized, out twoSided))
+                return true;
+        }
+
+        if (L2TwoSidedMaterials.TryResolve(material, out twoSided))
+            return true;
+
+        string stem = NormalizePropsKey(material.name);
+        if (L2Ue2PlainTextureFlags.TryGetTwoSided("LineageMonstersTex", stem, out twoSided))
+            return true;
+        if (L2Ue2PlainTextureFlags.TryGetTwoSided("LineageMonstersTex2", stem, out twoSided))
+            return true;
+        if (L2Ue2PlainTextureFlags.TryGetTwoSided("LineageMonstersTex3", stem, out twoSided))
+            return true;
+        if (L2Ue2PlainTextureFlags.TryGetTwoSided("LineageNPCsTex", stem, out twoSided))
+            return true;
+        if (L2Ue2PlainTextureFlags.TryGetTwoSided("LineageNPCsTex2", stem, out twoSided))
+            return true;
+
+        return false;
+    }
+
     public static void ValidatePaperdollActorMaterial(Material material, string meshContext)
     {
         if (material == null)

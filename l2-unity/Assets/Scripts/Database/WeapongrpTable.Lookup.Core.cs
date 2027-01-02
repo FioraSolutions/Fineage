@@ -8,7 +8,7 @@ public partial class WeapongrpTable
 {
     public Weapongrp GetWeapon(int id)
     {
-        if (_weaponGrps.ContainsKey(id))
+        if (_weaponGrps != null && _weaponGrps.ContainsKey(id))
         {
             return _weaponGrps[id];
         }

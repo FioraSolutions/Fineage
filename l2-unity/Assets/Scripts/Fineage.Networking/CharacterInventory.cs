@@ -94,17 +94,19 @@ public sealed class CharacterInventory
     /// bytes are the version. Any other length, or a negative int32, is
     /// <see cref="UnreadableVersion"/>.
     /// </summary>
-    public static int ReadVersionTail(byte[] payload, byte[] body)
+    public static int ReadVersionTail(byte[] payload, byte[] body) =>
+        ReadVersionTail(
+            payload == null ? System.ReadOnlySpan<byte>.Empty : payload,
+            body == null ? System.ReadOnlySpan<byte>.Empty : body);
+
+    public static int ReadVersionTail(System.ReadOnlySpan<byte> payload, System.ReadOnlySpan<byte> body)
     {
-        int payloadLength = payload == null ? 0 : payload.Length;
-        int bodyLength = body == null ? 0 : body.Length;
-        int extra = payloadLength - bodyLength;
+        int extra = payload.Length - body.Length;
         if (extra == 0)
             return 0;
-        if (extra != 4 || payload == null)
+        if (extra != 4)
             return UnreadableVersion;
-        int version = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(
-            new System.ReadOnlySpan<byte>(payload, bodyLength, 4));
+        int version = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(payload.Slice(body.Length, 4));
         if (version < 0)
             return UnreadableVersion;
         return version;

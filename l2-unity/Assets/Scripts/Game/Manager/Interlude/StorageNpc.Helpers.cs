@@ -76,6 +76,16 @@ public partial class StorageNpc
         //}
     }
 
+    public bool KnowsObject(int objectId)
+    {
+        lock (_sync)
+        {
+            if (npcs != null && npcs.ContainsKey(objectId))
+                return true;
+            return chars != null && chars.ContainsKey(objectId);
+        }
+    }
+
     public UserInfoDto GetUserInfo(int objId)
     {
         //lock (_sync)

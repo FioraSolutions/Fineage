@@ -160,7 +160,7 @@ public sealed class AttackSkillShotPlanEditModeTests
             SkillHitPresentation kind = SkillHitPresentationResolver.Resolve(Caster, skillId, 1, out _);
             if (kind == SkillHitPresentation.Spell)
             {
-                CombatPipelineRuntime.OnAttackPacket(Caster, packet);
+                CombatPipelineRuntime.OnSpellCastPacket(Caster, packet);
                 PresentSpellRows.Invoke(Hits, new object[] { Caster, skillId, rows });
                 return;
             }

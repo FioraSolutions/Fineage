@@ -15,18 +15,19 @@ public sealed partial class NpcSpawner
         if (npcGo == null)
             return null;
 
+        EntitySpawnShared.ApplyNpcSpawnSkinMaterials(npcGo, identity.NpcId, request.Npcgrp);
+
         npcGo.transform.SetParent(world.NpcsContainer);
         NpcEntity npc = EntitySpawnShared.EnsureNpcEntity(npcGo);
         if (npc == null)
         {
-            UnityEngine.Object.Destroy(npcGo);
+            FineageObjectDestroy.Destroy(npcGo);
             return null;
         }
         npc.NpcData = new NpcData(request.NpcName, request.Npcgrp);
         EntitySpawnShared.ApplyNpcIdentity(npc, request);
         EntitySpawnShared.ApplyNpcCollisionVisualScale(npcGo, request.Npcgrp);
         EntitySpawnShared.ApplyNpcClassDrawScale(npcGo, request.Npcgrp);
-        EntitySpawnShared.ApplyNpcPickVolume(npcGo, npc, request.Npcgrp);
         EntitySpawnShared.ResetNpcRuntimeForSpawn(npc);
 
         npcGo.transform.name = request.Prefab != null
@@ -40,7 +41,7 @@ public sealed partial class NpcSpawner
             npcGo,
             identity,
             npc,
-            () => animationController = InitNpc(npc, request.Npcgrp, npcGo),
+            () => animationController = InitNpc(npc, request.Npcgrp, npcGo, world),
             entity =>
             {
                 EntitySpawnShared.RegisterAnimation(world, entity.Identity.Id, animationController, entity);
@@ -52,10 +53,18 @@ public sealed partial class NpcSpawner
             world.RegisterNpc);
     }
 
-    private static NetworkAnimationController InitNpc(Entity npc, Npcgrp npcgrp, GameObject npcGo)
+    private static NetworkAnimationController InitNpc(
+        Entity npc,
+        Npcgrp npcgrp,
+        GameObject npcGo,
+        IWorldSpawnRegistration world)
     {
         NetworkAnimationController animationController =
             EntitySpawnShared.RequireAnimation<NetworkAnimationController>("NpcSpawner", EntitySpawnShared.NpcSubject(npc, npcgrp), npcGo);
+        EntitySpawnShared.BindPawnAnimationManager(
+            animationController,
+            EntitySpawnShared.ResolveSpawnAnimations(world),
+            npc.Identity.Id);
         EntitySpawnShared.InitializeNpcAnimation(animationController);
         EntitySpawnShared.LogStriderAppear("spawn", npc);
         EntitySpawnShared.BindGearAndAnimation(npc, npcGo, animationController);

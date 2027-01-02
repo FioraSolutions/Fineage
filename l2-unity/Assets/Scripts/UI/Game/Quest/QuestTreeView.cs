@@ -23,6 +23,7 @@ public sealed class QuestTreeView : IDisposable
     readonly VisualElement _check;
     readonly List<int> _expandedQuests = new();
     readonly HashSet<long> _expandedSteps = new();
+    readonly Dictionary<int, int> _knownStepProg = new();
     readonly List<(Label label, string template, int itemId)> _itemCounts = new();
     readonly Dictionary<string, Texture2D> _textures = new();
     VisualElement _tooltip;
@@ -85,11 +86,33 @@ public sealed class QuestTreeView : IDisposable
 
         QuestJournalState.Changed += Rebuild;
         QuestJournalState.CurrentQuestSelected += OnSetCurrentId;
+        FineageLocalization.LanguageChanged += OnLocaleChangedForQuestTree;
+        _host.RegisterCallback<DetachFromPanelEvent>(_ =>
+        {
+            FineageLocalization.LanguageChanged -= OnLocaleChangedForQuestTree;
+        });
+        ApplyQuestTreeStaticLabels();
         Rebuild();
+    }
+
+    void OnLocaleChangedForQuestTree()
+    {
+        if (_host.panel == null)
+            return;
+        ApplyQuestTreeStaticLabels();
+    }
+
+    void ApplyQuestTreeStaticLabels()
+    {
+        if (Control("txt324") is Label caption)
+            caption.text = Sys(324);
+        if (Control("btnClose") is Button abort)
+            abort.text = Sys(385);
     }
 
     public void Dispose()
     {
+        FineageLocalization.LanguageChanged -= OnLocaleChangedForQuestTree;
         QuestJournalState.Changed -= Rebuild;
         QuestJournalState.CurrentQuestSelected -= OnSetCurrentId;
         if (_hookedInventory != null)
@@ -107,13 +130,10 @@ public sealed class QuestTreeView : IDisposable
     VisualElement Control(string name) =>
         _host.Q<VisualElement>(name) ?? throw new InvalidDataException($"[QuestTree] control {Wnd}.{name} was not created by the layout.");
 
-    static string Sys(int id)
-    {
-        string s = TablePacketServices.SysStrings?.GetInterlude(id);
-        if (string.IsNullOrEmpty(s))
-            throw new InvalidDataException($"[QuestTree] sysstring {id} is missing (sysstring-e.dat).");
-        return s;
-    }
+    static string Sys(int id) =>
+        TablePacketServices.SysStrings != null
+            ? TablePacketServices.SysStrings.Get(id)
+            : "[text " + id + "]";
 
     Texture2D Tex(string name)
     {
@@ -151,6 +171,8 @@ public sealed class QuestTreeView : IDisposable
     void Rebuild()
     {
         HookInventory();
+        EnsureExpandedQuestForLocationIndicator();
+        ReconcileExpansionOnJournalChange(QuestJournalState.Active);
         _tree.Clear();
         _itemCounts.Clear();
         IReadOnlyList<QuestInstance> active = QuestJournalState.Active;
@@ -170,6 +192,53 @@ public sealed class QuestTreeView : IDisposable
         _count.text = $"({questNum}/{QuestTreeJournal.MaxQuests})";
         UpdateItemCounts();
         UpdateTargetInfo();
+    }
+
+    /// <summary>Step expand/collapse runs only when StepProg changes for a quest, not on every tree rebuild.</summary>
+    void ReconcileExpansionOnJournalChange(IReadOnlyList<QuestInstance> active)
+    {
+        var present = new HashSet<int>();
+        for (int i = 0; i < active.Count; i++)
+        {
+            QuestInstance quest = active[i];
+            if (quest == null || quest.IsComplete())
+                continue;
+
+            int questId = quest.QuestID;
+            present.Add(questId);
+            int stepProg = quest.StepProg;
+            if (_knownStepProg.TryGetValue(questId, out int previous))
+            {
+                if (stepProg != previous)
+                {
+                    try
+                    {
+                        QuestTreeJournal.TryApplyStepProgressExpansion(
+                            questId, previous, stepProg, _expandedQuests, _expandedSteps);
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        Debug.LogError(ex.Message);
+                    }
+                }
+            }
+
+            _knownStepProg[questId] = stepProg;
+        }
+
+        var droppedQuests = new List<int>();
+        foreach (KeyValuePair<int, int> entry in _knownStepProg)
+        {
+            if (!present.Contains(entry.Key))
+                droppedQuests.Add(entry.Key);
+        }
+
+        for (int i = 0; i < droppedQuests.Count; i++)
+        {
+            int questId = droppedQuests[i];
+            _knownStepProg.Remove(questId);
+            QuestTreeJournal.ClearQuestExpansion(questId, _expandedQuests, _expandedSteps);
+        }
     }
 
     void AddQuest(QuestInstance quest)
@@ -208,7 +277,7 @@ public sealed class QuestTreeView : IDisposable
 
     void AddStep(VisualElement parent, int questId, QuestName step, bool completed)
     {
-        long key = ((long)questId << 32) | (uint)step.QuestProg;
+        long key = QuestTreeJournal.StepKey(questId, step.QuestProg);
         bool expanded = _expandedSteps.Contains(key);
         var node = new VisualElement { name = $"root.{questId}.{step.QuestProg}.{(completed ? 1 : 0)}" };
         node.style.marginLeft = 7;
@@ -298,16 +367,42 @@ public sealed class QuestTreeView : IDisposable
     {
         if (questId <= 0)
             return;
-        if (!_expandedQuests.Contains(questId))
-            _expandedQuests.Add(questId);
         QuestInstance quest = Find(questId);
         if (quest != null)
         {
             IReadOnlyList<int> steps = QuestTreeJournal.Steps(quest.StepProg, questId);
-            _expandedSteps.Add(((long)questId << 32) | (uint)steps[steps.Count - 1]);
+            QuestTreeJournal.SetActiveStepExpanded(questId, steps, _expandedQuests, _expandedSteps);
+            _knownStepProg[questId] = quest.StepProg;
         }
 
         Rebuild();
+    }
+
+    /// <summary>
+    /// Retail UpdateTargetInfo needs an expanded quest node; when Location is on but nothing is expanded yet,
+    /// expand the first incomplete active quest (common after the first real quest replaces a hidden tutorial).
+    /// </summary>
+    void EnsureExpandedQuestForLocationIndicator()
+    {
+        if (!_checked || FirstExpanded() != null)
+            return;
+
+        IReadOnlyList<QuestInstance> active = QuestJournalState.Active;
+        for (int i = 0; i < active.Count; i++)
+        {
+            QuestInstance quest = active[i];
+            if (quest == null || quest.IsComplete())
+                continue;
+
+            int questId = quest.QuestID;
+            if (_expandedQuests.Contains(questId))
+                return;
+
+            IReadOnlyList<int> steps = QuestTreeJournal.Steps(quest.StepProg, questId);
+            _expandedQuests.Add(questId);
+            QuestTreeJournal.SetActiveStepExpanded(questId, steps, _expandedQuests, _expandedSteps);
+            return;
+        }
     }
 
     /// <summary>First expanded quest in tree order (TreeCtrl GetExpandedNode("root") first entry).</summary>
@@ -416,13 +511,10 @@ public sealed class QuestTreeView : IDisposable
         dialog.OnButtonClosed -= CancelAbort;
     }
 
-    static string SystemMessage(int id)
-    {
-        SystemMessageDat msg = TablePacketServices.SystemMessages?.GetSystemMessage(id);
-        if (msg == null || string.IsNullOrEmpty(msg.Message))
-            throw new InvalidDataException($"[QuestTree] systemmsg {id} is missing (systemmsg-e.dat).");
-        return msg.Message;
-    }
+    static string SystemMessage(int id) =>
+        TablePacketServices.SystemMessages != null
+            ? TablePacketServices.SystemMessages.GetSystemMessage(id).Message
+            : "[text " + id + "]";
 
     // ---- tooltip (InitQuestTooltip: icons 1..5 with sysstrings 861..865) ----
 

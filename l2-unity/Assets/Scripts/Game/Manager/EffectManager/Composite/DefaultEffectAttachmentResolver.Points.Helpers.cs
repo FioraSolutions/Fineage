@@ -103,10 +103,52 @@ public partial class DefaultEffectAttachmentResolver
         return false;
     }
 
+    private bool ResolveWeaponSocket(
+        EffectResolveContext context,
+        bool leftHand,
+        out Transform resolvedTransform,
+        out Vector3 worldPosition)
+    {
+        resolvedTransform = null;
+        worldPosition = Vector3.zero;
+        if (context == null)
+        {
+            return false;
+        }
+
+        Entity entity = context.WeaponSocketOnTarget ? context.TargetEntity : context.CasterEntity;
+        Transform fallbackRoot = context.WeaponSocketOnTarget ? context.TargetTransform : context.CasterTransform;
+        bool allowRootFallback = context.CastData == null || !context.WeaponSocketOnTarget;
+        if (!ResolveWeapon(entity, fallbackRoot, leftHand, allowRootFallback, out resolvedTransform, out worldPosition))
+        {
+            if (context.CastData != null)
+            {
+                if (context.WeaponSocketOnTarget && entity == null)
+                {
+                    Debug.LogError(
+                        "[SkillVisual] skill=" + context.CastData.SkillId +
+                        " attach_on=" + (leftHand ? "3" : "2") +
+                        " field=spawn_on_target: target entity missing for weapon socket");
+                }
+                else if (context.WeaponSocketOnTarget && leftHand)
+                {
+                    Debug.LogError(
+                        "[SkillVisual] skill=" + context.CastData.SkillId +
+                        " attach_on=3 field=left_weapon_socket: target has no left-hand weapon or shield bone");
+                }
+            }
+
+            return false;
+        }
+
+        return true;
+    }
+
     private bool ResolveWeapon(
         Entity entity,
         Transform fallbackRoot,
         bool leftHand,
+        bool allowRootFallback,
         out Transform resolvedTransform,
         out Vector3 worldPosition)
     {
@@ -164,7 +206,7 @@ public partial class DefaultEffectAttachmentResolver
             }
         }
 
-        if (fallbackRoot != null)
+        if (allowRootFallback && fallbackRoot != null)
         {
             resolvedTransform = fallbackRoot;
             worldPosition = fallbackRoot.position;
@@ -172,5 +214,133 @@ public partial class DefaultEffectAttachmentResolver
         }
 
         return false;
+    }
+
+    private bool ResolveCasterTrail(
+        EffectResolveContext context,
+        out Transform resolvedTransform,
+        out Vector3 worldPosition)
+    {
+        resolvedTransform = null;
+        worldPosition = Vector3.zero;
+        if (context == null)
+        {
+            return false;
+        }
+
+        Entity entity = context.CasterEntity;
+        Transform fallbackRoot = context.CasterTransform;
+        if (TryResolveTrailSocket(entity, fallbackRoot, leftHand: false, out resolvedTransform, out worldPosition))
+        {
+            return true;
+        }
+
+        return ResolveTargetCenter(entity, fallbackRoot, out resolvedTransform, out worldPosition);
+    }
+
+    private bool ResolveTargetTrail(
+        EffectResolveContext context,
+        out Transform resolvedTransform,
+        out Vector3 worldPosition)
+    {
+        resolvedTransform = null;
+        worldPosition = Vector3.zero;
+        if (context == null)
+        {
+            return false;
+        }
+
+        Entity entity = context.TargetEntity;
+        Transform fallbackRoot = context.TargetTransform;
+        if (TryResolveTrailSocket(entity, fallbackRoot, leftHand: false, out resolvedTransform, out worldPosition))
+        {
+            return true;
+        }
+
+        return ResolveTargetCenter(entity, fallbackRoot, out resolvedTransform, out worldPosition);
+    }
+
+    /// <summary>
+    /// Retail <c>EAM_Trail</c> blade anchor: <c>Weapon_R_Bone</c> / equipped weapon / hand, not capsule center.
+    /// </summary>
+    /// <summary>
+    /// Retail trail anchor for resolver and <see cref="TryGetCylinderCenterDelta"/> (weapon bone, then weapon mesh).
+    /// </summary>
+    internal static bool TryResolveTrailAnchor(
+        Entity entity,
+        Transform fallbackRoot,
+        out Transform resolvedTransform,
+        out Vector3 worldPosition)
+    {
+        return TryResolveTrailAnchor(entity, fallbackRoot, leftHand: false, out resolvedTransform, out worldPosition);
+    }
+
+    private bool TryResolveTrailSocket(
+        Entity entity,
+        Transform fallbackRoot,
+        bool leftHand,
+        out Transform resolvedTransform,
+        out Vector3 worldPosition)
+    {
+        if (TryResolveTrailAnchor(entity, fallbackRoot, leftHand, out resolvedTransform, out worldPosition))
+        {
+            return true;
+        }
+
+        Gear gear = entity != null ? entity.Gear : null;
+        if (gear != null && HasEquippedWeapon(gear, leftHand))
+        {
+            Debug.LogError(
+                "[SkillVisual] EAM_Trail attach_on=9 field=trail_socket: entity=" +
+                (entity != null ? entity.name : "<null>") +
+                " missing Weapon_R_Bone and weapon hand bone while a weapon is equipped");
+        }
+
+        return false;
+    }
+
+    static bool TryResolveTrailAnchor(
+        Entity entity,
+        Transform fallbackRoot,
+        bool leftHand,
+        out Transform resolvedTransform,
+        out Vector3 worldPosition)
+    {
+        resolvedTransform = null;
+        worldPosition = Vector3.zero;
+
+        Gear gear = entity != null ? entity.Gear : null;
+        if (gear != null)
+        {
+            string trailBoneName = WeaponSkeletonSocketMap.GetBoneName(
+                leftHand ? WeaponAttachSocket.LeftHand : WeaponAttachSocket.RightHand);
+            Transform trailBone = gear.FindRecursiveBone(trailBoneName);
+            if (trailBone != null)
+            {
+                resolvedTransform = trailBone;
+                worldPosition = trailBone.position;
+                return true;
+            }
+        }
+
+        DefaultEffectAttachmentResolver resolver = TrailAnchorResolverInstance;
+        return resolver.ResolveWeapon(entity, fallbackRoot, leftHand, allowRootFallback: false, out resolvedTransform, out worldPosition);
+    }
+
+    static readonly DefaultEffectAttachmentResolver TrailAnchorResolverInstance = new DefaultEffectAttachmentResolver();
+
+    static bool HasEquippedWeapon(Gear gear, bool leftHand)
+    {
+        if (gear == null)
+        {
+            return false;
+        }
+
+        if (leftHand)
+        {
+            return gear.EquippedLeftHandWeapon != null || gear.EquippedLeftHandShield != null;
+        }
+
+        return gear.EquippedRightHandWeapon != null;
     }
 }

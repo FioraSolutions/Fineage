@@ -53,7 +53,7 @@ public partial class AudioService
 
         if (!AudioListenerLifecycle.TryPrepare())
         {
-            Trace("refuse", idForLog, "Clip2D", null, 0, 0f, 0f, volumeScale, 0, "no-listener");
+            Trace("refuse", idForLog, "Clip2D", null, 0, 0f, 0f, volumeScale, 0, "no-listener", category);
             return false;
         }
 
@@ -68,7 +68,7 @@ public partial class AudioService
         }
         else
             bus.PlayOneShot(clip, vol);
-        Trace("play", idForLog, "Clip2D", null, 0, 0f, 0f, volumeScale, 0, "ui");
+        Trace("play", idForLog, "Clip2D", null, 0, 0f, 0f, volumeScale, 0, "ui", category, vol);
         return true;
     }
 
@@ -95,7 +95,7 @@ public partial class AudioService
         if (!Ue2SoundAudibility.HasRadius(innerRadiusUu))
         {
             LogAudioErrorOnce("radius:" + (idForLog ?? ""), Ue2SoundAudibility.FormatMissingRadius(idForLog));
-            Trace("refuse", idForLog, source, ownerName, ownerId, 0f, innerRadiusUu, volumeScale, soundSlot, "missing-radius");
+            Trace("refuse", idForLog, source, ownerName, ownerId, 0f, innerRadiusUu, volumeScale, soundSlot, "missing-radius", category);
             // Not played: callers must see that, otherwise their fallbacks never run and the sound is lost silently.
             return false;
         }
@@ -103,46 +103,115 @@ public partial class AudioService
         if (!TryDistanceToListener(worldPos, out float distance))
         {
             LogAudioErrorOnce("listener", "AudioService: no listener for 3D sound \"" + (idForLog ?? "") + "\".");
-            Trace("refuse", idForLog, source, ownerName, ownerId, 0f, innerRadiusUu, volumeScale, soundSlot, "no-listener");
+            Trace("refuse", idForLog, source, ownerName, ownerId, 0f, innerRadiusUu, volumeScale, soundSlot, "no-listener", category);
             return true;
         }
 
         WorldSoundMix.Decision decision = WorldSoundMix.Evaluate(distance, innerRadiusUu, volumeScale);
         if (!decision.Audible)
         {
-            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, decision.Reason);
+            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, decision.Reason, category);
             return true;
         }
 
-        float priority = decision.Priority;
-        if (!_pool.TryClaim(category, priority, ownerId, soundSlot, out int slot, out bool replaced, out _))
+        int localPlayerId = 0;
+        Entity localHero = DomainPacketServices.LocalPlayer;
+        if (localHero != null && localHero.Identity != null)
+            localPlayerId = localHero.Identity.Id;
+
+        int currentTargetId = 0;
+        TargetManager targets = TargetPacketServices.Targets;
+        if (targets != null)
         {
-            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, "rejected");
+            int tid = targets.CurrentTargetObjectId;
+            if (tid > 0)
+                currentTargetId = tid;
+        }
+
+        WorldClipMixPolicy.WorldClipMixAdmission mix;
+        if (WorldClipMixPolicy.IsMixLimitExemptCategory(category))
+        {
+            WorldClipMixTier voiceTier = WorldClipMixPolicy.ResolveTier(
+                new WorldClipMixPolicy.WorldClipMixRequest(
+                    clip.GetInstanceID(), ownerId, category, distance, decision.Priority,
+                    localPlayerId, currentTargetId, Time.unscaledTime, _pool.ActiveWorld));
+            mix = new WorldClipMixPolicy.WorldClipMixAdmission(
+                true, voiceTier, decision.Priority, 1f, WorldClipMixPolicy.ReasonAdmitted, evictPlayId: 0);
+        }
+        else
+        {
+            var mixRequest = new WorldClipMixPolicy.WorldClipMixRequest(
+                clip.GetInstanceID(),
+                ownerId,
+                category,
+                distance,
+                decision.Priority,
+                localPlayerId,
+                currentTargetId,
+                Time.unscaledTime,
+                _pool.ActiveWorld);
+
+            mix = WorldClipMixPolicy.Evaluate(in mixRequest, _clipMixLedger);
+            if (!mix.Admit)
+            {
+                UnityClipMixMetrics.RecordMixRefusal(mix.Reason);
+                Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, mix.Reason, category);
+                return true;
+            }
+
+            if (mix.EvictPlayId != 0)
+            {
+                UnityClipMixMetrics.RecordMixEviction();
+                StopWorldClipMixPlay(mix.EvictPlayId);
+            }
+        }
+
+        float priority = mix.AdjustedPriority;
+        if (!_pool.TryClaim(category, priority, ownerId, soundSlot, mix.Tier, out int slot, out bool replaced, out _))
+        {
+            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, "rejected", category);
             return true;
         }
 
         if (!AudioListenerLifecycle.TryPrepare())
         {
             _pool.ReleaseIndex(category, slot);
-            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, "no-listener");
+            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, "no-listener", category);
             return true;
         }
 
         WorldEmitter emitter = replaced ? FindEmitter(category, slot) : null;
         if (emitter == null)
             emitter = AcquireWorldEmitter();
+        if (emitter.MixPlayId != 0)
+            UnregisterWorldClipMixPlay(emitter);
+
+        if (emitter.ClipInstanceId != 0)
+            emitter.ClipInstanceId = 0;
+
         if (emitter.Source != null && emitter.Source.isPlaying)
             emitter.Source.Stop();
 
         float attenuation = decision.Attenuation;
+        int clipId = clip.GetInstanceID();
         emitter.Category = category;
         emitter.VoiceIndex = slot;
+        emitter.ClipInstanceId = clipId;
         emitter.Go.SetActive(true);
         emitter.Go.transform.position = worldPos;
         ApplyAudibleFalloff(emitter.Source, innerRadiusUu);
-        emitter.Source.PlayOneShot(clip, CategoryVolume(category) * volumeScale * attenuation);
+        float playGain = CategoryVolume(category) * volumeScale * attenuation * mix.OutputGainScale;
+        emitter.Source.PlayOneShot(clip, playGain);
         emitter.ReleaseAt = Time.unscaledTime + clip.length + 0.15f;
-        Trace(replaced ? "steal" : "play", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, slot, replaced ? "stolen" : "audible");
+        if (WorldClipMixPolicy.IsMixLimitExemptCategory(category))
+            emitter.MixPlayId = 0;
+        else
+            emitter.MixPlayId = _clipMixLedger.RegisterPlay(clipId, mix.Tier, distance, priority);
+        UnityClipMixMetrics.RecordWorldPlayAttempt(ownerId, _pool.ActiveWorld, _pool.ActiveVoice);
+        UnityClipMixMetrics.RecordMixAdmission(mix.Tier, mix.OutputGainScale);
+        Trace(
+            replaced ? "steal" : "play", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale,
+            slot, replaced ? "stolen" : "audible", category, playGain);
         return true;
     }
 
@@ -185,11 +254,13 @@ public partial class AudioService
         float radiusUu,
         float volume,
         int slot,
-        string reason)
+        string reason,
+        AudioCategory category,
+        float appliedGain = float.NaN)
     {
         AudioPlayTrace.Write(
             action, Time.unscaledTime, clipId, source, ownerName, ownerId,
-            distance, radiusUu, volume, slot, reason);
+            distance, radiusUu, volume, slot, reason, category, appliedGain);
         if (CombatTrace.Enabled && source != "ui")
             CombatTrace.Write("snd." + action,
                 "clip=" + clipId + " src=" + source + " owner=" + ownerId + " dist=" + distance.ToString("F0") +
@@ -243,6 +314,64 @@ public partial class AudioService
         return emitter;
     }
 
+    internal void StopAllWorldClipEmittersForZoneSession()
+    {
+        float now = Time.unscaledTime;
+        for (int i = 0; i < _worldEmitters.Count; i++)
+        {
+            WorldEmitter e = _worldEmitters[i];
+            if (e.Source == null)
+                continue;
+            e.Source.Stop();
+            e.Go.SetActive(false);
+            e.ReleaseAt = 0f;
+            if (e.VoiceIndex >= 0)
+            {
+                _pool.ReleaseIndex(e.Category, e.VoiceIndex);
+                e.VoiceIndex = -1;
+            }
+
+            if (e.MixPlayId != 0)
+                UnregisterWorldClipMixPlay(e);
+            e.ClipInstanceId = 0;
+        }
+
+        _clipMixLedger = new WorldClipMixLedger();
+    }
+
+    void StopWorldClipMixPlay(long mixPlayId)
+    {
+        for (int i = 0; i < _worldEmitters.Count; i++)
+        {
+            WorldEmitter e = _worldEmitters[i];
+            if (e.MixPlayId != mixPlayId)
+                continue;
+            if (e.Source != null)
+                e.Source.Stop();
+            e.Go.SetActive(false);
+            e.ReleaseAt = 0f;
+            if (e.VoiceIndex >= 0)
+            {
+                _pool.ReleaseIndex(e.Category, e.VoiceIndex);
+                e.VoiceIndex = -1;
+            }
+
+            UnregisterWorldClipMixPlay(e);
+            e.ClipInstanceId = 0;
+            return;
+        }
+
+        _clipMixLedger.UnregisterPlay(mixPlayId);
+    }
+
+    void UnregisterWorldClipMixPlay(WorldEmitter emitter)
+    {
+        if (emitter.MixPlayId == 0)
+            return;
+        _clipMixLedger.UnregisterPlay(emitter.MixPlayId);
+        emitter.MixPlayId = 0;
+    }
+
     void TickWorldEmitters()
     {
         float now = Time.unscaledTime;
@@ -261,6 +390,10 @@ public partial class AudioService
                     _pool.ReleaseIndex(e.Category, e.VoiceIndex);
                     e.VoiceIndex = -1;
                 }
+
+                if (e.MixPlayId != 0)
+                    UnregisterWorldClipMixPlay(e);
+                e.ClipInstanceId = 0;
             }
         }
     }
@@ -321,9 +454,34 @@ public partial class AudioService
         runner.StartCoroutine(DelayThen(delaySeconds, epoch, action));
     }
 
+    public void PlayDelayedScaled(float delaySeconds, System.Action action)
+    {
+        if (action == null)
+            return;
+        if (delaySeconds <= 0f)
+        {
+            action();
+            return;
+        }
+
+        var runner = GetComponent<AudioServiceRunner>();
+        if (runner == null)
+            runner = gameObject.AddComponent<AudioServiceRunner>();
+        int epoch = _zoneClipSessionEpoch;
+        runner.StartCoroutine(DelayThenScaled(delaySeconds, epoch, action));
+    }
+
     System.Collections.IEnumerator DelayThen(float delay, int epoch, System.Action action)
     {
         yield return new WaitForSecondsRealtime(delay);
+        if (epoch != _zoneClipSessionEpoch)
+            yield break;
+        action();
+    }
+
+    System.Collections.IEnumerator DelayThenScaled(float delay, int epoch, System.Action action)
+    {
+        yield return new WaitForSeconds(delay);
         if (epoch != _zoneClipSessionEpoch)
             yield break;
         action();

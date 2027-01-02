@@ -20,6 +20,8 @@ public sealed class SkillCastImpactRoutingEditModeTests
     {
         public Vector3 Pos;
         public bool Listener;
+        public int OwnerId;
+        public int SoundSlot;
         public float InnerRadiusUu;
     }
 
@@ -29,7 +31,8 @@ public sealed class SkillCastImpactRoutingEditModeTests
     readonly List<AudioClip> _playCast = new List<AudioClip>();
 
     Action<float, Action> _prevDelayed;
-    Action<AudioClip, Vector3, AudioCategory, float, bool, float> _prevRanged;
+    Action<float, Action> _prevDelayedScaled;
+    Action<AudioClip, Vector3, AudioCategory, float, bool, int, int, float> _prevRanged;
     Action<AudioClip, AudioCategory, float> _prev2D;
     Action<int, Vector3, bool, AudioClip, float> _prevCast;
     Func<string, AudioClip> _prevLoad;
@@ -56,7 +59,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
         _plays2D.Clear();
         _playCast.Clear();
 
-        _prevDelayed = InterludeSfxBridge.PlayDelayed;
+        EditModeCastSoundScheduleHarness.WireDelayedCapture(_delayed, out _prevDelayedScaled, out _prevDelayed);
         _prevRanged = InterludeSfxBridge.PlayClipAtRanged;
         _prev2D = InterludeSfxBridge.PlayClip2D;
         _prevCast = InterludeSfxBridge.PlayCastForCaster;
@@ -64,10 +67,16 @@ public sealed class SkillCastImpactRoutingEditModeTests
         _prevLocal = DomainPacketServices.LocalPlayer;
         _prevWorldApply = WorldApplyPacketServices.GameWorld;
 
-        InterludeSfxBridge.PlayDelayed = (delay, action) => _delayed.Add((delay, action));
-        InterludeSfxBridge.PlayClipAtRanged = (clip, pos, category, vol, listener, innerRadiusUu) =>
+        InterludeSfxBridge.PlayClipAtRanged = (clip, pos, category, vol, listener, ownerId, soundSlot, innerRadiusUu) =>
         {
-            _ranged.Add(new RangedPlay { Pos = pos, Listener = listener, InnerRadiusUu = innerRadiusUu });
+            _ranged.Add(new RangedPlay
+            {
+                Pos = pos,
+                Listener = listener,
+                OwnerId = ownerId,
+                SoundSlot = soundSlot,
+                InnerRadiusUu = innerRadiusUu,
+            });
         };
         InterludeSfxBridge.PlayClip2D = (clip, category, vol) => _plays2D.Add(clip);
         InterludeSfxBridge.PlayCastForCaster = (casterId, pos, isHero, clip, volume) => _playCast.Add(clip);
@@ -102,7 +111,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
     [TearDown]
     public void TearDown()
     {
-        InterludeSfxBridge.PlayDelayed = _prevDelayed;
+        EditModeCastSoundScheduleHarness.RestoreDelayedCapture(_prevDelayedScaled, _prevDelayed);
         InterludeSfxBridge.PlayClipAtRanged = _prevRanged;
         InterludeSfxBridge.PlayClip2D = _prev2D;
         InterludeSfxBridge.PlayCastForCaster = _prevCast;
@@ -180,7 +189,9 @@ public sealed class SkillCastImpactRoutingEditModeTests
 
     void BeginLocalCast(int skillId, int hitMs = 2500)
     {
-        SkillCastSound.OnMagicSkillUse(_localCaster, Use(LocalCasterId, skillId, hitMs, TargetId));
+        MagicSkillUseDto dto = Use(LocalCasterId, skillId, hitMs, TargetId);
+        SkillCastSound.OnMagicSkillUse(_localCaster, dto);
+        EditModeCastSoundScheduleHarness.ApplyPlanTimingForDto(_localCaster, dto);
     }
 
     void InvokeDelayedAction(float expectedDelaySec, string label)
@@ -212,9 +223,11 @@ public sealed class SkillCastImpactRoutingEditModeTests
         InvokeDelayedAction(explodeDelay, "explode backup timer");
     }
 
-    static void AssertRangedAt(RangedPlay play, Vector3 expected, float expectedRad, string label)
+    static void AssertRangedAt(RangedPlay play, Vector3 expected, float expectedRad, int expectedOwnerId, string label)
     {
         Assert.IsFalse(play.Listener, label + " listener");
+        Assert.AreEqual(expectedOwnerId, play.OwnerId, label + " ownerId");
+        Assert.AreEqual(Ue2SoundAudibility.SlotMisc, play.SoundSlot, label + " sound slot");
         Assert.AreEqual(expectedRad, play.InnerRadiusUu, 0.01f, label + " radius UU");
         Assert.That(play.Pos.x, Is.EqualTo(expected.x).Within(0.05f), label + " X");
         Assert.That(play.Pos.y, Is.EqualTo(expected.y).Within(0.05f), label + " Y");
@@ -258,7 +271,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
         SkillCastSound.OnProjectileImpact(LocalCasterId, hit);
 
         Assert.GreaterOrEqual(_ranged.Count, 1);
-        AssertRangedAt(_ranged[0], hit, expectedRad, "local explode");
+        AssertRangedAt(_ranged[0], hit, expectedRad, LocalCasterId, "local explode");
     }
 
     [Test]
@@ -266,6 +279,8 @@ public sealed class SkillCastImpactRoutingEditModeTests
     {
         Vector3 start = new Vector3(1f, 0f, 2f);
         Vector3 moved = new Vector3(50f, 0f, -8f);
+        const float halfHeightM = 1.0f;
+        _target.Appearance = new Appearance { CollisionRadius = 0.3f, CollisionHeight = halfHeightM };
         _targetGo.transform.position = start;
 
         var dto = Use(LocalCasterId, 1177, 2500, TargetId);
@@ -278,8 +293,10 @@ public sealed class SkillCastImpactRoutingEditModeTests
         RunExplodeTimer(dto);
 
         float rad = ExplodeRadiusFromSkillSoundGrp(1177);
+        Vector3 expectedCenter = moved + new Vector3(0f, halfHeightM, 0f);
         Assert.GreaterOrEqual(_ranged.Count, 1);
-        AssertRangedAt(_ranged[0], moved, rad, "timer after move");
+        AssertRangedAt(_ranged[0], expectedCenter, rad, LocalCasterId, "timer after move (TargetCenter, not feet)");
+        Assert.Greater(_ranged[0].Pos.y, moved.y + 0.01f, "explode must not sit on target feet");
     }
 
     [Test]
@@ -310,7 +327,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
 
         float rad = ExplodeRadiusFromSkillSoundGrp(1175);
         Assert.GreaterOrEqual(_ranged.Count, 1);
-        AssertRangedAt(_ranged[0], fallbackPos, rad, "reused id must not chase new mob");
+        AssertRangedAt(_ranged[0], fallbackPos, rad, LocalCasterId, "reused id must not chase new mob");
         Assert.That(_ranged[0].Pos.x, Is.Not.EqualTo(reusedMobPos.x).Within(0.05f));
 
         UnityEngine.Object.DestroyImmediate(reusedGo);
@@ -343,7 +360,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
 
         float rad = ExplodeRadiusFromSkillSoundGrp(1175);
         Assert.GreaterOrEqual(_ranged.Count, 1);
-        AssertRangedAt(_ranged[0], fallbackPos, rad, "pooled GO new id must use fallback");
+        AssertRangedAt(_ranged[0], fallbackPos, rad, LocalCasterId, "pooled GO new id must use fallback");
         Assert.That(_ranged[0].Pos.x, Is.Not.EqualTo(pooledMobPos.x).Within(0.05f));
     }
 
@@ -371,7 +388,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
 
         float rad = ExplodeRadiusFromSkillSoundGrp(1175);
         Assert.GreaterOrEqual(_ranged.Count, 1);
-        AssertRangedAt(_ranged[0], anchorPos, rad, "must not follow caster.Target after switch");
+        AssertRangedAt(_ranged[0], anchorPos, rad, LocalCasterId, "must not follow caster.Target after switch");
 
         UnityEngine.Object.DestroyImmediate(otherGo);
     }
@@ -431,7 +448,7 @@ public sealed class SkillCastImpactRoutingEditModeTests
 
         float rad = ExplodeRadiusFromSkillSoundGrp(1177);
         Assert.GreaterOrEqual(_ranged.Count, 1);
-        AssertRangedAt(_ranged[0], hit, rad, "npc explode");
+        AssertRangedAt(_ranged[0], hit, rad, NpcCasterId, "npc explode");
     }
 
     [Test]

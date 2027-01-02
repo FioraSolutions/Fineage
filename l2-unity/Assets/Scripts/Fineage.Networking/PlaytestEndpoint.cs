@@ -11,9 +11,9 @@ using System.Net.Sockets;
 /// </summary>
 public sealed partial class PlaytestEndpoint
 {
-    public const string DefaultPublicHost = "fineage.evpoint.by";
-    public const string DefaultLoginHost = "login.fineage.evpoint.by";
-    public const string DefaultGameHost = "game.fineage.evpoint.by";
+    public const string DefaultPublicHost = "fineage.world";
+    public const string DefaultLoginHost = "login.fineage.world";
+    public const string DefaultGameHost = "game.fineage.world";
     public const int DefaultLoginPort = 2106;
     public const int DefaultGamePort = 7777;
     public const string DefaultNetTlsSpkiPins = "cLyW/Opj9cdRTJKUd1XrCwL3q5x/5GM44S6qIjcXcgk=";

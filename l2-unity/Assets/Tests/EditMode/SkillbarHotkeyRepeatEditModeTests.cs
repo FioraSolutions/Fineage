@@ -258,6 +258,19 @@ public sealed class SkillbarHotkeyRepeatEditModeTests
     }
 
     [Test]
+    public void ActionFailed_unlocks_oldest_pending_skill_like_plain_reject()
+    {
+        var tracker = new SkillActivationRejectionTracker();
+        tracker.OnRequested(7);
+        tracker.OnRequested(8);
+
+        Assert.IsTrue(tracker.TryConsumeActionFailed(out int skillId, out bool isLatest));
+        Assert.AreEqual(7, skillId);
+        Assert.IsFalse(isLatest);
+        Assert.AreEqual(1, tracker.PendingCount);
+    }
+
+    [Test]
     public void Overflowed_requests_consume_rejects_as_uncorrelatable_without_matching_newer_skill()
     {
         var tracker = new SkillActivationRejectionTracker();

@@ -32,8 +32,20 @@ public sealed partial class EntityActionStop : IEntityActionProcess
         if (entity == null || entity.Identity == null || dto == null)
             return;
 
-        entity.Identity.SetServerPosition(dto.StopPos);
-        Vector3 stop = GroundSnapHelper.SnapToGroundOrKeep(dto.StopPos);
+        PawnGroundingAuthority.GroundingWirePolicy policy =
+            entity is UserEntity || entity is PlayerEntity
+                ? PawnGroundingAuthority.GroundingWirePolicy.ServerHeightWins
+                : PawnGroundingAuthority.GroundingWirePolicy.DeckAnchorWins;
+        PawnGroundingAuthority.GroundResolveResult stopResolved =
+            PawnGroundingAuthority.ResolveWalkRoot(
+                entity.Identity,
+                dto.StopPos,
+                entity.transform.position.y,
+                entity,
+                null,
+                policy);
+        entity.Identity.SetServerPosition(stopResolved.ReplicatedServer);
+        Vector3 stop = stopResolved.Root;
         float snapD = Vector3.Distance(entity.transform.position, stop);
         float skipM = pawnRange != null
             ? pawnRange.AdjustSkipMeters()
@@ -89,7 +101,7 @@ public sealed partial class EntityActionStop : IEntityActionProcess
 
         entity.Identity.Position = stop;
         entity.ActionSlot.Destination = stop;
-        EntitySpawnShared.ApplyGroundedTransform(entity.gameObject, stop, entity.transform.rotation);
+        PawnGroundingAuthority.ApplyGroundedPose(entity.gameObject, stop, entity.transform.rotation);
     }
 
     static bool WouldOverlap(Entity entity, Vector3 worldPos)

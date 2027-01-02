@@ -26,6 +26,7 @@ Single committed files are split if they would exceed ~20 MB.
 | Path | Contents |
 |------|----------|
 | `dats/*.tsv` | Decrypted `system/*.dat` tables (Lineage2Ver413) |
+| `dats/classic-runtime-audit-3140.md` | Status of former client `*Classic*.txt` runtime tables vs these TSV authorities (#3140) |
 | `dats/summary.json` | Row counts and parse status per table |
 | `packages/exports.tsv` | Every Unreal export: package, object, class, size |
 | `packages/packages.json` | Per-package name/export/import counts |
@@ -179,10 +180,13 @@ python3 tools/interlude-extract/build_skill_effect_placement.py
 | `packages/usk-dump/lineageeffect.u.manifest.json` | Index of the sharded `lineageeffect.u` property dump (class defaults + emitters) |
 | `packages/usk-dump/skill.usk.references.json` | Packages and class names `skill.usk` references |
 | `skills/skill-effect-placement.tsv` | Derived placement/timing table (one row per LocateEffect action) |
+| `vfx-anchors/phase2-attach-sync-report.md` | Phase 2 (#3569): `skill-effects.tsv` attach sync vs `origin/dev` baseline, missing/extra launch groups |
 | `skills/skill-effect-placement.json` | Same rows plus enum maps and declared defaults |
 | `skills/skill-effect-sounds.tsv` | Every skill visual / effect sound (skillsoundgrp + LineageEffect SpawnSound) |
 | `skills/skill-effect-sounds.json` | Same sound rows, including volume, radius, loop and whether Fineage plays them |
 | `skills/gap-report.md` | Original fields and sounds the client does not yet use, with skill counts |
+| `vfx-anchors/SPEC_INTERLUDE_C6.md` | Authoritative C6 anchor spec (#3569): enums, defaults, anim-notify + npcgrp tables, H5 fallback evidence |
+| `vfx-anchors/manifest.json` | Index of derived anchor tables and regeneration stats |
 
 ### Placement columns
 
@@ -198,7 +202,7 @@ All names below exist in the original data (or are a documented remap / declared
 
 Cruma's typed Action also exposes `scale`, `turn`, `curve`, `forceLife`, `adjustLife`, `chaining` and Action-level `channeling`. A full pass over Interlude `listVisuals()` found no non-default values for those fields, and they are not properties of `SkillAction_LocateEffect`, so they are not in the table. Duration / loop live on emitters inside `lineageeffect.u`, not on the LocateEffect.
 
-The runtime copy is `Assets/StreamingAssets/Data/Meta/SkillVisual/skill-effect-placement.txt`.
+The runtime copy is `Assets/StreamingAssets/Data/Meta/SkillVisual/skill-effect-placement.txt`. Generator attach/bone/on_target for Interlude rows is synced into `Assets/Editor/L2EffectGenerator/Data/skill-effects.tsv` by `build_vfx_anchor_catalog.py` (no second runtime index).
 
 UScriptDump `.uc` files drop the `Emitters` arrays (`/* Array type was not detected. */`). `tools/interlude-extract/write_lineageeffect_uc.py` rewrites complete defaultproperties (including `Begin Object` emitter blocks) from the lossless `lineageeffect.u` dump so L2EffectGenerator can import them without a second parser.
 

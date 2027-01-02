@@ -7,8 +7,6 @@ public sealed partial class WorldPacketApply
     public void MoveTo(int objId, Vector3 destination, Vector3 current, CharMoveToLocationDto dto)
     {
         Entity entity = GetEntity(objId);
-        if (entity != null && string.Equals(entity.name, "Elpy"))
-            return;
 
         if (entity == null)
         {

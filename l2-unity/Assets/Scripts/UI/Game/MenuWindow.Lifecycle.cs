@@ -5,18 +5,15 @@ using UnityEngine.UIElements;
 
 public partial class MenuWindow : L2Window
 {
-    public const string CharacterTooltip = "Character Status (Alt+I)";
-    public const string InventoryTooltip = "Inventory (Alt+V)";
-    public const string MapTooltip = "Map (Alt+M)";
-    public const string SystemTooltip = "System (Alt+X)";
-
-    public static readonly (string ButtonName, string Tooltip)[] ButtonTooltips =
+    public static readonly (string ButtonName, string TooltipKey)[] ButtonTooltips =
     {
-        ("CharacterButton", CharacterTooltip),
-        ("InventoryButton", InventoryTooltip),
-        ("MapButton", MapTooltip),
-        ("SystemMenuButton", SystemTooltip),
+        ("CharacterButton", "ui.menu.tooltip.character"),
+        ("InventoryButton", "ui.menu.tooltip.inventory"),
+        ("MapButton", "ui.menu.tooltip.map"),
+        ("SystemMenuButton", "ui.menu.tooltip.system"),
     };
+
+    static bool _menuLocaleHookInstalled;
 
     private void Awake()
     {
@@ -67,6 +64,7 @@ public partial class MenuWindow : L2Window
         WireMenuButton("MapButton", () => HudCorePacketServices.Map.ToggleHideWindow());
         WireMenuButton("SystemMenuButton", () => SystemUIPacketServices.Menu.ToggleHideWindow());
         WireButtonTooltips(_windowEle);
+        EnsureMenuLocaleHook();
 
         yield return new WaitForEndOfFrame();
         DockToBottomRight();

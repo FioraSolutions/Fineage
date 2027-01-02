@@ -49,36 +49,119 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
         SkillCastVisualTag.BeginStarting(session.CastId.CasterObjectId, session.CastId.Generation);
         try
         {
-            handle.VisualRoot = SkillVisualEffectDispatch.PlayFromSkillReturning(entity, skill, cast);
+            handle.VisualRoot = SkillVisualEffectDispatch.PlayFromSkillReturning(entity, skill, cast, session.CastId);
+            handle.ServerHitSeconds = cast != null ? Mathf.Max(0f, cast.HitTime) : 0f;
+            handle.PresentationLifeSeconds = ResolvePresentationLifeSeconds(cast, skill);
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogError(
+                "[SkillVisualDirector] skillId=" + skill.Id + " level=" + skill.Level +
+                " cast visuals failed soft: " + ex.Message);
+            handle.VisualRoot = null;
+            handle.PresentationLifeSeconds = 0f;
         }
         finally
         {
             SkillCastVisualTag.EndStarting();
         }
-        // Projectiles launched from this visual carry this cast's id, so their impact reaches this cast (#2870 review).
-        SkillCastVisualTag.StampTree(handle.VisualRoot, session.CastId.CasterObjectId, session.CastId.Generation);
+        if (handle.VisualRoot != null)
+            SkillCastVisualTag.StampTree(handle.VisualRoot, session.CastId.CasterObjectId, session.CastId.Generation);
         LiveByCastId[session.CastId] = handle;
     }
 
     public void DetachAnimation(in SkillCastId castId)
     {
-        if (!TryGetHandle(castId, out SkillCastVisualHandle handle))
-            return;
-        handle.StopCasterEmission();
+        // Cast VFX lifetime is emission-window driven (#3052). Do not hide or stop cast emitters at animation
+        // detach; song/dance fixed-duration and caster-attached shot VFX outlive the stance (#2746, #3057).
+        // Channel / movement release stays at server hit (#2827, #3044).
+        _ = castId;
     }
 
-    public void EndCast(in SkillCastId castId)
+    public void EndCast(in SkillCastId castId, SkillCastEndReason reason)
     {
+        if (reason == SkillCastEndReason.CasterDied || reason == SkillCastEndReason.Despawned)
+        {
+            Entity caster = EntityActionSkill.ResolveEntity(castId.CasterObjectId);
+            SkillCastCasterVisualCleanup.EndDetachedCastPresentationForCaster(
+                castId.CasterObjectId,
+                caster != null ? caster.transform : null);
+        }
+
         if (!TryGetHandle(castId, out SkillCastVisualHandle handle))
             return;
 
         LiveByCastId.Remove(castId);
-        // Cancelled / interrupted / died / superseded / despawned BEFORE release: drop this cast's pending hit,
-        // delayed and unlaunched shoot parts now, before Object.Destroy (end of frame) could flush-spawn them.
-        // Projectiles already launched by this or an earlier cast are never touched (scoped by castId).
-        if (SkillCastEndLedger.SuppressPendingPartsFor(castId.CasterObjectId, castId.Generation))
-            handle.DiscardPendingParts();
+        SkillCastEndLedger.CastEndRecord record =
+            SkillCastEndLedger.ForPipelineCast(castId.CasterObjectId, castId.Generation);
+        bool hitHappened = record != null && record.HasReleased;
+        bool suppressPending = record != null && record.SuppressPendingParts;
+
+        if (reason == SkillCastEndReason.CasterDied || reason == SkillCastEndReason.Despawned)
+        {
+            if (suppressPending)
+                handle.DiscardPendingParts();
+            ClearCastTaggedForCast(castId);
+            handle.AbortVisual();
+            return;
+        }
+
+        if (ShouldAbortBeforeHit(reason, hitHappened))
+        {
+            if (suppressPending || SkillCastEndLedger.SuppressPendingPartsFor(castId.CasterObjectId, castId.Generation))
+                handle.DiscardPendingParts();
+            ClearCastTaggedForCast(castId);
+            handle.AbortVisual();
+            return;
+        }
+
+        if (hitHappened)
+            handle.FlushPendingShootPartsAtCastRelease();
+
+        if (handle.TryReleaseVisualToOutlive())
+            return;
+
+        ClearCastTaggedForCast(castId);
         handle.Teardown();
+    }
+
+    static void ClearCastTaggedForCast(in SkillCastId castId)
+    {
+        Entity caster = EntityActionSkill.ResolveEntity(castId.CasterObjectId);
+        if (caster == null)
+            return;
+        EntityPawnAttachedSkillEffectCleanup.ClearCastTaggedUnderPawn(
+            caster.transform, castId.CasterObjectId, castId.Generation);
+    }
+
+    static bool ShouldAbortBeforeHit(SkillCastEndReason reason, bool hitHappened)
+    {
+        if (hitHappened)
+            return false;
+
+        switch (reason)
+        {
+            case SkillCastEndReason.Completed:
+                return false;
+            case SkillCastEndReason.Cancelled:
+            case SkillCastEndReason.Interrupted:
+            case SkillCastEndReason.Superseded:
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    static float ResolvePresentationLifeSeconds(MagicCastData cast, Skillgrp skill)
+    {
+        if (cast == null || skill == null || cast.HitTime <= 0f)
+        {
+            return 0f;
+        }
+
+        SkillVisualCatalog catalog = SkillVisualRuntime.Catalog();
+        SkillVisualResolution resolution = SkillVisualEffectDispatch.ResolveForCast(catalog, skill.Id, skill.Level);
+        return SkillVisualPlayback.ResolveCastPresentationLifeSeconds(cast.HitTime, resolution);
     }
 
     static bool TryGetHandle(in SkillCastId castId, out SkillCastVisualHandle handle)
@@ -97,15 +180,39 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
     {
         public readonly SkillCastId CastId;
         public GameObject VisualRoot;
+        public float ServerHitSeconds;
+        public float PresentationLifeSeconds;
 
         public SkillCastVisualHandle(SkillCastId castId) => CastId = castId;
 
-        public void StopCasterEmission()
+        public bool TryReleaseVisualToOutlive()
+        {
+            if (VisualRoot == null || PresentationLifeSeconds <= 0f)
+            {
+                return false;
+            }
+
+            if (!CastEmitterPlaybackWindow.PresentationExtendsPastServerHit(
+                    ServerHitSeconds,
+                    PresentationLifeSeconds))
+            {
+                return false;
+            }
+
+            float remaining = Mathf.Max(0.01f, PresentationLifeSeconds - ServerHitSeconds);
+            ParticleEmitterV2.SetVisible(VisualRoot.transform, true);
+            SkillCastVisualOutlive.AttachIfNeeded(VisualRoot, remaining, CastId.CasterObjectId);
+            VisualRoot = null;
+            return true;
+        }
+
+        public void AbortVisual()
         {
             if (VisualRoot == null)
                 return;
 
-            CompositeProjectileLaunchHelper.SetPartVisualsVisible(VisualRoot.transform, false);
+            ParticleEmitterV2.StopAll(VisualRoot.transform);
+            Teardown();
         }
 
         public void DiscardPendingParts()
@@ -123,16 +230,31 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
                       " cleared=" + cleared);
         }
 
+        /// <summary>
+        /// Spawn pending OnAnimationShoot / server-release shot parts before the cast visual root is torn down.
+        /// Creature casts with MobSkillAnimgrp cosmetic clips never reach AnimationShoot on the unified composite (#3002).
+        /// </summary>
+        public void FlushPendingShootPartsAtCastRelease()
+        {
+            if (VisualRoot == null)
+                return;
+
+            CompositeEffectV2[] composites = VisualRoot.GetComponentsInChildren<CompositeEffectV2>(true);
+            for (int i = 0; i < composites.Length; i++)
+            {
+                CompositeEffectV2 composite = composites[i];
+                if (composite != null && composite.isActiveAndEnabled)
+                    composite.ForceShootNow("cast-visual-release");
+            }
+        }
+
         public void Teardown()
         {
             if (VisualRoot == null)
                 return;
             GameObject root = VisualRoot;
             VisualRoot = null;
-            if (Application.isPlaying)
-                Object.Destroy(root);
-            else
-                Object.DestroyImmediate(root);
+            FineageObjectDestroy.Destroy(root);
         }
     }
 }

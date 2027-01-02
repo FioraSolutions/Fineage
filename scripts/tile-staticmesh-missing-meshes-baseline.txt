@@ -1,0 +1,4 @@
+# Shrink-only backlog: StaticMeshActor mesh refs on shipped tiles (TileStreamingManifest)
+# but not yet at Resources/Data/StaticMeshes/<package>/<mesh_name>.fbx (case-sensitive).
+# Refs #2813 — remove a line when Mac import lands; never add lines (new gaps fail CI).
+# Columns: package<TAB>mesh_name<TAB>ue2_ref

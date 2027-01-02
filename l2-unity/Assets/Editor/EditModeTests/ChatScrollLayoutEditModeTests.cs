@@ -82,9 +82,11 @@ public sealed class ChatScrollLayoutEditModeTests
     public void Chat_scroll_column_inset_matches_interlude_scroller_margin()
     {
         Assert.AreEqual(
-            L2InterludeScrollView.ScrollerMarginLeftPx,
+            L2InterludeScrollView.ChatHostScrollColumnInsetPx,
             L2InterludeScrollView.ChatScrollColumnInsetFromHostPx,
             0.01f);
+        string chatScrollBlock = ReadUssBlock(".il-native-chat-scroll {");
+        StringAssert.Contains("padding-left: 5px", chatScrollBlock);
     }
 
     [Test]
@@ -131,7 +133,10 @@ public sealed class ChatScrollLayoutEditModeTests
         StringAssert.Contains(".l2-scroll-view .unity-base-slider__dragger:active", uss);
 
         // FIN-479: the 10 px top inset belongs to the chat scrollbar only; the text viewport spans the page.
+        string chatScrollBlock = ReadUssBlock(".il-native-chat-scroll {");
+        StringAssert.Contains("padding-left: 5px", chatScrollBlock);
         string chatScrollerBlock = ReadUssBlock(".il-native-chat .l2-scroll-view--left-column .unity-scroller {");
+        StringAssert.Contains("margin-left: 0", chatScrollerBlock);
         StringAssert.Contains("margin-top: 10px", chatScrollerBlock);
         StringAssert.Contains("margin-bottom: 25px", chatScrollerBlock);
         string chatViewportBlock = ReadUssBlock(".il-native-chat .l2-scroll-view .unity-scroll-view__content-viewport {");

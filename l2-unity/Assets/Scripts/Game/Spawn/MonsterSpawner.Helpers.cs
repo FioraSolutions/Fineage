@@ -12,13 +12,30 @@ public sealed partial class MonsterSpawner
         monster.UpdateNpcRunningSpd(npcInfo.Stats.RunRealSpeed);
         monster.UpdateNpcWalkSpd(npcInfo.Stats.WalkRealSpeed);
         monster.Running = npcInfo.Identity.IsRunning;
+        MovementGaitApply.EnsureUnityLocomotionSpeedsFromReal(monster);
+        if (npcInfo.Appearance != null)
+        {
+            if (monster.Appearance == null)
+                monster.Appearance = new Appearance();
+            monster.Appearance.AbnormalVisualEffectMask = npcInfo.Appearance.AbnormalVisualEffectMask;
+            EntityAbnormalPresenceWire.ApplyAppearanceMask(monster);
+        }
         // CharInfoSpeedLog.LogNpcPacket(monster, "OnNpcInfo update");
     }
 
-    private static NetworkAnimationController InitMonster(Entity npc, Npcgrp npcgrp, GameObject npcGo, IGravity gravity)
+    private static NetworkAnimationController InitMonster(
+        Entity npc,
+        Npcgrp npcgrp,
+        GameObject npcGo,
+        IGravity gravity,
+        IWorldSpawnRegistration world)
     {
         NetworkAnimationController animationController =
             EntitySpawnShared.RequireAnimation<NetworkAnimationController>("MonsterSpawner", EntitySpawnShared.NpcSubject(npc, npcgrp), npcGo);
+        EntitySpawnShared.BindPawnAnimationManager(
+            animationController,
+            EntitySpawnShared.ResolveSpawnAnimations(world),
+            npc.Identity.Id);
         EntitySpawnShared.InitializeNpcAnimation(animationController);
         EntitySpawnShared.LogStriderAppear("spawn", npc);
         EntitySpawnShared.BindGearAndAnimation(npc, npcGo, animationController);

@@ -10,6 +10,8 @@ public sealed partial class EntityActionMachine
         if (entity == null)
             return;
 
+        EntityWeaponChargeState.ClearCharges(entity);
+
         string src = string.IsNullOrEmpty(source) ? "machine" : source;
 
         // EntityActionCombatLog.LogIfWatch(entity,
@@ -37,7 +39,8 @@ public sealed partial class EntityActionMachine
             else
             {
                 EntityActionVisual.PlayDeath(entity, alreadyCorpse);
-                Set(entity, EntityActionKind.Stop, null);
+                EntityActionKind action = entity.ActionSlot != null ? entity.ActionSlot.Action : EntityActionKind.Idle;
+                Set(entity, action == EntityActionKind.Move ? EntityActionKind.Stop : EntityActionKind.Idle, null);
             }
         }
 

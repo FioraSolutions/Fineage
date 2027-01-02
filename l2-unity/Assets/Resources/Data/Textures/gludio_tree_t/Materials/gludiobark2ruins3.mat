@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: gludiobark2ruins3
-  m_Shader: {fileID: 4800000, guid: 6461d5134e88a394a853599c274eba57, type: 3}
+  m_Shader: {fileID: 4800000, guid: a9c3e7b14f8d42c0b6e15a94d2c78f01, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -26,15 +26,16 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: e5d69a8a6af6246cda7e0a15ab6d1e4d, type: 3}
+        m_Texture: {fileID: 2800000, guid: f9badd9e923e45e4b4ba3318150a2cba, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: e5d69a8a6af6246cda7e0a15ab6d1e4d, type: 3}
+        m_Texture: {fileID: 2800000, guid: f9badd9e923e45e4b4ba3318150a2cba, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _SwaySpeed: 1
     - _AlphaClip: 0
     - _Cull: 2
     - _Cutoff: 0.5

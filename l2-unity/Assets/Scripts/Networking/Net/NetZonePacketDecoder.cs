@@ -7,7 +7,7 @@ public static partial class NetZonePacketDecoder
     public static ZoneApplyPacket Decode(PacketEnvelope envelope)
     {
         ushort opcode = envelope.Opcode;
-        ReadOnlySpan<byte> payload = envelope.Payload;
+        ReadOnlySpan<byte> payload = NetRxPayloadAccess.GetPayloadSpan(envelope);
         object body = opcode switch
         {
             NetOpcode.HelloAck => null,
@@ -23,6 +23,7 @@ public static partial class NetZonePacketDecoder
             NetOpcode.ShortCutDelete => NetCodec.DecodeShortCutDel(payload),
             NetOpcode.EtcStatusUpdate => NetCodec.DecodeEtcStatusUpdate(payload),
             NetOpcode.MoveState => NetCodec.DecodeMoveState(payload),
+            NetOpcode.StopMove => DecodeInboundStopMove(payload),
             NetOpcode.ChangeMoveType => NetCodec.DecodeChangeMoveType(payload),
             NetOpcode.ChangeWaitType => NetCodec.DecodeChangeWaitType(payload),
             NetOpcode.SocialAction => NetCodec.DecodeSocialAction(payload),
@@ -52,6 +53,8 @@ public static partial class NetZonePacketDecoder
             NetOpcode.WarehouseWithdrawList => NetCodec.DecodeWarehouseWithdrawList(payload),
             NetOpcode.QuestList => NetCodec.DecodeQuestList(payload),
             NetOpcode.QuestDirection => NetCodec.DecodeQuestDirection(payload),
+            NetOpcode.AttackRefused => NetCodec.DecodeAttackRefused(payload),
+            NetOpcode.ActionFailed => DecodeActionFailed(payload),
             NetOpcode.ShowQuestMark => NetCodec.DecodeShowQuestMark(payload),
             NetOpcode.TutorialUi => NetCodec.DecodeTutorialUi(payload),
             NetOpcode.AcquireSkillList => NetCodec.DecodeAcquireSkillList(payload),
@@ -79,6 +82,8 @@ public static partial class NetZonePacketDecoder
             NetOpcode.DungeonEntered => NetCodec.DecodeDungeonEntered(payload),
             NetOpcode.PrivateStoreInfo => NetCodec.DecodePrivateStoreInfo(payload),
             NetOpcode.FriendList => NetCodec.DecodeFriendList(payload),
+            NetOpcode.ExStorageMaxCount => NetCodec.DecodeExStorageMaxCount(payload),
+            NetOpcode.PledgeSkillList => NetCodec.DecodePledgeSkillList(payload),
             NetOpcode.BossStatus => NetCodec.DecodeBossStatus(payload),
             NetOpcode.OlympiadMatch => NetCodec.DecodeOlympiadMatch(payload),
             NetOpcode.OlympiadCountdown => NetCodec.DecodeOlympiadCountdown(payload),
@@ -149,4 +154,14 @@ public static partial class NetZonePacketDecoder
             ReceivedUnixMs = CombatTrace.Enabled ? CombatTrace.WallUnixMs() : 0,
         };
     }
+
+    static object DecodeActionFailed(ReadOnlySpan<byte> payload)
+    {
+        NetCodec.DecodeActionFailed(payload);
+        return null;
+    }
+
+    /// <summary>Zone → client stop shares the <see cref="MoveStateMsg"/> layout when non-empty; client → zone is empty.</summary>
+    static object DecodeInboundStopMove(ReadOnlySpan<byte> payload) =>
+        payload.Length >= 8 ? NetCodec.DecodeMoveState(payload) : NetCodec.DecodeStopMove(payload);
 }

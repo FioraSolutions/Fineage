@@ -12,6 +12,7 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
 
     ModelTable _models;
     ModelTable _savedModelsBinding;
+    EditModeNpcMetaTablesBootstrap.SavedBindings _savedNpcMeta;
     GameObject _poolHost;
     ObjectPoolManager _pool;
     GameObject _prototype;
@@ -19,6 +20,10 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
     [SetUp]
     public void SetUp()
     {
+        _savedNpcMeta = EditModeNpcMetaTablesBootstrap.CaptureBindings();
+        EditModeNpcMetaTablesBootstrap.BindFreshAndInitialize();
+        AnimTweenTable.Instance.Initialize();
+        InterludeAnimResourceTakeTable.EnsureLoaded();
         _savedModelsBinding = TablePacketServices.Models;
         _models = new ModelTable();
         _models.InitializeCharacterSpawnTables();
@@ -38,6 +43,7 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
     public void TearDown()
     {
         TablePacketServices.RestoreModelsBinding(_savedModelsBinding);
+        EditModeNpcMetaTablesBootstrap.RestoreBindings(_savedNpcMeta);
         ObjectPoolPacketServices.Bind(pool: null);
         if (_prototype != null)
             Object.DestroyImmediate(_prototype);
@@ -77,7 +83,19 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
         animator = second.GetComponent<Animator>();
 
         PrepareLivingRespawn(entity);
-        InitializePooledMonsterAnimationForTest(animation);
+
+        second.transform.SetParent(_poolHost.transform, false);
+        second.SetActive(false);
+        EntitySpawnShared.FinalizeNpcSpawnAfterInit(
+            second,
+            entity.Identity,
+            entity,
+            () => EntitySpawnShared.InitializeNpcAnimation(animation),
+            _ => { },
+            _ => { });
+
+        animator = RequireAnimator(second);
+        animator.Update(0.25f);
 
         Assert.IsFalse(
             IsInDeathState(animator),
@@ -85,10 +103,6 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
         Assert.IsFalse(
             entity.ActionSlot.DeathPoseHeld,
             "living respawn must not inherit DeathPoseHeld from the previous corpse");
-
-        ActivateForAnimatorWork(second);
-        animation.OnSpawnActivated();
-        animator.Update(0.25f);
 
         Assert.IsFalse(
             IsInDeathState(animator),
@@ -172,23 +186,10 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
     static bool IsInDeathState(Animator animator) =>
         animator != null && animator.GetCurrentAnimatorStateInfo(0).IsName(MonsterAnim.Death);
 
-    /// <summary>
-    /// #2124 animator hooks from <see cref="EntitySpawnShared.InitializeNpcAnimation"/> without
-    /// <see cref="NpcIdleAnimationBootstrap"/> (needs full Interlude clip assets).
-    /// </summary>
-    static void InitializePooledMonsterAnimationForTest(NetworkAnimationController controller)
+    static Animator RequireAnimator(GameObject go)
     {
-        if (controller == null)
-            return;
-
-        Animator animator = controller.GetAnimator();
-        if (animator != null)
-            animator.enabled = true;
-
-        PooledNpcAnimatorLifecycle.ResetAnimators(controller.gameObject);
-
-        controller.Initialize();
-        AnimPlayback.RestoreAnimatorSpeed(controller);
-        controller.SetPAtkSpeed(1f);
+        Animator animator = go.GetComponent<Animator>();
+        Assert.IsNotNull(animator);
+        return animator;
     }
 }

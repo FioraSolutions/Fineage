@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 public sealed class TeleportTransitionEditModeTests
 {
@@ -73,6 +74,18 @@ public sealed class TeleportTransitionEditModeTests
     }
 
     [Test]
+    public void Session_catalog_gap_destination_ready_begins_fade_in_without_indefinite_hold()
+    {
+        var session = new TeleportTransitionSession();
+        session.Begin(Vector3.zero, destinationTilesReady: false, planarDistanceL2Uu: 90000f);
+        session.Advance(TeleportTransitionSession.FadeOutSeconds, destinationReady: false);
+        session.MarkSnapped();
+        session.Advance(0.05f, destinationReady: true);
+        Assert.AreEqual(TeleportTransitionPhase.FadeIn, session.Phase);
+        Assert.Less(session.OverlayAlpha, 1f);
+    }
+
+    [Test]
     public void Session_force_complete_is_abort_state()
     {
         var session = new TeleportTransitionSession();
@@ -136,15 +149,15 @@ public sealed class TeleportTransitionEditModeTests
     }
 
     [Test]
-    public void Destination_readiness_treats_catalog_missing_standing_tile_as_ready()
+    public void Destination_readiness_treats_void_standing_tile_as_ready_when_neighbor_loaded()
     {
         var loaded = new HashSet<string>();
-        var wanted = new List<string> { "99_99", "22_23" };
+        var wanted = new List<string> { "10_10", "22_23" };
         bool ready = TeleportDestinationReadiness.AreSeamlessTilesReady(
             Vector3.zero,
             loaded,
             (_, list) => list.AddRange(wanted),
-            tile => tile != "99_99" && tile == "22_23",
+            tile => tile != "10_10" && tile == "22_23",
             _ => MapTilePrefabTileLoadState.Phase.Idle);
         Assert.IsFalse(ready, "authored neighbour still loading");
 
@@ -153,9 +166,28 @@ public sealed class TeleportTransitionEditModeTests
             Vector3.zero,
             loaded,
             (_, list) => list.AddRange(wanted),
-            tile => tile != "99_99" && tile == "22_23",
+            tile => tile != "10_10" && tile == "22_23",
             _ => MapTilePrefabTileLoadState.Phase.Idle);
-        Assert.IsTrue(ready, "missing standing tile must not block readiness");
+        Assert.IsTrue(ready, "void standing tile outside Interlude client must not block readiness");
+    }
+
+    [Test]
+    public void Destination_readiness_treats_in_client_tile_missing_from_streaming_catalog_as_ready()
+    {
+        const string tile = "19_20";
+        Assume.That(TileStreamingManifest.Contains(tile), Is.False);
+        Assume.That(InterludeClientMapCatalog.Contains(tile), Is.True);
+
+        var loaded = new HashSet<string>();
+        var wanted = new List<string> { tile };
+        LogAssert.Expect(LogType.Error, MapTileLoadPolicy.Missing(tile).Message);
+        bool ready = TeleportDestinationReadiness.AreSeamlessTilesReady(
+            Vector3.zero,
+            loaded,
+            (_, list) => list.AddRange(wanted),
+            _ => false,
+            _ => MapTilePrefabTileLoadState.Phase.Idle);
+        Assert.IsTrue(ready);
     }
 
     [Test]

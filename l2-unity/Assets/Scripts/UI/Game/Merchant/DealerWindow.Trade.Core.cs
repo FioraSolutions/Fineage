@@ -22,16 +22,12 @@ public partial class DealerWindow
 
             if (source.Count > 1 || source.GetConsumeCategory() != ConsumeCategory.Normal)
             {
-                RefreshOpacity(0.7f);
-                RefreshSelectData(listServer, position, type);
-                QuantityInputPacketServices.Window.ShowWindow(QuantityMaxFor(source));
-                QuantityInputPacketServices.Window.OnButtonOk += OnSelectedQuantity;
-                QuantityInputPacketServices.Window.OnButtonClose += OnCloseQuantity;
+                AskStackQuantity(source, type, listServer, position);
             }
             else
             {
                 source.SetCount(1);
-                _tradeItemMover.MovingBuyWithRemoval(ShopPanelTransfer.FromModifySellFlag(_isModifySell), source, position);
+                _tradeItemMover.MovingBuyWithRemoval(GetShopTransferMode(), source, position);
             }
 
 
@@ -45,34 +41,26 @@ public partial class DealerWindow
 
             if (source.Count > 1 || source.GetConsumeCategory() != ConsumeCategory.Normal)
             {
-                RefreshOpacity(0.7f);
-                RefreshSelectData(listServer, position, type);
-                QuantityInputPacketServices.Window.ShowWindow(QuantityMaxFor(source));
-                QuantityInputPacketServices.Window.OnButtonOk += OnSelectedQuantity;
-                QuantityInputPacketServices.Window.OnButtonClose += OnCloseQuantity;
+                AskStackQuantity(source, type, listServer, position);
             }
             else
             {
-                source.SetCount(1);
-                _listSell = _tradeItemMover.MovingSellWithRemoval(
-                    ShopPanelTransfer.FromModifySellFlag(_isModifySell),
-                    _listSell,
-                    source,
-                    listServer,
-                    position);
+                if (IsManageStoreSetup(_productType))
+                {
+                    MaybePromptManageStorePrice(SlotType.PriceSell, listServer, position, 1);
+                }
+                else
+                {
+                    source.SetCount(1);
+                    _listSell = _tradeItemMover.MovingSellWithRemoval(
+                        GetShopTransferMode(),
+                        _listSell,
+                        source,
+                        listServer,
+                        position);
+                }
             }
         }
-    }
-
-    static int QuantityMaxFor(Product source)
-    {
-        if (source == null)
-            return 1;
-        if (source.Count > 1)
-            return source.Count;
-        if (source.GetConsumeCategory() != ConsumeCategory.Normal)
-            return ShopStackableQuantityMax;
-        return 1;
     }
 
     private void RefreshSelectData(List<Product> listServer , int position , SlotType type)
@@ -80,11 +68,5 @@ public partial class DealerWindow
         _listServer = listServer;
         _position = position;
         _type = type;
-    }
-
-    private void OnSelectedQuantity(string value)
-    {
-        QuantityInputPacketServices.Window.OnButtonOk -= OnSelectedQuantity;
-        UseSuccessInParentWindow(this, value, _listServer);
     }
 }

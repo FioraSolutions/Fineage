@@ -14,6 +14,27 @@ public sealed class TileBindSinglePathEditModeTests
     const string Owner = "SceneLoader.StreamingUnload.Helpers.cs";
 
     [Test]
+    public void StaticMeshes_tile_bind_upgrades_ue2_materials_on_streamed_root()
+    {
+        string path = Path.Combine(Application.dataPath, "Scripts/Game/Manager", Owner);
+        Assert.IsTrue(File.Exists(path), path);
+        string text = File.ReadAllText(path);
+        Assert.IsTrue(
+            text.Contains("L2Ue2MaterialRuntime.EnsureOn(_instance.gameObject)"),
+            Owner + " must ensure L2Ue2MaterialRuntime before hierarchy rebuild (#3515 login fern bind race)");
+        Assert.IsTrue(
+            text.Contains("L2Ue2MaterialRuntime.RebuildHierarchyAll(go)"),
+            Owner + " must call L2Ue2MaterialRuntime.RebuildHierarchyAll when binding StaticMeshes "
+            + "(#2842 flat tree crowns on stale baked URP Lit forks)");
+        Assert.IsTrue(
+            text.Contains("L2StaticMeshRenderFlagsSystem.BindTile(tile, go)"),
+            Owner + " must bind StaticMesh render flags from staticmesh-actor-render.tsv (#1688)");
+        Assert.IsTrue(
+            text.Contains("L2StaticMeshLodCullSystem.BindTile(tile, go)"),
+            Owner + " must bind StaticMesh L2 LOD distance culling (#1692)");
+    }
+
+    [Test]
     public void SwayBindHasOneCaller()
     {
         string scripts = Path.Combine(Application.dataPath, "Scripts");

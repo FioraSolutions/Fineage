@@ -74,11 +74,23 @@ def to_world(local, loc, pivot, scale, rot):
     return add(loc, v)
 
 
+def _is_deleted_export(export: dict) -> bool:
+    """Skip editor-deleted brushes (bDeleteMe / bPendingDelete); not shipped retail volumes."""
+    for prop in export.get("properties") or []:
+        if prop.get("name") in ("bDeleteMe", "bPendingDelete") and prop.get("value") is True:
+            return True
+    return False
+
+
 def collect(tile: str, data: dict) -> list[dict]:
     rows = []
     missing = 0
+    skipped_deleted = 0
     for e in data.get("exports") or []:
         if e.get("class") != "MusicVolume":
+            continue
+        if _is_deleted_export(e):
+            skipped_deleted += 1
             continue
         vol = e.get("volume") or {}
         model = vol.get("model") or {}
@@ -115,6 +127,8 @@ def collect(tile: str, data: dict) -> list[dict]:
         })
     if missing:
         print(f"ERROR {tile}: {missing} MusicVolume(s) missing brush polys", file=sys.stderr)
+    if skipped_deleted:
+        print(f"{tile}: skipped {skipped_deleted} deleted MusicVolume(s)", file=sys.stderr)
     return rows
 
 

@@ -45,7 +45,7 @@ public sealed class GoblinLookoutPose2307EditModeTests
     public void Fresh_goblin_rig_plays_its_pose_without_resolve_errors()
     {
         BaseAnimationController bac = SpawnGoblin(out Animator animator);
-        bac.Initialize();
+        BeginGoblinLife(bac, animator);
         AssertPoseAnimates(bac, animator, "fresh goblin");
     }
 
@@ -53,7 +53,7 @@ public sealed class GoblinLookoutPose2307EditModeTests
     public void Pooled_goblin_rebound_with_previous_weapon_still_attached_keeps_its_pose()
     {
         BaseAnimationController bac = SpawnGoblin(out Animator animator);
-        bac.Initialize(); // first life: avatar bound before any weapon is equipped
+        BeginGoblinLife(bac, animator); // first life: rig recorded and graph bound before any weapon is equipped
 
         // Gear attaches the weapon to "Sword Bone" after the first bind.
         Transform sword = animator.transform.Find(SwordBone);
@@ -63,8 +63,8 @@ public sealed class GoblinLookoutPose2307EditModeTests
         var weaponPart = new GameObject("weapon12_part");
         weaponPart.transform.SetParent(weapon.transform, false);
 
-        // Pool reuse: Initialize binds the graph again while the previous weapon is still on the bone.
-        bac.Initialize();
+        // Pool reuse: re-Initialize while the previous weapon is still on the bone, then spawn-activate (#2599).
+        BeginGoblinLife(bac, animator);
         AssertPoseAnimates(bac, animator, "pooled goblin with attached weapon");
 
         // EquipAllWeapons of the new life replaces the previous weapon.
@@ -76,13 +76,13 @@ public sealed class GoblinLookoutPose2307EditModeTests
     public void Lost_rig_bone_throws_once_naming_npc_mesh_and_bone_path()
     {
         BaseAnimationController bac = SpawnGoblin(out Animator animator);
-        bac.Initialize();
+        BeginGoblinLife(bac, animator);
 
         Transform thigh = animator.transform.Find(LeftThigh);
         Assert.IsNotNull(thigh);
         Object.DestroyImmediate(thigh.gameObject);
 
-        var ex = Assert.Throws<System.InvalidOperationException>(() => bac.Initialize());
+        var ex = Assert.Throws<System.InvalidOperationException>(() => BeginGoblinLife(bac, animator));
         StringAssert.Contains("npcId=", ex.Message);
         StringAssert.Contains("mesh='goblin_m00", ex.Message);
         StringAssert.Contains(LeftThigh, ex.Message);
@@ -97,7 +97,30 @@ public sealed class GoblinLookoutPose2307EditModeTests
         Assert.IsNotNull(animator, "goblin_m00 prefab has no Animator");
         var bac = _goblin.GetComponentInChildren<BaseAnimationController>(true);
         Assert.IsNotNull(bac, "goblin_m00 prefab has no animation controller");
+        // Same order as AbstractPoolManager.CopyObject: record rig before gear and before graph bind.
+        MotionGraphAvatar.EnsureForBarePawn(_goblin);
         return bac;
+    }
+
+    /// <summary>
+    /// Mirrors monster/NPC spawn: <see cref="EntitySpawnShared.InitializeNpcAnimation"/> while inactive,
+    /// then <c>SetActive(true)</c>, <see cref="NpcIdleAnimationBootstrap"/> wait commit, and
+    /// <see cref="BaseAnimationController.OnSpawnActivated"/> (#2599, #3095).
+    /// </summary>
+    void BeginGoblinLife(BaseAnimationController bac, Animator animator)
+    {
+        Assert.IsNotNull(bac);
+        Assert.IsNotNull(animator);
+        if (animator != null)
+            animator.enabled = true;
+        bac.Initialize();
+        _goblin.SetActive(true);
+        if (animator.isActiveAndEnabled)
+            animator.Update(0f);
+        if (bac is NetworkAnimationController networkAnimation)
+            NpcIdleAnimationBootstrap.Apply(networkAnimation, _goblin.GetComponentInChildren<Entity>(true));
+        bac.OnSpawnActivated();
+        Assert.IsTrue(bac.IsMotionGraphBound, "spawn activate must bind the motion graph on an active Animator");
     }
 
     void AssertPoseAnimates(BaseAnimationController bac, Animator animator, string what)

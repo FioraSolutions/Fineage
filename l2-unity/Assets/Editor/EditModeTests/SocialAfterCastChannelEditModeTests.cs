@@ -265,6 +265,7 @@ public sealed class SocialAfterCastChannelEditModeTests
     // ----- #2870 review round 2: real ExecuteCast regression tests -----
 
     SkillPlanRealTiming _real;
+    EditModeSkillVisualTargetHarness _visualTargets;
     SkillExecutor _executor;
     IAnimationManager _prevAnimPacket;
     IAnimationManager _prevCtrlAnim;
@@ -275,13 +276,17 @@ public sealed class SocialAfterCastChannelEditModeTests
     void BeginReal()
     {
         _ends.Clear();
-        _real = new SkillPlanRealTiming(ObjectId, "MMagic");
-        var body = (BaseAnimationController)_real.Manager.GetRegisteredController(ObjectId);
-        if (body.transform.Find("Bone") == null)
+        try
         {
-            var bone = new GameObject("Bone");
-            bone.transform.SetParent(body.transform, false);
+            _real = new SkillPlanRealTiming(ObjectId, "MMagic");
+            _visualTargets = new EditModeSkillVisualTargetHarness(TargetId);
         }
+        catch
+        {
+            EndReal();
+            throw;
+        }
+
         _prevAnimPacket = AnimationPacketServices.Animations;
         _prevCtrlAnim = ControllerPacketServices.Animations;
         _prevMoves = ControllerPacketServices.Moves;
@@ -296,22 +301,33 @@ public sealed class SocialAfterCastChannelEditModeTests
 
     void EndReal()
     {
-        if (_real == null)
-            return;
-        AnimationPacketServices.Bind(animations: _prevAnimPacket);
-        ControllerPacketServices.Bind(animations: _prevCtrlAnim, moves: _prevMoves);
-        if (_prevServiceAnim != null)
-            ServicePacketServices.Bind(animations: _prevServiceAnim);
-        _real.Dispose();
-        _real = null;
+        try
+        {
+            if (_real == null)
+                return;
+            AnimationPacketServices.Bind(animations: _prevAnimPacket);
+            ControllerPacketServices.Bind(animations: _prevCtrlAnim, moves: _prevMoves);
+            if (_prevServiceAnim != null)
+                ServicePacketServices.Bind(animations: _prevServiceAnim);
+        }
+        finally
+        {
+            if (_visualTargets != null)
+            {
+                _visualTargets.Dispose();
+                _visualTargets = null;
+            }
+            if (_real != null)
+            {
+                _real.Dispose();
+                _real = null;
+            }
+        }
     }
 
-    MagicSkillUseDto RealUse(int skillId, int targetId)
-    {
-        MagicSkillUseDto use = _real.Use(skillId, HitMs, CastTimeMs, targetId, 1);
-        use.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
-        return use;
-    }
+    /// <summary>Unbound DTO for ExecuteCast (hold opens in session <see cref="SkillCastResourceRegistry.Acquire"/>, same as production).</summary>
+    MagicSkillUseDto RealUse(int skillId, int targetId) =>
+        _real.Use(skillId, HitMs, CastTimeMs, targetId, 1);
 
     static System.Collections.IEnumerator SettleRun(System.Threading.Tasks.Task task)
     {
@@ -465,7 +481,6 @@ public sealed class SocialAfterCastChannelEditModeTests
         {
             var use = new MagicSkillUseDto();
             use.InitFromNet(ObjectId, ObjectId, SkillA, 1, 80, CastTimeMs, 0, 0, 0, 0, 0, 0, 0);
-            use.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
             Skillgrp row = TablePacketServices.SkillGrps.GetSkill(SkillA, 1);
             SkillExecutionPlan plan = _executor.ExecuteCast(
                 use, _real.Caster, SkillPlanKind.Magic,
@@ -475,7 +490,8 @@ public sealed class SocialAfterCastChannelEditModeTests
             Assert.AreEqual(0, plan.Phases.Count);
             yield return SettleRun(run);
             CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, _ends);
-            Assert.IsFalse(CastHeld);
+            Assert.IsFalse(CastHeld, "cast hold released when the empty-plan run ends");
+            Assert.IsFalse(CastLease.IsHeldBy(ObjectId), "cast lease released when the run ends");
             AssertSocialAllowed();
         }
         finally
@@ -583,7 +599,6 @@ public sealed class SocialAfterCastChannelEditModeTests
             Environment.TickCount);
         // Cast B starts: the coordinator supersedes A, and A's real visual driver ends A's cast visuals.
         SkillCastSession b = Start(2, SkillB, SkillDeliveryShape.ServerImpact);
-        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Destroy may not be called from edit mode"));
         Assert.IsTrue(orb != null, "A's flying projectile survives the end of A's cast visuals");
         Assert.IsTrue(orb.activeSelf);
         Assert.IsFalse(b.Ended);
@@ -617,6 +632,6 @@ public sealed class SocialAfterCastChannelEditModeTests
     {
         public void BeginCast(SkillCastSession session) { }
         public void DetachAnimation(in SkillCastId castId) { }
-        public void EndCast(in SkillCastId castId) { }
+        public void EndCast(in SkillCastId castId, SkillCastEndReason reason) { }
     }
 }

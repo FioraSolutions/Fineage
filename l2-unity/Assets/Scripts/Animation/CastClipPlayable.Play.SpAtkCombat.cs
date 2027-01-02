@@ -31,7 +31,7 @@ public sealed partial class CastClipPlayable
 
         bool continuousHandoff = ShouldUseContinuousOverlayHandoff();
         PreemptActivePlaybackIfNeeded();
-        _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
+        _phaseToken = PhaseManager.CapturePlaybackToken(_objectId);
         _castData = EntityActionSkill.RequireCastData(_objectId, "CastClip.TryPlaySpAtkCombat phase=" + phaseStateName);
         _finishName = phaseStateName;
         _finalShot = false;
@@ -61,8 +61,7 @@ public sealed partial class CastClipPlayable
         _heldSince = -1f;
         _active = true;
 
-        if (Animations != null)
-            Animations.SetPAtkSpeed(_objectId, _speed);
+        PhaseManager.SetPAtkSpeed(_objectId, _speed);
 
         MagicGaitTrace.EventId(_objectId, "CastClip.TryPlaySpAtkCombat",
             "phase=" + phaseStateName +
@@ -80,7 +79,7 @@ public sealed partial class CastClipPlayable
     float ResolveSpAtkSpeed(string phaseStateName)
     {
         SkillPlanPhase phase = RunPhaseSpeedLookup.ReadPhase(
-            Animations, _objectId, "CastClip.TryPlaySpAtkCombat " + phaseStateName);
+            PhaseManager, _objectId, "CastClip.TryPlaySpAtkCombat " + phaseStateName);
 
         _stateIndex = phase.StateIndex;
         _finalPhase = ResolveIsFinalPlanPhase(_objectId, phase);

@@ -4,7 +4,7 @@ using Fineage.Net.Contract;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-public sealed class RecipeShopManageWindow : L2PopupWindow
+public sealed partial class RecipeShopManageWindow : L2PopupWindow
 {
     static RecipeShopManageWindow _instance;
     readonly List<RecipeShopRowNet> _rows = new List<RecipeShopRowNet>();
@@ -32,7 +32,14 @@ public sealed class RecipeShopManageWindow : L2PopupWindow
 
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/ShowList/ShowListWindow");
+        _windowTemplate = LoadAsset(ShowListWindowCatalog.UxmlResource);
+    }
+
+    protected override void InitWindow(VisualElement root)
+    {
+        base.InitWindow(root);
+        ShowListWindowChrome.Apply(this, _windowEle);
+        ApplyRecipeShopManageChrome();
     }
 
     protected override IEnumerator BuildWindow(VisualElement root)
@@ -55,13 +62,13 @@ public sealed class RecipeShopManageWindow : L2PopupWindow
         if (cancelBtn != null)
             cancelBtn.RegisterCallback<ClickEvent>(_ => OnStopShop());
 
-        RegisterCloseWindowEvent("btn-close-frame");
         OnCenterScreen(_root);
         yield return new WaitForEndOfFrame();
     }
 
     public void OpenForDwarvenManufacture()
     {
+        _dwarvenManufacture = true;
         _rows.Clear();
         RefreshRowList();
         _pickingRecipes = true;
@@ -71,6 +78,7 @@ public sealed class RecipeShopManageWindow : L2PopupWindow
 
     public void OpenForCommonManufacture()
     {
+        _dwarvenManufacture = false;
         _rows.Clear();
         RefreshRowList();
         _pickingRecipes = true;

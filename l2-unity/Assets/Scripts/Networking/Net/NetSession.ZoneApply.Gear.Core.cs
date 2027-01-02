@@ -27,6 +27,11 @@ public sealed partial class NetSession
 
     internal void ApplyDropItem(DropItemNetMsg drop)
     {
+        if (drop == null)
+            return;
+        if (!TryGatePresenceRefresh("DropItem", drop.EntityValue, drop.EntityGeneration, allowSelfWithoutGen: false))
+            return;
+
         DropItemDto dto = DropItemDto.FromNet(
             drop.DropperObjectId,
             (int)drop.EntityValue,
@@ -41,7 +46,7 @@ public sealed partial class NetSession
         else DropItemApplyIncomingPacketServices.ApplyDropItem(dto);
     }
 
-    internal void ApplyInventoryUpdate(InventoryUpdateNetMsg update, byte[] payload)
+    internal void ApplyInventoryUpdate(InventoryUpdateNetMsg update, System.ReadOnlySpan<byte> payload)
     {
         byte[] body = NetCodec.EncodeInventoryUpdate(update);
         int version = CharacterInventory.ReadVersionTail(payload, body);
@@ -49,7 +54,7 @@ public sealed partial class NetSession
         {
             Debug.LogError(
                 "[Inventory] InventoryUpdate tail is unreadable; expected 0 or 4 bytes after the body, payload="
-                + (payload == null ? 0 : payload.Length) + " body=" + body.Length);
+                + payload.Length + " body=" + body.Length);
         }
         InventoryUpdateEntryNet[] src = update.Changes ?? System.Array.Empty<InventoryUpdateEntryNet>();
         var rows = new NetInventoryChange[src.Length];
@@ -89,6 +94,11 @@ public sealed partial class NetSession
 
     internal void ApplyPlayerStats(PlayerStatsMsg msg)
     {
+        if (msg == null)
+            return;
+        if (!TryGatePresenceRefresh("PlayerStats", msg.EntityValue, msg.EntityGeneration, allowSelfWithoutGen: true))
+            return;
+
         // Prefer live entity; if world tile not loaded yet, patch stashed PlayerInfo for spawn.
         PlayerEntity local = DomainPacketServices.LocalPlayer;
         PlayerStats stats = local != null ? local.Stats as PlayerStats : null;

@@ -7,9 +7,6 @@ using UnityEngine.UIElements;
 /// </summary>
 public partial class TargetWindow
 {
-    public const string NoClanText = "No Clan";
-    public const string NoAllianceText = "No Alliance";
-
     static readonly Color PledgeGrey = new Color(128f / 255f, 128f / 255f, 128f / 255f);
     static readonly Color PledgeGold = new Color(176f / 255f, 155f / 255f, 121f / 255f);
 
@@ -32,8 +29,8 @@ public partial class TargetWindow
     /// <summary>Clan / alliance names for a player target, resolved from the client's clan book.</summary>
     public static void ResolvePledgeText(int clanId, NetClanBook book, out string clanName, out string allianceName)
     {
-        clanName = NoClanText;
-        allianceName = NoAllianceText;
+        clanName = ResolveNoClanPlaceholder();
+        allianceName = ResolveNoAlliancePlaceholder();
         if (clanId <= 0 || book == null)
             return;
 
@@ -58,18 +55,21 @@ public partial class TargetWindow
         if (!changed)
             return;
 
+        string noClan = ResolveNoClanPlaceholder();
+        string noAlliance = ResolveNoAlliancePlaceholder();
+
         Label pledgeName = _windowEle?.Q<Label>("txtPledgeName");
         if (pledgeName != null)
         {
             pledgeName.text = clanName;
-            pledgeName.style.color = clanName == NoClanText ? PledgeGrey : PledgeGold;
+            pledgeName.style.color = clanName == noClan ? PledgeGrey : PledgeGold;
         }
 
         Label allyName = _windowEle?.Q<Label>("txtPledgeAllianceName");
         if (allyName != null)
         {
             allyName.text = allianceName;
-            allyName.style.color = allianceName == NoAllianceText ? PledgeGrey : PledgeGold;
+            allyName.style.color = allianceName == noAlliance ? PledgeGrey : PledgeGold;
         }
     }
 }

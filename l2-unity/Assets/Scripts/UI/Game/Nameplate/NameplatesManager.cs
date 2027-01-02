@@ -41,6 +41,8 @@ public partial class NameplatesManager : MonoBehaviour, INameplateRoster
     private NameplateBubbleDrawer _bubbleDrawer;
     private NameplateCastBarDrawer _castBarDrawer;
     private NameplateQuestMarkDrawer _questMarkDrawer;
+    private NameplateCrestDrawer _crestDrawer;
+    private GroundDropItemLabelDrawer _groundDropLabelDrawer;
 
     private Transform _playerTransform;
     private bool _subscribed;

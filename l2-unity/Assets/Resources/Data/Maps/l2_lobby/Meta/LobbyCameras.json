@@ -1,0 +1,144 @@
+{
+  "horizontalFov": 50.0,
+  "fovSource": "13 Lobby.unr Camera actors store no FovAngle; Camera.uc does not override PlayerController.uc defaultproperties FovAngle=50.0000000 (horizontal). Unity Camera.fieldOfView is vertical at the view aspect.",
+  "cameras": [
+    {
+      "switchKey": "CharSelect",
+      "cameraActor": "InterpolationPoint0",
+      "cameraReason": "SceneManager2 Tag=Char_Select_Warp Actions[0]=ActionWarp2 IntPoint=InterpolationPoint0 (object_array ref export:Lobby:1303:ActionWarp:ActionWarp2).",
+      "zoneActor": "ZoneInfo2",
+      "location": {
+        "x": -16659.1406,
+        "y": 238396.891,
+        "z": -6195.93799
+      },
+      "rotationUu": {
+        "pitch": 65200,
+        "yaw": 215268,
+        "roll": 0
+      },
+      "fog": {
+        "r": 65,
+        "g": 51,
+        "b": 70,
+        "startUu": 0.0,
+        "endUu": 4000.0
+      }
+    },
+    {
+      "switchKey": "Human",
+      "cameraActor": "InterpolationPoint1",
+      "cameraReason": "SceneManager3 Tag=Human Actions[0]=ActionWarp3 IntPoint=InterpolationPoint1 (object_array ref export:Lobby:1051:ActionWarp:ActionWarp3).",
+      "zoneActor": "ZoneInfo0",
+      "location": {
+        "x": -14798.1787,
+        "y": 243728.766,
+        "z": -6369.94189
+      },
+      "rotationUu": {
+        "pitch": 65372,
+        "yaw": 215540,
+        "roll": 0
+      },
+      "fog": {
+        "r": 210,
+        "g": 208,
+        "b": 196,
+        "startUu": 500.0,
+        "endUu": 10000.0
+      }
+    },
+    {
+      "switchKey": "Elf",
+      "cameraActor": "InterpolationPoint13",
+      "cameraReason": "SceneManager4 Tag=Elf Actions[0]=ActionWarp4 IntPoint=InterpolationPoint13 (object_array ref export:Lobby:617:ActionWarp:ActionWarp4).",
+      "zoneActor": "ZoneInfo0",
+      "location": {
+        "x": -8665.29199,
+        "y": 247029.203,
+        "z": -6408.06592
+      },
+      "rotationUu": {
+        "pitch": 1020,
+        "yaw": 295176,
+        "roll": 0
+      },
+      "fog": {
+        "r": 210,
+        "g": 208,
+        "b": 196,
+        "startUu": 500.0,
+        "endUu": 10000.0
+      }
+    },
+    {
+      "switchKey": "DarkElf",
+      "cameraActor": "InterpolationPoint15",
+      "cameraReason": "SceneManager5 Tag=DarkElf Actions[0]=ActionWarp5 IntPoint=InterpolationPoint15 (object_array ref export:Lobby:647:ActionWarp:ActionWarp5).",
+      "zoneActor": "ZoneInfo0",
+      "location": {
+        "x": -11370.7617,
+        "y": 250179.563,
+        "z": -6425.96631
+      },
+      "rotationUu": {
+        "pitch": 2624,
+        "yaw": 269876,
+        "roll": 0
+      },
+      "fog": {
+        "r": 210,
+        "g": 208,
+        "b": 196,
+        "startUu": 500.0,
+        "endUu": 10000.0
+      }
+    },
+    {
+      "switchKey": "Orc",
+      "cameraActor": "InterpolationPoint16",
+      "cameraReason": "SceneManager6 Tag=orc Actions[0]=ActionWarp6 IntPoint=InterpolationPoint16 (object_array ref export:Lobby:643:ActionWarp:ActionWarp6).",
+      "zoneActor": "ZoneInfo0",
+      "location": {
+        "x": -20401.9629,
+        "y": 251489.922,
+        "z": -6012.35791
+      },
+      "rotationUu": {
+        "pitch": 184,
+        "yaw": 230244,
+        "roll": 0
+      },
+      "fog": {
+        "r": 210,
+        "g": 208,
+        "b": 196,
+        "startUu": 500.0,
+        "endUu": 10000.0
+      }
+    },
+    {
+      "switchKey": "Dwarf",
+      "cameraActor": "InterpolationPoint28",
+      "cameraReason": "SceneManager7 Tag=Dwarf Actions[0]=ActionWarp7 IntPoint=InterpolationPoint28 (object_array ref export:Lobby:648:ActionWarp:ActionWarp7).",
+      "zoneActor": "ZoneInfo0",
+      "location": {
+        "x": -21948.9219,
+        "y": 240352.391,
+        "z": -6314.7627
+      },
+      "rotationUu": {
+        "pitch": 920,
+        "yaw": 246500,
+        "roll": 0
+      },
+      "fog": {
+        "r": 210,
+        "g": 208,
+        "b": 196,
+        "startUu": 500.0,
+        "endUu": 10000.0
+      }
+    }
+  ]
+}

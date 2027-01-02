@@ -8,7 +8,7 @@ using VContainer;
 
 public partial class LoginWindow
 {
-    public void ShowErrorText(string text)
+    public virtual void ShowErrorText(string text)
     {
         ShowStatusText(text);
         // Failures / clear — allow another attempt. In-flight status uses ShowStatusText only.

@@ -115,14 +115,13 @@ public static class L2TwoSidedMaterials
                 Root = cells[4],
                 ResourcePath = cells[5],
             };
-            TextAsset asset = Resources.Load<TextAsset>(source.ResourcePath);
-            if (asset == null)
+            if (!TryLoadPropsText(source.ResourcePath, out string propsBody))
             {
                 Debug.LogError("[TwoSided] material " + source.Name + " props missing at "
                     + source.FilePath + " (package " + source.Package + ")");
                 continue;
             }
-            source.Body = asset.text;
+            source.Body = propsBody;
             source.Flag = Flag(source.Body);
             raw.Add(source);
         }
@@ -136,6 +135,8 @@ public static class L2TwoSidedMaterials
     {
         _propsForPackageCache?.Clear();
         _shaderShortNameIndex = null;
+        if (_sources != null)
+            RebuildPropsRefCatalog();
     }
 
     static void LoadSources(List<Source> raw)
@@ -221,6 +222,24 @@ public static class L2TwoSidedMaterials
         }
 
         BuildShaderShortNameIndex();
+        RebuildPropsRefCatalog();
+    }
+
+    static void RebuildPropsRefCatalog()
+    {
+        var rows = new List<L2Ue2PropsRefCatalog.IndexRow>(_sources.Count);
+        for (int i = 0; i < _sources.Count; i++)
+        {
+            Source source = _sources[i];
+            rows.Add(new L2Ue2PropsRefCatalog.IndexRow
+            {
+                Package = source.Package,
+                Name = source.Name,
+                Group = source.Group,
+                IsChainKind = IsChainCatalogKind(source.Kind),
+            });
+        }
+        L2Ue2PropsRefCatalog.Rebuild(rows);
     }
 
     static void EnsureShaderShortNameIndex()
@@ -238,7 +257,7 @@ public static class L2TwoSidedMaterials
         for (int i = 0; i < _sources.Count; i++)
         {
             Source row = _sources[i];
-            if (!string.Equals(row.Kind, "Shader", StringComparison.Ordinal))
+            if (!IsChainCatalogKind(row.Kind))
                 continue;
             if (string.IsNullOrEmpty(row.Name))
                 continue;
@@ -354,7 +373,7 @@ public static class L2TwoSidedMaterials
             statedPackage = L2Ue2MaterialChain.PackageName(BaseName(material.name));
         if (!string.IsNullOrEmpty(statedPackage)
             && TryGetSource(statedPackage, shortName, out Source stated)
-            && string.Equals(stated.Kind, "Shader", StringComparison.Ordinal))
+            && IsChainCatalogKind(stated.Kind))
         {
             package = stated.Package;
             return true;
@@ -536,8 +555,6 @@ public static class L2TwoSidedMaterials
         }
         if (_byName.TryGetValue(key, out List<Source> list) && list.Count == 1)
         {
-            if (!IsChainCatalogKind(list[0].Kind))
-                return false;
             twoSided = EvaluateFlag(list[0]);
             return true;
         }
@@ -632,7 +649,14 @@ public static class L2TwoSidedMaterials
         source = null;
         error = null;
         EnsureLoaded();
-        string name = BaseName(material.name);
+#if UNITY_EDITOR
+        string assetPath = AssetDatabase.GetAssetPath(material);
+        if (!L2StaticMeshCommittedMatBinding.TryGetShaderMaterialName(material, assetPath, out string shaderMaterialName))
+            shaderMaterialName = BaseName(material.name);
+#else
+        string shaderMaterialName = BaseName(material.name);
+#endif
+        string name = shaderMaterialName;
         string key = ShortKey(name);
         if (string.IsNullOrEmpty(key))
             return false;
@@ -809,6 +833,39 @@ public static class L2TwoSidedMaterials
         }
         parts.Sort(System.StringComparer.OrdinalIgnoreCase);
         return string.Join(", ", parts);
+    }
+
+    /// <summary>
+    /// UE2 exports include StaticMesh props whose basename starts with '.' (e.g. <c>.w_rock_01</c>).
+    /// Unity's <see cref="Resources.Load"/> skips those TextAssets; fall back to the committed file on disk.
+    /// </summary>
+    static bool TryLoadPropsText(string resourcePath, out string body)
+    {
+        body = null;
+        if (string.IsNullOrEmpty(resourcePath))
+            return false;
+        TextAsset asset = Resources.Load<TextAsset>(resourcePath);
+        if (asset != null)
+        {
+            body = asset.text;
+            return true;
+        }
+#if UNITY_EDITOR
+        string assetPath = "Assets/Resources/" + resourcePath.Replace('\\', '/') + ".txt";
+        asset = AssetDatabase.LoadAssetAtPath<TextAsset>(assetPath);
+        if (asset != null)
+        {
+            body = asset.text;
+            return true;
+        }
+#endif
+        string diskPath = Path.Combine(Application.dataPath, "Resources", resourcePath + ".txt");
+        if (File.Exists(diskPath))
+        {
+            body = File.ReadAllText(diskPath);
+            return true;
+        }
+        return false;
     }
 
     static string ShortKey(string materialName)

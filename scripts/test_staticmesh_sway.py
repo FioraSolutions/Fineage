@@ -3,6 +3,7 @@
 import importlib.util
 import os
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("staticmesh_sway_actors", os.path.join(HERE, "staticmesh_sway_actors.py"))
@@ -68,6 +69,27 @@ class ActorIndex(unittest.TestCase):
         self.assertEqual(len(missing), len(errors))
         for r in missing:
             self.assertTrue(r[2] and r[3], "missing-mesh rows must name the mesh and package")
+
+    def test_committed_actor_index_has_no_missing_mesh_rows(self):
+        with open(sma.OUT, encoding="utf-8") as f:
+            for n, line in enumerate(f, 1):
+                if n == 1:
+                    continue
+                cells = line.rstrip("\n").split("\t")
+                if len(cells) < 5:
+                    continue
+                self.assertNotEqual(cells[4], "missing-mesh", sma.OUT + ":" + str(n))
+
+
+class GuardExit(unittest.TestCase):
+    def test_check_returns_nonzero_when_build_reports_missing_mesh(self):
+        row = ["17_25", "StaticMeshActor1", "Giran_Village_S.Giran_Platform01", "Giran_Village_S",
+               "missing-mesh", "0", "0", "0", "0", "0", "0", "", ""]
+        text = sma.HEADER + "\n" + "\t".join(row) + "\n"
+        errors = ["17_25 StaticMeshActor1: mesh Giran_Village_S.Giran_Platform01 has no row in package Giran_Village_S"]
+        with mock.patch.object(sma, "build", return_value=(text, [row], errors)):
+            with mock.patch("builtins.open", mock.mock_open(read_data=text)):
+                self.assertEqual(sma.main(), 1)
 
 
 class Rotators(unittest.TestCase):

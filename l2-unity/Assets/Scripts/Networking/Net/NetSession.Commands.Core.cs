@@ -15,7 +15,11 @@ public sealed partial class NetSession
     public Task SendAttackRequest(int targetObjectId, bool forced) =>
         ConnectionHealth.BlocksActions
             ? DropStalled("AttackRequest")
-            : ObserveSend("AttackRequest", () => _commandSender.SendAttackRequestAsync(targetObjectId, forced));
+            : ObserveSend("AttackRequest", () =>
+            {
+                OutboundAttackRequestTracker.NoteOutbound(targetObjectId, forced);
+                return _commandSender.SendAttackRequestAsync(targetObjectId, forced);
+            });
 
     public Task SendPickupRequest(int groundObjectId) =>
         ConnectionHealth.BlocksActions ? DropStalled("PickupRequest") : ObserveSend("PickupRequest", () => _commandSender.SendPickupRequestAsync(groundObjectId));
@@ -25,6 +29,9 @@ public sealed partial class NetSession
 
     public Task SendDestroyItemRequest(int objectId, int count) =>
         _commandSender.SendDestroyItemRequestAsync(objectId, count);
+
+    public Task SendCrystallizeItemRequest(int objectId, int count) =>
+        _commandSender.SendCrystallizeItemRequestAsync(objectId, count);
 
     public Task SendUseItem(int objectId) =>
         _commandSender.SendUseItemAsync(objectId);
@@ -49,6 +56,9 @@ public sealed partial class NetSession
 
     public Task SendValidatePosition(int x, int y, int z, int heading) =>
         _commandSender.SendValidatePositionAsync(x, y, z, heading);
+
+    public Task SendAppearing() =>
+        _commandSender.SendAppearingAsync();
 
     public Task SendSay(string text, int chatType, string target = "") =>
         _commandSender.SendSayAsync(text, chatType, target);

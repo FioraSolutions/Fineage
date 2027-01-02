@@ -7,6 +7,9 @@ public sealed partial class NetClanBook
     public int AllyId { get; private set; }
     public string AllyName { get; private set; } = "";
     public int AllyCrestId { get; private set; }
+    public int LocalClanPrivileges { get; private set; }
+
+    public void SetLocalClanPrivileges(int mask) => LocalClanPrivileges = mask;
     public int CastleId { get; private set; }
     public int HallId { get; private set; }
     public bool AtWar { get; private set; }
@@ -15,6 +18,11 @@ public sealed partial class NetClanBook
     public int[] RankPrivileges { get; private set; } = Array.Empty<int>();
     public NetClanSkill[] Skills { get; private set; } = Array.Empty<NetClanSkill>();
     public string Notice { get; private set; } = "";
+
+    public void ApplyPledgeSkillList(NetClanSkill[] skills)
+    {
+        Skills = skills ?? Array.Empty<NetClanSkill>();
+    }
     public NetPledgeWarEntry[] WarsDeclared { get; private set; } = Array.Empty<NetPledgeWarEntry>();
     public NetPledgeWarEntry[] WarsUnderAttack { get; private set; } = Array.Empty<NetPledgeWarEntry>();
 

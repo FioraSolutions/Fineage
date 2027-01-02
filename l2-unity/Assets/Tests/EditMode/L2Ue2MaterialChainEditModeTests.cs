@@ -303,6 +303,44 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
+    public void Shine_outer_import_resolves_in_props_own_utx_when_material_context_is_qualified()
+    {
+        // Two packages share the short name; dev compared material context to the full
+        // package.shader string and would error ambiguous (not the single-match shortcut).
+        var names = new List<string> { "azit_A_flag003", "azit_A_flag003" };
+        var packages = new List<string> { "other_pkg", "azit_a_t" };
+        var paths = new List<string>
+        {
+            "Data/Textures/other_pkg/azit_A_flag003",
+            "Data/Textures/azit_a_t/azit_A_flag003",
+        };
+        var errors = new List<string>();
+        const string materialContext = "azit_a_t.z_flag003";
+        string picked = L2Ue2MaterialApply.PickTexturePath(
+            names, packages, paths, "Shine.azit_A_flag003", errors, materialContext);
+        Assert.AreEqual("Data/Textures/azit_a_t/azit_A_flag003", picked, string.Join("; ", errors));
+        Assert.AreEqual(0, errors.Count);
+    }
+
+    [Test]
+    public void Bare_shine_texture_short_name_resolves_in_props_own_utx_when_material_context_is_qualified()
+    {
+        var names = new List<string> { "eva_1", "eva_1" };
+        var packages = new List<string> { "other_pkg", "innadrile_eva_watergarden_t" };
+        var paths = new List<string>
+        {
+            "Data/Textures/other_pkg/eva_1",
+            "Data/Textures/innadrile_eva_watergarden_t/eva_1",
+        };
+        var errors = new List<string>();
+        const string materialContext = "innadrile_eva_watergarden_t.eva_1_m";
+        string picked = L2Ue2MaterialApply.PickTexturePath(
+            names, packages, paths, "eva_1", errors, materialContext);
+        Assert.AreEqual("Data/Textures/innadrile_eva_watergarden_t/eva_1", picked, string.Join("; ", errors));
+        Assert.AreEqual(0, errors.Count);
+    }
+
+    [Test]
     public void Combiner_multiply_errors_when_material2_is_none()
     {
         var props = Props(
@@ -409,6 +447,22 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
+    public void EnvMap_camera_space_explicit_envmap_texcoords_do_not_error()
+    {
+        var props = Props(
+            "statue_spm",
+            "Specular = TexEnvMap'env'\nDiffuse = Texture'diffuse'\n",
+            "env",
+            "EnvMapType = EM_CameraSpace (1)\n"
+            + "TexCoordSource = TCS_CameraEnvMapCoords (11)\n"
+            + "TexCoordCount = TCN_3DCoords (1)\n"
+            + "Material = Cubemap'statue_cube'\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("statue_spm", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
+        Assert.AreEqual("statue_cube", eval.EnvTexture);
+    }
+
+    [Test]
     public void Unknown_op_logs_material_and_op()
     {
         var props = Props("spinmat", "Diffuse = TexMatrix'spin'\n");
@@ -497,6 +551,19 @@ public class L2Ue2MaterialChainEditModeTests
         string missing = L2Ue2MaterialApply.PickTexturePath(names, packages, paths, "nope", errors, "mat");
         Assert.IsNull(missing);
         Assert.IsTrue(errors[0].Contains("missing"));
+    }
+
+    [Test]
+    public void Texture_index_resolves_inner_utx_package_group_to_flat_import()
+    {
+        var names = new List<string> { "hope_gray09" };
+        var packages = new List<string> { "dion_punish_t" };
+        var paths = new List<string> { "Data/Textures/dion_punish_t/hope_gray09" };
+        var errors = new List<string>();
+        string picked = L2Ue2MaterialApply.PickTexturePath(
+            names, packages, paths, "dion_punish_t.execution_tx.hope_gray09", errors, "dion_punish_t");
+        Assert.AreEqual("Data/Textures/dion_punish_t/hope_gray09", picked);
+        Assert.AreEqual(0, errors.Count);
     }
 
     [Test]
@@ -1023,6 +1090,65 @@ public class L2Ue2MaterialChainEditModeTests
         Assert.Greater(checkedOpaqueMats, 50, "expected opaque unblended .mat assets under " + root);
         Assert.IsEmpty(brokenMats,
             "Opaque unblended materials must not have _ZWrite: 0:\n" + string.Join("\n", brokenMats));
+    }
+
+    [Test]
+    public void Godad_dragoncave_committed_combiner_shaders_resolve_texcoord_vertexcolor_chains()
+    {
+        const string pkg = "godad_dragoncave_t";
+        Dictionary<string, string> props = LoadCommittedTexturePackageProps(pkg);
+        foreach (string shader in new[]
+                 {
+                     "Godad_DC_bool_M", "Godad_DC_bridge_M", "Godad_DC_lavawall_m", "Godad_Dc_lavawall_2_m",
+                     "Godad_DC_field_re_MM",
+                 })
+        {
+            L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(pkg, shader, props);
+            Assert.AreEqual(0, eval.Errors.Count, shader + ": " + string.Join("\n", eval.Errors));
+            Assert.GreaterOrEqual(eval.CombineOp, 0, shader);
+            Assert.IsTrue(eval.CombineMaskUsesVertexColor, shader);
+            Assert.IsFalse(string.IsNullOrEmpty(eval.DiffuseTexture), shader);
+            Assert.IsFalse(string.IsNullOrEmpty(eval.CombineTexture), shader);
+        }
+    }
+
+    [Test]
+    public void Godad_catacomb_GT_GODAD_FINAL_resolves_texcoord_vertexcolor_combiner()
+    {
+        const string pkg = "godad_catacomb_t";
+        Dictionary<string, string> props = LoadCommittedTexturePackageProps(pkg);
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(pkg, "GT_GODAD_FINAL", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.IsTrue(eval.CombineMaskUsesVertexColor);
+        Assert.AreEqual("godad_catacomb_t.GT_Godad_Cata_GOST001", eval.DiffuseTexture);
+        Assert.AreEqual("godad_catacomb_t.GT_Godad_Cata_GOST002", eval.CombineTexture);
+    }
+
+    static Dictionary<string, string> LoadCommittedTexturePackageProps(string packageFolder)
+    {
+        string root = Path.Combine(Application.dataPath, "Resources/Data/Textures", packageFolder);
+        Assume.That(Directory.Exists(root), "missing texture package " + packageFolder);
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string path in Directory.GetFiles(root, "*.props.txt", SearchOption.AllDirectories))
+        {
+            string rel = path.Substring(root.Length + 1).Replace('\\', '/');
+            string text = File.ReadAllText(path);
+            string stem = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(path));
+            map[stem] = text;
+            map[packageFolder + "." + stem] = text;
+            int slash = rel.IndexOf('/');
+            if (slash > 0)
+            {
+                string group = rel.Substring(0, slash);
+                int second = rel.IndexOf('/', slash + 1);
+                if (second > 0)
+                {
+                    string mid = rel.Substring(slash + 1, second - slash - 1);
+                    map[packageFolder + "." + mid + "." + stem] = text;
+                }
+            }
+        }
+        return map;
     }
 
     static Dictionary<string, string> Props(params string[] pairs)

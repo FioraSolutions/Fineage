@@ -8,19 +8,37 @@ public sealed partial class NetSession
 {
     internal void ApplyChangeWaitType(ChangeWaitTypeNetMsg msg)
     {
-        ChangeWaitTypeDto dto = ChangeWaitTypeDto.FromNet((int)msg.EntityValue, msg.WaitType, msg.X, msg.Y, msg.Z);
+        if (msg == null)
+            return;
+        int objectId = (int)msg.EntityValue;
+        if (!TryGateEntityDelta("ChangeWaitType", objectId, msg.EntityGeneration))
+            return;
+
+        ChangeWaitTypeDto dto = ChangeWaitTypeDto.FromNet(objectId, msg.WaitType, msg.X, msg.Y, msg.Z);
         WorldApplyIncomingPacketServices.QueueWorld(apply => apply.ChangeWaitType(dto));
     }
 
     internal void ApplySocialAction(SocialActionNetMsg msg)
     {
-        SocialActionDto dto = SocialActionDto.FromNet((int)msg.EntityValue, msg.ActionId);
+        if (msg == null)
+            return;
+        int objectId = (int)msg.EntityValue;
+        if (!TryGateEntityDelta("SocialAction", objectId, msg.EntityGeneration))
+            return;
+
+        SocialActionDto dto = SocialActionDto.FromNet(objectId, msg.ActionId);
         WorldApplyIncomingPacketServices.QueueWorld(apply => apply.SocialAction(dto));
     }
 
     internal void ApplyEntityDie(EntityDieMsg die)
     {
-        DieDto dieDto = DieDto.FromZoneWire((int)die.EntityValue);
+        if (die == null)
+            return;
+        int objectId = (int)die.EntityValue;
+        if (!TryGateEntityDelta("EntityDie", objectId, die.EntityGeneration))
+            return;
+
+        DieDto dieDto = DieDto.FromEntityDie(die);
         if (CombatTrace.Enabled)
         {
             CombatTrace.NoteDie((int)die.EntityValue);

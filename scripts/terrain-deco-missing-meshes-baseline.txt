@@ -1,0 +1,4 @@
+# Shrink-only backlog: deco StaticMeshes referenced by shipped tiles (TileStreamingManifest)
+# but not yet at Resources/Data/StaticMeshes/<package>/<mesh_name>.fbx (case-sensitive).
+# Refs #3094 — remove a line when the Mac import lands; never add lines (new gaps fail CI).
+# Columns: package<TAB>mesh_name<TAB>ue2_ref

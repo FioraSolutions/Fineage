@@ -10,9 +10,6 @@ using UnityEngine;
 public sealed class FailLoudlyEditModeTests
 {
     const int ObjectId = 910001;
-    // 4548 (skill.usk skill.qu.4548) has a casting action without EffectClass: a catalog-reported missing asset.
-    // (4999 followed skill 1147 with an empty desc until #2311 resolved 1147 from the H5 placement.)
-    const int EmptyEffectClassSkill = 4548;
 
     GameObject _root;
     PlayerEntity _caster;
@@ -109,15 +106,16 @@ public sealed class FailLoudlyEditModeTests
     [Test]
     public void Skill_visual_with_an_asset_the_catalog_reports_missing_logs_fail_soft_without_throw()
     {
-        SkillVisualResolution resolution = SkillVisualRuntime.Catalog().Resolve(EmptyEffectClassSkill, 1, key => true);
-        Assert.AreEqual(SkillVisualStatus.Missing, resolution.Status, "precondition: the committed report lists this skill");
+        SkillVisualResolution resolution = EditModeSyntheticSkillVisual.ResolveInventedMissingCatalog(1, _ => false);
 
         UnityEngine.TestTools.LogAssert.Expect(
             UnityEngine.LogType.Error,
             new System.Text.RegularExpressions.Regex("\\[SkillVisualDirector\\]|\\[SkillVisual\\].*missing"));
         UnityEngine.TestTools.LogAssert.Expect(
             UnityEngine.LogType.Error,
-            new System.Text.RegularExpressions.Regex("\\[SkillVisual\\] skillId=4548.*EffectManager is missing"));
+            new System.Text.RegularExpressions.Regex(
+                "\\[SkillVisual\\] skillId=" + EditModeSyntheticSkillVisual.InventedMissingSkillId +
+                ".*EffectManager is missing"));
         Assert.DoesNotThrow(() => SkillVisualPlayback.Play(_caster, resolution, null, 0));
     }
 
@@ -149,7 +147,7 @@ public sealed class FailLoudlyEditModeTests
     [Test]
     public void Orb_launch_at_release_without_a_caster_throws_with_the_skill()
     {
-        var ex = Assert.Throws<ArgumentNullException>(() => MagicSkillOrbLaunch.ForceAtRelease(null, 1177));
+        var ex = Assert.Throws<ArgumentNullException>(() => MagicSkillOrbLaunch.ForceAtRelease(null, 1177, 1UL));
 
         StringAssert.Contains("skill=1177", ex.Message);
     }
@@ -183,15 +181,22 @@ public sealed class FailLoudlyEditModeTests
         {
             foreach (ItemGrade grade in new[] { ItemGrade.none, ItemGrade.d, ItemGrade.c, ItemGrade.b, ItemGrade.a, ItemGrade.s })
             {
-                int skillId = MagicSkillUseKindCatalog.ChargeSkillId(shot, grade);
+                int skillId = MagicSkillUseKindCatalog.ChargeSkillId(ShotUser.Player, shot, grade);
                 SoundEntry row = Array.Find(root.entries, e => e.skillId == skillId && e.level == 1);
                 Assert.IsNotNull(row, "skillsoundgrp row for charge skill " + skillId + " (" + shot + "/" + grade + ")");
                 Assert.IsFalse(string.IsNullOrEmpty(row.cast), "cast token of charge skill " + skillId);
                 Assert.IsFalse(string.IsNullOrEmpty(row.shot), "shot token of charge skill " + skillId);
                 checkedSkills++;
             }
+
+            int beastSkillId = MagicSkillUseKindCatalog.ChargeSkillId(ShotUser.Beast, shot, ItemGrade.none);
+            SoundEntry beastRow = Array.Find(root.entries, e => e.skillId == beastSkillId && e.level == 1);
+            Assert.IsNotNull(beastRow, "skillsoundgrp row for beast charge skill " + beastSkillId + " (" + shot + ")");
+            Assert.IsFalse(string.IsNullOrEmpty(beastRow.cast), "cast token of beast charge skill " + beastSkillId);
+            Assert.IsFalse(string.IsNullOrEmpty(beastRow.shot), "shot token of beast charge skill " + beastSkillId);
+            checkedSkills++;
         }
 
-        Assert.AreEqual(18, checkedSkills, "3 shot families x 6 grades");
+        Assert.AreEqual(21, checkedSkills, "player 3x6 + beast 3");
     }
 }

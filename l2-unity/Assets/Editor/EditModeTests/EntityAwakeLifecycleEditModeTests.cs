@@ -42,25 +42,6 @@ public sealed class EntityAwakeLifecycleEditModeTests
         slotField?.SetValue(player, new LocalPlayerSlot());
     }
 
-    static void InvokeDeclaredAwake(Entity entity)
-    {
-        Type type = entity.GetType();
-        while (type != null && type != typeof(object))
-        {
-            MethodInfo declared = type.GetMethod("Awake",
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
-            if (declared != null)
-            {
-                declared.Invoke(entity, null);
-                return;
-            }
-
-            type = type.BaseType;
-        }
-
-        Assert.Fail("no Awake() found on " + entity.GetType().Name);
-    }
-
     GameObject NewRoot(string name)
     {
         var root = new GameObject(name);
@@ -85,7 +66,7 @@ public sealed class EntityAwakeLifecycleEditModeTests
 
         var player = root.AddComponent<PlayerEntity>();
         InjectLocalPlayerSlot(player);
-        InvokeDeclaredAwake(player);
+        EditModeMonoBehaviourLifecycle.InvokeDeclaredAwake(player);
 
         Assert.AreSame(expected, player.Animator,
             "PlayerEntity must run Entity.Awake (via base.Awake) and cache the child Animator on wake.");
@@ -99,7 +80,7 @@ public sealed class EntityAwakeLifecycleEditModeTests
         GameObject root = NewRoot("user_awake");
         Animator expected = root.AddComponent<Animator>();
         var user = root.AddComponent<UserEntity>();
-        InvokeDeclaredAwake(user);
+        EditModeMonoBehaviourLifecycle.InvokeDeclaredAwake(user);
 
         Assert.AreSame(expected, user.Animator);
     }
@@ -110,7 +91,7 @@ public sealed class EntityAwakeLifecycleEditModeTests
         GameObject root = NewRoot("npc_awake");
         Animator expected = AddAnimatorChild(root, active: true);
         var npc = root.AddComponent<NpcEntity>();
-        InvokeDeclaredAwake(npc);
+        EditModeMonoBehaviourLifecycle.InvokeDeclaredAwake(npc);
 
         Assert.AreSame(expected, npc.Animator);
     }
@@ -121,7 +102,7 @@ public sealed class EntityAwakeLifecycleEditModeTests
         GameObject root = NewRoot("monster_awake");
         Animator expected = AddAnimatorChild(root, active: true);
         var monster = root.AddComponent<MonsterEntity>();
-        InvokeDeclaredAwake(monster);
+        EditModeMonoBehaviourLifecycle.InvokeDeclaredAwake(monster);
 
         Assert.AreSame(expected, monster.Animator);
     }
@@ -132,7 +113,7 @@ public sealed class EntityAwakeLifecycleEditModeTests
         GameObject root = NewRoot("item_awake");
         Animator expected = AddAnimatorChild(root, active: true);
         var item = root.AddComponent<ItemEntity>();
-        InvokeDeclaredAwake(item);
+        EditModeMonoBehaviourLifecycle.InvokeDeclaredAwake(item);
 
         Assert.AreSame(expected, item.Animator);
     }

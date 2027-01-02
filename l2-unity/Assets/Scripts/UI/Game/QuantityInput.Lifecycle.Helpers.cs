@@ -30,10 +30,10 @@ public partial class QuantityInput : L2PopupWindow
         _userInput.RegisterValueChangedCallback(evt => OnValueChanged(evt));
         _userInput.RegisterCallback<ClickEvent>((evt) => OnClick(evt, inputBg));
 
+        ApplyCalculatorChrome();
+
         OnCenterScreen(root);
         yield return new WaitForEndOfFrame();
-
-        
     }
 
     private void RegisterAllNumbers()
@@ -63,6 +63,8 @@ public partial class QuantityInput : L2PopupWindow
         {
             string value1 = ToolTipsUtils.ConvertPriceToNormal(_userInput.value + number);
             long numberInt = long.Parse(value1);
+            if (_count > 0 && numberInt > _count)
+                numberInt = _count;
             _userInput.value = ToolTipsUtils.ConvertToPrice(numberInt);
         }
     }

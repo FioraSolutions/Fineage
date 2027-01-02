@@ -27,6 +27,8 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     readonly Dictionary<int, VisibilityCullReason> _cullReasonById = new Dictionary<int, VisibilityCullReason>(256);
     readonly int[] _histogram = new int[5];
 
+    public int TrackedPawnCount => _entries.Count;
+
     CrowdLodProfile _profile;
     string _histogramLine;
     float _terrainAppliedMeters;
@@ -37,16 +39,19 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     CrowdDetailTier[] _tierScratch;
     CrowdDetailTier[] _beforeCapScratch;
     CrowdDetailTier[] _beforeFrustumScratch;
+    CrowdDetailTier[] _previousTierScratch;
+    VisibilityCullReason[] _previousReasonScratch;
     VisibilityCullReason[] _reasonScratch;
 
     void Awake()
     {
         _profile = CrowdLodProfileCatalog.LoadActive();
+        PawnCrowdVisualCacheInvalidation.Bind(PawnCrowdTierVisualCache.NotifyHierarchyChanged);
         VisibilityPacketServices.Bind(this);
         VisibilityTierRegistry.Bind(GetTier, ShouldShowNameplate, () => _histogramLine);
         WorldHearRangeGate.Bind(AudioWorldGate.IsWithinHearRange);
-        FineageVisibilityPawnCountRegistry.Bind(() => _entries.Count);
-        VisibilityTerrainRegistry.PublishTerrainDecoDrawMeters(InterludeVisibilityOptions.TerrainDrawDistanceMeters);
+        PublishTrackedPawnCount();
+        InterludeWorldViewDistanceRuntime.PublishDerived(InterludeWorldViewDistance.Current);
     }
 
     void OnDestroy()
@@ -56,8 +61,8 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             VisibilityPacketServices.Bind(null);
             VisibilityTierRegistry.Clear();
             WorldHearRangeGate.Clear();
-            FineageVisibilityPawnCountRegistry.Clear();
             VisibilityTerrainRegistry.Clear();
+            PawnCrowdVisualCacheInvalidation.Clear();
         }
     }
 
@@ -82,6 +87,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         // Do not wait for LateUpdate / a valid audio listener: pooled pawns can still carry
         // forceRenderingOff from a previous culled life (#2518).
         ApplyTierDrawState(root, CrowdDetailTier.T1Near);
+        PublishTrackedPawnCount();
     }
 
     public void Unregister(int entityId)
@@ -96,7 +102,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         if (!_indexById.TryGetValue(entityId, out int removeIndex))
             return;
 
-        PawnCrowdDrawVisibility.ReleaseCrowdDrawOverrides(_entries[removeIndex].Root);
+        ReleaseCrowdDrawForRoot(_entries[removeIndex].Root);
 
         int lastIndex = _entries.Count - 1;
         if (removeIndex != lastIndex)
@@ -104,10 +110,12 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             Entry moved = _entries[lastIndex];
             _entries[removeIndex] = moved;
             _indexById[moved.Id] = removeIndex;
+            CopyStepScratchSlot(lastIndex, removeIndex);
         }
 
         _entries.RemoveAt(lastIndex);
         _indexById.Remove(entityId);
+        PublishTrackedPawnCount();
     }
 
     public CrowdDetailTier GetTier(int entityId)
@@ -223,10 +231,41 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             JobHandle handle = job.Schedule(count, 64);
             handle.Complete();
 
+            CrowdDetailTier[] previousTierScratch = _previousTierScratch;
+            VisibilityCullReason[] previousReasonScratch = _previousReasonScratch;
+            for (int i = 0; i < count; i++)
+            {
+                int id = entityIds[i];
+                previousTierScratch[i] = _tierById.TryGetValue(id, out CrowdDetailTier prevTier)
+                    ? prevTier
+                    : CrowdDetailTier.T1Near;
+                previousReasonScratch[i] = _cullReasonById.TryGetValue(id, out VisibilityCullReason prevReason)
+                    ? prevReason
+                    : VisibilityCullReason.None;
+            }
+
             VisibilityCullReason[] reasonScratch = _reasonScratch;
             for (int i = 0; i < count; i++)
             {
                 tierScratch[i] = (CrowdDetailTier)tiers[i];
+                reasonScratch[i] = VisibilityCullReason.None;
+                if (tierScratch[i] == CrowdDetailTier.TCulled)
+                    reasonScratch[i] = VisibilityCullReason.Distance;
+            }
+
+            VisibilityDecisionPolicy.ApplyPawnDrawDistanceHysteresis(
+                distSq,
+                tierScratch,
+                previousTierScratch,
+                previousReasonScratch,
+                count,
+                tier1Sq,
+                tier2Sq,
+                tier3Sq,
+                pawnDrawSq);
+
+            for (int i = 0; i < count; i++)
+            {
                 reasonScratch[i] = VisibilityCullReason.None;
                 if (tierScratch[i] == CrowdDetailTier.TCulled)
                     reasonScratch[i] = VisibilityCullReason.Distance;
@@ -240,6 +279,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
                 entityIds,
                 distSq,
                 tierScratch,
+                previousTierScratch,
                 count,
                 InterludeVisibilityOptions.RenderCharacterCount,
                 localPlayerIndex: -1);
@@ -263,7 +303,8 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             int culledNow = 0;
             for (int i = 0; i < count; i++)
             {
-                int id = entityIds[i];
+                Entry entry = _entries[i];
+                int id = entry.Id;
                 var tier = tierScratch[i];
                 if (tier == CrowdDetailTier.TCulled)
                 {
@@ -274,7 +315,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
                     _cullReasonById.Remove(id);
 
                 _tierById[id] = tier;
-                Transform root = _entries[i].Root;
+                Transform root = entry.Root;
                 if (root != null)
                     ApplyTierDrawState(root, tier);
             }
@@ -324,8 +365,35 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             _tierScratch = new CrowdDetailTier[count];
             _beforeCapScratch = new CrowdDetailTier[count];
             _beforeFrustumScratch = new CrowdDetailTier[count];
+            _previousTierScratch = new CrowdDetailTier[count];
+            _previousReasonScratch = new VisibilityCullReason[count];
             _reasonScratch = new VisibilityCullReason[count];
         }
+    }
+
+    /// <summary>
+    /// Keep roster-indexed scratch ids aligned with swap-remove in <see cref="Unregister"/> for assertions before refill.
+    /// Tier/reason scratch is not copied — it is recomputed from live transforms on the next <see cref="StepTiers"/>.
+    /// Indices at or above <see cref="TrackedPawnCount"/> may remain stale until that refill.
+    /// </summary>
+    void CopyStepScratchSlot(int fromIndex, int toIndex)
+    {
+        if (_entityIdsScratch == null)
+            return;
+        if (fromIndex < 0 || toIndex < 0)
+            return;
+        if (fromIndex >= _entityIdsScratch.Length || toIndex >= _entityIdsScratch.Length)
+            return;
+
+        _entityIdsScratch[toIndex] = _entityIdsScratch[fromIndex];
+        _distSqScratch[toIndex] = _distSqScratch[fromIndex];
+    }
+
+    void PublishTrackedPawnCount()
+    {
+        if (VisibilityPacketServices.Manager != this)
+            VisibilityPacketServices.Bind(this);
+        FineageVisibilityPawnCountRegistry.Bind(() => _entries.Count);
     }
 
     static int CountCulled(CrowdDetailTier[] tiers, int count)
@@ -365,8 +433,28 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             return;
         if (_profile == null)
             _profile = CrowdLodProfileCatalog.LoadActive();
-        CrowdTierVisualPolicy.Apply(root, tier, _profile, IsDyingWithoutHeldPose(root));
-        ApplyCulledDraw(root, tier);
+        PawnCrowdTierVisualCache cache = PawnCrowdTierVisualCache.GetOrCreate(root);
+        if (cache == null)
+        {
+            CrowdTierVisualPolicy.Apply(root, tier, _profile, IsDyingWithoutHeldPose(root));
+            ApplyCulledDraw(root, tier);
+            return;
+        }
+
+        cache.ApplyIfDirty(tier, _profile, IsDyingWithoutHeldPose(root));
+    }
+
+    static void ReleaseCrowdDrawForRoot(Transform root)
+    {
+        if (root == null)
+            return;
+        if (root.TryGetComponent(out PawnCrowdTierVisualCache cache))
+        {
+            cache.ReleaseForRosterRemoval();
+            return;
+        }
+
+        PawnCrowdDrawVisibility.ReleaseCrowdDrawOverrides(root);
     }
 
     // A dead pawn plays its death clip to the held last frame (MonsterStateDeath sets DeathPoseHeld); until then its
@@ -416,9 +504,12 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
 
             for (int i = 0; i < count; i++)
             {
-                if (tierScratch[i] == CrowdDetailTier.T0Hero || tierScratch[i] == CrowdDetailTier.TCulled)
+                if (tierScratch[i] == CrowdDetailTier.T0Hero)
                     continue;
 
+                // Always test frustum for non-hero pawns (including TCulled from distance/cap).
+                // IsVisible enforces draw distance from the player; this path never promotes TCulled
+                // back to a visible tier — it only assigns TCulled when outside the camera frustum.
                 if (!VisibilitySphereFrustumCull.IsVisible(
                         positions[i],
                         pawnBoundsRadius,
@@ -440,16 +531,20 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
 
     void ApplyTerrainDrawDistance()
     {
-        float meters = InterludeVisibilityOptions.TerrainDrawDistanceMeters;
-        VisibilityTerrainRegistry.PublishTerrainDecoDrawMeters(meters);
+        InterludeWorldViewDistance.Derived derived = InterludeWorldViewDistance.Current;
+        InterludeWorldViewDistanceRuntime.PublishDerived(derived);
 
-        if (Mathf.Abs(meters - _terrainAppliedMeters) < 0.5f)
+        if (Mathf.Abs(derived.TerrainDrawMeters - _terrainAppliedMeters) < 0.5f)
             return;
-        _terrainAppliedMeters = meters;
+        _terrainAppliedMeters = derived.TerrainDrawMeters;
 
         Camera cam = GameplayCamera();
-        if (cam != null && cam.farClipPlane < meters)
-            cam.farClipPlane = meters;
+        if (cam != null)
+        {
+            float targetFar = derived.CameraFarClipMeters;
+            if (Mathf.Abs(cam.farClipPlane - targetFar) > 0.5f)
+                cam.farClipPlane = targetFar;
+        }
     }
 
     Camera GameplayCamera()

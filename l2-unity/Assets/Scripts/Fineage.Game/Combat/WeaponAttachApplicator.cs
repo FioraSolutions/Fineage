@@ -37,7 +37,10 @@ public static class WeaponAttachApplicator
         Transform socket,
         in WeaponAttachMount mount,
         float weaponScale = 1f,
-        CharacterRaceAnimation? playerBody = null)
+        CharacterRaceAnimation? playerBody = null,
+        Weapongrp paperdollGrp = null,
+        int paperdollItemId = 0,
+        int wearerClanCrestId = 0)
     {
         if (weaponRoot == null || socket == null)
         {
@@ -66,7 +69,12 @@ public static class WeaponAttachApplicator
 
         NormalizeWeaponWorldScale(t, weaponScale);
         RepairSubmeshMaterials(weaponRoot);
+        if (paperdollGrp != null)
+            WeaponPaperdollMaterialSlots.Bind(weaponRoot, paperdollGrp, paperdollItemId);
+
         L2TwoSidedMaterials.BindHierarchy(weaponRoot, logIfPropsMissing: true, "weapon attach");
+
+        PledgeShieldCrestBinder.Bind(weaponRoot, paperdollItemId, wearerClanCrestId);
 
         if (mount.MirrorScaleZ)
         {

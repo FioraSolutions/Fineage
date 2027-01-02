@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 /// <summary>
@@ -27,6 +28,10 @@ public sealed class SkillVisualCatalog
     const int H5DefaultAttachOn = 0;
     const bool H5DefaultSpawnOnTarget = true;
     const bool H5DefaultRelativeToCylinder = true;
+    /// <summary>NSkillProjectile preshot stem; versioned import folders use <c>s_u003_d_v&lt;visualId&gt;_composite</c> in effect-prefabs.txt (#3050 group B).</summary>
+    public const string NSkillProjectileBareAssetKey = "s_u003_d";
+
+    readonly HashSet<long> _referenceIdConflictLogged = new HashSet<long>();
 
     // Unreal object names are case-insensitive. The group token in skillgrp
     // (ph, wh, oa) is not the usk outer name (phenomenon, White, at); the
@@ -235,9 +240,10 @@ public sealed class SkillVisualCatalog
         Func<string, bool> hasAsset)
     {
         bool h5MissingAsset = false;
+        string visualClass = h5Rows.Count > 0 ? h5Rows[0].ClassName : null;
         for (int i = 0; i < h5Rows.Count; i++)
         {
-            string key = h5Rows[i].AssetKey;
+            string key = ResolveCatalogAssetKey(h5Rows[i].AssetKey, source, visualClass, hasAsset);
             if (string.IsNullOrEmpty(key))
                 continue;
             if (hasAsset == null || !hasAsset(key))
@@ -255,31 +261,123 @@ public sealed class SkillVisualCatalog
         if (!TryReferencedVisualSkillId(source, out refId, out conflict))
         {
             if (conflict)
-            {
-                Debug.LogError(
-                    "[SkillVisual] skill=" + h5Result.SkillId.ToString(CultureInfo.InvariantCulture) +
-                    " level=" + h5Result.Level.ToString(CultureInfo.InvariantCulture) +
-                    ": unresolved table row source '" + source +
-                    "' names different reference ids in desc=<id> and l2_<id>_skill; Interlude skill.usk fallback not used");
-            }
+                LogReferenceIdConflictOnce(h5Result.SkillId, h5Result.Level, source, "Interlude skill.usk fallback not used");
 
             return h5Result;
         }
 
-        List<UskAction> refRows;
-        HashSet<string> refNames;
-        if (refId == h5Result.SkillId || !TrySingleUskSkill(refId, out refRows, out refNames))
+        if (refId == h5Result.SkillId)
             return h5Result;
 
-        var fallback = new SkillVisualResolution
+        SkillVisualResolution refVisual;
+        if (TryResolveInterludeReferenceUsk(h5Result.SkillId, h5Result.Level, refId, hasAsset, out refVisual))
+            return refVisual;
+
+        return h5Result;
+    }
+
+    void LogReferenceIdConflictOnce(int skillId, int level, string source, string suffix)
+    {
+        long key = ((long)skillId << 32) | (uint)level;
+        if (!_referenceIdConflictLogged.Add(key))
+            return;
+
+        Debug.LogError(
+            "[SkillVisual] skill=" + skillId.ToString(CultureInfo.InvariantCulture) +
+            " level=" + level.ToString(CultureInfo.InvariantCulture) +
+            ": unresolved table row source '" + source +
+            "' names different reference ids in desc=<id> and l2_<id>_skill; " + suffix);
+    }
+
+    /// <summary>
+    /// When an unresolved table row points at <c>desc=&lt;refId&gt;</c> (retail
+    /// <c>skill_visual_effect</c> / H5-map reference id), reuse the referenced skill's Interlude
+    /// <c>skillgrp.desc</c> skill.usk visual when that path is <see cref="SkillVisualStatus.Ready"/>; otherwise try a
+    /// single skill.usk visual on <paramref name="refId"/>.
+    /// </summary>
+    bool TryResolveInterludeReferenceUsk(
+        int skillId,
+        int level,
+        int refId,
+        Func<string, bool> hasAsset,
+        out SkillVisualResolution result)
+    {
+        result = null;
+        if (refId <= 0 || refId == skillId)
+            return false;
+
+        string refDesc = null;
+        Dictionary<int, string> refLevels;
+        if (_descBySkillLevel.TryGetValue(refId, out refLevels) && refLevels != null)
         {
-            SkillId = h5Result.SkillId,
-            Level = h5Result.Level,
+            if (!refLevels.TryGetValue(level, out refDesc) || string.IsNullOrWhiteSpace(refDesc))
+                refLevels.TryGetValue(1, out refDesc);
+        }
+
+        refDesc = (refDesc ?? string.Empty).Trim();
+        if (refDesc.Length > 0)
+        {
+            List<UskAction> rows;
+            string className;
+            if (TryMatchDesc(refDesc, out className, out rows))
+            {
+                var descCandidate = new SkillVisualResolution
+                {
+                    SkillId = skillId,
+                    Level = level,
+                    Status = SkillVisualStatus.None
+                };
+                FillFromActions(descCandidate, SourceDesc, className, rows, hasAsset);
+                descCandidate.ReferencedSkillId = refId;
+                if (descCandidate.Status == SkillVisualStatus.Ready)
+                {
+                    result = descCandidate;
+                    return true;
+                }
+            }
+        }
+
+        List<UskAction> refRows;
+        HashSet<string> refNames;
+        if (!TrySingleUskSkill(refId, out refRows, out refNames))
+            return false;
+
+        var uskCandidate = new SkillVisualResolution
+        {
+            SkillId = skillId,
+            Level = level,
             Status = SkillVisualStatus.None
         };
-        FillFromActions(fallback, SourceUsk, refRows[0].ClassName, refRows, hasAsset);
-        fallback.ReferencedSkillId = refId;
-        return fallback;
+        FillFromActions(uskCandidate, SourceUsk, refRows[0].ClassName, refRows, hasAsset);
+        uskCandidate.ReferencedSkillId = refId;
+        if (uskCandidate.Status == SkillVisualStatus.Ready)
+        {
+            result = uskCandidate;
+            return true;
+        }
+
+        return false;
+    }
+
+    bool TryResolveInterludeReferenceUskFromTableSource(
+        SkillVisualResolution request,
+        string source,
+        Func<string, bool> hasAsset,
+        out SkillVisualResolution result)
+    {
+        result = null;
+        int refId;
+        bool conflict;
+        if (!TryReferencedVisualSkillId(source, out refId, out conflict))
+        {
+            if (conflict)
+                LogReferenceIdConflictOnce(
+                    request.SkillId, request.Level, source, "Interlude skillgrp.desc fallback not used");
+
+            return false;
+        }
+
+        return TryResolveInterludeReferenceUsk(request.SkillId, request.Level, refId, hasAsset, out result);
     }
 
     /// <summary>
@@ -342,6 +440,56 @@ public sealed class SkillVisualCatalog
         return false;
     }
 
+    static bool TryVisualSkillIdFromClassName(string visualClassName, out int refId)
+    {
+        refId = 0;
+        if (string.IsNullOrEmpty(visualClassName))
+            return false;
+
+        const string prefix = "l2_";
+        const string suffix = "_skill";
+        if (visualClassName.Length <= prefix.Length + suffix.Length ||
+            !visualClassName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+            !visualClassName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        string mid = visualClassName.Substring(prefix.Length, visualClassName.Length - prefix.Length - suffix.Length);
+        return int.TryParse(mid, NumberStyles.Integer, CultureInfo.InvariantCulture, out refId) && refId > 0;
+    }
+
+    /// <summary>
+    /// effect-prefabs.txt indexes NSkillProjectile copies per H5 visual id (<c>s_u003_d_v56_composite</c>), not the bare
+    /// effect-class stem <c>s_u003_d</c>. Map using the unresolved table source (desc=&lt;id&gt;/l2_&lt;id&gt;_skill) or the H5 class.
+    /// </summary>
+    internal static string ResolveCatalogAssetKey(
+        string assetKey,
+        string source,
+        string visualClassName,
+        Func<string, bool> hasAsset)
+    {
+        if (string.IsNullOrEmpty(assetKey) ||
+            !string.Equals(assetKey, NSkillProjectileBareAssetKey, StringComparison.OrdinalIgnoreCase))
+            return assetKey;
+
+        if (hasAsset != null && hasAsset(assetKey))
+            return assetKey;
+
+        int refId;
+        bool conflict;
+        if (!TryReferencedVisualSkillId(source, out refId, out conflict))
+        {
+            if (conflict || !TryVisualSkillIdFromClassName(visualClassName, out refId))
+                return assetKey;
+        }
+
+        string composite = NSkillProjectileBareAssetKey + "_v" +
+            refId.ToString(CultureInfo.InvariantCulture) + "_composite";
+        if (hasAsset != null && hasAsset(composite))
+            return composite;
+
+        return assetKey;
+    }
+
     /// <summary>
     /// Step 3: empty skillgrp desc and no own skill.usk visual. The skill_id -> visual table (#2253, generated from
     /// docs/interlude-ref/skill-effects-h5-map.csv: H5 moved the IL native table into skillgrp desc) decides:
@@ -384,12 +532,12 @@ public sealed class SkillVisualCatalog
             List<UskAction> rows;
             if (h5Class.Length == 0 || !_h5Classes.Contains(h5Class) ||
                 !_h5ByClass.TryGetValue(h5Class, out rows) || rows.Count == 0)
-                throw new InvalidOperationException(
-                    "[SkillVisual] skill=" + result.SkillId.ToString(CultureInfo.InvariantCulture) +
-                    " level=" + result.Level.ToString(CultureInfo.InvariantCulture) +
-                    ": unresolved table row (" + row.Source + ") has no emitter placement for " +
-                    (h5Class.Length == 0 ? "<no class>" : h5Class) + " in " + H5PlacementPath +
-                    " (from " + H5PlacementSourcePath + ")");
+            {
+                SkillVisualResolution refVisual;
+                if (TryResolveInterludeReferenceUskFromTableSource(result, row.Source, hasAsset, out refVisual))
+                    return refVisual;
+                return MarkUnresolvedMissingH5Placement(result, row, h5Class);
+            }
             FillFromActions(result, SourceH5Placement, h5Class, rows, hasAsset);
             return TryInterludeReferenceFallback(result, row.Source, rows, hasAsset);
         }
@@ -457,6 +605,19 @@ public sealed class SkillVisualCatalog
         }
     }
 
+    static SkillVisualResolution MarkUnresolvedMissingH5Placement(
+        SkillVisualResolution result, VisualTableRow row, string h5Class)
+    {
+        result.Status = SkillVisualStatus.Unresolved;
+        result.Source = SourceTable;
+        result.VisualKey = h5Class.Length > 0 ? h5Class : row.Source;
+        string classLabel = h5Class.Length == 0 ? "<no class>" : h5Class;
+        result.MissingAssets.Add(
+            "h5 class " + classLabel + " missing from " + H5PlacementPath +
+            " (from " + H5PlacementSourcePath + ") unresolved row (" + row.Source + ")");
+        return result;
+    }
+
     static void MarkAmbiguous(SkillVisualResolution result, HashSet<string> names)
     {
         result.Status = SkillVisualStatus.Missing;
@@ -499,6 +660,9 @@ public sealed class SkillVisualCatalog
         for (int i = 0; i < rows.Count; i++)
         {
             UskAction row = rows[i];
+            if (string.Equals(source, SourceH5Placement, StringComparison.Ordinal) && IsNonParticleH5Emitter(row))
+                continue;
+
             string phaseError;
             if (!TryMapPhase(row, projectile, out CompositePartSpawnTiming timing, out SkillVisualPartKind kind, out phaseError))
             {
@@ -527,7 +691,8 @@ public sealed class SkillVisualCatalog
             if (IsFlyingShotShape(row) && row.FlyingTime <= 0f && row.Speed <= 0f)
                 continue;
 
-            bool present = hasAsset != null && hasAsset(row.AssetKey);
+            string catalogAssetKey = ResolveCatalogAssetKey(row.AssetKey, source, className, hasAsset);
+            bool present = hasAsset != null && hasAsset(catalogAssetKey);
             if (!present)
                 result.MissingAssets.Add(row.AssetKey);
 
@@ -535,7 +700,7 @@ public sealed class SkillVisualCatalog
             {
                 Phase = row.Phase,
                 EffectClass = row.EffectClass,
-                AssetKey = row.AssetKey,
+                AssetKey = catalogAssetKey,
                 AttachOn = row.AttachOn,
                 AttachName = row.AttachName,
                 Bone = row.Bone,
@@ -632,6 +797,23 @@ public sealed class SkillVisualCatalog
         return flyingTime > 0f || row.FlyingTime > 0f || row.Speed > 0f;
     }
 
+    /// <summary>
+    /// H5 L2EffectEmitter rows with no EffectClass are not always particle prefabs.
+    /// <c>EtcEffect</c> (pawn light / etc.) and <c>bChangeHand</c> (weapon swap) are handled outside LineageEffect.
+    /// Placeholder exports with no EffectClass, no <c>effect_super</c>, and no particle props (e.g. Frintezza's Melody
+    /// <c>l2_5006_skill</c> casting row) are skipped the same way (#3050 group D).
+    /// </summary>
+    static bool IsNonParticleH5Emitter(UskAction row)
+    {
+        if (row == null || !string.IsNullOrEmpty(row.EffectClass))
+            return false;
+        if (row.EtcEffect != 0)
+            return true;
+        if (row.BChangeHand)
+            return true;
+        return string.IsNullOrEmpty(row.EffectSuper);
+    }
+
     static bool TryMapPhase(
         UskAction row,
         bool hasProjectile,
@@ -658,15 +840,13 @@ public sealed class SkillVisualCatalog
             if (IsProjectile(row, row.FlyingTime))
                 kind = SkillVisualPartKind.Projectile;
             else if (row.OnTarget)
-            {
-                kind = SkillVisualPartKind.Impact;
-                timing = hasProjectile
-                    ? CompositePartSpawnTiming.OnHitCollider
-                    : CompositePartSpawnTiming.OnAnimationShoot;
-            }
+                return MapOnTargetImpactPhase(hasProjectile, out timing, out kind);
 
             return true;
         }
+
+        if (phase == "union_target")
+            return MapOnTargetImpactPhase(hasProjectile, out timing, out kind);
 
         if (phase == "explosion" || phase == "hit")
         {
@@ -679,6 +859,18 @@ public sealed class SkillVisualCatalog
 
         error = "phase:" + (phase ?? string.Empty);
         return false;
+    }
+
+    static bool MapOnTargetImpactPhase(
+        bool hasProjectile,
+        out CompositePartSpawnTiming timing,
+        out SkillVisualPartKind kind)
+    {
+        kind = SkillVisualPartKind.Impact;
+        timing = hasProjectile
+            ? CompositePartSpawnTiming.OnHitCollider
+            : CompositePartSpawnTiming.OnAnimationShoot;
+        return true;
     }
 
     static bool TryMapAttach(
@@ -745,7 +937,11 @@ public sealed class SkillVisualCatalog
 
                 return true;
             case 9:
-                attachment = row.OnTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
+                attachment = SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
+                    row.Phase,
+                    row.EffectClass,
+                    row.OnTarget,
+                    row.SkillId);
                 follow = true;
                 return true;
             case 101:
@@ -1174,7 +1370,7 @@ public sealed class SkillVisualCatalog
                 SelfRotation = ParseBool(cols, selfRotCol),
                 Directional = ParseBool(cols, directionalCol),
                 Speed = ParseFloat(cols, speedCol),
-                AccSpeed = ParseFloat(cols, accSpeedCol)
+                AccSpeed = ParseFloat(cols, accSpeedCol),
             };
 
             List<UskAction> classRows;
@@ -1359,8 +1555,9 @@ public sealed class SkillVisualCatalog
         {
             "class", "flying_time", "phase", "effect_class", "attach_on", "attach_bone_name", "b_spawn_on_target",
             "b_on_multi_target", "b_relative_to_cylinder", "offset_x", "offset_y", "offset_z", "scale_size",
-            "spawn_delay", "b_absolute", "effect_super"
+            "spawn_delay", "b_absolute", "effect_super", "serialized_props"
         };
+        string[] optionalNames = { "etc_effect", "etc_effect_info", "b_change_hand" };
         var col = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         bool header = false;
         for (int i = 0; i < lines.Length; i++)
@@ -1382,6 +1579,13 @@ public sealed class SkillVisualCatalog
                     }
 
                     col[names[n]] = at;
+                }
+
+                for (int n = 0; n < optionalNames.Length; n++)
+                {
+                    int at = IndexOf(cols, optionalNames[n]);
+                    if (at >= 0)
+                        col[optionalNames[n]] = at;
                 }
 
                 continue;
@@ -1421,7 +1625,10 @@ public sealed class SkillVisualCatalog
                 Delay = ParseFloat(cols, col["spawn_delay"]),
                 Absolute = ParseBool(cols, col["b_absolute"]),
                 DrawScale = ParseFloat(cols, col["scale_size"]),
-                EffectSuper = Col(cols, col["effect_super"])
+                EffectSuper = Col(cols, col["effect_super"]),
+                EtcEffect = col.TryGetValue("etc_effect", out int etcCol) ? ParseInt(cols, etcCol) : 0,
+                EtcEffectInfo = col.TryGetValue("etc_effect_info", out int infoCol) ? ParseInt(cols, infoCol) : 0,
+                BChangeHand = col.TryGetValue("b_change_hand", out int handCol) && ParseBool(cols, handCol)
             };
             if (effect.Length > 0 && row.EffectSuper.Length == 0)
             {
@@ -1430,6 +1637,8 @@ public sealed class SkillVisualCatalog
                 return false;
             }
 
+            if (col.TryGetValue("serialized_props", out int propsCol))
+                ApplyH5SerializedProps(row, Col(cols, propsCol));
 
             List<UskAction> rows;
             if (!_h5ByClass.TryGetValue(cls, out rows))
@@ -1448,6 +1657,73 @@ public sealed class SkillVisualCatalog
         }
 
         return true;
+    }
+
+    static readonly Regex H5ScaleSizeRegex = new Regex(
+        @"ScaleSize\s*=\s*(-?\d+(?:\.\d+)?)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    static readonly Regex H5EtcEffectRegex = new Regex(
+        @"(?:^|;)EtcEffect\s*=\s*(\d+)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    static readonly Regex H5EtcEffectInfoRegex = new Regex(
+        @"(?:^|;)EtcEffectInfo\s*=\s*(\d+)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    static readonly Regex H5ChangeHandRegex = new Regex(
+        @"(?:^|;)bChangeHand\s*=\s*1(?:;|$)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// LineageSkillEffect.u emitter properties that appear only in the H5 serialized_props column
+    /// (RelativeRotation, ScaleSize when not duplicated in structured columns).
+    /// </summary>
+    static void ApplyH5SerializedProps(UskAction row, string serializedProps)
+    {
+        if (row == null || string.IsNullOrEmpty(serializedProps))
+        {
+            return;
+        }
+
+        if (SkillVisualAttachOnRules.TryParseRelativeRotation(
+                serializedProps, out float pitch, out float yaw, out float roll))
+        {
+            row.RotationPitch = pitch;
+            row.RotationYaw = yaw;
+            row.RotationRoll = roll;
+        }
+
+        if (row.DrawScale <= 0f)
+        {
+            Match scale = H5ScaleSizeRegex.Match(serializedProps);
+            if (scale.Success)
+            {
+                row.DrawScale = ParseInvariantFloat(scale.Groups[1].Value);
+            }
+        }
+
+        if (row.EtcEffect == 0)
+        {
+            Match etc = H5EtcEffectRegex.Match(serializedProps);
+            if (etc.Success)
+                row.EtcEffect = int.Parse(etc.Groups[1].Value, CultureInfo.InvariantCulture);
+        }
+
+        if (row.EtcEffectInfo == 0)
+        {
+            Match info = H5EtcEffectInfoRegex.Match(serializedProps);
+            if (info.Success)
+                row.EtcEffectInfo = int.Parse(info.Groups[1].Value, CultureInfo.InvariantCulture);
+        }
+
+        if (!row.BChangeHand)
+            row.BChangeHand = H5ChangeHandRegex.IsMatch(serializedProps);
+    }
+
+    static float ParseInvariantFloat(string text)
+    {
+        return float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
     }
 
     const string TableBindingNone = "none";
@@ -1573,6 +1849,12 @@ public sealed class SkillVisualCatalog
         public float AccSpeed;
         /// <summary>Superclass of EffectClass (H5 placement rows only); empty for IL skill.usk rows.</summary>
         public string EffectSuper;
+        /// <summary>H5 L2EffectEmitter.EtcEffect when set without EffectClass (non-particle).</summary>
+        public int EtcEffect;
+        /// <summary>H5 L2EffectEmitter.EtcEffectInfo companion to <see cref="EtcEffect"/>.</summary>
+        public int EtcEffectInfo;
+        /// <summary>H5 L2EffectEmitter.bChangeHand (weapon hand swap, not a particle prefab).</summary>
+        public bool BChangeHand;
     }
 }
 

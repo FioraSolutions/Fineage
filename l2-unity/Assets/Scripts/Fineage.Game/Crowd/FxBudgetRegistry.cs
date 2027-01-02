@@ -9,6 +9,20 @@ public static class FxBudgetRegistry
     public static int ActiveT2 => _t2Active;
     public static int ActiveT3 => _t3Active;
 
+    public static bool HasCapacity(CrowdDetailTier tier, CrowdLodProfile profile)
+    {
+        if (profile == null)
+            return true;
+
+        if (tier == CrowdDetailTier.T2Mid)
+            return _t2Active < profile.maxConcurrentSkillFxT2;
+
+        if (tier >= CrowdDetailTier.T3Far)
+            return _t3Active < profile.maxConcurrentSkillFxT3;
+
+        return true;
+    }
+
     public static bool TryAcquire(CrowdDetailTier tier, CrowdLodProfile profile)
     {
         if (profile == null)
@@ -16,7 +30,7 @@ public static class FxBudgetRegistry
 
         if (tier == CrowdDetailTier.T2Mid)
         {
-            if (_t2Active >= profile.maxConcurrentSkillFxT2)
+            if (!HasCapacity(tier, profile))
                 return false;
             _t2Active++;
             return true;
@@ -24,7 +38,7 @@ public static class FxBudgetRegistry
 
         if (tier >= CrowdDetailTier.T3Far)
         {
-            if (_t3Active >= profile.maxConcurrentSkillFxT3)
+            if (!HasCapacity(tier, profile))
                 return false;
             _t3Active++;
             return true;

@@ -9,6 +9,9 @@ public partial class PlayerController
         if (_movementTarget == null)
             return;
 
+        if (LocalMovementReconcile.IsLocalPlayerMovementBlocked())
+            return;
+
         if (PawnIntention.IsMoveToPawn & _isMove == false)
         {
             Vector3 self = VectorUtils.To2D(transform.position);
@@ -32,7 +35,11 @@ public partial class PlayerController
 
         _switchWalkToRun = true;
         PawnIntention.ChangeState(PlayerState.RUNNING);
-        PawnIntention.NotifyEvent(Event.MOVE_TO);
+        Entity local = DomainPacketServices.LocalPlayer;
+        local?.RefreshLocomotionAnimRates();
+        PlayerStateMachine machine = PlayerStatePacketServices.PlayerState;
+        if (machine != null)
+            PlayerLocomotionMoveRefresh.RefreshLocalMoveAnimation(machine);
     }
 
     private bool RunMode()

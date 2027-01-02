@@ -13,22 +13,14 @@ public partial class ActionWindow : L2PopupWindow
         // Hide chrome of the standalone popup; park the body under MainWnd.
         _windowEle.style.display = DisplayStyle.None;
         VisualElement body = _windowEle.Q("Content");
-        if (body == null && _basicContainer != null && _basicContainer.parent != null)
-            body = _basicContainer.parent.parent;
         if (body == null)
-            body = _windowEle;
+            return;
         if (body.parent != host)
         {
             body.RemoveFromHierarchy();
             host.Add(body);
         }
-        body.style.position = Position.Relative;
-        body.style.left = 8;
-        body.style.top = 2;
-        body.style.width = 236;
-        body.style.height = Length.Percent(100);
-        body.style.marginTop = 0;
-        body.style.marginLeft = 0;
+        body.AddToClassList(ActionWindowCatalog.EmbedContentClass);
         host.style.display = DisplayStyle.Flex;
         AudioPacketServices.Audio.PlayUISound("window_open");
     }

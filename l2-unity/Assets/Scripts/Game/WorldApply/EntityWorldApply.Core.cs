@@ -2,6 +2,8 @@ using UnityEngine;
 
 public abstract partial class EntityWorldApply
 {
+    static readonly L2PawnYaw PawnYaw = new L2PawnYaw();
+
     public virtual void OnMoveTo(Entity entity, Vector3 destination, Vector3 current, CharMoveToLocationDto dto)
     {
     }
@@ -19,17 +21,6 @@ public abstract partial class EntityWorldApply
     {
         if (entity == null)
             return;
-        // A live yaw drive would step the pawn back toward its old target next LateUpdate.
-        if (heading >= 0)
-        {
-            L2PawnYawDrive drive = entity.GetComponent<L2PawnYawDrive>();
-            if (drive != null)
-                drive.Stop();
-        }
-
-        CharacterController cc = entity.GetComponent<CharacterController>();
-        if (cc != null && cc.enabled)
-            cc.enabled = false;
 
         // Heading-only turns (Mobius StopRotation / Bluff) reuse this packet with the pawn's
         // current server cell. Snapping that cell over the client's grounded pose looks like a toss.
@@ -41,24 +32,55 @@ public abstract partial class EntityWorldApply
             if (delta.sqrMagnitude <= 0.4f * 0.4f)
                 snapPosition = false;
         }
+
+        Quaternion rotation = entity.transform.rotation;
         if (snapPosition)
-            entity.transform.position = position;
+        {
+            if (entity is PlayerEntity || entity is UserEntity)
+            {
+                PawnGroundingAuthority.ApplyAuthorityGroundedPose(entity, position, rotation);
+            }
+            else if (entity.Identity != null && !PawnGroundingAuthority.ExemptFromWalkGroundClamp(entity))
+            {
+                PawnGroundingAuthority.GroundResolveResult resolved = PawnGroundingAuthority.ResolveWalkRoot(
+                    entity.Identity,
+                    position,
+                    entity.transform.position.y,
+                    entity,
+                    null,
+                    PawnGroundingAuthority.GroundingWirePolicy.DeckAnchorWins);
+                entity.Identity.SetServerPosition(resolved.ReplicatedServer);
+                entity.Identity.Position = resolved.Root;
+                PawnGroundingAuthority.ApplyGroundedPose(entity.gameObject, resolved.Root, rotation);
+            }
+            else
+                PawnGroundingAuthority.ApplyGroundedPose(entity.gameObject, position, rotation);
+        }
 
         if (heading >= 0)
         {
             float yaw = VectorUtils.HeadingToUnityQuaternionForNpc(heading);
-            entity.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            if (snapPosition)
+            {
+                L2PawnYawDrive drive = entity.GetComponent<L2PawnYawDrive>();
+                if (drive != null)
+                    drive.Stop();
+                entity.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            }
+            else
+            {
+                PawnYaw.RequestYaw(entity.transform, yaw, L2PawnYaw.RotationRateYaw);
+            }
+
             if (entity.Identity != null)
             {
                 entity.Identity.OrigHeading = yaw;
                 entity.Identity.Heading = Quaternion.Euler(0f, yaw, 0f);
-                // Server StopRotation is a one-shot snap; drop any client glue that would track a pawn afterward (#2550).
+                // Server StopRotation is a one-shot turn; drop any client glue that would track a pawn afterward (#2550).
                 if (entity is NpcEntity)
                     CombatPacketServices.Facing?.EndFollow(entity.Identity.Id, "server-heading-snap");
             }
         }
-        if (cc != null)
-            cc.enabled = true;
     }
 
     public virtual void OnStopMove(Entity entity, StopMoveDto dto)

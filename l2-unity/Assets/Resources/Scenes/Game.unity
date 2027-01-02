@@ -427,7 +427,7 @@ LineRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 373288213}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -443,7 +443,7 @@ LineRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 0}
+  - {fileID: 2100000, guid: c63cbab24f7f453e8606c480cdfb085e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1139,13 +1139,13 @@ MonoBehaviour:
     m_Bits: 532480
   _obstacleMask:
     serializedVersion: 2
-    m_Bits: 905
+    m_Bits: 33555337
   _clickThroughMask:
     serializedVersion: 2
-    m_Bits: 23158
+    m_Bits: 33577590
   _groundMask:
     serializedVersion: 2
-    m_Bits: 392
+    m_Bits: 33554824
   _offlineMode: 0
 --- !u!114 &760118616
 MonoBehaviour:

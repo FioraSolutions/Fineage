@@ -11,13 +11,14 @@ public partial class NpcgrpTable
         if (_decoEffects != null)
             _decoEffects.Initialize();
 
-        string dataPath = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Npcgrp_Classic.txt");
+        string dataPath = Path.Combine(Application.streamingAssetsPath, InterludeNpcgrpRelativePath);
         yield return BackgroundTableParseHost.RunSingleFile(
             dataPath,
             ParseNpcgrpsWithoutDeco,
             parsed =>
             {
                 _npcgrps = parsed ?? new Dictionary<int, Npcgrp>();
+                ApplySpawnTextureInference();
                 ApplyDecoToNpcgrps();
                 ApplyInterludePropertyLists();
             });

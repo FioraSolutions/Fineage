@@ -4,8 +4,7 @@ public partial class PlayerStateJatkBow : StateMachineBehaviour
 {
     public override void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        if (Animations != null)
-            Animations.SetStatePAtkSpeed(AnimatorUtils.GetObjectId(animator), 1f, "PlayerStateJatkBow.Helpers.cs");
+        Animations(animator)?.SetStatePAtkSpeed(AnimatorUtils.GetObjectId(animator), 1f, "PlayerStateJatkBow.Helpers.cs");
     }
 
     private void SwitchToIdle()
@@ -49,7 +48,7 @@ public partial class PlayerStateJatkBow : StateMachineBehaviour
             return;
         if (animator.GetBool(animParameterName))
         {
-            Animations.StopCurrentAnimation(
+            Animations(animator)?.StopCurrentAnimation(
                 AnimatorUtils.GetObjectId(animator), animParameterName, "player");
         }
     }

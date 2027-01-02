@@ -1,6 +1,8 @@
 using System;
+using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// DeepSeek review round 2 on step 7 PR B: a creature whose retail MobSkillAnimgrp row names a body sequence, but which has no
@@ -84,8 +86,55 @@ public sealed class DeepSeekReviewR2EditModeTests
         UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
             "creature MobSkillAnimgrp body sequence unavailable npcId=" + PetNpcId +
             " skillId=" + PetSkillId + " seqName=\\[spatk01\\]"));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillVisual\\] skill=" + PetSkillId + ".*field=spawn_on_target: target entity missing objectId=0"));
 
         var entry = new EntityActionSkill(new L2PawnYaw());
         Assert.DoesNotThrow(() => entry.Enter(creature, use));
+    }
+
+    /// <summary>
+    /// #3095 PR A: after a body-less creature cast ends, the channel and lease are released so the mob can cast again.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Body_less_creature_releases_hold_and_can_cast_again()
+    {
+        _creatureGo = new GameObject("R2CreatureNoAnimatorTwice");
+        MonsterEntity creature = _creatureGo.AddComponent<MonsterEntity>();
+        creature.Identity = new EntityIdentity { Id = ObjectId, NpcId = PetNpcId };
+        var entities = typeof(World).GetField("_entities", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            ?.GetValue(_world) as WorldEntityRegistry<Entity>;
+        entities?.RegisterNpc(ObjectId, creature);
+
+        var use1 = new MagicSkillUseDto();
+        use1.InitFromNet(ObjectId, 0, PetSkillId, 1, 50, 50, 0, 0, 0, 0, 0, 0, 0);
+        var use2 = new MagicSkillUseDto();
+        use2.InitFromNet(ObjectId, 0, PetSkillId, 1, 50, 50, 0, 0, 0, 0, 0, 0, 0);
+
+        var entry = new EntityActionSkill(new L2PawnYaw());
+
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "creature MobSkillAnimgrp body sequence unavailable npcId=" + PetNpcId +
+            " skillId=" + PetSkillId + " seqName=\\[spatk01\\]"));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillVisual\\] skill=" + PetSkillId + ".*field=spawn_on_target: target entity missing objectId=0"));
+        entry.Enter(creature, use1);
+
+        float budget = 5f;
+        while (budget > 0f && (AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId) || CastLease.IsHeldBy(ObjectId)))
+        {
+            budget -= 0.05f;
+            yield return null;
+        }
+
+        Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId), "first cast must release the channel");
+        Assert.IsFalse(CastLease.IsHeldBy(ObjectId), "first cast must release the cast lease");
+
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "creature MobSkillAnimgrp body sequence unavailable npcId=" + PetNpcId +
+            " skillId=" + PetSkillId + " seqName=\\[spatk01\\]"));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillVisual\\] skill=" + PetSkillId + ".*field=spawn_on_target: target entity missing objectId=0"));
+        Assert.DoesNotThrow(() => entry.Enter(creature, use2));
     }
 }

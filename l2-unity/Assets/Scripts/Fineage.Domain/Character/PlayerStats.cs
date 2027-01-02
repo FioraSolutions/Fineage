@@ -35,6 +35,10 @@ public partial class PlayerStats : Stats
     [SerializeField] private int _karma;
     [SerializeField] private int _pvpKills;
     [SerializeField] private int _pkKills;
+    /// <summary>Mobius <c>recomHave</c> (0–255): overhead name blue tint for other players.</summary>
+    [SerializeField] private int _recomHave;
+    /// <summary>Mobius <c>recomLeft</c> (0–255): recommendations the local player can still give today.</summary>
+    [SerializeField] private int _recomLeft;
 
     public int PAtk { get { return _pAtk; } set { _pAtk = value; } }
     public int MAtk { get { return _mAtk; } set { _mAtk = value; } }
@@ -69,6 +73,15 @@ public partial class PlayerStats : Stats
     public int Karma { get { return _karma; } set { _karma = value; } }
     public int PvpKills { get { return _pvpKills; } set { _pvpKills = value; } }
     public int PkKills { get { return _pkKills; } set { _pkKills = value; } }
+    public int RecomHave { get { return _recomHave; } set { _recomHave = ClampRecomByte(value); } }
+    public int RecomLeft { get { return _recomLeft; } set { _recomLeft = ClampRecomByte(value); } }
 
-
+    public static int ClampRecomByte(int value)
+    {
+        if (value < 0)
+            return 0;
+        if (value > 255)
+            return 255;
+        return value;
+    }
 }

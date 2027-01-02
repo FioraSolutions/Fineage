@@ -11,6 +11,7 @@ public partial class PathFinderFactory : MonoBehaviour
             _instance = this;
             _currentJobs = new List<PathFinder>();
             _todoJobs = new List<PathFinder>();
+            GeodataPacketServices.Bind(pathFinder: this);
         } else {
             Destroy(this);
         }

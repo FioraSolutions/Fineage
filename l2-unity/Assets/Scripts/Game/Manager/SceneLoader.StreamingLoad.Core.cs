@@ -92,8 +92,11 @@ public partial class SceneLoader
                 + ") when WorldPacketServices.Geodata is null";
         }
 
+        float tilePreloadUu = VisibilityTerrainRegistry.TilePreloadDistanceUu;
+        if (tilePreloadUu <= 0f)
+            tilePreloadUu = _tilePreloadDistance;
         float edge = MapTileLoadPolicy.SeamlessPreloadEdgeFraction(
-            _tilePreloadDistance,
+            tilePreloadUu,
             mapSize,
             standing,
             mapSizeSource);

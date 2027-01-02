@@ -19,4 +19,8 @@ public static partial class InterludeSfx
 
     public static void PlayAfter(float delaySeconds, System.Action action) =>
         InterludeSfxBridge.PlayDelayed?.Invoke(delaySeconds, action);
+
+    /// <summary>Schedules on <c>Time.time</c> (scaled game time), matching cast animation.</summary>
+    public static void PlayAfterScaled(float delaySeconds, System.Action action) =>
+        InterludeSfxBridge.PlayDelayedScaled?.Invoke(delaySeconds, action);
 }

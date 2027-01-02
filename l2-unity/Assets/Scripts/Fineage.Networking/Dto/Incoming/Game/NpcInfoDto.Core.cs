@@ -84,12 +84,17 @@ public partial class NpcInfoDto : IWireDto
         reader.ReadI();// Title color 0=client default
         reader.ReadI(); // pvp flag
         reader.ReadI(); // karma
-        int abnormalVisualEffects = reader.ReadI(); //_npc.isInvisible() ?
+        int abnormalVisualEffects = reader.ReadI();
+        Appearance.AbnormalVisualEffectMask = unchecked((uint)abnormalVisualEffects);
         int clanId = reader.ReadI();
         int clanCrest = reader.ReadI();
-        int allyId = reader.ReadI();
+        reader.ReadI();
         int allyCrest = reader.ReadI();
+        Identity.ClanId = clanId;
+        Identity.ClanCrestId = clanCrest;
+        Identity.AllyCrestId = allyCrest;
         byte insideZone = reader.ReadB(); //(_npc.isInsideZone(ZoneId.WATER) ? 1 : _npc.isFlying() ? 2 : 0); // C2
+        Identity.InsideZone = insideZone;
         byte teamId = reader.ReadB();
         double _collisionRadius = reader.ReadD();
         double _collisionHeight = reader.ReadD();
@@ -97,6 +102,7 @@ public partial class NpcInfoDto : IWireDto
         Appearance.CollisionRadius = (float)_collisionRadius;
         int _enchantEffect = reader.ReadI();
         int isFlying = reader.ReadI();
+        Identity.ServerReportsFlying = isFlying != 0;
 
         if (Identity.NpcId == 31775)
         {

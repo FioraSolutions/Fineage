@@ -26,6 +26,14 @@ public static partial class EntitySpawnShared
         appearance.LHand = lhand;
         appearance.CollisionRadius = npcgrp.CollisionRadius;
         appearance.CollisionHeight = npcgrp.CollisionHeight;
+        if (request.Appearance != null)
+        {
+            if (request.Appearance.CollisionHeight > 0f)
+                appearance.CollisionHeight = request.Appearance.CollisionHeight;
+            if (request.Appearance.CollisionRadius > 0f)
+                appearance.CollisionRadius = request.Appearance.CollisionRadius;
+            appearance.AbnormalVisualEffectMask = request.Appearance.AbnormalVisualEffectMask;
+        }
 
         string packetName = identity.Name;
         string packetTitle = identity.Title;
@@ -56,18 +64,26 @@ public static partial class EntitySpawnShared
         SeedNpcHpFromGrp(npc, npcgrp);
     }
 
+    public static void ApplyNpcSpawnSkinMaterials(GameObject npcGo, int npcId, Npcgrp grp)
+    {
+        ModelTable models = TablePacketServices.Models;
+        if (npcGo == null || grp == null || models == null)
+            return;
+        NpcSpawnSkinMaterials.Apply(npcGo, npcId, grp, models);
+    }
+
     public static void ResetNpcRuntimeForSpawn(Entity npc)
     {
         if (npc == null)
             return;
 
         npc.ClearAbnormalState();
-        EntityPawnAttachedSkillEffectCleanup.ClearUnderPawn(npc.transform);
+        EntityPawnAttachedSkillEffectCleanup.ClearForPawn(npc);
+        EntityPawnStuckArrowCleanup.ClearForPawn(npc);
 
         npc.Running = npc.Identity != null && npc.Identity.IsRunning;
         npc.InCombat = false;
-        npc.IsSoulshotCharged = false;
-        npc.IsSpiritshotCharged = false;
+        EntityWeaponChargeState.ClearCharges(npc);
         npc.TargetId = 0;
         npc.Target = null;
         npc.LastTarget = null;
@@ -103,6 +119,9 @@ public static partial class EntitySpawnShared
             if (NpcSpawnVisualGrounding.TryApply(npcGo, out _) && identity != null)
                 L2OverheadAnchor.Invalidate(identity.Id);
 
+            NpcSpawnVisualGrounding.ReapplyAfterAnimation(npcGo);
+            RefreshNpcPickVolumeAfterSpawnVisuals(npcGo, npc);
+
             afterActivated?.Invoke(npc);
             registerInWorld?.Invoke(npc);
             return npc;
@@ -110,7 +129,7 @@ public static partial class EntitySpawnShared
         catch
         {
             npcGo.SetActive(false);
-            UnityEngine.Object.Destroy(npcGo);
+            FineageObjectDestroy.Destroy(npcGo);
             throw;
         }
     }
@@ -125,7 +144,19 @@ public static partial class EntitySpawnShared
         Animator animator = controller.GetAnimator();
         if (animator == null || !animator.isActiveAndEnabled)
             return;
-        NpcIdleAnimationBootstrap.Apply(controller, npc != null ? npc : controller.GetComponentInParent<Entity>());
+
+        // #2124: clear stale Death / motion snapshot before clip bind + override swap on the active Animator.
+        PooledNpcAnimatorLifecycle.ResetAnimators(npcGo);
+
+        Entity entity = npc != null ? npc : controller.GetComponentInParent<Entity>();
+        if (entity != null && entity.GetDead())
+        {
+            controller.OnSpawnActivated();
+            controller.SnapCorpseDeathPoseAfterSpawnActivate(entity);
+            return;
+        }
+
+        NpcIdleAnimationBootstrap.Apply(controller, entity);
         controller.OnSpawnActivated();
     }
 

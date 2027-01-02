@@ -53,8 +53,48 @@ public partial class MenuWindow : L2Window
                 continue;
             }
 
-            btn.tooltip = ButtonTooltips[i].Tooltip;
-            btn.AddManipulator(new TooltipManipulator(btn, ButtonTooltips[i].Tooltip));
+            string tooltip = ResolveMenuTooltip(ButtonTooltips[i].TooltipKey);
+            btn.tooltip = tooltip;
+            if (btn.userData is TooltipManipulator existing)
+                existing.SetText(tooltip);
+            else
+            {
+                var manipulator = new TooltipManipulator(btn, tooltip);
+                btn.userData = manipulator;
+                btn.AddManipulator(manipulator);
+            }
         }
+    }
+
+    void EnsureMenuLocaleHook()
+    {
+        if (_menuLocaleHookInstalled)
+            return;
+        _menuLocaleHookInstalled = true;
+        FineageLocalization.LanguageChanged += OnLocaleChangedForMenuWindow;
+        _windowEle?.RegisterCallback<DetachFromPanelEvent>(_ =>
+        {
+            FineageLocalization.LanguageChanged -= OnLocaleChangedForMenuWindow;
+            _menuLocaleHookInstalled = false;
+        });
+    }
+
+    void OnLocaleChangedForMenuWindow()
+    {
+        if (_windowEle == null || _windowEle.panel == null)
+            return;
+        WireButtonTooltips(_windowEle);
+    }
+
+    static string ResolveMenuTooltip(string key)
+    {
+        string value = L10n.Get(key);
+        if (string.IsNullOrEmpty(value) || value == key)
+        {
+            Debug.LogError("[MenuWnd] missing UI localization key \"" + key + "\" for menu tooltip.");
+            return string.Empty;
+        }
+
+        return value;
     }
 }

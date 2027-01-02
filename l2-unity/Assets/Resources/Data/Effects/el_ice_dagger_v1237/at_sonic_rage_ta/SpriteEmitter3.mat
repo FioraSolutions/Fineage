@@ -33,10 +33,10 @@ Material:
     - _AlphaClipThreshold: -1
     - _AlphaFromLuma: 0
     - _ColorFadeAlphaBlend: 0
-    - _ColorKey1Time: 0
-    - _ColorKey2Time: 0
-    - _ColorKey3Time: 0
-    - _ColorScaleCount: 1
+    - _ColorKey1Time: 0.514286
+    - _ColorKey2Time: 0.760714
+    - _ColorKey3Time: 1
+    - _ColorScaleCount: 4
     - _ColorScaleParam: 8
     - _CoordinateSystem: 1
     - _Cull: 0
@@ -47,8 +47,8 @@ Material:
     - _Fadeout: 0
     - _FadeoutStartTime: 0.8
     - _FlipbookMode: 2
-    - _FullTlsShape: 0
-    - _HeLocationShape: 0
+    - _FullTlsShape: 1
+    - _HeLocationShape: 2
     - _IgnoreMainTexAlpha: 0
     - _IndependentSprayAccel: 0
     - _L2FxHeUnitScale: 0.583
@@ -61,13 +61,13 @@ Material:
     - _MotionMode: 2
     - _Opacity: 1
     - _OrientationMode: 0
-    - _PtvdMode: 0
+    - _PtvdMode: 2
     - _RevolutionScaleCount: 1
     - _RevolutionScaleRepeats: 0
     - _RgbBoost: 1
     - _Seed: 0
     - _SizeMode: 0
-    - _SizeScaleCount: 1
+    - _SizeScaleCount: 2
     - _SizeScaleRepeats: 0
     - _SpawnDeltaTime: 0.012
     - _SpawnMode: 3
@@ -93,8 +93,8 @@ Material:
     m_Colors:
     - _AccelerationUc: {r: 50, g: 0, b: 0, a: 0}
     - _ColorKey0: {r: 1, g: 1, b: 1, a: 1}
-    - _ColorKey1: {r: 1, g: 1, b: 1, a: 1}
-    - _ColorKey2: {r: 1, g: 1, b: 1, a: 1}
+    - _ColorKey1: {r: 0.16862746, g: 0.16862746, b: 0.16862746, a: 1}
+    - _ColorKey2: {r: 0.3019608, g: 0.3019608, b: 0.3019608, a: 1}
     - _ColorKey3: {r: 1, g: 1, b: 1, a: 1}
     - _ColorMulMax: {r: 1, g: 1, b: 1, a: 0}
     - _ColorMulMin: {r: 1, g: 1, b: 1, a: 0}
@@ -118,11 +118,11 @@ Material:
     - _RevolutionsPerSecondRangeXUc: {r: 0, g: 0, b: 0, a: 0}
     - _RevolutionsPerSecondRangeYUc: {r: 0, g: 0, b: 0, a: 0}
     - _RevolutionsPerSecondRangeZUc: {r: 0, g: 0, b: 0, a: 0}
-    - _SizeKey0: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey1: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey2: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey3: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey4: {r: 0, g: 1, b: 0, a: 0}
+    - _SizeKey0: {r: 0.31, g: 0.9, b: 0, a: 0}
+    - _SizeKey1: {r: 1, g: 0.1, b: 0, a: 0}
+    - _SizeKey2: {r: 1, g: 0.1, b: 0, a: 0}
+    - _SizeKey3: {r: 1, g: 0.1, b: 0, a: 0}
+    - _SizeKey4: {r: 1, g: 0.1, b: 0, a: 0}
     - _SizeRange: {r: 2, g: 7, b: 0, a: 0}
     - _SizeRangeXUc: {r: 2, g: 7, b: 0, a: 0}
     - _SizeRangeYUc: {r: 2, g: 7, b: 0, a: 0}

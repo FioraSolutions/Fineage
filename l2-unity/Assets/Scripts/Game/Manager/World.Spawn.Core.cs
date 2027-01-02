@@ -88,7 +88,7 @@ public partial class World
             return;
 
         go.SetActive(false);
-        Destroy(go);
+        FineageObjectDestroy.Destroy(go);
     }
 
     public void SpawnUser(CharInfoDto info)

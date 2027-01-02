@@ -40,6 +40,7 @@ public sealed class NetMainThreadPump
     readonly ConcurrentQueue<string> _deferredErrors = new ConcurrentQueue<string>();
 
     readonly object _coalesceSync = new object();
+    readonly List<ulong> _barrierEntityScratch = new List<ulong>(8);
     readonly Dictionary<ulong, long> _entityBarrierEpoch = new Dictionary<ulong, long>();
     readonly Dictionary<ulong, long> _entityDespawnBarrierEpoch = new Dictionary<ulong, long>();
     readonly Dictionary<ulong, CoalesceSlot> _movementTailByEntity = new Dictionary<ulong, CoalesceSlot>();
@@ -130,8 +131,6 @@ public sealed class NetMainThreadPump
         lock (_coalesceSync)
         {
             BumpBarrierForPreserve(work);
-            if (work.Opcode == NetOpcode.EntityDespawn)
-                BumpDespawnBarrierForPreserve(work);
         }
         _applyOrder.Enqueue(ApplyOrderItem.Preserve(work));
         TrackPreserveQueued(Interlocked.Increment(ref _preserveQueued));
@@ -146,37 +145,122 @@ public sealed class NetMainThreadPump
         }
     }
 
+    /// <summary>Drops pending apply work and returns leased RX payloads to the pool (session teardown).</summary>
+    public void ReleaseAllPendingPayloads()
+    {
+        while (_discardable.TryDequeue(out NetQueuedWork discardable))
+            ReleaseQueuedEnvelope(discardable);
+
+        while (_applyOrder.TryDequeue(out ApplyOrderItem item))
+        {
+            if (item.Kind == ApplyOrderKind.Preserve)
+            {
+                Interlocked.Decrement(ref _preserveQueued);
+                ReleaseQueuedEnvelope(item.PreserveWork);
+            }
+            else
+                ReleaseSlotPayload(item.CoalesceSlot);
+        }
+
+        lock (_coalesceSync)
+        {
+            foreach (KeyValuePair<long, CoalesceSlot> kv in _coalescePending)
+                ReleaseSlotPayload(kv.Value);
+            _coalescePending.Clear();
+            _movementTailByEntity.Clear();
+        }
+
+        if (_hasDeferredApplyItem)
+        {
+            if (_deferredApplyItem.Kind == ApplyOrderKind.Preserve)
+                ReleaseQueuedEnvelope(_deferredApplyItem.PreserveWork);
+            else
+                ReleaseSlotPayload(_deferredApplyItem.CoalesceSlot);
+            _hasDeferredApplyItem = false;
+        }
+    }
+
+    /// <summary>
+    /// #1824: drop coalesced/deferred applies keyed to <paramref name="entityValue"/> after a rejected EntitySpawn
+    /// so a failed refresh does not mutate the entity later.
+    /// </summary>
+    public void InvalidateEntityPendingCoalesce(ulong entityValue)
+    {
+        if (entityValue == 0)
+            return;
+
+        lock (_coalesceSync)
+        {
+            _entityDespawnBarrierEpoch.TryGetValue(entityValue, out long priorDespawn);
+            _entityDespawnBarrierEpoch[entityValue] = priorDespawn + 1;
+
+            var keysToRemove = new List<long>();
+            foreach (KeyValuePair<long, CoalesceSlot> kv in _coalescePending)
+            {
+                if (!NetPacketApplyPolicy.TryUnpackCoalesceKey(kv.Key, out _, out ulong entityId))
+                    continue;
+                if (entityId == entityValue)
+                    keysToRemove.Add(kv.Key);
+            }
+
+            for (int i = 0; i < keysToRemove.Count; i++)
+            {
+                long key = keysToRemove[i];
+                if (_coalescePending.TryRemove(key, out CoalesceSlot slot))
+                {
+                    ReleaseSlotPayload(slot);
+                    if (NetPacketApplyPolicy.TryUnpackCoalesceKey(key, out ushort opcode, out ulong entityId)
+                        && NetPacketApplyPolicy.IsMovementGroupOpcode(opcode)
+                        && entityId != 0
+                        && _movementTailByEntity.TryGetValue(entityId, out CoalesceSlot tail)
+                        && ReferenceEquals(tail, slot))
+                    {
+                        _movementTailByEntity.Remove(entityId);
+                    }
+                }
+            }
+        }
+    }
+
     void BumpBarrierForPreserve(NetQueuedWork work)
     {
-        var entityIds = new List<ulong>(4);
-        NetPacketApplyPolicy.CollectBarrierEntityIds(work.Opcode, work.CoalesceBody, entityIds);
-        if (entityIds.Count == 0)
+        _barrierEntityScratch.Clear();
+        NetPacketApplyPolicy.CollectBarrierEntityIds(work.Opcode, work.CoalesceBody, _barrierEntityScratch);
+        if (_barrierEntityScratch.Count == 0)
         {
             _globalBarrierEpoch++;
             return;
         }
 
-        for (int i = 0; i < entityIds.Count; i++)
+        for (int i = 0; i < _barrierEntityScratch.Count; i++)
         {
-            ulong entityId = entityIds[i];
+            ulong entityId = _barrierEntityScratch[i];
             _entityBarrierEpoch.TryGetValue(entityId, out long prior);
             _entityBarrierEpoch[entityId] = prior + 1;
         }
     }
 
+    void BumpDespawnBarrierIfEntityDespawn(NetQueuedWork work)
+    {
+        if (work.Opcode != NetOpcode.EntityDespawn)
+            return;
+        lock (_coalesceSync)
+            BumpDespawnBarrierForPreserve(work);
+    }
+
     void BumpDespawnBarrierForPreserve(NetQueuedWork work)
     {
-        var entityIds = new List<ulong>(4);
-        NetPacketApplyPolicy.CollectBarrierEntityIds(work.Opcode, work.CoalesceBody, entityIds);
-        if (entityIds.Count == 0)
+        _barrierEntityScratch.Clear();
+        NetPacketApplyPolicy.CollectBarrierEntityIds(work.Opcode, work.CoalesceBody, _barrierEntityScratch);
+        if (_barrierEntityScratch.Count == 0)
         {
             _globalDespawnBarrierEpoch++;
             return;
         }
 
-        for (int i = 0; i < entityIds.Count; i++)
+        for (int i = 0; i < _barrierEntityScratch.Count; i++)
         {
-            ulong entityId = entityIds[i];
+            ulong entityId = _barrierEntityScratch[i];
             _entityDespawnBarrierEpoch.TryGetValue(entityId, out long prior);
             _entityDespawnBarrierEpoch[entityId] = prior + 1;
         }
@@ -193,6 +277,9 @@ public sealed class NetMainThreadPump
 
         lock (_coalesceSync)
         {
+            if (work.Opcode == NetOpcode.PositionCorrection)
+                BumpBarrierForPreserve(work);
+
             BarrierSnapshot barrierAtPost = ReadBarrierSnapshotForKey(key);
             NetPacketApplyPolicy.TryUnpackCoalesceKey(key, out ushort opcode, out ulong entityId);
             bool movementGroup = NetPacketApplyPolicy.IsMovementGroupOpcode(opcode);
@@ -208,12 +295,16 @@ public sealed class NetMainThreadPump
                 NetPacketApplyPolicy.CoalesceStrategy strategy = NetPacketApplyPolicy.GetCoalesceStrategy(work.Opcode);
                 if (strategy == NetPacketApplyPolicy.CoalesceStrategy.LatestWins)
                 {
+                    TryMergeLatestWinsMoveState(prior, work, opcode);
+
+                    ReleaseSupersededCoalesceAnchor(prior.Anchor, work.MergeAnchor);
                     prior.Apply = work.Apply;
                     prior.Opcode = work.Opcode;
                     prior.Anchor = work.MergeAnchor;
                 }
                 else
                 {
+                    NetRxPayloadAccess.ReleasePayload(work.MergeAnchor?.Envelope);
                     prior.Anchor.Body = NetPacketApplyPolicy.MergeCoalesceBodies(
                         work.Opcode,
                         prior.Anchor.Body,
@@ -236,6 +327,24 @@ public sealed class NetMainThreadPump
                 _movementTailByEntity[entityId] = slot;
             _applyOrder.Enqueue(ApplyOrderItem.Coalesce(slot));
         }
+    }
+
+    static void TryMergeLatestWinsMoveState(CoalesceSlot prior, NetQueuedWork work, ushort opcode)
+    {
+        if (opcode != NetOpcode.MoveState || work.MergeAnchor == null)
+            return;
+        if (prior.Anchor?.Body is not MoveStateMsg priorMove || work.CoalesceBody is not MoveStateMsg incomingMove)
+            return;
+        if (priorMove.EntityGeneration != incomingMove.EntityGeneration)
+            return;
+        // In-place wire stop (origin == dest) or separate StopMove opcode — do not stretch chase origin.
+        if (MovementWireStop.IsInPlaceMoveState(incomingMove) || MovementWireStop.IsInPlaceMoveState(priorMove))
+            return;
+
+        incomingMove.OriginX = priorMove.OriginX;
+        incomingMove.OriginY = priorMove.OriginY;
+        incomingMove.OriginZ = priorMove.OriginZ;
+        work.MergeAnchor.Body = incomingMove;
     }
 
     bool IsMovementTail(ulong entityId, CoalesceSlot prior) =>
@@ -275,6 +384,7 @@ public sealed class NetMainThreadPump
         {
             dropped++;
             droppedOpcode = removed.Opcode;
+            ReleaseQueuedEnvelope(removed);
             RecordDrop(removed.Opcode);
         }
 
@@ -305,6 +415,7 @@ public sealed class NetMainThreadPump
     {
         if (item.Kind == ApplyOrderKind.Preserve)
         {
+            BumpDespawnBarrierIfEntityDespawn(item.PreserveWork);
             RunWork(item.PreserveWork);
             Interlocked.Decrement(ref _preserveQueued);
             return true;
@@ -347,7 +458,10 @@ public sealed class NetMainThreadPump
             }
 
             if (!slot.MatchesDespawnBarrier(ReadDespawnBarrierSnapshotForKey(slot.Key)))
+            {
+                ReleaseSlotPayload(slot);
                 return;
+            }
 
             work = new NetQueuedWork(slot.Apply, slot.Opcode, slot.Anchor?.Body, slot.Anchor);
         }
@@ -456,6 +570,19 @@ public sealed class NetMainThreadPump
         foreach (KeyValuePair<ushort, long> kv in map)
             sum += kv.Value;
         return sum;
+    }
+
+    static void ReleaseQueuedEnvelope(NetQueuedWork work) =>
+        NetRxPayloadAccess.ReleasePayload(work.MergeAnchor?.Envelope);
+
+    static void ReleaseSlotPayload(CoalesceSlot slot) =>
+        NetRxPayloadAccess.ReleasePayload(slot?.Anchor?.Envelope);
+
+    static void ReleaseSupersededCoalesceAnchor(ZoneApplyPacket prior, ZoneApplyPacket incoming)
+    {
+        if (prior == null || ReferenceEquals(prior, incoming))
+            return;
+        NetRxPayloadAccess.ReleasePayload(prior.Envelope);
     }
 
     enum ApplyOrderKind

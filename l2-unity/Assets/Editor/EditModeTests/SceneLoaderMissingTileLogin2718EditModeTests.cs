@@ -55,10 +55,11 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
         L2ZoneRender.ResetForEditModeTests();
         StudioListenerLifecycle.ResetForEditModeTests();
         AudioListenerLifecycle.ResetForEditModeTests();
+        SceneLoader2718EditModeTestHelpers.ResetSceneLoaderStaticState();
     }
 
-    [Test]
-    public void Login_on_missing_tile_then_authored_teleport_enables_streaming_and_loads_tile()
+    [UnityTest]
+    public IEnumerator Login_on_missing_tile_then_authored_teleport_enables_streaming_and_loads_tile()
     {
         Assume.That(TileStreamingManifest.Contains(AuthoredTile), Is.True);
         Assume.That(TileStreamingManifest.Contains(MissingTile), Is.False);
@@ -84,7 +85,14 @@ public sealed class SceneLoaderMissingTileLogin2718EditModeTests
         IEnumerator routine = (IEnumerator)loadRoutine.Invoke(_loader, new object[] { l2Missing, 0 });
 
         SceneLoader2718EditModeTestHelpers.ExpectMissingStandingTileLogs(MissingTile);
-        NestedCoroutineRunner.RunToEndSynchronously(routine);
+        var run = new EditModeUnityCoroutineRunner.Run();
+        yield return SceneLoader2718EditModeTestHelpers.AdvanceCoroutine(
+            routine,
+            run,
+            nameof(SceneLoader) + ".LoadSWMapRoutine",
+            MissingTile);
+        if (run.MoveNextException != null)
+            throw run.MoveNextException;
 
         Assert.IsTrue(GetBool(_loader, "_worldStreaming"));
         Assert.IsFalse(GetLoadedTiles().Contains(MissingTile));

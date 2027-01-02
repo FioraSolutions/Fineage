@@ -72,6 +72,8 @@ PATH_ALLOWED = {
     # Unity path helper: the only editor/domain place a t3d path is spelled, and it goes
     # through the resolver.
     ROOT / "l2-unity" / "Assets" / "Scripts" / "Tools" / "Terrain" / "L2InterludeMapPaths.cs",
+    # EditMode unit test writes a throwaway t3d under TemporaryCache (not a tile Meta dump).
+    ROOT / "l2-unity" / "Assets" / "Editor" / "EditModeTests" / "MetaT3dSwayRotation2095EditModeTests.cs",
 }
 
 # Every consumer asks the resolver for the path it needs. A file that spells a t3d name itself
@@ -83,6 +85,7 @@ PATH_ALLOWED = {
 PARSER_ALLOWED = {
     ROOT / "tools" / "interlude-extract" / "build_render_parity.py",
     ROOT / "tools" / "interlude-extract" / "reconcile_sma_actors.py",
+    ROOT / "tools" / "interlude-extract" / "patch_t3d_actor_rotations.py",
     # Extraction writers that emit the actor block itself.
     ROOT / "tools" / "interlude" / "prepare_interlude_tile.py",
     ROOT / "tools" / "interlude-extract" / "build_lobby_bake_meta.py",
@@ -98,6 +101,12 @@ PARSER_ALLOWED = {
     ROOT / "scripts" / "test_meta_dump_resolver.py",
     ROOT / "l2-unity" / "Assets" / "Scripts" / "Fineage.Domain" / "World" / "L2MetaDumpResolver.cs",
     ROOT / "scripts" / "lib" / "meta_dump_resolver.py",
+    # EditMode unit test writes a throwaway t3d under TemporaryCache to exercise L2T3DInfoParser.
+    ROOT / "l2-unity" / "Assets" / "Editor" / "EditModeTests" / "MetaT3dSwayRotation2095EditModeTests.cs",
+    ROOT / "l2-unity" / "Assets" / "Editor" / "EditModeTests" / "L2StaticMeshRenderFlags1688EditModeTests.cs",
+    ROOT / "l2-unity" / "Assets" / "Editor" / "EditModeTests" / "L2StaticMeshLod1692EditModeTests.cs",
+    # Unit test fixture for meta_dump_resolver.parse_t3d_actors (Refs #1688).
+    ROOT / "scripts" / "test_staticmesh_actor_render.py",
 }
 
 SOURCE_SUFFIXES = {".py", ".cs", ".sh"}

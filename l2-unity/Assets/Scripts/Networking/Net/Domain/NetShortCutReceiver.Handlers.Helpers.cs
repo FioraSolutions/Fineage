@@ -39,4 +39,26 @@ public static partial class NetShortCutReceiver
         _warnedNoSkillbar = true;
         Debug.LogWarning("[Net] hotbar packet arrived before the skillbar was ready; queuing until slots exist");
     }
+
+    static bool TryGateEtcStatus(EtcStatusUpdateNetMsg msg)
+    {
+        int objectId = (int)msg.EntityValue;
+        uint wireGen = msg.EntityGeneration;
+        ZoneWireGenerationGate.Relation rel = ZoneWireGenerationGate.Classify(objectId, wireGen);
+        NetSession session = NetworkingPacketServices.Session;
+        int sessionObjectId = session != null ? session.SessionObjectId : 0;
+        if (rel == ZoneWireGenerationGate.Relation.ZeroGeneration
+            && ZoneWireGenerationGate.AllowsSelfSheetWithoutGeneration(objectId, sessionObjectId))
+            return true;
+
+        if (!ZoneWireGenerationGate.AllowsPresenceRefresh(objectId, wireGen))
+        {
+            ZoneWireGenerationDropLog.MaybeLog("EtcStatusUpdate", objectId, wireGen, rel);
+            return false;
+        }
+
+        ZoneWireEntityRegistry.NoteWirePresence(objectId, wireGen);
+        ZoneWireGenerationGateApplyProbe.NotePresenceRefreshApplied();
+        return true;
+    }
 }

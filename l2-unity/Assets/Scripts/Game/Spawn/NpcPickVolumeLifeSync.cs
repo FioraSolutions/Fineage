@@ -1,10 +1,12 @@
 using UnityEngine;
 
 /// <summary>
-/// Keeps NPC/monster <c>click_area</c> pick volumes aligned with <see cref="Entity.IsDead"/> (#3048).
+/// Keeps NPC/monster <c>click_area</c> pick volumes aligned with <see cref="Entity.SetDead"/> (#3048).
 /// </summary>
 public static class NpcPickVolumeLifeSync
 {
+    public static GameObject ResolvePawnRootForEntity(Entity entity) => ResolvePawnRootWithClickArea(entity);
+
     public static void SyncForEntity(Entity entity)
     {
         if (entity == null)
@@ -14,11 +16,29 @@ public static class NpcPickVolumeLifeSync
         if (grp == null)
             return;
 
-        GameObject pawnRoot = entity.gameObject;
-        if (entity.IsDead())
+        GameObject pawnRoot = ResolvePawnRootWithClickArea(entity);
+        if (pawnRoot == null)
+            return;
+        // Pick volume follows SetDead (#3048), not HP-only death (edit-mode revive uses SetDead(false) before HP restore).
+        if (entity.GetDead())
             EntitySpawnShared.ApplyNpcCorpsePickVolume(pawnRoot, entity, grp);
         else
             EntitySpawnShared.ApplyNpcPickVolume(pawnRoot, entity, grp);
+    }
+
+    static GameObject ResolvePawnRootWithClickArea(Entity entity)
+    {
+        if (entity == null)
+            return null;
+        Transform t = entity.transform;
+        while (t != null)
+        {
+            if (t.Find(EntitySpawnShared.ClickAreaName) != null)
+                return t.gameObject;
+            t = t.parent;
+        }
+
+        return entity.gameObject;
     }
 
     static Npcgrp ResolveNpcgrp(Entity entity)

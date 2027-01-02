@@ -26,7 +26,28 @@ public partial class CompositeEffectV2
 
         RefreshV2Context();
         EnsureHitPointFromTarget();
-        if (!part.TryResolveSpawn(_v2Resolver, _context, out Transform followTransform, out Vector3 worldPosition))
+        bool previousWeaponOnTarget = _context != null && _context.WeaponSocketOnTarget;
+        if (_context != null)
+        {
+            _context.WeaponSocketOnTarget = part.weaponSocketOnTarget;
+        }
+
+        Transform followTransform;
+        Vector3 worldPosition;
+        bool resolved;
+        try
+        {
+            resolved = part.TryResolveSpawn(_v2Resolver, _context, out followTransform, out worldPosition);
+        }
+        finally
+        {
+            if (_context != null)
+            {
+                _context.WeaponSocketOnTarget = previousWeaponOnTarget;
+            }
+        }
+
+        if (!resolved)
         {
             if (TraceCrasherWind())
             {

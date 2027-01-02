@@ -18,6 +18,12 @@ public partial class LoginCameraManager : MonoBehaviour
 
             LoginLobbyPresentation.OnSwitchCamera(obj);
 
+            if (LoginLobbyPresentation.IsAccountLobbyCamera(obj))
+            {
+                string key = L2LobbyCameraPresentation.NormalizeSwitchKey(camera);
+                L2LobbyCameraPresentation.Apply(obj, key, applyWorldPose: true);
+            }
+
             if (camera == "CharSelect")
             {
                 LobbyNameplatesManager lobbyPlates = NameplatePacketServices.LobbyNameplates;

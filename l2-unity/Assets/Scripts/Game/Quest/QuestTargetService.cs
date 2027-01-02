@@ -59,7 +59,34 @@ public static class QuestTargetService
     }
 
     /// <summary>QuestAPI.SetQuestTargetInfo; null = "off".</summary>
-    public static void SetJournalTarget(QuestTarget? target) => _journal = target;
+    public static void SetJournalTarget(QuestTarget? target)
+    {
+        _journal = target;
+        // Retail journal target (chkNpcPosBox + expanded step) replaces tutorial/script RadarControl markers.
+        if (target.HasValue && (target.Value.ShowInRadar || target.Value.ShowArrow))
+            _radar.Clear();
+    }
+
+    /// <summary>
+    /// Drop server RadarControl entries for quests no longer active and anonymous tutorial pins once a real quest is on the list.
+    /// </summary>
+    public static void PurgeServerRadarForInactiveQuests()
+    {
+        if (_journal.HasValue)
+        {
+            int journalQuestId = _journal.Value.QuestId;
+            if (journalQuestId > 0 && !QuestJournalState.IsActive(journalQuestId))
+                _journal = null;
+        }
+
+        if (_radar.Count == 0)
+            return;
+
+        bool hasActiveJournalQuest = QuestJournalState.Active.Count > 0;
+        _radar.RemoveAll(t =>
+            (t.QuestId > 0 && !QuestJournalState.IsActive(t.QuestId))
+            || (t.QuestId <= 0 && hasActiveJournalQuest));
+    }
 
     /// <summary>RadarControl: show adds the point (once), hide deletes it; hide at (0,0,0) deletes every server target.</summary>
     public static void ApplyRadarControl(QuestDirectionNetMsg msg)
@@ -71,6 +98,15 @@ public static class QuestTargetService
         {
             if (msg.X == 0 && msg.Y == 0)
             {
+                // UIAPI_RADAR.DeleteTarget at (0,0,0) clears every server target. Mobius RadarControl uses
+                // showRadar=1 for delete; if the zone maps that byte onto QuestDirection.Show without inverting,
+                // delete arrives as Show=true with zero coordinates (quest id often 0). Treat as clear-all, not a bad show.
+                if (msg.Z == 0)
+                {
+                    _radar.Clear();
+                    return;
+                }
+
                 Debug.LogError($"[QuestTarget] RadarControl show without coordinates quest id={msg.QuestId}.");
                 return;
             }
@@ -124,9 +160,14 @@ public static class QuestTargetService
         return false;
     }
 
-    /// <summary>First target for the map pin / map "target location" button: arrow target, else first radar target.</summary>
+    /// <summary>First target for the map pin / map "target location" button: journal radar, else arrow target, else first radar target.</summary>
     public static bool TryPrimary(out QuestTarget target)
     {
+        if (_journal.HasValue && _journal.Value.ShowInRadar)
+        {
+            target = _journal.Value;
+            return true;
+        }
         if (TryArrowTarget(out target))
             return true;
         if (_journal.HasValue)

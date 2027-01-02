@@ -28,6 +28,7 @@ public sealed class ZoneNameBannerOverlay : MonoBehaviour, IZoneTitleBanner
     Label _front;
     Label _back;
     string _pendingZoneName;
+    bool _presentationCommitted;
     readonly ZoneTitleFadeState _fade = new ZoneTitleFadeState();
 
     public ZoneTitleFadeState Fade => _fade;
@@ -63,6 +64,14 @@ public sealed class ZoneNameBannerOverlay : MonoBehaviour, IZoneTitleBanner
 
     public void Pump(float unscaledDeltaTime) => Tick(unscaledDeltaTime);
 
+    public bool ConsumePresentationCommitted()
+    {
+        if (!_presentationCommitted)
+            return false;
+        _presentationCommitted = false;
+        return true;
+    }
+
     void Update() => Tick(Time.unscaledDeltaTime);
 
     /// <summary>EditMode/PlayMode: advance pending flush and timer without waiting for Unity's player loop.</summary>
@@ -72,7 +81,7 @@ public sealed class ZoneNameBannerOverlay : MonoBehaviour, IZoneTitleBanner
         if (_root == null || !_fade.Visible)
             return;
 
-        bool pause = WorldTransitionOverlay.IsVisible;
+        bool pause = WorldTransitionOverlay.IsVisible || TeleportFadeOverlay.IsVisible;
         float alpha = _fade.Advance(unscaledDeltaTime, pauseClock: pause);
         if (!_fade.Visible)
         {
@@ -87,7 +96,7 @@ public sealed class ZoneNameBannerOverlay : MonoBehaviour, IZoneTitleBanner
     {
         if (string.IsNullOrEmpty(_pendingZoneName))
             return false;
-        if (WorldTransitionOverlay.IsVisible)
+        if (WorldTransitionOverlay.IsVisible || TeleportFadeOverlay.IsVisible)
             return false;
         if (!EnsureUi())
             return false;
@@ -106,6 +115,7 @@ public sealed class ZoneNameBannerOverlay : MonoBehaviour, IZoneTitleBanner
         _fade.Begin();
         _root.style.display = DisplayStyle.Flex;
         _root.style.opacity = 1f;
+        _presentationCommitted = true;
     }
 
     void LayoutForZoneName(string zoneName)

@@ -86,7 +86,8 @@ public partial class CharacterSelector
             {
                 LobbyRosterAssetPlan assetPlan = LobbyRosterEquipmentCollector.Collect(_lobbyCharacters);
                 Stopwatch preloadWatch = Stopwatch.StartNew();
-                yield return models.PreloadLobbyRosterAssetsAsync(
+                yield return LobbyRosterPreloadSession.PreloadForRosterBuildAsync(
+                    models,
                     assetPlan,
                     _lobbyRosterBuild.Token,
                     () => _lobbyRosterBuild.IsCurrent(buildGeneration));
@@ -101,7 +102,8 @@ public partial class CharacterSelector
                 if (!_lobbyRosterBuild.IsCurrent(buildGeneration))
                     yield break;
                 if (Time.realtimeSinceStartup - containerWaitStart > 0.5f)
-                    LobbyCharSelectHallPresentation.TrySwitchToCharSelectHall();
+                    LobbyCharSelectEntryPresentation.TryEarlyHallSwitchForContainerWait(
+                        LobbyCharSelectEntryPresentation.ActiveEntryGeneration);
                 yield return null;
             }
 

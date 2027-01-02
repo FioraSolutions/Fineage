@@ -53,6 +53,7 @@ public partial class QuestNameTable
         try
         {
             ReadQuestNameInterlude(dataPathE);
+            ApplyLocaleTextOverlays();
         }
         catch (Exception ex)
         {

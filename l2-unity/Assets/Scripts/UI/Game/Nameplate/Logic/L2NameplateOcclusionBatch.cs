@@ -19,6 +19,7 @@ public static class L2NameplateOcclusionBatch
 
     static readonly List<Probe> ProbeBuffer = new List<Probe>(MaxProbesPerFrame);
     static readonly List<int> HideIds = new List<int>(MaxProbesPerFrame);
+    static readonly List<Probe> RaycastQueue = new List<Probe>(MaxProbesPerFrame);
 
     public static void ApplyHeadOcclusion(
         Dictionary<int, NameplateEntry> entries,
@@ -29,15 +30,16 @@ public static class L2NameplateOcclusionBatch
         if (camera == null || entries == null || entries.Count == 0)
             return;
 
+        int frameCount = Time.frameCount;
+        L2NameplateOcclusionRefresh.NoteCameraFrame(camera, frameCount);
+
         ProbeBuffer.Clear();
         HideIds.Clear();
+        RaycastQueue.Clear();
         Vector3 camPos = camera.transform.position;
 
         foreach (KeyValuePair<int, NameplateEntry> kv in entries)
         {
-            if (ProbeBuffer.Count >= MaxProbesPerFrame)
-                break;
-
             NameplateEntry e = kv.Value;
             if (!e.Visible || e.Target == null)
                 continue;
@@ -45,8 +47,7 @@ public static class L2NameplateOcclusionBatch
             if (DomainPacketServices.LocalPlayer != null && e.Entity == DomainPacketServices.LocalPlayer)
                 continue;
 
-            if (resolver != null && resolver.IsHoverOrTarget(e.Target))
-                continue;
+            bool forceProbe = resolver != null && resolver.IsHoverOrTarget(e.Target);
 
             Transform ownerRoot = e.Entity != null ? e.Entity.transform : e.Target;
             Vector3 anchor = e.Entity != null
@@ -56,6 +57,14 @@ public static class L2NameplateOcclusionBatch
             if (!L2NameplateOcclusionDecision.IsOnScreen(camera, anchor))
             {
                 HideIds.Add(kv.Key);
+                continue;
+            }
+
+            if (!L2NameplateOcclusionRefresh.ShouldRaycastProbe(kv.Key, frameCount, anchor, forceProbe))
+            {
+                if (L2NameplateOcclusionRefresh.TryGetCachedHeadVisible(kv.Key, out bool cachedVisible) && !cachedVisible)
+                    HideIds.Add(kv.Key);
+
                 continue;
             }
 
@@ -78,7 +87,18 @@ public static class L2NameplateOcclusionBatch
             entries[id] = hidden;
         }
 
-        int count = ProbeBuffer.Count;
+        int candidateCount = ProbeBuffer.Count;
+        if (candidateCount == 0)
+            return;
+
+        int start = L2NameplateOcclusionRefresh.SelectProbeWindowStart(candidateCount, MaxProbesPerFrame);
+        for (int i = 0; i < candidateCount && RaycastQueue.Count < MaxProbesPerFrame; i++)
+        {
+            int index = (start + i) % candidateCount;
+            RaycastQueue.Add(ProbeBuffer[index]);
+        }
+
+        int count = RaycastQueue.Count;
         if (count == 0)
             return;
 
@@ -87,7 +107,7 @@ public static class L2NameplateOcclusionBatch
 
         for (int i = 0; i < count; i++)
         {
-            Probe p = ProbeBuffer[i];
+            Probe p = RaycastQueue[i];
             Vector3 dir = p.Anchor - camPos;
             float len = dir.magnitude;
             if (len < 1e-4f)
@@ -105,7 +125,7 @@ public static class L2NameplateOcclusionBatch
 
         for (int i = 0; i < count; i++)
         {
-            Probe p = ProbeBuffer[i];
+            Probe p = RaycastQueue[i];
             if (!entries.TryGetValue(p.EntryId, out NameplateEntry e) || !e.Visible)
                 continue;
 
@@ -115,6 +135,8 @@ public static class L2NameplateOcclusionBatch
                 p.Distance,
                 hit.collider,
                 p.OwnerRoot);
+
+            L2NameplateOcclusionRefresh.MarkProbed(p.EntryId, frameCount, p.Anchor, headVisible);
 
             if (!headVisible)
             {

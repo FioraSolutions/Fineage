@@ -21,6 +21,7 @@ public partial class MonsterStateDeath : MonsterStateBase
         SetSpeed(animator, 0f);
         if (_entity != null && _entity.ActionSlot != null)
             _entity.ActionSlot.DeathPoseHeld = true;
+            NpcCorpseCharacterControllerLifeSync.OnCorpseLanded(_entity);
     }
 
     private void StopAnimationTrigger(Animator animator, string parameterName)
@@ -32,8 +33,7 @@ public partial class MonsterStateDeath : MonsterStateBase
             return;
         if (!animator.GetBool(parameterName))
             return;
-        if (Animations != null)
-            Animations.StopMonsterCurrentAnimation(
+        Animations(animator)?.StopMonsterCurrentAnimation(
                 AnimatorUtils.GetObjectId(animator), parameterName);
     }
 }

@@ -45,15 +45,20 @@ public sealed class Ue2TextureIndexIntegrityEditModeTests
 
     static bool TextureFileExists(string resourcePathWithoutDataPrefix)
     {
+        // resource_path is Resources-relative and always includes the Data/ segment,
+        // e.g. Data/Textures/pkg/name — not Textures/pkg/name.
         string rel = resourcePathWithoutDataPrefix.StartsWith("Data/", StringComparison.Ordinal)
-            ? resourcePathWithoutDataPrefix["Data/".Length..]
-            : resourcePathWithoutDataPrefix;
-        string basePath = Path.Combine(Application.dataPath, "Resources", rel.Replace('/', Path.DirectorySeparatorChar));
+            ? resourcePathWithoutDataPrefix
+            : "Data/" + resourcePathWithoutDataPrefix.TrimStart('/');
+        string basePath = Path.Combine(Application.dataPath, "Resources",
+            rel.Replace('/', Path.DirectorySeparatorChar));
         for (int i = 0; i < TextureExtensions.Length; i++)
         {
             if (File.Exists(basePath + TextureExtensions[i]))
                 return true;
         }
+        if (File.Exists(basePath + ".cubemap"))
+            return true;
         return false;
     }
 
@@ -78,7 +83,12 @@ public sealed class Ue2TextureIndexIntegrityEditModeTests
                 }
             }
             if (!listed)
-                continue;
+            {
+                if (string.Equals(ext, ".cubemap", StringComparison.OrdinalIgnoreCase))
+                    listed = true;
+                else
+                    continue;
+            }
 
             string rel = Path.GetRelativePath(TexturesRoot, path).Replace('\\', '/');
             string package = rel.Contains('/') ? rel.Split('/')[0] : "";

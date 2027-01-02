@@ -13,7 +13,17 @@ using UnityEngine.Rendering;
 public static class L2StaticMeshColliderBake
 {
     public const string DefaultLayerName = "Default";
-    public const string StaticMeshLayerName = "StaticMesh";
+    public const string StaticMeshLayerName = L2InterludePhysicsLayers.StaticMeshSolidName;
+    public const string StaticMeshMoveOnlyLayerName = L2InterludePhysicsLayers.StaticMeshMoveOnlyName;
+    public const string StaticMeshClickOnlyLayerName = L2InterludePhysicsLayers.StaticMeshClickOnlyName;
+
+    public enum L2StaticMeshColliderTraceRole
+    {
+        None = 0,
+        MoveAndClick = 1,
+        MoveOnly = 2,
+        ClickOnly = 3,
+    }
 
     public enum ColliderMeshKind
     {
@@ -23,6 +33,8 @@ public static class L2StaticMeshColliderBake
         FullRenderMesh,
         /// <summary>Some submeshes have EnableCollision=true; use <see cref="L2StaticMeshColliderMeshResult.Mesh"/> on layer StaticMesh.</summary>
         SolidSubset,
+        /// <summary>UE2 authored CollisionModel (child UModel Polys), not render mesh triangles.</summary>
+        CollisionModel,
     }
 
     public readonly struct L2StaticMeshColliderMeshResult
@@ -30,12 +42,33 @@ public static class L2StaticMeshColliderBake
         public ColliderMeshKind Kind { get; }
         public Mesh Mesh { get; }
         public string LayerName { get; }
+        public L2StaticMeshColliderTraceRole TraceRole { get; }
 
-        public L2StaticMeshColliderMeshResult(ColliderMeshKind kind, Mesh mesh, string layerName)
+        public L2StaticMeshColliderMeshResult(
+            ColliderMeshKind kind,
+            Mesh mesh,
+            string layerName,
+            L2StaticMeshColliderTraceRole traceRole)
         {
             Kind = kind;
             Mesh = mesh;
             LayerName = layerName;
+            TraceRole = traceRole;
+        }
+    }
+
+    public static string LayerNameForTraceRole(L2StaticMeshColliderTraceRole role)
+    {
+        switch (role)
+        {
+            case L2StaticMeshColliderTraceRole.MoveAndClick:
+                return StaticMeshLayerName;
+            case L2StaticMeshColliderTraceRole.MoveOnly:
+                return StaticMeshMoveOnlyLayerName;
+            case L2StaticMeshColliderTraceRole.ClickOnly:
+                return StaticMeshClickOnlyLayerName;
+            default:
+                return DefaultLayerName;
         }
     }
 
@@ -66,8 +99,8 @@ public static class L2StaticMeshColliderBake
 
     /// <summary>
     /// Pre-write validation guard for a single parsed t3d StaticMeshActor entry.
-    /// Ensures all 5 explicit collision flags are present, no mixed flags (move != click),
-    /// and every colliding non-LOD actor has a valid row in the UE2 StaticMesh collision index.
+    /// Ensures all 5 explicit collision flags are present and every colliding non-LOD actor
+    /// has a valid row in the UE2 StaticMesh collision index (including mixed move/click flags).
     /// Throws before any prefab/scene write occurs.
     /// </summary>
     public static void ValidateTileActorFlagsBeforeWrite(
@@ -90,14 +123,7 @@ public static class L2StaticMeshColliderBake
 
         ComputeActorMoveClick(actorFlags, out bool move, out bool click);
 
-        if (move != click)
-        {
-            throw new NotSupportedException(
-                "[StaticMeshCollider] pre-write validation failed for " + ownerId + " (" + meshRef
-                + "): mixed flags not supported yet (move=" + move + ", click=" + click + ")");
-        }
-
-        if (!move || IsRenderOnlyLodMeshRef(meshRef))
+        if ((!move && !click) || IsRenderOnlyLodMeshRef(meshRef))
             return;
 
         IL2Ue2StaticMeshCollisionIndex resolvedIndex = index ?? L2Ue2StaticMeshCollisionIndex.Default;
@@ -116,22 +142,20 @@ public static class L2StaticMeshColliderBake
         }
 
         if (entry.HasCollisionModel)
-        {
-            throw new NotSupportedException(
-                "[StaticMeshCollider] pre-write validation failed for " + ownerId + " (" + entry.FullRef
-                + "): CollisionModel not supported yet");
-        }
+            L2StaticMeshCollisionModelMesh.RequireBlob(entry.FullRef);
     }
 
     /// <summary>
     /// Evaluates the exact UE2 actor + StaticMesh collision rule:
     ///   move  = bCollideActors &amp;&amp; bBlockNonZeroExtentTraces &amp;&amp; (bBlockActors || bBlockPlayers)
     ///   click = bCollideActors &amp;&amp; bBlockZeroExtentTraces
-    ///   move != click                     -&gt; error: mixed flags not supported yet
-    ///   move == false                     -&gt; NoCollider, layer Default
+    ///   move &amp;&amp; click                     -&gt; full/rule collider, layer StaticMesh
+    ///   move &amp;&amp; !click                     -&gt; collider, layer StaticMeshMoveOnly
+    ///   !move &amp;&amp; click                     -&gt; collider, layer StaticMeshClickOnly
+    ///   move == false &amp;&amp; click == false    -&gt; NoCollider, layer Default
     ///   missing mesh collision index row  -&gt; error
     ///   UseSimple*Collision == true       -&gt; error: not supported yet
-    ///   hasCollisionModel == true         -&gt; error: not supported yet
+    ///   hasCollisionModel == true         -&gt; CollisionModel mesh from committed .l2cm blob
     ///   no slot with EnableCollision=true -&gt; NoCollider, layer Default
     ///   all slots true                    -&gt; FullRenderMesh, layer StaticMesh
     ///   some slots true                   -&gt; SolidSubset (those submeshes only), layer StaticMesh
@@ -158,21 +182,11 @@ public static class L2StaticMeshColliderBake
 
         ComputeActorMoveClick(actorFlags, out bool move, out bool click);
 
-        if (move != click)
-        {
-            throw new NotSupportedException(
-                "[StaticMeshCollider] " + ownerId + " (" + meshRef + "): mixed flags not supported yet "
-                + "(move=" + move + ", click=" + click
-                + ", bCollideActors=" + actorFlags.bCollideActors
-                + ", bBlockActors=" + actorFlags.bBlockActors
-                + ", bBlockPlayers=" + actorFlags.bBlockPlayers
-                + ", bBlockZeroExtentTraces=" + actorFlags.bBlockZeroExtentTraces
-                + ", bBlockNonZeroExtentTraces=" + actorFlags.bBlockNonZeroExtentTraces + ")");
-        }
+        if (!move && !click)
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.NoCollider, null, DefaultLayerName, L2StaticMeshColliderTraceRole.None);
 
-        if (!move)
-            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.NoCollider, null, DefaultLayerName);
-
+        L2StaticMeshColliderTraceRole traceRole = ResolveTraceRole(move, click);
         IL2Ue2StaticMeshCollisionIndex resolvedIndex = index ?? L2Ue2StaticMeshCollisionIndex.Default;
         if (!resolvedIndex.TryGet(meshRef, out L2Ue2StaticMeshCollisionEntry entry))
         {
@@ -180,7 +194,33 @@ public static class L2StaticMeshColliderBake
                 "[StaticMeshCollider] " + ownerId + ": missing mesh collision index row for '" + meshRef + "'");
         }
 
-        return ResolveColliderMesh(renderMesh, materials, ownerId, entry);
+        L2StaticMeshColliderMeshResult resolved =
+            ResolveColliderMesh(renderMesh, materials, ownerId, entry);
+        if (resolved.Kind == ColliderMeshKind.NoCollider)
+        {
+            Debug.LogError(
+                "[StaticMeshCollider] " + ownerId + " (" + meshRef + "): UE2 actor requires "
+                + traceRole + " collision but no StaticMesh material slot has EnableCollision=true");
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.NoCollider, null, DefaultLayerName, L2StaticMeshColliderTraceRole.None);
+        }
+
+        return new L2StaticMeshColliderMeshResult(
+            resolved.Kind,
+            resolved.Mesh,
+            LayerNameForTraceRole(traceRole),
+            traceRole);
+    }
+
+    public static L2StaticMeshColliderTraceRole ResolveTraceRole(bool move, bool click)
+    {
+        if (move && click)
+            return L2StaticMeshColliderTraceRole.MoveAndClick;
+        if (move)
+            return L2StaticMeshColliderTraceRole.MoveOnly;
+        if (click)
+            return L2StaticMeshColliderTraceRole.ClickOnly;
+        return L2StaticMeshColliderTraceRole.None;
     }
 
     /// <summary>
@@ -208,29 +248,55 @@ public static class L2StaticMeshColliderBake
                 + ", UseSimpleKarmaCollision=" + entry.UseSimpleKarmaCollision + ")");
         }
 
-        if (entry.HasCollisionModel)
+        L2Ue2StaticMeshCollisionEntry resolveEntry = entry;
+        if (L2StaticMeshCommittedCollisionSlots.TryLoad(entry.FullRef, out L2Ue2StaticMeshCollisionSlot[] committedSlots))
         {
-            throw new NotSupportedException(
-                "[StaticMeshCollider] " + ownerId + " (" + entry.FullRef + "): CollisionModel not supported yet");
+            resolveEntry = new L2Ue2StaticMeshCollisionEntry(
+                entry.FullRef,
+                entry.Package,
+                entry.Mesh,
+                entry.UseSimpleBoxCollision,
+                entry.UseSimpleLineCollision,
+                entry.UseSimpleKarmaCollision,
+                committedSlots,
+                entry.HasCollisionModel);
         }
 
-        if (entry.Slots == null || entry.Slots.Count == 0)
-            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.NoCollider, null, DefaultLayerName);
+        if (resolveEntry.HasCollisionModel)
+        {
+            if (!L2StaticMeshCollisionModelMesh.TryLoad(resolveEntry.FullRef, out Mesh collisionModelMesh))
+            {
+                throw new InvalidDataException(
+                    "[StaticMeshCollider] " + ownerId + " (" + resolveEntry.FullRef
+                    + "): missing committed CollisionModel mesh blob");
+            }
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.CollisionModel,
+                collisionModelMesh,
+                StaticMeshLayerName,
+                L2StaticMeshColliderTraceRole.MoveAndClick);
+        }
+
+        if (resolveEntry.Slots == null || resolveEntry.Slots.Count == 0)
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.NoCollider, null, DefaultLayerName, L2StaticMeshColliderTraceRole.None);
 
         bool anySlotTrue = false;
         bool allSlotsTrue = true;
-        for (int i = 0; i < entry.Slots.Count; i++)
+        for (int i = 0; i < resolveEntry.Slots.Count; i++)
         {
-            if (entry.Slots[i].EnableCollision)
+            if (resolveEntry.Slots[i].EnableCollision)
                 anySlotTrue = true;
             else
                 allSlotsTrue = false;
         }
 
         if (!anySlotTrue)
-            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.NoCollider, null, DefaultLayerName);
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.NoCollider, null, DefaultLayerName, L2StaticMeshColliderTraceRole.None);
         if (allSlotsTrue)
-            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.FullRenderMesh, renderMesh, StaticMeshLayerName);
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.FullRenderMesh, renderMesh, StaticMeshLayerName, L2StaticMeshColliderTraceRole.MoveAndClick);
 
         using Mesh.MeshDataArray dataArray = Mesh.AcquireReadOnlyMeshData(renderMesh);
         if (dataArray.Length != 1)
@@ -241,7 +307,7 @@ public static class L2StaticMeshColliderBake
 
         Mesh.MeshData meshData = dataArray[0];
         int subMeshCount = meshData.subMeshCount;
-        bool[] submeshEnabled = ResolveSubmeshEnableFlags(entry, materials, subMeshCount, ownerId);
+        bool[] submeshEnabled = ResolveSubmeshEnableFlags(resolveEntry, materials, subMeshCount, ownerId);
 
         var solidTriangles = new List<int>(renderMesh.triangles.Length);
         bool anySolid = false;
@@ -274,9 +340,11 @@ public static class L2StaticMeshColliderBake
         }
 
         if (!anySolid)
-            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.NoCollider, null, DefaultLayerName);
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.NoCollider, null, DefaultLayerName, L2StaticMeshColliderTraceRole.None);
         if (!anyNonSolid)
-            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.FullRenderMesh, renderMesh, StaticMeshLayerName);
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.FullRenderMesh, renderMesh, StaticMeshLayerName, L2StaticMeshColliderTraceRole.MoveAndClick);
 
         var colliderMesh = new Mesh
         {
@@ -292,7 +360,8 @@ public static class L2StaticMeshColliderBake
         }
         colliderMesh.triangles = solidTriangles.ToArray();
         colliderMesh.RecalculateBounds();
-        return new L2StaticMeshColliderMeshResult(ColliderMeshKind.SolidSubset, colliderMesh, StaticMeshLayerName);
+        return new L2StaticMeshColliderMeshResult(
+            ColliderMeshKind.SolidSubset, colliderMesh, StaticMeshLayerName, L2StaticMeshColliderTraceRole.MoveAndClick);
     }
 
     static bool[] ResolveSubmeshEnableFlags(
@@ -301,105 +370,51 @@ public static class L2StaticMeshColliderBake
         int subMeshCount,
         string ownerId)
     {
+        ValidateNoConflictingDuplicateUe2SlotNames(entry, ownerId);
+        string[] ueNames = BuildUe2SlotMaterialNames(entry);
+        int[] map = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
+            ueNames,
+            materials,
+            subMeshCount,
+            ownerId + " (" + entry.FullRef + ")");
         var enabled = new bool[subMeshCount];
-        if (entry.Slots.Count == subMeshCount)
-        {
-            for (int i = 0; i < subMeshCount; i++)
-                enabled[i] = entry.Slots[i].EnableCollision;
-            return enabled;
-        }
+        for (int u = 0; u < subMeshCount; u++)
+            enabled[u] = entry.Slots[map[u]].EnableCollision;
+        return enabled;
+    }
 
-        // Blender/FBX merges duplicate UE2 material slots (same MaterialName) into one submesh
-        // while preserving first-occurrence order. Try deduplicating by MaterialName first
-        // (failing loud if duplicates disagree on EnableCollision).
-        var deduped = new List<L2Ue2StaticMeshCollisionSlot>(entry.Slots.Count);
-        var seenDedup = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
-        bool dedupConflict = false;
+    static string[] BuildUe2SlotMaterialNames(L2Ue2StaticMeshCollisionEntry entry)
+    {
+        var names = new string[entry.Slots.Count];
         for (int i = 0; i < entry.Slots.Count; i++)
-        {
-            var slot = entry.Slots[i];
-            if (string.IsNullOrEmpty(slot.MaterialName))
-            {
-                deduped.Add(slot);
-                continue;
-            }
-            if (seenDedup.TryGetValue(slot.MaterialName, out bool prevEc))
-            {
-                if (prevEc != slot.EnableCollision)
-                {
-                    dedupConflict = true;
-                    break;
-                }
-                continue;
-            }
-            seenDedup[slot.MaterialName] = slot.EnableCollision;
-            deduped.Add(slot);
-        }
-        if (!dedupConflict && deduped.Count == subMeshCount)
-        {
-            for (int i = 0; i < subMeshCount; i++)
-                enabled[i] = deduped[i].EnableCollision;
-            return enabled;
-        }
+            names[i] = entry.Slots[i].MaterialName;
+        return names;
+    }
 
-        // When UE2 StaticMesh.Materials also contains unused slots omitted by FBX export,
-        // match each Unity submesh material by name against entry.Slots; fail loud on missing or ambiguous.
-        if (materials == null || materials.Length != subMeshCount)
-        {
-            throw new InvalidDataException(
-                "[StaticMeshCollider] " + ownerId + " (" + entry.FullRef + "): UE2 slot count "
-                + entry.Slots.Count + " != Unity submesh count " + subMeshCount
-                + " and renderer material array does not match subMeshCount");
-        }
-
-        var byMaterialName = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+    static void ValidateNoConflictingDuplicateUe2SlotNames(
+        L2Ue2StaticMeshCollisionEntry entry,
+        string ownerId)
+    {
+        var seen = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         var ambiguous = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < entry.Slots.Count; i++)
         {
             string slotMat = entry.Slots[i].MaterialName;
-            if (string.IsNullOrEmpty(slotMat))
+            if (string.IsNullOrEmpty(slotMat) || ambiguous.Contains(slotMat))
                 continue;
-            if (ambiguous.Contains(slotMat))
-                continue;
-            if (byMaterialName.TryGetValue(slotMat, out bool existing))
+            if (seen.TryGetValue(slotMat, out bool existing))
             {
                 if (existing != entry.Slots[i].EnableCollision)
                 {
-                    byMaterialName.Remove(slotMat);
-                    ambiguous.Add(slotMat);
+                    throw new InvalidDataException(
+                        "[StaticMeshCollider] " + ownerId + " (" + entry.FullRef + "): UE2 material '"
+                        + slotMat + "' has conflicting EnableCollision across Materials[] slots");
                 }
             }
             else
             {
-                byMaterialName[slotMat] = entry.Slots[i].EnableCollision;
+                seen[slotMat] = entry.Slots[i].EnableCollision;
             }
         }
-
-        for (int i = 0; i < subMeshCount; i++)
-        {
-            Material mat = materials[i];
-            if (mat == null)
-            {
-                throw new InvalidDataException(
-                    "[StaticMeshCollider] " + ownerId + " (" + entry.FullRef + "): submesh " + i
-                    + " has null material (cannot match UE2 slot)");
-            }
-            string baseName = L2TwoSidedMaterials.BaseName(mat.name);
-            if (ambiguous.Contains(baseName))
-            {
-                throw new InvalidDataException(
-                    "[StaticMeshCollider] " + ownerId + " (" + entry.FullRef + "): submesh " + i
-                    + " material '" + baseName + "' has conflicting EnableCollision values across UE2 slots");
-            }
-            if (!byMaterialName.TryGetValue(baseName, out bool slotEnabled))
-            {
-                throw new InvalidDataException(
-                    "[StaticMeshCollider] " + ownerId + " (" + entry.FullRef + "): submesh " + i
-                    + " material '" + baseName + "' not found in UE2 Materials slots ("
-                    + entry.Slots.Count + " UE2 slots vs " + subMeshCount + " Unity submeshes)");
-            }
-            enabled[i] = slotEnabled;
-        }
-        return enabled;
     }
 }

@@ -17,7 +17,9 @@ public abstract partial class BaseAnimationManager
 
         if (!string.IsNullOrEmpty(paramName))
         {
-            _animationControllers[objectId].GetController().SetBool(paramName, false);
+            IAnimationController controller = _animationControllers[objectId].GetController();
+            if (controller != null)
+                controller.SetBool(paramName, false);
         }
         else
         {

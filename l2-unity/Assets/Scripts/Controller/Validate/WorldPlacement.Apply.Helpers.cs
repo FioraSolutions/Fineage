@@ -5,6 +5,10 @@ public static partial class WorldPlacement
 {
     static readonly List<float> _scratchYs = new List<float>(32);
 
+    /// <summary>Non-alloc walk probe hit buffer (one probe pass at a time).</summary>
+    const int WalkProbeHitCapacity = 64;
+    static readonly RaycastHit[] WalkProbeHits = new RaycastHit[WalkProbeHitCapacity];
+
     static LayerMask ResolveDefaultGroundMask()
     {
         World world = ControllerPacketServices.GameWorld;
@@ -162,16 +166,26 @@ public static partial class WorldPlacement
         Vector3 origin = new Vector3(position.x, originY, position.z);
         // Front faces only: the baked BSP mesh carries a reversed copy of every triangle, and a downward probe
         // must land on the upward-facing copy, never on a reversed duplicate or a ceiling underside.
-        RaycastHit[] hits = sphereRadius > 0.001f
-            ? Physics.SphereCastAll(origin, sphereRadius, Vector3.down, maxDistance, mask, QueryTriggerInteraction.Ignore)
-            : Physics.RaycastAll(origin, Vector3.down, maxDistance, mask, QueryTriggerInteraction.Ignore);
+        int hitCount = sphereRadius > 0.001f
+            ? Physics.SphereCastNonAlloc(
+                origin,
+                sphereRadius,
+                Vector3.down,
+                WalkProbeHits,
+                maxDistance,
+                mask,
+                QueryTriggerInteraction.Ignore)
+            : Physics.RaycastNonAlloc(
+                origin,
+                Vector3.down,
+                WalkProbeHits,
+                maxDistance,
+                mask,
+                QueryTriggerInteraction.Ignore);
 
-        if (hits == null)
-            return;
-
-        for (int i = 0; i < hits.Length; i++)
+        for (int i = 0; i < hitCount; i++)
         {
-            RaycastHit hit = hits[i];
+            RaycastHit hit = WalkProbeHits[i];
             if (!IsWalkableHit(hit))
                 continue;
             ys.Add(hit.point.y);

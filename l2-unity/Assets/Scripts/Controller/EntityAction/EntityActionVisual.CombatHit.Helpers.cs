@@ -13,6 +13,9 @@ public partial class EntityActionVisual
             (move == "wait" || move == "atkwait"))
             return;
 
+        if ((move == "walk" || move == "run") && PickupGestureLocomotionDefer.ShouldDefer(user))
+            return;
+
         NetworkAnimationController nac = user.GetAnimatorController();
         Animator animator = nac != null ? nac.GetAnimator() : null;
         string suffix = user.WeaponAnim;

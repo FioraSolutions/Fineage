@@ -21,6 +21,9 @@ public partial class SceneLoader
         _teleportStreamingHold = false;
     }
 
+    public bool IsTeleportDestinationCatalogGapAt(Vector3 unityPos) =>
+        TeleportDestinationReadiness.HasPendingShipTileInSeamlessSet(unityPos, AppendSeamlessWanted);
+
     public bool AreSeamlessTilesReadyAt(Vector3 unityPos)
     {
         if (_streamingBusy)
@@ -38,7 +41,15 @@ public partial class SceneLoader
         VectorUtils.GetSwMapTile(l2, out int tx, out int ty);
         string standing = VectorUtils.FormatSwMapName(tx, ty);
         if (!CanLoadTile(standing))
+        {
+            if (MapTileCatalogGap.IsPendingInterludeShipTile(standing))
+            {
+                MapTileCatalogGap.LogShipTileMissingFromStreamingCatalogOnce(standing);
+                return true;
+            }
+
             return true;
+        }
 
         if (_tileLoads.GetState(standing).CurrentPhase == MapTilePrefabTileLoadState.Phase.Failed)
             return true;

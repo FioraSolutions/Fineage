@@ -31,6 +31,9 @@ public sealed class L2TerrainTilePrefabMaterialGuardEditModeTests
             if (!File.Exists(prefabPath))
                 continue;
 
+            if (IsRetailMissingTerrainHeightTile(tileId))
+                continue;
+
             checkedTiles++;
             string text = File.ReadAllText(prefabPath);
             var match = MaterialSlot.Match(text);
@@ -79,4 +82,12 @@ public sealed class L2TerrainTilePrefabMaterialGuardEditModeTests
         }
         return null;
     }
+
+    static bool IsRetailMissingTerrainHeightTile(string tileId) =>
+        File.Exists(Path.Combine(
+            Application.dataPath,
+            "Resources/Data/Maps",
+            tileId,
+            "Meta",
+            "terrain_height_unavailable.json"));
 }

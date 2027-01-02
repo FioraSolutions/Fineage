@@ -345,8 +345,8 @@ public sealed class ShortcutWndNativeUiEditModeTests
 
         for (int i = 1; i <= 12; i++)
         {
-            Texture2D f = Resources.Load<Texture2D>($"Data/UI/ShortCut/Interlude/ShortCut_Interlude_F{i:02d}");
-            Assert.IsNotNull(f, $"Missing F{i:02d}");
+            Texture2D f = Resources.Load<Texture2D>($"Data/UI/ShortCut/Interlude/ShortCut_Interlude_F{i:D2}");
+            Assert.IsNotNull(f, $"Missing F{i:D2}");
             Assert.AreEqual(16, f.width);
             Assert.AreEqual(16, f.height);
         }

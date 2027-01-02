@@ -7,13 +7,11 @@ using UnityEngine;
 public static class InterludeActionIcons
 {
     const string ButtonImgPrefix = "Data/UI/Window/Action/Row/button_img/";
-    const string SysIconPrefix = "Data/SysTextures/Icon/";
 
-    /// <summary>Primary + fallback search paths for an action icon stem.</summary>
+    /// <summary>Primary + fallback search paths for an action icon stem (sys icons use <see cref="ItemIconIndex"/>).</summary>
     public static readonly string[] SearchPrefixes =
     {
         ButtonImgPrefix,
-        SysIconPrefix,
     };
 
     public static string ResolveIconStem(int actionId)
@@ -45,9 +43,15 @@ public static class InterludeActionIcons
             }
         }
 
+        if (ItemIconIndex.TryLoadTexture(stem, out _, out _))
+        {
+            ItemIconIndex.TryGetResourcePath(stem, out resourcesPath, out _);
+            return true;
+        }
+
         Debug.LogError(
             "[ActionIcon] action id=" + actionId + " icon stem '" + stem +
-            "' not found under " + ButtonImgPrefix + " or " + SysIconPrefix + ".");
+            "' not found under " + ButtonImgPrefix + " or " + ItemIconIndex.Folder + "/.");
         return false;
     }
 
@@ -63,6 +67,6 @@ public static class InterludeActionIcons
                 return true;
         }
 
-        return false;
+        return ItemIconIndex.TryLoadTexture(iconStem, out _, out _);
     }
 }

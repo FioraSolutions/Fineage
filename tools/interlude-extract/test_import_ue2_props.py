@@ -134,10 +134,32 @@ class ImporterTests(unittest.TestCase):
         self.assertIn("CLASH", err)
         self.assertIn("Materials/npc_a.props.txt", err)
 
+    def test_flat_export_path_clashes_with_committed_group_layout(self) -> None:
+        grouped = self.res / "Data/Textures/a_pkg/TexPanner/fallwater/a_pan.props.txt"
+        write(self.res, grouped, PROPS)
+        write(self.src, "a_pkg/TexPanner/a_pan.props.txt", PROPS)
+        rc, err, _ = self.run_import("--roots", "Textures", "--packages", "a_pkg")
+        self.assertEqual(rc, 0, err)
+        self.assertTrue(grouped.is_file(), "group-qualified props must stay canonical")
+        self.assertFalse(
+            (self.res / "Data/Textures/a_pkg/TexPanner/a_pan.props.txt").is_file(),
+            "flat export must not land when a grouped sibling exists",
+        )
+
     def test_canonical_rel_is_the_one_layout_rule(self) -> None:
         self.assertEqual(imp.canonical_rel("Textures", Path("Shader/G/x.props.txt")), Path("Shader/G/x.props.txt"))
         self.assertEqual(imp.canonical_rel("SysTextures", Path("Shader/G/x.props.txt")), Path("Materials/x.props.txt"))
         self.assertEqual(imp.canonical_rel("StaticMeshes", Path("StaticMesh/x.props.txt")), Path("StaticMesh/x.props.txt"))
+
+    def test_remove_props_file_deletes_paired_meta(self) -> None:
+        dest = self.res / "Data/Textures/a_pkg/Shader/a_obj.props.txt"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(PROPS, encoding="utf-8")
+        imp.clone_meta(dest, self.meta)
+        self.assertTrue(dest.with_suffix(dest.suffix + ".meta").is_file())
+        imp.remove_props_file(dest)
+        self.assertFalse(dest.exists())
+        self.assertFalse(Path(str(dest) + ".meta").exists())
 
 
 if __name__ == "__main__":

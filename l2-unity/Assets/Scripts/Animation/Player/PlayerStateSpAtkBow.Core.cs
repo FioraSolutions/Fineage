@@ -7,19 +7,15 @@ public partial class PlayerStateSpAtkBow : StateMachineBehaviour
 
     public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        if (Animations != null)
-        {
-            // The same name the finish reports (SwitchToIdle).
-            int enterId = AnimatorUtils.GetObjectId(animator);
-            string entered = Animations.GetCurrentAnimationName(enterId);
-            if (string.IsNullOrEmpty(entered))
-                entered = !string.IsNullOrEmpty(parameterName) ? parameterName : motionName;
-            _phaseToken = Animations.RecordStateEnter(enterId, entered);
-        }
-        else
-        {
-            _phaseToken = default;
-        }
+        // The same name the finish reports (SwitchToIdle).
+        int enterId = AnimatorUtils.GetObjectId(animator);
+        IAnimationManager roster = Animations(animator);
+        if (roster == null)
+            return;
+        string entered = roster.GetCurrentAnimationName(enterId);
+        if (string.IsNullOrEmpty(entered))
+            entered = !string.IsNullOrEmpty(parameterName) ? parameterName : motionName;
+        _phaseToken = roster.RecordStateEnter(enterId, entered);
         _isSwitchIdle = false;
         _startTime = Time.time;
 
@@ -36,7 +32,7 @@ public partial class PlayerStateSpAtkBow : StateMachineBehaviour
             : AttackTimingHelper.ResolveAttackCycleMs(entity, parameterName);
         _endTime = Mathf.Max(0.01f, cycleMs / 1000f);
         _linearSpeed = AttackTimingHelper.ComputeLinearPAtkSpeed(clipLength, cycleMs);
-        Animations.SetStatePAtkSpeed(objectId, _linearSpeed, "PlayerStateSpAtkBow.Core.cs");
+        Animations(animator)?.SetStatePAtkSpeed(objectId, _linearSpeed, "PlayerStateSpAtkBow.Core.cs");
         // Debug.Log(
             // $"[PATKSPD] SpAtkBow objectId={objectId} anim={parameterName} " +
             // $"sptimeatk={serverTimeMs} cycleMs={cycleMs:F1} clipSec={clipLength:F3} patkspd={_linearSpeed:F3}");
@@ -45,7 +41,7 @@ public partial class PlayerStateSpAtkBow : StateMachineBehaviour
     public override void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         int objectId = AnimatorUtils.GetObjectId(animator);
-        Animations.SetStatePAtkSpeed(objectId, _linearSpeed, "PlayerStateSpAtkBow.Core.cs");
+        Animations(animator)?.SetStatePAtkSpeed(objectId, _linearSpeed, "PlayerStateSpAtkBow.Core.cs");
 
         if (!AnimatorUtils.IsLocalPlayerAnimator(animator))
             return;

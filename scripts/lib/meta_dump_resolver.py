@@ -31,8 +31,13 @@ import re
 from dataclasses import dataclass, field
 from typing import Iterator, Sequence
 
+from sma_render_flags import parse_t3d_bool_value
+
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MAPS_ROOT = os.path.join(REPO_ROOT, "l2-unity", "Assets", "Resources", "Data", "Maps")
+MESH_SWAY_TABLE = os.path.join(
+    REPO_ROOT, "l2-unity", "Assets", "StreamingAssets", "Data", "Meta", "World", "ue2-staticmesh-sway.tsv"
+)
 
 T3D_SUFFIX = ".t3d"
 LEGACY_JSON = "StaticMeshActor.json"
@@ -53,6 +58,10 @@ YAW_TOLERANCE_UNITS = 4
 _T3D_ACTOR = "Begin Actor Class=StaticMeshActor Name="
 _ROT = re.compile(r"(Pitch|Yaw|Roll)=(-?\d+)")
 _VEC = re.compile(r"([XYZ])=(-?[\d.]+)")
+_SKIN = re.compile(
+    r"^Skins\((\d+)\)\s*=\s*(?:Material|Texture|Shader)'([^']+)'$",
+    re.IGNORECASE,
+)
 
 
 class MetaDumpConflict(RuntimeError):
@@ -72,20 +81,46 @@ class Actor:
     # Rotation= / SwayRotationOrig= as written; (0, 0, 0) when the dump omits both.
     rotation: tuple[int, int, int] = (0, 0, 0)
     sway_rotation: tuple[int, int, int] | None = None
+    has_rotation: bool = False
+    has_sway_rotation: bool = False
+    # Yaw in UE rotator units after #2095 bake-field selection (set when parsing a t3d).
+    resolved_yaw: int | None = None
+    # Actor Skins(i)= overrides from the map t3d (sparse slot index → UE material path).
+    skin_overrides: tuple[tuple[int, str], ...] = ()
+    # UE2 display / Lineage LOD (#1688). Omitted t3d lines use sma_render_flags.CLASS_DEFAULTS.
+    b_unlit: bool | None = None
+    b_shadow_cast: bool | None = None
+    b_static_lighting: bool | None = None
+    b_ignored_range: bool | None = None
+    l2_lod_view_duration: float | None = None
+    l2_current_lod: int | None = None
+    range_for_ignored_range: float | None = None
+    # References baked StaticMeshInstance vertex/sun data when the map authored it (#1688).
+    has_static_mesh_instance: bool = False
 
     @property
     def mesh(self) -> str:
         """Canonical ``package.mesh``, lowercased: the package folder plus the leaf."""
         return canonical_mesh(self.mesh_ref)
 
-    @property
-    def pose(self) -> tuple[int, int, int]:
-        """The rotator the bake poses the actor with: SwayRotationOrig, else Rotation."""
-        return self.sway_rotation if self.sway_rotation is not None else self.rotation
+    def bake_pose(self, mesh_sways: dict[str, bool]) -> tuple[int, int, int]:
+        """Bake rotator in UE units: bSwayObject ? SwayRotationOrig : Rotation (#2095)."""
+        return resolve_bake_rotator(
+            mesh_sways.get(self.mesh_ref.lower(), False),
+            self.rotation,
+            self.sway_rotation,
+            self.has_rotation,
+            self.has_sway_rotation,
+        )
+
+    def bake_yaw(self, mesh_sways: dict[str, bool]) -> int:
+        return self.bake_pose(mesh_sways)[1] % ROTATOR_UNITS
 
     @property
     def yaw(self) -> int:
-        return self.pose[1] % ROTATOR_UNITS
+        if self.resolved_yaw is not None:
+            return self.resolved_yaw % ROTATOR_UNITS
+        return self.bake_yaw(load_mesh_sway_flags())
 
     @property
     def placement(self) -> str:
@@ -143,8 +178,47 @@ def _rot(line: str) -> tuple[int, int, int]:
     return (int(values.get("Pitch", 0)), int(values.get("Yaw", 0)), int(values.get("Roll", 0)))
 
 
-def parse_t3d_actors(path: str) -> list[Actor]:
+def load_mesh_sway_flags(path: str = MESH_SWAY_TABLE) -> dict[str, bool]:
+    """Lowercased ``package.mesh`` → ``bSwayObject`` from ``ue2-staticmesh-sway.tsv``."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "staticmesh_sway_actors",
+        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "staticmesh_sway_actors.py"),
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    table = module.load_mesh_table(path)
+    return {key: row[2] for key, row in table.items()}
+
+
+def resolve_bake_rotator(
+    mesh_sways: bool,
+    rotation: tuple[int, int, int],
+    sway_rotation: tuple[int, int, int] | None,
+    has_rotation: bool,
+    has_sway_rotation: bool,
+) -> tuple[int, int, int]:
+    """``bSwayObject ? SwayRotationOrig : Rotation`` with legacy single-field fallback (#2095)."""
+    sway = sway_rotation or (0, 0, 0)
+    if mesh_sways:
+        if has_sway_rotation:
+            return sway
+        if has_rotation:
+            return rotation
+    else:
+        if has_rotation:
+            return rotation
+        if has_sway_rotation:
+            return sway
+    return rotation
+
+
+def parse_t3d_actors(path: str, mesh_sways: dict[str, bool] | None = None) -> list[Actor]:
     """Static mesh actors of a full level dump, in file order."""
+    if mesh_sways is None:
+        mesh_sways = load_mesh_sway_flags()
     actors: list[Actor] = []
     with open(path, encoding="utf-8", errors="replace") as handle:
         lines = [line.strip() for line in handle]
@@ -161,6 +235,17 @@ def parse_t3d_actors(path: str) -> list[Actor]:
         location = (0.0, 0.0, 0.0)
         rotation = (0, 0, 0)
         sway: tuple[int, int, int] | None = None
+        has_rotation = False
+        has_sway_rotation = False
+        skins: dict[int, str] = {}
+        b_unlit = None
+        b_shadow_cast = None
+        b_static_lighting = None
+        b_ignored_range = None
+        l2_lod_view_duration = None
+        l2_current_lod = None
+        range_for_ignored_range = None
+        has_static_mesh_instance = False
         index += 1
         while index < len(lines) and "End Actor" not in lines[index]:
             entry = lines[index]
@@ -170,18 +255,161 @@ def parse_t3d_actors(path: str) -> list[Actor]:
                 mesh = None
             elif entry.startswith("SwayRotationOrig="):
                 sway = _rot(entry)
+                has_sway_rotation = True
             elif entry.startswith("Rotation="):
                 rotation = _rot(entry)
+                has_rotation = True
             elif entry.startswith("Location="):
                 vector = dict(_VEC.findall(entry))
                 location = tuple(float(vector.get(axis, 0)) for axis in "XYZ")  # type: ignore[assignment]
+            elif entry.startswith("bUnlit="):
+                b_unlit = parse_t3d_bool_value(entry.split("=", 1)[1])
+            elif entry.startswith("bShadowCast="):
+                b_shadow_cast = parse_t3d_bool_value(entry.split("=", 1)[1])
+            elif entry.startswith("bStaticLighting="):
+                b_static_lighting = parse_t3d_bool_value(entry.split("=", 1)[1])
+            elif entry.startswith("bIgnoredRange="):
+                b_ignored_range = parse_t3d_bool_value(entry.split("=", 1)[1])
+            elif entry.startswith("L2LodViewDuration="):
+                l2_lod_view_duration = float(entry.split("=", 1)[1])
+            elif entry.startswith("L2CurrentLod="):
+                l2_current_lod = int(float(entry.split("=", 1)[1]))
+            elif entry.startswith("RangeForIgnoredRange="):
+                range_for_ignored_range = float(entry.split("=", 1)[1])
+            elif entry.startswith("StaticMeshInstance=") and entry != "StaticMeshInstance=None":
+                has_static_mesh_instance = True
+            else:
+                skin_match = _SKIN.match(entry)
+                if skin_match:
+                    skins[int(skin_match.group(1))] = skin_match.group(2)
             index += 1
 
         if mesh:
-            actors.append(Actor(name, mesh, location[0], location[1], location[2], rotation, sway))
+            skin_tuple = tuple(sorted(skins.items()))
+            bake = resolve_bake_rotator(
+                mesh_sways.get(mesh.lower(), False),
+                rotation,
+                sway,
+                has_rotation,
+                has_sway_rotation,
+            )
+            actors.append(
+                Actor(
+                    name,
+                    mesh,
+                    location[0],
+                    location[1],
+                    location[2],
+                    rotation,
+                    sway,
+                    has_rotation,
+                    has_sway_rotation,
+                    bake[1],
+                    skin_tuple,
+                    b_unlit,
+                    b_shadow_cast,
+                    b_static_lighting,
+                    b_ignored_range,
+                    l2_lod_view_duration,
+                    l2_current_lod,
+                    range_for_ignored_range,
+                    has_static_mesh_instance,
+                )
+            )
         index += 1
 
     return actors
+
+
+_SMA_BLOCK = re.compile(
+    r"^(?P<indent>[ \t]*)" + re.escape(_T3D_ACTOR) + r"(?P<name>\w+)\r?\n"
+    r"(?P<body>.*?)^(?P=indent)End Actor[ \t]*\r?$",
+    re.M | re.S,
+)
+
+
+def static_mesh_actor_header(name: str) -> str:
+    """One ``Begin Actor Class=StaticMeshActor`` line (shared t3d block prefix)."""
+    return _T3D_ACTOR + name
+
+
+def patch_static_mesh_actor_block(block_text: str, flags: dict[str, bool]) -> tuple[str, int]:
+    """Ensure a single StaticMeshActor block carries all five collision lines (#2815)."""
+    from sma_collision_flags import REQUIRED_T3D_FLAGS, default_collision_flags
+
+    match = _SMA_BLOCK.match(block_text)
+    if not match:
+        return block_text, 0
+
+    defaults = default_collision_flags()
+    indent = match.group("indent")
+    prop_indent = indent + "    "
+    body = match.group("body")
+    insertions: list[str] = []
+    patched = 0
+
+    for flag in REQUIRED_T3D_FLAGS:
+        value = "True" if flags.get(flag, defaults[flag]) else "False"
+        line_re = re.compile(r"^[ \t]*" + re.escape(flag) + r"=(True|False)[ \t]*\r?$", re.M)
+        desired = prop_indent + flag + "=" + value
+        if line_re.search(body):
+            body, _ = line_re.subn(desired, body, count=1)
+            continue
+        insertions.append(desired)
+        patched += 1
+
+    if not insertions:
+        return block_text, 0
+
+    new_body = body.rstrip("\r\n") + "\n" + "\n".join(insertions) + "\n"
+    name = match.group("name")
+    return (
+        indent + static_mesh_actor_header(name) + "\n"
+        + new_body
+        + indent + "End Actor",
+        patched,
+    )
+
+
+def patch_t3d_static_mesh_collision(
+    text: str,
+    flags_by_name: dict[str, dict[str, bool]],
+) -> tuple[str, int]:
+    """Patch every StaticMeshActor in a t3d; unknown actors use class defaults (#2815)."""
+    from sma_collision_flags import default_collision_flags
+
+    total = 0
+    out_parts: list[str] = []
+    last_end = 0
+    for match in _SMA_BLOCK.finditer(text):
+        out_parts.append(text[last_end : match.start()])
+        name = match.group("name")
+        flags = flags_by_name.get(name) or default_collision_flags()
+        patched_block, count = patch_static_mesh_actor_block(match.group(0), flags)
+        total += count
+        out_parts.append(patched_block)
+        last_end = match.end()
+    out_parts.append(text[last_end:])
+    return "".join(out_parts), total
+
+
+def count_missing_collision_flags(text: str) -> list[tuple[str, list[str]]]:
+    """Return [(actorName, [missingFlag, ...]), ...] for guard --check (#2815)."""
+    from sma_collision_flags import REQUIRED_T3D_FLAGS
+
+    missing: list[tuple[str, list[str]]] = []
+    for match in _SMA_BLOCK.finditer(text):
+        body = match.group("body")
+        absent = [
+            flag
+            for flag in REQUIRED_T3D_FLAGS
+            if not re.compile(r"^[ \t]*" + re.escape(flag) + r"=(True|False)[ \t]*\r?$", re.M).search(
+                body
+            )
+        ]
+        if absent:
+            missing.append((match.group("name"), absent))
+    return missing
 
 
 def parse_json_actors(path: str) -> list[Actor]:
@@ -224,15 +452,15 @@ def same_placement(left: Actor, right: Actor) -> bool:
     """Same mesh, location within tolerance, and the same yaw.
 
     Only yaw is compared: the bake poses an actor with ``SwayRotationOrig`` when
-    the dump has it and ``Rotation`` otherwise (the t3d reader's precedence), so
-    two dumps agree when their poses agree. Pitch and roll are not compared for
-    the same reason a rotator may have round-tripped through degrees.
+    its mesh has ``bSwayObject`` and ``Rotation`` otherwise (#2095), so two dumps
+    agree when their poses agree. Pitch and roll are not compared for the same
+    reason a rotator may have round-tripped through degrees.
     """
     if left.mesh.lower() != right.mesh.lower():
         return False
     if max(abs(a - b) for a, b in zip((left.x, left.y, left.z), (right.x, right.y, right.z))) > MATCH_TOLERANCE_UU:
         return False
-    return yaw_close(left.pose[1], right.pose[1])
+    return yaw_close(left.yaw, right.yaw)
 
 
 def describe_actor_diff(left: Sequence[Actor], right: Sequence[Actor]) -> str | None:
@@ -335,3 +563,94 @@ def resolve_all(maps_root: str = MAPS_ROOT) -> Iterator[MetaDump]:
     """Every committed tile's resolved dump; a divergent tile raises, never skips."""
     for tile in committed_tiles(maps_root):
         yield resolve(tile, maps_root)
+
+
+# --------------------------------------------------------------------------- StaticMeshActor collision flags (#2815)
+REQUIRED_T3D_COLLISION_FLAGS: tuple[str, ...] = (
+    "bCollideActors",
+    "bBlockActors",
+    "bBlockPlayers",
+    "bBlockZeroExtentTraces",
+    "bBlockNonZeroExtentTraces",
+)
+
+_SMA_COLLISION_DEFAULTS: dict[str, bool] = {name: True for name in REQUIRED_T3D_COLLISION_FLAGS}
+
+_SMA_BLOCK = re.compile(
+    r"^(?P<indent>[ \t]*)Begin Actor Class=StaticMeshActor Name=(?P<name>\w+)\r?\n"
+    r"(?P<body>.*?)^(?P=indent)End Actor[ \t]*\r?$",
+    re.M | re.S,
+)
+
+
+def _collision_flag_line_re(flag: str) -> re.Pattern[str]:
+    return re.compile(r"^[ \t]*" + re.escape(flag) + r"=(True|False)[ \t]*\r?$", re.M)
+
+
+def _patch_static_mesh_actor_collision_block(block_text: str, flags: dict[str, bool]) -> tuple[str, int]:
+    match = re.match(
+        r"^(?P<indent>[ \t]*)Begin Actor Class=StaticMeshActor Name=(?P<name>\w+)\r?\n(?P<body>.*?)"
+        r"^(?P=indent)End Actor[ \t]*\r?$",
+        block_text,
+        re.M | re.S,
+    )
+    if not match:
+        return block_text, 0
+
+    indent = match.group("indent")
+    prop_indent = indent + "    "
+    body = match.group("body")
+    insertions: list[str] = []
+    patched = 0
+
+    for flag in REQUIRED_T3D_COLLISION_FLAGS:
+        value = "True" if flags.get(flag, _SMA_COLLISION_DEFAULTS[flag]) else "False"
+        line_re = _collision_flag_line_re(flag)
+        desired = prop_indent + flag + "=" + value
+        if line_re.search(body):
+            body, _ = line_re.subn(desired, body, count=1)
+            continue
+        insertions.append(desired)
+        patched += 1
+
+    if not insertions:
+        return block_text, 0
+
+    new_body = body.rstrip("\r\n") + "\n" + "\n".join(insertions) + "\n"
+    return (
+        indent + "Begin Actor Class=StaticMeshActor Name=" + match.group("name") + "\n"
+        + new_body
+        + indent + "End Actor",
+        patched,
+    )
+
+
+def patch_t3d_static_mesh_collision(
+    text: str,
+    flags_by_name: dict[str, dict[str, bool]],
+) -> tuple[str, int]:
+    """Ensure every StaticMeshActor block carries explicit UE2 collision flag lines."""
+    total = 0
+    out_parts: list[str] = []
+    last_end = 0
+    for match in _SMA_BLOCK.finditer(text):
+        out_parts.append(text[last_end : match.start()])
+        name = match.group("name")
+        flags = flags_by_name.get(name) or dict(_SMA_COLLISION_DEFAULTS)
+        patched_block, count = _patch_static_mesh_actor_collision_block(match.group(0), flags)
+        total += count
+        out_parts.append(patched_block)
+        last_end = match.end()
+    out_parts.append(text[last_end:])
+    return "".join(out_parts), total
+
+
+def count_missing_collision_flags(text: str) -> list[tuple[str, list[str]]]:
+    """[(actorName, [missingFlag, ...]), ...] for guard --check."""
+    missing: list[tuple[str, list[str]]] = []
+    for match in _SMA_BLOCK.finditer(text):
+        body = match.group("body")
+        absent = [flag for flag in REQUIRED_T3D_COLLISION_FLAGS if not _collision_flag_line_re(flag).search(body)]
+        if absent:
+            missing.append((match.group("name"), absent))
+    return missing

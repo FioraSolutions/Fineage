@@ -59,6 +59,54 @@ public partial class L2TerrainInfoParser
         return terrainInfo;
     }
 
+    /// <summary>
+    /// Heightmap placement fields only (TerrainMap, scale, location, sector counter). Skips UV/deco
+    /// parsing so mesh-only rebakes avoid loading diffuse textures and deco meshes.
+    /// </summary>
+    public static L2TerrainInfo ParseTerrainInfo0Geometry(string mapID)
+    {
+        string dataPath = L2InterludeMapPaths.TerrainInfo0AbsolutePath(mapID);
+        if (!File.Exists(dataPath))
+        {
+            Debug.LogError("[Interlude terrain] TerrainInfo0.txt not found for " + mapID + " at " + dataPath);
+            return null;
+        }
+
+        var terrainInfo = new L2TerrainInfo();
+        terrainInfo.mapName = mapID;
+        terrainInfo.uvLayers = new List<L2TerrainLayer>();
+        terrainInfo.decoLayers = new List<L2DecoLayer>();
+        var quadWords = new Dictionary<int, int>();
+
+        using (StreamReader reader = new StreamReader(dataPath))
+        {
+            string line;
+            while ((line = reader.ReadLine()) != null)
+            {
+                line = line.Trim();
+                if (line.StartsWith("TerrainMap="))
+                    terrainInfo.terrainMapPath = TextureUtils.GetHeightMapPath(line);
+                else if (line.StartsWith("GeneratedSectorCounter="))
+                    terrainInfo.generatedSectorCounter = ParseGeneratedSectorCounter(line);
+                else if (line.StartsWith("TerrainScale="))
+                    terrainInfo.terrainScale = ParseVector3(line);
+                else if (line.StartsWith("Location="))
+                    terrainInfo.location = ParseVector3(line);
+                else if (TryParseQuadVisibilityLine(line, out int qi, out int qw))
+                    quadWords[qi] = qw;
+            }
+        }
+
+        if (terrainInfo.generatedSectorCounter <= 0)
+        {
+            throw new InvalidDataException(
+                "[Interlude terrain] " + mapID + ": TerrainInfo0.txt has no GeneratedSectorCounter line (" + dataPath + ").");
+        }
+
+        terrainInfo.quadVisibilityBitmap = FinalizeQuadVisibility(dataPath, quadWords);
+        return terrainInfo;
+    }
+
     private static int ParseGeneratedSectorCounter(string line) {
         string valueText = line.Substring(line.IndexOf('=') + 1).Trim();
         if (!int.TryParse(valueText, System.Globalization.NumberStyles.Integer,

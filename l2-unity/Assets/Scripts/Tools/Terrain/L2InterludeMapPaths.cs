@@ -34,8 +34,13 @@ public static class L2InterludeMapPaths
     public static string RequireT3dAbsolutePath(string tileId) =>
         L2MetaDumpResolver.RequireT3dPath(L2MetaDumpResolver.Locate(AbsoluteMetaFolder(tileId), tileId));
 
-    static string AbsoluteMetaFolder(string tileId) =>
+    public static string MetaAbsoluteFolder(string tileId) =>
         Path.GetFullPath(Path.Combine(Application.dataPath, "..", MetaFolder(tileId)));
+
+    static string AbsoluteMetaFolder(string tileId) => MetaAbsoluteFolder(tileId);
+
+    public static string TerrainHeightUnavailableAbsolutePath(string tileId) =>
+        Path.Combine(MetaAbsoluteFolder(tileId), L2TerrainHeightAvailability.MarkerFileName);
 
     static string ToAssetPath(string absolutePath)
     {

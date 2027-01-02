@@ -2,12 +2,10 @@
 
 public class PlayerStateWalk : StateMachineBehaviour
 {
-
-    static IAnimationManager Animations => AnimationPacketServices.Animations;
     public string parameterName;
 
     override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        Animations.StopCurrentAnimation(AnimatorUtils.GetObjectId(animator), parameterName);
+        BaseAnimationController.StateMachineStopCurrentAnimation(animator, parameterName);
     }
 }

@@ -16,7 +16,7 @@ public sealed class QuadrupedPickVolume3017EditModeTests
     const string GremlinPrefab = "Assets/Resources/Data/Animations/LineageMonsters/gremlin_m00/gremlin_m00.prefab";
     const string WolfWaitClip = "Assets/Resources/Data/Animations/LineageMonsters/wolf_m00/wolf_m00.ao_Wait.anim";
     const string KeltirWaitClip = "Assets/Resources/Data/Animations/LineageMonsters/keltir_m00/keltir_m00.ao_Wait.anim";
-    const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt";
+    const string NpcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp.txt";
 
     const int WolfNpcId = 20120;
     const int KeltirNpcId = 20529;
@@ -24,9 +24,12 @@ public sealed class QuadrupedPickVolume3017EditModeTests
 
     readonly List<GameObject> _tearDown = new List<GameObject>();
     readonly List<GameObject> _worldRoots = new List<GameObject>();
-
     [SetUp]
-    public void SetUp() => NpcPickVolumeBounds.ClearForTests();
+    public void SetUp()
+    {
+        NpcPickVolumeBounds.ClearForTests();
+        EntitySpawnShared.SetEditModeSpawnAnimationFallback(new AnimationManager());
+    }
 
     [TearDown]
     public void TearDown()
@@ -46,6 +49,7 @@ public sealed class QuadrupedPickVolume3017EditModeTests
         _tearDown.Clear();
         _worldRoots.Clear();
         NpcPickVolumeBounds.ClearForTests();
+        EntitySpawnShared.SetEditModeSpawnAnimationFallback(null);
     }
 
     static Npcgrp LoadNpcgrpRow(int npcId)

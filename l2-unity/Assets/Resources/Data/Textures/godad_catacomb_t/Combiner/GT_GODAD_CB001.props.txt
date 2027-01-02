@@ -1,0 +1,13 @@
+CombineOperation = CO_AlphaBlend_With_Mask (5)
+AlphaOperation = AO_Use_Mask (0)
+Material1 = TexCoordSource'godad_catacomb_t.GT_GODAD_CS002'
+Material2 = TexCoordSource'godad_catacomb_t.GT_GODAD_CS001'
+Mask = VertexColor'godad_catacomb_t.GT_GODAD_VC001'
+InvertMask = false
+Modulate2X = false
+Modulate4X = false
+FallbackMaterial = None
+DefaultMaterial = None
+SurfaceType = 0
+bUseTextureAsHeat = false
+HeatMaterial = None

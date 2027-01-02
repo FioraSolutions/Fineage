@@ -2,7 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// Interlude option.ini / l2.ini clipping semantics wired for the client visibility manager.
-/// Single source of truth shared between Options Video tab and VisibilityManager (#2264, #2270).
+/// Single source of truth shared between Options Video tab and world view distance (#2264, #2270).
+/// Derived camera/fog/terrain/streaming distances come from <see cref="InterludeWorldViewDistance"/>.
 /// </summary>
 public static class InterludeVisibilityOptions
 {

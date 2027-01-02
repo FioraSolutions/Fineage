@@ -39,17 +39,37 @@ public sealed partial class L2PawnRange
         if (entity == null || entity is PlayerEntity)
             return false;
 
+        float skipM = VectorUtils.ConvertL2UuToMeters(AdjustSkipUu);
         float d = VectorUtils.Distance2D(entity.transform.position, packetPos);
-        if (d <= VectorUtils.ConvertL2UuToMeters(AdjustSkipUu))
-            return false;
+        bool farMoved = d > skipM;
 
         Vector3 from = entity.transform.position;
-        if (entity.Identity != null)
-            entity.Identity.SetServerPosition(packetPos);
-        Vector3 grounded = GroundSnapHelper.SnapToGroundOrKeep(packetPos);
-        if (entity.Identity != null)
-            entity.Identity.Position = grounded;
-        EntitySpawnShared.ApplyGroundedTransform(entity.gameObject, grounded, entity.transform.rotation);
+        PawnGroundingAuthority.GroundResolveResult resolved =
+            PawnGroundingAuthority.ResolveWalkRoot(
+                entity.Identity,
+                packetPos,
+                entity.transform.position.y,
+                entity);
+        PawnGroundingAuthority.MaybeLogWireGroundMismatch(
+            entity.Identity, packetPos, resolved.Root, resolved.WalkableFound);
+        entity.Identity.SetServerPosition(resolved.ReplicatedServer);
+        if (resolved.WalkableFound)
+            entity.Identity.Position = resolved.Root;
+
+        float transformDrift = Mathf.Abs(entity.transform.position.y - resolved.Root.y);
+        float wireHeightDrift = Mathf.Abs(packetPos.y - resolved.Root.y);
+        if (!farMoved && transformDrift <= 0.05f && wireHeightDrift <= 0.05f)
+            return false;
+
+        if (!farMoved)
+        {
+            Vector3 yOnly = entity.transform.position;
+            yOnly.y = resolved.Root.y;
+            EntitySpawnShared.ApplyGroundedTransform(entity.gameObject, yOnly, entity.transform.rotation);
+            return true;
+        }
+
+        EntitySpawnShared.ApplyGroundedTransform(entity.gameObject, resolved.Root, entity.transform.rotation);
         // EntityActionCombatLog.LogGap(entity, "SNAP " + reason, EntityPawnLookup.PawnOf(entity),
             // " snapD=" + d.ToString("F2") +
             // " from=" + EntityActionCombatLog.Vec(from) +

@@ -7,6 +7,7 @@ public static partial class L2FxGpuDrawQueue
     public static void FlushImmediateFallback()
     {
         // Compositor disabled: draw now like the old LateUpdate path.
+        s_Items.Sort((a, b) => a.RendererPriority.CompareTo(b.RendererPriority));
         for (int i = 0; i < s_Items.Count; i++)
             DrawItemNow(s_Items[i]);
         s_Items.Clear();

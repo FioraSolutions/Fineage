@@ -1,20 +1,19 @@
-Materials[2] =
+Materials[3] =
 {
     Materials[0] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Texture'field_deco_T.Stone.sl_wf_003'
+        Material = Texture'Stone.sl_wf_001'
         EnableCollision = true
-        
     }
     Materials[1] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Texture'field_deco_T.Stone.sl_wf_005'
+        Material = Texture'Stone.sl_wf_003'
         EnableCollision = true
-        
+    }
+    Materials[2] =
+    {
+        Material = Texture'Stone.sl_wf_005'
+        EnableCollision = true
     }
 }
 UseSimpleLineCollision = false

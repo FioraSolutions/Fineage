@@ -19,6 +19,7 @@ Shader "L2/World/TreeModulate2X"
         [HideInInspector] _ZWrite ("ZWrite", Float) = 1
         [HideInInspector] _SrcBlend ("Src Blend", Float) = 1
         [HideInInspector] _DstBlend ("Dst Blend", Float) = 0
+        [HideInInspector] _SwaySpeed ("Retail Frequency", Float) = 1
     }
 
     SubShader

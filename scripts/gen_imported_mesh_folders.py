@@ -55,9 +55,30 @@ def tree_file_stems(path):
         if not l:
             continue
         name = l.split("/")[-1]
+        if name.endswith(".meta"):
+            continue
         if "." in name:
             stems.append(name.rsplit(".", 1)[0].lower())
     return stems
+
+
+def animation_package_asset_keys(folder):
+    """Return lowercase mesh keys for an Animations/<folder> import (one original ukx package).
+
+    LineageNPCs-style layouts use one subdirectory per mesh name. LineageAccessory (and similar)
+    keep FBX under ``<folder>/Models/`` and prefabs beside that folder; only ``Models`` would
+    appear as a false 'asset' if we treated immediate subdirs literally.
+    """
+    base = ANIM + folder + "/"
+    subdirs = tree_dirs(base)
+    if subdirs == ["Models"]:
+        stems = tree_file_stems(base + "Models/")
+        if stems:
+            return sorted(set(stems))
+    if subdirs and subdirs != ["Models"]:
+        return [a.lower() for a in subdirs]
+    stems = tree_file_stems(base)
+    return sorted(set(stems)) if stems else []
 
 
 def build():
@@ -67,7 +88,7 @@ def build():
     for folder in tree_dirs(ANIM):
         if folder in NOT_MESH_PACKAGES or folder in RACE_UKX_FOLDERS.values():
             continue
-        assets = tree_dirs(ANIM + folder + "/")
+        assets = animation_package_asset_keys(folder)
         if not assets:
             continue
         hits = collections.Counter()

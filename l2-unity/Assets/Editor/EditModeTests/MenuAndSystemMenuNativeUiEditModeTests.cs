@@ -28,12 +28,17 @@ public sealed class MenuAndSystemMenuNativeUiEditModeTests
         VisualElement menu = tree.Q("MenuWindow");
         Assert.IsNotNull(menu, "MenuWindow root");
 
+        FineageLocalization.EnsureLoaded();
         MenuWindow.WireButtonTooltips(menu);
 
-        Assert.AreEqual("Character Status (Alt+I)", menu.Q<Button>("CharacterButton").tooltip);
-        Assert.AreEqual("Inventory (Alt+V)", menu.Q<Button>("InventoryButton").tooltip);
-        Assert.AreEqual("Map (Alt+M)", menu.Q<Button>("MapButton").tooltip);
-        Assert.AreEqual("System (Alt+X)", menu.Q<Button>("SystemMenuButton").tooltip);
+        Assert.AreEqual(L10n.Get("ui.menu.tooltip.character"), menu.Q<Button>("CharacterButton").tooltip);
+        Assert.AreEqual(L10n.Get("ui.menu.tooltip.inventory"), menu.Q<Button>("InventoryButton").tooltip);
+        Assert.AreEqual(L10n.Get("ui.menu.tooltip.map"), menu.Q<Button>("MapButton").tooltip);
+        Assert.AreEqual(L10n.Get("ui.menu.tooltip.system"), menu.Q<Button>("SystemMenuButton").tooltip);
+
+        PlayerLanguage.SetTag("ru");
+        MenuWindow.WireButtonTooltips(menu);
+        Assert.AreEqual(L10n.Get("ui.menu.tooltip.character"), menu.Q<Button>("CharacterButton").tooltip);
     }
 
     [Test]
@@ -47,8 +52,9 @@ public sealed class MenuAndSystemMenuNativeUiEditModeTests
         Assert.IsNotNull(titleBar.Q<Button>(InterludeWindowTitleChrome.CloseButtonName), "Close-Window-Button");
         Assert.IsNotNull(titleBar.Q<Button>(InterludeWindowTitleChrome.MinimizeButtonName), "Minimize-Window-Button");
         Assert.IsNull(windowEle.Q("CloseButton"), "Legacy CloseButton must not exist");
+        FineageLocalization.EnsureLoaded();
         Assert.AreEqual(
-            SystemMenuCatalog.WindowTitle,
+            L10n.Get(SystemMenuCatalog.WindowTitleKey),
             titleBar.Q<Label>(InterludeWindowTitleChrome.TitleLabelName).text);
 
         // Show window, then close via HideWindow (X): NOT minimized.

@@ -27,11 +27,19 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _EnvMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _MainTex:
         m_Texture: {fileID: 2800000, guid: fdbf08dd7d2f1d94f972d3556468481e, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _SecondTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SelfIllumEnvMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
@@ -53,19 +61,23 @@ Material:
     - _Cull: 0
     - _DebugMeshOut: 0
     - _DstBlend: 1
+    - _EnvMapType: -1
     - _ExpandShaderBounds: 0
     - _FadeIn: 1
     - _FadeInEndTime: 0.266
     - _FadeOut: 1
     - _FadeOutStartTime: 3.04
     - _FullTlsShape: 0
-    - _HeLocationShape: 0
+    - _HasEnv: 0
+    - _HasSelfIllumEnv: 0
+    - _HeLocationShape: 1
     - _IgnoreMainTexAlpha: 0
     - _IndependentSprayAccel: 0
     - _L2FxWorldCalibration: 1.8
     - _L2SpriteColorGammaToLinear: 0
     - _ManualAge: 0
     - _MeshSpawnRandStateBits: 0
+    - _ModulateSpecular2X: 0
     - _MotionMode: 0
     - _OffsetSource: 0
     - _Opacity: 1
@@ -74,7 +86,8 @@ Material:
     - _RevolutionScaleRepeats: 0
     - _RgbBoost: 1
     - _Seed: 0
-    - _SizeKeyCount: 1
+    - _SelfIllumEnvMapType: -1
+    - _SizeKeyCount: 3
     - _SizeMode: 2
     - _SpawnMode: 2
     - _SpinParticles: 1
@@ -130,10 +143,13 @@ Material:
     - _RevolutionsPerSecondRangeYUc: {r: 0, g: 0, b: 0, a: 0}
     - _RevolutionsPerSecondRangeZUc: {r: 0, g: 0, b: 0, a: 0}
     - _SizeKey0: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey1: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey2: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey3: {r: 0, g: 1, b: 0, a: 0}
-    - _SizeKey4: {r: 0, g: 1, b: 0, a: 0}
+    - _SizeKey1: {r: 0.91, g: 0.8, b: 0, a: 0}
+    - _SizeKey2: {r: 1, g: 0.3, b: 0, a: 0}
+    - _SizeKey3: {r: 1, g: 0.3, b: 0, a: 0}
+    - _SizeKey4: {r: 1, g: 0.3, b: 0, a: 0}
+    - _SizeKey5: {r: 1, g: 0.3, b: 0, a: 0}
+    - _SizeKey6: {r: 1, g: 0.3, b: 0, a: 0}
+    - _SizeKey7: {r: 1, g: 0.3, b: 0, a: 0}
     - _SphereRadiusRangeUc: {r: 0, g: 4, b: 0, a: 0}
     - _SpinCCWorCW: {r: 0.5, g: 0.5, b: 0.5, a: 0}
     - _SpsPitchRangeUc: {r: -0.5, g: 0.5, b: 0, a: 0}

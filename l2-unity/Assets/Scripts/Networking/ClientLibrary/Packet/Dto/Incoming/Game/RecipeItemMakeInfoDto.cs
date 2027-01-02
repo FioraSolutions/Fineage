@@ -4,7 +4,7 @@ using System.Collections.Generic;
 public partial class RecipeItemMakeInfoDto : IWireDto
 {
     private int _recipeId;
-    private int _isDwarven; // 0 = dwarven, 1 = common
+    private int _isDwarven; // RecipeBookOpen tab: 1 = dwarven, 0 = common (from last RecipeBookList).
     private int _currentMp;
     private int _maxMp;
     private int _status;

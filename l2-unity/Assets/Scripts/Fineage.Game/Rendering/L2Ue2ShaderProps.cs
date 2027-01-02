@@ -11,6 +11,7 @@ public static class L2Ue2ShaderProps
         Unknown,
         Opaque,
         MaskedCutout,
+        AlphaBlended,
         TranslucentWater,
         HiddenCollisionOnly,
     }
@@ -45,6 +46,7 @@ public static class L2Ue2ShaderProps
         info.propsPath = path;
         string txt = File.ReadAllText(path);
         bool obMasked = Regex.IsMatch(txt, @"^\s*OutputBlending\s*=\s*OB_Masked\b", RegexOptions.Multiline);
+        bool obTranslucent = Regex.IsMatch(txt, @"^\s*OutputBlending\s*=\s*OB_Translucent\b", RegexOptions.Multiline);
         info.alphaTest = Regex.IsMatch(txt, @"^\s*AlphaTest\s*=\s*true", RegexOptions.Multiline)
             || Regex.IsMatch(txt, @"^\s*bAlphaTest\s*=\s*true", RegexOptions.Multiline)
             || obMasked;
@@ -91,9 +93,15 @@ public static class L2Ue2ShaderProps
             return info;
         }
 
-        if (info.alphaTest || info.hasOpacityMap)
+        if (info.alphaTest || obMasked)
         {
             info.mode = RenderMode.MaskedCutout;
+            return info;
+        }
+        // Opacity on OB_Normal is alpha-blended in UE2 (see L2Ue2MaterialChain.ApplyBlend), not cutout.
+        if (obTranslucent || (info.hasOpacityMap && !obMasked))
+        {
+            info.mode = RenderMode.AlphaBlended;
             return info;
         }
         info.mode = RenderMode.Opaque;

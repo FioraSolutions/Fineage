@@ -530,12 +530,18 @@ public static class FineageAssetImportRules
             // at its minimum, so every mip below mip0 quantizes to alpha 0 and the crown
             // vanishes past the first mip. Those textures keep plain mips, like the original.
             bool hasReference = L2AlphaTestReferenceIndex.TryGet(importer.assetPath, out float reference);
-            if (hasReference && !L2AlphaTestReferenceIndex.PreservesCoverage(reference))
+            if (!hasReference)
+            {
+                // Source alpha matched world-alpha-cutout, but no cutout material references
+                // this texture — mip coverage is unused and must not stay at the 0.5 rule default (#2025).
+                preserveCoverage = false;
+            }
+            else if (!L2AlphaTestReferenceIndex.PreservesCoverage(reference))
             {
                 preserveCoverage = false;
                 importer.alphaTestReferenceValue = reference;
             }
-            else if (hasReference)
+            else
             {
                 importer.alphaTestReferenceValue = reference;
             }

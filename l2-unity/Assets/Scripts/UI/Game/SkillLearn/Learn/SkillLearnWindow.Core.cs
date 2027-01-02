@@ -33,7 +33,7 @@ public partial class SkillLearnWindow : L2PopupWindow
 
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/SkillLearn/Learn/SkillLearnWindow");
+        _windowTemplate = LoadAsset(SkillLearnWindowCatalog.UxmlResource);
         _rowsTemplate = LoadAsset("Data/UI/_Elements/Template/Skills/ItemSkillRow");
     }
 }

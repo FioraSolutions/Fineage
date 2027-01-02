@@ -14,6 +14,23 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UNITY = REPO_ROOT / "l2-unity"
+sys.path.insert(0, str(REPO_ROOT / "tools" / "interlude"))
+sys.path.insert(0, str(REPO_ROOT / "scripts" / "lib"))
+from tile_terrain_official import (  # noqa: E402
+    TERRAIN_HEIGHT_UNAVAILABLE_JSON,
+    height_raw_available,
+    is_retail_missing_height_package_tile,
+    load_official,
+    resolve_placement,
+    write_terrain_height_unavailable_marker,
+)
+from sma_collision_flags import (  # noqa: E402
+    REQUIRED_T3D_FLAGS,
+    _JSON_TO_T3D,
+    build_flag_map_from_static_meshes,
+    default_collision_flags,
+    patch_t3d_static_mesh_collision,
+)
 MAPS = UNITY / "Assets/Resources/Data/Maps"
 TEXTURES = UNITY / "Assets/Resources/Data/Textures"
 
@@ -114,6 +131,8 @@ def check_grid_location(tile_id: str, loc: tuple[float, float, float]) -> None:
 
 
 def _quad_visibility_lines(meta: dict) -> list[str]:
+    if meta.get("retail_missing_height_package"):
+        return []
     words = meta.get("quad_words")
     if not words:
         words = [-1] * 2048
@@ -136,10 +155,12 @@ def load_quad_visibility(path: Path) -> list[int] | None:
         words.append(int(s))
     return words
 
-def build_terrain_info0(tile_id: str, meta: dict, tile_tex_pkg: str) -> str:
+def build_terrain_info0(
+    tile_id: str, meta: dict, tile_tex_pkg: str, terrain_map_line: str
+) -> str:
     # Layer 0 uses shared base; splat layers use T_XX_YY ground + Height alphas.
     lines = [
-        f"TerrainMap=Texture'{tile_tex_pkg}.Height.{tile_id}'",
+        terrain_map_line,
         "TerrainScale=(X=128.000000,Y=128.000000,Z=76.000000)",
     ]
     layer0 = (
@@ -236,7 +257,20 @@ def build_t3d(tile_id: str, terrain_info0: str, static_meshes: list[dict]) -> tu
         out.append(
             f"    Location=(X={loc['x']:.6f},Y={loc['y']:.6f},Z={loc['z']:.6f})"
         )
-        out.append(f"    SwayRotationOrig=({rot_str})")
+        out.append(f"    Rotation=({rot_str})")
+        sway_rot = mesh.get("swayRotationOrig") or mesh.get("swayRotation") or {}
+        sway_pitch = unreal_rotator(float(sway_rot.get("pitch", 0)))
+        sway_yaw = unreal_rotator(float(sway_rot.get("yaw", 0)))
+        sway_roll = unreal_rotator(float(sway_rot.get("roll", 0)))
+        sway_parts = []
+        if sway_pitch:
+            sway_parts.append(f"Pitch={sway_pitch}")
+        if sway_yaw:
+            sway_parts.append(f"Yaw={sway_yaw}")
+        if sway_roll:
+            sway_parts.append(f"Roll={sway_roll}")
+        if sway_parts:
+            out.append(f"    SwayRotationOrig=({','.join(sway_parts)})")
         out.append(f"    DrawScale={draw:.6f}")
         # DrawScale3D carries mirroring (e.g. X=-1 on Elven plaza pillars); dropping it
         # rendered mirrored instances 90deg off along the curb.
@@ -244,16 +278,12 @@ def build_t3d(tile_id: str, terrain_info0: str, static_meshes: list[dict]) -> tu
         if (sx, sy, sz) != (1.0, 1.0, 1.0) and not (sx == sy == sz == draw):
             out.append(f"    DrawScale3D=(X={sx:.6f},Y={sy:.6f},Z={sz:.6f})")
         flags = mesh.get("flags") or {}
-        for json_key, t3d_key in (
-            ("collideActors", "bCollideActors"),
-            ("blockActors", "bBlockActors"),
-            ("blockPlayers", "bBlockPlayers"),
-            ("blockZeroExtentTraces", "bBlockZeroExtentTraces"),
-            ("blockNonZeroExtentTraces", "bBlockNonZeroExtentTraces"),
-        ):
-            if json_key not in flags:
-                raise SystemExit(f"staticmeshes.json actor {name} missing required collision flag {json_key}")
-            out.append(f"    {t3d_key}={'True' if flags[json_key] else 'False'}")
+        resolved = default_collision_flags()
+        for json_key, t3d_key in _JSON_TO_T3D.items():
+            if json_key in flags:
+                resolved[t3d_key] = bool(flags[json_key])
+        for t3d_key in REQUIRED_T3D_FLAGS:
+            out.append(f"    {t3d_key}={'True' if resolved[t3d_key] else 'False'}")
         out.append("End Actor")
         individuals.append(mesh_path)
     out.append("End Map")
@@ -381,108 +411,18 @@ def merge_terrain_info0(existing: str, generated: str) -> str:
     return "\n".join(fill_missing_fields(existing.splitlines(), generated)) + trailing
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("tile_id", help="e.g. 22_22")
-    ap.add_argument(
-        "--extract-dir",
-        type=Path,
-        default=REPO_ROOT / ".work/interlude-extract",
-    )
-    ap.add_argument(
-        "--tile-texture-package",
-        default="",
-        help="Unreal texture package name (default T_{tile_id})",
-    )
-    args = ap.parse_args()
-    tile_id = args.tile_id
-    tile_tex = args.tile_texture_package or f"T_{tile_id}"
-    src = args.extract_dir / tile_id
-    if not src.is_dir():
-        raise SystemExit(f"missing extract dir {src}")
-
-    meta_path = src / f"{tile_id}_metadata.txt"
-    raw_path = src / f"{tile_id}_heightmap.raw"
-    sm_path = src / "staticmeshes.json"
-    for p in (meta_path, raw_path, sm_path):
-        if not p.is_file():
-            raise SystemExit(f"missing {p}")
-
-    meta = parse_metadata(meta_path)
-    raw_bytes = raw_path.read_bytes()
-    side = int((len(raw_bytes) // 2) ** 0.5)
-    if side * side * 2 != len(raw_bytes):
-        raise SystemExit(f"ERROR {tile_id}: unexpected heightmap raw size {len(raw_bytes)}")
-    meta["sectors"] = side
-    qpath = src / "quadvisibility.txt"
-    qwords = load_quad_visibility(qpath)
-    if qwords is None:
-        print(
-            f"WARN {tile_id}: no {qpath} — writing 2048 all-visible words; "
-            "provide official bits when the tile has hidden quads"
-        )
-        meta["quad_words"] = [-1] * 2048
-    else:
-        meta["quad_words"] = qwords
-    sm_data = json.loads(sm_path.read_text(encoding="utf-8"))
-    static_meshes = sm_data["staticMeshes"]
-
-    meta_dir = MAPS / tile_id / "Meta"
-    meta_dir.mkdir(parents=True, exist_ok=True)
-    tex_dir = TEXTURES / tile_tex
-    tex_dir.mkdir(parents=True, exist_ok=True)
-
-    write_height_bmp(raw_path, tex_dir / f"Height.{tile_id}.bmp")
-
-    for layer_num, ground, _ in meta["splats"]:
-        splat_file = src / f"{tile_id}_splatmap{layer_num}_layer{layer_num}.png"
-        if not splat_file.is_file():
-            continue
-        if layer_num == 0:
-            dest = TEXTURES / "T_texture" / "layer0.png"
-            if dest.exists():
-                # Shared across tiles; do not clobber a good base alpha with a later tile's splat.
-                print(f"{tile_id}: keeping existing {dest}")
-            else:
-                shutil.copy2(splat_file, dest)
-            continue
-        alpha_name = f"{tile_id}_splat{layer_num}"
-        shutil.copy2(splat_file, tex_dir / f"{alpha_name}.png")
-        # Ground diffuse comes from the extractor's terraintextures/ dump. Never fall back to the
-        # splat PNG: that made _Layer.asset == _Alphamap.asset (grayscale masks as ground diffuse)
-        # => black/dark holes on the ground (Elven 20_19..21_20).
-        ground_png = tex_dir / f"{ground}.png"
-        ground_src = find_ground_texture(args.extract_dir, ground)
-        if ground_src is not None:
-            if not ground_png.exists() or ground_png.read_bytes() == splat_file.read_bytes():
-                shutil.copy2(ground_src, ground_png)
-        elif not ground_png.exists():
-            raise SystemExit(
-                f"ERROR {tile_id}: ground texture '{ground}' missing — not in "
-                f"{args.extract_dir / 'terraintextures'} and no {ground_png}"
-            )
-
-    # In an existing tile only this importer's own fields are rewritten: Layers, DecoLayers and the
-    # QuadVisibilityBitmap belong to tools/interlude-extract/rebuild_*.py and apply_quad_visibility.py.
-    # Regenerating them here from the Phase A extract silently dropped official values (#1686/#1687/#1685).
-    terrain_info0 = build_terrain_info0(tile_id, meta, tile_tex)
-    info0_path = meta_dir / "TerrainInfo0.txt"
-    if info0_path.is_file():
-        existing = info0_path.read_text(encoding="utf-8")
-        merged = merge_terrain_info0(existing, terrain_info0)
-        if merged != existing:
-            info0_path.write_text(merged, encoding="utf-8")
-            print(f"{tile_id}: updated placement/scale fields in {info0_path.name}")
-        terrain_info0 = merged
-    else:
-        info0_path.write_text(terrain_info0, encoding="utf-8")
-        print(f"{tile_id}: wrote {info0_path.name}")
-
-    t3d_body, individuals = build_t3d(tile_id, terrain_info0, static_meshes)
-    # BSP brushes (tools/interlude/BrushDump.java -> <extract>/<tile>/brushes.t3d): walk decks/floors that are not
-    # StaticMeshes (e.g. Elven Village bridge decks over O_E_Brg). L2BrushBuilder bakes them into Brushes.prefab.
+def _finish_t3d_and_static_mesh_list(
+    tile_id: str,
+    src: Path,
+    meta_dir: Path,
+    t3d_body: str,
+    individuals: list[str],
+    static_meshes: list[dict],
+    terrain_info0: str,
+) -> None:
     brushes_t3d = src / "brushes.t3d"
     level_bsp_t3d = src / "level_bsp.t3d"
+    merged_brush_text = ""
     if level_bsp_t3d.is_file() and not brushes_t3d.is_file():
         raise SystemExit(
             f"ERROR {tile_id}: {brushes_t3d} is missing but {level_bsp_t3d} exists; "
@@ -521,28 +461,206 @@ def main() -> None:
     uniq_individuals = sorted(set(individuals))
     t3d_path = meta_dir / f"{tile_id}.t3d"
     if t3d_path.is_file():
-        # TerrainInfo placement fields only; BSP brushes are always replaced from the merged dump so
-        # stale authored subtract shells cannot survive beside compiled Model<N> geometry (#2333).
         existing = t3d_path.read_text(encoding="utf-8")
         body = patch_t3d_terrain_actor(existing, terrain_info0)
         if brushes_t3d.is_file():
             body = strip_brush_actors(body)
             body = append_merged_brush_dump(body, merged_brush_text)
+        collision_map = build_flag_map_from_static_meshes(static_meshes)
+        body, flag_lines = patch_t3d_static_mesh_collision(body, collision_map)
         if body != existing:
             t3d_path.write_text(body, encoding="utf-8")
-            print(f"{tile_id}: updated {t3d_path.name} (terrain patch"
-                  + (" + compiled BSP brushes)" if brushes_t3d.is_file() else ")"))
+            print(
+                f"{tile_id}: updated {t3d_path.name} (terrain patch"
+                + (" + compiled BSP brushes)" if brushes_t3d.is_file() else "")
+                + (f"; +{flag_lines} SMA collision flag line(s)" if flag_lines else "")
+                + ")"
+            )
     else:
+        collision_map = build_flag_map_from_static_meshes(static_meshes)
+        t3d_body, flag_lines = patch_t3d_static_mesh_collision(t3d_body, collision_map)
         t3d_path.write_text(t3d_body, encoding="utf-8")
+        if flag_lines:
+            print(f"{tile_id}: wrote {flag_lines} SMA collision flag line(s) into new {t3d_path.name}")
     (meta_dir / "StaticMeshActorIndividuals.txt").write_text(
         "\n".join(uniq_individuals) + "\n", encoding="utf-8"
+    )
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("tile_id", help="e.g. 22_22")
+    ap.add_argument(
+        "--extract-dir",
+        type=Path,
+        default=REPO_ROOT / ".work/interlude-extract",
+    )
+    ap.add_argument(
+        "--tile-texture-package",
+        default="",
+        help="Unreal texture package name (default T_{tile_id})",
+    )
+    args = ap.parse_args()
+    tile_id = args.tile_id
+    tile_tex = args.tile_texture_package or f"T_{tile_id}"
+    official = load_official(tile_id)
+    src = args.extract_dir / tile_id
+    if not src.is_dir():
+        raise SystemExit(f"missing extract dir {src}")
+
+    meta_path = src / f"{tile_id}_metadata.txt"
+    if not meta_path.is_file():
+        ref_pkg = official.terrain_map.package
+        if ref_pkg.upper().startswith("T_"):
+            ref_tile = ref_pkg[2:]
+            alt = args.extract_dir / ref_tile / f"{ref_tile}_metadata.txt"
+            if alt.is_file():
+                print(
+                    f"WARN {tile_id}: no {meta_path.name}; metadata from referenced tile {ref_tile}"
+                )
+                meta_path = alt
+    sm_path = src / "staticmeshes.json"
+    for p in (meta_path, sm_path):
+        if not p.is_file():
+            raise SystemExit(f"missing {p}")
+
+    meta_dir = MAPS / tile_id / "Meta"
+    meta_dir.mkdir(parents=True, exist_ok=True)
+    unavailable_marker = meta_dir / TERRAIN_HEIGHT_UNAVAILABLE_JSON
+
+    has_height = height_raw_available(tile_id, args.extract_dir)
+    if not has_height:
+        if not is_retail_missing_height_package_tile(tile_id):
+            from tile_terrain_official import find_height_raw_path
+
+            find_height_raw_path(tile_id, args.extract_dir)
+        meta = parse_metadata(meta_path)
+        meta["location"] = resolve_placement(tile_id, meta["location"], official)
+        meta["sectors"] = 256
+        meta["splats"] = meta.get("splats") or []
+        meta["retail_missing_height_package"] = True
+        write_terrain_height_unavailable_marker(meta_dir, tile_id, official)
+        sm_data = json.loads(sm_path.read_text(encoding="utf-8"))
+        static_meshes = sm_data["staticMeshes"]
+        terrain_info0 = build_terrain_info0(
+            tile_id,
+            meta,
+            tile_tex,
+            official.terrain_map_texture_line(),
+        )
+        info0_path = meta_dir / "TerrainInfo0.txt"
+        info0_path.write_text(terrain_info0, encoding="utf-8")
+        print(f"ERROR {tile_id}: retail TerrainMap height unavailable — wrote {unavailable_marker.name}")
+        t3d_body, individuals = build_t3d(tile_id, terrain_info0, static_meshes)
+        _finish_t3d_and_static_mesh_list(
+            tile_id, src, meta_dir, t3d_body, individuals, static_meshes, terrain_info0
+        )
+        print(
+            f"Wrote meta for {tile_id} without height bmp ({len(static_meshes)} actors); "
+            "terrain bake steps will skip in Unity"
+        )
+        return
+
+    if unavailable_marker.is_file():
+        unavailable_marker.unlink()
+        print(f"{tile_id}: removed stale {unavailable_marker.name} (height raw is present)")
+
+    from tile_terrain_official import find_height_raw_path
+
+    raw_path = find_height_raw_path(tile_id, args.extract_dir)
+    if raw_path.parent != src:
+        staged = src / f"{tile_id}_heightmap.raw"
+        if not staged.is_file() or staged.read_bytes() != raw_path.read_bytes():
+            staged.write_bytes(raw_path.read_bytes())
+        raw_path = staged
+
+    meta = parse_metadata(meta_path)
+    meta["location"] = resolve_placement(tile_id, meta["location"], official)
+    raw_bytes = raw_path.read_bytes()
+    side = int((len(raw_bytes) // 2) ** 0.5)
+    if side * side * 2 != len(raw_bytes):
+        raise SystemExit(f"ERROR {tile_id}: unexpected heightmap raw size {len(raw_bytes)}")
+    meta["sectors"] = side
+    qpath = src / "quadvisibility.txt"
+    qwords = load_quad_visibility(qpath)
+    if qwords is None:
+        print(
+            f"WARN {tile_id}: no {qpath} — writing 2048 all-visible words; "
+            "provide official bits when the tile has hidden quads"
+        )
+        meta["quad_words"] = [-1] * 2048
+    else:
+        meta["quad_words"] = qwords
+    sm_data = json.loads(sm_path.read_text(encoding="utf-8"))
+    static_meshes = sm_data["staticMeshes"]
+
+    tex_dir = TEXTURES / tile_tex
+    tex_dir.mkdir(parents=True, exist_ok=True)
+    height_pkg_dir = TEXTURES / official.texture_package
+    height_pkg_dir.mkdir(parents=True, exist_ok=True)
+    height_tex_name = official.terrain_map.name
+
+    write_height_bmp(raw_path, height_pkg_dir / f"Height.{height_tex_name}.bmp")
+
+    for layer_num, ground, _ in meta["splats"]:
+        splat_file = src / f"{tile_id}_splatmap{layer_num}_layer{layer_num}.png"
+        if not splat_file.is_file():
+            continue
+        if layer_num == 0:
+            dest = TEXTURES / "T_texture" / "layer0.png"
+            if dest.exists():
+                # Shared across tiles; do not clobber a good base alpha with a later tile's splat.
+                print(f"{tile_id}: keeping existing {dest}")
+            else:
+                shutil.copy2(splat_file, dest)
+            continue
+        alpha_name = f"{tile_id}_splat{layer_num}"
+        shutil.copy2(splat_file, tex_dir / f"{alpha_name}.png")
+        # Ground diffuse comes from the extractor's terraintextures/ dump. Never fall back to the
+        # splat PNG: that made _Layer.asset == _Alphamap.asset (grayscale masks as ground diffuse)
+        # => black/dark holes on the ground (Elven 20_19..21_20).
+        ground_png = tex_dir / f"{ground}.png"
+        ground_src = find_ground_texture(args.extract_dir, ground)
+        if ground_src is not None:
+            if not ground_png.exists() or ground_png.read_bytes() == splat_file.read_bytes():
+                shutil.copy2(ground_src, ground_png)
+        elif not ground_png.exists():
+            raise SystemExit(
+                f"ERROR {tile_id}: ground texture '{ground}' missing — not in "
+                f"{args.extract_dir / 'terraintextures'} and no {ground_png}"
+            )
+
+    # In an existing tile only this importer's own fields are rewritten: Layers, DecoLayers and the
+    # QuadVisibilityBitmap belong to tools/interlude-extract/rebuild_*.py and apply_quad_visibility.py.
+    # Regenerating them here from the Phase A extract silently dropped official values (#1686/#1687/#1685).
+    terrain_info0 = build_terrain_info0(
+        tile_id,
+        meta,
+        tile_tex,
+        official.terrain_map_texture_line(),
+    )
+    info0_path = meta_dir / "TerrainInfo0.txt"
+    if info0_path.is_file():
+        existing = info0_path.read_text(encoding="utf-8")
+        merged = merge_terrain_info0(existing, terrain_info0)
+        if merged != existing:
+            info0_path.write_text(merged, encoding="utf-8")
+            print(f"{tile_id}: updated placement/scale fields in {info0_path.name}")
+        terrain_info0 = merged
+    else:
+        info0_path.write_text(terrain_info0, encoding="utf-8")
+        print(f"{tile_id}: wrote {info0_path.name}")
+
+    t3d_body, individuals = build_t3d(tile_id, terrain_info0, static_meshes)
+    _finish_t3d_and_static_mesh_list(
+        tile_id, src, meta_dir, t3d_body, individuals, static_meshes, terrain_info0
     )
     # watervolumes.json is owned by tools/interlude-extract/rebuild_water_volumes.py (official brush
     # bounds + the map's water shader from the #1670 dump). This importer does not write it at all:
     # a Phase A extract carries coarser volumes, and replacing them broke the water on 17_25 (#2050).
 
 
-    print(f"Wrote meta for {tile_id}: {len(static_meshes)} actors, {len(uniq_individuals)} unique meshes")
+    print(f"Wrote meta for {tile_id}: {len(static_meshes)} actors")
 
 
 if __name__ == "__main__":

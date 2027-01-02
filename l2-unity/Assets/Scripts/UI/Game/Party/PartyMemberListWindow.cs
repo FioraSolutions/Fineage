@@ -65,23 +65,13 @@ public partial class PartyMemberListWindow : L2Window
     const float CompactTrayOffsetX = 1f;
     const float CompactTrayOffsetY = 3f;
 
-    /// <summary>
-    /// PartyWnd.json authors <c>PlayerName</c> at <c>x = 8, width = -14</c> inside the row and
-    /// <c>ClassIcon</c> at <c>x = 4, width = 11</c> (the icon covers x = 4..15). Retail PartyWnd.uc
-    /// writes the name into that fixed box and the class texture overlaps it, so the first letters slid
-    /// under the archetype icon. The name box starts after the icon instead; the right edge stays where
-    /// the authored <c>x = 8, width = -14</c> put it (a 6 px trim).
-    /// </summary>
-    const float NameLeft = 18f;
-    const float NameRightInset = 6f;
-
     /// <summary>PlayerPrefs key for <c>m_bShowSmallPartyWnd</c> (PartyWndOption "Small Party Window").</summary>
     const string SmallPartyPreferenceKey = "PartyWnd.ShowSmall";
 
     /// <summary>Retail sysstring ids of the btnBuff tooltip states.</summary>
-    const int SysStringViewBuffs = 1496;
-    const int SysStringViewDebuffs = 1497;
-    const int SysStringDisableBuffDebuff = 1498;
+    const int SysStringViewBuffs = PartyMemberListWindowCatalog.SysstringViewBuffs;
+    const int SysStringViewDebuffs = PartyMemberListWindowCatalog.SysstringViewDebuffs;
+    const int SysStringDisableBuffDebuff = PartyMemberListWindowCatalog.SysstringHideBuffDebuff;
 
     /// <summary>The roster as last received (object ids survive member updates).</summary>
     private readonly NetPartyMemberEntry[] _members = new NetPartyMemberEntry[MaxMembers];

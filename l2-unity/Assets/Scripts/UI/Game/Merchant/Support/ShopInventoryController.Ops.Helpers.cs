@@ -35,6 +35,7 @@ public partial class ShopInventoryController
         {
             VisualElement slotElement = L2SlotGridLayout.InstantiateSlot(template, content);
             slots[i] = new InventorySlot(i, slotElement, tab, type, false);
+            slots[i].AssignEmpty();
         }
 
         return slots;

@@ -35,12 +35,13 @@ def test_trader_walk_uses_double_ao_prefix_not_triple():
 def test_young_fox_wait_maps_to_fox_anim_mesh():
     tween = w.load_anim_tween_sequences()
     mesh_by_lower = {m.lower(): m for m in tween}
+    skel_map = w.load_skeletal_mesh_animation_map()
     stem = "young_fox_m00.ao_Wait"
     mesh = w.clip_mesh_stem(stem)
     take = w.try_resources_take_suffix(mesh, stem)
     seq = w.anim_tween_sequence_from_shipped_clip(stem, take)
     assert seq == "Wait"
-    mesh_anim = w.resolve_creature_mesh_animation(mesh, stem, mesh_by_lower)
+    mesh_anim = w.resolve_creature_mesh_animation(mesh, stem, skel_map, mesh_by_lower)
     assert mesh_anim == "Fox_anim"
 
 

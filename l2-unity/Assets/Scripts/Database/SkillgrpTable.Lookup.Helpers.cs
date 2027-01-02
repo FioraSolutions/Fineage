@@ -16,12 +16,12 @@ public partial class SkillgrpTable
         _skills = new Dictionary<int, Dictionary<int, Skillgrp>>();
         _animationsCombo = new Dictionary<string, AnimationCombo>();
         // Official Interlude skillgrp is the only source of skill rows, animation tags and
-        // visual effects. Skillgrp_Classic only supplements columns Interlude skillgrp.dat
-        // does not carry (cool_time, reuse_delay, effect_point, icon panel, enchant icon, ...)
-        // for skill rows that already exist in Interlude; it never adds skills and never
-        // provides animation or visual effect data.
+        // visual effects. Skillgrp_Supplement.txt only supplements columns Interlude
+        // skillgrp.dat does not carry (cool_time, reuse_delay, effect_point, icon panel, ...).
         ReadActions(Path.Combine(Application.streamingAssetsPath, "Data/Meta/Skillgrp_Interlude.txt"), SkillgrpRowSource.InterludeBase);
-        ReadActions(Path.Combine(Application.streamingAssetsPath, "Data/Meta/Skillgrp_Classic.txt"), SkillgrpRowSource.SupplementNonVisualColumns);
+        ReadActions(
+            Path.Combine(Application.streamingAssetsPath, InterludeSkillgrpSupplementRelativePath),
+            SkillgrpRowSource.SupplementNonVisualColumns);
         ReadAnimationCombo_Interlude();
     }
 

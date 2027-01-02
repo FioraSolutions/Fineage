@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 public partial class LoginWindow
 {
-    const string FineageSiteUrl = "https://fineage.evpoint.by";
+    const string FineageSiteUrl = "https://fineage.world";
 
     OptionWndController _options;
     readonly OptionsPanelOpenState _optionsState = new OptionsPanelOpenState();

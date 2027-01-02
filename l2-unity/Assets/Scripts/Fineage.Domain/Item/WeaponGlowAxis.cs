@@ -50,7 +50,46 @@ public static class WeaponGlowAxis
 
     /// <summary>
     /// Computes shell local pose in UE meters (before axis mapping) and in Unity weapon-mesh local space.
+    /// When <paramref name="weaponRoot"/> is set, maps weapongrp offsets through the same UE weapon blade frame
+    /// as hero glow (<see cref="WeaponHeroEffect.MapUeWeaponOffsetToLocal"/>). Required for dual fists where junk2
+    /// offsets are on Y/Z (e.g. Demon Splinter) and weapon width/thickness are not world Y/Z.
     /// </summary>
+    public static void ComputeShellPose(
+        Transform weaponRoot,
+        Vector3 ueScale,
+        Vector3 ueOffset,
+        out Vector3 uePosMeters,
+        out Vector3 unityLocalPosition,
+        out Quaternion unityLocalRotation,
+        out Vector3 unityLocalScale)
+    {
+        Vector3 scaledOffsetUu = Vector3.Scale(ueOffset, ueScale);
+        uePosMeters = scaledOffsetUu * L2WorldUnits.UuToUnity;
+        unityLocalScale = ueScale;
+
+        if (weaponRoot != null
+            && WeaponHeroEffect.TryGetWeaponBladeAxes(
+                weaponRoot,
+                out Vector3 lengthAxis,
+                out Vector3 widthAxis,
+                out Vector3 thicknessAxis))
+        {
+            unityLocalPosition = WeaponHeroEffect.MapUeWeaponOffsetToLocal(
+                scaledOffsetUu.x,
+                scaledOffsetUu.y,
+                scaledOffsetUu.z,
+                lengthAxis,
+                widthAxis,
+                thicknessAxis);
+            unityLocalRotation = Quaternion.FromToRotation(Vector3.right, lengthAxis) * ShellLocalRotation;
+            return;
+        }
+
+        unityLocalPosition = UeMetersToUnity(uePosMeters);
+        unityLocalRotation = ShellLocalRotation;
+    }
+
+    /// <summary>Table/domain tests without a weapon instance (reflection fallback).</summary>
     public static void ComputeShellPose(
         Vector3 ueScale,
         Vector3 ueOffset,
@@ -59,13 +98,43 @@ public static class WeaponGlowAxis
         out Quaternion unityLocalRotation,
         out Vector3 unityLocalScale)
     {
-        // Unproven: offset * scale keeps current behaviour and puts start of shell at -1.9 UU on swords 1 and 2.
-        uePosMeters = Vector3.Scale(ueOffset, ueScale) * L2WorldUnits.UuToUnity;
-        unityLocalPosition = UeMetersToUnity(uePosMeters);
-        unityLocalRotation = ShellLocalRotation;
-        unityLocalScale = ueScale;
+        ComputeShellPose(null, ueScale, ueOffset, out uePosMeters, out unityLocalPosition, out unityLocalRotation, out unityLocalScale);
     }
 
+    public static void ComputeEffectPose(
+        Transform weaponRoot,
+        Vector3 ueEffectOffset,
+        float ueEffectScale,
+        out Vector3 unityLocalPosition,
+        out Quaternion unityLocalRotation,
+        out Vector3 unityLocalScale)
+    {
+        unityLocalScale = new Vector3(ueEffectScale, ueEffectScale, ueEffectScale);
+
+        if (weaponRoot != null
+            && WeaponHeroEffect.TryGetWeaponBladeAxes(
+                weaponRoot,
+                out Vector3 lengthAxis,
+                out Vector3 widthAxis,
+                out Vector3 thicknessAxis))
+        {
+            unityLocalPosition = WeaponHeroEffect.MapUeWeaponOffsetToLocal(
+                ueEffectOffset.x,
+                ueEffectOffset.y,
+                ueEffectOffset.z,
+                lengthAxis,
+                widthAxis,
+                thicknessAxis);
+            Quaternion bladeToWeapon = Quaternion.FromToRotation(Vector3.right, lengthAxis);
+            unityLocalRotation = bladeToWeapon * EffectLocalRotation;
+            return;
+        }
+
+        unityLocalPosition = UeUuToUnityMeters(ueEffectOffset);
+        unityLocalRotation = EffectLocalRotation;
+    }
+
+    /// <summary>Table/domain tests without a weapon instance (reflection fallback).</summary>
     public static void ComputeEffectPose(
         Vector3 ueEffectOffset,
         float ueEffectScale,
@@ -73,8 +142,6 @@ public static class WeaponGlowAxis
         out Quaternion unityLocalRotation,
         out Vector3 unityLocalScale)
     {
-        unityLocalPosition = UeUuToUnityMeters(ueEffectOffset);
-        unityLocalRotation = EffectLocalRotation;
-        unityLocalScale = new Vector3(ueEffectScale, ueEffectScale, ueEffectScale);
+        ComputeEffectPose(null, ueEffectOffset, ueEffectScale, out unityLocalPosition, out unityLocalRotation, out unityLocalScale);
     }
 }

@@ -30,6 +30,25 @@ public partial class TerrainConverter
         return ConvertTerrainToMeshForMap(mapName, true, false);
     }
 
+    /// <summary>Retail geometry rebake: mesh + safenet + prefab collider, preserve committed _Mat arrays.</summary>
+    public static bool ConvertTerrainMeshOnlyForMap(string mapName) {
+        mapToConvert = mapName;
+        convertTerrain = true;
+        convertDecoLayer = false;
+        createMapSafenet = true;
+        optimizeMesh = true;
+        writeTerrainMaterial = false;
+
+        try {
+            L2TerrainInfo terrainInfo = L2TerrainInfoParser.ParseTerrainInfo0Geometry(mapName);
+            if (terrainInfo == null)
+                return false;
+            return ConvertTerrainToMesh(terrainInfo);
+        } finally {
+            writeTerrainMaterial = true;
+        }
+    }
+
     /// <summary>
     /// <paramref name="writeDeco"/> stores DecoLayer generator inputs (<c>XX_YY_Deco.bytes</c>).
     /// It does not need the terrain prefab. Terrain mesh export still does.

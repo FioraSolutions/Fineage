@@ -59,7 +59,7 @@ public sealed class TradeDialogBehaviorEditModeTests
     [Test]
     public void Trade_question_fills_the_c1_spelling()
     {
-        // SystemMsg_Classic-eu 100: "$c1 is requesting a trade. Do you wish to continue?"
+        // systemmsg-e.tsv 100: "$s1 has requested a trade. Do you wish to continue?"
         string text = InterludeSystemMsgTemplate.Fill(
             "$c1 is requesting a trade. Do you wish to continue?", "Nikita");
         Assert.AreEqual("Nikita is requesting a trade. Do you wish to continue?", text);
@@ -91,17 +91,15 @@ public sealed class TradeDialogBehaviorEditModeTests
     }
 
     [Test]
-    public void The_trade_and_party_rows_use_the_c1_spelling_in_the_shipped_table()
+    public void The_trade_and_party_rows_use_the_c6_s1_templates()
     {
-        // Guards the data the formatter is built for: if the table is ever re-extracted with $s1 only, the
-        // formatter still works, but a revert to $c1-only filling would silently blank the name again.
-        string table = System.IO.File.ReadAllText(
+        string tsv = System.IO.File.ReadAllText(
             System.IO.Path.Combine(
-                UnityEngine.Application.streamingAssetsPath, "Data/Meta/SystemMsg_Classic-eu.txt"));
-        StringAssert.Contains("id=100", table);
-        StringAssert.Contains("$c1 is requesting a trade", table);
-        StringAssert.Contains("id=66", table);
-        StringAssert.Contains("$c1 is inviting you to join a party", table);
+                UnityEngine.Application.streamingAssetsPath, "Data/Meta/systemmsg-e.tsv"));
+        StringAssert.Contains("100\t", tsv);
+        StringAssert.Contains("$s1 has requested a trade", tsv);
+        StringAssert.Contains("66\t", tsv);
+        StringAssert.Contains("$s1 has invited you to his/her party", tsv);
     }
 
     // ------------------------------------------------- m_bInUse (DialogBox.uc ShowDialog)

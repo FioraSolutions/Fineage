@@ -16,7 +16,31 @@ public partial class TerrainConverter
         string saveMeshPath = Path.Combine(saveFolder, filename).Replace("\\", "/");
         // Overwritten in place so the mesh keeps its guid across rebakes; the prefab, MeshFilter and
         // MeshCollider reference it by guid.
-        return MeshSaverEditor.SaveMeshToPath(convertedTerrainMesh, saveMeshPath, false, true);
+        // Retail 257×257 sheets keep every lattice vertex; MeshUtility.Optimize drops unused verts.
+        bool optimizeOnSave = optimizeMesh && convertedTerrainMesh.vertexCount <= 0xFFFF;
+        return MeshSaverEditor.SaveMeshToPath(convertedTerrainMesh, saveMeshPath, false, optimizeOnSave);
+    }
+
+    internal static void EnsureBaseLayerReadyForMaterialWrite(string mapToConvert, L2TerrainInfo terrainInfo)
+    {
+        L2TerrainLayer[] slots = L2TerrainSourceSlotRule.PlaceBySourceSlot(mapToConvert, terrainInfo.uvLayers);
+        int slotCount = slots.Length;
+        if (slotCount == 0 || L2TerrainSourceSlotRule.IsEmptyInSource(slots[0]))
+        {
+            string msg = "[TerrainUv] " + mapToConvert
+                + ": base layer slot 0 is missing or empty (Texture=None). The terrain material is not written.";
+            Debug.LogError(msg);
+            throw new InvalidOperationException(msg);
+        }
+
+        // Same slot rules as GenerateMaterial: fail before mesh bake so destObject never enters the scene.
+        for (int i = 0; i < slotCount; i++)
+        {
+            L2TerrainSourceSlotRule.SlotKind kind = L2TerrainSourceSlotRule.Classify(mapToConvert, slots, i);
+            if (kind == L2TerrainSourceSlotRule.SlotKind.Empty
+                || kind == L2TerrainSourceSlotRule.SlotKind.SkippedTrailingNoAlphaMap)
+                continue;
+        }
     }
 
     private static Material GenerateMaterial(string saveFolder, L2TerrainInfo terrainInfo) {
@@ -34,14 +58,9 @@ public partial class TerrainConverter
 
         // Slots are addressed by their source Layers(N) index, never by position in the parsed list:
         // the dump can skip slots (22_22 lists 0..9 and 31), and renumbering would move masks.
+        EnsureBaseLayerReadyForMaterialWrite(mapToConvert, terrainInfo);
         L2TerrainLayer[] slots = L2TerrainSourceSlotRule.PlaceBySourceSlot(mapToConvert, terrainInfo.uvLayers);
         int slotCount = slots.Length;
-        if (slotCount == 0 || L2TerrainSourceSlotRule.IsEmptyInSource(slots[0])) {
-            string msg = "[TerrainUv] " + mapToConvert
-                + ": base layer slot 0 is missing or empty (Texture=None). The terrain material is not written.";
-            Debug.LogError(msg);
-            throw new InvalidOperationException(msg);
-        }
 
         // Generate alphamap
         Texture2D[] alphaMaps = new Texture2D[Math.Max(slotCount - 1, 0)];
@@ -64,7 +83,9 @@ public partial class TerrainConverter
 
             if (i > 0) {
                 alphaMaps[i - 1] = uvl.alphaMap;
-                layers[i - 1] = uvl.texture;
+                string overlayDiffuseContext = "Tile " + mapToConvert + " UV layer " + uvl.sourceIndex + " diffuse";
+                layers[i - 1] = TextureUtils.ResolveTerrainLayerDiffuseAsset(
+                    uvl.diffuseTextureRef, uvl.texture, overlayDiffuseContext);
                 layerOn[i] = L2TerrainOverlayRule.IsEnabled(uvl.texture, uvl.alphaMap);
                 // Official tiles can mix AlphaMap sizes (e.g. 128, 256, 512); build _Splatmaps at the
                 // per-axis maximum so every mask is upscaled (never downsampled) with corner-aligned resize.
@@ -114,11 +135,18 @@ public partial class TerrainConverter
         if (lastPaintable >= 0) {
             Texture2D[] tightAlpha = new Texture2D[lastPaintable + 1];
             Texture2D[] tightLayers = new Texture2D[lastPaintable + 1];
-            int layerW = 0, layerH = 0, maskW = 0, maskH = 0;
+            int layerMaxW = 0, layerMaxH = 0, maskW = 0, maskH = 0;
             for (int i = 0; i <= lastPaintable; i++) {
                 if (layers[i] != null) {
-                    layerW = layers[i].width;
-                    layerH = layers[i].height;
+                    if (L2TerrainOverlayArrayBakePolicy.TryGetOverlaySourceExtent(
+                            layers[i], mapToConvert, i + 1, out int srcW, out int srcH)) {
+                        if (srcW > layerMaxW) layerMaxW = srcW;
+                        if (srcH > layerMaxH) layerMaxH = srcH;
+                    } else {
+                        throw new InvalidOperationException(
+                            "[TerrainUv] " + mapToConvert + ": overlay slice " + (i + 1)
+                            + " diffuse extent could not be validated; _Layers array is not written.");
+                    }
                 }
                 if (alphaMaps[i] != null) {
                     if (alphaMaps[i].width > maskW) maskW = alphaMaps[i].width;
@@ -132,7 +160,7 @@ public partial class TerrainConverter
                 tightLayers[i] = layers[i];
                 if (tightLayers[i] == null) {
                     if (holeLayer == null)
-                        holeLayer = MakeIndexPlaceholderTexture(layerW, layerH);
+                        holeLayer = MakeIndexPlaceholderTexture(layerMaxW, layerMaxH);
                     tightLayers[i] = holeLayer;
                 }
                 if (tightAlpha[i] == null) {
@@ -153,15 +181,21 @@ public partial class TerrainConverter
         Texture2DArray builtLayerArray = null;
         string saveLayerPath = Path.Combine(saveFolder, mapToConvert + "_Layer.asset");
         if (layers.Length > 0) {
-            texture2DArrayGenerator.sourceTextures = layers;
-            builtLayerArray = texture2DArrayGenerator.BuildTexture2DArray(
+            if (!L2TerrainOverlayArrayBakePolicy.TryComputeMaxOverlayDiffuseExtent(
+                    layers, mapToConvert, out int layerMaxW, out int layerMaxH)) {
+                throw new InvalidOperationException(
+                    "[TerrainUv] " + mapToConvert + ": overlay diffuse extents are invalid; _Layers array is not built.");
+            }
+
+            builtLayerArray = L2TerrainLayerArrayBuilder.TryBuildBc7LayersArray(
                 saveLayerPath,
-                targetWidth: 0,
-                targetHeight: 0,
-                modeOverride: L2TerrainMaskResizer.ResizeMode.DiffuseCenterAlignedWrapped);
+                mapToConvert,
+                layers,
+                layerMaxW,
+                layerMaxH);
             if (builtLayerArray == null) {
                 throw new InvalidOperationException(
-                    "[TerrainUv] " + mapToConvert + ": failed to build _Layers Texture2DArray.");
+                    "[TerrainUv] " + mapToConvert + ": failed to build BC7 _Layers Texture2DArray.");
             }
         }
 
@@ -174,8 +208,12 @@ public partial class TerrainConverter
         string saveAlphamapPath = Path.Combine(saveFolder, mapToConvert + "_Alphamap.asset");
 
         if (builtLayerArray != null) {
-            Texture2DArrayGenerator.SaveTexture2DArray(builtLayerArray, saveLayerPath);
-            terrainMat.SetTexture("_Layers", builtLayerArray);
+            Texture2DArray persistedLayers = Texture2DArrayGenerator.SaveTexture2DArray(builtLayerArray, saveLayerPath);
+            if (persistedLayers == null) {
+                throw new InvalidOperationException(
+                    "[TerrainUv] " + mapToConvert + ": failed to persist _Layer.asset at " + saveLayerPath);
+            }
+            terrainMat.SetTexture("_Layers", persistedLayers);
             if (terrainMat.GetTexture("_Layers") == null) {
                 Debug.LogError(
                     "[TerrainUv] " + mapToConvert
@@ -185,8 +223,12 @@ public partial class TerrainConverter
         }
 
         if (builtAlphamapArray != null) {
-            Texture2DArrayGenerator.SaveTexture2DArray(builtAlphamapArray, saveAlphamapPath);
-            terrainMat.SetTexture("_Splatmaps", builtAlphamapArray);
+            Texture2DArray persistedSplatmaps = Texture2DArrayGenerator.SaveTexture2DArray(builtAlphamapArray, saveAlphamapPath);
+            if (persistedSplatmaps == null) {
+                throw new InvalidOperationException(
+                    "[TerrainUv] " + mapToConvert + ": failed to persist _Alphamap.asset at " + saveAlphamapPath);
+            }
+            terrainMat.SetTexture("_Splatmaps", persistedSplatmaps);
             maskWidth = builtAlphamapArray.width;
             maskHeight = builtAlphamapArray.height;
         }
@@ -226,7 +268,9 @@ public partial class TerrainConverter
             maskWidth = grid.Width;
             maskHeight = grid.Height;
         }
-        terrainMat.SetVector("_L2TerrainSplatGrid", new Vector4(grid.Width, grid.Height, maskWidth, maskHeight));
+        var retailSheet = TerrainRetailVertexGrid.FromHeightmap(grid);
+        terrainMat.SetVector("_L2TerrainSplatGrid",
+            new Vector4(retailSheet.VertexWidth, retailSheet.VertexHeight, maskWidth, maskHeight));
 
         return terrainMat;
     }
@@ -353,7 +397,7 @@ public partial class TerrainConverter
         int w = Mathf.Max(1, width);
         int h = Mathf.Max(1, height);
         var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
-        t.name = "InterludeMissingOverlayPlaceholder";
+        t.name = L2TerrainOverlayArrayBakePolicy.HolePlaceholderName;
         t.SetPixels(new Color[w * h]);
         t.Apply(false, false);
         return t;

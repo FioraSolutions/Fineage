@@ -34,4 +34,23 @@ public static class TeleportDestinationReadiness
 
         return true;
     }
+
+    public static bool HasPendingShipTileInSeamlessSet(
+        Vector3 unityPos,
+        AddWantedTiles resolveWanted)
+    {
+        if (resolveWanted == null)
+            return false;
+
+        Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(unityPos);
+        var wanted = new List<string>();
+        resolveWanted(l2, wanted);
+        for (int i = 0; i < wanted.Count; i++)
+        {
+            if (MapTileCatalogGap.IsPendingInterludeShipTile(wanted[i]))
+                return true;
+        }
+
+        return false;
+    }
 }

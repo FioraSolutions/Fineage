@@ -89,6 +89,8 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
     static AnimTweenTable s_animTweens;
     static ItemTable s_savedItems;
     static AnimTweenTable s_savedAnimTweens;
+    static WeapongrpTable s_savedWeaponGrps;
+    static ItemNameTable s_savedItemNames;
 
     static readonly CharacterRaceAnimation[] PlayerRaces =
     {
@@ -106,17 +108,38 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
     {
         s_savedItems = TablePacketServices.Items;
         s_savedAnimTweens = TablePacketServices.AnimTweens;
+        s_savedWeaponGrps = TablePacketServices.WeaponGrps;
+        s_savedItemNames = TablePacketServices.ItemNames;
         s_animTweens = AnimTweenTable.Instance;
         s_animTweens.Initialize();
+        var itemNames = new ItemNameTable();
+        itemNames.Initialize();
+        WeapongrpTable weaponGrps = WeapongrpTable.TryLoadForEditModeTests();
+        Assert.IsNotNull(weaponGrps, "Weapongrp_interlude.txt must load for lobby weapon token tests");
         s_items = new ItemTable();
         s_items.Initialize();
-        TablePacketServices.Bind(items: s_items, animTweens: s_animTweens);
+        TablePacketServices.Bind(
+            items: s_items,
+            animTweens: s_animTweens,
+            itemNames: itemNames,
+            weaponGrps: weaponGrps);
+        // ItemTable.Initialize() only registers the table; weapon rows are built in CacheItems()
+        // after WeaponGrps load (same order as TableInitializer.BuildAccountLobbyChunks).
+        s_items.CacheItems();
+        Assert.IsNotNull(s_items.GetWeapon(1), "Interlude item id 1 (Short Sword) must resolve after lobby table init");
         LineageWarriorAnimAlias.EnsureLoaded();
     }
 
     [OneTimeTearDown]
-    public void OneTimeTearDown() =>
-        TablePacketServices.Bind(items: s_savedItems, animTweens: s_savedAnimTweens);
+    public void OneTimeTearDown()
+    {
+        WeapongrpTable.UnloadForEditModeTests();
+        TablePacketServices.Bind(
+            items: s_savedItems,
+            animTweens: s_savedAnimTweens,
+            weaponGrps: s_savedWeaponGrps,
+            itemNames: s_savedItemNames);
+    }
 
     [Test]
     public void Pawn_prefabs_have_no_transitive_combat_controller_dependencies()
@@ -193,7 +216,7 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
     [Test]
     public void Lobby_Basic_wait_state_speeds_match_Player_Basic()
     {
-        AssertLobbyLocomotionSpeedsMatchPlayerBasic(LobbyWaitStateNames, "wait_hand", 0.1f);
+        AssertLobbyLocomotionSpeedsMatchPlayerBasic(LobbyWaitStateNames, "wait_hand", 1f);
     }
 
     [Test]

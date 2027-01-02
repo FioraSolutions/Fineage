@@ -115,5 +115,11 @@ namespace Fineage.Net.Contract
             info.Doors = doors;
             return info;
         }
+
+        public static byte[] EncodeDoorGateAnswer(DoorGateAnswerNetMsg m) =>
+            Write(w => w.WriteInt32(m.Response));
+
+        public static DoorGateAnswerNetMsg DecodeDoorGateAnswer(ReadOnlySpan<byte> p) =>
+            new() { Response = new Reader(p).ReadInt32() };
     }
 }

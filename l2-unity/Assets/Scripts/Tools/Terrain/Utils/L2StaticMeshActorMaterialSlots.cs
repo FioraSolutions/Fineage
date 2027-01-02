@@ -16,14 +16,18 @@ public static class L2StaticMeshActorMaterialSlots
         @"Material\s*=\s*(?<none>None|(?:Texture|Shader|FinalBlend|Combiner|Material|TexPanner|TexOscillator|TexRotator|TexScaler)'(?<path>[^']+)')",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    public static void AssignMissingSlots(GameObject root, string meshFbxPath, string meshRef)
-    {
-        if (AllRendererSlotsAssigned(root))
-            return;
+    public static void AssignMissingSlots(GameObject root, string meshFbxPath, string meshRef) =>
+        AssignMissingSlots(root, meshFbxPath, meshRef, null);
 
+    public static void AssignMissingSlots(
+        GameObject root,
+        string meshFbxPath,
+        string meshRef,
+        IReadOnlyDictionary<int, string> actorSkinOverrides)
+    {
         string propsPath = ResolvePropsPath(meshFbxPath, meshRef);
         string propsText = File.ReadAllText(propsPath);
-        var refs = ParseMaterialRefs(propsText);
+        var refs = NormalizeMaterialRefsForMesh(ParseMaterialRefs(propsText));
         if (refs.Count == 0)
         {
             throw new InvalidDataException("[StaticMesh] " + meshRef + " props at " + propsPath
@@ -49,12 +53,6 @@ public static class L2StaticMeshActorMaterialSlots
                 throw new InvalidDataException("[StaticMesh] " + meshRef + " has no MeshFilter/sharedMesh on renderer "
                     + mr.gameObject.name);
             }
-            if (refs.Count != submeshCount)
-            {
-                throw new InvalidDataException("[StaticMesh] " + meshRef + " props Materials[] count " + refs.Count
-                    + " != mesh submesh count " + submeshCount + " (props " + propsPath + ", mesh " + meshFbxPath + ")");
-            }
-
             Material[] mats = mr.sharedMaterials;
             if (mats == null || mats.Length == 0)
                 mats = new Material[submeshCount];
@@ -65,13 +63,43 @@ public static class L2StaticMeshActorMaterialSlots
                     expanded[i] = i < mats.Length ? mats[i] : null;
                 mats = expanded;
             }
+
+            string[] ueSlotNames = BuildUe2SlotNamesFromPropsRefs(refs);
+            Material[] alignMats = MaterialsForSubmeshAlignment(mats, meshFbxPath, submeshCount, meshRef);
+            int[] submeshToUeSlot = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
+                ueSlotNames,
+                alignMats,
+                submeshCount,
+                meshRef);
+
             bool changed = mr.sharedMaterials == null || mats.Length != mr.sharedMaterials.Length;
             for (int i = 0; i < mats.Length; i++)
             {
-                if (mats[i] != null)
+                string propsUeRef = refs[submeshToUeSlot[i]];
+                string overrideUeRef = null;
+                bool hasActorOverride = actorSkinOverrides != null
+                    && actorSkinOverrides.TryGetValue(i, out overrideUeRef)
+                    && !string.IsNullOrEmpty(overrideUeRef);
+
+                if (hasActorOverride)
+                {
+                    Material overrideMat = ResolveMaterial(overrideUeRef, meshPkg, meshRef, i);
+                    if (overrideMat == null)
+                    {
+                        throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + i
+                            + " actor Skins(" + i + ")='" + overrideUeRef + "' did not resolve (mesh " + meshFbxPath
+                            + ", props " + propsPath + ")");
+                    }
+                    if (mats[i] != overrideMat)
+                    {
+                        mats[i] = overrideMat;
+                        changed = true;
+                    }
+                    L2StaticMeshCommittedMatBinding.RequireTreeLeafShader(mats[i], meshRef, i, overrideUeRef);
                     continue;
-                string ueRef = i < refs.Count ? refs[i] : refs[refs.Count - 1];
-                if (ueRef == null)
+                }
+
+                if (propsUeRef == null)
                 {
                     if (mats[i] == null)
                     {
@@ -80,15 +108,35 @@ public static class L2StaticMeshActorMaterialSlots
                     }
                     continue;
                 }
-                Material mat = ResolveMaterial(ueRef, meshPkg, meshRef, i);
+
+                Material committed = L2StaticMeshCommittedMatBinding.LoadCommittedMaterial(propsUeRef, meshPkg);
+                if (committed != null)
+                {
+                    if (mats[i] != committed)
+                    {
+                        mats[i] = committed;
+                        changed = true;
+                    }
+                    L2StaticMeshCommittedMatBinding.RequireTreeLeafShader(mats[i], meshRef, i, propsUeRef);
+                    continue;
+                }
+
+                if (!L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(mats[i]))
+                {
+                    L2StaticMeshCommittedMatBinding.RequireTreeLeafShader(mats[i], meshRef, i, propsUeRef);
+                    continue;
+                }
+
+                Material mat = ResolveMaterial(propsUeRef, meshPkg, meshRef, i);
                 if (mat == null)
                 {
                     throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + i
-                        + " props Material='" + ueRef + "' did not resolve (mesh " + meshFbxPath
+                        + " props Material='" + propsUeRef + "' did not resolve (mesh " + meshFbxPath
                         + ", props " + propsPath + ")");
                 }
                 mats[i] = mat;
                 changed = true;
+                L2StaticMeshCommittedMatBinding.RequireTreeLeafShader(mats[i], meshRef, i, propsUeRef);
             }
             if (changed)
                 mr.sharedMaterials = mats;
@@ -100,11 +148,9 @@ public static class L2StaticMeshActorMaterialSlots
         string meshName = Path.GetFileNameWithoutExtension(meshFbxPath);
         string meshDir = Path.GetDirectoryName(meshFbxPath) ?? "";
         string committedDir = Path.Combine(meshDir, "StaticMesh").Replace('\\', '/');
-        if (!string.IsNullOrWhiteSpace(L2InterludeClientSettings.UModelExportRoot)
-            && TryResolvePropsFromUModelExport(meshRef, meshName, out string propsPath))
-            return propsPath;
-
-        if (TryResolvePropsInDir(committedDir, meshName, meshRef, out propsPath))
+        // Shipped Meta/StaticMesh props are lossless retail slot lists. umodel's per-export
+        // .props.txt can over-count Materials (e.g. whole-package bleed); never prefer that over committed.
+        if (TryResolvePropsInDir(committedDir, meshName, meshRef, out string propsPath))
             return propsPath;
 
         if (TryResolvePropsFromUModelExport(meshRef, meshName, out propsPath))
@@ -144,23 +190,6 @@ public static class L2StaticMeshActorMaterialSlots
         return TryResolvePropsInDir(exportStaticMeshDir, exportMeshName, meshRef, out propsPath)
             || (exportMeshName != meshName
                 && TryResolvePropsInDir(exportStaticMeshDir, meshName, meshRef, out propsPath));
-    }
-
-    static bool AllRendererSlotsAssigned(GameObject root)
-    {
-        foreach (MeshRenderer mr in root.GetComponentsInChildren<MeshRenderer>(true))
-        {
-            Material[] mats = mr.sharedMaterials;
-            if (mats == null || mats.Length == 0)
-                return false;
-            for (int i = 0; i < mats.Length; i++)
-            {
-                if (mats[i] == null)
-                    return false;
-            }
-        }
-
-        return true;
     }
 
     static bool TryResolvePropsInDir(string staticMeshDir, string meshName, string meshRef, out string propsPath)
@@ -223,13 +252,160 @@ public static class L2StaticMeshActorMaterialSlots
         return refs;
     }
 
+    /// <summary>
+    /// UE2 StaticMesh props often declare Materials[N] with <c>None</c> padding while the exported mesh
+    /// is a single render submesh. Collapse to one slot only when there is exactly one non-None material.
+    /// </summary>
+    /// <summary>
+    /// Blender FBX export can drop trailing submeshes; retail props still list the full Materials[N] array.
+    /// Assign the first <paramref name="submeshCount"/> slots (trailing entries are unused geometry).
+    /// </summary>
+    public static List<string> TrimRefsToSubmeshCount(List<string> refs, int submeshCount)
+    {
+        if (refs == null || submeshCount <= 0 || refs.Count <= submeshCount)
+            return refs;
+        return refs.GetRange(0, submeshCount);
+    }
+
+    public static string[] BuildUe2SlotNamesFromPropsRefs(List<string> refs)
+    {
+        var names = new string[refs.Count];
+        for (int i = 0; i < refs.Count; i++)
+        {
+            if (string.IsNullOrEmpty(refs[i]))
+            {
+                names[i] = string.Empty;
+                continue;
+            }
+            names[i] = L2Ue2MaterialChain.ShortName(refs[i]) ?? string.Empty;
+        }
+        return names;
+    }
+
+    public static List<string> MapPropsRefsToUnitySubmeshes(
+        List<string> propsRefs,
+        Material[] unityMaterials,
+        int unitySubmeshCount,
+        string meshRef)
+    {
+        string[] ueNames = BuildUe2SlotNamesFromPropsRefs(propsRefs);
+        int[] map = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
+            ueNames,
+            unityMaterials,
+            unitySubmeshCount,
+            meshRef);
+        var perSubmesh = new List<string>(unitySubmeshCount);
+        for (int u = 0; u < unitySubmeshCount; u++)
+            perSubmesh.Add(propsRefs[map[u]]);
+        return perSubmesh;
+    }
+
+    public static List<string> NormalizeMaterialRefsForMesh(List<string> refs)
+    {
+        if (refs == null || refs.Count == 0)
+            return refs;
+        int nonNull = 0;
+        string lone = null;
+        for (int i = 0; i < refs.Count; i++)
+        {
+            if (string.IsNullOrEmpty(refs[i]))
+                continue;
+            nonNull++;
+            lone = refs[i];
+        }
+
+        if (nonNull == 1 && refs.Count > 1)
+            return new List<string> { lone };
+        return refs;
+    }
+
+    static Material[] MaterialsForSubmeshAlignment(
+        Material[] rendererMats,
+        string meshFbxPath,
+        int submeshCount,
+        string meshRef)
+    {
+        if (!NeedsImportMaterialsForAlignment(rendererMats, submeshCount))
+            return rendererMats;
+        return LoadFbxImportMaterials(meshFbxPath, submeshCount, meshRef);
+    }
+
+    static bool NeedsImportMaterialsForAlignment(Material[] rendererMats, int submeshCount)
+    {
+        if (rendererMats == null || rendererMats.Length != submeshCount)
+            return true;
+        for (int i = 0; i < submeshCount; i++)
+        {
+            if (L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(rendererMats[i]))
+                return true;
+        }
+        return false;
+    }
+
+    static Material[] LoadFbxImportMaterials(string meshFbxPath, int submeshCount, string meshRef)
+    {
+        if (string.IsNullOrEmpty(meshFbxPath) || submeshCount <= 0)
+        {
+            throw new InvalidDataException("[StaticMesh] " + meshRef
+                + ": cannot use FBX import materials for submesh alignment (mesh path "
+                + (meshFbxPath ?? "(null)") + ", submeshCount " + submeshCount + ")");
+        }
+
+        string path = meshFbxPath.Replace('\\', '/');
+        GameObject fbxRoot = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (fbxRoot == null)
+        {
+            throw new InvalidDataException("[StaticMesh] " + meshRef
+                + ": FBX asset not found at " + path + " (needed for import material names)");
+        }
+
+        MeshRenderer mr = null;
+        MeshFilter[] meshFilters = fbxRoot.GetComponentsInChildren<MeshFilter>(true);
+        for (int f = 0; f < meshFilters.Length; f++)
+        {
+            MeshFilter mf = meshFilters[f];
+            if (mf.sharedMesh == null || mf.sharedMesh.subMeshCount != submeshCount)
+                continue;
+            mr = mf.GetComponent<MeshRenderer>();
+            if (mr != null)
+                break;
+        }
+
+        if (mr == null)
+        {
+            throw new InvalidDataException("[StaticMesh] " + meshRef
+                + ": FBX " + path + " has no MeshRenderer on a MeshFilter with subMeshCount "
+                + submeshCount);
+        }
+
+        Material[] importMats = mr.sharedMaterials;
+        if (importMats == null || importMats.Length != submeshCount)
+        {
+            throw new InvalidDataException("[StaticMesh] " + meshRef
+                + ": FBX " + path + " renderer '" + mr.gameObject.name
+                + "' has " + (importMats?.Length ?? 0) + " import materials, expected "
+                + submeshCount);
+        }
+
+        for (int i = 0; i < importMats.Length; i++)
+        {
+            if (importMats[i] == null)
+            {
+                throw new InvalidDataException("[StaticMesh] " + meshRef
+                    + ": FBX " + path + " import material slot " + i + " is null");
+            }
+        }
+
+        return importMats;
+    }
+
     static Material ResolveMaterial(string uePath, string meshPackageFolder, string meshRef, int slot)
     {
         string shortName = L2Ue2MaterialChain.ShortName(uePath);
         if (string.IsNullOrEmpty(shortName))
             throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + slot + ": empty material path");
 
-        string texPkg = TexturePackageForMeshPackage(meshPackageFolder);
+        string texPkg = L2StaticMeshMaterialRole.TexturePackageForMeshPackage(meshPackageFolder);
         string[] candidates =
         {
             "Assets/Resources/Data/Textures/" + texPkg + "/Materials/" + shortName + ".mat",
@@ -252,18 +428,47 @@ public static class L2StaticMeshActorMaterialSlots
                 return m;
         }
 
-        return null;
-    }
+        string bareContext = meshRef + " slot " + slot;
+        string fromUtilsBare = TextureUtils.GetMaterialPath(uePath);
+        if (!string.IsNullOrEmpty(fromUtilsBare))
+        {
+            Material bare = L2BareTextureMaterialBake.TryCreateOrLoad(uePath, fromUtilsBare, bareContext);
+            if (bare != null)
+                return bare;
+        }
 
-    static string TexturePackageForMeshPackage(string meshPkg)
-    {
-        if (string.IsNullOrEmpty(meshPkg))
-            return meshPkg;
-        if (meshPkg.EndsWith("_S", StringComparison.OrdinalIgnoreCase))
-            return meshPkg.Substring(0, meshPkg.Length - 2) + "_T";
-        if (meshPkg.EndsWith("_US", StringComparison.OrdinalIgnoreCase))
-            return meshPkg.Substring(0, meshPkg.Length - 3) + "_TX";
-        return meshPkg;
+        string wantName = shortName + ".mat";
+        if (!string.IsNullOrEmpty(meshPackageFolder))
+        {
+            string meshMatRoot = "Assets/Resources/Data/StaticMeshes/" + meshPackageFolder;
+            if (AssetDatabase.IsValidFolder(meshMatRoot))
+            {
+            foreach (string guid in AssetDatabase.FindAssets(shortName + " t:Material", new[] { meshMatRoot }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid).Replace('\\', '/');
+                if (!path.EndsWith("/Materials/" + wantName, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m != null)
+                    return m;
+            }
+            }
+        }
+
+        if (uePath.IndexOf('.') < 0)
+        {
+            foreach (string guid in AssetDatabase.FindAssets(shortName + " t:Material", new[] { "Assets/Resources/Data/Textures" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid).Replace('\\', '/');
+                if (!path.EndsWith("/Materials/" + wantName, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m != null)
+                    return m;
+            }
+        }
+
+        return null;
     }
 
     static string[] Prepend(string[] rest, string first)

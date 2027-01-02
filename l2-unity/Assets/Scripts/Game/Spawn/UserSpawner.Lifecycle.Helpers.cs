@@ -58,7 +58,7 @@ public sealed partial class UserSpawner
                 else
                 {
                     go.SetActive(false);
-                    UnityEngine.Object.Destroy(go);
+                    FineageObjectDestroy.Destroy(go);
                 }
             }
 
@@ -84,7 +84,7 @@ public sealed partial class UserSpawner
         {
             IPoolManager pool = ObjectPoolPacketServices.Pool;
             if (pool == null || !pool.ReturnToPool(ObjectType.User, go))
-                UnityEngine.Object.Destroy(go);
+                FineageObjectDestroy.Destroy(go);
             return null;
         }
 
@@ -125,14 +125,19 @@ public sealed partial class UserSpawner
             identity.Position,
             identity.Heading,
             localSimulatedCharacterController: false);
+
+        NetworkAnimationController animation = EntitySpawnShared.RequireAnimation<NetworkAnimationController>(
+            "UserSpawner", "user objectId=" + identity.Id + " name=" + identity.Name + " raceId=" + raceId, go);
+        EntitySpawnShared.BindPawnAnimationManager(
+            animation,
+            EntitySpawnShared.ResolveSpawnAnimations(world),
+            identity.Id);
+
         go.SetActive(true);
 
         UserGear gear = go.GetComponent<UserGear>();
         if (gear != null)
             gear.Initialize(identity.Id, raceId);
-
-        NetworkAnimationController animation = EntitySpawnShared.RequireAnimation<NetworkAnimationController>(
-            "UserSpawner", "user objectId=" + identity.Id + " name=" + identity.Name + " raceId=" + raceId, go);
 
         user.Initialize();
         EntitySpawnShared.InvalidateAnimNotifyRendererCacheForGearChange(go);

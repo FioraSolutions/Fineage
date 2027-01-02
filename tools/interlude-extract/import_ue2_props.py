@@ -25,6 +25,8 @@ Rules, all loud:
 * A destination that already holds different bytes is an error naming the file, never an
   overwrite, unless `--replace` says the export is the newer truth.
 * Every new file gets a `.meta` cloned from a committed props meta with a fresh guid.
+* When removing duplicate or wrong-path props from the tree, call ``remove_props_file`` so the
+  paired ``.meta`` is deleted too (CI meta-integrity rejects orphan metas).
 * A package with no folder in the tree is an error naming the package (a case mismatch is
   resolved to the folder already on disk; a genuinely new package needs its own decision).
 """
@@ -45,6 +47,11 @@ SUFFIX = ".props.txt"
 # Class folders that are not material objects: the pixels are a PNG, the mesh is an FBX.
 NON_MATERIAL_CLASSES = frozenset({"Texture"})
 MESH_CLASS = "StaticMesh"
+
+_EXTRACT = Path(__file__).resolve().parent
+if str(_EXTRACT) not in sys.path:
+    sys.path.insert(0, str(_EXTRACT))
+from props_layout_guard import skip_incoming_flat_export  # noqa: E402
 
 
 def _rel(path: Path) -> str:
@@ -116,6 +123,15 @@ def clone_meta(dest: Path, template: Path) -> None:
     meta.write_text(text, encoding="utf-8")
 
 
+def remove_props_file(dest: Path) -> None:
+    """Drop a committed props file and its Unity ``.meta`` together (never leave orphan metas)."""
+    meta = Path(str(dest) + ".meta")
+    if dest.is_file():
+        dest.unlink()
+    if meta.is_file():
+        meta.unlink()
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--src", type=Path, required=True, help="umodel export root (<pkg>/<Class>[/<Group>]/<Name>.props.txt)")
@@ -158,11 +174,24 @@ def main(argv: list[str] | None = None) -> int:
     errors: list[str] = []
     skipped_classes: set[str] = set()
     claimed: dict[Path, Path] = {}
+    # (package lower, props stem lower) -> one committed path (check-texture-alpha-import resolves by name)
+    by_object_name: dict[tuple[str, str], Path] = {}
     for pkg in packages:
         if not any(rel.parts[0] not in NON_MATERIAL_CLASSES for rel in
                    (p.relative_to(pkg) for p in pkg.rglob("*" + SUFFIX))):
             print(f"note: package {pkg.name} holds no material object", file=sys.stderr)
             continue
+        for root in roots:
+            if root == "StaticMeshes":
+                continue
+            corpus_pkg = repo_folder(root, pkg.name)
+            if corpus_pkg is None:
+                continue
+            for existing in corpus_pkg.rglob("*" + SUFFIX):
+                if existing.name.startswith("._"):
+                    continue
+                key = (pkg.name.lower(), existing.stem.lower())
+                by_object_name.setdefault(key, existing)
         for src in sorted(pkg.rglob("*" + SUFFIX)):
             if src.name.startswith("._"):
                 continue
@@ -175,10 +204,24 @@ def main(argv: list[str] | None = None) -> int:
                 errors.append(target)
                 continue
             dest, _root = target
+            corpus_pkg = dest.parent
+            prefix = RES / ROOTS[_root]
+            while corpus_pkg.parent != prefix:
+                corpus_pkg = corpus_pkg.parent
+            if skip_incoming_flat_export(corpus_pkg, rel, src, dry_run=args.check):
+                continue
             first = claimed.setdefault(dest, src)
             if first != src:
                 errors.append(f"CLASH {_rel(dest)}: both {first} and {src} map here")
                 continue
+            name_key = (pkg.name.lower(), dest.stem.lower())
+            prev_name = by_object_name.get(name_key)
+            if prev_name is not None and prev_name != dest:
+                errors.append(
+                    f"NAME_CLASH {_rel(dest)}: {dest.stem} already at {_rel(prev_name)} "
+                    f"(export {rel.as_posix()}; keep the umodel Class/Group path, never a second copy)")
+                continue
+            by_object_name[name_key] = dest
             if dest.exists():
                 if dest.read_bytes() == src.read_bytes():
                     identical += 1

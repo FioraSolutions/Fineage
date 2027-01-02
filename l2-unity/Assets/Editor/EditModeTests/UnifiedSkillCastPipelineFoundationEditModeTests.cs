@@ -21,7 +21,14 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
     int _deliverCount;
 
     [OneTimeSetUp]
-    public void BindSkillgrp() => EditModeSkillgrp.Bind();
+    public void BindSkillgrp()
+    {
+        EditModeSkillgrp.Bind();
+        EditModeAnimTween.Bind();
+    }
+
+    [OneTimeTearDown]
+    public void UnbindTables() => EditModeAnimTween.Unbind();
 
     [SetUp]
     public void SetUp()
@@ -111,7 +118,9 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
     public void Timeline_physical_sonic_blaster_uses_animation_contact()
     {
         using SkillPlanRealTiming fixture = new SkillPlanRealTiming(ObjectId, "MFighter");
-        MagicSkillUseDto use = fixture.Use(SonicBlaster, 1900, 3000, OtherTarget, 1);
+        int hitMs = SkillgrpHitMs(SonicBlaster);
+        int castMs = SkillgrpCastMs(SonicBlaster, hitMs);
+        MagicSkillUseDto use = fixture.Use(SonicBlaster, hitMs, castMs, OtherTarget, 1);
         SkillPlanKind kind = SkillExecutionPlanResolver.PlayerCastKindOf(use);
         AnimationCombo combo = SkillExecutionPlanResolver.CastComboOf(use);
         SkillExecutionPlan plan = fixture.Build(use, kind, combo.GetAnimCycle(), () => DualBody(fixture));
@@ -213,7 +222,7 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
     public void ReleaseIsIdempotent()
     {
         RecordingVisual visual = new RecordingVisual();
-        SkillCastSession session = StartSession(visual, WindStrike, 1200, OtherTarget);
+        SkillCastSession session = StartSession(visual, WindStrike, OtherTarget);
         session.NotifyReleased(300);
         SkillCastState afterFirst = session.State;
         session.NotifyReleased(900);
@@ -227,7 +236,7 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
     public void CancelReleasesOwnedResources()
     {
         RecordingVisual visual = new RecordingVisual();
-        SkillCastSession session = StartSession(visual, WindStrike, 2000, OtherTarget);
+        SkillCastSession session = StartSession(visual, WindStrike, OtherTarget);
         Assert.IsTrue(CastLease.IsHeldBy(ObjectId));
         session.Cancel();
         Assert.IsFalse(CastLease.IsHeldBy(ObjectId));
@@ -238,7 +247,7 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
     public void PreemptDetachesAnimationOnly()
     {
         RecordingVisual visual = new RecordingVisual();
-        SkillCastSession session = StartSession(visual, SonicBlaster, 2000, OtherTarget);
+        SkillCastSession session = StartSession(visual, SonicBlaster, OtherTarget);
         session.Preempt();
         Assert.IsTrue(session.AnimationDetached);
         Assert.AreEqual(1, visual.DetachCount);
@@ -341,7 +350,7 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
     public void CompleteReleasesEveryLease()
     {
         RecordingVisual visual = new RecordingVisual();
-        SkillCastSession session = StartSession(visual, PowerStrike, 1500, OtherTarget);
+        SkillCastSession session = StartSession(visual, PowerStrike, OtherTarget);
         Assert.IsTrue(_resources.IsHeld(session.CastId));
         session.Complete();
         Assert.IsFalse(_resources.IsHeld(session.CastId));
@@ -370,11 +379,12 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
             1, 1, SkillPlanKind.Magic, new[] { "none" },
             _ => new SkillPlanTiming(1000, 0f, SkillPlanPhaseLength.Clips(Array.Empty<float>()), 0f, 1, false, 0, 2000)));
 
-    SkillCastSession StartSession(RecordingVisual visual, int skillId, int hitMs, int targetId)
+    SkillCastSession StartSession(RecordingVisual visual, int skillId, int targetId)
     {
+        int hitMs = SkillgrpHitMs(skillId);
         SkillCastId id = _coordinator.NewCastId(ObjectId);
         MagicSkillUseDto use = Use(skillId, ObjectId, hitMs, targetId);
-        SkillTimelinePlan timeline = BuildTimeline(use);
+        SkillTimelinePlan timeline = BuildCoordinatorTimeline(use);
         return _coordinator.StartCast(
             SkillCastSnapshot.Capture(id, use, Actor(false), () => SkillCastTargetCapture.FromMagic(use, ObjectId)),
             timeline,
@@ -390,6 +400,23 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
         AnimationCombo combo = SkillExecutionPlanResolver.CastComboOf(use);
         SkillExecutionPlan plan = fixture.Build(use, kind, combo.GetAnimCycle(), () => DualBody(fixture));
         return SkillTimelinePlanResolver.Build(Snapshot(use, 1, false), plan);
+    }
+
+    /// <summary>Coordinator lifecycle tests do not need SpAtk body playback — empty magic plan avoids animator coupling.</summary>
+    static SkillTimelinePlan BuildCoordinatorTimeline(MagicSkillUseDto use)
+    {
+        int hitMs = use.HitTime;
+        int castMs = use.CastTime > 0 ? use.CastTime : SkillgrpCastMs(use.SkillId, hitMs);
+        SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
+            use.SkillId, use.SkillLvl, SkillPlanKind.Magic, new[] { "none" },
+            _ => new SkillPlanTiming(hitMs, 0f, SkillPlanPhaseLength.Clips(System.Array.Empty<float>()), 0f, 1, false, use.TargetId, castMs)));
+        return SkillTimelinePlanResolver.Build(
+            SkillCastSnapshot.Capture(
+                new SkillCastId(ObjectId, 1),
+                use,
+                new SkillActorProfile(new EntityHandle(ObjectId, 1), "MFighter", "dual", false),
+                () => SkillCastTargetCapture.FromMagic(use, ObjectId)),
+            plan);
     }
 
     static SkillBodyProfile DualBody(SkillPlanRealTiming fixture) =>
@@ -409,9 +436,27 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
 
     static MagicSkillUseDto Use(int skillId, int casterId, int hitMs, int targetId)
     {
+        int castMs = SkillgrpCastMs(skillId, hitMs);
         var use = new MagicSkillUseDto();
-        use.InitFromNet(casterId, targetId, skillId, 1, hitMs, Math.Max(hitMs, hitMs + 500), 0, 0, 0, 0, 0, 0, 0);
+        use.InitFromNet(casterId, targetId, skillId, 1, hitMs, castMs, 0, 0, 0, 0, 0, 0, 0);
         return use;
+    }
+
+    static int SkillgrpHitMs(int skillId, int level = 1)
+    {
+        Skillgrp row = TablePacketServices.SkillGrps.GetSkill(skillId, level);
+        Assert.NotNull(row, "skillgrp " + skillId + " level " + level);
+        return Mathf.RoundToInt((float)(row.HitTime * 1000.0));
+    }
+
+    static int SkillgrpCastMs(int skillId, int hitMs, int level = 1)
+    {
+        Skillgrp row = TablePacketServices.SkillGrps.GetSkill(skillId, level);
+        Assert.NotNull(row, "skillgrp " + skillId + " level " + level);
+        int tailMs = row.CoolTime > 0d
+            ? Mathf.RoundToInt((float)(row.CoolTime * 1000.0))
+            : 500;
+        return Math.Max(hitMs, hitMs + tailMs);
     }
 
     sealed class RecordingFacing : ISkillFacingDriver
@@ -434,7 +479,7 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
 
         public void DetachAnimation(in SkillCastId castId) => DetachCount++;
 
-        public void EndCast(in SkillCastId castId) => EndCount++;
+        public void EndCast(in SkillCastId castId, SkillCastEndReason reason) => EndCount++;
     }
 
     #endregion

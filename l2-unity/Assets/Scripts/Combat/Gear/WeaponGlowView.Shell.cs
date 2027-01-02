@@ -7,14 +7,20 @@ public sealed partial class WeaponGlowView
     public const string RangesampleResourcesPath = "Data/Animations/LineageWeapons/rangesample";
     public const string AuraFacesResourcesPrefix = "Data/SysTextures/LineageEffectsTextures/etc/";
 
-    // Unproven: native draw order unproven. The shell writes depth (ZWrite On), so drawing it
-    // one queue step above c_u effect materials (3000) prevents hiding wisps inside the shell.
+    // Retail order: EnchantAura shell at Transparent+1 (ZWrite On), then weapon c_u wisps on top (see #2929).
     public const int ShellRenderQueue = 3001;
+
+    /// <summary>
+    /// LineageEffect.c_u draw after the shell so +7 wave sprites are not washed out by additive EnchantAura.
+    /// Shell depth at <see cref="ShellRenderQueue"/> still occludes geometry behind the glow (#2929).
+    /// </summary>
+    public const int EffectRenderQueue = ShellRenderQueue + 1;
 
     static readonly int CubePropId = Shader.PropertyToID("_Cube");
     static readonly int Color1PropId = Shader.PropertyToID("_Color1");
     static readonly int Color2PropId = Shader.PropertyToID("_Color2");
     static readonly int FadePeriodPropId = Shader.PropertyToID("_FadePeriod");
+    static readonly int OpacityPropId = Shader.PropertyToID("_Opacity");
 
     // LineageEffectsTextures Aura001_Cube face order: +X, -X, +Y, -Y, +Z, -Z
     static readonly string[] AuraFaceNames =
@@ -71,6 +77,7 @@ public sealed partial class WeaponGlowView
 
         EnsureShellChild(shellMesh);
         WeaponGlowAxis.ComputeShellPose(
+            transform,
             state.ShellScaleUe,
             state.ShellOffsetUe,
             out _,
@@ -169,6 +176,7 @@ public sealed partial class WeaponGlowView
         mat.SetColor(Color1PropId, modulation.Color1);
         mat.SetColor(Color2PropId, modulation.Color2);
         mat.SetFloat(FadePeriodPropId, 1.0f);
+        mat.SetFloat(OpacityPropId, modulation.ShellOpacityScale);
 
         SharedMaterialsByLevel[key] = mat;
         return mat;

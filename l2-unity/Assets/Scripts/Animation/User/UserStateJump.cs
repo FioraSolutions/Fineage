@@ -16,7 +16,6 @@ public class UserStateJump : UserStateBase {
 
         SetBool("jump", false);
         SetBool("run_jump", false);
-        _audioHandler.PlaySound(CharacterSoundEvent.Jump_1);
         _lastNormalizedTime = 0;
     }
 
@@ -42,7 +41,5 @@ public class UserStateJump : UserStateBase {
             return;
         }
 
-        _audioHandler.PlaySound(CharacterSoundEvent.Step);
-        _audioHandler.PlaySound(CharacterSoundEvent.Step);
     }
 }

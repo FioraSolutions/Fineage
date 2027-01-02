@@ -27,6 +27,7 @@ public partial class TradeRequestWindow : L2PopupWindow
     private void WireTradePacketServices()
     {
         TradePacketServices.Bind(tradeRequest: this);
+        RegisterTradeRequestLocaleHook();
     }
 
     /// <summary>

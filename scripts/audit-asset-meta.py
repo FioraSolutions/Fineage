@@ -139,7 +139,7 @@ def _policy_summary(rules: dict) -> dict:
             continue
         texture_by_rule[expectation.rule_id] += 1
         text = meta.read_text(encoding="utf-8")
-        if not texture_meta_matches(text, expectation):
+        if not texture_meta_matches(text, expectation, rel):
             texture_drift += 1
 
     for audio in iter_policy_audio_paths():

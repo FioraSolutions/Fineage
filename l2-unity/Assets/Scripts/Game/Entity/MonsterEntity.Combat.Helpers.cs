@@ -48,8 +48,16 @@ public partial class MonsterEntity : NetworkEntity
 
         MonsterGear gear = (MonsterGear)_gear;
         Transform targetBone = gear.DetermineHitSide(hitPointCollider, target);
-        bool isSpecialBone = (targetBone == gear.GetHeadBone() || targetBone == gear.GetTailBone());
-        gear.SetPositionArrowRandomlyNearCenter( attach,  targetBone  , hitDirection , isSpecialBone);
+        if (targetBone == null)
+        {
+            Debug.LogError("[Attack] stuck arrow could not resolve hit bone monsterId="
+                + (Identity != null ? Identity.Id : 0) + " model=" + name
+                + "; arrow is not parented.");
+            return;
+        }
+
+        bool isSpecialBone = targetBone == gear.GetHeadBone() || targetBone == gear.GetTailBone();
+        gear.SetPositionArrowRandomlyNearCenter(attach, targetBone, hitPointCollider, hitDirection, isSpecialBone);
     }
 
     public void OnDestroyDepends()

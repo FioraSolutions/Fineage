@@ -10,7 +10,7 @@
 | UE2 Engine | `Fineage-ref-extracted/scripts/Engine.u/Pawn.uc`, `Actor.uc` |
 | `MeshAnimation` / notify layout | `tools/interlude-extract/MeshAnimationNotifyReader.java`, `l2-unity/docs/interlude-ref/packages/exports.part03.tsv` (ukx) |
 | Классы `LineageMonster.*` / `LineageNPC.*` | Пакеты `LineageMonster.u` / `lineagenpc.u` (экспорты в `l2-unity/docs/interlude-ref/packages/`); **отдельных `.uc` классов в `Fineage-ref-extracted/scripts/` нет** — поведение pawn + данные из `npcgrp` и MeshAnimation |
-| Runtime-таблица клиента | `l2-unity/Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt` (расширенный дамп поверх DAT) |
+| Runtime-таблица клиента | `l2-unity/Assets/StreamingAssets/Data/Meta/Npcgrp.txt` (расширенный дамп поверх DAT) |
 
 **Fineage:** парсер `NpcgrpTable`, модель `Npcgrp`, спавн `EntitySpawnShared`, анимации `AnimationManager` + `BaseAnimationController` / `NetworkAnimationController` (отдельных `NpcAnimationController` / `UserAnimationController` **нет** — сетевые NPC/мобы и удалённые игроки идут через `NetworkAnimationController`, локальный герой — `PlayerAnimationController`).
 
@@ -30,7 +30,7 @@ flowchart LR
     UC --> PlayAnim
   end
   subgraph fineage [Fineage Unity]
-    Classic[Npcgrp_Classic.txt]
+    Classic[Npcgrp.txt]
     Parser[NpcgrpTable]
     Model[ModelTable prefab]
     Net[NetworkAnimationController]
@@ -75,9 +75,9 @@ flowchart LR
 
 TSV: `Fineage-ref-extracted/dat/tsv/npcgrp.tsv:1-2`.
 
-### 2.2. Расширения `Npcgrp_Classic.txt` (не в DAT ddf)
+### 2.2. Расширения `Npcgrp.txt` (не в DAT ddf)
 
-Строка gremlin в runtime-файле добавляет коллизию, HP, слоты, drawscale, звук диалога, deco и т.д. (`Npcgrp_Classic.txt`, поля `collision_*`, `drawscale=-1.0`, `org_hp`, `slot_*`, `deco_effect`, `quest`, `sound_radius` …).
+Строка gremlin в runtime-файле добавляет коллизию, HP, слоты, drawscale, звук диалога, deco и т.д. (`Npcgrp.txt`, поля `collision_*`, `drawscale=-1.0`, `org_hp`, `slot_*`, `deco_effect`, `quest`, `sound_radius` …).
 
 ### 2.3. Масштаб и коллизия в оригинале
 
@@ -277,7 +277,7 @@ Gap: нет CI-гарда «каждое поле `npcgrp` Classic либо па
 
 | Guard | Тип | Что проверяет |
 |-------|-----|----------------|
-| `NpcgrpClassicFieldCoverageTests` | `tools/client-domain.Tests` | Каждый ключ в `Npcgrp_Classic.txt` ∈ {parsed keys} ∪ documented ignore set |
+| `NpcgrpClassicFieldCoverageTests` | `tools/client-domain.Tests` | Каждый ключ в `Npcgrp.txt` ∈ {parsed keys} ∪ documented ignore set |
 | `NpcSpeedAppliedEditModeTests` | EditMode | После spawn monster с `npc_speed≠1` animator `run_speed` или `UnitySpeedRun` отличается от baseline |
 | `SitWallClockVsUkxRateTests` | EditMode | Для MOrc `sit`: длительность CrossFade state ∈ [0.9,1.1]× `(frames/rate)` из `AnimNotifyTable` |
 | `NpcgrpUnusedSpeedScanner` | source scanner (full CI) | Запрет `npcgrp.Speed` без use-site кроме parser |

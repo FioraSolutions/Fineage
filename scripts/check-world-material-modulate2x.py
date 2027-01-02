@@ -11,8 +11,17 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+LIB = ROOT / "scripts" / "lib"
+if str(LIB) not in sys.path:
+    sys.path.insert(0, str(LIB))
+
+import tree_sway_materials as tree_sway  # noqa: E402
+
 ROLE_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-shader-role.tsv"
 COMMITTED_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-committed-mat.tsv"
+URP_LIT_BASELINE = ROOT / "scripts/world-material-urp-lit-committed-baseline.txt"
+MISSING_ALBEDO_BASELINE = ROOT / "scripts/world-material-missing-albedo-baseline.txt"
+ROLE_SHADER_PENDING = ROOT / "scripts/world-material-role-shader-pending-baseline.txt"
 URP_LIT = "933532a4fcc9baf4fa0491de14d08ed7"
 STATIC_MESH = "6461d5134e88a394a853599c274eba57"
 TREE_BARK = "a9c3e7b14f8d42c0b6e15a94d2c78f01"
@@ -38,7 +47,6 @@ ROLE_SHADERS = {
     "tree_leaf": {TREE_LEAF},
     "deco_grass": {DECO_GRASS},
     "flame_add": {FLAME_ADD},
-    # Flameset glow combiner (de_fire_glow_shader): Ue2Chain only, non-solid collision shell.
     "flame_glow": set(),
 }
 
@@ -50,6 +58,25 @@ TEX_ENV_FID_RE = re.compile(
     r"- _(?:BaseMap|MainTex):\s*\n\s*m_Texture: \{fileID: (?P<fid>-?\d+)",
     re.MULTILINE,
 )
+RENDER_TYPE_RE = re.compile(
+    r"stringTagMap:\s*\n\s*RenderType:\s*(\w+)",
+    re.MULTILINE,
+)
+SRC_BLEND_RE = re.compile(r"^\s*-\s*_SrcBlend:\s*(\d+)\s*$", re.MULTILINE)
+DST_BLEND_RE = re.compile(r"^\s*-\s*_DstBlend:\s*(\d+)\s*$", re.MULTILINE)
+
+WORLD_ROLES = frozenset({"static_mesh", "tree_leaf", "deco_grass", "flame_add", "flame_glow"})
+
+
+def load_path_baseline(path: Path) -> set[str]:
+    if not path.is_file():
+        raise FileNotFoundError(f"baseline missing: {path}")
+    out: set[str] = set()
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if line:
+            out.add(line.replace("\\", "/"))
+    return out
 
 
 def load_chain_guid() -> str:
@@ -89,39 +116,139 @@ def mat_shader_guid(mat_path: Path) -> str | None:
     return m.group(1) if m else None
 
 
-# Committed static_mesh mats with Modulate2X but no imported diffuse yet (props name texture missing in repo).
-KNOWN_MISSING_ALBEDO_STATIC_MESH_MATS = frozenset(
-    {
-        "l2-unity/Assets/Resources/Data/Textures/dion_northvillage_t/Materials/di_deco03_m.mat",
-        "l2-unity/Assets/Resources/Data/Textures/dion_northvillage_t/Materials/di_deco04_2sm.mat",
-        "l2-unity/Assets/Resources/Data/Textures/dion_northvillage_t/Materials/di_deco06_2sm.mat",
-        "l2-unity/Assets/Resources/Data/Textures/dion_northvillage_t/Materials/di_tent02b_2sm.mat",
-        "l2-unity/Assets/Resources/Data/Textures/dion_northvillage_t/Materials/di_tent03_2s.mat",
-        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/coffin_gray10_mask.mat",
-        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/cut_gray01_mask.mat",
-        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray01_mask.mat",
-        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray08_side.mat",
-        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray09_mask.mat",
-        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray10_mask.mat",
-        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray11_side.mat",
-        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray12_mask.mat",
-        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray13_mask.mat",
-        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray14_mask.mat",
-        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/tree_gray06_mask.mat",
-        "l2-unity/Assets/Resources/Data/Textures/giran_port_t/Materials/Giran_Port_T_alpha.mat",
-        "l2-unity/Assets/Resources/Data/Textures/world_bridge_t/Materials/Innadrile_bridge12m.mat",
-        "l2-unity/Assets/Resources/Data/Textures/world_bridge_t/Materials/Innadrile_bridge16m.mat",
-    }
-)
+def mat_text(mat_path: Path) -> str:
+    return mat_path.read_text(encoding="utf-8", errors="replace")
 
 
 def mat_has_albedo_texture(mat_path: Path) -> bool:
-    text = mat_path.read_text(encoding="utf-8", errors="replace")
+    text = mat_text(mat_path)
     for m in TEX_ENV_FID_RE.finditer(text):
-        fid = m.group("fid")
-        if fid != "0":
+        if m.group("fid") != "0":
             return True
     return False
+
+
+def sway_shader_class_deco_grass_keys() -> set[tuple[str, str]]:
+    """deco_grass role rows on sway meshes use TreeLeafModulate2X (#2004)."""
+    expectations = tree_sway.load_slot_expectations(require_mat_on_disk=False)
+    roles = load_roles()
+    out: set[tuple[str, str]] = set()
+    for key, exp in expectations.items():
+        if roles.get(key) == "deco_grass" and exp.family == "tree_leaf":
+            out.add(key)
+    return out
+
+
+def committed_rows_for_baseline() -> list[tuple[str, str, str, str]]:
+    """(rel_path, role, shader_guid, has_albedo) for shrink-only baseline checks."""
+    roles = load_roles()
+    committed = load_committed()
+    rows: list[tuple[str, str, str, str]] = []
+    for key, mat_path in committed.items():
+        role = roles.get(key)
+        if role not in WORLD_ROLES:
+            continue
+        guid = mat_shader_guid(mat_path)
+        if guid is None:
+            continue
+        rel = str(mat_path.relative_to(ROOT)).replace("\\", "/")
+        rows.append((rel, role, guid, "1" if mat_has_albedo_texture(mat_path) else "0"))
+    return rows
+
+
+def current_wrong_role_shader_paths(chain_guid: str, sway_deco_as_leaf: set[tuple[str, str]]) -> set[str]:
+    roles = load_roles()
+    committed = load_committed()
+    allowed_by_role = {
+        k: (v | {chain_guid} if chain_guid and k in ("static_mesh", "tree_leaf", "flame_glow") else set(v))
+        for k, v in ROLE_SHADERS.items()
+    }
+    allowed_by_role["flame_glow"] = {chain_guid}
+    wrong: set[str] = set()
+    for key, mat_path in committed.items():
+        role = roles.get(key)
+        if role not in allowed_by_role:
+            continue
+        guid = mat_shader_guid(mat_path)
+        if guid is None or guid == URP_LIT:
+            continue
+        rel = str(mat_path.relative_to(ROOT)).replace("\\", "/")
+        if guid not in allowed_by_role[role]:
+            if role == "deco_grass" and key in sway_deco_as_leaf and guid == TREE_LEAF:
+                continue
+            wrong.add(rel)
+    return wrong
+
+
+def check_shrink_only_baselines(chain_guid: str) -> list[str]:
+    errors: list[str] = []
+    urp_baseline = load_path_baseline(URP_LIT_BASELINE)
+    miss_baseline = load_path_baseline(MISSING_ALBEDO_BASELINE)
+    current_urp: set[str] = set()
+    current_missing: set[str] = set()
+    for rel, role, guid, has_albedo in committed_rows_for_baseline():
+        if guid == URP_LIT:
+            current_urp.add(rel)
+        if has_albedo == "0" and (
+            (role == "static_mesh" and guid in (STATIC_MESH, chain_guid))
+            or (role == "flame_glow" and guid == chain_guid)
+        ):
+            current_missing.add(rel)
+
+    for rel in sorted(current_urp - urp_baseline):
+        errors.append(
+            f"{rel} uses URP Lit ({URP_LIT}) on a world role row but is not listed in "
+            f"{URP_LIT_BASELINE.relative_to(ROOT)} (shrink-only #2526 backlog)"
+        )
+    for rel in sorted(urp_baseline - current_urp):
+        errors.append(
+            f"baseline lists {rel} as URP Lit but material is migrated — "
+            f"remove its line from {URP_LIT_BASELINE.relative_to(ROOT)}"
+        )
+
+    for rel in sorted(current_missing - miss_baseline):
+        errors.append(
+            f"{rel} has no _BaseMap/_MainTex albedo but is not listed in "
+            f"{MISSING_ALBEDO_BASELINE.relative_to(ROOT)} (shrink-only missing-texture backlog)"
+        )
+    for rel in sorted(miss_baseline - current_missing):
+        errors.append(
+            f"baseline lists {rel} as missing albedo but texture is assigned — "
+            f"remove its line from {MISSING_ALBEDO_BASELINE.relative_to(ROOT)}"
+        )
+
+    shader_pending = load_path_baseline(ROLE_SHADER_PENDING)
+    sway_deco = sway_shader_class_deco_grass_keys()
+    current_shader_wrong = current_wrong_role_shader_paths(chain_guid, sway_deco)
+    for rel in sorted(current_shader_wrong - shader_pending):
+        errors.append(
+            f"{rel} shader does not match role index and is not listed in "
+            f"{ROLE_SHADER_PENDING.relative_to(ROOT)} (shrink-only #2526 backlog)"
+        )
+    for rel in sorted(shader_pending - current_shader_wrong):
+        errors.append(
+            f"baseline lists {rel} as role/shader drift but shader now matches — "
+            f"remove its line from {ROLE_SHADER_PENDING.relative_to(ROOT)}"
+        )
+    return errors
+
+
+def check_flame_add_material(mat_path: Path, rel: str) -> list[str]:
+    text = mat_text(mat_path)
+    rt = RENDER_TYPE_RE.search(text)
+    if rt and rt.group(1) == "Opaque":
+        return [f"{rel} role=flame_add must not use RenderType Opaque (L2/World/FlameAdd is additive)"]
+    src_m = SRC_BLEND_RE.search(text)
+    dst_m = DST_BLEND_RE.search(text)
+    if src_m and dst_m:
+        # Unity BlendMode One=1, OneMinusSrcColor=6 — matches L2FlameAdd.shader.
+        src, dst = int(src_m.group(1)), int(dst_m.group(1))
+        if (src, dst) == (1, 0):
+            return [
+                f"{rel} role=flame_add has opaque _SrcBlend/_DstBlend ({src}/{dst}); "
+                "expected additive (One / OneMinusSrcColor) on FlameAdd"
+            ]
+    return []
 
 
 def check_static_mesh_shader_fog_source() -> list[str]:
@@ -136,13 +263,19 @@ def check_static_mesh_shader_fog_source() -> list[str]:
     return missing
 
 
-def check_roles(chain_guid: str) -> list[str]:
+def check_roles(chain_guid: str, urp_baseline: set[str]) -> list[str]:
     errors: list[str] = []
     roles = load_roles()
     committed = load_committed()
+    sway_deco_as_leaf = sway_shader_class_deco_grass_keys()
     allowed_by_role = {
-        k: (v | {chain_guid} if chain_guid else set(v)) for k, v in ROLE_SHADERS.items()
+        k: (v | {chain_guid} if chain_guid and k in ("static_mesh", "tree_leaf", "flame_glow") else set(v))
+        for k, v in ROLE_SHADERS.items()
     }
+    allowed_by_role["flame_glow"] = {chain_guid}
+    miss_baseline = load_path_baseline(MISSING_ALBEDO_BASELINE)
+    shader_pending = load_path_baseline(ROLE_SHADER_PENDING)
+
     for key, mat_path in committed.items():
         role = roles.get(key)
         if role is None:
@@ -159,36 +292,55 @@ def check_roles(chain_guid: str) -> list[str]:
             continue
         rel = str(mat_path.relative_to(ROOT)).replace("\\", "/")
         if guid == URP_LIT:
-            errors.append(
-                f"{rel} uses URP Lit ({URP_LIT}); "
-                f"role={role} requires Modulate2X / chain shader (#2526)"
-            )
+            if rel not in urp_baseline:
+                errors.append(
+                    f"{rel} uses URP Lit ({URP_LIT}); "
+                    f"role={role} requires Modulate2X / chain shader (#2526)"
+                )
             continue
         if guid == SPEEDTREE and rel in KNOWN_SPEEDTREE_COMMITTED_MATS:
             continue
         if guid not in allowed_by_role[role]:
+            if role == "deco_grass" and key in sway_deco_as_leaf and guid == TREE_LEAF:
+                pass
+            elif rel in shader_pending:
+                continue
+            else:
+                errors.append(
+                    f"{mat_path.relative_to(ROOT)} shader guid {guid} not allowed for role {role}"
+                )
+                continue
+        elif role == "deco_grass" and key in sway_deco_as_leaf and guid != TREE_LEAF:
             errors.append(
-                f"{mat_path.relative_to(ROOT)} shader guid {guid} not allowed for role {role}"
+                f"{rel} role=deco_grass on sway Shader slot must use TreeLeafModulate2X ({TREE_LEAF}), not {guid}"
             )
             continue
+        elif role == "deco_grass" and key in sway_deco_as_leaf and guid == TREE_LEAF:
+            speed = tree_sway.read_mat_sway_speed(mat_path)
+            if speed is None:
+                errors.append(f"{rel} sway deco_grass on TreeLeafModulate2X missing _SwaySpeed")
+        if role == "flame_add" and guid == FLAME_ADD:
+            errors.extend(check_flame_add_material(mat_path, rel))
         if (
             role == "static_mesh"
-            and guid == STATIC_MESH
-            and rel not in KNOWN_MISSING_ALBEDO_STATIC_MESH_MATS
+            and guid in (STATIC_MESH, chain_guid)
+            and rel not in miss_baseline
             and not mat_has_albedo_texture(mat_path)
         ):
             errors.append(
-                f"{rel} uses StaticMeshModulate2X but has no _BaseMap/_MainTex albedo assigned"
+                f"{rel} uses world shader {guid} but has no _BaseMap/_MainTex albedo assigned"
             )
     return errors
 
 
 def self_test() -> None:
-    assert URP_LIT in ROLE_SHADERS["static_mesh"] or URP_LIT != STATIC_MESH
     tmp = ROOT / "l2-unity/Assets/Resources/Data/Textures/field_deco_T/Materials/orcstone5.mat"
     if tmp.is_file():
         guid = mat_shader_guid(tmp)
         assert guid is not None
+    load_path_baseline(URP_LIT_BASELINE)
+    load_path_baseline(MISSING_ALBEDO_BASELINE)
+    load_path_baseline(ROLE_SHADER_PENDING)
     print("check-world-material-modulate2x: self-test ok")
 
 
@@ -197,9 +349,12 @@ def main() -> int:
         self_test()
         return 0
     chain_guid = load_chain_guid()
-    ROLE_SHADERS["static_mesh"] = ROLE_SHADERS["static_mesh"] | {chain_guid}
-    ROLE_SHADERS["tree_leaf"] = ROLE_SHADERS["tree_leaf"] | {chain_guid}
-    errors = check_static_mesh_shader_fog_source() + check_roles(chain_guid)
+    urp_baseline = load_path_baseline(URP_LIT_BASELINE)
+    errors = (
+        check_static_mesh_shader_fog_source()
+        + check_shrink_only_baselines(chain_guid)
+        + check_roles(chain_guid, urp_baseline)
+    )
     if errors:
         print(f"check-world-material-modulate2x: {len(errors)} problem(s)", file=sys.stderr)
         for e in errors[:40]:

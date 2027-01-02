@@ -19,8 +19,10 @@ public sealed class CombatEventPipeline
         public int SilentEpoch = -1;
         public int ReviveEpoch;
         public int SwingSerial;
+        public int CastSerial;
         public bool SwingSoulshot;
         public readonly HashSet<long> FiredHits = new HashSet<long>();
+        public readonly HashSet<long> FiredSpellRows = new HashSet<long>();
         public readonly Dictionary<string, int> ClipNotifyLastKey = new Dictionary<string, int>();
         public readonly List<ExpectedDamage> Expected = new List<ExpectedDamage>();
     }
@@ -72,20 +74,37 @@ public sealed class CombatEventPipeline
         attacker.SwingSerial++;
         attacker.FiredHits.Clear();
         attacker.SwingSoulshot = rows != null && rows.Count > 0 && rows[0].Flags.Soulshot;
-        if (rows != null)
-        {
-            float now = _clock();
-            for (int i = 0; i < rows.Count; i++)
-            {
-                CombatHitRow row = rows[i];
-                if (row.Flags.Miss || row.Damage <= 0)
-                    continue;
-                ActorState target = Actor(row.TargetId);
-                target.Expected.Add(new ExpectedDamage { Remaining = row.Damage, ExpiresAt = now + ExpectedDamageLifetimeSec });
-            }
-        }
-
+        BookExpectedDamageFromRows(rows);
         return attacker.SwingSerial;
+    }
+
+    /// <summary>
+    /// MagicSkillLaunched spell rows: book status HP against duplicate DoT hits only. Does not start a melee swing
+    /// (no SwingSerial / SwingSoulshot) so clip notifies and soulshot swing audio stay on the real Attack packet.
+    /// </summary>
+    public int OnSpellCastPacket(int casterId, IReadOnlyList<CombatHitRow> rows)
+    {
+        ActorState caster = Actor(casterId);
+        caster.CastSerial++;
+        caster.FiredSpellRows.Clear();
+        caster.SwingSoulshot = false;
+        BookExpectedDamageFromRows(rows);
+        return caster.CastSerial;
+    }
+
+    void BookExpectedDamageFromRows(IReadOnlyList<CombatHitRow> rows)
+    {
+        if (rows == null)
+            return;
+        float now = _clock();
+        for (int i = 0; i < rows.Count; i++)
+        {
+            CombatHitRow row = rows[i];
+            if (row.Flags.Miss || row.Damage <= 0)
+                continue;
+            ActorState target = Actor(row.TargetId);
+            target.Expected.Add(new ExpectedDamage { Remaining = row.Damage, ExpiresAt = now + ExpectedDamageLifetimeSec });
+        }
     }
 
     // ---- hit time ------------------------------------------------------------------------------------------------
@@ -120,8 +139,10 @@ public sealed class CombatEventPipeline
         if (attackerId != 0)
         {
             ActorState atk = Actor(attackerId);
-            long key = (long)atk.SwingSerial * 64 + hitIndex;
-            if (!atk.FiredHits.Add(key))
+            HashSet<long> fired = weaponImpact ? atk.FiredHits : atk.FiredSpellRows;
+            int serial = weaponImpact ? atk.SwingSerial : atk.CastSerial;
+            long key = (long)serial * 64 + hitIndex;
+            if (!fired.Add(key))
                 return false;
         }
 
@@ -218,7 +239,9 @@ public sealed class CombatEventPipeline
         state.DeathEpoch++;
         state.ReviveEpoch++;
         state.SwingSerial = 0;
+        state.CastSerial = 0;
         state.FiredHits.Clear();
+        state.FiredSpellRows.Clear();
         state.Expected.Clear();
         return wasDead;
     }

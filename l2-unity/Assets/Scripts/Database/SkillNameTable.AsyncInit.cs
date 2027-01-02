@@ -7,33 +7,11 @@ public partial class SkillNameTable
 {
     public IEnumerator InitializeAsync()
     {
-        string classic = Path.Combine(Application.streamingAssetsPath, "Data/Meta/SkillName_Classic-eu.txt");
-        string interlude = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Skillname_interlude-e.txt");
-        yield return BackgroundTableParseHost.Run(
-            new[] { classic, interlude },
-            ParsePayloads,
-            ApplyParseState);
-    }
-
-    sealed class SkillNameParseState
-    {
-        public Dictionary<int, Dictionary<int, SkillNameData>> Names;
-    }
-
-    SkillNameParseState ParsePayloads(IReadOnlyList<string> texts)
-    {
-        var names = new Dictionary<int, Dictionary<int, SkillNameData>>();
-        _names = names;
-        var scratch = new SkillNameTable();
-        if (texts.Count > 0 && texts[0] != null)
-            scratch.ReadActionsFromText(texts[0]);
-        if (texts.Count > 1 && texts[1] != null)
-            scratch.ReadNameInterludeFromText(texts[1]);
-        return new SkillNameParseState { Names = names };
-    }
-
-    void ApplyParseState(SkillNameParseState state)
-    {
-        _names = state?.Names ?? new Dictionary<int, Dictionary<int, SkillNameData>>();
+        _loggedMissingKeys.Clear();
+        string dataPath = Path.Combine(Application.streamingAssetsPath, InterludeSkillNameRelativePath);
+        yield return BackgroundTableParseHost.RunSingleFile(
+            dataPath,
+            text => LocalizedMetaTableMerge.ParseSkillNamesWithLocale(InterludeSkillNameRelativePath, text),
+            parsed => _names = parsed ?? new Dictionary<int, Dictionary<int, SkillNameData>>());
     }
 }

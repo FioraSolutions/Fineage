@@ -8,21 +8,26 @@ Shader "Hidden/L2TerrainSplatUvProbe"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
-            #include "../World/L2TerrainCommon.hlsl"
+            #include "../../Resources/Data/Shaders/World/L2TerrainSplatUvLaw.hlsl"
 
             float2 _ProbeMeshUv;
             float4 _ProbeSplatGrid;
+
+            struct appdata
+            {
+                float4 vertex : POSITION;
+            };
 
             struct v2f
             {
                 float4 pos : SV_POSITION;
             };
 
-            v2f vert(uint id : SV_VertexID)
+            // Graphics.Blit supplies POSITION-only fullscreen verts; SV_VertexID proc draws do not run here.
+            v2f vert(appdata v)
             {
                 v2f o;
-                float2 uv = float2((id << 1) & 2, id & 2);
-                o.pos = float4(uv * 2.0 - 1.0, 0.0, 1.0);
+                o.pos = UnityObjectToClipPos(v.vertex);
                 return o;
             }
 

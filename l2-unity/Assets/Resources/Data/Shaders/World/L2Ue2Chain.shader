@@ -29,6 +29,7 @@ Shader "L2/World/Ue2Chain"
         _HasEnv ("Has Env", Float) = 0
         _HasCombine ("Has Combine", Float) = 0
         _HasCombineMask ("Has Combine Mask", Float) = 0
+        _CombineMaskVertexColor ("Combiner Mask From Vertex Color", Float) = 0
         _CombineModulateScale ("Combiner Modulate Scale", Float) = 1
         _CombineInvertMask ("Combiner Invert Mask", Float) = 0
         _HasCombineMaterial2Color ("Combiner Material2 Is Color", Float) = 0
@@ -84,6 +85,7 @@ Shader "L2/World/Ue2Chain"
         float _HasEnv;
         float _HasCombine;
         float _HasCombineMask;
+        float _CombineMaskVertexColor;
         float _CombineModulateScale;
         float _CombineInvertMask;
         float _HasCombineMaterial2Color;
@@ -139,7 +141,7 @@ Shader "L2/World/Ue2Chain"
     // opaque range against the DepthOnly / DepthNormalsOnly prepass, so forward and both
     // prepass passes must clip on exactly the same alpha (diffuse * BaseColor, Combiner,
     // opacity map), not on a raw texture sample.
-    float4 L2_ChainDiffuse(float2 uv)
+    float4 L2_ChainDiffuse(float2 uv, float4 vertexColor)
     {
         float4 diff = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, TRANSFORM_TEX(uv, _BaseMap)) * _BaseColor;
         if (_HasCombine > 0.5)
@@ -147,9 +149,14 @@ Shader "L2/World/Ue2Chain"
             float4 b = _HasCombineMaterial2Color > 0.5
                 ? _CombineMaterial2Color
                 : SAMPLE_TEXTURE2D(_CombineMap, sampler_CombineMap, TRANSFORM_TEX(uv, _CombineMap));
-            float4 mask = _HasCombineMask > 0.5
-                ? SAMPLE_TEXTURE2D(_CombineMask, sampler_CombineMask, TRANSFORM_TEX(uv, _CombineMask))
-                : float4(1, 1, 1, 1);
+            float4 mask = float4(1, 1, 1, 1);
+            if (_HasCombineMask > 0.5)
+            {
+                if (_CombineMaskVertexColor > 0.5)
+                    mask = vertexColor;
+                else
+                    mask = SAMPLE_TEXTURE2D(_CombineMask, sampler_CombineMask, TRANSFORM_TEX(uv, _CombineMask));
+            }
             diff = L2_Combine(diff, b, mask);
         }
         return diff;
@@ -252,7 +259,7 @@ Shader "L2/World/Ue2Chain"
             half4 Frag(Varyings IN) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
-                float4 diff = L2_ChainDiffuse(IN.uv);
+                float4 diff = L2_ChainDiffuse(IN.uv, IN.color);
                 if (_HasDetail > 0.5)
                 {
                     // TRANSFORM_TEX applies _DetailMap_ST.xy to .xy of its first argument: the scaled UVs must be a
@@ -263,6 +270,11 @@ Shader "L2/World/Ue2Chain"
                 }
 
                 float alpha = L2_ChainCutoutAlpha(diff, IN.uv);
+                // Opaque OB_Normal (Opacity=None, no AlphaTest): retail does not use diffuse
+                // texture alpha for framebuffer output — Dion_NV *_light walls (di_wall11_win)
+                // store lighting in RGB with A=0 on most texels and drew see-through (#2725).
+                if (_AlphaClip < 0.5 && _HasOpacity < 0.5 && _SrcBlend == 1 && _DstBlend == 0)
+                    alpha = 1.0;
 
                 float3 ambient = L2_OrWhite(_L2StaticMeshAmbient.rgb);
                 float3 color0 = saturate(IN.color.rgb * ambient * 0.5);
@@ -346,7 +358,7 @@ Shader "L2/World/Ue2Chain"
             half DepthFrag(DepthVaryings IN) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
-                L2_ChainCutoutAlpha(L2_ChainDiffuse(IN.uv), IN.uv);
+                L2_ChainCutoutAlpha(L2_ChainDiffuse(IN.uv, float4(1, 1, 1, 1)), IN.uv);
                 return 0;
             }
             ENDHLSL
@@ -395,7 +407,7 @@ Shader "L2/World/Ue2Chain"
             half4 DepthNormalsFrag(DNVaryings IN) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
-                L2_ChainCutoutAlpha(L2_ChainDiffuse(IN.uv), IN.uv);
+                L2_ChainCutoutAlpha(L2_ChainDiffuse(IN.uv, float4(1, 1, 1, 1)), IN.uv);
                 return half4(normalize(IN.normalWS) * 0.5 + 0.5, 0);
             }
             ENDHLSL

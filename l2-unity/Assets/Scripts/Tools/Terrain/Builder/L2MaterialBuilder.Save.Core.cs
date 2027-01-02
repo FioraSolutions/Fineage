@@ -63,7 +63,7 @@ public partial class L2MaterialBuilder
         return material;
     }
 
-    static Texture2D LoadTextureForEval(string reference, string resolvingMaterialPackage)
+    public static Texture LoadTextureForEval(string reference, string resolvingMaterialPackage)
     {
         if (string.IsNullOrEmpty(reference))
             return null;
@@ -77,11 +77,15 @@ public partial class L2MaterialBuilder
             throw new InvalidDataException("[MaterialBuilder] texture reference '" + reference + "' missing (" + detail + ")");
         }
         string assetsRoot = Path.Combine(Application.dataPath, "Resources");
+        string baseAssetPath = "Assets/Resources/" + resourcePath.Replace('\\', '/');
+        Cubemap cubemap = AssetDatabase.LoadAssetAtPath<Cubemap>(baseAssetPath + ".cubemap");
+        if (cubemap != null)
+            return cubemap;
         for (int i = 0; i < TextureResourceExtensions.Length; i++)
         {
             string ext = TextureResourceExtensions[i];
             string diskPath = Path.Combine(assetsRoot, resourcePath + ext);
-            string assetPath = "Assets/Resources/" + resourcePath.Replace('\\', '/') + ext;
+            string assetPath = baseAssetPath + ext;
             if (!File.Exists(diskPath))
                 continue;
             Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
@@ -89,7 +93,7 @@ public partial class L2MaterialBuilder
                 return texture;
         }
         throw new InvalidDataException("[MaterialBuilder] texture reference '" + reference + "' index path Assets/Resources/"
-            + resourcePath + " has no committed image on disk");
+            + resourcePath + " has no committed image or cubemap on disk");
     }
 }
 #endif

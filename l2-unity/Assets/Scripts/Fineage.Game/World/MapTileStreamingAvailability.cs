@@ -34,7 +34,15 @@ public static class MapTileStreamingAvailability
         if (loadedTiles.Contains(tile))
             return true;
         if (!canLoadTile(tile))
+        {
+            if (MapTileCatalogGap.IsPendingInterludeShipTile(tile))
+            {
+                MapTileCatalogGap.LogShipTileMissingFromStreamingCatalogOnce(tile);
+                return true;
+            }
+
             return true;
+        }
         if (phase == MapTilePrefabTileLoadState.Phase.Failed)
             return true;
         return false;

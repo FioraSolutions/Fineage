@@ -108,7 +108,7 @@ public sealed class NpcPickVolumeCatalogGrowth3017EditModeTests
     static Dictionary<string, Npcgrp> LoadDefaultNpcgrpByMesh()
     {
         var map = new Dictionary<string, Npcgrp>(StringComparer.OrdinalIgnoreCase);
-        string npcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt";
+        string npcgrpPath = "Assets/StreamingAssets/Data/Meta/Npcgrp.txt";
         foreach (string line in File.ReadAllLines(npcgrpPath))
         {
             if (line.IndexOf("mesh_name=", StringComparison.Ordinal) < 0)

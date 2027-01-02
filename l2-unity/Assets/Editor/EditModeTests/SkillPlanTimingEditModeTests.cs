@@ -21,6 +21,8 @@ public sealed class SkillPlanTimingEditModeTests
     SkillgrpTable _skills;
     GameObject _root;
     PlayerEntity _caster;
+    IAnimationManager _savedAnimations;
+    IAnimationManager _savedAnimationPackets;
 
     [OneTimeSetUp]
     public void LoadSkillgrp()
@@ -37,13 +39,32 @@ public sealed class SkillPlanTimingEditModeTests
     [SetUp]
     public void NewCaster()
     {
+        _savedAnimations = ServicePacketServices.Animations;
+        _savedAnimationPackets = AnimationPacketServices.Animations;
+        AnimationPacketServices.UnbindGameScope();
+        ControllerPacketServices.UnbindGameScope();
+        GamePacketServices.UnbindGameScope();
+        ServicePacketServices.EditorClearAnimationsBinding();
+
         _root = new GameObject("TimingCaster");
         _caster = _root.AddComponent<PlayerEntity>();
         _caster.Identity = new EntityIdentity { Id = ObjectId };
     }
 
     [TearDown]
-    public void DestroyCaster() => UnityEngine.Object.DestroyImmediate(_root);
+    public void DestroyCaster()
+    {
+        if (_savedAnimations != null)
+            ServicePacketServices.Bind(animations: _savedAnimations);
+        else
+            ServicePacketServices.EditorClearAnimationsBinding();
+        if (_savedAnimationPackets != null)
+            AnimationPacketServices.Bind(animations: _savedAnimationPackets);
+        else
+            AnimationPacketServices.UnbindGameScope();
+        SkillCastPipelinePacketServices.Pipeline.Clear();
+        UnityEngine.Object.DestroyImmediate(_root);
+    }
 
     static SkillPlanTiming Timing(int serverMs, float flightMs = 0f, float[] clips = null, int target = 0, float shot = 0f) =>
         new SkillPlanTiming(serverMs, flightMs, SkillPlanPhaseLength.Clips(clips ?? Array.Empty<float>()), shot, 1, false, target, 0);
@@ -235,37 +256,52 @@ public sealed class SkillPlanTimingEditModeTests
     [UnityTest]
     public System.Collections.IEnumerator Cast_without_body_animation_runs_an_empty_plan_and_releases_the_channel_once()
     {
+        var manager = new AnimationManager();
+        IAnimationManager prevAnim = ControllerPacketServices.Animations;
+        ControllerPacketServices.Bind(animations: manager);
+        EntityHandle pawn = manager.RegisterController(
+            ObjectId,
+            new SkillAnimationUnplayablePhaseEditModeTests.FakeAnimationController("TimingCaster"),
+            _caster);
+
         SkillExecutor executor = _root.AddComponent<SkillExecutor>();
         var ends = new List<SkillRunEnd>();
         executor.OnAllAnimationFinished += (_, end, __) => ends.Add(end);
-        Skillgrp row = TablePacketServices.SkillGrps.GetSkill(WindStrike, 1);
-
-        MagicSkillUseDto use1 = Use(WindStrike, OtherId, 80);
-        use1.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
-        SkillExecutionPlan plan = executor.ExecuteCast(
-            use1, _caster, SkillPlanKind.Magic,
-            SkillExecutionPlanResolver.NoBodyAnimationCombo(row.Animation), null, out Task run);
-
-        Assert.IsNotNull(plan);
-        Assert.AreEqual(0, plan.Phases.Count);
-        Assert.IsFalse(run.IsCompleted, "presentation hold is asynchronous");
-        float budget = 5f;
-        while (!run.IsCompleted && budget > 0f)
+        try
         {
-            budget -= 0.05f;
-            yield return null;
-        }
+            Skillgrp row = TablePacketServices.SkillGrps.GetSkill(WindStrike, 1);
 
-        Assert.IsTrue(run.IsCompleted, "presentation hold must finish");
-        Assert.IsFalse(run.IsFaulted);
-        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "one exit, once");
-        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the run released the channel");
-        Assert.IsFalse(MagicSkillPresentation.CancelCastChannel(ObjectId, "after-run"), "nothing left for a second release");
-        MagicCastData cast = _caster.GetMagicCastData();
-        Assert.AreEqual(WindStrike, cast.SkillId);
-        Assert.AreEqual(1.5f, cast.HitTime, 1e-4f);
-        AnimChannel.Clear();
-        CastLease.Clear();
+            MagicSkillUseDto use1 = Use(WindStrike, OtherId, 80);
+            SkillExecutionPlan plan = executor.ExecuteCast(
+                use1, _caster, SkillPlanKind.Magic,
+                SkillExecutionPlanResolver.NoBodyAnimationCombo(row.Animation), null, out Task run);
+
+            Assert.IsNotNull(plan);
+            Assert.AreEqual(0, plan.Phases.Count);
+            Assert.IsFalse(run.IsCompleted, "presentation hold is asynchronous");
+            float budget = 5f;
+            while (!run.IsCompleted && budget > 0f)
+            {
+                budget -= 0.05f;
+                yield return null;
+            }
+
+            Assert.IsTrue(run.IsCompleted, "presentation hold must finish");
+            Assert.IsFalse(run.IsFaulted);
+            CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "one exit, once");
+            Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the run released the channel");
+            Assert.IsFalse(MagicSkillPresentation.CancelCastChannel(ObjectId, "after-run"), "nothing left for a second release");
+            MagicCastData cast = _caster.GetMagicCastData();
+            Assert.AreEqual(WindStrike, cast.SkillId);
+            Assert.AreEqual(1.5f, cast.HitTime, 1e-4f);
+        }
+        finally
+        {
+            manager.UnregisterController(pawn);
+            ControllerPacketServices.Bind(animations: prevAnim);
+            AnimChannel.Clear();
+            CastLease.Clear();
+        }
     }
 
     /// <summary>DeepSeek r2 #5: a missing runner is an explicit error, not a NullReferenceException.</summary>

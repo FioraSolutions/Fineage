@@ -47,6 +47,7 @@ public partial class StatusWindow
         _MPBar = RequireElement("MPBar__fill");
         _EXPBarBG = RequireElement("EXPBar");
         _EXPBar = RequireElement("EXPBar__fill");
+        InterludeHudGaugeBarLabelStyle.WireNativeStatusWndCaptionShadows(_windowEle);
 
         VisualElement grip = RequireElement("StatusWndRightTex");
         if (grip != null)
@@ -60,6 +61,7 @@ public partial class StatusWindow
 
         float minWidth = Mathf.Max(_statusWindowMinWidth, InterludeStatusWndWidth);
         AttachInvisibleHorizontalResize(grip, minWidth, _statusWindowMaxWidth);
+        WireStatusGaugeLocalization();
     }
 
     VisualElement RequireElement(string elementName)

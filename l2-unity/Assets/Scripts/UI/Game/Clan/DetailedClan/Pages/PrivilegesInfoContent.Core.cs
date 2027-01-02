@@ -62,6 +62,7 @@ public partial class PrivilegesInfoContent : AbstractClanContent
         if (content != null & page != null)
         {
             content.Add(page);
+            ClanWindow.ApplyDetailedClanSubtreeStaticLabels(page);
         }
     }
 }

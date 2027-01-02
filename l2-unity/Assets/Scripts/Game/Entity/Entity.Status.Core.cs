@@ -31,11 +31,21 @@ public partial class Entity
 
     public void SetDead(bool dead)
     {
-       _dead = dead;
-        if(_dead) Status.SetHp(0);
+        bool wasDead = _dead;
+        _dead = dead;
+        if (_dead)
+        {
+            if (Status == null)
+                Status = new Status();
+            Status.SetHp(0);
+        }
         // A living entity (spawn, wake-up, reused object id) is alive for the combat pipeline too.
-        else CombatPipelineRuntime.SyncAlive(this);
+        else
+            CombatPipelineRuntime.SyncAlive(this);
         NpcPickVolumeLifeSync.SyncForEntity(this);
+        // Living spawn calls SetDead(false) before gameplay CC exists; only revive restores corpse-disabled CC (#3048).
+        if (!_dead && wasDead)
+            NpcCorpseCharacterControllerLifeSync.RestoreLivingCollision(this);
     }
 
     public bool GetDead()

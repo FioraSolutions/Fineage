@@ -15,6 +15,9 @@ public sealed partial class KeyboardMoveController : MonoBehaviour
         if (MagicSkillPresentation.IsLocalCastLocked)
             return;
 
+        if (LocalMovementReconcile.IsLocalPlayerMovementBlocked())
+            return;
+
         L2GameUI ui = SystemUIPacketServices.Ui;
         if (ui != null && ui.BlocksWorldPointerInput())
             return;

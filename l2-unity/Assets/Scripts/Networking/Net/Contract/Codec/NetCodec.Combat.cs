@@ -38,6 +38,31 @@ namespace Fineage.Net.Contract
             return m;
         }
 
+        public static byte[] EncodeAttackRefused(AttackRefusedNetMsg m) => Write(w =>
+        {
+            w.WriteInt32(m.TargetObjectId);
+            w.WriteByte(m.Forced);
+            w.WriteByte(m.AttackActive);
+        });
+
+        public static byte[] EncodeActionFailed() => Array.Empty<byte>();
+        public static void DecodeActionFailed(ReadOnlySpan<byte> p)
+        {
+            if (p.Length > 0)
+                throw new FormatException("ActionFailed payload must be empty.");
+        }
+
+        public static AttackRefusedNetMsg DecodeAttackRefused(ReadOnlySpan<byte> p)
+        {
+            var r = new Reader(p);
+            return new AttackRefusedNetMsg
+            {
+                TargetObjectId = r.ReadInt32(),
+                Forced = r.ReadByte(),
+                AttackActive = r.ReadByte()
+            };
+        }
+
         public static byte[] EncodeTargetSelected(TargetSelectedNetMsg m) => Write(w =>
         {
             w.WriteInt32(m.TargetObjectId);

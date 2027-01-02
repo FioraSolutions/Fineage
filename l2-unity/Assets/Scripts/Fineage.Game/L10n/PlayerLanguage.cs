@@ -10,9 +10,15 @@ public static class PlayerLanguage
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void LoadSaved() => LoadSavedForRuntime();
 
+    public static string ResolveSystemDefault(SystemLanguage language) =>
+        language == SystemLanguage.Russian ? "ru" : PlayerLocale.Default;
+
     internal static void LoadSavedForRuntime()
     {
-        Tag = PlayerLocale.Normalize(PlayerPrefs.GetString(PrefKey, PlayerLocale.Default));
+        string raw = PlayerPrefs.HasKey(PrefKey)
+            ? PlayerPrefs.GetString(PrefKey, PlayerLocale.Default)
+            : ResolveSystemDefault(Application.systemLanguage);
+        Tag = PlayerLocale.Normalize(raw);
         L10nRuntime.Tag = Tag;
     }
 
@@ -25,8 +31,8 @@ public static class PlayerLanguage
         L10nRuntime.Tag = Tag;
         PlayerPrefs.SetString(PrefKey, Tag);
         PlayerPrefs.Save();
-        L10n.NotifyLocaleChanged();
+        FineageLocalization.NotifyLanguageChanged();
     }
 
-    public static string[] AvailableTags => L10n.AvailableLocales;
+    public static string[] AvailableTags => FineageLocalization.AvailableLanguages;
 }

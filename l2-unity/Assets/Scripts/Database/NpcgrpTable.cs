@@ -8,7 +8,11 @@ using VContainer;
 
 public partial class NpcgrpTable
 {
+    /// <summary>Runtime npcgrp table (Interlude C6 ids; Classic row format).</summary>
+    public const string InterludeNpcgrpRelativePath = "Data/Meta/Npcgrp.txt";
+
     private static NpcgrpTable _instance;
+    private readonly HashSet<int> _loggedMissingNpcIds = new HashSet<int>();
 
     [Obsolete("Use [Inject] NpcgrpTable or TablePacketServices.NpcGrps instead")]
     public static NpcgrpTable Instance {

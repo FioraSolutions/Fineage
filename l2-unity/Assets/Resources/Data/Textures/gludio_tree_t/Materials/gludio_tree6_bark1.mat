@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: gludio_tree6_bark1
-  m_Shader: {fileID: 4800000, guid: 6461d5134e88a394a853599c274eba57, type: 3}
+  m_Shader: {fileID: 4800000, guid: a9c3e7b14f8d42c0b6e15a94d2c78f01, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -26,15 +26,16 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: 70854a0103f934bd2836296801b05322, type: 3}
+        m_Texture: {fileID: 2800000, guid: 613f8691d2264952818bf77a66edcc33, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 70854a0103f934bd2836296801b05322, type: 3}
+        m_Texture: {fileID: 2800000, guid: 613f8691d2264952818bf77a66edcc33, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _SwaySpeed: 1
     - _AlphaClip: 0
     - _Cull: 2
     - _Cutoff: 0.5

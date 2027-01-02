@@ -4,7 +4,6 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using VContainer;
-using VContainer.Unity;
 
 /// <summary>
 /// Lobby pawns are the shared character prefab. The lobby container must inject motion
@@ -14,44 +13,14 @@ public sealed class LobbyPawnScopeEditModeTests
 {
     const string PawnPath = "Assets/Resources/Data/Animations/Human/FFighter/Pawn_FFighter.prefab";
 
-    GameObject _host;
+    EditModeLobbyScopeHarness _harness;
     GameObject _slot;
     GameObject _pawn;
-    IObjectResolver _app;
-    IScopedObjectResolver _lobby;
-    IObjectResolver _savedApp;
-    IObjectResolver _savedGame;
-    CharacterCreator _creator;
-    CharacterBuilder _builder;
-    ModelTable _models;
 
     [SetUp]
     public void SetUp()
     {
-        _savedApp = App.Container;
-        _savedGame = App.GameContainer;
-        App.Container = null;
-        App.GameContainer = null;
-
-        _models = new ModelTable();
-        _models.InitializeCharacterSpawnTables();
-
-        _host = new GameObject("lobby-scope");
-        _creator = _host.AddComponent<CharacterCreator>();
-        _builder = _host.AddComponent<CharacterBuilder>();
-
-        var appBuilder = new ContainerBuilder();
-        MotionPipelineRegistration.Register(appBuilder);
-        appBuilder.RegisterInstance(_models);
-        appBuilder.Register<LogongrpTable>(Lifetime.Singleton);
-        _app = appBuilder.Build();
-        _lobby = _app.CreateScope(child =>
-        {
-            child.RegisterComponent(_creator);
-            child.RegisterComponent(_builder);
-        });
-        _lobby.Inject(_creator);
-        _lobby.Inject(_builder);
+        _harness = EditModeLobbyScopeHarness.Create("lobby-scope");
     }
 
     [TearDown]
@@ -59,10 +28,6 @@ public sealed class LobbyPawnScopeEditModeTests
     {
         try
         {
-            if (_lobby != null)
-                _lobby.Dispose();
-            if (_app != null)
-                _app.Dispose();
             if (_pawn != null)
             {
                 Animator animator = _pawn.GetComponentInChildren<Animator>(true);
@@ -70,18 +35,19 @@ public sealed class LobbyPawnScopeEditModeTests
                     L2ActorPointLights.UnregisterActorRoot(animator.transform);
                 L2ActorPointLights.UnregisterActorRoot(_pawn.transform);
             }
+
             if (_slot != null)
                 UnityEngine.Object.DestroyImmediate(_slot);
             if (_pawn != null)
                 UnityEngine.Object.DestroyImmediate(_pawn);
-            if (_host != null)
-                UnityEngine.Object.DestroyImmediate(_host);
         }
         finally
         {
-            App.Container = _savedApp;
-            App.GameContainer = _savedGame;
-            HierarchyScopeInjection.UnbindLobby(_lobby);
+            if (_harness != null)
+            {
+                _harness.Dispose();
+                _harness = null;
+            }
         }
     }
 
@@ -90,7 +56,7 @@ public sealed class LobbyPawnScopeEditModeTests
     {
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PawnPath);
         Assert.IsNotNull(prefab, PawnPath + " missing — the lobby pawn prefab was not loaded.");
-        _pawn = _builder.BuildCharacterBaseInterlude(
+        _pawn = _harness.Builder.BuildCharacterBaseInterlude(
             CharacterRaceAnimation.FFighter,
             new PlayerAppearance(),
             EntityType.Pawn);
@@ -103,8 +69,9 @@ public sealed class LobbyPawnScopeEditModeTests
         gear.Initialize(0, CharacterRaceAnimation.FFighter);
         Assert.AreEqual("hand", gear.WeaponAnim, "lobby wait pose needs the hand weapon suffix.");
 
-        IReadOnlyList<Type> required = HierarchyScopeInjection.RequiredTypes(_lobby, _pawn);
-        IReadOnlyList<Type> other = HierarchyScopeInjection.OtherScopeTypes(_lobby, _pawn);
+        IScopedObjectResolver lobby = _harness.Lobby;
+        IReadOnlyList<Type> required = HierarchyScopeInjection.RequiredTypes(lobby, _pawn);
+        IReadOnlyList<Type> other = HierarchyScopeInjection.OtherScopeTypes(lobby, _pawn);
 
         AssertContains(required, typeof(IAnimationManager));
         AssertContains(required, typeof(ModelTable));
@@ -118,22 +85,22 @@ public sealed class LobbyPawnScopeEditModeTests
             Type type = required[i];
             object resolved;
             Assert.IsTrue(
-                _lobby.TryResolve(type, out resolved),
+                lobby.TryResolve(type, out resolved),
                 "lobby scope did not resolve " + type.Name);
             Assert.IsNotNull(resolved, type.Name);
         }
 
         object world;
         Assert.IsFalse(
-            _lobby.TryResolve(typeof(World), out world),
+            lobby.TryResolve(typeof(World), out world),
             "lobby scope registered World — game scope leaked into the lobby container.");
 
         _slot = new GameObject("lobby-slots");
-        _creator.PlacePawn(_pawn, new Logongrp(), CharacterRaceAnimation.FFighter, "FFighter", _slot);
+        _harness.Creator.PlacePawn(_pawn, new Logongrp(), CharacterRaceAnimation.FFighter, "FFighter", _slot);
 
         SelectableCharacterEntity entity = _pawn.GetComponent<SelectableCharacterEntity>();
         Assert.IsNotNull(entity);
-        Assert.AreSame(_lobby.Resolve<IAnimationManager>(), entity.Animations);
+        Assert.AreSame(lobby.Resolve<IAnimationManager>(), entity.Animations);
 
         BaseAnimationController body = _pawn.GetComponent<BaseAnimationController>();
         Assert.IsNotNull(body);

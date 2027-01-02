@@ -10,7 +10,7 @@ mapfile -t INFO < <(python3 - <<'PY'
 import os, socket, struct, uuid
 from pathlib import Path
 
-host = os.environ.get("FINEAGE_LOGIN_HOST", "login.fineage.evpoint.by")
+host = os.environ.get("FINEAGE_LOGIN_HOST", "login.fineage.world")
 port = int(os.environ.get("FINEAGE_LOGIN_PORT", "2106"))
 creds_path = Path("/tmp/fineage-smoke-creds.txt")
 char_path = Path("/tmp/fineage-smoke-char.txt")

@@ -255,7 +255,8 @@ class PropsGraph:
         cands = self.by_name.get(name, [])
         if not cands:
             return None
-        return self._narrow(cands, qual, owner[0], lambda c: c[0], lambda c: ())
+        # node[1] is the umodel class/group folder (moon, shaders, shader, …).
+        return self._narrow(cands, qual, owner[0], lambda c: c[0], lambda c: (c[1],))
 
     # -- dataflow
     def refs(self, props: dict[str, str], slot: str):

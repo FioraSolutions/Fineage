@@ -1,125 +1,76 @@
-using System;
-using UnityEngine.UIElements;
-using System.Collections;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.UIElements;
 using VContainer;
 
 public partial class ServerSelectWindow
 {
-    private string ParseServerName(int serverId) {
-        return ServerNameDAO.GetServer(serverId);
-    }
+    string ParseServerName(int serverId) => ServerNameDAO.GetServer(serverId);
 
-    private string ParseServerPing(int status) {
-        switch (status) {
-            case 0: return "Light";
-            case 1: return "Good";
-            case 2: return "Heavy";
-            case 3: return "Full";
-            case 4: return "Down";
+    string ParseServerTraffic(int status)
+    {
+        switch (status)
+        {
+            case 0: return "Down";
+            case 1: return "Light";
+            case 2: return "Good";
+            case 3: return "Heavy";
+            case 4: return "Full";
             case 5: return "GM Only";
             default: return "Unknown";
         }
     }
 
-    private string ParseServerStatus(int status)
+    void ResetWindow()
     {
-        switch (status)
+        if (_serverRowElements != null)
         {
-            case 0: return "Down";
-            case 1: return "Normal";
-            default: return "Unknown";
+            foreach (VisualElement row in _serverRowElements)
+                row?.RemoveFromHierarchy();
+            _serverRowElements.Clear();
         }
-    }
 
-    private string GetPingClass(string status) {
-        switch (status) {
-            case "Light": return "light";
-            case "Good": return "light";
-            case "Heavy": return "heavy";
-            case "Full":
-            case "Down":
-            case "GM Only": return "full";
-            default: return "normal";
-        }
-    }
+        _listContentContainer?.Clear();
+        _listPresentation = null;
 
-    private string GetStatusClass(string status)
-    {
-        switch (status)
+        if (_serverData != null)
         {
-            case "Down": return "heavy";
-            case "Normal": return "normal";
-            default: return "normal";
-        }
-    }
-
-    private void AddServerRow(int id, string serverName, string ping , string status  , int charCount) {
-        VisualElement row = _serverElementTemplate.Instantiate()[0];
-        Label serverNameLabel = row.Q<Label>("ServerName");
-        Label serverStatusLabel = row.Q<Label>("ServerStatus");
-        Label charCountLabel = row.Q<Label>("CharacterCount");
-        Label serverStatusJ = row.Q<Label>("ServerStatusJ");
-
-        serverStatusLabel.AddToClassList(GetPingClass(ping));
-        serverStatusJ.AddToClassList(GetStatusClass(status));
-
-        serverNameLabel.text = serverName;
-        serverStatusLabel.text = ping;
-
-        serverStatusJ.text = status;
-
-
-
-
-        if (charCount >= 0) {
-            charCountLabel.text = charCount.ToString();
-        } else {
-            charCountLabel.text = "";
-        }
-
-        if (id % 2 == 1) {
-            row.AddToClassList("odd");
-        }
-
-        if(charCount >= 0) {
-            int rowId = id;
-            row.RegisterCallback<ClickEvent>((evt) => {
-                SelectServer(rowId);
-            });
-            row.AddManipulator(new SlotClickSoundManipulator(row));
-        }
-
-        _listContentContainer.Add(row);
-
-        _serverElements.Add(row);
-    }
-
-    private void ResetWindow() {
-        _serverElements.ForEach((x) => {
-            x.RemoveFromHierarchy();
-        });
-        _serverElements.Clear();
-        if(_serverData != null) {
             _serverData.Clear();
             _serverData = null;
         }
 
+        _selectedRowIndex = -1;
         SetServerId(-1);
+        _selectServerData = null;
     }
 
-    private void SetServerId(int id) {
-        _selectedServerId = id;
-    }
+    void SetServerId(int id) => _selectedServerId = id;
 
-    private void ConfirmButtonPressed() {
+    void ConfirmButtonPressed()
+    {
+        if (_charSelectEntryLock)
+            return;
 
-        // L2J ServerList status byte: 0 = down, non-zero = up (stub sends 1).
-        bool online = _selectServerData != null && _selectServerData.status != 0 && _selectedServerId >= 0;
+        if (_netLiveList != null)
+        {
+            if (_selectedServerId <= 0 || !IsSelectedServerSelectableForNet())
+                return;
+            if (_confirmButton != null && !_confirmButton.enabledSelf)
+                return;
+            NetSession session = NetSession.TryGetBound();
+            if (session != null)
+                _ = session.ConfirmServerSelection(_selectedServerId);
+            return;
+        }
+
+        bool online = false;
+        if (_selectServerData != null)
+            online = _selectServerData.status != 0 && _selectedServerId >= 0;
+
         LobbyFlowLog.Info("Confirm serverId=" + _selectedServerId +
-                  " status=" + (_selectServerData != null ? _selectServerData.status.ToString() : "null") +
-                  " online=" + online);
+                          " status=" + (_selectServerData != null ? _selectServerData.status.ToString() : "null") +
+                          " online=" + online);
 
         if (online)
             LobbyFlowLog.Warn("ServerSelect: RequestServerLogin has no Net equivalent — Net lobby skips server select");
@@ -135,7 +86,15 @@ public partial class ServerSelectWindow
             transport.Disconnect();
     }
 
-    private void CancelButtonPressed() {
+    void CancelButtonPressed()
+    {
+        if (_netLiveList != null)
+        {
+            NetSession session = NetSession.TryGetBound();
+            session?.CancelServerSelection();
+            return;
+        }
+
         IZoneTransport transport = Transport;
         if (transport != null)
             transport.Disconnect();

@@ -19,20 +19,19 @@ public partial class World
 #endif
         RemoveObject(itemObjectId);
 
-        // Let authored PicItem finish before forcing gait (do not stretch the clip).
-        if (pickerCharObjId != 0 && _moveRoster.IsMoving(pickerCharObjId))
+        if (pickerCharObjId == 0)
+            return;
+
+        Entity picker = GetEntityNoLockSync(pickerCharObjId);
+        if (picker == null)
         {
-            StartCoroutine(ResumeGaitAfterPickup(pickerCharObjId));
+            Debug.LogError(
+                "[World] PickupGroundItem: picker objectId=" + pickerCharObjId
+                + " is not registered — cannot cancel client translation for pickup.");
+            return;
         }
-    }
 
-    System.Collections.IEnumerator ResumeGaitAfterPickup(int pickerCharObjId)
-    {
-        yield return new WaitForSeconds(AnimPlayback.PickupFallbackSeconds);
-        if (!_moveRoster.IsMoving(pickerCharObjId))
-            yield break;
-
-        _moveRoster.ReplayUserGait(pickerCharObjId);
+        EntityActionVisual.CancelMove(picker);
     }
 
     public void SpawnPlayer(EntityIdentity identity, PlayerStatus status, PlayerStats stats, PlayerAppearance appearance)

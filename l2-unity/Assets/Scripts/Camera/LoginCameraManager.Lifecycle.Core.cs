@@ -13,16 +13,55 @@ public partial class LoginCameraManager : MonoBehaviour
             return;
         }
 
-        cameras.Add("Login", GameObject.Find("Login").GetComponent<Camera>());
-        cameras.Add("CharSelect", GameObject.Find("CharSelect").GetComponent<Camera>());
-        cameras.Add("Dark Elf", GameObject.Find("DarkElf").GetComponent<Camera>());
-        cameras.Add("Orc", GameObject.Find("Orc").GetComponent<Camera>());
-        cameras.Add("Dwarf", GameObject.Find("Dwarf").GetComponent<Camera>());
-        cameras.Add("Elf", GameObject.Find("Elf").GetComponent<Camera>());
-        cameras.Add("Human", GameObject.Find("Human").GetComponent<Camera>());
+        BindRigCamera("Login", "Login");
+        BindRigCamera("CharSelect", "CharSelect");
+        BindRigCamera("Dark Elf", "DarkElf");
+        BindRigCamera("Orc", "Orc");
+        BindRigCamera("Dwarf", "Dwarf");
+        BindRigCamera("Elf", "Elf");
+        BindRigCamera("Human", "Human");
 
         DisableCameras();
         SwitchCamera("Login");
+    }
+
+    void BindRigCamera(string key, string childName)
+    {
+        Transform child = transform.Find(childName);
+        if (child == null)
+        {
+            Debug.LogError(
+                "[LoginCameraManager] missing child '"
+                + childName
+                + "' under rig '"
+                + transform.name
+                + "' — cannot bind key '"
+                + key
+                + "'.");
+            return;
+        }
+
+        Camera camera = child.GetComponent<Camera>();
+        if (camera == null)
+        {
+            Debug.LogError(
+                "[LoginCameraManager] child '"
+                + childName
+                + "' under rig '"
+                + transform.name
+                + "' has no Camera for key '"
+                + key
+                + "'.");
+            return;
+        }
+
+        cameras[key] = camera;
+    }
+
+    void OnDestroy()
+    {
+        if (_instance == this)
+            _instance = null;
     }
 
     private void Start() {

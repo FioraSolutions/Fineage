@@ -61,6 +61,12 @@ public partial class PartyMemberListWindow : L2Window
             yield break;
         }
 
+        VisualElement rail = InterludeHudLeftFrameRail.PaintRootGutter(_windowEle, NormalLayoutName);
+        if (rail == null)
+        {
+            Debug.LogError("[Party] PartyWnd failed to attach shared left frame rail (InterludeSmallWndLeftRail).");
+        }
+
         _normalHost = _windowEle;
         _showSmallParty = PlayerPrefs.GetInt(SmallPartyPreferenceKey, 0) != 0;
         _pendingSmallParty = _showSmallParty;
@@ -101,6 +107,7 @@ public partial class PartyMemberListWindow : L2Window
 
         // The zone may have pushed the roster while the tree was still cloning.
         RefreshFromList(PartyPacketServices.LastMemberList);
+        ApplyPartyWindowStaticLabels();
         yield return null;
     }
 

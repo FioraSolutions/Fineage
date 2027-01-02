@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
+    <ui:VisualElement name="BoxContent" class="content il-abnormal-tooltip il-native-abnormal-tooltip-boxcontent">
+        <ui:Label name="abnormalName" text="" picking-mode="Ignore" class="il-native-abnormal-tooltip-abnormalname"/>
+        <ui:Label name="abnormalAdditional" text="" picking-mode="Ignore" class="il-native-abnormal-tooltip-abnormaladditional"/>
+        <ui:VisualElement name="levelRow" picking-mode="Ignore" class="il-native-abnormal-tooltip-levelrow">
+            <ui:Label name="levelPrefix" text="Lv" picking-mode="Ignore" class="il-native-abnormal-tooltip-levelprefix"/>
+            <ui:Label name="levelValue" text="" picking-mode="Ignore" class="il-native-abnormal-tooltip-levelvalue"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="remainRow" picking-mode="Ignore" class="il-native-abnormal-tooltip-remainrow">
+            <ui:Label name="remainPrefix" text="Remaining Time" picking-mode="Ignore" class="il-native-abnormal-tooltip-levelprefix"/>
+            <ui:Label name="remainColon" text=" : " picking-mode="Ignore" class="il-native-abnormal-tooltip-levelprefix"/>
+            <ui:Label name="remainValue" text="" picking-mode="Ignore" class="il-native-abnormal-tooltip-levelvalue"/>
+        </ui:VisualElement>
+        <ui:Label name="abnormalDesc" text="" picking-mode="Ignore" class="il-native-abnormal-tooltip-abnormaldesc"/>
+    </ui:VisualElement>
+</ui:UXML>

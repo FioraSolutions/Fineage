@@ -11,19 +11,18 @@ public partial class EffectManager
         return entity != null && entity.Identity != null ? entity.Identity.Id : 0;
     }
 
-    bool TryGateSkillFx(Transform target, MagicCastData castData)
+    bool TryGateSkillFx(Transform target, MagicCastData castData, out SkillFxSpawnSkipReason skipReason)
     {
         int casterId = ResolveCasterEntityId(target);
         int targetObjectId = castData != null ? castData.TargetObjectId : 0;
-        bool highPriority = FxBudgetPriority.IsHighPriorityCaster(casterId, targetObjectId);
-        return FxBudgetPolicy.ShouldSpawnSkillFx(casterId, highPriority);
+        return SkillFxSpawnGate.TryAllowSpawn(casterId, targetObjectId, out skipReason);
     }
 
-    static void TrackFxBudget(GameObject fxRoot, Transform casterRoot, MagicCastData castData)
+    static bool TrackFxBudget(GameObject fxRoot, Transform casterRoot, MagicCastData castData)
     {
         int casterId = ResolveCasterEntityId(casterRoot);
         int targetObjectId = castData != null ? castData.TargetObjectId : 0;
         bool highPriority = FxBudgetPriority.IsHighPriorityCaster(casterId, targetObjectId);
-        FxBudgetEffectRelease.AttachIfNeeded(fxRoot, casterId, highPriority);
+        return FxBudgetEffectRelease.TryTrackSpawn(fxRoot, casterId, highPriority);
     }
 }

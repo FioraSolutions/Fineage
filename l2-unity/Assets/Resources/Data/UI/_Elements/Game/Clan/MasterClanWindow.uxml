@@ -1,119 +1,119 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xsi="http://www.w3.org/2001/XMLSchema-instance" engine="UnityEngine.UIElements" editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
-    <ui:Template name="WindowTemplate" src="project://database/Assets/Resources/Data/UI/_Elements/Template/WindowTemplate.uxml?fileID=9197481963319205126&amp;guid=57919e48a99c2de4787ca2b8810527ea&amp;type=3#WindowTemplate" />
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <ui:GroupBox name="content" class="quantity-window" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; width: 278px; height: 450px; flex-direction: row; position: absolute; left: -2px;">
-        <ui:Instance name="windowTemplate" template="WindowTemplate" class="inventory-window" style="width: 281px; height: 450px; position: absolute; display: flex; visibility: visible; overflow: visible; justify-content: flex-start;">
-            <AttributeOverrides element-name="windows-name-label" text="Clan" />
-            <ui:VisualElement name="contentMasterClan" style="flex-grow: 1; position: absolute; top: 10%; left: 9px; width: 94%; height: 86%; align-self: center; align-items: stretch; justify-content: flex-start; margin-right: 0;">
-                <ui:VisualElement name="Background" class="background_over" style="flex-grow: 1; min-width: auto; min-height: auto; justify-content: center; align-items: center; position: absolute; background-image: none; height: 297px; top: auto; width: 96%; left: auto; display: none; visibility: hidden; overflow: hidden; opacity: 1; margin-left: 0; background-color: rgb(31, 32, 27); border-left-color: rgb(39, 36, 24); border-right-color: rgb(39, 36, 24); border-top-color: rgb(39, 36, 24); border-bottom-color: rgb(39, 36, 24); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; align-self: center; align-content: center; margin-top: 32px; -unity-slice-left: 1; -unity-slice-top: 1; -unity-slice-right: 1; -unity-slice-bottom: 1;" />
-                <ui:GroupBox name="BoxContent" style="position: relative; left: auto; top: auto; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; width: auto; height: auto; align-self: center; justify-content: space-around; align-items: center; max-height: none; flex-shrink: 1; flex-grow: 1; max-width: 98%; align-content: center;">
-                    <ui:GroupBox name="TopPanelBox1" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; align-self: stretch; flex-direction: row;">
-                        <ui:Label tabindex="-1" text="Clan Info" parse-escape-sequences="true" display-tooltip-when-elided="true" style="margin-top: 0; margin-right: 0; margin-bottom: 3px; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(179, 178, 178); font-size: 11px; -unity-text-outline-width: 0; text-shadow: 0.5px 0.5px 3px rgba(0, 0, 0, 0); align-self: center;" />
-                        <ui:VisualElement name="HeaderSpacer" style="width: 95px; margin-left: 40%; display: none;" />
+    <!-- Interlude master clan panel (281×450); embedded in ClanWindow. -->
+    <ui:VisualElement name="MasterClanWnd" class="il-native-master-clan-window" picking-mode="Position">
+        <ui:VisualElement name="Interior" picking-mode="Ignore" class="il-native-master-clan-interior">
+            <ui:VisualElement name="contentMasterClan" class="il-native-master-clan-body">
+                <ui:VisualElement name="Background" class="background_over il-native-master-clan-overlay-hidden" picking-mode="Ignore" />
+                <ui:GroupBox name="BoxContent" class="il-native-master-clan-box-content">
+                    <ui:GroupBox name="TopPanelBox1" class="il-native-master-clan-section-header">
+                        <ui:Label tabindex="-1" text="Clan Info" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ClanInfoSectionTitle" class="il-native-master-clan-section-title" />
+                        <ui:VisualElement name="HeaderSpacer" class="il-native-master-clan-header-spacer" />
                     </ui:GroupBox>
-                    <ui:GroupBox name="TopPanelBox2" style="margin-top: 3%; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; width: 100%; height: 18%; background-image: resource(&apos;Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha&apos;); border-left-color: rgba(76, 71, 47, 0.15); border-right-color: rgba(76, 71, 47, 0.15); border-top-color: rgba(76, 71, 47, 0.15); border-bottom-color: rgba(76, 71, 47, 0.15); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-top-left-radius: 1px; border-top-right-radius: 1px; border-bottom-right-radius: 1px; border-bottom-left-radius: 1px;">
-                        <ui:GroupBox name="TextRow0" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 5px; padding-top: 0; padding-bottom: 0; padding-left: 0;">
-                            <ui:GroupBox style="margin-top: 3px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row; font-size: 11px;">
-                                <ui:Label tabindex="-1" text="Clan" parse-escape-sequences="true" display-tooltip-when-elided="true" name="Clan" style="color: rgb(179, 178, 178); font-size: 11px; -unity-text-outline-width: 0.3px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0;" />
-                                <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="labelClanName" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 15%; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(165, 143, 113); font-size: 11px; -unity-text-outline-width: 0.3px;" />
-                                <ui:GroupBox name="PeaceGroup" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; align-self: flex-end; flex-direction: row; max-height: 100%; width: auto; max-width: 50%; flex-shrink: 0; flex-grow: 0; align-items: auto; padding-right: 4px;">
-                                    <ui:Label tabindex="-1" text="At Peace" parse-escape-sequences="true" display-tooltip-when-elided="true" name="labelAtPeace" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: auto; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; font-size: 11px; color: rgb(165, 143, 113); -unity-text-outline-width: 0.3px; align-self: flex-start; flex-shrink: 1; flex-grow: 1;" />
+                    <ui:GroupBox name="TopPanelBox2" class="il-native-master-clan-info-panel">
+                        <ui:GroupBox name="TextRow0" class="il-native-master-clan-text-row">
+                            <ui:GroupBox class="il-native-master-clan-text-row-inner">
+                                <ui:Label tabindex="-1" text="Clan" parse-escape-sequences="true" display-tooltip-when-elided="true" name="Clan" class="il-native-master-clan-label-dim" />
+                                <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="labelClanName" class="il-native-master-clan-label-value il-native-master-clan-label-clan-name" />
+                                <ui:GroupBox name="PeaceGroup" class="il-native-master-clan-peace-group">
+                                    <ui:Label tabindex="-1" text="At Peace" parse-escape-sequences="true" display-tooltip-when-elided="true" name="labelAtPeace" class="il-native-master-clan-label-value il-native-master-clan-label-peace" />
                                 </ui:GroupBox>
                             </ui:GroupBox>
                         </ui:GroupBox>
-                        <ui:GroupBox name="TextRow1" style="margin-top: 5px; margin-right: 0; margin-bottom: 0; margin-left: 5px; padding-top: 0; padding-bottom: 0; padding-left: 0;">
-                            <ui:GroupBox style="margin-top: 3px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row;">
-                                <ui:Label tabindex="-1" text="Leader" parse-escape-sequences="true" display-tooltip-when-elided="true" name="Leader" style="color: rgb(179, 178, 178); font-size: 11px; -unity-text-outline-width: 0.3px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0;" />
-                                <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="labelLeaderName" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 27px; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(165, 143, 113); font-size: 11px; -unity-text-outline-width: 0.3px;" />
-                                <ui:GroupBox name="LvlGroup" style="margin-top: 0; margin-right: 4px; margin-bottom: 0; margin-left: auto; padding-top: 0; padding-bottom: 0; padding-left: 0; align-self: flex-end; flex-direction: row; max-height: 100%; width: auto; max-width: 50%; flex-shrink: 0; flex-grow: 0; align-items: auto;">
-                                    <ui:Label tabindex="-1" text="Lv." parse-escape-sequences="true" display-tooltip-when-elided="true" name="Lv" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 20px; padding-bottom: 0; padding-left: 0; align-self: auto; justify-content: flex-end; align-items: flex-end; color: rgb(149, 149, 149); -unity-text-outline-width: 0.3px; font-size: 11px; align-content: auto;" />
-                                    <ui:Label tabindex="-1" text="0" parse-escape-sequences="true" display-tooltip-when-elided="true" name="lvlName" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: auto; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; font-size: 11px; color: rgb(165, 143, 113); -unity-text-outline-width: 0.3px; align-self: flex-start; flex-shrink: 1; flex-grow: 1;" />
+                        <ui:GroupBox name="TextRow1" class="il-native-master-clan-text-row il-native-master-clan-text-row-gap">
+                            <ui:GroupBox class="il-native-master-clan-text-row-inner">
+                                <ui:Label tabindex="-1" text="Leader" parse-escape-sequences="true" display-tooltip-when-elided="true" name="Leader" class="il-native-master-clan-label-dim" />
+                                <ui:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="labelLeaderName" class="il-native-master-clan-label-value il-native-master-clan-label-leader" />
+                                <ui:GroupBox name="LvlGroup" class="il-native-master-clan-lvl-group">
+                                    <ui:Label tabindex="-1" text="Lv." parse-escape-sequences="true" display-tooltip-when-elided="true" name="Lv" class="il-native-master-clan-label-lv-title" />
+                                    <ui:Label tabindex="-1" text="0" parse-escape-sequences="true" display-tooltip-when-elided="true" name="lvlName" class="il-native-master-clan-label-value il-native-master-clan-label-lvl" />
                                 </ui:GroupBox>
                             </ui:GroupBox>
                         </ui:GroupBox>
-                        <ui:GroupBox name="TextRow2" style="margin-top: 5px; margin-right: 0; margin-bottom: 0; margin-left: 5px; padding-top: 0; padding-bottom: 0; padding-left: 0;">
-                            <ui:GroupBox style="margin-top: 3px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; flex-direction: row;">
-                                <ui:Label tabindex="-1" text="Base" parse-escape-sequences="true" display-tooltip-when-elided="true" name="Base" style="color: rgb(179, 178, 178); font-size: 11px; -unity-text-outline-width: 0.3px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0;" />
-                                <ui:Label tabindex="-1" text="None" parse-escape-sequences="true" display-tooltip-when-elided="true" name="None" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 36px; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; color: rgb(165, 143, 113); font-size: 11px; -unity-text-outline-width: 0.3px;" />
+                        <ui:GroupBox name="TextRow2" class="il-native-master-clan-text-row il-native-master-clan-text-row-gap">
+                            <ui:GroupBox class="il-native-master-clan-text-row-inner">
+                                <ui:Label tabindex="-1" text="Base" parse-escape-sequences="true" display-tooltip-when-elided="true" name="Base" class="il-native-master-clan-label-dim" />
+                                <ui:Label tabindex="-1" text="None" parse-escape-sequences="true" display-tooltip-when-elided="true" name="None" class="il-native-master-clan-label-value il-native-master-clan-label-base" />
                             </ui:GroupBox>
                         </ui:GroupBox>
                     </ui:GroupBox>
-                    <ui:GroupBox name="CenterCombobox" style="margin-top: 3%; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; width: 100%; height: 9%; background-image: resource(&apos;Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha&apos;); flex-direction: row; border-left-color: rgba(76, 71, 47, 0.15); border-right-color: rgba(76, 71, 47, 0.15); border-top-color: rgba(76, 71, 47, 0.15); border-bottom-color: rgba(76, 71, 47, 0.15); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-top-left-radius: 1px; border-top-right-radius: 1px; border-bottom-right-radius: 1px; border-bottom-left-radius: 1px;">
-                        <ui:GroupBox name="Comobobox" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 2px; padding-top: 0; padding-bottom: 0; padding-left: 0; width: 80%; height: 100%; flex-direction: row;">
-                            <ui:DropdownField name="clanComboBox" class="dropdown-field small-dropdown" style="height: auto; width: 180px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; max-width: none; justify-content: space-between; align-content: stretch; min-width: 90%; align-items: center; flex-shrink: 0; align-self: center; flex-grow: 0; flex-direction: row; padding-bottom: 3px; overflow: visible;" />
+                    <ui:GroupBox name="CenterCombobox" class="il-native-master-clan-combo-panel">
+                        <ui:GroupBox name="Comobobox" class="il-native-master-clan-combo-box">
+                            <ui:DropdownField name="clanComboBox" class="dropdown-field small-dropdown il-native-master-clan-dropdown" />
                         </ui:GroupBox>
-                        <ui:GroupBox name="OtherElement" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 3px; padding-left: 0; flex-direction: row; align-self: center; height: auto;">
-                            <ui:GroupBox name="countOnline" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; align-items: flex-start; justify-content: center;">
-                                <ui:Label tabindex="-1" text="(0/0)" parse-escape-sequences="true" display-tooltip-when-elided="true" name="labelCountOnline" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-right: 0; padding-left: 0; font-size: 11px; color: rgb(149, 149, 149); -unity-text-outline-width: 0.3px;" />
+                        <ui:GroupBox name="OtherElement" class="il-native-master-clan-online-row">
+                            <ui:GroupBox name="countOnline" class="il-native-master-clan-online-count-wrap">
+                                <ui:Label tabindex="-1" text="(0/0)" parse-escape-sequences="true" display-tooltip-when-elided="true" name="labelCountOnline" class="il-native-master-clan-label-online" />
                             </ui:GroupBox>
-                            <ui:GroupBox name="Image" style="margin-top: 2px; margin-right: 0; margin-bottom: 0; margin-left: 2px; padding-top: 0; padding-bottom: 0; padding-left: 0; width: 16px; height: 16px;">
-                                <ui:VisualElement name="ImageOnline" style="flex-grow: 1; background-image: resource(&apos;Data/UI/Clan/PConline_down&apos;); -unity-slice-left: 8; -unity-slice-top: 8; -unity-slice-right: 8; -unity-slice-bottom: 8; -unity-slice-scale: 1px;" />
+                            <ui:GroupBox name="Image" class="il-native-master-clan-online-icon-wrap">
+                                <ui:VisualElement name="ImageOnline" class="il-native-master-clan-online-icon" />
                             </ui:GroupBox>
                         </ui:GroupBox>
                     </ui:GroupBox>
-                    <ui:GroupBox name="TableList" class="master-table-list" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; width: 100%; height: 39.5%; background-image: resource(&apos;Data/UI/Window/Frame_DF_Large_Bg_Darker_Center_Alpha&apos;); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-left-color: rgba(0, 0, 0, 0.5); border-right-color: rgba(0, 0, 0, 0.5); border-top-color: rgba(0, 0, 0, 0.5); border-bottom-color: rgba(0, 0, 0, 0.5);" />
-                    <ui:GroupBox name="FooterButtons" style="margin-top: 3%; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; width: 99%; height: 27%;">
-                        <ui:GroupBox name="row0" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; align-self: center; align-items: auto; height: 100%; justify-content: flex-start; padding-left: 4px;">
-                            <ui:GroupBox name="buttons0" style="flex-direction: row; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; align-self: flex-start; align-items: flex-start;">
-                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="MemberButton" class="l2-button" style="height: 18px; background-color: rgba(188, 188, 188, 0); width: 78px; align-self: flex-end; justify-content: space-between; align-items: flex-end; margin-left: 0;">
-                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg" style="width: 108%; height: 22px;" />
-                                    <ui:Label text="Member Info" parse-escape-sequences="true" display-tooltip-when-elided="true" name="MemberInfoLabel" picking-mode="Ignore" class="button-label-disabled" style="letter-spacing: 0; align-self: center; margin-left: 0; margin-bottom: 0; margin-top: -2px; text-shadow: 0.5px 0.5px 6px rgb(0, 0, 0); -unity-text-outline-width: 0.2px;" />
+                    <ui:GroupBox name="TableList" class="master-table-list il-native-master-clan-table-list" />
+                    <ui:GroupBox name="FooterButtons" class="il-native-master-clan-footer">
+                        <ui:GroupBox name="row0" class="il-native-master-clan-footer-rows">
+                            <ui:GroupBox name="buttons0" class="il-native-master-clan-button-row">
+                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="MemberButton" class="l2-button il-native-master-clan-action-btn">
+                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg il-native-master-clan-action-btn-bg" />
+                                    <ui:Label text="Member Info" parse-escape-sequences="true" display-tooltip-when-elided="true" name="MemberInfoLabel" picking-mode="Ignore" class="button-label-disabled il-native-master-clan-action-btn-label" />
                                 </ui:Button>
-                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="PrivilegesButton" class="l2-button" style="height: 18px; background-color: rgba(188, 188, 188, 0); width: 78px; align-self: flex-end; justify-content: space-between; align-items: flex-end; margin-left: 3px;">
-                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg" style="width: 108%; height: 22px; right: -6px;" />
-                                    <ui:Label text="Privileges" parse-escape-sequences="true" display-tooltip-when-elided="true" name="PrivilegesLabel" picking-mode="Ignore" class="button-label-disabled" style="letter-spacing: 0; align-self: center; margin-left: 0; margin-bottom: 0; margin-top: -2px; text-shadow: 0.5px 0.5px 6px rgb(0, 0, 0); -unity-text-outline-width: 0.2px;" />
+                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="PrivilegesButton" class="l2-button il-native-master-clan-action-btn il-native-master-clan-action-btn-gap">
+                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg il-native-master-clan-action-btn-bg il-native-master-clan-action-btn-bg-shift" />
+                                    <ui:Label text="Privileges" parse-escape-sequences="true" display-tooltip-when-elided="true" name="PrivilegesLabel" picking-mode="Ignore" class="button-label-disabled il-native-master-clan-action-btn-label" />
                                 </ui:Button>
-                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="NoticeButton" class="l2-button" style="height: 18px; background-color: rgba(188, 188, 188, 0); width: 78px; align-self: flex-end; justify-content: space-between; align-items: flex-end; margin-left: 3px;">
-                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg" style="width: 108%; height: 22px;" />
-                                    <ui:Label text="Notice" parse-escape-sequences="true" display-tooltip-when-elided="true" name="NoticeLabel" picking-mode="Ignore" class="button-label-disabled" style="letter-spacing: 0; align-self: center; margin-left: 0; margin-bottom: 0; margin-top: -2px; text-shadow: 0.5px 0.5px 6px rgb(0, 0, 0); -unity-text-outline-width: 0.2px;" />
-                                </ui:Button>
-                            </ui:GroupBox>
-                            <ui:GroupBox name="buttons1" style="flex-direction: row; margin-top: 5px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; align-self: flex-start; align-items: flex-start;">
-                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ClanInoButton" class="l2-button" style="height: 18px; background-color: rgba(188, 188, 188, 0); width: 78px; align-self: flex-end; justify-content: space-between; align-items: flex-end; margin-left: 0;">
-                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg" style="width: 108%; height: 22px;" />
-                                    <ui:Label text="Clan Info" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ClanInfoLabel" picking-mode="Ignore" class="button-label-disabled" style="letter-spacing: 0; align-self: center; margin-left: 0; margin-bottom: 0; margin-top: -2px; text-shadow: 0.5px 0.5px 6px rgb(0, 0, 0); -unity-text-outline-width: 0.2px;" />
-                                </ui:Button>
-                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="PenaltyButton" class="l2-button" style="height: 18px; background-color: rgba(188, 188, 188, 0); width: 78px; align-self: flex-end; justify-content: space-between; align-items: flex-end; margin-left: 3px;">
-                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg" style="width: 108%; height: 22px; right: -6px;" />
-                                    <ui:Label text="Penalty" parse-escape-sequences="true" display-tooltip-when-elided="true" name="PenaltyLabel" picking-mode="Ignore" class="button-label-disabled" style="letter-spacing: 0; align-self: center; margin-left: 0; margin-bottom: 0; margin-top: -2px; text-shadow: 0.5px 0.5px 6px rgb(0, 0, 0); -unity-text-outline-width: 0.2px;" />
-                                </ui:Button>
-                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="LeaveButton" class="l2-button" style="height: 18px; background-color: rgba(188, 188, 188, 0); width: 78px; align-self: flex-end; justify-content: space-between; align-items: flex-end; margin-left: 3px;">
-                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg" style="width: 108%; height: 22px;" />
-                                    <ui:Label text="Leave" parse-escape-sequences="true" display-tooltip-when-elided="true" name="LeaveLabel" picking-mode="Ignore" class="button-label-disabled" style="letter-spacing: 0; align-self: center; margin-left: 0; margin-bottom: 0; margin-top: -2px; text-shadow: 0.5px 0.5px 6px rgb(0, 0, 0); -unity-text-outline-width: 0.2px;" />
+                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="NoticeButton" class="l2-button il-native-master-clan-action-btn il-native-master-clan-action-btn-gap">
+                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg il-native-master-clan-action-btn-bg" />
+                                    <ui:Label text="Notice" parse-escape-sequences="true" display-tooltip-when-elided="true" name="NoticeLabel" picking-mode="Ignore" class="button-label-disabled il-native-master-clan-action-btn-label" />
                                 </ui:Button>
                             </ui:GroupBox>
-                            <ui:GroupBox name="buttons2" style="flex-direction: row; margin-top: 5px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; align-self: flex-start; align-items: flex-start;">
-                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="WarInfoButton" class="l2-button" style="height: 18px; background-color: rgba(188, 188, 188, 0); width: 78px; align-self: flex-end; justify-content: space-between; align-items: flex-end; margin-left: 0;">
-                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg" style="width: 108%; height: 22px;" />
-                                    <ui:Label text="War Info" parse-escape-sequences="true" display-tooltip-when-elided="true" name="WarInfoLabel" picking-mode="Ignore" class="button-label-disabled" style="letter-spacing: 0; align-self: center; margin-left: 0; margin-bottom: 0; margin-top: -2px; text-shadow: 0.5px 0.5px 6px rgb(0, 0, 0); -unity-text-outline-width: 0.2px;" />
+                            <ui:GroupBox name="buttons1" class="il-native-master-clan-button-row il-native-master-clan-button-row-gap">
+                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ClanInoButton" class="l2-button il-native-master-clan-action-btn">
+                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg il-native-master-clan-action-btn-bg" />
+                                    <ui:Label text="Clan Info" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ClanInfoLabel" picking-mode="Ignore" class="button-label-disabled il-native-master-clan-action-btn-label" />
                                 </ui:Button>
-                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="DeclareWarButton" class="l2-button" style="height: 18px; background-color: rgba(188, 188, 188, 0); width: 78px; align-self: flex-end; justify-content: space-between; align-items: flex-end; margin-left: 3px;">
-                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg" style="width: 108%; height: 22px; right: -6px;" />
-                                    <ui:Label text="Declare War" parse-escape-sequences="true" display-tooltip-when-elided="true" name="DeclareWarLabel" picking-mode="Ignore" class="button-label-disabled" style="letter-spacing: 0; align-self: center; margin-left: 0; margin-bottom: 0; margin-top: -2px; text-shadow: 0.5px 0.5px 6px rgb(0, 0, 0); -unity-text-outline-width: 0.2px;" />
+                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="PenaltyButton" class="l2-button il-native-master-clan-action-btn il-native-master-clan-action-btn-gap">
+                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg il-native-master-clan-action-btn-bg il-native-master-clan-action-btn-bg-shift" />
+                                    <ui:Label text="Penalty" parse-escape-sequences="true" display-tooltip-when-elided="true" name="PenaltyLabel" picking-mode="Ignore" class="button-label-disabled il-native-master-clan-action-btn-label" />
                                 </ui:Button>
-                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ClanEntryButton" class="l2-button" style="height: 18px; background-color: rgba(188, 188, 188, 0); width: 78px; align-self: flex-end; justify-content: space-between; align-items: flex-end; margin-left: 3px;">
-                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg" style="width: 108%; height: 22px;" />
-                                    <ui:Label text="Join" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ClanEntryLabel" picking-mode="Ignore" class="button-label-disabled" style="letter-spacing: 0; align-self: center; margin-left: 0; margin-bottom: 0; margin-top: -2px; text-shadow: 0.5px 0.5px 6px rgb(0, 0, 0); -unity-text-outline-width: 0.2px;" />
+                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="LeaveButton" class="l2-button il-native-master-clan-action-btn il-native-master-clan-action-btn-gap">
+                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg il-native-master-clan-action-btn-bg" />
+                                    <ui:Label text="Leave" parse-escape-sequences="true" display-tooltip-when-elided="true" name="LeaveLabel" picking-mode="Ignore" class="button-label-disabled il-native-master-clan-action-btn-label" />
                                 </ui:Button>
                             </ui:GroupBox>
-                            <ui:GroupBox name="buttons3" style="flex-direction: row; margin-top: 5px; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; align-self: flex-start; align-items: flex-start;">
-                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="InviteButton" class="l2-button" style="height: 18px; background-color: rgba(188, 188, 188, 0); width: 78px; align-self: flex-end; justify-content: space-between; align-items: flex-end; margin-left: 0;">
-                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg" style="width: 108%; height: 22px;" />
-                                    <ui:Label text="Invite" parse-escape-sequences="true" display-tooltip-when-elided="true" name="InviteLabel" picking-mode="Ignore" class="button-label-disabled" style="letter-spacing: 0; align-self: center; margin-left: 0; margin-bottom: 0; margin-top: -2px; text-shadow: 0.5px 0.5px 6px rgb(0, 0, 0); -unity-text-outline-width: 0.2px;" />
+                            <ui:GroupBox name="buttons2" class="il-native-master-clan-button-row il-native-master-clan-button-row-gap">
+                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="WarInfoButton" class="l2-button il-native-master-clan-action-btn">
+                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg il-native-master-clan-action-btn-bg" />
+                                    <ui:Label text="War Info" parse-escape-sequences="true" display-tooltip-when-elided="true" name="WarInfoLabel" picking-mode="Ignore" class="button-label-disabled il-native-master-clan-action-btn-label" />
                                 </ui:Button>
-                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="EditAuthButton" class="l2-button" style="height: 18px; background-color: rgba(188, 188, 188, 0); width: 78px; align-self: flex-end; justify-content: space-between; align-items: flex-end; margin-left: 3px;">
-                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg" style="width: 108%; height: 22px; right: -6px;" />
-                                    <ui:Label text="Edit Auth" parse-escape-sequences="true" display-tooltip-when-elided="true" name="EditAuthLabel" picking-mode="Ignore" class="button-label-disabled" style="letter-spacing: 0; align-self: center; margin-left: 0; margin-bottom: 0; margin-top: -2px; text-shadow: 0.5px 0.5px 6px rgb(0, 0, 0); -unity-text-outline-width: 0.2px;" />
+                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="DeclareWarButton" class="l2-button il-native-master-clan-action-btn il-native-master-clan-action-btn-gap">
+                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg il-native-master-clan-action-btn-bg il-native-master-clan-action-btn-bg-shift" />
+                                    <ui:Label text="Declare War" parse-escape-sequences="true" display-tooltip-when-elided="true" name="DeclareWarLabel" picking-mode="Ignore" class="button-label-disabled il-native-master-clan-action-btn-label" />
                                 </ui:Button>
-                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="EditCrestButton" class="l2-button" style="height: 18px; background-color: rgba(188, 188, 188, 0); width: 78px; align-self: flex-end; justify-content: space-between; align-items: flex-end; margin-left: 3px;">
-                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg" style="width: 108%; height: 22px;" />
-                                    <ui:Label text="Edit Crest" parse-escape-sequences="true" display-tooltip-when-elided="true" name="EditCrestLabel" picking-mode="Ignore" class="button-label-disabled" style="letter-spacing: 0; align-self: center; margin-left: 0; margin-bottom: 0; margin-top: -2px; color: rgb(149, 149, 149); text-shadow: 0.5px 0.5px 6px rgb(0, 0, 0); -unity-text-outline-width: 0.2px;" />
+                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ClanEntryButton" class="l2-button il-native-master-clan-action-btn il-native-master-clan-action-btn-gap">
+                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg il-native-master-clan-action-btn-bg" />
+                                    <ui:Label text="Join" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ClanEntryLabel" picking-mode="Ignore" class="button-label-disabled il-native-master-clan-action-btn-label" />
+                                </ui:Button>
+                            </ui:GroupBox>
+                            <ui:GroupBox name="buttons3" class="il-native-master-clan-button-row il-native-master-clan-button-row-gap">
+                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="InviteButton" class="l2-button il-native-master-clan-action-btn">
+                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg il-native-master-clan-action-btn-bg" />
+                                    <ui:Label text="Invite" parse-escape-sequences="true" display-tooltip-when-elided="true" name="InviteLabel" picking-mode="Ignore" class="button-label-disabled il-native-master-clan-action-btn-label" />
+                                </ui:Button>
+                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="EditAuthButton" class="l2-button il-native-master-clan-action-btn il-native-master-clan-action-btn-gap">
+                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg il-native-master-clan-action-btn-bg il-native-master-clan-action-btn-bg-shift" />
+                                    <ui:Label text="Edit Auth" parse-escape-sequences="true" display-tooltip-when-elided="true" name="EditAuthLabel" picking-mode="Ignore" class="button-label-disabled il-native-master-clan-action-btn-label" />
+                                </ui:Button>
+                                <ui:Button text="Log In" parse-escape-sequences="true" display-tooltip-when-elided="true" name="EditCrestButton" class="l2-button il-native-master-clan-action-btn il-native-master-clan-action-btn-gap">
+                                    <ui:VisualElement name="ButtonBg" class="l2-button-bg il-native-master-clan-action-btn-bg" />
+                                    <ui:Label text="Edit Crest" parse-escape-sequences="true" display-tooltip-when-elided="true" name="EditCrestLabel" picking-mode="Ignore" class="button-label-disabled il-native-master-clan-action-btn-label il-native-master-clan-edit-crest-label" />
                                 </ui:Button>
                             </ui:GroupBox>
                         </ui:GroupBox>
                     </ui:GroupBox>
                 </ui:GroupBox>
             </ui:VisualElement>
-        </ui:Instance>
-    </ui:GroupBox>
+        </ui:VisualElement>
+    </ui:VisualElement>
 </ui:UXML>

@@ -124,6 +124,7 @@ public static class L2LoginVista
         // heights vary by X) across the FOV. Official DrawScale stays until
         // JungleFill/FakeBackdrop framing is correct.
         SuppressWorldHazeOverlays();
+        LobbyPresentation.EnsureCameraSeesSkillEffect(cam);
     }
 
     public static void Apply(Camera cam)
@@ -165,6 +166,34 @@ public static class L2LoginVista
         L2HazeRing haze = L2HazeRing.Instance;
         if (haze != null)
             haze.enabled = false;
+    }
+
+    /// <summary>
+    /// Restores height fog and haze ring suppressed for login vista framing.
+    /// Called from world entry because <see cref="Restore"/> is skipped while
+    /// <see cref="ClientPresentationLighting.SuppressFrontEndLightingCleanup"/> is set.
+    /// </summary>
+    public static void RestoreSuppressedHeightFog()
+    {
+        if (!_heightFogSaved)
+            return;
+
+        HeightFogGlobal heightFog = RenderingPacketServices.HeightFog;
+        if (heightFog == null)
+        {
+            Debug.LogError(
+                "[LoginVista] HeightFogGlobal missing; cannot restore suppressed fog intensity (saved "
+                + _savedHeightFogIntensity.ToString("F2") + ")");
+            _heightFogSaved = false;
+            return;
+        }
+
+        heightFog.fogIntensity = _savedHeightFogIntensity;
+        _heightFogSaved = false;
+
+        L2HazeRing haze = L2HazeRing.Instance;
+        if (haze != null)
+            haze.enabled = true;
     }
 
     /// <summary>
@@ -305,17 +334,7 @@ public static class L2LoginVista
             _sun.intensity = _savedSunIntensity;
         }
 
-        if (_heightFogSaved)
-        {
-            HeightFogGlobal heightFog = RenderingPacketServices.HeightFog;
-            if (heightFog != null)
-                heightFog.fogIntensity = _savedHeightFogIntensity;
-            _heightFogSaved = false;
-        }
-
-        L2HazeRing haze = L2HazeRing.Instance;
-        if (haze != null)
-            haze.enabled = true;
+        RestoreSuppressedHeightFog();
 
         L2EnvWorldLut.ClearDistanceFogOverride();
 

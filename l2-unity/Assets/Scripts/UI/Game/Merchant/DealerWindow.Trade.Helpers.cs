@@ -9,10 +9,38 @@ using VContainer;
 
 public partial class DealerWindow
 {
-    private void OnCloseQuantity()
+    private void AskStackQuantity(Product source, SlotType slot, List<Product> listServer, int position)
     {
-        QuantityInputPacketServices.Window.OnButtonClose -= OnCloseQuantity;
-        UseCloseInParentWindow();
+        RefreshOpacity(0.7f);
+        RefreshSelectData(listServer, position, slot);
+
+        int dialogId = slot == SlotType.PriceSell
+            ? DialogBoxIds.ShopTopToBottom
+            : DialogBoxIds.ShopBottomToTop;
+        int max = ShopQuantityLimits.MaxForTransfer(slot, source, _productType, _isModifySell);
+        string prompt = ShopQuantityLimits.MoveQuantityPrompt(source);
+
+        DialogBoxWindow dialog = DialogBoxPacketServices.Ensure();
+        bool asked = dialog.ShowNumberPad(
+            dialogId,
+            max,
+            prompt,
+            (_, count) =>
+            {
+                RefreshOpacity(1f);
+                if (count > 0)
+                    MoveРЎellElseQuantitySelected(slot, listServer, position, count);
+            },
+            _ => UseCloseInParentWindow());
+
+        if (!asked)
+        {
+            Debug.LogWarning(
+                "[Shop] quantity dialog not shown for itemId="
+                + source.ItemId
+                + " (DialogBox busy).");
+            UseCloseInParentWindow();
+        }
     }
 
     private void UseCloseInParentWindow()
@@ -20,17 +48,16 @@ public partial class DealerWindow
        RefreshOpacity(1);
     }
 
-    private void UseSuccessInParentWindow(DealerWindow _dealerWindow, string value, List<Product> listServer)
-    {
-         _dealerWindow.RefreshOpacity(1);
-        // Debug.Log("Move value 1 " + value);
-         _dealerWindow.MoveРЎellElseQuantitySelected(_type, listServer, _position, int.Parse(value));
-    }
-
     public void MoveРЎellElseQuantitySelected(SlotType type, List<Product> listServer, int position , int selectCount)
     {
         if (selectCount <= 0)
             return;
+
+        if (IsManageStoreSetup(_productType) && type == SlotType.PriceSell)
+        {
+            MaybePromptManageStorePrice(type, listServer, position, selectCount);
+            return;
+        }
 
         if (type == SlotType.PriceBuy)
         {

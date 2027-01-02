@@ -28,6 +28,8 @@ public static class L2EffectSkillLaunchTable
         public float Scale;
         public bool HasScale;
         public bool OnTarget;
+        /// <summary>Set when skill-effects.tsv on_target column is non-empty.</summary>
+        public bool HasOnTarget;
     }
 
     private static List<LaunchRow> _rows;
@@ -53,6 +55,49 @@ public static class L2EffectSkillLaunchTable
         }
 
         return DefaultAssetPath;
+    }
+
+    /// <summary>EditMode: rows from the loaded launch table (empty when load fails).</summary>
+    public static IReadOnlyList<LaunchRow> LoadedRows
+    {
+        get
+        {
+            TryLoad(out _);
+            return _rows ?? (IReadOnlyList<LaunchRow>)Array.Empty<LaunchRow>();
+        }
+    }
+
+    /// <summary>EditMode: generator spawn attach for a launch row (same path as <see cref="CreateV2Part"/>).</summary>
+    public static EffectAttachmentPoint ResolveGeneratorSpawnAttachment(LaunchRow row)
+    {
+        if (row == null)
+        {
+            throw new ArgumentNullException(nameof(row));
+        }
+
+        string className = LaunchRowShortEffectClass(row.EffectClass);
+        string suffix = SkillVisualAttachOnRules.EffectClassSuffix(className);
+        var planned = new L2EffectGeneratorFolderBuilder.PlannedFolder
+        {
+            ClassName = className,
+            FolderName = className,
+            Suffix = suffix,
+        };
+        CompositePart part = CreateV2Part(planned, row, hasProjectileCompanion: false);
+        return part.spawnAttachmentPoint;
+    }
+
+    static string LaunchRowShortEffectClass(string effectClass)
+    {
+        if (string.IsNullOrEmpty(effectClass))
+        {
+            return string.Empty;
+        }
+
+        int dot = effectClass.LastIndexOf('.');
+        return dot >= 0 && dot < effectClass.Length - 1
+            ? effectClass.Substring(dot + 1)
+            : effectClass;
     }
 
     public static bool TryLoad(out string errorMessage)
@@ -176,6 +221,103 @@ public static class L2EffectSkillLaunchTable
         for (int i = 0; i < _rows.Count; i++)
         {
             if (_rows[i].SkillId == skillId)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static bool TryValidateCompositeLaunchCoverage(
+        int skillVisualId,
+        IReadOnlyList<L2EffectGeneratorFolderBuilder.PlannedFolder> plannedFolders,
+        out string errorMessage)
+    {
+        errorMessage = null;
+        if (skillVisualId <= 0 || plannedFolders == null || plannedFolders.Count == 0)
+        {
+            return true;
+        }
+
+        if (!TryLoad(out string loadError))
+        {
+            errorMessage = loadError ?? "Launch table failed to load.";
+            Debug.LogError("[L2EffectGenerator] " + errorMessage);
+            return false;
+        }
+
+        for (int i = 0; i < plannedFolders.Count; i++)
+        {
+            L2EffectGeneratorFolderBuilder.PlannedFolder planned = plannedFolders[i];
+            if (planned == null)
+            {
+                continue;
+            }
+
+            List<LaunchRow> rows = RowsForComposite(
+                skillVisualId,
+                planned.ClassName,
+                planned.Suffix);
+            if (rows.Count > 0)
+            {
+                continue;
+            }
+
+            errorMessage =
+                "Launch table missing row for skill_visual_id=" + skillVisualId +
+                " effect=" + L2EffectSkillLaunchTable.ToEffectClassKey(planned.ClassName) +
+                " folder=" + planned.FolderName +
+                "; run tools/interlude-extract/sync_skill_effects_launch_table.py --write";
+            Debug.LogError("[L2EffectGenerator] " + errorMessage);
+            return false;
+        }
+
+        return true;
+    }
+
+    public static void ApplyUseCastWindowFromLaunchTable(
+        int skillVisualId,
+        IReadOnlyList<L2EffectGeneratorFolderBuilder.PlannedFolder> plannedFolders)
+    {
+        if (skillVisualId <= 0 || plannedFolders == null)
+        {
+            return;
+        }
+
+        if (!TryLoad(out _))
+        {
+            return;
+        }
+
+        for (int i = 0; i < plannedFolders.Count; i++)
+        {
+            L2EffectGeneratorFolderBuilder.PlannedFolder planned = plannedFolders[i];
+            if (planned == null)
+            {
+                continue;
+            }
+
+            if (UsesExplosionLaunchPhase(skillVisualId, planned))
+            {
+                planned.UseCastWindow = false;
+            }
+        }
+    }
+
+    public static bool UsesExplosionLaunchPhase(
+        int skillVisualId,
+        L2EffectGeneratorFolderBuilder.PlannedFolder planned)
+    {
+        if (planned == null || skillVisualId <= 0 || !TryLoad(out _))
+        {
+            return false;
+        }
+
+        List<LaunchRow> rows = RowsForComposite(skillVisualId, planned.ClassName, planned.Suffix);
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (string.Equals(rows[i].Phase, "ExplosionAction", StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
@@ -765,21 +907,27 @@ public static class L2EffectSkillLaunchTable
             return EffectAttachmentPoint.TargetOverHead;
         }
 
+        // Retail b_spawn_on_target=0 must win over the _ta impact default (SkillVisualCatalog parity).
+        bool explicitSpawnOnCaster = row != null && row.HasOnTarget && !row.OnTarget;
+
         // _ta without a projectile collider: sit on the skill target (self-cast = caster).
         // WorldHitPoint is only valid after an actual hit event.
-        if (IsImpactSuffix(suffix) && spawnTiming != CompositePartSpawnTiming.OnAnimationShoot)
+        if (!explicitSpawnOnCaster)
         {
-            return spawnTiming == CompositePartSpawnTiming.OnHitCollider
-                ? EffectAttachmentPoint.WorldHitPoint
-                : EffectAttachmentPoint.TargetCenter;
+            if (IsImpactSuffix(suffix) && spawnTiming != CompositePartSpawnTiming.OnAnimationShoot)
+            {
+                return spawnTiming == CompositePartSpawnTiming.OnHitCollider
+                    ? EffectAttachmentPoint.WorldHitPoint
+                    : EffectAttachmentPoint.TargetCenter;
+            }
+
+            if (IsImpactSuffix(suffix) && spawnTiming == CompositePartSpawnTiming.OnAnimationShoot)
+            {
+                return EffectAttachmentPoint.TargetCenter;
+            }
         }
 
-        if (IsImpactSuffix(suffix) && spawnTiming == CompositePartSpawnTiming.OnAnimationShoot)
-        {
-            return EffectAttachmentPoint.TargetCenter;
-        }
-
-        bool onTarget = row != null && row.OnTarget;
+        bool onTarget = ResolveEffectiveOnTarget(row, phase);
         if (onTarget || IsBlessingBeamPart(planned) || IsShootVisualSuffix(suffix))
         {
             return EffectAttachmentPoint.TargetCenter;
@@ -795,25 +943,11 @@ public static class L2EffectSkillLaunchTable
             case 3:
                 return EffectAttachmentPoint.LeftWeaponSocket;
             case 9:
-                // attach_on=9 Trail:
-                // - CastingAction: trail caster (_ca often feet/root, else center)
-                // - ShotAction + _cs: launch burst on the caster (prominence/eruption)
-                // - Shot/Explosion + _ta (and other trailers): hit pawn
-                if (string.Equals(phase, "ShotAction", StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(suffix, "_cs", StringComparison.OrdinalIgnoreCase))
-                {
-                    return EffectAttachmentPoint.CasterCenter;
-                }
-
-                if (string.Equals(phase, "ShotAction", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(phase, "ExplosionAction", StringComparison.OrdinalIgnoreCase))
-                {
-                    return EffectAttachmentPoint.TargetCenter;
-                }
-
-                return string.Equals(suffix, "_ca", StringComparison.Ordinal)
-                    ? EffectAttachmentPoint.CasterRoot
-                    : EffectAttachmentPoint.CasterCenter;
+                return SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
+                    SkillVisualAttachOnRules.NormalizeLaunchPhase(phase),
+                    row != null ? LaunchRowShortEffectClass(row.EffectClass) : string.Empty,
+                    ResolveEffectiveOnTarget(row, phase),
+                    row != null ? row.SkillId : 0);
             default:
                 if (isProjectile ||
                     string.Equals(suffix, "_pr", StringComparison.Ordinal) ||
@@ -824,6 +958,23 @@ public static class L2EffectSkillLaunchTable
 
                 return EffectAttachmentPoint.CasterRoot;
         }
+    }
+
+    /// <summary>Matches H5 placement default when bSpawnOnTarget is omitted (SkillVisualCatalog.H5DefaultSpawnOnTarget).</summary>
+    static bool ResolveEffectiveOnTarget(LaunchRow row, string phase)
+    {
+        if (row != null && row.HasOnTarget)
+        {
+            return row.OnTarget;
+        }
+
+        if (string.Equals(phase, "ShotAction", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(phase, "ExplosionAction", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return false;
     }
 
     private static bool ShouldFollow(
@@ -850,6 +1001,17 @@ public static class L2EffectSkillLaunchTable
         }
 
         return spawnTiming != CompositePartSpawnTiming.OnHitCollider;
+    }
+
+    /// <summary>
+    /// Parse committed skill-effects.tsv without cache or placement overlay (EditMode contract checks).
+    /// Generator reads only the on-disk TSV; placement sync happens in
+    /// <c>tools/interlude-extract/build_vfx_anchor_catalog.py</c>.
+    /// </summary>
+    public static List<LaunchRow> ParseRowsFromDisk(string assetPath = null)
+    {
+        string path = GetFullPath(assetPath ?? ResolveTablePath());
+        return ParseTsv(File.ReadAllLines(path));
     }
 
     private static List<LaunchRow> ParseTsv(string[] lines)
@@ -923,8 +1085,12 @@ public static class L2EffectSkillLaunchTable
             if (cols.Length > 7)
             {
                 string onTarget = cols[7].Trim();
-                row.OnTarget = onTarget == "1" ||
-                               string.Equals(onTarget, "true", StringComparison.OrdinalIgnoreCase);
+                if (onTarget.Length > 0)
+                {
+                    row.HasOnTarget = true;
+                    row.OnTarget = onTarget == "1" ||
+                                   string.Equals(onTarget, "true", StringComparison.OrdinalIgnoreCase);
+                }
             }
 
             rows.Add(row);

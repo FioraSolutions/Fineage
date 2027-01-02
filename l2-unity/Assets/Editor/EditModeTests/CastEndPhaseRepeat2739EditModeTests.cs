@@ -52,7 +52,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     public void SetUp()
     {
         _phaseFinishCount = 0;
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
         AnimationManager.EditModeMagicPhaseFinished = (_, __) => _phaseFinishCount++;
 #endif
 
@@ -75,7 +75,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     [TearDown]
     public void TearDown()
     {
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
         AnimationManager.EditModeMagicPhaseFinished = null;
 #endif
         AnimationPacketServices.Bind(animations: _previousAnimations);
@@ -138,22 +138,8 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         ControllerGameWorldField.SetValue(null, world);
     }
 
-    /// <summary>
-    /// MotionBoneScale.BindBones needs at least one child bone; SkillPlanRealTiming builds only a generic
-    /// avatar root (same gap as SharedMotionPipelineEditModeTests / SkillRunLifecycleEditModeTests).
-    /// Call before the first cast graph bind on this pawn.
-    /// </summary>
-    static void EnsureMotionPipelineRig(BaseAnimationController body)
-    {
-        Animator animator = body.GetComponent<Animator>();
-        Assert.IsNotNull(animator, "motion rig: pawn has no Animator");
-        Transform root = animator.transform;
-        if (root.Find("Bone") == null)
-        {
-            var bone = new GameObject("Bone");
-            bone.transform.SetParent(root, false);
-        }
-    }
+    static void EnsureMotionPipelineRig(BaseAnimationController body) =>
+        EditModeMotionPipelineHarness.EnsureBarePawnRig(body);
 
     IEnumerator WaitUntilCastOverlayReleased(BaseAnimationController body, float maxSeconds = 2f)
     {
@@ -312,7 +298,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         for (int phase = 0; phase < 3; phase++)
         {
             Assert.IsFalse(run.IsCompleted, "precondition: phase " + phase + " is still playing");
-            Assert.IsTrue(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId));
+            Assert.IsTrue(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId, _fixture.Manager));
             Assert.IsTrue(Body.IsCastClipActive, "phase " + phase + " plays on the overlay graph");
             Advance(Body, phase + 2f);
             yield return null;
@@ -394,7 +380,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     {
         SkillExecutionPlan plan = WindStrikePlan();
         _fixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
-        Assert.IsFalse(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId));
+        Assert.IsFalse(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId, _fixture.Manager));
 
         _phaseFinishCount = 0;
         PlayerOverriddenMagicAtk smb = CreateSmb("CastEnd", 1);
@@ -447,13 +433,13 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         Assert.IsTrue(Time.realtimeSinceStartup < cancelDeadline, "timed out waiting for CastEnd phase");
 
         Assert.IsTrue(IsCastEndPhase(_fixture.Manager, ObjectId), "precondition: cancel lands on CastEnd");
-        Assert.IsTrue(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId));
+        Assert.IsTrue(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId, _fixture.Manager));
 
         MagicSkillPresentation.CancelCastChannel(ObjectId, "movement-interrupt");
         yield return Settle(run);
         yield return WaitUntilCastOverlayReleased(Body);
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends);
-        Assert.IsFalse(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId));
+        Assert.IsFalse(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId, _fixture.Manager));
         Assert.IsFalse(Body.IsCastClipActive, "cancel must release the cast overlay clip");
     }
 
@@ -669,8 +655,12 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
 
         LogAssert.Expect(
             LogType.Exception,
-            new System.Text.RegularExpressions.Regex("\\[SkillAnimation\\] override clip missing.*CastEndMissing_2739"));
-        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("\\[SkillRun\\] run broken objectId=" + ObjectId));
+            new System.Text.RegularExpressions.Regex("override phase cannot be played.*CastEndMissing_2739"));
+        LogAssert.Expect(
+            LogType.Error,
+            new System.Text.RegularExpressions.Regex(
+                "\\[SkillRun\\] run broken objectId=" + ObjectId +
+                ".*threw InvalidOperationException.*override phase cannot be played"));
 
         _phaseFinishCount = 0;
         _fixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);

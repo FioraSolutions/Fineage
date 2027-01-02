@@ -7,6 +7,53 @@ using UnityEngine.UIElements;
 
 public partial class SkillListWindow : L2PopupWindow
 {
+    protected override void InitWindow(VisualElement root)
+    {
+        if (_windowEle == null)
+            ResetSkillsPanelMountState();
+
+        base.InitWindow(root);
+
+        InitializeNativeChrome();
+        RegisterCloseWindowEventByName(InterludeWindowTitleChrome.CloseButtonName);
+        RegisterCloseWindowEventByName("CloseButton");
+        VisualElement titleBar = _windowEle.Q(InterludeWindowTitleChrome.TitleBarName);
+        RegisterClickWindowEvent(_windowEle, titleBar);
+
+        if (_windowEle != null && _skillsPanelRoot == null)
+            TryBindSkillsPanelRootFromWindowShell();
+    }
+
+    void InitializeNativeChrome()
+    {
+        if (_windowEle == null)
+            return;
+
+        if (!string.IsNullOrEmpty(SkillListWindowCatalog.InteriorBackResource)
+            && Resources.Load<Texture2D>(SkillListWindowCatalog.InteriorBackResource) == null)
+        {
+            Debug.LogError(
+                "[SkillListWindow] missing UI texture resource=\""
+                + SkillListWindowCatalog.InteriorBackResource
+                + "\" (MagicSkillWnd interior back).");
+        }
+
+        VisualElement titleBar = InterludeWindowTitleChrome.EnsureTitleBar(
+            _windowEle,
+            string.Empty,
+            absolutePositioned: false);
+        InterludeWindowTitleChrome.ApplyOuterBorderOverlay(_windowEle);
+        if (titleBar != null)
+        {
+            Label titleLabel = titleBar.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
+            if (titleLabel != null)
+                L10nUiBinder.SetText(titleLabel, "ui.window.skills");
+            titleBar.AddManipulator(new DragManipulator(titleBar, _windowEle));
+        }
+
+        EnsureSkillListLocaleHook();
+    }
+
     public bool IsWindowContain(Vector2 vector2)
     {
         return  _windowEle.worldBound.Contains(vector2);
@@ -29,32 +76,28 @@ public partial class SkillListWindow : L2PopupWindow
         if (_windowEle == null)
             return;
         _windowEle.style.display = DisplayStyle.None;
-        VisualElement body = GetElementById("content") ?? _windowEle;
-        body.AddToClassList("skills-panel");
-        body.AddToClassList("skills-embed");
-        VisualElement cancelRow = body.Q("Buttons");
-        if (cancelRow != null)
-            cancelRow.style.display = DisplayStyle.None;
+        VisualElement body = ResolveSkillsPanelRoot();
+        if (body == null)
+        {
+            TryBindSkillsPanelRootFromWindowShell();
+            body = ResolveSkillsPanelRoot();
+        }
+
+        if (body == null)
+        {
+            LogSkillsPanelRootFaultOnce("EmbedInto");
+            return;
+        }
+
+        _skillsPanelRoot = body;
+        _skillsPanelRootFaultLogged = false;
+        _skillsPanelRootPermanentlyMissing = false;
+        body.AddToClassList(SkillListWindowCatalog.EmbedContentClass);
         if (body.parent != host)
         {
             body.RemoveFromHierarchy();
             host.Add(body);
         }
-        body.style.position = Position.Relative;
-        body.style.left = 0;
-        body.style.top = 0;
-        body.style.right = StyleKeyword.Auto;
-        body.style.bottom = StyleKeyword.Auto;
-        body.style.width = Length.Percent(100);
-        body.style.height = Length.Percent(100);
-        body.style.marginTop = 0;
-        body.style.marginRight = 0;
-        body.style.marginBottom = 0;
-        body.style.marginLeft = 0;
-        body.style.paddingTop = 2;
-        body.style.paddingRight = 4;
-        body.style.paddingBottom = 2;
-        body.style.paddingLeft = 4;
         host.style.display = DisplayStyle.Flex;
         AudioPacketServices.Audio.PlayUISound("window_open");
         FlushPendingSkillList("EmbedInto");
@@ -64,6 +107,7 @@ public partial class SkillListWindow : L2PopupWindow
 
     private void OnDestroy()
     {
+        ResetSkillsPanelMountState();
         SkillToggleState.Changed -= OnToggleStateChanged;
         if (_instance == this)
             _instance = null;
@@ -90,7 +134,7 @@ public partial class SkillListWindow : L2PopupWindow
 
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/SkillLearn/SkillListWindow");
+        _windowTemplate = LoadAsset(SkillListWindowCatalog.UxmlResource);
         _tabTemplate = LoadAsset(L2InventoryUiAssets.Tab);
         _tabHeaderTemplate = LoadAsset("Data/UI/_Elements/Game/SkillLearn/SkillTabHeader");
 

@@ -12,7 +12,6 @@ public sealed class TeleportTransitionController : MonoBehaviour
     readonly TeleportTransitionSession _session = new TeleportTransitionSession();
     SceneLoader _sceneLoader;
     Coroutine _run;
-    bool _overlayFallbackVisible;
 
     public static TeleportTransitionController Instance => _instance;
 
@@ -196,40 +195,13 @@ public sealed class TeleportTransitionController : MonoBehaviour
 
     void SetOverlay(float alpha, bool visible)
     {
-        L2GameUI ui = SceneLoaderUiPacketServices.GameUi;
-        if (ui != null)
-        {
-            ui.SetTeleportOverlayVisible(visible, alpha);
-            ClearOverlayFallback();
-            return;
-        }
-
         if (!visible || alpha <= 0.001f)
         {
-            ClearOverlayFallback();
+            TeleportFadeOverlay.Hide();
             return;
         }
 
-        if (!_overlayFallbackVisible && alpha >= 0.99f)
-        {
-            GameManager manager = WorldPacketServices.Manager;
-            if (manager != null)
-            {
-                manager.StartLoading();
-                _overlayFallbackVisible = true;
-            }
-        }
-    }
-
-    void ClearOverlayFallback()
-    {
-        if (!_overlayFallbackVisible)
-            return;
-
-        L2GameUI gameUi = SceneLoaderUiPacketServices.GameUi;
-        if (gameUi != null)
-            gameUi.SetTeleportOverlayVisible(false, 0f);
-        _overlayFallbackVisible = false;
+        TeleportFadeOverlay.SetOpacity(alpha);
     }
 
     static float PlanarDistanceL2Uu(Vector3 fromUnity, Vector3 toUnity)

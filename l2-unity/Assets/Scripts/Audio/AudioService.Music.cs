@@ -77,7 +77,7 @@ public partial class AudioService
         if (_areaMusicInstances.TryGetValue(musicEvent, out EventInstance existing) && existing.isValid())
         {
             existing.start();
-            AudioPlayTrace.Write("play", Time.unscaledTime, musicEvent.ToString(), "Music", null, 0, 0f, 0f, 1f, 0, "music");
+            AudioPlayTrace.Write("play", Time.unscaledTime, musicEvent.ToString(), "Music", null, 0, 0f, 0f, 1f, 0, "music", AudioCategory.Music);
             return;
         }
 
@@ -87,7 +87,7 @@ public partial class AudioService
 
         _areaMusicInstances[musicEvent] = created;
         created.start();
-        AudioPlayTrace.Write("play", Time.unscaledTime, musicEvent.ToString(), "Music", null, 0, 0f, 0f, 1f, 0, "music");
+        AudioPlayTrace.Write("play", Time.unscaledTime, musicEvent.ToString(), "Music", null, 0, 0f, 0f, 1f, 0, "music", AudioCategory.Music);
     }
 
     bool _currentMusicAreaEventEquals(EventReference other) =>
@@ -172,7 +172,7 @@ public partial class AudioService
         _townInstance.setVolume(CategoryVolume(AudioCategory.Music));
         _townInstance.start();
         _townEventPath = fmodEventPath;
-        AudioPlayTrace.Write("play", Time.unscaledTime, fmodEventPath, "Music", null, 0, 0f, 0f, 1f, 0, "music");
+        AudioPlayTrace.Write("play", Time.unscaledTime, fmodEventPath, "Music", null, 0, 0f, 0f, 1f, 0, "music", AudioCategory.Music);
         return true;
     }
 
@@ -215,7 +215,7 @@ public partial class AudioService
         _townOggSound = sound;
         _townOggChannel = channel;
         _townOggPath = oggFilePath;
-        AudioPlayTrace.Write("play", Time.unscaledTime, oggFilePath, "Music", null, 0, 0f, 0f, 1f, 0, "music-ogg");
+        AudioPlayTrace.Write("play", Time.unscaledTime, oggFilePath, "Music", null, 0, 0f, 0f, 1f, 0, "music-ogg", AudioCategory.Music);
         return true;
     }
 
@@ -393,7 +393,7 @@ public partial class AudioService
         _loginFmodInstance.start();
         _loginFmodActive = true;
         _loginFmodPath = eventPath;
-        AudioPlayTrace.Write("play", Time.unscaledTime, eventPath, "Music", null, 0, 0f, 0f, 1f, 0, "music");
+        AudioPlayTrace.Write("play", Time.unscaledTime, eventPath, "Music", null, 0, 0f, 0f, 1f, 0, "music", AudioCategory.Music);
     }
 
     public void StopLoginIntro()

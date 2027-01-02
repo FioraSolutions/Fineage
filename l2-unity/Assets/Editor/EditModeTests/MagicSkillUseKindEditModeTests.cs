@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// Skill-flow step 6: what a MagicSkillUse is comes from data, classified once by MagicSkillPresentation.Classify into
@@ -17,8 +19,30 @@ using UnityEngine;
 /// </summary>
 public sealed class MagicSkillUseKindEditModeTests
 {
+    static readonly AudioClip StubClip = AudioClip.Create("magic-skill-use-kind-stub", 4410, 1, 44100, false);
+    static readonly Regex AttachFailure =
+        new Regex("\\[WeaponCharge\\] cannot attach", RegexOptions.Compiled);
+
+    Func<string, AudioClip> _prevLoad;
+
     [OneTimeSetUp]
     public void BindSkillgrp() => EditModeSkillgrp.Bind();
+
+    [SetUp]
+    public void BindWeaponChargeAudioStub()
+    {
+        _prevLoad = InterludeSfxBridge.LoadClip;
+        InterludeSfxBridge.LoadClip = _ => StubClip;
+    }
+
+    [TearDown]
+    public void RestoreWeaponChargeAudioStub() => InterludeSfxBridge.LoadClip = _prevLoad;
+
+    static void ArmPlayerChargeTestIdentity(PlayerEntity pawn, int objectId = 268_435_501) =>
+        pawn.Identity = new EntityIdentity { Id = objectId };
+
+    static void ExpectChargeAttachFailureOnce() =>
+        LogAssert.Expect(LogType.Error, AttachFailure);
 
     static MagicSkillUseDto Use(int skillId, int level = 1)
     {
@@ -58,29 +82,36 @@ public sealed class MagicSkillUseKindEditModeTests
         Assert.IsFalse(MagicSkillPresentation.OpensCast(dto), "a potion holds no cast lease, skillId=" + skillId);
     }
 
-    [TestCase(2039, WeaponChargeShot.Soulshot, ItemGrade.none)] // 02000-02099.xml:414
-    [TestCase(2150, WeaponChargeShot.Soulshot, ItemGrade.d)] // 02100-02199.xml:692
-    [TestCase(2151, WeaponChargeShot.Soulshot, ItemGrade.c)] // 02100-02199.xml:698
-    [TestCase(2152, WeaponChargeShot.Soulshot, ItemGrade.b)] // 02100-02199.xml:704
-    [TestCase(2153, WeaponChargeShot.Soulshot, ItemGrade.a)] // 02100-02199.xml:710
-    [TestCase(2154, WeaponChargeShot.Soulshot, ItemGrade.s)] // 02100-02199.xml:716
-    [TestCase(2047, WeaponChargeShot.Spiritshot, ItemGrade.none)] // 02000-02099.xml:518
-    [TestCase(2155, WeaponChargeShot.Spiritshot, ItemGrade.d)] // 02100-02199.xml:722
-    [TestCase(2156, WeaponChargeShot.Spiritshot, ItemGrade.c)] // 02100-02199.xml:728
-    [TestCase(2157, WeaponChargeShot.Spiritshot, ItemGrade.b)] // 02100-02199.xml:734
-    [TestCase(2158, WeaponChargeShot.Spiritshot, ItemGrade.a)] // 02100-02199.xml:740
-    [TestCase(2159, WeaponChargeShot.Spiritshot, ItemGrade.s)] // 02100-02199.xml:746
-    [TestCase(2061, WeaponChargeShot.BlessedSpiritshot, ItemGrade.none)] // 02000-02099.xml:752
-    [TestCase(2160, WeaponChargeShot.BlessedSpiritshot, ItemGrade.d)] // 02100-02199.xml:752
-    [TestCase(2161, WeaponChargeShot.BlessedSpiritshot, ItemGrade.c)] // 02100-02199.xml:758
-    [TestCase(2162, WeaponChargeShot.BlessedSpiritshot, ItemGrade.b)] // 02100-02199.xml:764
-    [TestCase(2163, WeaponChargeShot.BlessedSpiritshot, ItemGrade.a)] // 02100-02199.xml:770
-    [TestCase(2164, WeaponChargeShot.BlessedSpiritshot, ItemGrade.s)] // 02100-02199.xml:776
-    public void Every_Mobius_shot_skill_is_a_charge_of_its_family_and_opens_no_cast(int skillId, WeaponChargeShot shot, ItemGrade grade)
+    [TestCase(2039, WeaponChargeShot.Soulshot, ShotUser.Player)] // 02000-02099.xml:414
+    [TestCase(2150, WeaponChargeShot.Soulshot, ShotUser.Player)] // 02100-02199.xml:692
+    [TestCase(2151, WeaponChargeShot.Soulshot, ShotUser.Player)] // 02100-02199.xml:698
+    [TestCase(2152, WeaponChargeShot.Soulshot, ShotUser.Player)] // 02100-02199.xml:704
+    [TestCase(2153, WeaponChargeShot.Soulshot, ShotUser.Player)] // 02100-02199.xml:710
+    [TestCase(2154, WeaponChargeShot.Soulshot, ShotUser.Player)] // 02100-02199.xml:716
+    [TestCase(2047, WeaponChargeShot.Spiritshot, ShotUser.Player)] // 02000-02099.xml:518
+    [TestCase(2155, WeaponChargeShot.Spiritshot, ShotUser.Player)] // 02100-02199.xml:722
+    [TestCase(2156, WeaponChargeShot.Spiritshot, ShotUser.Player)] // 02100-02199.xml:728
+    [TestCase(2157, WeaponChargeShot.Spiritshot, ShotUser.Player)] // 02100-02199.xml:734
+    [TestCase(2158, WeaponChargeShot.Spiritshot, ShotUser.Player)] // 02100-02199.xml:740
+    [TestCase(2159, WeaponChargeShot.Spiritshot, ShotUser.Player)] // 02100-02199.xml:746
+    [TestCase(2061, WeaponChargeShot.BlessedSpiritshot, ShotUser.Player)] // 02000-02099.xml:752
+    [TestCase(2160, WeaponChargeShot.BlessedSpiritshot, ShotUser.Player)] // 02100-02199.xml:752
+    [TestCase(2161, WeaponChargeShot.BlessedSpiritshot, ShotUser.Player)] // 02100-02199.xml:758
+    [TestCase(2162, WeaponChargeShot.BlessedSpiritshot, ShotUser.Player)] // 02100-02199.xml:764
+    [TestCase(2163, WeaponChargeShot.BlessedSpiritshot, ShotUser.Player)] // 02100-02199.xml:770
+    [TestCase(2164, WeaponChargeShot.BlessedSpiritshot, ShotUser.Player)] // 02100-02199.xml:776
+    [TestCase(2033, WeaponChargeShot.Soulshot, ShotUser.Beast)] // interlude-skill-ids.tsv Item - Beast Soul Shot
+    [TestCase(2008, WeaponChargeShot.Spiritshot, ShotUser.Beast)] // Item - Beast Spirit Shot
+    [TestCase(2009, WeaponChargeShot.BlessedSpiritshot, ShotUser.Beast)] // Item - Beast Blessed Spirit Shot
+    public void Every_Mobius_shot_skill_is_a_charge_of_its_family_and_opens_no_cast(
+        int skillId,
+        WeaponChargeShot shot,
+        ShotUser user)
     {
         MagicSkillUseDto dto = Use(skillId);
         Assert.AreEqual(MagicSkillUseKind.Charge, dto.Kind, "skillId=" + skillId);
         Assert.AreEqual(shot, dto.ChargeShot, "the shot family is resolved with the kind, skillId=" + skillId);
+        Assert.AreEqual(user, dto.ChargeUser, "charge user skillId=" + skillId);
         Assert.IsFalse(MagicSkillPresentation.OpensCast(dto), "a charge holds no cast lease, skillId=" + skillId);
     }
 
@@ -138,14 +169,14 @@ public sealed class MagicSkillUseKindEditModeTests
         var row = new Skillgrp { Id = skillId, Level = 1, OperateType = 0 };
         Assert.AreNotEqual(
             MagicSkillUseKind.Potion,
-            MagicSkillPresentation.Classify(skillId, 1, row, out _, out _),
+            MagicSkillPresentation.Classify(skillId, 1, row, out _, out _, out _),
             "skillId=" + skillId);
     }
 
     [Test]
     public void A_skill_outside_the_catalogs_without_a_skillgrp_row_throws_naming_it()
     {
-        var classify = Assert.Throws<InvalidOperationException>(() => MagicSkillPresentation.Classify(999991, 3, null, out _, out _));
+        var classify = Assert.Throws<InvalidOperationException>(() => MagicSkillPresentation.Classify(999991, 3, null, out _, out _, out _));
         StringAssert.Contains("skillId=999991 level=3", classify.Message);
         StringAssert.Contains("Skillgrp_Interlude.txt", classify.Message);
         var packet = Assert.Throws<InvalidOperationException>(() => Use(999991, 3));
@@ -174,15 +205,18 @@ public sealed class MagicSkillUseKindEditModeTests
         try
         {
             PlayerEntity pawn = go.AddComponent<PlayerEntity>();
+            ArmPlayerChargeTestIdentity(pawn);
             pawn.IsSoulshotCharged = !soul;
             pawn.IsSpiritshotCharged = !spirit;
-            Assert.IsTrue(EntityActionSkill.TryApplyWeaponCharge(pawn, Use(skillId)));
+            MagicSkillUseDto dto = Use(skillId);
+            ExpectChargeAttachFailureOnce();
+            Assert.IsTrue(EntityActionSkill.TryApplyWeaponCharge(pawn, dto));
             Assert.AreEqual(soul, pawn.IsSoulshotCharged, "IsSoulshotCharged skillId=" + skillId);
             Assert.AreEqual(spirit, pawn.IsSpiritshotCharged, "IsSpiritshotCharged skillId=" + skillId);
 
-            int effect = WeaponChargeApply.Apply(pawn, Use(skillId));
-            Assert.AreEqual(soul ? (int)SpecialSkillType.SoulshotNg : (int)SpecialSkillType.SpiritshotNg, effect,
-                "weapon effect family skillId=" + skillId);
+            int effect = WeaponChargeApply.Apply(pawn, dto);
+            int expected = WeaponChargeSkill.EffectId(ShotUser.Player, dto.ChargeShot, skillId);
+            Assert.AreEqual(expected, effect, "weapon effect family skillId=" + skillId);
         }
         finally
         {
@@ -202,11 +236,13 @@ public sealed class MagicSkillUseKindEditModeTests
         try
         {
             PlayerEntity hero = go.AddComponent<PlayerEntity>();
+            ArmPlayerChargeTestIdentity(hero);
             PlayerStateMachine machine = go.AddComponent<PlayerStateMachine>();
             machine.Player = hero;
             hero.IsSoulshotCharged = !soul;
             hero.IsSpiritshotCharged = !spirit;
 
+            ExpectChargeAttachFailureOnce();
             new NewPhysicalSkillsIntention(machine).Enter(Use(skillId));
 
             Assert.AreEqual(soul, hero.IsSoulshotCharged, "IsSoulshotCharged skillId=" + skillId);
@@ -221,16 +257,32 @@ public sealed class MagicSkillUseKindEditModeTests
     [Test]
     public void Charge_sounds_reject_an_undefined_shot_family()
     {
-        // Round 2: the charge sounds take the resolved shot family, and an undefined one throws before any sound lookup.
-        Assert.Throws<InvalidOperationException>(() => SkillCastSound.PlayWeaponChargeActivation((WeaponChargeShot)99, 2039, 1, Vector3.zero));
-        Assert.Throws<InvalidOperationException>(() => SkillCastSound.PlayWeaponChargeImpact((WeaponChargeShot)99, 2039, 1, Vector3.zero));
-        Assert.Throws<InvalidOperationException>(() => WeaponChargeSkillPlayback.PlayChargeImpactSound((WeaponChargeShot)99, 2039, Vector3.zero));
+        var go = new GameObject("ChargeSfxPawn");
+        try
+        {
+            PlayerEntity pawn = go.AddComponent<PlayerEntity>();
+            pawn.Identity = new EntityIdentity { Id = 42 };
+            // Round 2: the charge sounds take the resolved shot family, and an undefined one throws before any sound lookup.
+            Assert.Throws<InvalidOperationException>(() =>
+                SkillCastSound.PlayWeaponChargeActivation(pawn, ShotUser.Player, (WeaponChargeShot)99, 2039, 1, Vector3.zero));
+            Assert.Throws<InvalidOperationException>(() =>
+                SkillCastSound.PlayWeaponChargeImpact(pawn, ShotUser.Player, (WeaponChargeShot)99, 2039, 1, Vector3.zero));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+                "\\[WeaponCharge\\] charge impact undefined shot family="));
+            Assert.DoesNotThrow(() =>
+                WeaponChargeSkillPlayback.PlayChargeImpactSound(
+                    pawn, (WeaponChargeShot)99, 2039, Vector3.zero, WeaponChargeAudioPhase.MeleeImpactConsume));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(go);
+        }
     }
 
     [Test]
     public void Undefined_shot_family_has_no_effect()
     {
-        Assert.Throws<InvalidOperationException>(() => WeaponChargeSkill.EffectId((WeaponChargeShot)99));
+        Assert.Throws<InvalidOperationException>(() => WeaponChargeSkill.EffectId(ShotUser.Player, (WeaponChargeShot)99, 2039));
         var go = new GameObject("NotCharge");
         try
         {
@@ -245,31 +297,35 @@ public sealed class MagicSkillUseKindEditModeTests
 
     // --- catalog validation (the one parser the loader uses) ------------------------------------------------------------
 
-    static readonly (int id, string shot, string grade)[] Shots =
+    static readonly (int id, string shot, string grade, string user)[] Shots =
     {
-        (2039, "Soulshot", "none"),
-        (2150, "Soulshot", "d"),
-        (2151, "Soulshot", "c"),
-        (2152, "Soulshot", "b"),
-        (2153, "Soulshot", "a"),
-        (2154, "Soulshot", "s"),
-        (2047, "Spiritshot", "none"),
-        (2155, "Spiritshot", "d"),
-        (2156, "Spiritshot", "c"),
-        (2157, "Spiritshot", "b"),
-        (2158, "Spiritshot", "a"),
-        (2159, "Spiritshot", "s"),
-        (2061, "BlessedSpiritshot", "none"),
-        (2160, "BlessedSpiritshot", "d"),
-        (2161, "BlessedSpiritshot", "c"),
-        (2162, "BlessedSpiritshot", "b"),
-        (2163, "BlessedSpiritshot", "a"),
-        (2164, "BlessedSpiritshot", "s"),
+        (2033, "Soulshot", "none", "Beast"),
+        (2008, "Spiritshot", "none", "Beast"),
+        (2009, "BlessedSpiritshot", "none", "Beast"),
+        (2039, "Soulshot", "none", "Player"),
+        (2150, "Soulshot", "d", "Player"),
+        (2151, "Soulshot", "c", "Player"),
+        (2152, "Soulshot", "b", "Player"),
+        (2153, "Soulshot", "a", "Player"),
+        (2154, "Soulshot", "s", "Player"),
+        (2047, "Spiritshot", "none", "Player"),
+        (2155, "Spiritshot", "d", "Player"),
+        (2156, "Spiritshot", "c", "Player"),
+        (2157, "Spiritshot", "b", "Player"),
+        (2158, "Spiritshot", "a", "Player"),
+        (2159, "Spiritshot", "s", "Player"),
+        (2061, "BlessedSpiritshot", "none", "Player"),
+        (2160, "BlessedSpiritshot", "d", "Player"),
+        (2161, "BlessedSpiritshot", "c", "Player"),
+        (2162, "BlessedSpiritshot", "b", "Player"),
+        (2163, "BlessedSpiritshot", "a", "Player"),
+        (2164, "BlessedSpiritshot", "s", "Player"),
     };
 
-    static string Doc(IEnumerable<string> potionRows, IEnumerable<(int id, string shot, string grade)> chargeRows) =>
+    static string Doc(IEnumerable<string> potionRows, IEnumerable<(int id, string shot, string grade, string user)> chargeRows) =>
         "{\"potion\":[" + string.Join(",", potionRows) + "],\"charge\":[" +
-        string.Join(",", chargeRows.Select(c => "{\"skillId\":" + c.id + ",\"shot\":\"" + c.shot + "\",\"grade\":\"" + c.grade + "\"}")) + "]}";
+        string.Join(",", chargeRows.Select(c =>
+            "{\"skillId\":" + c.id + ",\"shot\":\"" + c.shot + "\",\"grade\":\"" + c.grade + "\",\"user\":\"" + c.user + "\"}")) + "]}";
 
     static string Potion(int id) => "{\"skillId\":" + id + "}";
 
@@ -278,7 +334,7 @@ public sealed class MagicSkillUseKindEditModeTests
     {
         MagicSkillUseKindCatalog.Table table = MagicSkillUseKindCatalog.Parse(Doc(new[] { Potion(2031) }, Shots), "ok.json");
         Assert.AreEqual(1, table.PotionCount);
-        Assert.AreEqual(18, table.ChargeCount);
+        Assert.AreEqual(21, table.ChargeCount);
     }
 
     static IEnumerable<TestCaseData> BrokenCatalogs()
@@ -287,14 +343,14 @@ public sealed class MagicSkillUseKindEditModeTests
         yield return new TestCaseData(Doc(new[] { Potion(0) }, Shots), "skillId=0").SetName("non-positive potion id");
         yield return new TestCaseData(Doc(new[] { Potion(2039) }, Shots), "2039").SetName("potion and charge overlap");
         yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Skip(1)), "Soulshot").SetName("incomplete shot x grade set");
-        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Concat(new[] { (2039, "Soulshot", "none") })), "2039").SetName("duplicate charge id");
-        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Concat(new[] { (7001, "Soulshot", "none") })), "7001").SetName("duplicate shot and grade");
-        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Select(c => c.id == 2150 ? (c.id, "Fireshot", c.grade) : c)), "2150").SetName("unknown shot");
-        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Select(c => c.id == 2150 ? (c.id, c.shot, "7") : c)), "2150").SetName("undefined grade value");
+        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Concat(new[] { (2039, "Soulshot", "none", "Player") })), "2039").SetName("duplicate charge id");
+        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Concat(new[] { (7001, "Soulshot", "none", "Player") })), "7001").SetName("duplicate shot and grade");
+        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Select(c => c.id == 2150 ? (c.id, "Fireshot", c.grade, c.user) : c)), "2150").SetName("unknown shot");
+        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Select(c => c.id == 2150 ? (c.id, c.shot, "7", c.user) : c)), "2150").SetName("undefined grade value");
         // Round 2: Enum.TryParse accepted numeric strings ("0" -> Soulshot / none); only the exact enum name is valid.
-        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Select(c => c.id == 2150 ? (c.id, "0", c.grade) : c)), "2150").SetName("numeric shot string");
-        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Select(c => c.id == 2150 ? (c.id, c.shot, "0") : c)), "2150").SetName("numeric grade string");
-        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Select(c => c.id == 2150 ? (-5, c.shot, c.grade) : c)), "skillId=-5").SetName("non-positive charge id");
+        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Select(c => c.id == 2150 ? (c.id, "0", c.grade, c.user) : c)), "2150").SetName("numeric shot string");
+        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Select(c => c.id == 2150 ? (c.id, c.shot, "0", c.user) : c)), "2150").SetName("numeric grade string");
+        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Select(c => c.id == 2150 ? (-5, c.shot, c.grade, c.user) : c)), "skillId=-5").SetName("non-positive charge id");
         yield return new TestCaseData("{\"potion\":[],\"charge\":[]}", "no potion or charge rows").SetName("empty catalog");
         yield return new TestCaseData("{not json", "cannot be parsed").SetName("unparsable catalog");
     }

@@ -15,7 +15,7 @@ public static partial class SkillCastSound
         int skillId = 0;
         if (_pending.TryGetValue(casterId, out pending))
         {
-            t = Time.realtimeSinceStartup - pending.StartTime;
+            t = Time.time - pending.StartTime;
             planned = pending.ShotDelaySec;
             skillId = pending.SkillId;
             if (pending.ShotPlayed)
@@ -65,10 +65,23 @@ public static partial class SkillCastSound
             " shot=" + (shotClip ?? "-") + " ok=" + shotOk +
             " voiceThrow=" + (throwVoiceKind ?? "-"));
 
-        // The spiritshot charge is spent by this release, whatever the orb launch does: cleared before the launch, so a launch
-        // that throws does not leave the caster charged.
-        if (caster != null && caster.IsSpiritshotCharged)
+        int releaseSkillId = skillId;
+        int releaseSkillLevel = 1;
+        if (_pending.TryGetValue(casterId, out PendingCast releasePending))
+            releaseSkillLevel = releasePending.SkillLevel > 0 ? releasePending.SkillLevel : 1;
+
+        if (caster != null && caster.IsSpiritshotCharged &&
+            WeaponChargeSpiritshotConsumeRules.CastPlaysSpiritshotConsumePresentationOnRelease(
+                releaseSkillId, releaseSkillLevel))
+        {
+            WeaponChargePresentation.PlaySpiritshotConsumeOnMagicRelease(caster, releaseSkillId, releaseSkillLevel);
+        }
+
+        if (caster != null && caster.IsSpiritshotCharged &&
+            WeaponChargeSpiritshotConsumeRules.CastSpendsSpiritshotChargeOnRelease(releaseSkillId, releaseSkillLevel))
+        {
             caster.IsSpiritshotCharged = false;
+        }
 
         // Flying skill orb (el_*_fl) — CastClip AnimationShoot often never reaches V2.
         // Contract: the callers pass the caster captured at cast start (SkillCastSound.Play.Core timer, Play.Helpers castBar).
@@ -82,7 +95,12 @@ public static partial class SkillCastSound
                 CombatTrace.Write("skill.orb.caster-gone", "caster=" + casterId + " skill=" + skillId + " reason=" + reason);
         }
         else
-            MagicSkillOrbLaunch.ForceAtRelease(caster, skillId);
+        {
+            SkillCastEndLedger.CastEndRecord releasingCast = SkillCastEndLedger.CurrentOf(casterId);
+            ulong castGeneration = releasingCast != null ? releasingCast.PipelineGeneration : 0;
+            if (castGeneration != 0)
+                MagicSkillOrbLaunch.ForceAtRelease(caster, skillId, castGeneration);
+        }
 
         SkillCastEndLedger.CastEndRecord pipelineCast = SkillCastEndLedger.CurrentOf(casterId);
         if (pipelineCast != null && pipelineCast.PipelineGeneration != 0)
@@ -134,14 +152,14 @@ public static partial class SkillCastSound
             return;
         pending.ExplodePlayed = true;
         _pending[casterId] = pending;
-        float t = Time.realtimeSinceStartup - pending.StartTime;
+        float t = Time.time - pending.StartTime;
         Vector3 impactPos = string.Equals(reason, "projectile", StringComparison.Ordinal)
             ? pos
             : ResolveImpactWorldPosition(pending);
-        bool ok = PlayImpactCue(pending.ExplodeCue, pending.SkillId, impactPos);
-        ok = PlayImpactCueList(pending.ExpEffects, pending.SkillId, impactPos) || ok;
+        bool ok = PlayImpactCue(pending.ExplodeCue, pending.SkillId, impactPos, casterId);
+        ok = PlayImpactCueList(pending.ExpEffects, pending.SkillId, impactPos, casterId) || ok;
         if (!ok && !pending.ExplodeCue.HasClip && !string.IsNullOrEmpty(pending.ExplodeClip))
-            ok = PlayImpactCue(CueFromStem(pending.ExplodeClip), pending.SkillId, impactPos);
+            ok = PlayImpactCue(CueFromStem(pending.ExplodeClip), pending.SkillId, impactPos, casterId);
         float barRem = CastBarOverlay.Remaining01;
         Debug.Log(
             "[CastSync] PIPELINE.hit EXPLODE reason=" + reason +
@@ -223,11 +241,36 @@ public static partial class SkillCastSound
             if (world != null)
             {
                 Entity current = world.GetEntityNoLockSync(pending.ImpactTargetId);
-                if (current != null && current == pending.ImpactTargetEntity && current.transform != null)
-                    return current.transform.position;
+                if (current != null && current == pending.ImpactTargetEntity)
+                    return ResolveTargetCylinderCenterWorld(current);
             }
         }
         return pending.ImpactFallbackPos;
+    }
+
+    static Vector3 ResolveImpactPositionAtCapture(Entity target, Transform targetTf, Vector3 casterFeet)
+    {
+        if (target != null)
+            return target.transform.position;
+        if (targetTf != null)
+            return targetTf.position;
+
+        return casterFeet;
+    }
+
+    /// <summary>
+    /// Retail impact anchor for targeted cast SFX/VFX: cylinder center (TargetCenter), not the feet root.
+    /// </summary>
+    internal static Vector3 ResolveTargetCylinderCenterWorld(Entity entity)
+    {
+        if (entity == null || entity.transform == null)
+            return Vector3.zero;
+
+        Transform root = entity.transform;
+        if (RetailPawnCylinder.TryGet(entity, root, out _, out float retailHalfHeight, out _))
+            return RetailPawnCylinder.CenterWorld(root, retailHalfHeight);
+
+        return root.position;
     }
 
     static float EffectiveImpactRadius(in SkillSoundCue cue) =>
@@ -237,6 +280,15 @@ public static partial class SkillCastSound
     {
         Entity hero = DomainPacketServices.LocalPlayer;
         return hero != null && hero.Identity != null ? hero.Identity.Id : 0;
+    }
+
+    /// <summary>Local hero impacts are always audible (3D at target); distant impacts still respect hear range.</summary>
+    static bool ImpactAudibleAt(Vector3 pos, int casterId)
+    {
+        int localId = LocalHeroCasterId();
+        if (localId > 0 && casterId == localId)
+            return true;
+        return AudioWorldGate.IsWithinHearRange(pos);
     }
 
     static void PlayCastSfx(string clipName, float volume)
@@ -261,17 +313,17 @@ public static partial class SkillCastSound
         return any;
     }
 
-    static bool PlayImpactCueList(SkillSoundCue[] cues, int skillId, Vector3 pos)
+    static bool PlayImpactCueList(SkillSoundCue[] cues, int skillId, Vector3 pos, int casterId)
     {
         if (cues == null || cues.Length == 0)
             return false;
         bool any = false;
         for (int i = 0; i < cues.Length; i++)
-            any = PlayImpactCue(cues[i], skillId, pos) || any;
+            any = PlayImpactCue(cues[i], skillId, pos, casterId) || any;
         return any;
     }
 
-    static bool PlayImpactCue(SkillSoundCue cue, int skillId, Vector3 pos, float overrideVolume = -1f)
+    static bool PlayImpactCue(SkillSoundCue cue, int skillId, Vector3 pos, int casterId, float overrideVolume = -1f)
     {
         if (!cue.HasClip)
             return false;
@@ -290,11 +342,11 @@ public static partial class SkillCastSound
             return false;
         }
 
-        if (!AudioWorldGate.IsWithinHearRange(pos))
+        if (!ImpactAudibleAt(pos, casterId))
             return false;
 
         float volume = overrideVolume >= 0f ? overrideVolume : VolumeFromTable(cue.Vol);
-        InterludeSfx.PlayAt(clip, pos, volume, false, EffectiveImpactRadius(cue));
+        InterludeSfx.PlayAt(clip, pos, volume, false, EffectiveImpactRadius(cue), casterId);
         return true;
     }
 
@@ -346,7 +398,8 @@ public static partial class SkillCastSound
         {
             if (!AudioWorldGate.IsWithinHearRange(pos))
                 return false;
-            InterludeSfx.PlayAt(clip, pos, volume, listener, cue.Rad > 0f ? cue.Rad : float.NaN);
+            InterludeSfx.PlayAt(
+                clip, pos, volume, listener, cue.Rad > 0f ? cue.Rad : float.NaN, casterId);
         }
 
         return true;
@@ -356,11 +409,37 @@ public static partial class SkillCastSound
     {
         string path;
         string error;
+        bool hasPackage = !string.IsNullOrEmpty(cue.Package);
         if (TryResolveEffectClip(cue.Package, cue.Name, cue.Clip, out path, out error))
         {
             AudioClip official = InterludeSfx.Load(path);
             if (official != null)
                 return official;
+            if (hasPackage)
+            {
+                Debug.LogError(
+                    "[SkillCastSound] missing clip at official path=" + path +
+                    " package=" + cue.Package +
+                    " name=" + (cue.Name ?? cue.Clip ?? "") +
+                    " token=" + (cue.Token ?? ""));
+                return null;
+            }
+        }
+        else if (hasPackage)
+        {
+            if (!string.IsNullOrEmpty(cue.Clip))
+            {
+                AudioClip stemClip = Load(SfxRoot, cue.Clip);
+                if (stemClip == null)
+                    stemClip = Load(SfxRoot, cue.Clip.ToLowerInvariant());
+                if (stemClip != null)
+                    return stemClip;
+            }
+
+            if (string.IsNullOrEmpty(error))
+                error = OfficialWaveTable.FormatMissingWaveError(cue.Package, cue.Name ?? cue.Clip, "skillsoundgrp cue");
+            Debug.LogError("[SkillCastSound] " + error);
+            return null;
         }
 
         if (string.IsNullOrEmpty(cue.Clip))
@@ -369,6 +448,29 @@ public static partial class SkillCastSound
         if (clip == null)
             clip = Load(SfxRoot, cue.Clip.ToLowerInvariant());
         return clip;
+    }
+
+    /// <summary>
+    /// Mirrors cast SFX resolution in <see cref="OnMagicSkillUse"/> for EditMode LogAssert.Expect.
+    /// </summary>
+    internal static bool EditModeCastSfxWouldLogMissingClip(int skillId, int level = 1)
+    {
+        EnsureGrpLoaded();
+        if (!TryGetRow(skillId, level, out SkillSoundRow row) || !row.CastCue.HasClip)
+            return false;
+        return LoadCueClip(row.CastCue) == null;
+    }
+
+    /// <summary>EditMode: same clip path as runtime <see cref="LoadCueClip"/> for skillsoundgrp DTO fields.</summary>
+    internal static AudioClip EditModeLoadGrpCueClip(string package, string name, string clip, string token = null)
+    {
+        return LoadCueClip(new SkillSoundCue
+        {
+            Package = package ?? string.Empty,
+            Name = name ?? string.Empty,
+            Clip = clip ?? string.Empty,
+            Token = token ?? string.Empty,
+        });
     }
 
     public static bool TryResolveEffectClip(

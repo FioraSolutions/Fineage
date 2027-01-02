@@ -3,12 +3,11 @@ using UnityEngine;
 
 public class MonsterStateWalk : StateMachineBehaviour
 {
-
-    static IAnimationManager Animations => AnimationPacketServices.Animations;
     public string parameterName;
-    override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex) {
-        int objectId = AnimatorUtils.GetObjectId(animator);
-        Animations.StopMonsterCurrentAnimation(objectId , parameterName);
+
+    override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
+    {
+        BaseAnimationController.StateMachineStopMonsterCurrentAnimation(animator, parameterName);
     }
 
     override public void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex) {

@@ -185,6 +185,11 @@ public static class AbnormalVisualCatalog
     public const string SilencePrefabPath = "Data/Effects/ave/a_u005_a/a_u005_a/a_u005_a";
     public const string RootPrefabPath = "Data/Effects/ave/a_u006_a/a_u006_a/a_u006_a";
     public const string FloatingRootPrefabPath = "Data/Effects/ave/mb_frintessa_trance_a_tc/mb_frintessa_trance_a_tc/mb_frintessa_trance_a_tc";
+    public const string UltimateDefenceTaPrefabPath =
+        "Data/Effects/s_u612_ca_a_v110/mo_ultimate_defence_ta/mo_ultimate_defence_ta";
+
+    /// <summary>mo_ultimate_defence_ta.uc max <c>LifetimeRange</c> (MeshEmitter38 0.35 s).</summary>
+    public const float UltimateDefenceTaBurstIntervalSeconds = 0.35f;
 
     public static readonly Color StoneTintColor = new Color(0.55f, 0.55f, 0.58f, 1f);
     public static readonly Color BlindTintColor = new Color(0.42f, 0.42f, 0.48f, 1f);
@@ -394,10 +399,10 @@ public static class AbnormalVisualCatalog
 
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.UltimateDefence, "ULTIMATE_DEFENCE", 0x08000000u, 0u,
-            AbnormalVisualKind.None, string.Empty, AbnormalVisualAttachPoint.None,
-            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
-            0f, false, Color.white,
-            "Interlude Engine.dll has no FNAbnormalStat_ULTIMATE_DEFENCE persistent AVE"),
+            AbnormalVisualKind.Prefab, UltimateDefenceTaPrefabPath, AbnormalVisualAttachPoint.PawnRoot,
+            AbnormalVisualPlayback.PeriodicBurst, AbnormalVisualScaleRule.None,
+            UltimateDefenceTaBurstIntervalSeconds, false, Color.white,
+            "Mobius AbnormalVisualEffect.ULTIMATE_DEFENCE (0x08000000) / LineageEffect.mo_ultimate_defence_ta (skill 110 shot, AttachOn=9)"),
 
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.TurnFlee, "TURN_FLEE", 0x80000000u, 0u,
@@ -757,5 +762,79 @@ public static class AbnormalVisualCatalog
             default:
                 return AbnormalAveFlags.None;
         }
+    }
+
+    /// <summary>
+    /// Mobius abnormal / AVE states that forbid voluntary locomotion (click, WASD, local prediction).
+    /// Includes CC visuals plus self-immobilize buffs such as Ultimate Defence.
+    /// </summary>
+    public const AbnormalAveFlags VoluntaryMovementBlockAveFlags =
+        AbnormalAveFlags.Stun
+        | AbnormalAveFlags.Sleep
+        | AbnormalAveFlags.Root
+        | AbnormalAveFlags.Paralyze
+        | AbnormalAveFlags.FleshStone
+        | AbnormalAveFlags.FloatingRoot
+        | AbnormalAveFlags.DanceRoot
+        | AbnormalAveFlags.GhostStun
+        | AbnormalAveFlags.UltimateDefence;
+
+    static readonly HashSet<string> VoluntaryMovementBlockAbnormalSlots = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        // Mobius AbnormalType — immobilize via BlockMove/Immobilize without a matching AVE bit (Snipe).
+        "SNIPE",
+        // Shield Vengeance — caster immobile for the skill duration.
+        "VENGEANCE",
+    };
+
+    static readonly HashSet<int> VoluntaryMovementBlockSkillIds = new HashSet<int>
+    {
+        313, // Snipe when zone wire omits abnormalType slot on legacy rows.
+    };
+
+    public static bool BlocksVoluntaryMovement(AbnormalAveFlags flags) =>
+        (flags & VoluntaryMovementBlockAveFlags) != 0;
+
+    public static bool EffectBlocksVoluntaryMovement(EffectHolder effect)
+    {
+        if (effect == null)
+            return false;
+
+        string slot = effect.Slot;
+        if (!string.IsNullOrWhiteSpace(slot) && VoluntaryMovementBlockAbnormalSlots.Contains(slot.Trim()))
+            return true;
+
+        if (VoluntaryMovementBlockSkillIds.Contains(effect.Id))
+            return true;
+
+        return BlocksVoluntaryMovement(FlagFor(effect));
+    }
+
+    public static bool BlocksVoluntaryMovement(IList<EffectHolder> effects)
+    {
+        if (effects == null || effects.Count == 0)
+            return false;
+
+        for (int i = 0; i < effects.Count; i++)
+        {
+            if (EffectBlocksVoluntaryMovement(effects[i]))
+                return true;
+        }
+
+        return false;
+    }
+
+    public static bool BlocksVoluntaryMovement(
+        uint normalMask,
+        uint specialMask,
+        IList<EffectHolder> effects)
+    {
+        AbnormalAveFlags flags = ResolveFlags(
+            normalMask,
+            specialMask,
+            effects,
+            out _,
+            out _);
+        return BlocksVoluntaryMovement(flags) || BlocksVoluntaryMovement(effects);
     }
 }

@@ -28,7 +28,8 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
             {
                 pooledEntity.ClearAbnormalState();
                 pooledEntity.ClearViewerRelation();
-                EntityPawnAttachedSkillEffectCleanup.ClearUnderPawn(pooledEntity.transform);
+                EntityPawnAttachedSkillEffectCleanup.ClearForPawn(pooledEntity);
+                EntityPawnStuckArrowCleanup.ClearForPawn(pooledEntity);
             }
 
             if (pooled != null)
@@ -39,7 +40,7 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
 
             // Reset while still active in the world hierarchy — _PoolSlot_* is inactive, so resetting
             // after SetParent(parent) would run on an inactive Animator (#2599).
-            PooledNpcAnimatorLifecycle.ResetAnimators(objectToReturn);
+            PooledNpcAnimatorLifecycle.ResetAnimatorsForPoolReturn(objectToReturn);
         }
 
         objectToReturn.transform.SetParent(parent);
@@ -59,7 +60,7 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
                 // $"[ObjectPool] Return DROP(destroy) {tag}/{objectToReturn.name} " +
                 // $"queueFull={objectPool.Count}/{currentLimit}");
             Minus1Create(prefab);
-            Destroy(objectToReturn);
+            FineageObjectDestroy.Destroy(objectToReturn);
         }
         else
         {

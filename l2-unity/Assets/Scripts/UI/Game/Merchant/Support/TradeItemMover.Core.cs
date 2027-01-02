@@ -14,7 +14,7 @@ public partial class TradeItemMover
 
     public void MovePanelPriceSell(int selectCount, Product source, bool isModifySell, int position, List<Product> listServer)
     {
-        ShopTransferMode mode = ShopPanelTransfer.FromModifySellFlag(isModifySell);
+        ShopTransferMode mode = _dealerWindow.GetShopTransferMode();
         if (selectCount == source.Count)
         {
             var listSell = MovingSellWithRemoval(mode, _dealerWindow.GetListSell(), source, listServer, position);
@@ -117,7 +117,7 @@ public partial class TradeItemMover
         return listSell;
     }
 
-    void MovingWithCopy(Product cartLine, List<Product> listServer, int position, ShopTransferMode mode)
+    public void MovingWithCopy(Product cartLine, List<Product> listServer, int position, ShopTransferMode mode)
     {
         var listSell = _shopCellCreator.AddProduct(_dealerWindow.GetListSell(), cartLine);
         _dealerWindow.SetListSell(listSell);

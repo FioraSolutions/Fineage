@@ -84,40 +84,21 @@ public partial class ToolTipSimple
                     return GetSkillContainer(skillItem);
                 case (int)SlotType.BuffPanel:
                     SkillInstance instance = AuxiliaryGameUIPacketServices.Buffer.GetCellByPosition(position);
-                    return GetSkillContainer(instance);
+                    if (instance != null && instance.SkillID > 0)
+                        return SwitchToAbnormalStatus();
+                    return null;
             }
         }
 
         return null;
     }
 
-    private TemplateContainer SwitchToSimple()
-    {
-        _content.Clear();
-        var template = _windowTemplateSimple.CloneTree();
-        _content.Add(template);
-        _contentInside = template.Q<VisualElement>(className: "content");
-        _contentInside.RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
-        return template;
-    }
+    private TemplateContainer SwitchToSimple() =>
+        AttachTooltipTemplate(_windowTemplateSimple.CloneTree());
 
-    private TemplateContainer SwitchToString()
-    {
-        _content.Clear();
-        var template = _windowTemplateString.CloneTree();
-        _content.Add(template);
-        _contentInside = template.Q<VisualElement>(className: "content");
-        _contentInside.RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
-        return template;
-    }
+    private TemplateContainer SwitchToString() =>
+        AttachTooltipTemplate(_windowTemplateString.CloneTree());
 
-    private TemplateContainer SwitchToWeapon()
-    {
-        _content.Clear();
-        var weapon = _windowTemplateWeapon.CloneTree();
-        _content.Add(weapon);
-        _contentInside = weapon.Q<VisualElement>(className: "content");
-        _contentInside.RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
-        return weapon;
-    }
+    private TemplateContainer SwitchToWeapon() =>
+        AttachTooltipTemplate(_windowTemplateWeapon.CloneTree());
 }

@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 using static L2Slot;
 using VContainer;
 
-public class RecipeBookWindow : L2PopupWindow
+public partial class RecipeBookWindow : L2PopupWindow
 {
 
     private VisualTreeAsset _tabTemplate;
@@ -45,17 +45,13 @@ public class RecipeBookWindow : L2PopupWindow
 
     protected override void LoadAssets()
     {
-        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/Craft/RecipeBookWindow");
+        _windowTemplate = LoadAsset(RecipeBookWindowCatalog.UxmlResource);
         _creatorWindow.LoadAsset(LoadAsset);
     }
 
     protected override IEnumerator BuildWindow(VisualElement root)
     {
         InitWindow(root);
-
-        var dragArea = GetElementByClass("drag-area");
-        DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-        dragArea.AddManipulator(drag);
 
         _creatorWindow.InitTradeTabs(new string[] { "ALL" });
         _creatorWindow.CreateTradeTabs(GetElementById("InventoryTabView") , SlotType.Recipe , true);
@@ -66,8 +62,6 @@ public class RecipeBookWindow : L2PopupWindow
         trashBtn.AddManipulator(new TooltipManipulator(trashBtn, "Trash"));
         L2Slot trashSlot = new L2Slot(trashBtn, 100, SlotType.Trash);
 
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterClickWindowEvent(_windowEle, dragArea);
         OnCenterScreen(_root);
 
         yield return new WaitForEndOfFrame();
@@ -107,12 +101,14 @@ public class RecipeBookWindow : L2PopupWindow
         NetCraftLocalPreview.OpenForRecipe(recipeId);
     }
 
-    private void UpdateSizeLabel(Label sizeLabel , RecipeBookItemListDto packet)
+    private void UpdateSizeLabel(Label sizeLabel, RecipeBookItemListDto packet)
     {
-        if (sizeLabel != null & packet != null)
-        {
-            sizeLabel.text = "(" + _packet.ListItemInstance.Count + "/" + "0" + ")";
-        }
+        if (sizeLabel == null || packet == null)
+            return;
+
+        int count = packet.ListItemInstance.Count;
+        int max = packet.MaxBookSlots;
+        sizeLabel.text = max > 0 ? "(" + count + "/" + max + ")" : "(" + count + "/?)";
     }
 
     public int GetRecipeIdByPosition(int position)

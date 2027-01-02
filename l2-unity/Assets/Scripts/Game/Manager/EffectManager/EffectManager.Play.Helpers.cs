@@ -19,15 +19,7 @@ public partial class EffectManager
             return;
         }
 
-        int casterId = ResolveCasterEntityId(owner);
-        int targetId = castData != null ? castData.TargetObjectId : 0;
-        if (!WorldShortEffectVisibility.ShouldShowCastOrProjectile(casterId, targetId))
-        {
-            SuppressResolvedVisual(instance, settings);
-            return;
-        }
-
-        if (!TryGateSkillFx(owner, castData))
+        if (!TryGateSkillFx(owner, castData, out _))
         {
             SuppressResolvedVisual(instance, settings);
             return;
@@ -37,7 +29,13 @@ public partial class EffectManager
         instance.gameObject.SetActive(true);
         instance.Setup(settings, castData, owner);
         instance.Play();
-        TrackFxBudget(instance.gameObject, owner, castData);
+        if (!TrackFxBudget(instance.gameObject, owner, castData))
+        {
+            Debug.LogError(
+                "[SkillVisual] PlayResolvedVisual lost T2/T3 FX budget after play objectId=" +
+                ResolveCasterEntityId(owner) + " go=" + instance.gameObject.name);
+            SuppressResolvedVisual(instance, settings);
+        }
     }
 
     static void SuppressResolvedVisual(BaseEffect instance, EffectSettings settings)

@@ -47,23 +47,22 @@ MonoBehaviour:
   _owner: {fileID: 0}
   _parts: []
   _serverHitLifetimeTailSeconds: 0
-  _matchLifetimeToSkillAnimation: 0
   _skipDestroyCompositeByLifetime: 0
   _useLight: 0
   _lightSettings: {fileID: 0}
   _v2Parts:
-  - rid: 6421483752386461761
-  - rid: 6421483752386461762
-  - rid: 6421483752386461763
-  - rid: 6421483752386461764
-  - rid: 6421483752386461765
-  - rid: 6421483752386461766
+  - rid: 2987817344622657536
+  - rid: 2987817344622657537
+  - rid: 2987817344622657538
+  - rid: 2987817344622657539
+  - rid: 2987817344622657540
+  - rid: 2987817344622657541
   references:
     version: 2
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 6421483752386461761
+    - rid: 2987817344622657536
       type: {class: StationaryPart, ns: , asm: Assembly-CSharp}
       data:
         name: at_stun_attack_ca
@@ -73,11 +72,24 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 0
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
+        weaponSocketOnTarget: 0
         follow: 1
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
-    - rid: 6421483752386461762
+    - rid: 2987817344622657537
       type: {class: StationaryPart, ns: , asm: Assembly-CSharp}
       data:
         name: el_ice_dagger_ca
@@ -87,11 +99,24 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 0
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
+        weaponSocketOnTarget: 0
         follow: 1
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
-    - rid: 6421483752386461763
+    - rid: 2987817344622657538
       type: {class: StationaryPart, ns: , asm: Assembly-CSharp}
       data:
         name: el_ice_dagger_pr
@@ -101,11 +126,24 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 10
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
+        weaponSocketOnTarget: 0
         follow: 1
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
-    - rid: 6421483752386461764
+    - rid: 2987817344622657539
       type: {class: ShotProjectilePart, ns: , asm: Assembly-CSharp}
       data:
         name: el_ice_dagger_fl
@@ -115,15 +153,31 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 10
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
+        weaponSocketOnTarget: 0
         follow: 1
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
         launchMode: 2
         showBeforeAnimationShoot: 0
         impactType: 1
         speed: 10
-    - rid: 6421483752386461765
+        acceleration: 0
+        authoredFlyingTimeSec: 0
+        catalogSpeedUuPerSec: 0
+    - rid: 2987817344622657540
       type: {class: IndependentEffectPart, ns: , asm: Assembly-CSharp}
       data:
         name: at_sonic_rage_ta
@@ -133,11 +187,24 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 5
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
+        weaponSocketOnTarget: 0
         follow: 1
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2
-    - rid: 6421483752386461766
+    - rid: 2987817344622657541
       type: {class: IndependentEffectPart, ns: , asm: Assembly-CSharp}
       data:
         name: el_ice_dagger_ta
@@ -147,7 +214,20 @@ MonoBehaviour:
         spawnDelaySeconds: 0
         spawnAttachmentPoint: 5
         boneName: 
+        spawnOffset: {x: 0, y: 0, z: 0}
+        spawnOffsetLocal: 1
+        requireNamedBone: 0
+        requireEffectBoneAlias: 0
+        boneAliasLocalOffset: {x: 0, y: 0, z: 0}
+        boneOnTarget: 0
+        weaponSocketOnTarget: 0
         follow: 1
         inheritRotation: 0
+        spawnEuler: {x: 0, y: 0, z: 0}
+        rotPerSecondEuler: {x: 0, y: 0, z: 0}
+        rotEmitter: 0
+        selfRotation: 0
+        directional: 0
+        skillWorldHitAtRetailCylinderCenter: 0
         placement:
           rid: -2

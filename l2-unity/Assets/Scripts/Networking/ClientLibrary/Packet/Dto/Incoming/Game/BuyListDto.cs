@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 
 public class BuyListDto : IWireDto
@@ -76,6 +77,8 @@ public class Product : AbstractServerItem
 
     public int Price { get { return _price; } }
 
+    public int EnchantLevel { get { return _enchant; } }
+
     public int Type1 { get { return _itemType1; } }
 
     public int Type2 { get { return _itemType2; } }
@@ -85,6 +88,11 @@ public class Product : AbstractServerItem
     public void SetCount(int count)
     {
         _count = count;
+    }
+
+    public void SetPrice(int price)
+    {
+        _price = price;
     }
 
     public Product(int itemType1, int objId, int count, int itemType2, int isEquip, int bodyPart, int enchant, int price, int itemId)
@@ -175,7 +183,11 @@ public class Product : AbstractServerItem
         ItemName item = itemNames != null
             ? itemNames.GetItemName(_itemId)
             : null;
-        return item != null && !string.IsNullOrEmpty(item.DisplayName) ? item.DisplayName : ("Item " + _itemId);
+        if (item != null && !string.IsNullOrEmpty(item.DisplayName))
+            return item.DisplayName;
+
+        Debug.LogError("[Product] missing ItemNameTable row itemId=" + _itemId);
+        return "[item " + _itemId + "]";
     }
 
     public override bool Equals(object obj)

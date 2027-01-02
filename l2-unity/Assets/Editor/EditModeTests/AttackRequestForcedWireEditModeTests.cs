@@ -17,6 +17,12 @@ public sealed class AttackRequestForcedWireEditModeTests
     static readonly FieldInfo GameCtrlApplicationFocusedField = typeof(GameCtrl).GetField(
         "ApplicationFocusedForTests",
         BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+    static readonly FieldInfo ShortcutActionsField = typeof(ShortcutPacketServices).GetField(
+        "_actions",
+        StaticPriv);
+    static readonly FieldInfo PlayerActionsInstanceField = typeof(PlayerActions).GetField(
+        "_instance",
+        StaticPriv);
     const int TargetId = 42_001;
     const int PartyMemberId = 42_002;
 
@@ -34,6 +40,8 @@ public sealed class AttackRequestForcedWireEditModeTests
     World _world;
     WorldEntityRegistry<Entity> _registry;
     PlayerEntity _previousLocalPlayer;
+    PlayerActions _previousShortcutActions;
+    PlayerActions _previousPlayerActionsInstance;
     bool? _previousFocusOverride;
     InputSettings.BackgroundBehavior _previousBackgroundBehavior;
     Keyboard _testKeyboard;
@@ -46,6 +54,12 @@ public sealed class AttackRequestForcedWireEditModeTests
         SetGameCtrlApplicationFocusedForTests(true);
         _previousBackgroundBehavior = InputSystem.settings.backgroundBehavior;
         _previousLocalPlayer = DomainPacketServices.LocalPlayer;
+        _previousShortcutActions = ShortcutActionsField != null
+            ? (PlayerActions)ShortcutActionsField.GetValue(null)
+            : null;
+        _previousPlayerActionsInstance = PlayerActionsInstanceField != null
+            ? (PlayerActions)PlayerActionsInstanceField.GetValue(null)
+            : null;
 
         _previousSession = NetworkingPacketServices.BoundSession;
         _previousTargets = ControllerPacketServices.Targets;
@@ -96,6 +110,15 @@ public sealed class AttackRequestForcedWireEditModeTests
         SetGameCtrlApplicationFocusedForTests(_previousFocusOverride);
         InputSystem.settings.backgroundBehavior = _previousBackgroundBehavior;
 
+        foreach (GameObject go in _objects)
+        {
+            if (go != null)
+                UnityEngine.Object.DestroyImmediate(go);
+        }
+        _objects.Clear();
+
+        RestorePlayerActionsInstance();
+        RestoreShortcutPacketServices();
         DomainPacketServices.Bind(localPlayer: _previousLocalPlayer);
         ZoneCommands.Unbind();
         if (_previousZoneTransport != null)
@@ -106,13 +129,6 @@ public sealed class AttackRequestForcedWireEditModeTests
         _netTransport?.Dispose();
         _server?.Close();
         _listener?.Stop();
-
-        foreach (GameObject go in _objects)
-        {
-            if (go != null)
-                UnityEngine.Object.DestroyImmediate(go);
-        }
-        _objects.Clear();
 
         if (_testKeyboard != null)
         {
@@ -160,12 +176,61 @@ public sealed class AttackRequestForcedWireEditModeTests
         return go;
     }
 
-    void WireLocalPlayerAlreadyOnTarget(int targetId)
+    void WireMinimalLocalPlayer()
     {
         var selfGo = NewObject("LocalPlayer");
         var self = selfGo.AddComponent<PlayerEntity>();
-        self.TargetId = targetId;
         DomainPacketServices.Bind(localPlayer: self);
+    }
+
+    void WireLocalPlayerAlreadyOnTarget(int targetId)
+    {
+        WireMinimalLocalPlayer();
+        DomainPacketServices.LocalPlayer.TargetId = targetId;
+    }
+
+    void PrepareChatAttackCommandHarness()
+    {
+        WireMinimalLocalPlayer();
+        PlayerActions actions = CreateWiredPlayerActionsForChat();
+        ShortcutPacketServices.Bind(actions: actions);
+    }
+
+    PlayerActions CreateWiredPlayerActionsForChat()
+    {
+        ReleaseLivePlayerActionsSingleton();
+        var actions = NewObject("PlayerActions").AddComponent<PlayerActions>();
+        SetField(actions, "_targets", _targets);
+        EditModeMonoBehaviourLifecycle.InvokeDeclaredAwake(actions);
+        BindAttackOnActions(actions);
+        return actions;
+    }
+
+    void RestoreShortcutPacketServices()
+    {
+        Assert.IsNotNull(ShortcutActionsField, "ShortcutPacketServices._actions");
+        ShortcutActionsField.SetValue(null, _previousShortcutActions);
+    }
+
+    static void ReleaseLivePlayerActionsSingleton()
+    {
+        PlayerActionsInstanceField?.SetValue(null, null);
+    }
+
+    void RestorePlayerActionsInstance()
+    {
+        if (PlayerActionsInstanceField == null)
+            return;
+
+        var live = (PlayerActions)PlayerActionsInstanceField.GetValue(null);
+        if (live != null &&
+            (UnityEngine.Object)live != null &&
+            !ReferenceEquals(live, _previousPlayerActionsInstance))
+        {
+            UnityEngine.Object.DestroyImmediate(live.gameObject);
+        }
+
+        PlayerActionsInstanceField.SetValue(null, _previousPlayerActionsInstance);
     }
 
     GameObject SpawnAttackableMonster(int objectId)
@@ -281,9 +346,7 @@ public sealed class AttackRequestForcedWireEditModeTests
     public void Chat_attack_command_sends_forced_zero_even_when_ctrl_held()
     {
         GameObject monster = SpawnAttackableMonster(TargetId);
-        var actions = NewObject("PlayerActions").AddComponent<PlayerActions>();
-        ShortcutPacketServices.Bind(actions: actions);
-        BindAttackOnActions(actions);
+        PrepareChatAttackCommandHarness();
         _targets.SetTarget(new ObjectData(monster), "#ffffff");
 
         PressLeftCtrl();
@@ -298,9 +361,7 @@ public sealed class AttackRequestForcedWireEditModeTests
     public void Chat_attackforce_command_sends_forced_one_without_ctrl()
     {
         GameObject monster = SpawnAttackableMonster(TargetId);
-        var actions = NewObject("PlayerActions").AddComponent<PlayerActions>();
-        ShortcutPacketServices.Bind(actions: actions);
-        BindAttackOnActions(actions);
+        PrepareChatAttackCommandHarness();
         _targets.SetTarget(new ObjectData(monster), "#ffffff");
 
         InvokeExecuteAttack(force: true);
@@ -313,6 +374,7 @@ public sealed class AttackRequestForcedWireEditModeTests
     [Test]
     public void Party_assist_style_select_sends_forced_zero_on_wire()
     {
+        WireMinimalLocalPlayer();
         GameObject memberGo = NewObject("PartyMember");
         var member = memberGo.AddComponent<PlayerEntity>();
         member.Identity = new EntityIdentity { Id = PartyMemberId };

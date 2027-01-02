@@ -48,10 +48,11 @@ namespace Fineage.TerrainBsp
                 return list;
             }
 
+            Dictionary<string, bool> twoSided = LoadTwoSided(dataRoot);
             if (dump.T3dPath == null)
                 list.Add(Row(tileId, "missing-t3d", dump.ExpectedT3dPath, "tile t3d missing"));
             else
-                AuditBrushes(tileId, L2T3DBrushParser.ParseFile(dump.T3dPath), list);
+                AuditBrushes(tileId, L2T3DBrushParser.ParseFile(dump.T3dPath), list, twoSided);
 
             string individuals = Path.Combine(dataRoot, "Maps", tileId, "Meta", "StaticMeshActorIndividuals.txt");
             if (!File.Exists(individuals))
@@ -77,13 +78,16 @@ namespace Fineage.TerrainBsp
                     packages.Add(package);
             }
 
-            Dictionary<string, bool> twoSided = LoadTwoSided(dataRoot);
             foreach (string package in packages)
                 AuditPackageMaterials(tileId, dataRoot, package, twoSided, list);
             return list;
         }
 
-        public static void AuditBrushes(string tileId, IReadOnlyList<L2BspBrush> brushes, List<Record> list)
+        public static void AuditBrushes(
+            string tileId,
+            IReadOnlyList<L2BspBrush> brushes,
+            List<Record> list,
+            Dictionary<string, bool> twoSidedByShaderShortName = null)
         {
             if (brushes == null)
                 return;
@@ -125,8 +129,28 @@ namespace Fineage.TerrainBsp
                         list.Add(Row(tileId, "carved-away", brush.name,
                             (poly.texture ?? "no-texture") + " face " + p));
                     }
+
+                    if (twoSidedByShaderShortName != null
+                        && TryShaderShortName(poly.texture, out string shaderShort)
+                        && twoSidedByShaderShortName.TryGetValue(shaderShort, out bool propsTwoSided)
+                        && propsTwoSided
+                        && !L2BspPolyFlags.Contains(poly.polyFlags, "PF_TwoSided"))
+                    {
+                        list.Add(Row(tileId, "props-two-sided-brush", brush.name,
+                            shaderShort + " " + (poly.texture ?? "no-texture") + " face " + p));
+                    }
                 }
             }
+        }
+
+        public static bool TryShaderShortName(string textureReference, out string shortName)
+        {
+            shortName = null;
+            if (string.IsNullOrEmpty(textureReference))
+                return false;
+            int dot = textureReference.LastIndexOf('.');
+            shortName = dot >= 0 ? textureReference.Substring(dot + 1) : textureReference;
+            return shortName.Length > 0;
         }
 
         static void AuditPackageMaterials(
@@ -229,17 +253,23 @@ namespace Fineage.TerrainBsp
             if (string.IsNullOrEmpty(meshRef))
                 return false;
             string[] parts = meshRef.Split('.');
+            if (parts.Length < 2 || string.IsNullOrEmpty(parts[0]))
+                return false;
+            package = parts[0];
             if (parts.Length == 2)
             {
-                package = parts[0];
                 file = parts[1];
-                return package.Length > 0 && file.Length > 0;
+                return file.Length > 0;
+            }
+            if (parts.Length > 2 && string.IsNullOrEmpty(parts[1]))
+            {
+                file = string.Join(".", parts, 1, parts.Length - 1);
+                return file.Length > 0;
             }
             if (parts.Length > 2)
             {
-                package = parts[0];
-                file = parts[2];
-                return package.Length > 0 && file.Length > 0;
+                file = parts[parts.Length - 1];
+                return file.Length > 0;
             }
             return false;
         }

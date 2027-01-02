@@ -163,9 +163,15 @@ public static class L2StaticMeshSwayData
                 & int.TryParse(c[8], NumberStyles.Integer, CultureInfo.InvariantCulture, out int p)
                 & int.TryParse(c[9], NumberStyles.Integer, CultureInfo.InvariantCulture, out int yw)
                 & int.TryParse(c[10], NumberStyles.Integer, CultureInfo.InvariantCulture, out int r);
+            if (a.Status == StatusMissingMesh)
+            {
+                throw new InvalidDataException("[StaticMeshSway] " + source + ":" + (i + 1)
+                    + " missing-mesh row for tile " + a.Tile + " actor " + a.Name + " mesh " + a.Mesh
+                    + " (package " + a.Package + "); scripts/staticmesh_sway_actors.py must fail CI before this ships");
+            }
             if (a.Status == StatusSway)
                 ok &= TryF(c[11], out a.Frequency) & TryF(c[12], out a.MaxSwayAngle) && a.Frequency > 0f;
-            else if (a.Status != StatusMissingMesh)
+            else
                 ok = false;
             if (!ok)
             {

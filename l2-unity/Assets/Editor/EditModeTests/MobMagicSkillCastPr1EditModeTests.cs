@@ -269,6 +269,7 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         return use;
     }
 
+    /// <summary>Production path: unbound <see cref="MagicSkillUseDto"/>; hold opens in <see cref="SkillCastResourceRegistry.Acquire"/> via <see cref="EntityActionSkill.Enter"/> → ExecuteCast.</summary>
     void EnterMonsterCast(MonsterEntity monster, MagicSkillUseDto use)
     {
         // Cast hold is bound once in SkillCastSession.Start (SkillCastResources.Acquire via OnCastPlanned).
@@ -287,17 +288,17 @@ public sealed class MobMagicSkillCastPr1EditModeTests
 
     static int LiveVisualCount()
     {
-        var dict = LiveByCastIdField?.GetValue(null) as IDictionary;
+        var dict = LiveByCastIdField?.GetValue(null) as System.Collections.IDictionary;
         return dict?.Count ?? 0;
     }
 
     static bool TryGetLiveVisualRoot(ulong generation, int casterId, out GameObject root)
     {
         root = null;
-        var dict = LiveByCastIdField?.GetValue(null) as IDictionary;
+        var dict = LiveByCastIdField?.GetValue(null) as System.Collections.IDictionary;
         if (dict == null)
             return false;
-        foreach (DictionaryEntry entry in dict)
+        foreach (System.Collections.DictionaryEntry entry in dict)
         {
             var id = (SkillCastId)entry.Key;
             if (id.CasterObjectId != casterId || id.Generation != generation)
@@ -311,7 +312,7 @@ public sealed class MobMagicSkillCastPr1EditModeTests
     }
 
     static void ClearLiveVisualHandles() =>
-        (LiveByCastIdField?.GetValue(null) as IDictionary)?.Clear();
+        (LiveByCastIdField?.GetValue(null) as System.Collections.IDictionary)?.Clear();
 
     static IEnumerator WaitForRun(System.Threading.Tasks.Task run, float seconds = 8f)
     {
@@ -644,7 +645,6 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         ServicePacketServices.Bind(animations: timing.Manager, effects: _effects);
         Skillgrp row = TablePacketServices.SkillGrps.GetSkill(PlayerNoneAnimCast, 1);
         MagicSkillUseDto use = Use(ObjectId, PlayerNoneAnimCast, HitMs);
-        use.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
         SkillExecutionPlan plan = _executor.ExecuteCast(
             use, timing.Caster, SkillPlanKind.Magic,
             SkillExecutionPlanResolver.NoBodyAnimationCombo(row.Animation), null,

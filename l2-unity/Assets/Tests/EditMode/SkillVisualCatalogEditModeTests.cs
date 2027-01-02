@@ -147,7 +147,7 @@ public sealed class SkillVisualCatalogEditModeTests
         Assert.AreEqual(4, wind.Actions.Count);
         Assert.AreEqual("casting", wind.Actions[0].Phase);
         Assert.AreEqual("el_wind_strike_ca", wind.Actions[0].AssetKey);
-        Assert.AreEqual(EffectAttachmentPoint.CasterCenter, wind.Actions[0].Attachment);
+        Assert.AreEqual(EffectAttachmentPoint.CasterTrail, wind.Actions[0].Attachment);
         Assert.AreEqual(SkillVisualPartKind.Projectile, wind.Actions[2].Kind);
         Assert.AreEqual("el_wind_strike_fl", wind.Actions[2].AssetKey);
         Assert.AreEqual(CompositePartSpawnTiming.OnAnimationShoot, wind.Actions[2].Timing);
@@ -236,6 +236,9 @@ public sealed class SkillVisualCatalogEditModeTests
         Assert.AreEqual(
             Normalize(File.ReadAllText(Path.Combine(docs, "skills", "skill-effect-placement.tsv"))),
             Normalize(File.ReadAllText(Path.Combine(streaming, "skill-effect-placement.txt"))));
+        Assert.AreEqual(
+            Normalize(File.ReadAllText(Path.Combine(docs, "skills", "skill-effect-placement-socket-overrides.tsv"))),
+            Normalize(File.ReadAllText(Path.Combine(streaming, "skill-effect-placement-socket-overrides.txt"))));
 
         Dictionary<int, Dictionary<int, string>> fromDat = ReadDesc(Path.Combine(docs, "dats", "skillgrp.tsv"), "skill_level");
         Dictionary<int, Dictionary<int, string>> fromRuntime = ReadDesc(Path.Combine(streaming, "skillgrp-desc.txt"), "level");

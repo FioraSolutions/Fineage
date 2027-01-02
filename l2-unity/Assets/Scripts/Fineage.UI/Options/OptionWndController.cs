@@ -410,12 +410,22 @@ public sealed partial class OptionWndController : VisualElement
             _gameTabBtn.text = L10nOrFallback("ui.options.tab.game", "Game");
 
         SetLabelText("text0", "ui.options.resolution", "Resolution");
+        SetLabelText("text1", "ui.options.refresh_rate", "Refresh Rate");
+        SetLabelText("text2", "ui.options.gamma", "Gamma");
         SetLabelText("text3", "ui.options.texture_detail", "Texture");
         SetLabelText("text4", "ui.options.model_detail", "Modeling Detail");
+        SetLabelText("text5", "ui.options.motion_detail", "Motion Detail");
         SetLabelText("text6", "ui.options.terrain_range", "Terrain Range");
         SetLabelText("text7", "ui.options.pawn_range", "PC/NPC Range");
         SetLabelText("text8", "ui.options.pawn_limit", "PC/NPC Limit");
+        SetLabelText("text9", "ui.options.reflections", "Reflections");
         SetLabelText("text10", "ui.options.anti_aliasing", "Anti-Aliasing");
+        SetLabelText("text11", "ui.options.screenshot", "Screenshot");
+        SetLabelText("text12", "ui.options.shader", "Shader");
+        SetLabelText("text13", "ui.options.weather_effects", "Weather Effects");
+        SetLabelText("InterfaceLabel", "ui.options.interface", "Interface");
+        SetLabelText("DisplayLabel", "ui.options.display", "Display");
+        SetLabelText("PartyLootLabel", "ui.options.party_loot", "Party Loot");
         SetLabelText("AudioText13", "ui.options.sfx_vol", "SFX Vol.");
         SetLabelText("AudioText14", "ui.options.music_vol", "Music Vol.");
         SetLabelText("AudioText15", "ui.options.system_voice", "System Voice");
@@ -428,10 +438,52 @@ public sealed partial class OptionWndController : VisualElement
             _fullscreenBox.label = L10nOrFallback("ui.options.fullscreen", "Fullscreen");
         if (_shadowBox != null)
             _shadowBox.label = L10nOrFallback("ui.options.shadows", "Shadows");
+        if (_decoBox != null)
+            _decoBox.label = L10nOrFallback("ui.options.ground_detail", "Ground Detail");
+        if (_gpuAnimBox != null)
+            _gpuAnimBox.label = L10nOrFallback("ui.options.gpu_animation", "GPU Animation");
         if (_triBox != null)
             _triBox.label = L10nOrFallback("ui.options.texture_filter", "Texture Filter");
         if (_muteBox != null)
-            _muteBox.label = L10nOrFallback("ui.options.mute_all", "Mute all sounds.");
+            _muteBox.label = L10nOrFallback("ui.options.mute_all_sounds", "Mute all sounds.");
+        if (_opacityBox != null)
+            _opacityBox.label = L10nOrFallback("ui.options.transparent", "Transparent");
+        if (_nameBox0 != null)
+            _nameBox0.label = L10nOrFallback("ui.options.name_player", "Player");
+        if (_nameBox1 != null)
+            _nameBox1.label = L10nOrFallback("ui.options.name_monsters", "Monsters");
+        if (_nameBox2 != null)
+            _nameBox2.label = L10nOrFallback("ui.options.name_other_pcs", "Other PCs");
+        if (_nameBox3 != null)
+            _nameBox3.label = L10nOrFallback("ui.options.name_clan", "Clan");
+        if (_nameBox4 != null)
+            _nameBox4.label = L10nOrFallback("ui.options.name_party", "Party");
+        if (_nameBox5 != null)
+            _nameBox5.label = L10nOrFallback("ui.options.name_general", "General");
+        if (_zoneNameBox != null)
+            _zoneNameBox.label = L10nOrFallback("ui.options.show_region", "Show Region");
+        if (_gametipBox != null)
+            _gametipBox.label = L10nOrFallback("ui.options.disable_game_tips", "Disable Game Tips");
+        if (_cursorBox != null)
+            _cursorBox.label = L10nOrFallback("ui.options.graphic_cursor", "Graphic Cursor");
+        if (_arrowBox != null)
+            _arrowBox.label = L10nOrFallback("ui.options.arrow_3d", "3D Arrow");
+        if (_enterChatBox != null)
+            _enterChatBox.label = L10nOrFallback("ui.options.enter_chat", "Enter Chat");
+        if (_oldChatBox != null)
+            _oldChatBox.label = L10nOrFallback("ui.options.auto_code", "Auto Code");
+        if (_keyboardBox != null)
+            _keyboardBox.label = L10nOrFallback("ui.options.key_security", "Key Security");
+        if (_joypadBox != null)
+            _joypadBox.label = L10nOrFallback("ui.options.game_pad", "Game Pad");
+        if (_cameraBox != null)
+            _cameraBox.label = L10nOrFallback("ui.options.tracking", "Tracking");
+        if (_duelBox != null)
+            _duelBox.label = L10nOrFallback("ui.options.decline_duels", "Decline Duels");
+        if (_dropItemBox != null)
+            _dropItemBox.label = L10nOrFallback("ui.options.hide_dropped_items", "Hide Dropped Item(s)");
+        if (_windowInitBtn != null)
+            _windowInitBtn.text = L10nOrFallback("ui.options.initialize", "Initialize");
 
         if (_okBtn != null)
             _okBtn.text = L10nOrFallback("ui.options.ok", "OK");

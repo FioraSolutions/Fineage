@@ -89,7 +89,16 @@ public class L2MapStaticMeshBuilder : MonoBehaviour
             collision = instantiated.AddComponent<L2InterludeStaticMeshActorCollision>();
         collision.meshRef = staticMesh.staticMesh;
         collision.CopyFrom(staticMesh.collision);
-        L2StaticMeshActorMaterialSlots.AssignMissingSlots(instantiated, meshPath, staticMesh.staticMesh);
+        L2StaticMeshActorMaterialSlots.AssignMissingSlots(
+            instantiated,
+            meshPath,
+            staticMesh.staticMesh,
+            staticMesh.skinOverrides);
+        var renderFlags = instantiated.GetComponent<L2InterludeStaticMeshActorRender>();
+        if (renderFlags == null)
+            renderFlags = instantiated.AddComponent<L2InterludeStaticMeshActorRender>();
+        renderFlags.CopyFrom(staticMesh.render);
+        L2StaticMeshRenderFlagsApply.ApplyToHierarchy(instantiated, renderFlags);
     }
 }
 #endif

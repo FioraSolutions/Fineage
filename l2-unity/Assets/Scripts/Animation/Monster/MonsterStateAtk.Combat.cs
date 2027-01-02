@@ -42,8 +42,7 @@ public partial class MonsterStateAtk : MonsterStateBase
             return;
         if (!animator.GetBool(parameterName))
             return;
-        if (Animations != null)
-            Animations.StopMonsterCurrentAnimation(
+        Animations(animator)?.StopMonsterCurrentAnimation(
                 AnimatorUtils.GetObjectId(animator), parameterName);
     }
 

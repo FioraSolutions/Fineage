@@ -50,6 +50,15 @@ public sealed class MoveDuringCast2809EditModeTests
         public void ReplayUserGait(int objId) { }
     }
 
+    static readonly FieldInfo WorldEntitiesField = typeof(World).GetField(
+        "_entities",
+        BindingFlags.Instance | BindingFlags.NonPublic);
+
+    GameObject _castWorldGo;
+    World _castWorld;
+    WorldEntityRegistry<Entity> _castEntityRegistry;
+    World _previousControllerWorld;
+
     SteppedClock _clock;
     SkillPlanRealTiming _fixture;
     ActiveMoveStub _moves;
@@ -66,7 +75,7 @@ public sealed class MoveDuringCast2809EditModeTests
     public void SetUp()
     {
         _phaseFinishCount = 0;
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
         AnimationManager.EditModeMagicPhaseFinished = (_, __) => _phaseFinishCount++;
 #endif
 
@@ -92,7 +101,7 @@ public sealed class MoveDuringCast2809EditModeTests
     [TearDown]
     public void TearDown()
     {
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
         AnimationManager.EditModeMagicPhaseFinished = null;
 #endif
         AnimationPacketServices.Bind(animations: _previousAnimations);
@@ -105,6 +114,39 @@ public sealed class MoveDuringCast2809EditModeTests
         _fixture = null;
         AnimChannel.Clear();
         CastLease.Clear();
+
+        if (_castWorldGo != null)
+        {
+            if (_previousControllerWorld != null)
+                ControllerPacketServices.Bind(gameWorld: _previousControllerWorld);
+            else
+                ControllerPacketServices.Bind(gameWorld: null);
+            UnityEngine.Object.DestroyImmediate(_castWorldGo);
+            _castWorldGo = null;
+            _castWorld = null;
+            _castEntityRegistry = null;
+        }
+    }
+
+    /// <summary>
+    /// <see cref="EntityActionSkill.RequireCastData"/> resolves the pawn through
+    /// <see cref="ControllerPacketServices.GameWorld"/>, not the animation manager.
+    /// </summary>
+    void RegisterCastEntityInWorld(Entity entity)
+    {
+        if (entity?.Identity == null)
+            return;
+        if (_castWorld == null)
+        {
+            _previousControllerWorld = ControllerPacketServices.GameWorld;
+            _castEntityRegistry = new WorldEntityRegistry<Entity>();
+            _castWorldGo = new GameObject("Cast2809EditModeWorld");
+            _castWorld = _castWorldGo.AddComponent<World>();
+            WorldEntitiesField.SetValue(_castWorld, _castEntityRegistry);
+            ControllerPacketServices.Bind(gameWorld: _castWorld);
+        }
+
+        _castEntityRegistry.TryRegisterUser(entity.Identity.Id, entity);
     }
 
     BaseAnimationController Body =>
@@ -116,16 +158,8 @@ public sealed class MoveDuringCast2809EditModeTests
         return _fixture.Build(use, SkillPlanKind.Magic, WindStrikeCycle, null);
     }
 
-    static void EnsureMotionPipelineRig(BaseAnimationController body)
-    {
-        Animator animator = body.GetComponent<Animator>();
-        Transform root = animator.transform;
-        if (root.Find("Bone") == null)
-        {
-            var bone = new GameObject("Bone");
-            bone.transform.SetParent(root, false);
-        }
-    }
+    static void EnsureMotionPipelineRig(BaseAnimationController body) =>
+        EditModeMotionPipelineHarness.EnsureBarePawnRig(body);
 
     void Advance(BaseAnimationController body, float seconds)
     {
@@ -184,7 +218,7 @@ public sealed class MoveDuringCast2809EditModeTests
         _fixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
         AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
         var finishedPhases = new List<string>();
-#if UNITY_INCLUDE_TESTS
+#if UNITY_EDITOR
         AnimationManager.EditModeMagicPhaseFinished = (_, name) => finishedPhases.Add(name);
 #endif
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), ObjectId, _fixture.Manager, (_, __) => { });
@@ -308,7 +342,8 @@ public sealed class MoveDuringCast2809EditModeTests
 
         MagicSkillUseDto use = remoteFixture.Use(WindStrike, HitMs, CastTimeMs, 0, 1);
         SkillExecutionPlan plan = remoteFixture.Build(use, SkillPlanKind.Magic, WindStrikeCycle, null);
-        remoteFixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
+        remoteUser.ApplyCastTiming(plan.SkillId, plan.Timing);
+        RegisterCastEntityInWorld(remoteUser);
         AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(RemoteObjectId, 1));
         var ends = new List<SkillRunEnd>();
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), RemoteObjectId, remoteFixture.Manager,
@@ -429,6 +464,6 @@ public sealed class MoveDuringCast2809EditModeTests
     {
         public void BeginCast(SkillCastSession session) { }
         public void DetachAnimation(in SkillCastId castId) { }
-        public void EndCast(in SkillCastId castId) { }
+        public void EndCast(in SkillCastId castId, SkillCastEndReason reason) { }
     }
 }

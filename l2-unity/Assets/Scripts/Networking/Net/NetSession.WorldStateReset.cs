@@ -18,6 +18,7 @@ public sealed partial class NetSession : MonoBehaviour
         _zoneClipAudio?.EndZoneSession();
         LocalCastStop.HaltQueuedLocomotion();
         QuestTargetService.Reset();
+        OutboundAttackRequestTracker.Reset();
 
         TargetManager targets = ControllerPacketServices.Targets;
         if (targets != null)
@@ -38,6 +39,7 @@ public sealed partial class NetSession : MonoBehaviour
         ApplyServices.Status?.ClearAllSessionPending();
         SpawnFrameBudget.ClearAllCancelled();
         _mainThread.ResetDespawnBarriers();
+        _mainThread.ReleaseAllPendingPayloads();
 
         World world = WorldApplyIncomingPacketServices.GameWorld;
         if (world != null)

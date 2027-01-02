@@ -1,5 +1,4 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <!-- Interlude PartyWndCompact host (the "Small Party Window" option). Layout asset:
-         WindowLayouts.json -> PartyWndCompact (docs/ui-original/PartyWndCompact.json). -->
-    <ui:VisualElement name="PartyWndCompact" class="party-window party-window-compact" />
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
+    <ui:VisualElement name="PartyWndCompact" class="party-window party-window-compact il-native-party-window-compact" />
 </ui:UXML>

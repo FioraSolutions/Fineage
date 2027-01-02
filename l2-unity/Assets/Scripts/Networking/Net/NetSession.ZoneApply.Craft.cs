@@ -16,4 +16,10 @@ public sealed partial class NetSession
 
     internal void ApplyPrivateStoreInfo(PrivateStoreInfoNetMsg msg) =>
         NetPrivateStoreApply.ApplyPrivateStoreInfo(msg);
+
+    internal void ApplyPrivateStoreListSell(PrivateStoreListSellNetMsg msg) =>
+        NetPrivateStoreApply.ApplyPrivateStoreListSell(msg);
+
+    internal void ApplyPrivateStoreListBuy(PrivateStoreListBuyNetMsg msg) =>
+        NetPrivateStoreApply.ApplyPrivateStoreListBuy(msg);
 }

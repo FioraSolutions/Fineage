@@ -113,6 +113,10 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         // MotionBoneScale.BindBones needs stream handles; bind only when the Animator can sample (#2599).
         if (!_animator.isActiveAndEnabled)
             return;
+        // Spawn records the bare-pawn rig before gear; if bind runs earlier (EditMode activation order or a missed
+        // EnsureForBarePawn), record or build it here instead of failing the cast graph (#3095 MotionPipeline cluster).
+        if (!MotionGraphAvatar.HasRecordedRig(_animator))
+            MotionGraphAvatar.Ensure(_animator);
         _castPlayable ??= new CastClipPlayable();
         _castPlayable.Bind(this, _animator);
         if (!_animator.IsInTransition(0))
@@ -134,8 +138,9 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
     {
         // The graph self-evaluates in GameTime mode; this is the playable's per-frame step (phase
         // done, event dispatch). A caller that drives the graph by hand gets both through
-        // CastClipPlayable.Evaluate, which is the same production step.
-        EnsureCastPlayable();
+        // CastClipPlayable.Evaluate, which is the same production step. The cast graph is bound only
+        // when a cast phase plays (TryPlayCastPhase / OnSpawnActivated), not on every frame — combat
+        // triggers and empty updates must not imply an active cast overlay (#2809).
         LogMissingCastGraphOnceWhenSpawnedActive();
         _castPlayable?.Tick();
         StepGestureReturn();
@@ -149,10 +154,15 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
             return;
         if (!TryGetAnimator() || !_animator.isActiveAndEnabled || _animator.runtimeAnimatorController == null)
             return;
-        _spawnMissingGraphLogged = true;
         Entity entity = GetComponent<Entity>();
         if (entity == null)
             entity = GetComponentInParent<Entity>();
+        // Remote users intentionally defer cast graph bind until the first cast overlay (#2403 / WeaponPoseSpawn tests).
+        if (entity is UserEntity)
+            return;
+        if (entity != null && SkillRunPresentationPolicy.UsesMonsterSkillRunStanceExit(entity))
+            return;
+        _spawnMissingGraphLogged = true;
         int id = entity != null && entity.Identity != null ? entity.Identity.Id : _objectId;
         Debug.LogError(
             "[MotionPipeline] Active spawned pawn id=" + id + " go=" + name
@@ -167,9 +177,9 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     void StepRunWatchdog()
     {
-        IAnimationManager animations = AnimationPacketServices.Animations;
-        if (animations == null || !TryGetAnimator())
+        if (_animationManager == null || !TryGetAnimator())
             return;
+        IAnimationManager animations = _animationManager;
         if (!_animator.isActiveAndEnabled || _animator.runtimeAnimatorController == null)
             return;
         if (!_objectIdParameterCached)

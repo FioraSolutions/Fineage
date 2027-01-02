@@ -11,6 +11,15 @@ public partial class ClickManager
         _clickThroughMask = clickThroughMask;
     }
 
+    static Transform ResolveLocalPlayerRoot()
+    {
+        Entity local = DomainPacketServices.LocalPlayer;
+        if (local != null)
+            return local.transform;
+        PlayerController player = ControllerPacketServices.Player;
+        return player != null ? player.transform : null;
+    }
+
     static Camera ResolvePickCamera()
     {
         CameraController controller = CameraPacketServices.Controller;
@@ -57,7 +66,7 @@ public partial class ClickManager
             Targets.SetAttackTarget();
 
         if (clickedEntity is PlayerEntity && !GameCtrl.IsHeld
-            && NetPlayerStoreRegistry.IsManufactureStore(clickTarget.Identity.Id))
+            && NetPlayerStoreRegistry.HasOpenStore(clickTarget.Identity.Id))
         {
             ZoneCommands.Send(new RequestPrivateStoreListCommand(clickTarget.Identity.Id));
             return;

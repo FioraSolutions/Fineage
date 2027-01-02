@@ -78,4 +78,16 @@ public sealed class IdlePawnGroundStability2290EditModeTests
         rest.InvalidateAtRest();
         Assert.IsTrue(rest.ShouldProbeFloor(false, auth));
     }
+
+    [Test]
+    public void Feet_off_walk_mesh_forces_probe_even_when_server_authority_unchanged()
+    {
+        var rest = new NpcGravityRestingAtFloor();
+        Vector3 auth = ServerUnity(0f, 0f, 0f);
+        rest.MarkAtRestOnFloor(auth);
+        Assert.IsFalse(rest.ShouldProbeFloor(false, auth, feetAlignedWithWalkMesh: true));
+        Assert.IsTrue(
+            rest.ShouldProbeFloor(false, auth, feetAlignedWithWalkMesh: false),
+            "Underground or floating pawns must not rest-skip floor recovery (#3118)");
+    }
 }

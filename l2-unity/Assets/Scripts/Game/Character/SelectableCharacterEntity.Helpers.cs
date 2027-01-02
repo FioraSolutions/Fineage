@@ -8,7 +8,7 @@ public partial class SelectableCharacterEntity : MonoBehaviour, ILocomotionActor
 {
     private void StartWalking() {
         _walking = true;
-        PlayLocomotion(AnimationNames.WALK.ToString());
+        PlayLocomotion(LobbyCharSelectMotionPolicy.WalkLocomotionPrefix);
     }
 
     /// <summary>
@@ -23,7 +23,7 @@ public partial class SelectableCharacterEntity : MonoBehaviour, ILocomotionActor
 
     private void StopWalking() {
         _walking = false;
-        PlayLocomotion(AnimationNames.WAIT.ToString());
+        PlayLocomotion(LobbyCharSelectMotionPolicy.WaitLocomotionPrefix);
     }
 
     int ILocomotionActor.LocomotionObjectId => AnimationObjectId;
@@ -88,23 +88,17 @@ public partial class SelectableCharacterEntity : MonoBehaviour, ILocomotionActor
         if (_baseAnimationController == null || _characterInfoInterlude == null)
             return;
         CharacterRaceAnimation raceAnim = _characterInfoInterlude.CharacterRaceAnimation;
-        string race = raceAnim.ToString();
-        string folder = CharacterAnimPaths.ClipsFolder(raceAnim);
-        string[] names = {
-            race + "_m000_b.ao_Social_victory_" + race,
-            race + "_M000_b.ao_Social_victory_" + race,
-            race + "_m000_b.ao_Social_Victory_" + race,
-            race + "_M000_b.ao_Social_Victory_" + race,
-        };
-        IAnimationManager animations = RequireAnimations();
-        for (int i = 0; i < names.Length; i++) {
-            AnimationClip clip = Resources.Load<AnimationClip>(folder + names[i]);
-            if (clip != null) {
-                animations.PlayMotionClip(_baseAnimationController, clip);
-                return;
-            }
+        if (!LobbyCharSelectMotionPolicy.TryLoadVictoryClip(raceAnim, out AnimationClip clip))
+        {
+            LobbyCharSelectMotionPolicy.TryGetVictoryClipStem(out string stem);
+            Debug.LogError(
+                "[LobbyVictory] no Interlude victory clip race=" + raceAnim
+                + " stem=" + (stem ?? "(unknown)")
+                + " folder=" + InterludeSocialAnimationCatalog.ClipResourcesFolder(raceAnim));
+            return;
         }
-        Debug.LogError("[LobbyVictory] no Social_victory clip for " + race + " in " + folder);
+
+        RequireAnimations().PlayMotionClip(_baseAnimationController, clip);
     }
 
     public void SetDestination(Logongrp destination) {

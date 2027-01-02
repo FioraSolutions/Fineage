@@ -65,7 +65,7 @@ public partial class L2AmbientSoundBuilder : MonoBehaviour
             emitter.LoopDelaySeconds = 0;
         } else {
             emitter.PlayChancePercent = ambientSound.ambientRandom;
-            emitter.LoopDelaySeconds = 3;
+            emitter.LoopDelaySeconds = OfficialAmbientSoundUnits.RandomRetriggerDelaySeconds;
         }
 
         // from UE pitch to FMOD

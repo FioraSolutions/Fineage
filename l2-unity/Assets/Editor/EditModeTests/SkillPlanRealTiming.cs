@@ -13,8 +13,11 @@ public sealed class SkillPlanRealTiming : IDisposable
 {
     public const string RaceControllers = "Assets/Resources/Data/Animations/Animator/Player/";
 
-    readonly GameObject _pawn;
-    readonly GameObject _casterGo;
+    GameObject _pawn;
+    GameObject _casterGo;
+    readonly AnimTweenTable _savedAnimTweens;
+    bool _constructed;
+    bool _disposed;
 
     public AnimationManager Manager { get; }
     public PlayerEntity Caster { get; }
@@ -41,32 +44,51 @@ public sealed class SkillPlanRealTiming : IDisposable
         ObjectId = objectId;
         Race = race;
         WeaponToken = weaponToken;
-        AnimTweenTable.Instance.Initialize();
-        InterludeAnimResourceTakeTable.EnsureLoaded();
-        LineageWarriorAnimAlias.EnsureLoaded();
+        _savedAnimTweens = TablePacketServices.AnimTweens;
+        try
+        {
+            AnimTweenTable loaded = AnimTweenTable.Instance;
+            loaded.Initialize();
+            if (loaded.Count <= 0)
+            {
+                throw new InvalidOperationException(
+                    "SkillPlanRealTiming: AnimTween.txt did not load (StreamingAssets/Data/Meta/AnimTween.txt)");
+            }
 
-        string path = RaceControllers + race + ".overrideController";
-        var body = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(path);
-        if (body == null)
-            throw new InvalidOperationException("SkillPlanRealTiming: no race body controller at " + path);
+            TablePacketServices.Bind(animTweens: loaded);
+            InterludeAnimResourceTakeTable.EnsureLoaded();
+            LineageWarriorAnimAlias.EnsureLoaded();
 
-        _pawn = new GameObject("RealTimingPawn_" + race);
-        _pawn.SetActive(false);
-        Animator animator = _pawn.AddComponent<Animator>();
-        Avatar avatar = AvatarBuilder.BuildGenericAvatar(_pawn, "");
-        animator.avatar = avatar;
-        animator.runtimeAnimatorController = body;
-        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-        BaseAnimationController controller = _pawn.AddComponent<BaseAnimationController>();
-        _pawn.SetActive(true);
-        controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
+            string path = RaceControllers + race + ".overrideController";
+            var body = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(path);
+            if (body == null)
+                throw new InvalidOperationException("SkillPlanRealTiming: no race body controller at " + path);
 
-        Manager = clock != null ? new AnimationManager(clock) : new AnimationManager();
-        Manager.RegisterController(objectId, controller, new RealTimingActor(objectId, weaponToken));
+            _pawn = new GameObject("RealTimingPawn_" + race);
+            _pawn.SetActive(false);
+            Animator animator = _pawn.AddComponent<Animator>();
+            Avatar avatar = AvatarBuilder.BuildGenericAvatar(_pawn, "");
+            animator.avatar = avatar;
+            animator.runtimeAnimatorController = body;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            BaseAnimationController controller = _pawn.AddComponent<BaseAnimationController>();
+            EditModeMotionPipelineHarness.EnsureBarePawnRig(controller);
+            _pawn.SetActive(true);
+            controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
 
-        _casterGo = new GameObject("RealTimingCaster");
-        Caster = _casterGo.AddComponent<PlayerEntity>();
-        Caster.Identity = new EntityIdentity { Id = objectId };
+            Manager = clock != null ? new AnimationManager(clock) : new AnimationManager();
+            Manager.RegisterController(objectId, controller, new RealTimingActor(objectId, weaponToken));
+
+            _casterGo = new GameObject("RealTimingCaster");
+            Caster = _casterGo.AddComponent<PlayerEntity>();
+            Caster.Identity = new EntityIdentity { Id = objectId };
+            _constructed = true;
+        }
+        catch
+        {
+            RestoreAnimTweenBinding();
+            throw;
+        }
     }
 
     public MagicSkillUseDto Use(int skillId, int hitTimeMs, int castTimeMs, int targetId, int level)
@@ -98,9 +120,26 @@ public sealed class SkillPlanRealTiming : IDisposable
 
     public void Dispose()
     {
-        UnityEngine.Object.DestroyImmediate(_pawn);
-        UnityEngine.Object.DestroyImmediate(_casterGo);
+        if (_disposed)
+            return;
+        _disposed = true;
+        try
+        {
+            if (_constructed)
+            {
+                if (_pawn != null)
+                    UnityEngine.Object.DestroyImmediate(_pawn);
+                if (_casterGo != null)
+                    UnityEngine.Object.DestroyImmediate(_casterGo);
+            }
+        }
+        finally
+        {
+            RestoreAnimTweenBinding();
+        }
     }
+
+    void RestoreAnimTweenBinding() => TablePacketServices.Bind(animTweens: _savedAnimTweens);
 
     sealed class RealTimingActor : ILocomotionActor
     {

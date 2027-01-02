@@ -46,16 +46,35 @@ public partial class Entity
     /// The only writer of this pawn's <see cref="MagicCastData"/>: the timing of the cast plan
     /// (<see cref="SkillPlanTimingResolver"/>). Applied for every cast, so no stale data of a previous cast survives.
     /// </summary>
-    public void ApplyCastTiming(int skillId, SkillPlanTiming timing)
+    public void ApplyCastTiming(int skillId, SkillPlanTiming timing, bool? booksUnifiedCastAnimationContact = null)
     {
         if (timing == null)
             throw new System.ArgumentNullException(nameof(timing), "cast timing of skill " + skillId);
 
         _castData.SkillId = skillId;
-        // A creature whose retail MobSkillAnimgrp row names no body sequence plays no clip, so no AttackShot notify can
-        // release its shot visuals: they spawn at once (#2178). Decided here, with the cast timing; written by Setup,
-        // the one member writer of MagicCastData.
-        _castData.Setup(timing, (this is NpcEntity || this is MonsterEntity) && !HasCreatureSkillSequence(skillId));
+        bool creatureCaster = this is NpcEntity || this is MonsterEntity;
+        bool spawnShotVisualsImmediately;
+        if (!creatureCaster)
+        {
+            spawnShotVisualsImmediately = false;
+        }
+        else if (booksUnifiedCastAnimationContact.HasValue)
+        {
+            // MobSkillAnimgrp body clips are cosmetic for creature body-less unified plans (#3044): they do not wire
+            // CastClip AttackShot into skill composites. Immediate shot spawn is only for instant casts with no server
+            // release wall; otherwise shot/_ta parts follow server release + cast-visual flush (#3002).
+            bool noServerShootWall = timing.Cast == null || timing.Cast.ServerTimeToShoot <= 0f;
+            spawnShotVisualsImmediately =
+                !booksUnifiedCastAnimationContact.Value && noServerShootWall;
+        }
+        else
+        {
+            // EditMode harnesses that omit the plan flag keep the legacy MobSkillAnimgrp heuristic.
+            spawnShotVisualsImmediately = !HasCreatureSkillSequence(skillId);
+        }
+
+        _castData.Setup(timing, spawnShotVisualsImmediately);
+        SkillCastSound.OnCastTimingApplied(this, timing);
     }
 
     bool HasCreatureSkillSequence(int skillId)

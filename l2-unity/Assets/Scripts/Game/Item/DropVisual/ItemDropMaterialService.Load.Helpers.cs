@@ -94,14 +94,10 @@ public sealed partial class ItemDropMaterialService
         if (grp == null || string.IsNullOrEmpty(grp.Icon))
             return null;
 
-        string name = grp.Icon;
-        int dot = name.LastIndexOf('.');
-        if (dot >= 0 && dot < name.Length - 1)
-            name = name.Substring(dot + 1);
+        if (ItemIconIndex.TryLoadTexture(grp.Icon, out Texture2D texture, out string error))
+            return texture;
 
-        Texture2D tex = Resources.Load<Texture2D>("Data/SysTextures/Icon/" + name);
-        if (tex != null)
-            return tex;
-        return Resources.Load<Texture2D>("Data/SysTextures/Icon/" + name + " 1");
+        Debug.LogError("[ItemDrop] " + error + " icon reference='" + grp.Icon + "'");
+        return null;
     }
 }

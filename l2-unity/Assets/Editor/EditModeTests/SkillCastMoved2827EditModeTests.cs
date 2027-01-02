@@ -25,6 +25,7 @@ public sealed class SkillCastMoved2827EditModeTests
     IProjectileManager _previousProjectiles;
     object _previousProjectileManagerInstance;
     Action<float, Action> _previousDelayed;
+    Action<float, Action> _previousDelayedScaled;
     readonly List<Action> _delayedReleaseTimers = new List<Action>();
     PlayerEntity _caster;
     PlayerEntity _previousLocal;
@@ -70,7 +71,11 @@ public sealed class SkillCastMoved2827EditModeTests
         };
         ProjectilePacketServices.Bind(projectiles: _projectileManager);
 
-        _previousDelayed = InterludeSfxBridge.PlayDelayed;
+        EditModeCastSoundScheduleHarness.WireDelayedCapture(
+            new List<(float, Action)>(),
+            out _previousDelayedScaled,
+            out _previousDelayed);
+        InterludeSfxBridge.PlayDelayedScaled = (d, a) => _delayedReleaseTimers.Add(a);
         InterludeSfxBridge.PlayDelayed = (d, a) => _delayedReleaseTimers.Add(a);
         SkillCastPipeline.TestDeliverSink = (_, skill, __, ___) => _deliveredSkills.Add(skill);
         CastLease.Clear();
@@ -81,7 +86,7 @@ public sealed class SkillCastMoved2827EditModeTests
     [TearDown]
     public void TearDown()
     {
-        InterludeSfxBridge.PlayDelayed = _previousDelayed;
+        EditModeCastSoundScheduleHarness.RestoreDelayedCapture(_previousDelayedScaled, _previousDelayed);
         ProjectilePacketServices.Bind(projectiles: _previousProjectiles);
         ProjectileManagerInstanceField?.SetValue(null, _previousProjectileManagerInstance);
         PipelineServicesField?.SetValue(null, _previousPipeline);
@@ -204,10 +209,10 @@ public sealed class SkillCastMoved2827EditModeTests
 
     void BeginMagicSoundFromOnMagicSkillUse(int skillId)
     {
+        EditModeWindStrike1177Voice.ConfigureHumanMageCaster(_caster);
         MagicSkillUseDto dto = Use(ObjectId, skillId);
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=" + skillId + " phase=cast"));
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + skillId + " "));
-        SkillCastSound.OnMagicSkillUse(_caster, dto);
+        EditModeWindStrike1177Voice.OnMagicSkillUseWithStubbedCastClips(_caster, dto);
+        EditModeCastSoundScheduleHarness.ApplyPlanTimingForDto(_caster, dto);
     }
 
     int LaunchTaggedProjectile(int casterId, ulong generation, bool unparented = false)
@@ -611,7 +616,7 @@ public sealed class SkillCastMoved2827EditModeTests
         public int EndCount;
         public void BeginCast(SkillCastSession session) { }
         public void DetachAnimation(in SkillCastId castId) => DetachCount++;
-        public void EndCast(in SkillCastId castId) => EndCount++;
+        public void EndCast(in SkillCastId castId, SkillCastEndReason reason) => EndCount++;
     }
 
     sealed class NoopFacing : ISkillFacingDriver
@@ -624,6 +629,6 @@ public sealed class SkillCastMoved2827EditModeTests
     {
         public void BeginCast(SkillCastSession session) { }
         public void DetachAnimation(in SkillCastId castId) { }
-        public void EndCast(in SkillCastId castId) { }
+        public void EndCast(in SkillCastId castId, SkillCastEndReason reason) { }
     }
 }

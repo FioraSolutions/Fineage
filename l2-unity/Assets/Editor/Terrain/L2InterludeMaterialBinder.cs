@@ -48,19 +48,22 @@ public static class L2InterludeMaterialBinder
             scope = LoadTileScopePackages(tileScope);
             if (scope == null)
             {
-                Debug.LogError("[MatBinder] tile scope for " + tileScope + " has no Meta sources " +
-                               "(t3d / Brushes.json); bind nothing");
+                Debug.LogError("[MatBinder] tile scope for " + tileScope + " failed to load Meta t3d");
                 log.Add("ERROR: tile scope load failed for " + tileScope);
                 return;
             }
             log.Add("tile scope " + tileScope + ": " + scope.Count + " packages");
+            if (scope.Count == 0)
+            {
+                log.Add("tile scope empty: no static mesh or brush texture packages; skip material bind");
+            }
         }
 
         int copied = CopyTextures(roots);
         log.Add("textures copied into Assets: " + copied);
         if (copied > 0) AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
-        var props = LoadPropsIndex(roots);
+        var props = L2ActorMaterialSetup.CollectPropsIndex(roots);
 
         var tex = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var g in AssetDatabase.FindAssets("t:Texture2D", new[] { TexRoot }))
@@ -89,25 +92,39 @@ public static class L2InterludeMaterialBinder
                 if (hasBase || hasMain) continue;
                 if (m.shader != null && m.shader.name != "Universal Render Pipeline/Lit" && !m.shader.name.StartsWith("Hidden/") && m.shader.name != "Standard") continue; // custom shaders (water etc.)
 
-                var ue2 = L2Ue2ShaderProps.Analyze(m.name, props);
+                if (!ShaderMaterialName(m, mp, out string shaderName))
+                    continue;
+                if (L2StaticMeshCommittedMatBinding.ShouldSkipMatBinderUntexturedUrpFork(m, shaderName, props))
+                    continue;
+                if (L2StaticMeshCommittedMatBinding.IsUrpLitImporterPlaceholder(m)
+                    && !string.Equals(m.name, shaderName, StringComparison.Ordinal))
+                    m.name = shaderName;
+
+                bool bareTexture = L2StaticMeshCommittedMatBinding.IsBareCommittedWorldTextureSlot(shaderName);
+                L2Ue2ShaderProps.PropsInfo ue2 = default;
+                if (!bareTexture && props.ContainsKey(shaderName))
+                    ue2 = L2Ue2ShaderProps.Analyze(shaderName, props);
+                else if (!bareTexture)
+                    ue2.detail = "missing props for material " + shaderName;
+
                 if (ue2.mode == L2Ue2ShaderProps.RenderMode.HiddenCollisionOnly)
                 {
                     ApplyCollisionOnly(m);
                     fixedN++;
                     continue;
                 }
-                if (ue2.mode == L2Ue2ShaderProps.RenderMode.Unknown && !string.IsNullOrEmpty(ue2.detail))
-                    Debug.LogError("[MatBinder] " + m.name + ": " + ue2.detail);
+                if (!bareTexture && ue2.mode == L2Ue2ShaderProps.RenderMode.Unknown && !string.IsNullOrEmpty(ue2.detail))
+                    Debug.LogError("[MatBinder] " + shaderName + ": " + ue2.detail);
 
-                var info = Resolve(m.name, props, tex, 0);
+                var info = Resolve(shaderName, props, tex, 0);
                 info.cutout |= ue2.mode == L2Ue2ShaderProps.RenderMode.MaskedCutout && ue2.alphaTest;
                 info.twoSided |= ue2.twoSided;
                 string texPath = Pick(info.tex ?? ue2.resolvedDiffuseTexture, tex, mp);
                 if (texPath == null) {
                     if (ue2.mode != L2Ue2ShaderProps.RenderMode.HiddenCollisionOnly) {
                         missing++;
-                        if (missingNames.Count < 40) missingNames.Add(m.name);
-                        Debug.LogError("[MatBinder] missing diffuse for material " + m.name + " (mesh " + mp + ")");
+                        if (missingNames.Count < 40) missingNames.Add(shaderName);
+                        Debug.LogError("[MatBinder] missing diffuse for material " + shaderName + " (mesh " + mp + ")");
                     }
                     continue;
                 }
@@ -129,11 +146,11 @@ public static class L2InterludeMaterialBinder
                     m.SetOverrideTag("RenderType", "TransparentCutout");
                 }
                 if (info.twoSided) { m.SetFloat("_Cull", 0f); m.doubleSidedGI = true; }
-                if (props.ContainsKey(m.name))
+                if (TryGetChainEval(m, shaderName, out L2Ue2MaterialChain.Eval chain, out string propsPackage)
+                    && chain.Errors.Count == 0)
                 {
-                    L2Ue2MaterialChain.Eval chain = L2Ue2MaterialChain.Evaluate(m.name, props);
-                    L2Ue2MaterialApply.Apply(m, chain, 0f, reference => LoadChainTexture(reference, tex, m.name),
-                        L2Ue2MaterialApply.RequirePropsPackage(m, m.name));
+                    L2Ue2MaterialApply.Apply(m, chain, 0f, reference => LoadChainTexture(reference, tex, shaderName),
+                        propsPackage);
                 }
                 EditorUtility.SetDirty(m);
                 fixedN++;
@@ -150,7 +167,9 @@ public static class L2InterludeMaterialBinder
         log.Add(L2InterludeStaticMeshColliders.Run(postTiles));
         log.Add(L2InterludeWaterVolumes.Run(postTiles));
         log.Add("two-sided cull from original props: " + ApplySharedTwoSided(props, scope));
-        log.Add("alpha cutout from original props: " + ApplySharedAlphaCutout(props, tex, scope));
+        log.Add("alpha cutout + UE2 blend from props: " + ApplySharedUe2RenderState(props, tex, scope));
+        log.Add("bare bMasked alpha cutout: " + ApplySharedBareMaskedCutout(tex, scope));
+        log.Add("bare bAlphaTexture alpha blend: " + ApplySharedBareAlphaBlend(tex, scope));
     }
 
     /// <summary>
@@ -188,10 +207,10 @@ public static class L2InterludeMaterialBinder
     }
 
     /// <summary>
-    /// Textured materials used to skip the binder, so OB_Masked / AlphaTest stayed opaque
-    /// (_AlphaClip = 0). Route every cutout material with props through L2Ue2MaterialApply (#2614).
+    /// Textured materials used to skip the untextured bind path. Route alpha-tested shaders and materials
+    /// whose committed blend/cull disagrees with <see cref="L2Ue2MaterialChain"/> (#2614, #3119).
     /// </summary>
-    static int ApplySharedAlphaCutout(Dictionary<string, string> props, Dictionary<string, List<string>> tex, HashSet<string> scope)
+    static int ApplySharedUe2RenderState(Dictionary<string, string> props, Dictionary<string, List<string>> tex, HashSet<string> scope)
     {
         int n = 0;
         foreach (string g in AssetDatabase.FindAssets("t:Material", new[] { MeshRoot, TexRoot }))
@@ -200,19 +219,109 @@ public static class L2InterludeMaterialBinder
             if (scope != null && !InTileScope(mp, scope))
                 continue;
             Material m = AssetDatabase.LoadAssetAtPath<Material>(mp);
-            if (m == null || !props.ContainsKey(m.name) || m.shader == null)
+            if (m == null || m.shader == null)
+                continue;
+            if (!ShaderMaterialName(m, mp, out string shaderName) || !props.ContainsKey(shaderName))
+                continue;
+            if (!L2TwoSidedMaterials.TryGetPropsIndexPackage(m, shaderName, out string propsPackage))
                 continue;
             string sh = m.shader.name;
-            if (sh != "Universal Render Pipeline/Lit" && sh != "L2/World/StaticMeshModulate2X")
+            if (sh != "Universal Render Pipeline/Lit"
+                && sh != "L2/World/StaticMeshModulate2X"
+                && sh != L2Ue2MaterialChain.ChainShaderName)
                 continue;
-            L2Ue2ShaderProps.PropsInfo info = L2Ue2ShaderProps.Analyze(m.name, props);
-            if (!info.alphaTest)
+            L2Ue2ShaderProps.PropsInfo classified = L2Ue2ShaderProps.Analyze(shaderName, props);
+            if (!TryGetChainEval(m, shaderName, out L2Ue2MaterialChain.Eval chain, out propsPackage)
+                || chain == null || chain.Errors.Count > 0)
                 continue;
-            L2Ue2MaterialChain.Eval chain = L2Ue2MaterialChain.Evaluate(m.name, props);
-            if (chain == null || !chain.AlphaTest || chain.Errors.Count > 0)
+            bool blended = L2Ue2MaterialApply.IsBlended(chain);
+            bool blendedCommitted = m.HasProperty("_SrcBlend") && m.GetFloat("_SrcBlend") > 1.5f;
+            bool needApply = classified.alphaTest
+                || (blended != blendedCommitted)
+                || (chain.TwoSided && m.HasProperty("_Cull") && m.GetFloat("_Cull") > 0.5f);
+            if (!needApply)
                 continue;
-            L2Ue2MaterialApply.Apply(m, chain, 0f, reference => LoadChainTexture(reference, tex, m.name),
-                L2Ue2MaterialApply.RequirePropsPackage(m, m.name));
+            L2Ue2MaterialApply.Apply(m, chain, 0f, reference => LoadChainTexture(reference, tex, shaderName), propsPackage);
+            EditorUtility.SetDirty(m);
+            n++;
+        }
+        if (n > 0)
+            AssetDatabase.SaveAssets();
+        return n;
+    }
+
+    /// <summary>
+    /// Plain UTexture slots (no Shader props) with retail <c>bMasked</c> stayed on URP Lit opaque
+    /// after #2660 because only <paramref name="props"/>-keyed shaders were routed (#2605).
+    /// </summary>
+    static int ApplySharedBareMaskedCutout(Dictionary<string, List<string>> tex, HashSet<string> scope)
+    {
+        int n = 0;
+        foreach (string g in AssetDatabase.FindAssets("t:Material", new[] { MeshRoot, TexRoot }))
+        {
+            string mp = AssetDatabase.GUIDToAssetPath(g);
+            if (scope != null && !InTileScope(mp, scope))
+                continue;
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(mp);
+            if (m == null || m.shader == null)
+                continue;
+            string propsPackage = L2StaticMeshMaterialRole.PackageFromResourcesPath(mp);
+            if (string.IsNullOrEmpty(propsPackage)
+                && !L2StaticMeshMaterialRole.TryGetUniquePackage(m.name, out propsPackage))
+                continue;
+            if (!L2Ue2PlainTextureFlags.TryGetMaskedCutout(propsPackage, m.name, out bool bareCutout) || !bareCutout)
+                continue;
+            if (!L2StaticMeshMaterialRole.TryGetRole(propsPackage, m.name, out string role)
+                || role == L2StaticMeshMaterialRole.RoleActor)
+                continue;
+            string sh = m.shader.name;
+            if (sh != "Universal Render Pipeline/Lit"
+                && sh != "L2/World/StaticMeshModulate2X"
+                && sh != L2Ue2MaterialChain.ChainShaderName)
+                continue;
+            if (L2Ue2MaterialApply.MaterialHasCommittedAlphaTest(m))
+                continue;
+            L2Ue2MaterialChain.Eval chain = L2Ue2MaterialChain.BareCommittedWorldTexture(propsPackage, m.name);
+            if (L2TwoSidedMaterials.TryResolve(m, out bool twoSided))
+                chain.TwoSided = twoSided;
+            L2Ue2MaterialApply.Apply(m, chain, 0f, reference => LoadChainTexture(reference, tex, m.name), propsPackage);
+            EditorUtility.SetDirty(m);
+            n++;
+        }
+        if (n > 0)
+            AssetDatabase.SaveAssets();
+        return n;
+    }
+
+    static int ApplySharedBareAlphaBlend(Dictionary<string, List<string>> tex, HashSet<string> scope)
+    {
+        int n = 0;
+        foreach (string g in AssetDatabase.FindAssets("t:Material", new[] { MeshRoot, TexRoot }))
+        {
+            string mp = AssetDatabase.GUIDToAssetPath(g);
+            if (scope != null && !InTileScope(mp, scope))
+                continue;
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(mp);
+            if (m == null || m.shader == null)
+                continue;
+            string propsPackage = L2StaticMeshMaterialRole.PackageFromResourcesPath(mp);
+            if (string.IsNullOrEmpty(propsPackage)
+                && !L2StaticMeshMaterialRole.TryGetUniquePackage(m.name, out propsPackage))
+                continue;
+            if (!L2Ue2PlainTextureFlags.TryGetBareAlphaBlend(propsPackage, m.name, out bool alphaBlend) || !alphaBlend)
+                continue;
+            if (!L2StaticMeshMaterialRole.TryGetRole(propsPackage, m.name, out string role)
+                || role == L2StaticMeshMaterialRole.RoleActor)
+                continue;
+            string sh = m.shader.name;
+            if (sh != "Universal Render Pipeline/Lit"
+                && sh != "L2/World/StaticMeshModulate2X"
+                && sh != L2Ue2MaterialChain.ChainShaderName)
+                continue;
+            L2Ue2MaterialChain.Eval chain = L2Ue2MaterialChain.BareCommittedWorldTexture(propsPackage, m.name);
+            if (L2TwoSidedMaterials.TryResolve(m, out bool twoSided))
+                chain.TwoSided = twoSided;
+            L2Ue2MaterialApply.Apply(m, chain, 0f, reference => LoadChainTexture(reference, tex, m.name), propsPackage);
             EditorUtility.SetDirty(m);
             n++;
         }
@@ -229,6 +338,10 @@ public static class L2InterludeMaterialBinder
     }
 
     static readonly Regex T3dMeshRe = new Regex(@"StaticMesh=StaticMesh'([A-Za-z0-9_]+)\.", RegexOptions.Compiled);
+    /// <summary>BSP brush polygons use <c>Texture=Package.Group.Name</c>; terrain and actors use <c>Texture'Package...</c>.</summary>
+    static readonly Regex T3dTexturePkgRe = new Regex(
+        @"Texture(?:=|')(?:Texture')?([A-Za-z0-9_]+)\.",
+        RegexOptions.Compiled);
     static readonly Regex JsonRefRe = new Regex(@"""(?:texture|staticMesh)""\s*:\s*""([A-Za-z0-9_]+)\.", RegexOptions.Compiled);
 
     static HashSet<string> LoadTileScopePackages(string tile)
@@ -248,21 +361,26 @@ public static class L2InterludeMaterialBinder
         }
 
         if (dump.DumpPath != null)
-            foreach (Match m in T3dMeshRe.Matches(File.ReadAllText(dump.DumpPath)))
+        {
+            string t3dText = File.ReadAllText(dump.DumpPath);
+            foreach (Match m in T3dMeshRe.Matches(t3dText))
                 scope.Add(m.Groups[1].Value);
+            foreach (Match m in T3dTexturePkgRe.Matches(t3dText))
+                scope.Add(m.Groups[1].Value);
+        }
 
         string brushes = dump.SidecarPath("Brushes.json");
         if (File.Exists(brushes))
             foreach (Match m in JsonRefRe.Matches(File.ReadAllText(brushes)))
                 scope.Add(m.Groups[1].Value);
 
-        return scope.Count > 0 ? scope : null;
+        return scope;
     }
 
     [MenuItem("Shnok/0.2. [Interlude] Fix water / translucent StaticMesh materials")]
     public static void FixWaterMenu()
     {
-        var props = LoadPropsIndex(GetDefaultExportRoots());
+        var props = L2ActorMaterialSetup.CollectPropsIndex(GetDefaultExportRoots());
         Debug.Log("[MatBinder] translucent (water) materials fixed: " + FixTranslucent(props));
         Debug.Log("[MatBinder] SpeedTree->Lit opaque shader mats fixed: " + FixSpeedTreeOpaque(props));
         Debug.Log("[MatBinder] collision-only shader mats: " + FixCollisionOnlyFromProps(props));
@@ -291,13 +409,14 @@ public static class L2InterludeMaterialBinder
             string mp = AssetDatabase.GUIDToAssetPath(g);
             var m = AssetDatabase.LoadAssetAtPath<Material>(mp);
             if (m == null || m.shader == null) continue;
-            if (!props.TryGetValue(m.name, out var pf)) continue;
+            if (!ShaderMaterialName(m, mp, out string shaderName)) continue;
+            if (!props.TryGetValue(shaderName, out var pf)) continue;
             bool isLit = m.shader.name == "Universal Render Pipeline/Lit";
             string txt = File.ReadAllText(pf);
             bool noZ = Regex.IsMatch(txt, @"^\s*ZWrite\s*=\s*false", RegexOptions.Multiline);
             bool alphaTest = Regex.IsMatch(txt, @"^\s*AlphaTest\s*=\s*true", RegexOptions.Multiline);
             bool opacity = Regex.IsMatch(txt, @"^\s*Opacity\s*=\s*\w+'", RegexOptions.Multiline);
-            bool water = Regex.IsMatch(m.name, "water", RegexOptions.IgnoreCase);
+            bool water = Regex.IsMatch(shaderName, "water", RegexOptions.IgnoreCase);
             if (!(noZ && opacity && !alphaTest) && !(water && !alphaTest && (opacity || noZ))) continue;
 
             if (tex == null)
@@ -316,12 +435,17 @@ public static class L2InterludeMaterialBinder
             // builder, the CI guard and the edit-mode tests. It runs before the
             // Lit/SpeedTree checks because the shipped water materials were left
             // on SpeedTree8, and a non-water shader is never accepted here.
-            if (L2WaterMaterial.IsWaterMaterialName(m.name))
+            if (L2WaterMaterial.IsWaterMaterialName(shaderName))
             {
-                var eval = L2Ue2MaterialChain.Evaluate(m.name, props);
+                if (!TryGetChainEval(m, shaderName, out L2Ue2MaterialChain.Eval eval, out _))
+                {
+                    Debug.LogError("[Water] material " + shaderName + " missing props chain (index "
+                        + L2TwoSidedMaterials.PropsIndexRelative + ")");
+                    continue;
+                }
                 for (int e = 0; e < eval.Errors.Count; e++)
                     Debug.LogError("[Water] " + eval.Errors[e]);
-                L2WaterMaterial.Bind(m, eval, reference => LoadChainTexture(reference, tex, m.name),
+                L2WaterMaterial.Bind(m, eval, reference => LoadChainTexture(reference, tex, shaderName),
                     "binder " + Path.GetFileName(mp), uvFromMesh: true);
                 EditorUtility.SetDirty(m);
                 n++;
@@ -330,7 +454,7 @@ public static class L2InterludeMaterialBinder
 
             // O_E_Water's FBX slot is "waterfall001_shader" -> pre-existing field_deco_S mat on custom
             // TextureAnimAlpha shadergraph with empty _FramesArray => invisible. Convert such water mats to Lit.
-            bool emptyCustom = !isLit && Regex.IsMatch(m.name, "water", RegexOptions.IgnoreCase)
+            bool emptyCustom = !isLit && Regex.IsMatch(shaderName, "water", RegexOptions.IgnoreCase)
                 && (!m.HasProperty("_FramesArray") || m.GetTexture("_FramesArray") == null)
                 && (!m.HasProperty("_BaseMap") || m.GetTexture("_BaseMap") == null);
             if (!isLit && !emptyCustom) continue;
@@ -338,7 +462,7 @@ public static class L2InterludeMaterialBinder
             if (!isLit)
             {
                 if (lit == null) continue;
-                string texPath = Pick(Resolve(m.name, props, tex, 0).tex, tex, mp);
+                string texPath = Pick(Resolve(shaderName, props, tex, 0).tex, tex, mp);
                 m.shader = lit;
                 if (texPath != null)
                 {
@@ -399,7 +523,7 @@ public static class L2InterludeMaterialBinder
             if (!props.TryGetValue(m.name, out var pf)) continue;
             string txt = File.ReadAllText(pf);
             var ue2 = L2Ue2ShaderProps.Analyze(m.name, props);
-            if (ue2.mode == L2Ue2ShaderProps.RenderMode.MaskedCutout)
+            if (ue2.alphaTest || ue2.mode == L2Ue2ShaderProps.RenderMode.MaskedCutout)
             {
                 if (tex == null)
                 {
@@ -572,30 +696,30 @@ public static class L2InterludeMaterialBinder
         return Directory.GetDirectories(workDir, "umodel-export-*");
     }
 
-    static Dictionary<string, string> LoadPropsIndex(IEnumerable<string> exportRoots)
+    static bool ShaderMaterialName(Material m, string assetPath, out string shaderMaterialName) =>
+        L2StaticMeshCommittedMatBinding.TryGetShaderMaterialName(m, assetPath, out shaderMaterialName);
+
+    static bool TryGetChainEval(
+        Material m,
+        string shaderMaterialName,
+        out L2Ue2MaterialChain.Eval eval,
+        out string propsPackage)
     {
-        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (string committedRoot in new[]
+        eval = null;
+        propsPackage = null;
+        if (L2TwoSidedMaterials.TryGetChainProps(m, out string matName, out propsPackage,
+                out IReadOnlyDictionary<string, string> chainProps))
         {
-            Path.Combine(RepoRoot, "l2-unity", TexRoot),
-            Path.Combine(RepoRoot, "l2-unity", "Assets/Resources/Data/SysTextures"),
-        })
-        {
-            if (!Directory.Exists(committedRoot))
-                continue;
-            foreach (var f in Directory.GetFiles(committedRoot, "*.props.txt", SearchOption.AllDirectories))
-                props[Path.GetFileName(f).Replace(".props.txt", "")] = f;
+            eval = L2Ue2MaterialChain.Evaluate(propsPackage, matName, chainProps);
+            return true;
         }
-        if (exportRoots != null)
+        if (L2TwoSidedMaterials.TryGetPropsIndexPackage(m, shaderMaterialName, out propsPackage)
+            && L2TwoSidedMaterials.TryGetPackageChainProps(propsPackage, shaderMaterialName, out chainProps))
         {
-            foreach (var r in exportRoots)
-            {
-                if (!Directory.Exists(r)) continue;
-                foreach (var f in Directory.GetFiles(r, "*.props.txt", SearchOption.AllDirectories))
-                    props[Path.GetFileName(f).Replace(".props.txt", "")] = f;
-            }
+            eval = L2Ue2MaterialChain.Evaluate(propsPackage, shaderMaterialName, chainProps);
+            return true;
         }
-        return props;
+        return false;
     }
 
     static readonly Regex Ref = new Regex(@"^\s*(Diffuse|Material|Texture|Material1|Material2|SelfIllumination|FallbackMaterial)\s*=\s*\w+'(?:[^'.\r\n]+\.)*([^'.\r\n]+)'", RegexOptions.Multiline);

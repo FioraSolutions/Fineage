@@ -157,7 +157,8 @@ flowchart TB
 
 | Путь | file:line | Примечание |
 |------|-----------|------------|
-| Клик по земле | `ClickManager.Click.Helpers.cs:61-70` | `EntityPick.TryPickMove` |
+| Клик / курсор / дроп | `ClickManager.Click.Helpers.cs`, `WorldPointerPick.cs` | drop → entity → move; `WorldPointerBlockerMask` vs `EntityClick`/`DropItem` (ε≈0.3 m) |
+| Клик по земле (move) | `WorldPointerPick.Resolve` → `OnClickToMove` | ближайший solid blocker или `EntityPick.TryPickMove` |
 | Локальная предикция | `ClickManager.Move.Core.cs:74-86` | `PredictLocalMoveTo` → `PlayerStateMachine.ChangeIntention(MOVE_TO)` |
 | Отправка на зону | `ClickManager.Move.Core.cs:59-68` | `MoveToCommand` через `ZoneCommands` |
 | Блок при касте / swing | `ClickManager.Move.Core.cs:10-13`, `17-24` | Parity с Mobius defer move |
@@ -269,7 +270,7 @@ flowchart TB
 | Исходящие команды | `ZoneCommands.Send(INetworkCommand)` | `FineageZoneTransport.Commands.World.cs` |
 | Move outbound | `MoveToCommand` / `ValidatePositionCommand` | `ClickManager.Move.Core.cs:68`, `World.Query.cs:105-107` |
 | Lobby enter | `NetLobbyFlow` + `CharSelectEnterWorld` | см. §1 |
-| Entity pick | `EntityPick` (#930) | `ClickManager.Click.Helpers.cs:47-48` |
+| Entity pick | `WorldPointerPick` + `EntityPick` (#930, #3054) | `NpcCursorManager` shares `Resolve`; raw `EntityPick.TryPick` for tests |
 
 См. также `CLIENT_ARCHITECTURE_REVIEW.md:237-258` — сходимость через `IWorldDomainSink` / `IZoneTransport` после #562–#568.
 

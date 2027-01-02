@@ -65,8 +65,13 @@ public sealed partial class NetSession : MonoBehaviour
         CharacterId = 0;
         SessionObjectId = 0;
         NetGearSession.Reset();
+        L2InterludeCrestRegistry.Clear();
         NetShortCutReceiver.Reset();
         NetAutoShot.Reset();
+        NetStorageLimits.Reset();
+        NetCraftSession.Reset();
+        NetPrivateStoreSession.Reset();
+        NetPlayerStoreRegistry.Reset();
         ActionAvailabilityPacketServices.Availability.Reset();
         PetWindowPacketServices.Reset();
     }
@@ -80,5 +85,6 @@ public sealed partial class NetSession : MonoBehaviour
         NetGearSession.FlushPending();
         // Same for the hotbar: ShortCutInit lands during EnterWorld, before the skillbar.
         NetShortCutReceiver.FlushPending();
+        NetNpcWindows.Tick();
     }
 }

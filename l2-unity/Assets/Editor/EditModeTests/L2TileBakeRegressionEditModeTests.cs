@@ -77,6 +77,19 @@ public sealed class L2TileBakeRegressionEditModeTests
     }
 
     [Test]
+    public void ResolveTerrainLayerDiffuseAsset_returns_project_asset_for_themepark_19_17()
+    {
+        const string refText = "Texture=T_themepark.17_16BG";
+        string path = TextureUtils.GetTexturePath(refText);
+        Assert.IsFalse(string.IsNullOrEmpty(path));
+        Texture2D asset = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        Assert.IsNotNull(asset, path);
+
+        Texture2D resolved = TextureUtils.ResolveTerrainLayerDiffuseAsset(refText, loaded: null, "19_17 layer 1");
+        Assert.AreSame(asset, resolved);
+    }
+
+    [Test]
     public void ResolveTerrainLayerDiffuseAsset_returns_project_asset_for_real_ref()
     {
         const string refText = "Texture=T_sland.SL_S6";

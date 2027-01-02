@@ -115,6 +115,13 @@ public static class L2EffectMeshMaterialResolver
             CollectExportedPngNames(outDir, binding);
             MergeSidecarNames(objectName, binding);
 
+            if (string.IsNullOrEmpty(binding.PrimaryMaterialClass))
+            {
+                TryParseCommittedStaticMeshProps(objectName, binding);
+            }
+
+            ApplyCommittedMaterialChain(binding);
+
             for (int i = 0; i < binding.TextureNames.Count; i++)
             {
                 RememberSidecarName(objectName, binding.TextureNames[i]);
@@ -297,6 +304,45 @@ public static class L2EffectMeshMaterialResolver
         }
     }
 
+    static void TryParseCommittedStaticMeshProps(string objectName, L2EffectMeshPackageBinding binding)
+    {
+        if (binding == null || string.IsNullOrEmpty(objectName))
+        {
+            return;
+        }
+
+        string path = Path.Combine(
+            Application.dataPath,
+            "Resources/Data/StaticMeshes/LineageEffectsStaticmeshes/StaticMesh",
+            objectName + ".props.txt");
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        ParseMeshProps(File.ReadAllText(path), binding);
+    }
+
+    static void ApplyCommittedMaterialChain(L2EffectMeshPackageBinding binding)
+    {
+        if (binding == null ||
+            string.IsNullOrEmpty(binding.PrimaryMaterialClass) ||
+            string.IsNullOrEmpty(binding.PrimaryMaterialPath))
+        {
+            return;
+        }
+
+        if (!L2EffectMeshUe2Props.TryEvaluatePrimaryMaterial(
+                binding.PrimaryMaterialClass,
+                binding.PrimaryMaterialPath,
+                out L2Ue2MaterialChain.Eval meshEval))
+        {
+            return;
+        }
+
+        L2EffectMeshUe2Props.ApplyEvalToBinding(meshEval, binding);
+    }
+
     static void ParseMeshProps(string text, L2EffectMeshPackageBinding binding)
     {
         if (string.IsNullOrEmpty(text) || binding == null)
@@ -319,6 +365,12 @@ public static class L2EffectMeshMaterialResolver
             binding.SectionCount++;
             string cls = match.Groups["cls"].Value;
             string path = match.Groups["path"].Value;
+            if (string.IsNullOrEmpty(binding.PrimaryMaterialClass))
+            {
+                binding.PrimaryMaterialClass = cls;
+                binding.PrimaryMaterialPath = path;
+            }
+
             if (string.Equals(cls, "Texture", StringComparison.OrdinalIgnoreCase))
             {
                 AddTextureRef(binding, path);

@@ -104,7 +104,9 @@ public static class L2Ue2MaterialApply
         SetFloat(material, "_HasDetail", string.IsNullOrEmpty(eval.DetailTexture) ? 0f : 1f);
         SetFloat(material, "_HasEnv", string.IsNullOrEmpty(eval.EnvTexture) ? 0f : 1f);
         SetFloat(material, "_HasCombine", eval.CombineOp >= 0 ? 1f : 0f);
-        SetFloat(material, "_HasCombineMask", string.IsNullOrEmpty(eval.CombineMaskTexture) ? 0f : 1f);
+        bool hasCombineMask = !string.IsNullOrEmpty(eval.CombineMaskTexture) || eval.CombineMaskUsesVertexColor;
+        SetFloat(material, "_HasCombineMask", hasCombineMask ? 1f : 0f);
+        SetFloat(material, "_CombineMaskVertexColor", eval.CombineMaskUsesVertexColor ? 1f : 0f);
         float combineScale = eval.CombineModulate4X ? 4f : eval.CombineModulate2X ? 2f : 1f;
         SetFloat(material, "_CombineModulateScale", combineScale);
         SetFloat(material, "_CombineInvertMask", eval.CombineInvertMask ? 1f : 0f);
@@ -161,6 +163,7 @@ public static class L2Ue2MaterialApply
 
         if (material.HasProperty("_BaseColor"))
             material.SetColor("_BaseColor", eval.HasColor ? eval.Color : Color.white);
+        L2StaticMeshSwayMaterialMetadata.ApplySwaySpeed(material, propsPackage, eval.MaterialName);
         ApplyUv(material, eval, time);
     }
 
@@ -177,12 +180,26 @@ public static class L2Ue2MaterialApply
         SetSt(material, "_CombineMap", eval.CombineUv, time);
     }
 
+    /// <summary>
+    /// UE2 props-own .utx folder for index lookups. <paramref name="materialContext"/> is usually the
+    /// shader stem, but brush bake and chain evaluation pass <c>package.shader</c>; nested imports such
+    /// as <c>Texture'Shine.azit_A_flag003'</c> live under <c>azit_a_t</c>, not a <c>Shine</c> folder.
+    /// </summary>
+    static string PropsOwnUtxFromMaterialContext(string materialContext)
+    {
+        if (string.IsNullOrEmpty(materialContext))
+            return materialContext;
+        string fromQualified = L2Ue2MaterialChain.PackageName(materialContext);
+        return !string.IsNullOrEmpty(fromQualified) ? fromQualified : materialContext;
+    }
+
     public static string PickTexturePath(IReadOnlyList<string> names, IReadOnlyList<string> packages, IReadOnlyList<string> paths, string reference, List<string> errors, string material)
     {
         if (string.IsNullOrEmpty(reference) || names == null)
             return null;
         string package = L2Ue2MaterialChain.PackageName(reference);
         string shortName = L2Ue2MaterialChain.ShortName(reference);
+        string propsOwnUtx = PropsOwnUtxFromMaterialContext(material);
         // Dedup by path: ue2-texture-index.tsv often lists the same asset twice.
         var uniquePaths = new List<string>();
         var uniquePackages = new List<string>();
@@ -221,7 +238,7 @@ public static class L2Ue2MaterialApply
                 packagedPaths.Add(uniquePaths[i]);
             }
             string group = L2Ue2MaterialChain.GroupSegment(reference);
-            if (!string.IsNullOrEmpty(group) && packagedPaths.Count > 1)
+            if (!string.IsNullOrEmpty(group) && packagedPaths.Count >= 1)
             {
                 var grouped = new List<string>();
                 for (int i = 0; i < packagedPaths.Count; i++)
@@ -238,6 +255,13 @@ public static class L2Ue2MaterialApply
                     errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
                     return null;
                 }
+                // Inner UE2 Package inside one .utx (e.g. execution_tx under dion_punish_t.utx): imports flatten
+                // to Data/Textures/<pkg>/<stem>.png with no /execution_tx/ path segment.
+                if (grouped.Count == 0
+                    && packagedPaths.Count == 1
+                    && !string.IsNullOrEmpty(material)
+                    && string.Equals(package, material, StringComparison.OrdinalIgnoreCase))
+                    return packagedPaths[0];
             }
             if (packagedPaths.Count == 1)
                 return packagedPaths[0];
@@ -246,9 +270,43 @@ public static class L2Ue2MaterialApply
                 errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
                 return null;
             }
+            // Nested UE2 import package (e.g. Texture'aden.nationalC_cross2' inside aden_memorial_t.utx):
+            // the texture object lives in the props-own .utx, not a separate aden.utx on disk.
+            if (packagedPaths.Count == 0
+                && !string.IsNullOrEmpty(propsOwnUtx)
+                && !string.Equals(package, propsOwnUtx, StringComparison.OrdinalIgnoreCase))
+            {
+                var ownUtxPaths = new List<string>();
+                for (int i = 0; i < uniquePaths.Count; i++)
+                {
+                    if (!string.Equals(uniquePackages[i], propsOwnUtx, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    ownUtxPaths.Add(uniquePaths[i]);
+                }
+                if (ownUtxPaths.Count == 1)
+                    return ownUtxPaths[0];
+                if (ownUtxPaths.Count > 1)
+                {
+                    errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
+                    return null;
+                }
+            }
         }
         if (uniquePaths.Count == 1)
             return uniquePaths[0];
+        // Bare Texture'Name' references resolve inside the material's own .utx (retail: props-own package).
+        if (uniquePaths.Count > 1 && !string.IsNullOrEmpty(propsOwnUtx))
+        {
+            var scoped = new List<string>();
+            for (int i = 0; i < uniquePaths.Count; i++)
+            {
+                if (!string.Equals(uniquePackages[i], propsOwnUtx, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                scoped.Add(uniquePaths[i]);
+            }
+            if (scoped.Count == 1)
+                return scoped[0];
+        }
         errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
         return null;
     }
@@ -331,7 +389,7 @@ public static class L2Ue2MaterialApply
     /// World role from <paramref name="propsPackage"/> + eval picks TreeLeaf vs StaticMeshModulate2X.
     /// L2Grass deco (#2355) is left on the graph shader assigned by the deco import path.
     /// </summary>
-    static void ApplyWorldShaderForRole(Material material, L2Ue2MaterialChain.Eval eval, string propsPackage)
+    public static void ApplyWorldShaderForRole(Material material, L2Ue2MaterialChain.Eval eval, string propsPackage)
     {
         if (material == null || eval == null)
             return;
@@ -341,8 +399,9 @@ public static class L2Ue2MaterialApply
 
         if (!L2StaticMeshMaterialRole.TryGetRole(propsPackage, eval.MaterialName, out string role))
         {
-            throw new InvalidDataException("[Ue2Material] material " + propsPackage + "." + eval.MaterialName
+            Debug.LogError("[Ue2Material] material " + propsPackage + "." + eval.MaterialName
                 + " has no row in " + L2StaticMeshMaterialRole.IndexRelative);
+            return;
         }
         if (role == L2StaticMeshMaterialRole.RoleActor)
             return;
@@ -427,6 +486,21 @@ public static class L2Ue2MaterialApply
         if (shader == null)
             return false;
         return shader.name == GrassShaderName;
+    }
+
+    /// <summary>
+    /// True when a material&apos;s committed Unity state is alpha-tested cutout: the
+    /// <c>_ALPHATEST_ON</c> keyword and <c>_AlphaClip</c> toggle written together by
+    /// <see cref="Apply"/>. Runtime and editor code must probe cutout through this helper,
+    /// not inline <c>GetFloat(&quot;_AlphaClip&quot;)</c> (duplicate-paths §3, #2042).
+    /// </summary>
+    public static bool MaterialHasCommittedAlphaTest(Material material)
+    {
+        if (material == null)
+            return false;
+        return material.IsKeywordEnabled("_ALPHATEST_ON")
+            && material.HasProperty("_AlphaClip")
+            && material.GetFloat("_AlphaClip") > 0.5f;
     }
 
     /// <summary>The 0..1 clip threshold the bound shader actually tests, or false if it has none.</summary>

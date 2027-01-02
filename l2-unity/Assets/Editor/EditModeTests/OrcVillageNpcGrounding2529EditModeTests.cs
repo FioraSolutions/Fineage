@@ -47,7 +47,7 @@ public sealed class OrcVillageNpcGrounding2529EditModeTests
 
     static Npcgrp NpcgrpRow(int npcId)
     {
-        string path = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Npcgrp_Classic.txt");
+        string path = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Npcgrp.txt");
         string key = "npc_id=" + npcId + "\t";
         foreach (string line in File.ReadAllLines(path))
         {

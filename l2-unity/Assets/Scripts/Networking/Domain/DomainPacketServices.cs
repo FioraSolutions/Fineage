@@ -11,6 +11,9 @@ public static class DomainPacketServices
             _localPlayer = localPlayer;
     }
 
+    /// <summary>Clears the spawned local player binding (#2825).</summary>
+    public static void UnbindGameScope() => _localPlayer = null;
+
     public static PlayerEntity LocalPlayer =>
         _localPlayer != null ? _localPlayer : PlayerEntity.Instance;
 }

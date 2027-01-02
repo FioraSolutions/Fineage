@@ -1,5 +1,5 @@
 /// <summary>
-/// The production skillgrp table (StreamingAssets/Data/Meta/Skillgrp_Interlude.txt + Skillgrp_Classic.txt), loaded once per
+/// The production skillgrp table (StreamingAssets/Data/Meta/Skillgrp_Interlude.txt + Skillgrp_Supplement.txt), loaded once per
 /// test domain and bound where production binds it (TablePacketServices / SkillgrpTable). Every MagicSkillUse is classified
 /// from it in MagicSkillUseDto.InitFromNet, which refuses to run without it.
 /// </summary>

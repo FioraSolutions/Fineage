@@ -1,0 +1,54 @@
+# Reusable workflow: build signed/unsigned client manifest + chunk artifacts from a Unity player tree.
+# Wire into release-client-platform (or a custom release job) after the player build succeeds.
+#
+#   jobs:
+#     manifest:
+#       uses: ./.github/workflows/launcher-release-manifest.yml
+#       secrets: inherit
+#       with:
+#         buildDir: build/StandaloneWindows64
+#         version: ${{ inputs.unityVersion }}
+#         platform: win-x64
+#         outDir: manifest-artifacts/win-x64
+
+name: launcher-release-manifest
+
+on:
+  workflow_call:
+    inputs:
+      buildDir:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+      platform:
+        required: true
+        type: string
+      outDir:
+        required: true
+        type: string
+
+jobs:
+  manifest:
+    name: client-manifest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: ./.github/actions/build-release-manifest
+        with:
+          buildDir: ${{ inputs.buildDir }}
+          version: ${{ inputs.version }}
+          platform: ${{ inputs.platform }}
+          outDir: ${{ inputs.outDir }}
+
+      - name: Upload manifest artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-manifest-${{ inputs.platform }}
+          path: ${{ inputs.outDir }}

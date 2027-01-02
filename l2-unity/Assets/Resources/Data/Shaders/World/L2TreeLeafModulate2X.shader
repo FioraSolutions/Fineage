@@ -40,6 +40,8 @@ Shader "L2/World/TreeLeafModulate2X"
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst Blend", Float) = 0
         [HideInInspector] _L2HasSunMask ("L2 Sun Mask", Float) = 0
         [HideInInspector] _MainTex ("BaseMap", 2D) = "white" {}
+        // Retail Frequency from ue2-staticmesh-sway.tsv (serialized on .mat for CI; sway is actor-level).
+        [HideInInspector] _SwaySpeed ("Retail Frequency", Float) = 15
     }
 
     SubShader

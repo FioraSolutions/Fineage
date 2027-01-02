@@ -34,6 +34,8 @@ public partial class DealerWindow : L2PopupWindow
     private ProductType _productType;
 
     private bool _isModifySell = false;
+    string _privateStoreMessage = "";
+    int _privateStorePackaged;
 
     public VisualTreeAsset InventorySlotTemplate { get { return _inventorySlotTemplate; } }
     private ShopItemEvaluator _itemEvalutor;
@@ -43,7 +45,6 @@ public partial class DealerWindow : L2PopupWindow
     private Label _panelSellHeaderName;
     private Label _panelBuyHeaderName;
     private int _listId;
-    private Label _windowName;
     [Obsolete("Use [Inject] / PacketServices instead")]
     public static DealerWindow Instance
     {
@@ -71,12 +72,17 @@ public partial class DealerWindow : L2PopupWindow
         _shopCellCreator.ClearBuy(_inventorySlotsBuy, _tabBuy);
         _shopCellCreator.CreateBuy(listBuy, _tabBuy, _contentBuy, _windowEle);
         _itemEvalutor.UpdateAllPrice(_listSell);
+        RefreshPrivateStoreBottomCount();
    }
 
-   public void SetHeaderNameSellPanel(string headerName)
-   {
-        _panelSellHeaderName.text = headerName;
-   }
+   public ProductType GetProductType() => _productType;
+
+   public ShopTransferMode GetShopTransferMode() =>
+       ShopPanelTransfer.ResolveMode(_productType, _isModifySell);
+
+   public void SetPrivateStoreMessage(string message) => _privateStoreMessage = message ?? "";
+
+   public void SetPrivateStorePackaged(int packaged) => _privateStorePackaged = packaged < 0 ? 0 : packaged;
 
 
 

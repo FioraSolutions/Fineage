@@ -65,6 +65,12 @@ public static partial class L2InterludeTileBakePipeline
                 return false;
         }
 
+        if ((steps & L2InterludeBakeStep.GenerateStaticMeshScene) != 0)
+        {
+            if (!L2TileStaticMeshAssetPreflight.TryValidateUnityAssets(tileId, out error))
+                return false;
+        }
+
         L2InterludeBakeStep needsStaticMeshesPrefab =
             L2InterludeBakeStep.BindStaticMeshMaterials |
             L2InterludeBakeStep.StaticMeshColliders |
@@ -87,13 +93,21 @@ public static partial class L2InterludeTileBakePipeline
             L2InterludeBakeStep.GenerateDecoLayerMesh;
         if ((steps & needsTerrainData) != 0 && (steps & L2InterludeBakeStep.GenerateTerrain) == 0)
         {
-            string terrainPrefab = L2InterludeMapPaths.TerrainPrefabAssetPath(tileId);
-            string terrainAbs = Path.GetFullPath(Path.Combine(Application.dataPath, "..", terrainPrefab));
-            if (!File.Exists(terrainAbs))
+            bool retailMissingHeight = L2TerrainHeightAvailability.TryReadUnavailable(tileId, out _, out _);
+            bool convertOnlyShell =
+                retailMissingHeight
+                && (steps & L2InterludeBakeStep.ConvertTerrainToMesh) != 0
+                && (steps & L2InterludeBakeStep.GenerateDecoLayerMesh) == 0;
+            if (!convertOnlyShell)
             {
-                error = "preflight: " + tileId + " requires existing terrain prefab at '"
-                    + terrainPrefab + "' (request GenerateTerrain or run a full bake first)";
-                return false;
+                string terrainPrefab = L2InterludeMapPaths.TerrainPrefabAssetPath(tileId);
+                string terrainAbs = Path.GetFullPath(Path.Combine(Application.dataPath, "..", terrainPrefab));
+                if (!File.Exists(terrainAbs))
+                {
+                    error = "preflight: " + tileId + " requires existing terrain prefab at '"
+                        + terrainPrefab + "' (request GenerateTerrain or run a full bake first)";
+                    return false;
+                }
             }
         }
 

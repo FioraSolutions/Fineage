@@ -1,2 +1,10 @@
-TexCoordSource = 11
+EnvMapType = EM_CameraSpace (1)
+TexCoordSource = TCS_CameraEnvMapCoords (11)
+TexCoordCount = TCN_3DCoords (1)
+TexCoordProjected = false
 Material = Cubemap'FX_E_T.Cubes.HightlightCube01'
+FallbackMaterial = None
+DefaultMaterial = None
+SurfaceType = 0
+bUseTextureAsHeat = false
+HeatMaterial = None

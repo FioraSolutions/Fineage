@@ -19,6 +19,8 @@ int L2Fx_FlipbookCellCount(int uSubdivisions, int vSubdivisions)
 
 // uv01 = per-quad 0..1; cellIndex follows SubDivision.shadersubgraph:
 // x = floor(index / rows), y = rows - 1 - (index % rows).
+// Before include: #define L2FX_FLIPBOOK_TEXEL_SIZE _MainTex_TexelSize (Unity xy = 1/w, 1/h)
+// to inset half a texel and avoid mip/bilinear bleed into adjacent atlas cells.
 float2 L2Fx_FlipbookAtlasUV(float2 uv01, int cellIndex, int uSubdivisions, int vSubdivisions)
 {
     int uSub = max(uSubdivisions, 1);
@@ -31,7 +33,14 @@ float2 L2Fx_FlipbookAtlasUV(float2 uv01, int cellIndex, int uSubdivisions, int v
     int v = (vSub - 1) - (cellIndex % vSub);
     float2 cellSize = float2(du, dv);
     float2 origin = float2((float) u * du, (float) v * dv);
-    return origin + saturate(uv01 * cellSize);
+    float2 minUv = origin;
+    float2 maxUv = origin + cellSize;
+#if defined(L2FX_FLIPBOOK_TEXEL_SIZE)
+    float2 halfTexelUv = 0.5 * (L2FX_FLIPBOOK_TEXEL_SIZE).xy;
+    minUv += halfTexelUv;
+    maxUv -= halfTexelUv;
+#endif
+    return lerp(minUv, maxUv, saturate(uv01));
 }
 
 // Discrete frame in [subStart, subEnd] vs normalized particle age 0..1 (matches UE span = end - start).
@@ -135,9 +144,15 @@ int L2Fx_FlipbookSubDivisionRandomFrameExclusive(
     }
 
     int span = frameEnd - frameStart;
-    if (span <= 1)
+    if (span <= 0)
     {
         return clamp(frameStart, 0, tiles - 1);
+    }
+    if (span == 1)
+    {
+        // UE2 editor encodes a single picked cell as SubdivisionStart=N, SubdivisionEnd=N+1.
+        // Exclusive random [N,N+1) and timed FrameIndex(end==start+1) both resolve to that cell via End.
+        return clamp(frameEnd, 0, tiles - 1);
     }
 
     float t = L2Fx_Hash11((seed * 17.0) + (startTime * 31.0) + salt);

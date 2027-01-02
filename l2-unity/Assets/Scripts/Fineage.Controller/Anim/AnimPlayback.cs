@@ -98,6 +98,18 @@ public static class AnimPlayback
     public static bool IsAnimatorInFullBodySocial(Animator animator, int layer = 0) =>
         FullBodySocialAnimationClassification.IsBlockingLocomotion(animator, layer);
 
+    /// <inheritdoc cref="PickupGestureAnimationClassification.IsKnownAnimatorStateName"/>
+    public static bool IsPickupAnimatorState(string stateName) =>
+        PickupGestureAnimationClassification.IsKnownAnimatorStateName(stateName);
+
+    /// <inheritdoc cref="PickupGestureAnimationClassification.IsClipName"/>
+    public static bool IsPickupClipName(string clipName) =>
+        PickupGestureAnimationClassification.IsClipName(clipName);
+
+    /// <inheritdoc cref="PickupGestureAnimationClassification.IsBlockingLocomotion"/>
+    public static bool IsAnimatorInPickupGesture(Animator animator, int layer = 0) =>
+        PickupGestureAnimationClassification.IsBlockingLocomotion(animator, layer);
+
     /// <summary>
     /// Animator.speed so a Unity clip matches retail wall-clock (frameCount / sequence rate from anim-notifies).
     /// </summary>
@@ -109,8 +121,9 @@ public static class AnimPlayback
     }
 
     /// <summary>Authored PicItem length (no time-stretch). Used for gait resume wait.</summary>
-    public static float PickupPlaySeconds(float clipLength)
-    {
-        return clipLength > 0.01f ? clipLength : PickupFallbackSeconds;
-    }
+    public static float PickupPlaySeconds(float clipLength) => PickupAuthoredSeconds(clipLength);
+
+    /// <summary>Authored PicItem wall-clock seconds for the picker (clip length, not <see cref="PickupFallbackSeconds"/> when known).</summary>
+    public static float PickupAuthoredSeconds(float unityClipLength) =>
+        unityClipLength > 0.01f ? unityClipLength : PickupFallbackSeconds;
 }

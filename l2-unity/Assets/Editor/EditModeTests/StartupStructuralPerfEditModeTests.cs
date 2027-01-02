@@ -43,6 +43,7 @@ public sealed class StartupStructuralPerfEditModeTests
         var items = new ItemTable();
         items.Initialize();
         items.CacheItems();
+        TablePacketServices.Bind(items: items, itemNames: itemNames, armorGrps: armorGrps, weaponGrps: weaponGrps);
 
         var roster = new List<LobbyCharacter>
         {

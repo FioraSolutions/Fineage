@@ -91,7 +91,7 @@ def main() -> int:
             errors.append(f"not a TextureImporter meta: {rel}.meta")
             continue
         if args.apply:
-            updated = apply_texture_meta(text, expectation)
+            updated = apply_texture_meta(text, expectation, rel)
             if updated != text:
                 meta_path.write_text(updated, encoding="utf-8", newline="\n")
                 touched_textures += 1
@@ -99,7 +99,7 @@ def main() -> int:
             errors.append(f"{rel}: mipMapsPreserveCoverage 1 with alphaTestReferenceValue 0 zeroes every mip "
                           "below mip0 (foliage vanishes past the first mip); AlphaRef 0 keeps plain mips "
                           "(run with --apply)")
-        elif not texture_meta_matches(text, expectation):
+        elif not texture_meta_matches(text, expectation, rel):
             errors.append(f"texture meta drift: {rel} (rule {expectation.rule_id})")
 
     # Embedded readable texture asset (not governed by TextureImporter).

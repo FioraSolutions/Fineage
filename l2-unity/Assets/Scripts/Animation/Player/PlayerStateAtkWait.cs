@@ -2,12 +2,21 @@
 
 public class PlayerStateAtkWait : PlayerStateBase
 {
-
-    static IAnimationManager Animations => AnimationPacketServices.Animations;
     public string parameterName;
 
     override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        Animations.StopCurrentAnimation(AnimatorUtils.GetObjectId(animator), parameterName);
+        BaseAnimationController.StateMachineStopCurrentAnimation(animator, parameterName);
+        PlayerLocomotionCycleTiming.ApplyStationaryCycleRate(animator, parameterName);
+    }
+
+    public override void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
+    {
+        PlayerLocomotionCycleTiming.ApplyStationaryCycleRate(animator, parameterName);
+    }
+
+    public override void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
+    {
+        PlayerLocomotionCycleTiming.RestoreIdleCycleRateAfterStationary(animator);
     }
 }

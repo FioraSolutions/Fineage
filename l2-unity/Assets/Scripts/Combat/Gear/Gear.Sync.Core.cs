@@ -69,6 +69,8 @@ public partial class Gear
             else if (wantLeft != 0)
                 EquipWeapon(wantLeft, true);
         }
+
+        AfterHandEquipmentChanged();
     }
 
     static bool IsTwoHandedWeapon(Weapon weapon)

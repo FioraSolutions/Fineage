@@ -22,9 +22,13 @@ instead of being skipped: a new name here is a data change that has to be seen i
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+
+# macOS Finder duplicate suffix before extension (issue #2034), not intentional spaces in UE2 names.
+FINDER_COPY_STEM = re.compile(r" \d+$")
 
 REPO = Path(__file__).resolve().parents[2]
 ICONS = REPO / "l2-unity/Assets/Resources/Data/SysTextures/Icon"
@@ -46,7 +50,7 @@ CLASSIC_TABLES = (
     "Weapongrp_Classic.txt",
     "Armorgrp_Classic.txt",
     "EtcItemgrp_Classic.txt",
-    "Skillgrp_Classic.txt",
+    "Skillgrp_Supplement.txt",
 )
 
 
@@ -118,6 +122,15 @@ def main(argv: list[str] | None = None) -> int:
     for key, files in clashes:
         print(f"ERROR icon names differ only by case ({key}): {', '.join(files)}", file=sys.stderr)
 
+    finder_stems = [s for s in stems if FINDER_COPY_STEM.search(s)]
+    if finder_stems:
+        sample = ", ".join(finder_stems[:12])
+        print(
+            f"ERROR icon folder has Finder-copy stems (` <n>` suffix #2034): {sample}"
+            + (" ..." if len(finder_stems) > 12 else ""),
+            file=sys.stderr,
+        )
+
     lines = manifest_lines(stems)
     text = "\n".join(lines) + "\n"
     on_disk = MANIFEST.read_text(encoding="utf-8") if MANIFEST.is_file() else ""
@@ -154,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
     runtime_exceptions_drift = runtime_exceptions_disk != exception_text
 
     if args.check:
-        if clashes:
+        if clashes or finder_stems:
             return 1
         if drift:
             print(f"ERROR {MANIFEST.relative_to(REPO)} is stale; rerun without --check", file=sys.stderr)
@@ -180,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
         RUNTIME_EXCEPTIONS.write_text(exception_text, encoding="utf-8")
     print(f"indexed {len(stems)} icons, {len(clashes)} case collisions, "
           f"{len(rows)} exceptions -> {MANIFEST.relative_to(REPO)}")
-    return 1 if clashes else 0
+    return 1 if clashes or finder_stems else 0
 
 
 if __name__ == "__main__":

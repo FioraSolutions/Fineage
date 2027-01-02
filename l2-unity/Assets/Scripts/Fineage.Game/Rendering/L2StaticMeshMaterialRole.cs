@@ -27,6 +27,7 @@ public static class L2StaticMeshMaterialRole
 
     static Dictionary<string, string> _byKey;
     static Dictionary<string, string> _uniqueRoleByName;
+    static Dictionary<string, string> _uniquePackageByName;
     static Dictionary<string, string> _committedMatByRoleKey;
     static bool _loaded;
 
@@ -54,6 +55,36 @@ public static class L2StaticMeshMaterialRole
             return false;
         role = found;
         return true;
+    }
+
+    /// <summary>
+    /// Texture package for a material short name when every role row with that name shares one package
+    /// (bare UTexture slots mirrored under StaticMeshes package Materials folders).
+    /// </summary>
+    public static bool TryGetUniquePackage(string materialName, out string package)
+    {
+        package = null;
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(materialName))
+            return false;
+        string nameKey = materialName.ToLowerInvariant();
+        if (!_uniquePackageByName.TryGetValue(nameKey, out string found) || found == null)
+            return false;
+        package = found;
+        return true;
+    }
+
+    /// <summary>
+    /// <paramref name="materialName"/> appears under more than one texture package in
+    /// <see cref="IndexRelative"/> (e.g. <c>di_wood</c> in <c>dion_northvillage_t</c> and <c>dion_v_tx</c>).
+    /// </summary>
+    public static bool IsAmbiguousPackageShortName(string materialName)
+    {
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(materialName))
+            return false;
+        string nameKey = materialName.ToLowerInvariant();
+        return _uniquePackageByName.TryGetValue(nameKey, out string found) && found == null;
     }
 
     public static string Require(string package, string materialName, string context)
@@ -84,6 +115,52 @@ public static class L2StaticMeshMaterialRole
         return null;
     }
 
+    /// <summary>
+    /// Texture package for a placed static mesh actor (e.g. <c>Dion_NorthVillage_S.Dion_NV_H02</c> → <c>dion_northvillage_t</c>).
+    /// Uses <see cref="TexturePackageForMeshPackage"/> against the mesh ref's package folder.
+    /// </summary>
+    public static bool TryGetTexturePackageForMeshRef(string meshRef, out string texturePackage)
+    {
+        texturePackage = null;
+        if (string.IsNullOrEmpty(meshRef))
+            return false;
+        string meshPkg = L2Ue2MaterialChain.PackageName(meshRef);
+        if (string.IsNullOrEmpty(meshPkg))
+            return false;
+        texturePackage = TexturePackageForMeshPackage(meshPkg);
+        return !string.IsNullOrEmpty(texturePackage);
+    }
+
+    /// <summary>
+    /// Maps a static mesh package folder (e.g. <c>Dion_SV_S</c>) to its texture package
+    /// (<c>dion_sv_t</c>) using committed <c>Resources/Data/Textures/</c> folder names.
+    /// </summary>
+    public static string TexturePackageForMeshPackage(string meshPkgFolder)
+    {
+        if (string.IsNullOrEmpty(meshPkgFolder))
+            return meshPkgFolder;
+        string derived;
+        if (meshPkgFolder.EndsWith("_S", StringComparison.OrdinalIgnoreCase))
+            derived = meshPkgFolder.Substring(0, meshPkgFolder.Length - 2) + "_t";
+        else if (meshPkgFolder.EndsWith("_US", StringComparison.OrdinalIgnoreCase))
+            derived = meshPkgFolder.Substring(0, meshPkgFolder.Length - 3) + "_tx";
+        else
+            derived = meshPkgFolder;
+#if UNITY_EDITOR
+        string root = Path.Combine(Application.dataPath, "Resources", "Data", "Textures");
+        if (Directory.Exists(root))
+        {
+            foreach (string dir in Directory.GetDirectories(root))
+            {
+                string name = Path.GetFileName(dir);
+                if (string.Equals(name, derived, StringComparison.OrdinalIgnoreCase))
+                    return name;
+            }
+        }
+#endif
+        return derived;
+    }
+
     static string Key(string package, string materialName) =>
         package.ToLowerInvariant() + "\t" + materialName.ToLowerInvariant();
 
@@ -94,6 +171,7 @@ public static class L2StaticMeshMaterialRole
         _loaded = true;
         _byKey = new Dictionary<string, string>(StringComparer.Ordinal);
         _uniqueRoleByName = new Dictionary<string, string>(StringComparer.Ordinal);
+        _uniquePackageByName = new Dictionary<string, string>(StringComparer.Ordinal);
         _committedMatByRoleKey = new Dictionary<string, string>(StringComparer.Ordinal);
         string path = Path.Combine(Application.streamingAssetsPath, IndexRelative);
         if (!File.Exists(path))
@@ -122,6 +200,11 @@ public static class L2StaticMeshMaterialRole
                 _uniqueRoleByName[shortKey] = cells[2];
             else if (existingRole != null && !string.Equals(existingRole, cells[2], StringComparison.Ordinal))
                 _uniqueRoleByName[shortKey] = null;
+            if (!_uniquePackageByName.TryGetValue(shortKey, out string existingPkg))
+                _uniquePackageByName[shortKey] = cells[0];
+            else if (existingPkg != null
+                     && !string.Equals(existingPkg, cells[0], StringComparison.OrdinalIgnoreCase))
+                _uniquePackageByName[shortKey] = null;
         }
 
         string committedPath = Path.Combine(Application.streamingAssetsPath, CommittedMatIndexRelative);
@@ -184,6 +267,7 @@ public static class L2StaticMeshMaterialRole
         _loaded = false;
         _byKey = null;
         _uniqueRoleByName = null;
+        _uniquePackageByName = null;
         _committedMatByRoleKey = null;
         EnsureLoaded();
     }

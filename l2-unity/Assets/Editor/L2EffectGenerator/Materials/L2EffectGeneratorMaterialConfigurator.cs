@@ -33,6 +33,17 @@ public static class L2EffectGeneratorMaterialConfigurator
         if (material == null || emitter == null)
             return "material configuration skipped";
 
+        string missingVelocityScaleKeysError = null;
+        if (!IsBeamEmitter(emitter.ClassName) &&
+            emitter.UseVelocityScale &&
+            emitter.VelocityScaleKeys.Count == 0)
+        {
+            Debug.LogError(
+                "[L2EffectGenerator] UseVelocityScale=true but VelocityScale keys are missing for emitter " +
+                emitter.EmitterName + " in effect " + (effectClassName ?? "(unknown)"));
+            missingVelocityScaleKeysError = "ERROR: missing VelocityScale keys for " + emitter.EmitterName;
+        }
+
         bool isMesh = IsMeshEmitter(emitter.ClassName);
         bool isBeam = IsBeamEmitter(emitter.ClassName);
         Shader shader = ResolveShader(emitter.ClassName);
@@ -87,11 +98,17 @@ public static class L2EffectGeneratorMaterialConfigurator
             : null;
         ApplySecondTexture(material, secondTexture);
         ApplyMeshSlotShading(material, emitter, meshSlotIndex);
+        ApplyMeshEnvShading(material, emitter);
         // After slot shading: it resets _IgnoreMainTexAlpha on every mesh.
         ApplyHeBrightenUnbakedOpacity(material, emitter, effectClassName);
         // Last: skill tint (Prominence) then mesh-name black-atlas additive (must win).
         ApplyProminenceFlShading(material, emitter, effectClassName, ref texture);
         ApplyBlackAtlasMeshAdditive(material, emitter);
+
+        if (missingVelocityScaleKeysError != null)
+        {
+            return missingVelocityScaleKeysError;
+        }
 
         EditorUtility.SetDirty(material);
         AssetDatabase.SaveAssetIfDirty(material);
@@ -160,7 +177,7 @@ public static class L2EffectGeneratorMaterialConfigurator
             emitter.VelocityLossRange.Y.Max,
             emitter.VelocityLossRange.Z.Max,
             0f));
-        ConfigureLocationShape(material, emitter);
+        ApplyStartLocationShapeToMaterial(material, emitter, effectClassName);
         ConfigureRevolution(material, emitter);
         if (!IsBeamEmitter(emitter.ClassName))
         {
@@ -207,7 +224,7 @@ public static class L2EffectGeneratorMaterialConfigurator
         SetFloat(material, "_ColorScaleRepeats", emitter.ColorScaleRepeats);
         SetFloat(material, "_ColorScaleParam", emitter.ColorScaleRepeats);
         SetColorMultiplier(material, emitter, effectClassName);
-        ConfigureColorKeys(material, emitter);
+        ConfigureColorKeys(material, emitter, effectClassName);
         ConfigureSizeKeys(material, emitter);
     }
 
@@ -216,13 +233,17 @@ public static class L2EffectGeneratorMaterialConfigurator
         UcEmitterDefinition emitter)
     {
         SetFloat(material, "_SpawnMode", 2f);
-        SetFloat(material, "_FullTlsShape", emitter.IsPolarShape ? 1f : 0f);
         SetFloat(material, "_PtvdMode", ResolvePtvdMode(emitter.GetVelocityDirectionFrom));
         SetFloat(material, "_MotionMode", ResolveMotionMode(emitter));
-        SetFloat(material, "_TransformMode",
+        float transformMode =
             string.Equals(L2EffectUcEmitterParser.NormalizeUseRotationFrom(emitter.UseRotationFrom), "PTRS_Actor", StringComparison.OrdinalIgnoreCase)
                 ? 1f
-                : 0f);
+                : 0f;
+        SetFloat(material, "_TransformMode", transformMode);
+        Debug.Assert(
+            Mathf.Abs(material.GetFloat("_TransformMode") - transformMode) < 1e-5f,
+            "[L2EffectGenerator] ConfigureMesh _TransformMode mismatch for " + emitter.EmitterName +
+            " (UC UseRotationFrom=" + emitter.UseRotationFrom + ")");
         SetFloat(material, "_OffsetSource", 0f);
         SetFloat(material, "_SizeMode", emitter.UniformSize ? 0f : 2f);
         SetFloat(material, "_SpinSpsMode", 1f);
@@ -253,6 +274,16 @@ public static class L2EffectGeneratorMaterialConfigurator
                 out UcRange remapYaw,
                 out UcRange remapPitch,
                 out UcRange remapRoll))
+        {
+            spinYaw = remapYaw;
+            spinPitch = remapPitch;
+            spinRoll = remapRoll;
+        }
+        else if (L2EffectGeneratorAssetOverrides.TryGetElfSwordMeshUprightSpinRemap(
+                     emitter,
+                     out remapYaw,
+                     out remapPitch,
+                     out remapRoll))
         {
             spinYaw = remapYaw;
             spinPitch = remapPitch;
@@ -386,9 +417,8 @@ public static class L2EffectGeneratorMaterialConfigurator
         UcEmitterDefinition emitter)
     {
         SetFloat(material, "_SpawnMode", 3f);
-        SetFloat(material, "_FullTlsShape", emitter.IsPolarShape ? 1f : 0f);
         SetFloat(material, "_MotionMode", ResolveMotionMode(emitter));
-        SetFloat(material, "_OrientationMode", ResolveOrientationMode(emitter.UseDirectionAs));
+        SetFloat(material, "_OrientationMode", ResolveSpriteOrientationMode(emitter));
         SetFloat(material, "_PtvdMode", ResolvePtvdMode(emitter.GetVelocityDirectionFrom));
         SetFloat(material, "_SizeMode", emitter.UniformSize ? 0f : 1f);
         SetFloat(material, "_SpinMode", emitter.SpinParticles ? 1f : 0f);
@@ -430,7 +460,7 @@ public static class L2EffectGeneratorMaterialConfigurator
             SetFloat(material, "_StaticSubdivision", 2f);
         }
 
-        float orientation = ResolveOrientationMode(emitter.UseDirectionAs);
+        float orientation = ResolveSpriteOrientationMode(emitter);
         if (orientation > 1.5f && orientation < 2.5f)
         {
             Vector3 ue = emitter.HasProjectionNormal
@@ -455,7 +485,6 @@ public static class L2EffectGeneratorMaterialConfigurator
         UcEmitterDefinition emitter)
     {
         SetFloat(material, "_L2FxWorldCalibration", 1.4f);
-        SetFloat(material, "_UsePolar", emitter.IsPolarShape ? 1f : 0f);
         SetFloat(material, "_BeamEndpointMode", ResolveBeamEndpointMode(emitter.DetermineEndPointBy));
         SetFloat(material, "_OpacityRatio", 1f);
         SetVector(material, "_SizeRange", RangeVector(
@@ -474,14 +503,69 @@ public static class L2EffectGeneratorMaterialConfigurator
             emitter.BeamEndOffset.Z.Min, emitter.BeamEndOffset.Z.Max));
     }
 
+    /// <summary>
+    /// Final blend on committed effect materials: DrawStyle base plus VertMesh UseMeshBlendMode override.
+    /// </summary>
+    public static void ResolveCommittedBlendForAudit(
+        UcEmitterDefinition emitter,
+        out float src,
+        out float dst,
+        out float zWrite,
+        out float colorFadeAlphaBlend)
+    {
+        ResolveDrawStyleBlend(emitter.DrawStyle, out BlendMode srcMode, out BlendMode dstMode, out bool zw);
+        src = (float)srcMode;
+        dst = (float)dstMode;
+        zWrite = zw ? 1f : 0f;
+        colorFadeAlphaBlend = string.Equals(
+            L2EffectUcEmitterParser.NormalizeDrawStyle(emitter.DrawStyle),
+            "PTDS_AlphaBlend",
+            StringComparison.OrdinalIgnoreCase)
+            ? 1f
+            : 0f;
+
+        if (emitter == null
+            || !string.Equals(emitter.ClassName, "VertMeshEmitter", StringComparison.OrdinalIgnoreCase)
+            || !emitter.UseMeshBlendMode)
+        {
+            return;
+        }
+
+        string meshName = L2EffectGeneratorAssetOverrides.GetUcObjectName(emitter.StaticMeshReference);
+        L2VertMeshFrameBank bank = TryLoadVertMeshFrameBank(meshName);
+        if (bank == null || !bank.meshAlphaBlend)
+        {
+            return;
+        }
+
+        src = (float)BlendMode.SrcAlpha;
+        dst = (float)BlendMode.OneMinusSrcAlpha;
+        zWrite = 0f;
+        colorFadeAlphaBlend = 1f;
+    }
+
     static void ConfigureRenderState(
         Material material,
         UcEmitterDefinition emitter)
     {
-        BlendMode src = BlendMode.One;
-        BlendMode dst = BlendMode.One;
-        bool zWrite = false;
-        string drawStyle = L2EffectUcEmitterParser.NormalizeDrawStyle(emitter.DrawStyle);
+        ResolveDrawStyleBlend(emitter.DrawStyle, out BlendMode src, out BlendMode dst, out bool zWrite);
+        SetFloat(material, "_SrcBlend", (float)src);
+        SetFloat(material, "_DstBlend", (float)dst);
+        SetFloat(material, "_ZWrite", zWrite ? 1f : 0f);
+        bool cullOff = !IsMeshEmitter(emitter.ClassName) || emitter.RenderTwoSided;
+        SetFloat(material, "_Cull", cullOff ? (float)CullMode.Off : (float)CullMode.Back);
+    }
+
+    static void ResolveDrawStyleBlend(
+        string drawStyleRaw,
+        out BlendMode src,
+        out BlendMode dst,
+        out bool zWrite)
+    {
+        src = BlendMode.One;
+        dst = BlendMode.One;
+        zWrite = false;
+        string drawStyle = L2EffectUcEmitterParser.NormalizeDrawStyle(drawStyleRaw);
         if (string.Equals(drawStyle, "PTDS_Regular", StringComparison.OrdinalIgnoreCase))
         {
             src = BlendMode.One;
@@ -522,12 +606,6 @@ public static class L2EffectGeneratorMaterialConfigurator
             src = BlendMode.One;
             dst = BlendMode.One;
         }
-
-        SetFloat(material, "_SrcBlend", (float)src);
-        SetFloat(material, "_DstBlend", (float)dst);
-        SetFloat(material, "_ZWrite", zWrite ? 1f : 0f);
-        bool cullOff = !IsMeshEmitter(emitter.ClassName) || emitter.RenderTwoSided;
-        SetFloat(material, "_Cull", cullOff ? (float)CullMode.Off : (float)CullMode.Back);
     }
 
     static void ApplyMeshPackageExtras(
@@ -554,6 +632,104 @@ public static class L2EffectGeneratorMaterialConfigurator
         {
             SetFloat(material, "_Cull", (float)CullMode.Off);
         }
+    }
+
+    static void ApplyMeshEnvShading(Material material, UcEmitterDefinition emitter)
+    {
+        if (material == null || emitter == null || !IsMeshEmitter(emitter.ClassName) ||
+            string.IsNullOrWhiteSpace(emitter.StaticMeshReference))
+        {
+            return;
+        }
+
+        SetFloat(material, "_HasEnv", 0f);
+        SetFloat(material, "_HasSelfIllumEnv", 0f);
+        SetFloat(material, "_ModulateSpecular2X", 0f);
+        SetFloat(material, "_EnvMapType", -1f);
+        SetFloat(material, "_SelfIllumEnvMapType", -1f);
+
+        L2EffectMeshPackageBinding binding =
+            L2EffectGeneratorViewerImport.EnsureMeshPackageBinding(emitter.StaticMeshReference);
+        if (!binding.HasSpecularEnv && !binding.HasSelfIllumEnv)
+        {
+            return;
+        }
+
+        if (binding.HasSpecularEnv)
+        {
+            Texture2D env = ResolveMeshEnvTexture(binding.SpecularEnvTextureName);
+            if (env == null)
+            {
+                Debug.LogError(
+                    "[L2EffectGenerator] mesh env texture missing for " +
+                    emitter.StaticMeshReference + ": " + binding.SpecularEnvTextureName);
+            }
+            else
+            {
+                SetTexture(material, "_EnvMap", env);
+                SetFloat(material, "_HasEnv", 1f);
+                SetFloat(material, "_EnvMapType", binding.SpecularEnvMapType);
+                SetFloat(material, "_ModulateSpecular2X", binding.ModulateSpecular2X ? 1f : 0f);
+            }
+        }
+
+        if (binding.HasSelfIllumEnv)
+        {
+            string emitName = binding.SelfIllumEnvTextureName;
+            if (binding.HasSpecularEnv &&
+                string.Equals(emitName, binding.SpecularEnvTextureName, StringComparison.OrdinalIgnoreCase))
+            {
+                SetFloat(material, "_HasSelfIllumEnv", 1f);
+                SetFloat(material, "_SelfIllumEnvMapType", binding.SelfIllumEnvMapType);
+            }
+            else
+            {
+                Texture2D emitEnv = ResolveMeshEnvTexture(emitName);
+                if (emitEnv == null)
+                {
+                    Debug.LogError(
+                        "[L2EffectGenerator] mesh self-illum env texture missing for " +
+                        emitter.StaticMeshReference + ": " + emitName);
+                }
+                else
+                {
+                    SetTexture(material, "_SelfIllumEnvMap", emitEnv);
+                    SetFloat(material, "_HasSelfIllumEnv", 1f);
+                    SetFloat(material, "_SelfIllumEnvMapType", binding.SelfIllumEnvMapType);
+                }
+            }
+        }
+    }
+
+    static Texture2D ResolveMeshEnvTexture(string shortName)
+    {
+        if (string.IsNullOrEmpty(shortName))
+        {
+            return null;
+        }
+
+        Texture2D texture = L2EffectImportUtil.LoadImportedTexture(shortName);
+        if (texture != null)
+        {
+            return texture;
+        }
+
+        string[] candidates =
+        {
+            "Assets/Resources/Data/SysTextures/GoldCubes/" + shortName + ".png",
+            "Assets/Resources/Data/SysTextures/LineageEffectsTextures/" + shortName + ".png",
+            L2EffectPackageRoots.TextureDestFolder + "/" + shortName + ".png",
+        };
+        for (int i = 0; i < candidates.Length; i++)
+        {
+            texture = AssetDatabase.LoadAssetAtPath<Texture2D>(candidates[i]);
+            if (texture != null)
+            {
+                return texture;
+            }
+        }
+
+        return L2EffectGeneratorViewerImport.TryImportTexture(shortName);
     }
 
     static void ApplyMeshSlotShading(
@@ -596,9 +772,26 @@ public static class L2EffectGeneratorMaterialConfigurator
         }
     }
 
+    static bool IsWeaponEnchantCuEffect(string effectClassName)
+    {
+        if (string.IsNullOrEmpty(effectClassName) || effectClassName.Length != 6)
+        {
+            return false;
+        }
+
+        if (!effectClassName.StartsWith("c_u00", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        char last = effectClassName[5];
+        return last >= '0' && last <= '8';
+    }
+
     static void ConfigureColorKeys(
         Material material,
-        UcEmitterDefinition emitter)
+        UcEmitterDefinition emitter,
+        string effectClassName)
     {
         var keys = new List<UcColorScaleKey>(emitter.ColorScaleKeys);
         keys.Sort((a, b) => a.Index.CompareTo(b.Index));
@@ -618,7 +811,11 @@ public static class L2EffectGeneratorMaterialConfigurator
         // UParticleEmitter: ColorScale is skipped unless UseColorScale=True.
         // SpriteEmitter30 Aura dumps keys black→white→black + Repeats=100 without
         // the flag; applying them makes additive fire spend most of life at RGB=0.
-        int count = emitter.UseColorScale ? Math.Min(keys.Count, capacity) : 0;
+        // Retail lineageeffect.u c_u000..c_u008 weapon-enchant emitters always carry
+        // ColorScale keys (teal→white→orange) without a UseColorScale property.
+        bool applyColorScale = emitter.UseColorScale ||
+                               (IsWeaponEnchantCuEffect(effectClassName) && keys.Count > 0);
+        int count = applyColorScale ? Math.Min(keys.Count, capacity) : 0;
         SetFloat(material, "_ColorScaleCount", count);
         for (int i = 0; i < capacity; i++)
         {
@@ -966,24 +1163,75 @@ public static class L2EffectGeneratorMaterialConfigurator
         material.EnableKeyword("_USE_SECOND_TEX");
     }
 
-    static void ConfigureLocationShape(Material material, UcEmitterDefinition emitter)
+    /// <summary>
+    /// Writes <c>_HeLocationShape</c> (0–3) and legacy <c>_FullTlsShape</c> / <c>_UsePolar</c> from UC.
+    /// Also applies <c>_SphereRadiusRangeUc</c> when the UC defines it (sphere / All).
+    /// </summary>
+    public static void ApplyStartLocationShapeToMaterial(
+        Material material,
+        UcEmitterDefinition emitter,
+        string effectClassName = null)
     {
-        float shape = 0f;
-        if (emitter.IsSphereShape)
+        if (material == null || emitter == null)
         {
-            shape = 1f;
-        }
-        else if (emitter.IsPolarShape)
-        {
-            shape = 2f;
+            return;
         }
 
-        SetFloat(material, "_HeLocationShape", shape);
+        int ordinal = L2EffectStartLocationShapeUtil.Box;
+        if (!L2EffectStartLocationShapeUtil.TryResolveHeLocationShapeOrdinal(emitter, out ordinal, out _))
+        {
+            if (!string.IsNullOrWhiteSpace(emitter.StartLocationShape))
+            {
+                L2EffectStartLocationShapeUtil.LogUnknownShape(effectClassName, emitter);
+            }
+
+            ordinal = L2EffectStartLocationShapeUtil.Box;
+        }
+
+        if (ordinal == L2EffectStartLocationShapeUtil.Polar &&
+            !L2EffectStartLocationShapeUtil.PolarRadiusIsNonempty(emitter))
+        {
+            L2EffectStartLocationShapeUtil.LogPolarRadiusMissing(effectClassName, emitter);
+        }
+
+        float legacyPolar = L2EffectStartLocationShapeUtil.LegacyPolarTlsFlag(ordinal);
+        SetFloat(material, "_HeLocationShape", ordinal);
+        if (material.HasProperty("_FullTlsShape"))
+        {
+            SetFloat(material, "_FullTlsShape", legacyPolar);
+        }
+
+        if (material.HasProperty("_UsePolar") &&
+            IsBeamEmitter(emitter.ClassName))
+        {
+            SetFloat(material, "_UsePolar", legacyPolar);
+        }
+
         if (emitter.HasSphereRadiusRange)
         {
             SetVector(material, "_SphereRadiusRangeUc", RangeVector(
                 emitter.SphereRadiusRange.Min, emitter.SphereRadiusRange.Max));
         }
+    }
+
+    /// <summary>
+    /// Writes revolution uniforms from UC (<c>_UseRevolution</c>, center offset, revolutions per second, scale keys).
+    /// Idempotent when UC and material are stable.
+    /// </summary>
+    public static void ApplyRevolutionFieldsToMaterial(Material material, UcEmitterDefinition emitter)
+    {
+        if (material == null || emitter == null)
+        {
+            return;
+        }
+
+        ConfigureRevolution(material, emitter);
+        ConfigureVectorScaleKeys(
+            material,
+            "_RevolutionScale",
+            emitter.UseRevolutionScale,
+            emitter.RevolutionScaleRepeats,
+            emitter.RevolutionScaleKeys);
     }
 
     static void ConfigureRevolution(Material material, UcEmitterDefinition emitter)
@@ -1026,6 +1274,30 @@ public static class L2EffectGeneratorMaterialConfigurator
                 key.RelativeValue.y,
                 key.RelativeValue.z));
         }
+    }
+
+    static float ResolveSpriteOrientationMode(UcEmitterDefinition emitter)
+    {
+        float mode = ResolveOrientationMode(emitter.UseDirectionAs);
+        if (mode >= 0.5f)
+            return mode;
+
+        if (TryGetHorizontalPolarPhiRing(emitter))
+            return 2f;
+
+        return 0f;
+    }
+
+    /// <summary>
+    /// UE <c>StartLocationPolarRange.Y</c> locked to 90° spawns on the horizontal plane; sprites lie in that plane (PTDU_Normal).
+    /// </summary>
+    static bool TryGetHorizontalPolarPhiRing(UcEmitterDefinition emitter)
+    {
+        if (!L2EffectStartLocationShapeUtil.StartLocationPolarRangeIsNonempty(emitter))
+            return false;
+
+        UcRange phi = emitter.StartLocationPolarRange.Y;
+        return Mathf.Abs(phi.Min - 90f) < 0.05f && Mathf.Abs(phi.Max - 90f) < 0.05f;
     }
 
     static float ResolveOrientationMode(string useDirectionAs)
@@ -1089,8 +1361,16 @@ public static class L2EffectGeneratorMaterialConfigurator
             return;
         }
 
-        if (emitter.BlendBetweenSubdivisions || emitter.UseRandomSubdivision)
+        if (emitter.BlendBetweenSubdivisions)
             return;
+
+        // Random still uses adjacent Start/End pairs as a single picked cell (higher index).
+        if (emitter.UseRandomSubdivision)
+        {
+            if (end == start + 1)
+                start = end;
+            return;
+        }
 
         if (end < start)
             end = start;

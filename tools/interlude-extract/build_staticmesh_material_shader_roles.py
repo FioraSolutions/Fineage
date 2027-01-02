@@ -425,6 +425,16 @@ def builder_mat_asset_path(pkg_l: str, shader_stem: str, root: str) -> str:
             return "Assets/" + hits[0].relative_to(ASSETS).as_posix()
         if len(hits) > 1:
             raise SystemExit(f"ambiguous .mat for {pkg_l}/{shader_stem}: {[h.name for h in hits]}")
+    if root == "Textures":
+        mesh_root = RES / "StaticMeshes"
+        if mesh_root.is_dir():
+            hits = [
+                m
+                for m in mesh_root.glob("**/Materials/*.mat")
+                if m.stem.lower() == shader_stem.lower() and not m.name.startswith("._")
+            ]
+            if len(hits) == 1:
+                return "Assets/" + hits[0].relative_to(ASSETS).as_posix()
     return ""
 
 
@@ -504,6 +514,9 @@ def accumulate_roles() -> tuple[dict[tuple[str, str], str], list[tuple[str, str,
             file=sys.stderr,
         )
     for key, role in sys_texture_actor_roles().items():
+        if key in roles and roles[key] == RoleStaticMesh:
+            # Shader also bound on StaticMesh material slots (e.g. LineageEffects quest guides).
+            continue
         if key in roles and roles[key] != RoleActor:
             raise SystemExit(f"SysTextures {key[0]}.{key[1]} conflicts with role {roles[key]}")
         roles[key] = RoleActor

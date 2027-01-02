@@ -22,14 +22,22 @@ public static class SkillVisualEffectDispatch
     }
 
     /// <summary>Fail-soft skill VFX for the unified cast visual director; returns the composite root when spawned.</summary>
-    public static GameObject PlayFromSkillReturning(Entity entity, Skillgrp skill, MagicCastData cast)
+    public static GameObject PlayFromSkillReturning(Entity entity, Skillgrp skill, MagicCastData cast) =>
+        PlayFromSkillReturning(entity, skill, cast, null);
+
+    /// <summary>Production path: optional pipeline cast id stamps the visual root before <see cref="SkillVisualPlayback.Play"/> (#2975).</summary>
+    public static GameObject PlayFromSkillReturning(
+        Entity entity,
+        Skillgrp skill,
+        MagicCastData cast,
+        SkillCastId? pipelineCastId)
     {
         if (entity == null || skill == null)
             return null;
 
         int packetTarget = cast != null ? cast.TargetObjectId : 0;
         int targetId = ResolveEffectTargetId(entity, packetTarget, skill);
-        return PlayReturning(entity, skill.Id, skill.Level, WithTarget(cast, targetId), targetId);
+        return PlayReturning(entity, skill.Id, skill.Level, WithTarget(cast, targetId), targetId, pipelineCastId);
     }
 
     public static int ResolveEffectTargetId(Entity entity, MagicSkillUseDto magic)
@@ -43,13 +51,45 @@ public static class SkillVisualEffectDispatch
         return ResolveEffectTargetId(entity, magic.TargetId, grp);
     }
 
-    static GameObject PlayReturning(Entity entity, int skillId, int level, MagicCastData cast, int targetId)
+    static GameObject PlayReturning(
+        Entity entity,
+        int skillId,
+        int level,
+        MagicCastData cast,
+        int targetId,
+        SkillCastId? pipelineCastId = null)
     {
         SkillVisualCatalog catalog = SkillVisualRuntime.Catalog();
-        SkillVisualResolution resolution = catalog.Resolve(skillId, level, HasPrefab);
+        SkillVisualResolution resolution = ResolveForCast(catalog, skillId, level);
         SkillVisualRuntime.ReportOfficialFlightGap(catalog, resolution);
         ReportResolutionGaps(catalog, resolution, skillId, level);
-        return SkillVisualPlayback.Play(entity, resolution, cast, targetId);
+        return SkillVisualPlayback.Play(entity, resolution, cast, targetId, pipelineCastId);
+    }
+
+    /// <summary>Production cast VFX resolve: data gaps return a resolution and log; they must not abort the cast session.</summary>
+    public static SkillVisualResolution ResolveForCast(SkillVisualCatalog catalog, int skillId, int level)
+    {
+        if (catalog == null)
+            catalog = SkillVisualRuntime.Catalog();
+        try
+        {
+            return catalog.Resolve(skillId, level, HasPrefab);
+        }
+        catch (System.Exception ex)
+        {
+            UnityEngine.Debug.LogError(
+                "[SkillVisual] skillId=" + skillId + " level=" + level +
+                " Resolve threw (cast visuals skipped): " + ex.Message);
+            var failed = new SkillVisualResolution
+            {
+                SkillId = skillId,
+                Level = level,
+                Status = SkillVisualStatus.Unresolved,
+                Source = SkillVisualCatalog.SourceTable
+            };
+            failed.MissingAssets.Add(ex.Message);
+            return failed;
+        }
     }
 
     public static void ReportResolutionGaps(SkillVisualCatalog catalog, SkillVisualResolution resolution, int skillId, int level)
@@ -72,6 +112,14 @@ public static class SkillVisualEffectDispatch
                 (resolution.VisualKey ?? string.Empty) + " missing: " +
                 string.Join("; ", resolution.MissingAssets));
         }
+
+        if (resolution.Status == SkillVisualStatus.Unresolved && resolution.MissingAssets.Count > 0)
+        {
+            Debug.LogError(
+                "[SkillVisual] skillId=" + skillId + " level=" + level + " visualKey=" +
+                (resolution.VisualKey ?? string.Empty) + " unresolved: " +
+                string.Join("; ", resolution.MissingAssets));
+        }
     }
 
     static bool HasPrefab(string assetKey)
@@ -81,7 +129,7 @@ public static class SkillVisualEffectDispatch
         return SkillVisualRuntime.TryLoadPrefab(assetKey, out prefab, out path);
     }
 
-    static int ResolveEffectTargetId(Entity entity, int packetTargetId, Skillgrp grp)
+    public static int ResolveEffectTargetId(Entity entity, int packetTargetId, Skillgrp grp)
     {
         if (entity == null || entity.Identity == null)
             return 0;

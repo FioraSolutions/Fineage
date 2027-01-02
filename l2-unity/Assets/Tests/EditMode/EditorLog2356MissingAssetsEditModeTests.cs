@@ -42,7 +42,7 @@ public sealed class EditorLog2356MissingAssetsEditModeTests
     [Test]
     public void Npcgrp_interlude_collision_20139_uses_giant_bee_not_angel()
     {
-        string grp = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Npcgrp_Classic.txt");
+        string grp = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Npcgrp.txt");
         Assert.IsTrue(File.Exists(grp));
         foreach (string line in File.ReadAllLines(grp))
         {
@@ -53,7 +53,7 @@ public sealed class EditorLog2356MissingAssetsEditModeTests
                 return;
             }
         }
-        Assert.Fail("npc_id=20139 not found in Npcgrp_Classic.txt");
+        Assert.Fail("npc_id=20139 not found in Npcgrp.txt");
     }
 
     [Test]

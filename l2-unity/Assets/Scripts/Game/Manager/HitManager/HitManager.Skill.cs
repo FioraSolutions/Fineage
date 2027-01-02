@@ -49,10 +49,13 @@ public partial class HitManager
                 nameof(rows));
         }
 
-        AttackDto packet = BuildSkillHitPacket(caster.Identity.Id, rows);
-        CombatPipelineRuntime.OnAttackPacket(caster, packet);
-
         SkillHitPresentation kind = SkillHitPresentationResolver.Resolve(caster, skillId, skillLevel, out string reason);
+
+        AttackDto packet = BuildSkillHitPacket(caster.Identity.Id, rows);
+        if (kind == SkillHitPresentation.Spell)
+            CombatPipelineRuntime.OnSpellCastPacket(caster, packet);
+        else
+            CombatPipelineRuntime.OnAttackPacket(caster, packet);
         if (CombatTrace.Enabled)
             CombatTrace.Write("hit.skill.presentation",
                 "caster=" + caster.Identity.Id + " skill=" + skillId + " lvl=" + skillLevel + " kind=" + kind +
@@ -158,7 +161,7 @@ public partial class HitManager
                 continue;
             }
 
-            CombatHitFlags flags = CombatPipelineRuntime.FlagsOf(hit);
+            CombatHitFlags flags = SpellRowCueFlags(hit);
             int targetId = CombatPipelineRuntime.IdOf(target);
             if (hit.isMiss())
             {
@@ -195,6 +198,17 @@ public partial class HitManager
         swing.ArrowReleased = ReleaseArrow(swing.Attacker, swing.Target, swing);
         if (!swing.ArrowReleased)
             swing.ArrowArrived = true;
+    }
+
+    /// <summary>
+    /// Soulshot bits on MagicSkillLaunched rows are charge metadata, not melee swing soulshot audio.
+    /// </summary>
+    static CombatHitFlags SpellRowCueFlags(Hit hit)
+    {
+        CombatHitFlags flags = CombatPipelineRuntime.FlagsOf(hit);
+        if (!flags.Soulshot)
+            return flags;
+        return new CombatHitFlags(flags.Crit, flags.Miss, flags.Shield, soulshot: false);
     }
 
     static AttackDto BuildSkillHitPacket(int attackerId, Hit[] rows)

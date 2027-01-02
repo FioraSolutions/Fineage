@@ -137,6 +137,7 @@ public partial class DialogBoxWindow : L2PopupWindow
 
         RegisterKeyboard();
         ApplyButtonLabels();
+        EnsureDialogLocaleHook();
     }
 
     public const string ContainerName = "DialogBoxRoot";
@@ -181,13 +182,7 @@ public partial class DialogBoxWindow : L2PopupWindow
                 "[DialogBox] TablePacketServices.SysStrings is not bound; sysstring " + sysstringId + " cannot be painted.");
         }
 
-        string text = table.GetInterlude(sysstringId);
-        if (string.IsNullOrEmpty(text))
-        {
-            throw new InterludeDataMissingException(
-                "sysstring", sysstringId.ToString(), SysStringTable.InterludeSysStringRelativePath,
-                "[DialogBox] the button face would stay blank.");
-        }
+        string text = table.Get(sysstringId);
 
         Label label = button.Q<Label>("ButtonLabel");
         if (label == null)

@@ -5,10 +5,12 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Issue #2065: a social / posture clip must not animate localScale and must keep bone lengths in the
-/// race rig's units. The MFighter Social_* import (07066c6971) baked the FBX cm conversion into a
-/// constant localScale=100 on the skeleton root <c>.ao</c> and wrote positions 190x too small, so the
-/// observer's pawn ballooned to giant size when the clip played.
+/// Issue #2065 / Refs #3527: a social / posture clip must not animate localScale and must keep bone
+/// lengths in the race rig's units. The MFighter Social_* import (07066c6971) baked the FBX cm
+/// conversion into a constant localScale=100 on the skeleton root <c>.ao</c> without rescaling
+/// positions to metres; after skeleton-root scale was reset to 1 the clips still carried ~100× too
+/// large localPosition curves, so the pawn ballooned during <c>social01</c> (Dark Elf was already on
+/// contract). Social playback does not pass through <see cref="MotionBoneScale"/>.
 /// Resolves clips exactly like the runtime (<see cref="InterludeSocialAnimationCatalog.TryLoadClip"/>).
 /// </summary>
 public sealed class SocialPostureClipRigContractEditModeTests

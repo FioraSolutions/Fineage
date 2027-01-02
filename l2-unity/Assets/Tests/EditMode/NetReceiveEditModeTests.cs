@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -905,5 +906,145 @@ public sealed class NetReceiveEditModeTests
         Assert.AreEqual(1, pump.CoalesceSlotCount);
         Assert.AreEqual(1, pump.GetCoalescedCount(NetOpcode.StatusUpdate));
         Assert.AreEqual(40, hp40.Values[0]);
+    }
+
+    [Test]
+    public void RxPacketLease_transfers_pool_buffer_without_heap_payload_copy()
+    {
+        byte[] payload = { 7, 8, 9 };
+        PacketEnvelope leased = LeaseFromWire(NetOpcode.PlaySound, payload);
+        Assert.IsTrue(NetRxPayloadAccess.HasActiveLease(leased));
+        CollectionAssert.AreEqual(payload, NetRxPayloadAccess.GetPayloadSpan(leased).ToArray());
+        NetRxPayloadAccess.ReleasePayload(leased);
+        Assert.IsFalse(NetRxPayloadAccess.HasActiveLease(leased));
+        NetRxPayloadAccess.ReleasePayload(leased);
+        Assert.IsFalse(NetRxPayloadAccess.HasActiveLease(leased));
+    }
+
+    [Test]
+    public void Discardable_drop_releases_leased_payload()
+    {
+        var pump = new NetMainThreadPump();
+        PacketEnvelope leased = LeaseFromWire(NetOpcode.PlaySound, new byte[] { 1 });
+        var anchor = new ZoneApplyPacket { Opcode = NetOpcode.PlaySound, Envelope = leased };
+        for (int i = 0; i < NetMainThreadPump.MaxPendingDiscardable + 1; i++)
+        {
+            PacketEnvelope tail = LeaseFromWire(NetOpcode.PlaySound, new byte[] { (byte)i });
+            pump.Post(() => { }, NetOpcode.PlaySound, null, new ZoneApplyPacket { Opcode = NetOpcode.PlaySound, Envelope = tail });
+        }
+
+        pump.Post(() => { }, NetOpcode.PlaySound, null, anchor);
+        pump.DrainFrame();
+        while (pump.DiscardableCount > 0)
+            pump.DrainFrame();
+
+        Assert.IsFalse(NetRxPayloadAccess.HasActiveLease(leased));
+        Assert.Greater(pump.GetDroppedCount(NetOpcode.PlaySound), 0);
+    }
+
+    [Test]
+    public void ReleaseAllPendingPayloads_releases_queued_leased_envelopes()
+    {
+        var pump = new NetMainThreadPump();
+        PacketEnvelope leased = LeaseFromWire(NetOpcode.EntitySpawn, new byte[] { 2 });
+        pump.Post(() => { }, NetOpcode.EntitySpawn, null, new ZoneApplyPacket { Opcode = NetOpcode.EntitySpawn, Envelope = leased });
+        Assert.IsTrue(NetRxPayloadAccess.HasActiveLease(leased));
+        pump.ReleaseAllPendingPayloads();
+        Assert.IsFalse(NetRxPayloadAccess.HasActiveLease(leased));
+    }
+
+    [Test]
+    public void Coalesce_merge_releases_superseded_lease_when_body_merges_into_prior_anchor()
+    {
+        var pump = new NetMainThreadPump();
+        const int curHpAttr = (int)StatusUpdate.AttributeType.CUR_HP;
+        PacketEnvelope firstLease = LeaseFromWire(NetOpcode.StatusUpdate, new byte[] { 1 });
+        PacketEnvelope secondLease = LeaseFromWire(NetOpcode.StatusUpdate, new byte[] { 2 });
+
+        var firstBody = new StatusUpdateNetMsg { EntityValue = 9, AttributeIds = new[] { curHpAttr }, Values = new[] { 10 } };
+        var firstAnchor = new ZoneApplyPacket { Opcode = NetOpcode.StatusUpdate, Body = firstBody, Envelope = firstLease };
+        var secondBody = new StatusUpdateNetMsg { EntityValue = 9, AttributeIds = new[] { curHpAttr }, Values = new[] { 20 } };
+        var secondAnchor = new ZoneApplyPacket { Opcode = NetOpcode.StatusUpdate, Body = secondBody, Envelope = secondLease };
+
+        pump.Post(() => { }, NetOpcode.StatusUpdate, firstBody, firstAnchor);
+        pump.Post(() => { }, NetOpcode.StatusUpdate, secondBody, secondAnchor);
+        Assert.IsTrue(NetRxPayloadAccess.HasActiveLease(secondLease));
+
+        pump.DrainFrame();
+        Assert.IsFalse(NetRxPayloadAccess.HasActiveLease(secondLease));
+        NetRxPayloadAccess.ReleasePayload(firstLease);
+        Assert.IsFalse(NetRxPayloadAccess.HasActiveLease(firstLease));
+    }
+
+    [Test]
+    public void Critical_opcodes_stay_preserved_under_discardable_backpressure()
+    {
+        Assert.AreEqual(
+            NetPacketApplyPolicy.Disposition.Preserve,
+            NetPacketApplyPolicy.GetDisposition(NetOpcode.EntityDie));
+        Assert.AreEqual(
+            NetPacketApplyPolicy.Disposition.Preserve,
+            NetPacketApplyPolicy.GetDisposition(NetOpcode.Revive));
+        Assert.AreEqual(
+            NetPacketApplyPolicy.Disposition.Preserve,
+            NetPacketApplyPolicy.GetDisposition(NetOpcode.TeleportToLocation));
+        Assert.AreEqual(
+            NetPacketApplyPolicy.Disposition.Preserve,
+            NetPacketApplyPolicy.GetDisposition(NetOpcode.InventoryUpdate));
+        Assert.AreEqual(
+            NetPacketApplyPolicy.Disposition.Preserve,
+            NetPacketApplyPolicy.GetDisposition(NetOpcode.SkillList));
+
+        var pump = new NetMainThreadPump();
+        int appliedCritical = 0;
+        for (int i = 0; i < NetMainThreadPump.MaxPendingDiscardable + 32; i++)
+            pump.Post(() => { }, NetOpcode.PlaySound);
+
+        pump.Post(() => appliedCritical++, NetOpcode.EntityDie);
+        pump.Post(() => appliedCritical++, NetOpcode.Revive);
+        pump.Post(() => appliedCritical++, NetOpcode.TeleportToLocation);
+        pump.Post(() => appliedCritical++, NetOpcode.InventoryUpdate);
+        pump.Post(() => appliedCritical++, NetOpcode.SkillList);
+
+        pump.DrainFrame();
+        while (pump.Depth > 0)
+            pump.DrainFrame();
+
+        Assert.AreEqual(5, appliedCritical);
+        Assert.AreEqual(0, pump.GetDroppedCount(NetOpcode.EntityDie));
+        Assert.Greater(pump.GetDroppedCount(NetOpcode.PlaySound), 0);
+    }
+
+    static PacketEnvelope LeaseFromWire(ushort opcode, byte[] payload)
+    {
+        var plain = new PacketEnvelope { Opcode = opcode, Payload = payload ?? Array.Empty<byte>() };
+        byte[] frame = NetFraming.Encode(plain);
+        int total = frame.Length - 4;
+        byte[] rented = ArrayPool<byte>.Shared.Rent(total);
+        Buffer.BlockCopy(frame, 4, rented, 0, total);
+        return NetFramingPooled.AdoptRentedFrameBody(rented, total);
+    }
+
+    [Test]
+    public void InvalidateEntityPendingCoalesce_suppresses_pending_MoveState()
+    {
+        var pump = new NetMainThreadPump();
+        int applied = 0;
+        const ulong entity = 808;
+
+        var moveAnchor = new ZoneApplyPacket
+        {
+            Opcode = NetOpcode.MoveState,
+            Body = new MoveStateMsg { EntityValue = entity, DestX = 99 },
+        };
+        pump.Post(
+            () => applied++,
+            NetOpcode.MoveState,
+            moveAnchor.Body,
+            moveAnchor);
+
+        pump.InvalidateEntityPendingCoalesce(entity);
+        pump.DrainFrame();
+        Assert.AreEqual(0, applied, "Rejected spawn invalidation must drop coalesced MoveState for that entity.");
     }
 }

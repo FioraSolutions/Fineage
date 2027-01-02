@@ -9,13 +9,14 @@ public partial class NpcgrpTable
 {
     private void ReadNpcgrps() {
         _npcgrps = new Dictionary<int, Npcgrp>();
-        string dataPath = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Npcgrp_Classic.txt");
+        string dataPath = Path.Combine(Application.streamingAssetsPath, InterludeNpcgrpRelativePath);
         if (!File.Exists(dataPath)) {
-            // Debug.LogWarning("File not found: " + dataPath);
+            Debug.LogError("NpcgrpTable: missing Interlude npcgrp table path=\"" + dataPath + "\"");
             return;
         }
 
         ReadNpcgrpsFromText(File.ReadAllText(dataPath), applyDeco: true);
+        ApplySpawnTextureInference();
         ApplyInterludePropertyLists();
     }
 
@@ -97,6 +98,9 @@ public partial class NpcgrpTable
                         case "npc_type":
                             string type = DatUtils.CleanupString(value);
                             npcgrp.Type = type;
+                            break;
+                        case "sound_random":
+                            npcgrp.SoundRandomPercent = int.Parse(value);
                             break;
                         case "property_list":
                             ParsePropertyList(npcgrp, value);

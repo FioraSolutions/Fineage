@@ -17,6 +17,8 @@ public sealed class NameplateOpaqueDepth2929EditModeTests
     [TearDown]
     public void TearDown()
     {
+        L2FxCompositorRuntime.SetPreferGpuQueue(false);
+        L2FxGpuDrawQueue.Clear();
         L2NameplateOverlayQueue.Clear();
         foreach (Object o in _cleanup)
             if (o != null)
@@ -73,8 +75,9 @@ public sealed class NameplateOpaqueDepth2929EditModeTests
         Material aura = new Material(auraShader);
         _cleanup.Add(aura);
         aura.renderQueue = WeaponGlowView.ShellRenderQueue;
-        aura.SetColor("_Color1", Color.black);
-        aura.SetColor("_Color2", Color.black);
+        aura.SetColor("_Color1", new Color(0.25f, 0.35f, 0.55f, 1f));
+        aura.SetColor("_Color2", new Color(0.25f, 0.35f, 0.55f, 1f));
+        aura.SetFloat("_Opacity", 1f);
         float withShell = RenderLaterQuadBehind(aura);
 
         Assert.Greater(withoutShell, 0.75f, "control: later quad visible without the shell, green=" + withoutShell);
@@ -231,8 +234,9 @@ public sealed class NameplateOpaqueDepth2929EditModeTests
         Assert.IsNotNull(auraShader, "Missing shader " + WeaponGlowView.EnchantAuraShaderName);
         Material aura = new Material(auraShader);
         _cleanup.Add(aura);
-        aura.SetColor("_Color1", Color.black);
-        aura.SetColor("_Color2", Color.black);
+        aura.SetColor("_Color1", new Color(0.25f, 0.35f, 0.55f, 1f));
+        aura.SetColor("_Color2", new Color(0.25f, 0.35f, 0.55f, 1f));
+        aura.SetFloat("_Opacity", 1f);
         aura.renderQueue = WeaponGlowView.ShellRenderQueue;
         if (occluders)
         MakeQuad("np2929-glow", new Vector3(2.5f, 0f, 5f), new Vector3(5f, 10f, 1f), aura);

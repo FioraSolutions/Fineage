@@ -56,6 +56,7 @@ public partial class BaseAnimationController
     public void ClearSpawnIdentity()
     {
         _objectId = 0;
+        _animationManager = null;
         _hasCharacterRace = false;
         if (AnimatorNonTriggerParameters.CanSample(_animator))
             DriveInt(AnimatorUtils.OBJECT_ID, 0);

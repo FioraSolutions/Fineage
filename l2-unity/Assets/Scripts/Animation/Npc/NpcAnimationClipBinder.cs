@@ -94,14 +94,13 @@ public static class NpcAnimationClipBinder
 
         var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(oc.overridesCount);
         oc.GetOverrides(overrides);
-        string clipHint = FirstClipName(overrides, template);
-        string clipFileStem = PrefixBeforeAo(clipHint) ?? meshStem;
+        string clipHint = ClipNameHintForMeshStem(meshStem, overrides, template);
         string meshAnim = InterludeAnimationClipResolver.ResolveCreatureMeshAnimation(meshStem, clipHint);
         AnimTweenTable table = TablePacketServices.AnimTweens;
-        string effectiveWeapon = NormalizeWeaponSuffixForMesh(meshAnim, weaponSuffix, table);
+        string waitStance = ResolveWeaponSuffixForLocomotionSlot(meshStem, meshAnim, weaponSuffix, table, "wait");
         bool hasKnownWeaponStance = table != null
             && table.HasMeshAnimation(meshAnim)
-            && table.HasLocomotionForWeapon(meshAnim, effectiveWeapon);
+            && table.HasLocomotionForWeapon(meshAnim, waitStance);
 
         for (int i = 0; i < overrides.Count; i++)
         {
@@ -116,38 +115,58 @@ public static class NpcAnimationClipBinder
             if (slot == null)
                 continue;
 
-            string hint = overrides[i].Value != null ? overrides[i].Value.name : original.name;
-            string slotClipStem = PrefixBeforeAo(hint) ?? clipFileStem;
+            string stanceForSlot = ResolveWeaponSuffixForLocomotionSlot(meshStem, meshAnim, weaponSuffix, table, slot);
+            string slotClipStem = ResolveClipFileStem(
+                meshStem,
+                overrides[i].Value != null ? overrides[i].Value.name : null,
+                original.name);
             AnimationClip resolved = TryLoadSlotClip(
-                table, meshStem, slotClipStem, meshAnim, slot, effectiveWeapon, hasKnownWeaponStance);
+                table, meshStem, slotClipStem, meshAnim, slot, stanceForSlot, hasKnownWeaponStance);
             if (resolved != null)
                 oc[original] = resolved;
         }
     }
 
-    static string FirstClipName(
-        List<KeyValuePair<AnimationClip, AnimationClip>> overrides,
-        AnimatorOverrideController template)
+    /// <summary>
+    /// Locomotion .anim files live under the npcgrp mesh folder (<paramref name="meshStem"/>).
+    /// Override-controller bake order must not pick another slot's clip (e.g. SpWait01) as the global on-disk stem.
+    /// </summary>
+    static string ResolveClipFileStem(string meshStem, string overrideClipName, string slotOriginalName)
     {
-        string fromOverrides = FirstClipName(overrides);
-        if (!string.IsNullOrEmpty(fromOverrides))
-            return fromOverrides;
-        return template != null ? template.name : null;
+        string hint = !string.IsNullOrEmpty(overrideClipName) ? overrideClipName : slotOriginalName;
+        string fromHint = PrefixBeforeAo(hint);
+        if (fromHint != null
+            && string.Equals(fromHint, meshStem, StringComparison.OrdinalIgnoreCase))
+            return fromHint;
+
+        return meshStem;
     }
 
-    static string FirstClipName(List<KeyValuePair<AnimationClip, AnimationClip>> overrides)
+    static string ClipNameHintForMeshStem(
+        string meshStem,
+        List<KeyValuePair<AnimationClip, AnimationClip>> overrides,
+        AnimatorOverrideController template)
     {
         for (int i = 0; i < overrides.Count; i++)
         {
             AnimationClip value = overrides[i].Value;
-            if (value != null && !string.IsNullOrEmpty(value.name))
+            if (value != null && ClipNameMatchesMeshStem(meshStem, value.name))
                 return value.name;
             AnimationClip key = overrides[i].Key;
-            if (key != null && !string.IsNullOrEmpty(key.name))
+            if (key != null && ClipNameMatchesMeshStem(meshStem, key.name))
                 return key.name;
         }
 
+        if (template != null && ClipNameMatchesMeshStem(meshStem, template.name))
+            return template.name;
         return null;
+    }
+
+    static bool ClipNameMatchesMeshStem(string meshStem, string clipName)
+    {
+        string prefix = PrefixBeforeAo(clipName);
+        return prefix != null
+            && string.Equals(prefix, meshStem, StringComparison.OrdinalIgnoreCase);
     }
 
     static string ResolveMeshStem(Entity entity, AnimatorOverrideController oc)
@@ -200,7 +219,14 @@ public static class NpcAnimationClipBinder
     ///    (e.g. a_fighterguild_master_MHuman_anim, a_common_peopleA_MHuman_anim, a_teleporter_FElf_anim) -> "1hs"
     ///    when 1hs locomotion exists (or the sole stance if only one exists).
     /// </summary>
-    public static string NormalizeWeaponSuffixForMesh(string meshAnim, string weaponSuffix, AnimTweenTable table)
+    public static string NormalizeWeaponSuffixForMesh(string meshAnim, string weaponSuffix, AnimTweenTable table) =>
+        NormalizeWeaponSuffixForMesh(null, meshAnim, weaponSuffix, table);
+
+    public static string NormalizeWeaponSuffixForMesh(
+        string meshStem,
+        string meshAnim,
+        string weaponSuffix,
+        AnimTweenTable table)
     {
         if (table == null || string.IsNullOrEmpty(meshAnim))
             return weaponSuffix;
@@ -210,6 +236,11 @@ public static class NpcAnimationClipBinder
 
         if (!string.IsNullOrEmpty(weaponSuffix) && table.HasLocomotionForWeapon(meshAnim, weaponSuffix))
             return weaponSuffix;
+
+        if (isUnarmedRequest
+            && InterludeAnimResourceTakeTable.MeshStemHasWaitPoleCatalogRow(meshStem, meshAnim)
+            && table.HasLocomotionForWeapon(meshAnim, "pole"))
+            return "pole";
 
         if (table.HasLocomotionForWeapon(meshAnim, null))
             return null;
@@ -225,6 +256,35 @@ public static class NpcAnimationClipBinder
         }
 
         return weaponSuffix;
+    }
+
+    /// <summary>
+    /// Per AnimTween slot: idle rows (wait/walk/run/atkwait) may fall back to <c>hand</c> when the equipped
+    /// stance has no idle rows; <c>atk01</c> keeps the normalized combat stance so attack-only rows (e.g.
+    /// <c>Atk01_1HS</c> without <c>wait_1HS</c>) are not dropped (#3546).
+    /// </summary>
+    public static string ResolveWeaponSuffixForLocomotionSlot(
+        string meshStem,
+        string meshAnim,
+        string weaponSuffix,
+        AnimTweenTable table,
+        string slotFamily)
+    {
+        if (table == null || string.IsNullOrEmpty(meshAnim))
+            return weaponSuffix;
+
+        string normalized = NormalizeWeaponSuffixForMesh(meshStem, meshAnim, weaponSuffix, table);
+        if (string.Equals(slotFamily, "atk01", StringComparison.OrdinalIgnoreCase))
+            return normalized;
+
+        if (!string.IsNullOrEmpty(normalized) && table.HasIdleLocomotionForWeapon(meshAnim, normalized))
+            return normalized;
+
+        if (!string.IsNullOrEmpty(weaponSuffix)
+            && table.HasIdleLocomotionForWeapon(meshAnim, "hand"))
+            return "hand";
+
+        return normalized;
     }
 
     static string WeaponSuffix(Entity entity)

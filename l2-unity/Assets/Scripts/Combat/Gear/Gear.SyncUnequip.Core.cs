@@ -58,6 +58,7 @@ public partial class Gear
                 OnUnequipAnimationRefresh?.Invoke("");
             }
 
+            AfterHandEquipmentChanged();
             InvalidateAnimNotifyRendererCacheAfterGearChange();
         }
     }
@@ -99,12 +100,14 @@ public partial class Gear
                 OnUnequipAnimationRefresh?.Invoke("");
             }
 
+            AfterHandEquipmentChanged();
             InvalidateAnimNotifyRendererCacheAfterGearChange();
         }
     }
 
     private void DestroyObject(GameObject go , string origPrefabName)
     {
+        GearHandAttachedPresentation.TeardownOnHandMesh(go);
         IPoolManager pool = ObjectPoolPacketServices.Pool;
         if (pool != null)
         {

@@ -16,6 +16,8 @@ public partial class SeedInfoWindow
             return;
         }
 
+        _activeManorTab = indexTab;
+
         switch (indexTab)
         {
             case 0:

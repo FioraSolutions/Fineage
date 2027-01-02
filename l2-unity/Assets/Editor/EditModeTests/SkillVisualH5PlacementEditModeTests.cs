@@ -83,7 +83,29 @@ public sealed class SkillVisualH5PlacementEditModeTests
         AssertAction(r.Actions[0], "casting", "s_u002_a", 2, false, false, false, 0f, CompositePartSpawnTiming.Immediate, SkillVisualPartKind.Stationary);
         // bSpawnOnTarget is not serialized on the shot emitter: the L2EffectEmitter default is true.
         AssertAction(r.Actions[1], "shot", "p_u002_a", 9, true, true, true, 0f, CompositePartSpawnTiming.OnAnimationShoot, SkillVisualPartKind.Impact);
-        Assert.AreEqual(EffectAttachmentPoint.TargetCenter, r.Actions[1].Attachment);
+        Assert.AreEqual(EffectAttachmentPoint.TargetTrail, r.Actions[1].Attachment);
+    }
+
+    [Test]
+    public void Mob_skill_5124_union_target_maps_like_shot_on_target_without_projectile()
+    {
+        SkillVisualResolution r = Load().Resolve(5124, 1, MobSkillUnresolvedVfx3050EditModeTests.HasPrefab);
+        Assert.AreEqual(SkillVisualStatus.Ready, r.Status);
+        Assert.AreEqual(SkillVisualCatalog.SourceH5Placement, r.Source);
+        Assert.AreEqual("l2_5124_skill", r.VisualKey);
+        Assert.AreEqual(1, r.Actions.Count);
+        AssertAction(
+            r.Actions[0],
+            "union_target",
+            "su_acumen_ta",
+            9,
+            true,
+            true,
+            true,
+            0f,
+            CompositePartSpawnTiming.OnAnimationShoot,
+            SkillVisualPartKind.Impact);
+        Assert.AreEqual(EffectAttachmentPoint.TargetCenter, r.Actions[0].Attachment);
     }
 
     static void AssertFlyingStorm(int skillId, string fly, string explosionSecond, bool secondMulti)
@@ -135,19 +157,15 @@ public sealed class SkillVisualH5PlacementEditModeTests
         }
 
         int fromH5 = 0;
-        var threw = new List<int>();
+        var unresolvedMissingH5 = new List<int>();
         foreach (int id in unresolved)
         {
-            SkillVisualResolution r;
-            try
+            SkillVisualResolution r = catalog.Resolve(id, 1, Present);
+            if (r.Status == SkillVisualStatus.Unresolved)
             {
-                r = catalog.Resolve(id, 1, Present);
-            }
-            catch (InvalidOperationException e)
-            {
-                StringAssert.Contains("skill=" + id, e.Message);
-                StringAssert.Contains(SkillVisualCatalog.H5PlacementPath, e.Message);
-                threw.Add(id);
+                unresolvedMissingH5.Add(id);
+                Assert.AreEqual(SkillVisualCatalog.SourceTable, r.Source, "skill " + id);
+                Assert.Greater(r.MissingAssets.Count, 0, "skill " + id);
                 continue;
             }
 
@@ -164,12 +182,13 @@ public sealed class SkillVisualH5PlacementEditModeTests
             }
         }
 
-        CollectionAssert.AreEquivalent(new[] { 4144, 4159 }, threw, "only H5 desc 4614/4159 name classes absent from LineageSkillEffect.u");
+        CollectionAssert.AreEquivalent(new[] { 4144, 4159 }, unresolvedMissingH5,
+            "H5 desc 4614/4159 classes absent from LineageSkillEffect.u resolve Unresolved, not throw");
         Assert.AreEqual(388, fromH5, "unresolved rows resolved from H5 placement");
     }
 
     [Test]
-    public void Unresolved_row_whose_h5_class_has_no_placement_throws_naming_the_skill_and_the_dump()
+    public void Unresolved_row_whose_h5_class_has_no_placement_returns_unresolved_naming_the_skill_and_the_dump()
     {
         string h5 = Streaming("skill-effects-h5-placement.txt");
         var kept = new List<string>();
@@ -181,11 +200,10 @@ public sealed class SkillVisualH5PlacementEditModeTests
 
         Assert.Less(kept.Count, h5.Split('\n').Length, "precondition: l2_7_skill rows removed");
         SkillVisualCatalog catalog = Load(Streaming("skill-visual-table.txt"), string.Join("\n", kept));
-        var ex = Assert.Throws<InvalidOperationException>(() => catalog.Resolve(7, 1, Present));
-        StringAssert.Contains("skill=7", ex.Message);
-        StringAssert.Contains("l2_7_skill", ex.Message);
-        StringAssert.Contains(SkillVisualCatalog.H5PlacementPath, ex.Message);
-        StringAssert.Contains(SkillVisualCatalog.H5PlacementSourcePath, ex.Message);
+        SkillVisualResolution r = catalog.Resolve(7, 1, Present);
+        Assert.AreEqual(SkillVisualStatus.Unresolved, r.Status);
+        StringAssert.Contains("l2_7_skill", string.Join(";", r.MissingAssets));
+        StringAssert.Contains(SkillVisualCatalog.H5PlacementPath, string.Join(";", r.MissingAssets));
 
         // Other unresolved rows still resolve from their own class.
         Assert.AreEqual(SkillVisualCatalog.SourceH5Placement, catalog.Resolve(35, 1, Present).Source);

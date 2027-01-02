@@ -19,6 +19,9 @@ public partial class CompositePrefabEffect : TimedCompositeEffectBase
     [SerializeField] private bool _useLight;
     [SerializeField] private LightEffectSetting _lightSettings;
 
+    [Tooltip("Soul/spirit shot composites are not skill-cast roots — copies to instantiated clones.")]
+    [SerializeField] private bool _standaloneWeaponShotVisual;
+
     public event Action<CompositePrefabEffect, EffectResolveContext> StartSpawn;
 
 
@@ -47,6 +50,7 @@ public partial class CompositePrefabEffect : TimedCompositeEffectBase
     string _lastShootChannel;
     float _lastShootAt = -1f;
     string _lastShootStack;
+    CompositeEffectVisualOwnership _visualOwnership = CompositeEffectVisualOwnership.SkillCastPipeline;
 
     protected IHomeProjectileService HomeProjectiles =>
         CompositeHomeProjectileAccess.Resolve(ref _homeProjectiles);

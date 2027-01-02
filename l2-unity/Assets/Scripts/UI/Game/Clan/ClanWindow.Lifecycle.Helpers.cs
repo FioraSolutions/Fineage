@@ -28,10 +28,10 @@ public partial class ClanWindow : L2TwoPanels
         defaultHeight = 447;
         defaultWidth = 538;
 
-        var dragArea = GetElementByClass("drag-area");
-        DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-        dragArea.AddManipulator(drag);
-
+        var masterClanHost = (VisualElement)GetElementById("masterClan");
+        VisualElement masterClanWnd = masterClanHost?.Q("MasterClanWnd");
+        if (masterClanWnd != null)
+            MasterClanWindowChrome.Apply(this, masterClanWnd, _windowEle);
 
         _dropdown = _windowEle.Q<DropdownField>("clanComboBox");
         _dropdown.pickingMode = PickingMode.Position;
@@ -90,7 +90,6 @@ public partial class ClanWindow : L2TwoPanels
         _creatorTableWindows.OnRowClicked += OnZoneRowClicked;
 
         _detailedInfoElement = (VisualElement)GetElementById("detailedInfo");
-        var masterClan = (VisualElement)GetElementById("masterClan");
 
         _detailedClan.SetDetailedInfoElement(_detailedInfoElement);
 
@@ -105,11 +104,8 @@ public partial class ClanWindow : L2TwoPanels
 
 
         SetMouseOverDetectionSubElement(_detailedInfoElement);
-        SetMouseOverDetectionRefreshTargetElement(masterClan);
+        SetMouseOverDetectionRefreshTargetElement(masterClanHost);
 
-
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterClickWindowEvent(_windowEle, dragArea);
         HideDetailedInfo();
 
         OnCenterScreen(_root);
@@ -117,5 +113,7 @@ public partial class ClanWindow : L2TwoPanels
 
         if (_packet != null)
             ApplyClanData(_packet);
+
+        ApplyClanWindowStaticLabels();
     }
 }

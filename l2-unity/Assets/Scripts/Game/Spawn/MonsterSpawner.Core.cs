@@ -20,6 +20,8 @@ public sealed partial class MonsterSpawner
         if (npcGo == null)
             return null;
 
+        EntitySpawnShared.ApplyNpcSpawnSkinMaterials(npcGo, identity.NpcId, request.Npcgrp);
+
         npcGo.transform.SetParent(world.MonstersContainer);
         MonsterEntity npc = EntitySpawnShared.FindOnPrefab<MonsterEntity>(npcGo);
         if (npc == null)
@@ -28,13 +30,12 @@ public sealed partial class MonsterSpawner
                 // "MonsterSpawner: MonsterEntity missing on " + npcGo.name +
                 // " prefab=" + (request.Prefab != null ? request.Prefab.name : "null") +
                 // " npcId=" + identity.NpcId);
-            UnityEngine.Object.Destroy(npcGo);
+            FineageObjectDestroy.Destroy(npcGo);
             return null;
         }
         npc.NpcData = new NpcData(request.NpcName, request.Npcgrp);
         EntitySpawnShared.ApplyNpcIdentity(npc, request);
         EntitySpawnShared.ApplyNpcClassDrawScale(npcGo, request.Npcgrp);
-        EntitySpawnShared.ApplyNpcPickVolume(npcGo, npc, request.Npcgrp);
         EntitySpawnShared.ResetNpcRuntimeForSpawn(npc);
 
         npcGo.transform.name = request.Prefab != null
@@ -48,7 +49,7 @@ public sealed partial class MonsterSpawner
             npcGo,
             identity,
             npc,
-            () => animationController = InitMonster(npc, request.Npcgrp, npcGo, _gravity),
+            () => animationController = InitMonster(npc, request.Npcgrp, npcGo, _gravity, world),
             entity =>
             {
                 EntitySpawnShared.RegisterAnimation(world, entity.Identity.Id, animationController, entity);

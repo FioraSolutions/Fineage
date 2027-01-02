@@ -2,6 +2,10 @@
 
 Built from the lossless skill.usk / lineageeffect.u dump and compared to the
 client resolver (SkillVisualCatalog + SkillVisualPlayback) as of this change.
+
+**Refs #3569 / #2746:** `attach_on=9` PHYS_Trailer `_ta` on shot/explosion/union_target
+
+**#2746 / #3572:** Shot/explosion/union_target `_ta` maps to cylinder center (buff rings). Casting/channeling `_ta` defaults to cylinder center (#3572); committed `skill-effect-placement-socket-overrides.tsv` lists BD `ph_dance_*_ta` that keep `weapon_trail` → `EAM_Trail`. Unknown override values fail at load/resolve. Generator launch table uses the same `SkillVisualAttachOnRules` path as runtime.
 Field names are the original Unreal properties, not invented aliases.
 
 - SkillVisualEffect entries with actions: 238
@@ -178,6 +182,63 @@ table but have no wave under the official token name in the uax catalog
 Vortex 1339-1343 have their own skillsoundgrp rows
 (`SkillSound5.clear_vision_cast` / `_shot`), not Dryad Root's sounds,
 even though they reuse the skill.sp.1201 visual.
+
+## H5 LineageSkillEffect.u placement (#3050 groups D and F)
+
+The committed `skill-effects-h5-placement.tsv` dump adds structured columns
+`etc_effect`, `etc_effect_info`, and `b_change_hand` on every L2EffectEmitter row
+(lossless from serialized props; re-dump on Mac uses
+`tools/interlude-extract/h5/DumpH5SkillEffectPlacement.java`).
+
+`SkillVisualCatalog.FillFromActions` skips non-particle H5 emitters when
+`EffectClass` is empty and `EtcEffect` is set (pawn light / etc.) or
+`b_change_hand` is set (weapon-hand swap on preshot/shot). Those paths are
+handled in the native client outside LineageEffect prefabs; Fineage does not
+invent stand-in particles for them.
+
+Mob skills that only had such rows (for example cubic drain 4050–4055 sharing
+`l2_4050_skill`, or 5039 sharing `l2_2025_skill`) now resolve `Ready` with zero
+particle actions at level 1. Skill 4165 keeps its `el_ice_dagger_ta` explosion
+after the casting `EtcEffect=4` row is skipped.
+
+Group **E** (Mac rebake): LineageEffect leaf classes under
+`Assets/Resources/Data/Effects/imported-missing/` via `write_lineageeffect_uc.py`
+and `L2EffectGeneratorWindow.GenerateListedFoldersCli` (`CreateLeafPrefabsFromFolder`).
+40 mob skills left the allowlist; `4049` / `4228` also became Ready (`m_u000_d`,
+`NSpear_sp`). Group B mob skills `4766` / `4771` now have `s_u003_d_v4766_composite` /
+`s_u003_d_v4771_composite` (cloned from the canonical `v56` / `v101` H5 visual trees with
+fresh `.meta` GUIDs). Still allowlisted group **E**: `4584` / `4656` / `4776` (see below);
+group **F** residual: `4159`.
+Mob skill `5006` (Frintezza's Melody) is Ready with zero particle actions: the H5
+`l2_5006_skill` casting row is a placeholder export with no `EffectClass`, `effect_super`, or
+particle props; `SkillVisualCatalog` skips it like `EtcEffect` / `bChangeHand` rows (#3050 group D).
+
+**4144 → 4614 → skill.mm.4143** (Interlude C6 authority, not H5):
+
+- `dats/skillgrp.tsv` skill **4144** level 1: `desc` is **empty** (no text path).
+- `dats/skillgrp-supplement.txt` / runtime `Skillgrp_Supplement.txt` (Interlude C6
+  sidecar; authority per `#3140` / `scripts/gen_skillgrp_supplement.py`, rows filtered
+  from committed `Skillgrp_Classic.txt` to Interlude keys): **`skill_visual_effect=[4614]`**.
+- Step-3 `skill-visual-table.txt` encodes that numeric reference as
+  `desc=4614→l2_4614_skill` in `skill-effects-h5-map.csv` nomenclature only; the
+  **4144→4614** link is **not** an H5-only invention.
+- `dats/skillgrp.tsv` skill **4614** level 1: `desc=skill.mm.4143` (Interlude retail).
+- `skills/skill-effect-placement.tsv`: `skill.mm.4143` → `el_flame_strike_ra` /
+  `el_flame_strike_ta`.
+
+When H5 class `l2_4614_skill` is absent from `skill-effects-h5-placement.txt`,
+`SkillVisualCatalog` follows reference id **4614** to that Interlude `skillgrp.desc`
+skill.usk tree when **Ready** (mob **4144** at L1; `ReferencedSkillId=4614`).
+
+**Group E residuals (`4584`, `4656`, `4776`):** H5 placement rows name effect
+classes that are **not** listed in committed Interlude
+`scripts/lineageeffect.classes.txt` for this C6 export. Fineage does not import
+from H5 LineageEffect; these need a matching class in the **Interlude** client
+export (Mac rebake) or proof they are absent on retail Interlude before waiving.
+
+**4159** (group **F**): step-3 names missing `l2_4159_skill`; supplement has
+`skill_visual_effect=[4159]` but skill **4159** has no Interlude `skillgrp.desc`
+or `skill.usk` row. Fail-soft **Unresolved** on the allowlist.
 
 ## Sonic Blaster (skill 6) — no player flying blade in this client
 

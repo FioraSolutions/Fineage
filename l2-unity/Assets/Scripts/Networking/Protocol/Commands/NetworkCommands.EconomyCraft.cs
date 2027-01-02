@@ -52,6 +52,56 @@ public sealed class RequestPrivateStoreQuitCommand : INetworkCommand
 {
 }
 
+public sealed class RequestSetPrivateStoreSellCommand : INetworkCommand
+{
+    public string Message;
+    public int Packaged;
+    public PrivateStoreSellRowNet[] Items;
+
+    public RequestSetPrivateStoreSellCommand(string message, int packaged, PrivateStoreSellRowNet[] items)
+    {
+        Message = message ?? "";
+        Packaged = packaged;
+        Items = items ?? System.Array.Empty<PrivateStoreSellRowNet>();
+    }
+}
+
+public sealed class RequestSetPrivateStoreBuyCommand : INetworkCommand
+{
+    public string Message;
+    public PrivateStoreBuyRowNet[] Items;
+
+    public RequestSetPrivateStoreBuyCommand(string message, PrivateStoreBuyRowNet[] items)
+    {
+        Message = message ?? "";
+        Items = items ?? System.Array.Empty<PrivateStoreBuyRowNet>();
+    }
+}
+
+public sealed class RequestPrivateStoreBuyCommand : INetworkCommand
+{
+    public int StoreObjectId;
+    public PrivateStoreSellRowNet[] Items;
+
+    public RequestPrivateStoreBuyCommand(int storeObjectId, PrivateStoreSellRowNet[] items)
+    {
+        StoreObjectId = storeObjectId;
+        Items = items ?? System.Array.Empty<PrivateStoreSellRowNet>();
+    }
+}
+
+public sealed class RequestPrivateStoreSellToCommand : INetworkCommand
+{
+    public int StoreObjectId;
+    public PrivateStoreSellRowNet[] Items;
+
+    public RequestPrivateStoreSellToCommand(int storeObjectId, PrivateStoreSellRowNet[] items)
+    {
+        StoreObjectId = storeObjectId;
+        Items = items ?? System.Array.Empty<PrivateStoreSellRowNet>();
+    }
+}
+
 public sealed class RequestRecipeBookDestroyCommand : INetworkCommand
 {
     public int RecipeId;
@@ -177,6 +227,16 @@ public sealed class RequestTradeCommand : INetworkCommand
     public int TargetObjectId;
 
     public RequestTradeCommand(int targetObjectId)
+    {
+        TargetObjectId = targetObjectId;
+    }
+}
+
+public sealed class RequestEvaluateCommand : INetworkCommand
+{
+    public int TargetObjectId;
+
+    public RequestEvaluateCommand(int targetObjectId)
     {
         TargetObjectId = targetObjectId;
     }

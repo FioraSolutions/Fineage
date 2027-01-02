@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 using System;
 
 public partial class MovementData
@@ -35,7 +36,7 @@ public partial class MovementData
 
         UserEntity ue = _entity as UserEntity;
         if (ue != null)
-            return IsUserAnimatorOffGait(ue, anm, wantedGait);
+            return IsUserAnimatorOffGait(ue, anm, wantedGait, _animatorClipScratch);
 
         // Npc_Basic / Monster_Basic: heal wait/atkwait and full-body social/SpWait while still translating.
         // Attack/death one-shots own the animator until they finish.
@@ -52,16 +53,17 @@ public partial class MovementData
         return false;
     }
 
-    static bool IsUserAnimatorOffGait(UserEntity ue, Animator anm, string wantedGait)
+    bool IsUserAnimatorOffGait(UserEntity ue, Animator anm, string wantedGait, List<AnimatorClipInfo> clipScratch)
     {
+        if (PickupGestureAnimationClassification.IsBlockingLocomotion(anm))
+            return false;
+
         string state = wantedGait + "_" + ue.WeaponAnim;
         if (PlayerLocomotionCrossFade.IsAlreadyPlaying(anm, state))
             return false;
 
-        AnimatorClipInfo[] clips = anm.GetCurrentAnimatorClipInfo(0);
-        string clipName = clips != null && clips.Length > 0 && clips[0].clip != null
-            ? clips[0].clip.name
-            : null;
+        AnimatorLayerClipInfoScratch.FillCurrent(anm, 0, clipScratch);
+        AnimatorLayerClipInfoScratch.TryGetPrimaryClipName(clipScratch, out string clipName);
 
         // Stuck on a non-locomotion clip with no fade into the wanted gait.
         if (!string.IsNullOrEmpty(clipName))
@@ -75,8 +77,6 @@ public partial class MovementData
                 clipName.IndexOf(".ao_atkwait_", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 clipName.IndexOf(".ao_Wait_", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 clipName.IndexOf("jatk", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                clipName.IndexOf("PicItem", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                clipName.IndexOf("pickup", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 clipName.IndexOf("MagicShot", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 clipName.IndexOf("CastLong", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 clipName.IndexOf("CastMid", System.StringComparison.OrdinalIgnoreCase) >= 0 ||

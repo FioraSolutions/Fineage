@@ -18,6 +18,34 @@ public static class OfficialAmbientSoundUnits
     /// <summary>Retail AmbientSoundObject.uc defaultproperties SoundRadius=64.0 (UE2 inner radius).</summary>
     public const float DefaultSoundRadiusUu = 64f;
 
+    /// <summary>
+    /// Gap after a random AmbientSound one-shot before the next play attempt, matching baked
+    /// <c>AmbientSoundEmitter</c> / Interlude FMOD ambient pacing (not UE clip length alone).
+    /// </summary>
+    public const float RandomRetriggerDelaySeconds = 3f;
+
+    /// <summary>Matches baked emitter clip wait (<c>clipLength * 0.99f</c>) before retrigger delay.</summary>
+    public const float OneShotClipLengthMargin = 0.99f;
+
+    /// <summary>Authored AmbientRandom 0 = continuous looped wave; &gt;0 = sporadic one-shots.</summary>
+    public static bool IsContinuousClipLoop(int ambientRandom) => ambientRandom == 0;
+
+    /// <summary>Seconds between random ambient one-shot attempts (clip play time + retrigger delay).</summary>
+    public static float ComputeRandomOneShotCycleSeconds(float clipLengthSeconds)
+    {
+        if (clipLengthSeconds <= 0.01f)
+            return 0f;
+        return clipLengthSeconds * OneShotClipLengthMargin + RandomRetriggerDelaySeconds;
+    }
+
+    /// <summary>Retail AmbientRandom percent (1..100); 0 and below only arise on continuous loops.</summary>
+    public static bool RollAmbientChance(int ambientRandom)
+    {
+        if (ambientRandom <= 0)
+            return true;
+        return UnityEngine.Random.Range(1, 101) <= ambientRandom;
+    }
+
     /// <summary>Outer cutoff of an authored SoundRadius, in Unity meters.</summary>
     public static float RadiusToUnity(float officialRadiusUu) =>
         Ue2SoundAudibility.OuterRadiusMeters(officialRadiusUu);

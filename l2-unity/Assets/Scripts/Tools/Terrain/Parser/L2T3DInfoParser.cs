@@ -2,11 +2,30 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 public partial class L2T3DInfoParser {
     public static L2TerrainInfo terrainInfo;
     public static string t3dPath;
+
+    const string MeshSwayTableRelative = "Data/Meta/World/ue2-staticmesh-sway.tsv";
+    static Dictionary<string, bool> _meshSwayFlags;
+
+    static Dictionary<string, bool> MeshSwayFlags()
+    {
+        if (_meshSwayFlags != null)
+            return _meshSwayFlags;
+        string path = Path.Combine(Application.streamingAssetsPath, MeshSwayTableRelative);
+        _meshSwayFlags = L2MetaDumpActorRotation.LoadMeshSwayFlags(
+            path,
+            message => Debug.LogError("[L2T3D] " + message));
+        return _meshSwayFlags;
+    }
+
+    static readonly Regex SkinOverrideRe = new Regex(
+        @"Skins\((?<index>\d+)\)\s*=\s*(?:Material|Texture|Shader)'(?<path>[^']+)'",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     public static L2TerrainInfo LoadMetadata(string mapName) {
         t3dPath = StaticMeshUtils.GetT3DPath(mapName);
@@ -75,7 +94,10 @@ public partial class L2T3DInfoParser {
                 if (line.StartsWith("Begin Actor Class=StaticMeshActor Name=")) {
                     mesh.actorName = line.Substring("Begin Actor Class=StaticMeshActor Name=".Length).Trim();
                     mesh.collision = L2StaticMeshActorCollisionDefaults.EmptyForParsing();
-                    bool hasSway = false;
+                    bool hasRotation = false;
+                    bool hasSwayRotationOrig = false;
+                    Vector3 rotationAngles = Vector3.zero;
+                    Vector3 swayAngles = Vector3.zero;
                     bool sawStaticMesh = false;
                     while ((line = reader.ReadLine()) != null && !line.Contains("End Actor")) {
                         line = line.Trim();
@@ -93,12 +115,13 @@ public partial class L2T3DInfoParser {
                         }
 
                         if (line.StartsWith("SwayRotationOrig=")) {
-                            mesh.eulerAngles = L2MetaDataUtils.ParseRotation(line);
-                            hasSway = true;
+                            swayAngles = L2MetaDataUtils.ParseRotation(line);
+                            hasSwayRotationOrig = true;
                         }
 
-                        if (!hasSway && line.StartsWith("Rotation=")) {
-                            mesh.eulerAngles = L2MetaDataUtils.ParseRotation(line);
+                        if (line.StartsWith("Rotation=")) {
+                            rotationAngles = L2MetaDataUtils.ParseRotation(line);
+                            hasRotation = true;
                         }
 
                         if (line.StartsWith("PrePivot=")) {
@@ -148,10 +171,46 @@ public partial class L2T3DInfoParser {
                             mesh.collision.bBlockNonZeroExtentTraces = L2MetaDataUtils.ParseT3dBoolLine(line);
                             mesh.collision.parsedFlagsMask |= L2StaticMeshActorCollisionFlagMask.BlockNonZeroExtentTraces;
                         }
+
+                        Match skinMatch = SkinOverrideRe.Match(line);
+                        if (skinMatch.Success) {
+                            int skinIndex = int.Parse(skinMatch.Groups["index"].Value);
+                            string skinPath = skinMatch.Groups["path"].Value;
+                            if (mesh.skinOverrides == null)
+                                mesh.skinOverrides = new Dictionary<int, string>();
+                            mesh.skinOverrides[skinIndex] = skinPath;
+                        }
+
+                        L2StaticMeshActorRenderDefaults.TryApplyT3dLine(ref mesh.render, line);
                     }
                     if (!sawStaticMesh) {
                         mesh.staticMesh = null;
                     }
+
+                    bool meshSways = false;
+                    if (!string.IsNullOrEmpty(mesh.staticMesh)) {
+                        L2MetaDumpActorRotation.TryGetMeshSways(
+                            MeshSwayFlags(),
+                            mesh.staticMesh,
+                            message => Debug.LogError("[L2T3D] " + message),
+                            out meshSways);
+                    }
+
+                    L2MetaDumpActorRotation.ResolveBakeRotator(
+                        meshSways,
+                        hasRotation,
+                        (int)rotationAngles.x,
+                        (int)rotationAngles.y,
+                        (int)rotationAngles.z,
+                        hasSwayRotationOrig,
+                        (int)swayAngles.x,
+                        (int)swayAngles.y,
+                        (int)swayAngles.z,
+                        out int bakePitch,
+                        out int bakeYaw,
+                        out int bakeRoll);
+                    mesh.eulerAngles = new Vector3(bakePitch, bakeYaw, bakeRoll);
+
                     terrainInfo.staticMeshes.Add(mesh);
                 }
             }

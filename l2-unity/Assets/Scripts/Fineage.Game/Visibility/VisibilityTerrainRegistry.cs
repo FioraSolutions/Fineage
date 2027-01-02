@@ -1,14 +1,30 @@
 /// <summary>
-/// Terrain deco draw distance published by <c>VisibilityManager</c> (Fineage.Game consumers only).
+/// Terrain draw distances published by <c>VisibilityManager</c> / <see cref="InterludeWorldViewDistanceRuntime"/> (Fineage.Game consumers).
 /// </summary>
 public static class VisibilityTerrainRegistry
 {
-    static float _terrainDecoDrawMeters;
+    static InterludeWorldViewDistance.Derived _derived;
 
-    public static void PublishTerrainDecoDrawMeters(float meters) => _terrainDecoDrawMeters = meters;
+    public static void Publish(InterludeWorldViewDistance.Derived derived) => _derived = derived;
 
-    public static void Clear() => _terrainDecoDrawMeters = 0f;
+    public static void PublishTerrainDecoDrawMeters(float meters)
+    {
+        float terrainUnits = meters / InterludeVisibilityOptions.TerrainClipMetersPerUnit;
+        float pawnUnits = InterludeVisibilityOptions.PawnClippingUnits;
+        _derived = new InterludeWorldViewDistance.Derived(terrainUnits, pawnUnits);
+    }
 
-  /// <summary>Zero when no manager has published yet (fall back to per-renderer clip).</summary>
-    public static float TerrainDecoDrawMeters => _terrainDecoDrawMeters;
+    public static void Clear() => _derived = default;
+
+    public static InterludeWorldViewDistance.Derived ActiveDerived => _derived;
+
+    /// <summary>Zero when no manager has published yet (fall back to per-renderer clip).</summary>
+    public static float TerrainDecoDrawMeters => _derived.TerrainDrawMeters;
+
+    /// <summary>Zero falls back to serialized <c>SceneLoader</c> preload distance.</summary>
+    public static float TilePreloadDistanceUu => _derived.TilePreloadDistanceUu;
+
+    public static float FogDistanceScale => _derived.FogDistanceScale > 0f
+        ? _derived.FogDistanceScale
+        : 1f;
 }

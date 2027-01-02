@@ -38,7 +38,7 @@ public partial class Gear
         Transform[] refreshAllBone = RefreshBone(allBone);
         GameObject go = CreateCopy(weaponPrefab, shieldNameId, ObjectType.Weapon);
         _lastWeaponAnim = _weaponAnim;
-        ActivateGameObject(go, weapon.Weapongrp, WeaponAttachEquipMode.Shield, refreshAllBone);
+        ActivateGameObject(go, weapon.Weapongrp, WeaponAttachEquipMode.Shield, refreshAllBone, weaponId);
 
         var rightLayout = WeaponAttachLayoutResolver.Resolve(_rightHandWeapon?.Weapongrp);
         if (_rightHandType != _lastRightHandType | type != _lastShieldHandType
@@ -53,6 +53,7 @@ public partial class Gear
         }
 
         _lastShieldHandType = type;
+        AfterHandEquipmentChanged();
         InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 
@@ -94,7 +95,7 @@ public partial class Gear
 
 
         WeaponAttachEquipMode mode = WeaponAttachProfileResolver.ModeForSingleEquip(weapon.Weapongrp, leftSlot);
-        ActivateGameObject(go, weapon.Weapongrp, mode, refreshAllBone);
+        ActivateGameObject(go, weapon.Weapongrp, mode, refreshAllBone, weaponId);
 
         var rightLayout = WeaponAttachLayoutResolver.Resolve(_rightHandWeapon?.Weapongrp);
         var leftLayout = WeaponAttachLayoutResolver.Resolve(_leftHandWeapon?.Weapongrp);
@@ -109,6 +110,7 @@ public partial class Gear
         }
 
         _lastRightHandType = type;
+        AfterHandEquipmentChanged();
         InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 
@@ -116,10 +118,13 @@ public partial class Gear
     {
         EtcItem etcItem = TablePacketServices.Items.GetEtcItem(etcId);
 
-        if (etcId == 0 | IsWeaponEquipped(etcId, leftSlot) | etcItem == null)
-        {
+        if (etcId == 0 || etcItem == null)
             return;
-        }
+
+        if (_goCurrentEtcItem != null && !_etcItemReleased && _equippedEtcItemId == etcId)
+            return;
+
+        DiscardNockedEtcItem();
 
         GameObject etcItemPrefab = (GameObject)LoadMesh(EquipmentCategory.EtcItem, etcId);
         if (etcItemPrefab == null)
@@ -131,11 +136,18 @@ public partial class Gear
         var etcIdNameAndId = etcName + etcId;
         Transform[] refreshAllBone = RefreshBone(allBone);
         GameObject go = CreateCopy(etcItemPrefab, etcIdNameAndId, ObjectType.Arrow);
+        if (go == null)
+        {
+            EquipmentMeshLog.Once("item", etcId);
+            return;
+        }
 
         _goCurrentEtcItem = go;
+        _equippedEtcItemId = etcId;
         _etcItemReleased = false;
 
         ActivateArrow(go, etcItem.EtcItemgrp.Model, refreshAllBone);
+        ArrowEtcItemVisual.ApplyEquipTexture(go, etcItem.EtcItemgrp, etcId);
         InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 
@@ -146,12 +158,27 @@ public partial class Gear
     public void ReleaseEtcItem()
     {
         _goCurrentEtcItem = null;
+        _equippedEtcItemId = 0;
         _etcItemReleased = true;
     }
 
     public void ClearEtcRelease()
     {
         _etcItemReleased = false;
+    }
+
+    void DiscardNockedEtcItem()
+    {
+        if (_goCurrentEtcItem == null)
+            return;
+        GameObject prior = _goCurrentEtcItem;
+        _goCurrentEtcItem = null;
+        _equippedEtcItemId = 0;
+        _etcItemReleased = false;
+        if (ObjectPoolPacketServices.Pool != null
+            && ObjectPoolPacketServices.Pool.ReturnToPool(ObjectType.Arrow, prior))
+            return;
+        Destroy(prior);
     }
 
     public bool EtcItemReleased => _etcItemReleased;
@@ -211,10 +238,11 @@ public partial class Gear
             if (_leftHandWeapon == null | _leftHandShield == null) OnEquipAnimationRefresh?.Invoke(-1, weapon);
         }
 
-        ActivateDualHand(leftGo, rightGo, weapon.Weapongrp, refreshAllBone);
+        ActivateDualHand(leftGo, rightGo, weapon.Weapongrp, refreshAllBone, weaponId);
 
         _lastRightHandType = type;
         //_lastShieldHandType = type;
+        AfterHandEquipmentChanged();
         InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 }

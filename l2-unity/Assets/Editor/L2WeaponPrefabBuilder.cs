@@ -131,12 +131,35 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         MeshRenderer mr = go.AddComponent<MeshRenderer>();
         mf.sharedMesh = weaponMesh;
         // Shields (and other multi-slot weapons) ship t00;t01 — assign every submesh slot.
-        mr.sharedMaterials = GetOrCreateMaterials(name, srcFilter.sharedMesh, texMap);
+        Material[] builtMaterials = GetOrCreateMaterials(name, srcFilter.sharedMesh, texMap);
+        if (builtMaterials == null)
+        {
+            Object.DestroyImmediate(go);
+            Object.DestroyImmediate(src);
+            return false;
+        }
+        mr.sharedMaterials = builtMaterials;
 
         Transform srcMeshXf = srcFilter.transform;
-        Transform tip = CopyOrCreateMarker(go.transform, src.transform, srcMeshXf, "Sword_Tip", true);
-        Transform bladeBase = CopyOrCreateMarker(go.transform, src.transform, srcMeshXf, "Sword_Base", false);
-        EnsureTipIsBladeEnd(tip, bladeBase);
+        Transform tip = CreateMarkerChild(go.transform, WeaponSwordMarkerBake.SwordTipName);
+        Transform bladeBase = CreateMarkerChild(go.transform, WeaponSwordMarkerBake.SwordBaseName);
+        float referenceSpan = 0f;
+        if (!TryPlaceSwordMarkers(name, go.transform, src.transform, srcMeshXf, weaponMesh, tip, bladeBase, out referenceSpan))
+        {
+            Object.DestroyImmediate(go);
+            Object.DestroyImmediate(src);
+            return false;
+        }
+
+        float bakedSpan = Vector3.Distance(tip.localPosition, bladeBase.localPosition);
+        if (!WeaponSwordMarkerBake.ValidateBakedSpan(referenceSpan, bakedSpan, out string spanError))
+        {
+            Debug.LogError(
+                "[L2WeaponPrefabBuilder] " + prefabPath + ": " + spanError);
+            Object.DestroyImmediate(go);
+            Object.DestroyImmediate(src);
+            return false;
+        }
 
         PrefabUtility.SaveAsPrefabAsset(go, prefabPath);
         Object.DestroyImmediate(go);
@@ -145,88 +168,139 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         return true;
     }
 
-    static Transform CopyOrCreateMarker(
-        Transform destRoot,
-        Transform srcRoot,
-        Transform srcMeshXf,
-        string markerName,
-        bool isTip)
+    static Transform CreateMarkerChild(Transform destRoot, string markerName)
     {
-        Transform existing = FindNamed(srcRoot, markerName);
         GameObject marker = new GameObject(markerName);
         marker.transform.SetParent(destRoot, false);
-        if (existing != null)
-        {
-            marker.transform.localPosition = srcMeshXf.InverseTransformPoint(existing.position);
-            return marker.transform;
-        }
-
-        MeshFilter mf = destRoot.GetComponent<MeshFilter>();
-        Mesh mesh = mf != null ? mf.sharedMesh : null;
-        if (mesh == null)
-            return marker.transform;
-
-        Bounds b = mesh.bounds;
-        Vector3 size = b.size;
-        Vector3 min;
-        Vector3 max;
-        if (size.x >= size.y && size.x >= size.z)
-        {
-            min = new Vector3(b.min.x, b.center.y, b.center.z);
-            max = new Vector3(b.max.x, b.center.y, b.center.z);
-        }
-        else if (size.z >= size.x && size.z >= size.y)
-        {
-            min = new Vector3(b.center.x, b.center.y, b.min.z);
-            max = new Vector3(b.center.x, b.center.y, b.max.z);
-        }
-        else
-        {
-            min = new Vector3(b.center.x, b.min.y, b.center.z);
-            max = new Vector3(b.center.x, b.max.y, b.center.z);
-        }
-
-        // Handmade swords: Sword_Tip = more negative X (blade) after FBX import.
-        marker.transform.localPosition = isTip ? min : max;
         return marker.transform;
     }
 
-    static void EnsureTipIsBladeEnd(Transform tip, Transform bladeBase)
+    /// <summary>Infinity hero rebakes: fixed marker axes even when mesh bounds use another dominant axis.</summary>
+    static readonly HashSet<string> HeroMarkerForcePositiveX = new HashSet<string>
+    {
+        "the_bow_of_hero_m00_wp",
+    };
+
+    static readonly HashSet<string> HeroMarkerForcePositiveY = new HashSet<string>
+    {
+        "the_fist_of_hero_m00_wp",
+    };
+
+    static bool TryPlaceSwordMarkers(
+        string meshName,
+        Transform destRoot,
+        Transform srcRoot,
+        Transform srcMeshXf,
+        Mesh mesh,
+        Transform tip,
+        Transform bladeBase,
+        out float referenceSpan)
+    {
+        referenceSpan = 0f;
+        if (destRoot == null || tip == null || bladeBase == null || mesh == null)
+        {
+            return false;
+        }
+
+        if (WeaponSwordMarkerBake.TryResolveMarkerLocalsOnMeshRoot(
+                srcRoot,
+                srcMeshXf,
+                mesh,
+                out Vector3 tipLocal,
+                out Vector3 baseLocal,
+                out referenceSpan))
+        {
+            tip.localPosition = tipLocal;
+            bladeBase.localPosition = baseLocal;
+            EnsureTipFartherFromOrigin(tip, bladeBase);
+            ApplyHeroMarkerAxisOverride(meshName, mesh.bounds, tip, bladeBase, ref referenceSpan);
+            return true;
+        }
+
+        if (!TryBoundsMarkerLocals(meshName, mesh.bounds, out Vector3 minLocal, out Vector3 maxLocal, out referenceSpan))
+        {
+            return false;
+        }
+
+        tip.localPosition = minLocal;
+        bladeBase.localPosition = maxLocal;
+        EnsureTipFartherFromOrigin(tip, bladeBase);
+        ApplyHeroMarkerAxisOverride(meshName, mesh.bounds, tip, bladeBase, ref referenceSpan);
+        return true;
+    }
+
+    static bool TryBoundsMarkerLocals(
+        string meshName,
+        Bounds meshBounds,
+        out Vector3 minLocal,
+        out Vector3 maxLocal,
+        out float span)
+    {
+        minLocal = default;
+        maxLocal = default;
+        span = 0f;
+
+        if (HeroMarkerForcePositiveY.Contains(meshName))
+        {
+            minLocal = new Vector3(meshBounds.center.x, meshBounds.min.y, meshBounds.center.z);
+            maxLocal = new Vector3(meshBounds.center.x, meshBounds.max.y, meshBounds.center.z);
+            span = Vector3.Distance(minLocal, maxLocal);
+            return span > 1e-6f;
+        }
+
+        if (HeroMarkerForcePositiveX.Contains(meshName))
+        {
+            minLocal = new Vector3(meshBounds.min.x, meshBounds.center.y, meshBounds.center.z);
+            maxLocal = new Vector3(meshBounds.max.x, meshBounds.center.y, meshBounds.center.z);
+            span = Vector3.Distance(minLocal, maxLocal);
+            return span > 1e-6f;
+        }
+
+        return WeaponSwordMarkerBake.TryDominantAxisBoundsLocal(meshBounds, out minLocal, out maxLocal, out span);
+    }
+
+    /// <summary>Tip at the end farther from the grip origin (0,0,0), not min-X.</summary>
+    static void EnsureTipFartherFromOrigin(Transform tip, Transform bladeBase)
     {
         if (tip == null || bladeBase == null)
             return;
-        Vector3 t = tip.localPosition;
-        Vector3 b = bladeBase.localPosition;
-        Vector3 delta = t - b;
-        if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.y) && Mathf.Abs(delta.x) >= Mathf.Abs(delta.z))
-        {
-            if (t.x > b.x)
-            {
-                tip.localPosition = b;
-                bladeBase.localPosition = t;
-            }
-            return;
-        }
 
-        if (t.sqrMagnitude < b.sqrMagnitude)
+        if (tip.localPosition.sqrMagnitude < bladeBase.localPosition.sqrMagnitude)
         {
-            tip.localPosition = b;
+            Vector3 t = tip.localPosition;
+            tip.localPosition = bladeBase.localPosition;
             bladeBase.localPosition = t;
         }
     }
 
-    static Transform FindNamed(Transform root, string name)
+    static void ApplyHeroMarkerAxisOverride(
+        string meshName,
+        Bounds meshBounds,
+        Transform tip,
+        Transform bladeBase,
+        ref float referenceSpan)
     {
-        if (root.name == name)
-            return root;
-        for (int i = 0; i < root.childCount; i++)
+        if (tip == null || bladeBase == null)
+            return;
+
+        if (HeroMarkerForcePositiveY.Contains(meshName))
         {
-            Transform found = FindNamed(root.GetChild(i), name);
-            if (found != null)
-                return found;
+            tip.localPosition = new Vector3(meshBounds.center.x, meshBounds.max.y, meshBounds.center.z);
+            bladeBase.localPosition = new Vector3(meshBounds.center.x, meshBounds.min.y, meshBounds.center.z);
+            referenceSpan = Vector3.Distance(tip.localPosition, bladeBase.localPosition);
+            return;
         }
-        return null;
+
+        if (HeroMarkerForcePositiveX.Contains(meshName))
+        {
+            tip.localPosition = new Vector3(meshBounds.max.x, meshBounds.center.y, meshBounds.center.z);
+            bladeBase.localPosition = new Vector3(meshBounds.min.x, meshBounds.center.y, meshBounds.center.z);
+            referenceSpan = Vector3.Distance(tip.localPosition, bladeBase.localPosition);
+        }
     }
+
+    static Transform FindNamed(Transform root, string name) =>
+        WeaponSwordMarkerBake.FindNamed(root, name);
 
     /// <summary>
     /// One material per mesh submesh. Slot 0 → t00, slot 1 → t01, … (Weapongrp texture={t00;t01}).
@@ -236,9 +310,21 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         int count = mesh != null ? Mathf.Max(1, mesh.subMeshCount) : 1;
         var mats = new Material[count];
         for (int i = 0; i < count; i++)
+        {
             mats[i] = GetOrCreateMaterial(meshName, texMap, slotIndex: i);
+            if (mats[i] == null && i < count)
+            {
+                Debug.LogError("[L2WeaponPrefabBuilder] failed to build material slot " + i
+                    + " for " + meshName + " (subMeshCount=" + count + ")");
+                return null;
+            }
+        }
         return mats;
     }
+
+    /// <summary>Bow arrow etcitemgrp equip textures share mesh stems but distinct tex stems (#3275).</summary>
+    public static bool TryEnsureMaterialForTextureStem(string textureStem) =>
+        GetOrCreateMaterialForTextureStem(textureStem, textureStem) != null;
 
     static Material GetOrCreateMaterial(string meshName, Dictionary<string, string> texMap, int slotIndex = 0)
     {
@@ -250,11 +336,20 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         if (slotIndex > 0)
         {
             texStem = PromoteTextureSlot(texStem, slotIndex);
-            // No t01 file: reuse t00. A blank second slot draws the shield face black.
-            if (AssetDatabase.LoadAssetAtPath<Texture2D>(TexFolder + "/" + texStem + ".png") == null)
-                return GetOrCreateMaterial(meshName, texMap, slotIndex: 0);
+            string t01Png = TexFolder + "/" + texStem + ".png";
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(t01Png) == null)
+            {
+                Debug.LogError("[L2WeaponPrefabBuilder] missing secondary weapon/shield texture for "
+                    + meshName + " slot " + slotIndex + " expected " + t01Png);
+                return null;
+            }
         }
 
+        return GetOrCreateMaterialForTextureStem(texStem, meshName);
+    }
+
+    static Material GetOrCreateMaterialForTextureStem(string texStem, string meshNameForLog)
+    {
         string matPath = MatFolder + "/" + texStem + ".mat";
         Material existing = AssetDatabase.LoadAssetAtPath<Material>(matPath);
         if (existing != null)
@@ -271,13 +366,17 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         mat.name = texStem;
 
         Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(TexFolder + "/" + texStem + ".png");
-        if (tex != null)
+        if (tex == null)
         {
-            mat.SetTexture("_BaseMap", tex);
-            mat.SetTexture("_MainTex", tex);
-            if (!shield)
-                mat.SetTexture("_SpecMask", tex);
+            Debug.LogError("[L2WeaponPrefabBuilder] missing weapon texture for " + meshNameForLog
+                + " expected " + TexFolder + "/" + texStem + ".png");
+            return null;
         }
+
+        mat.SetTexture("_BaseMap", tex);
+        mat.SetTexture("_MainTex", tex);
+        if (!shield)
+            mat.SetTexture("_SpecMask", tex);
 
         if (!shield)
         {

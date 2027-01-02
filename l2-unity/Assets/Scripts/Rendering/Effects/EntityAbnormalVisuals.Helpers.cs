@@ -499,7 +499,18 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
     void EnsureFx(AbnormalVisualDescriptor desc)
     {
         if (_activeFx.TryGetValue(desc.Flag, out ActiveFxEntry existing) && existing.GameObject != null)
-            return;
+        {
+            if (desc.Playback == AbnormalVisualPlayback.Loop &&
+                AbnormalLoopEffectPlayback.TryIsLoopStreamFullyComplete(existing.GameObject))
+            {
+                DestroyVisualObject(existing.GameObject);
+                _activeFx.Remove(desc.Flag);
+            }
+            else
+            {
+                return;
+            }
+        }
 
         if (string.IsNullOrEmpty(desc.ResourcePath))
             return;
@@ -523,6 +534,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             pooled.GameObject.SetActive(true);
             _activeFx[desc.Flag] = pooled;
             TriggerBurst(pooled);
+            BootstrapEditModeAveParticles(pooled);
             return;
         }
 
@@ -538,18 +550,12 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             return;
         }
 
-        GameObject fx = Instantiate(prefab, parent != null ? parent : transform);
+        GameObject fx = Instantiate(prefab, parent != null ? parent : transform, false);
+        fx.SetActive(false);
         fx.name = "AVE_" + desc.InterludeName;
         L2FxCompositorLayers.ApplySkillEffectLayer(fx);
 
         BaseEffect baseEffect = fx.GetComponent<BaseEffect>();
-        if (baseEffect != null)
-        {
-            // Host owns AVE lifetime: prevents self-destruction after nominal duration and keeps
-            // RespawnDeadParticles=True emitters looping indefinitely (e.g. Sleep moon, Stun stars, Root).
-            baseEffect.BindLifetimeToHost();
-            baseEffect.Setup(null, null, fx.transform);
-        }
 
         var entry = new ActiveFxEntry
         {
@@ -572,11 +578,31 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         if (AbnormalVisualCatalog.IsTimedReplay(desc.Playback))
         {
             _periodicPool[desc.Flag] = entry;
+            if (baseEffect != null)
+            {
+                AbnormalLoopEffectPlayback.PrepareTimedReplayHostRetentionInactive(baseEffect);
+            }
+
+            fx.SetActive(true);
             TriggerBurst(entry);
+            BootstrapEditModeAveParticles(entry);
         }
         else if (baseEffect != null)
         {
-            baseEffect.Play();
+            if (desc.Playback == AbnormalVisualPlayback.Loop)
+            {
+                AbnormalLoopEffectPlayback.BindHostAndPlayInactive(baseEffect);
+                BootstrapEditModeAveParticles(entry);
+            }
+            else
+            {
+                fx.SetActive(true);
+                baseEffect.Play();
+            }
+        }
+        else
+        {
+            fx.SetActive(true);
         }
     }
 
@@ -646,6 +672,56 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         entry.BurstCount++;
         if (entry.BaseEffect != null)
             entry.BaseEffect.Play();
+    }
+
+    static void BootstrapEditModeAveParticles(ActiveFxEntry entry)
+    {
+#if UNITY_EDITOR
+        if (Application.isPlaying || entry?.GameObject == null || !entry.GameObject.activeInHierarchy)
+        {
+            return;
+        }
+
+        float baseNow = Time.realtimeSinceStartup;
+        ParticleGroupV2[] groups = entry.GameObject.GetComponentsInChildren<ParticleGroupV2>(true);
+        for (float t = 0.05f; t <= 0.25f; t += 0.05f)
+        {
+            float tickAt = baseNow + t;
+            for (int i = 0; i < groups.Length; i++)
+            {
+                if (groups[i] != null && groups[i].isActiveAndEnabled)
+                {
+                    groups[i].TickAt(tickAt);
+                }
+            }
+        }
+#endif
+    }
+
+    void AdvanceActiveFxParticleSimulation(float now)
+    {
+        if (_activeFx.Count == 0)
+        {
+            return;
+        }
+
+        foreach (KeyValuePair<AbnormalAveFlags, ActiveFxEntry> kvp in _activeFx)
+        {
+            ActiveFxEntry entry = kvp.Value;
+            if (entry == null || entry.GameObject == null || !entry.GameObject.activeInHierarchy)
+            {
+                continue;
+            }
+
+            ParticleGroupV2[] groups = entry.GameObject.GetComponentsInChildren<ParticleGroupV2>(true);
+            for (int i = 0; i < groups.Length; i++)
+            {
+                if (groups[i] != null && groups[i].isActiveAndEnabled)
+                {
+                    groups[i].TickAt(now);
+                }
+            }
+        }
     }
 
     void ClearFx(AbnormalAveFlags flag)

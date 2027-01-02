@@ -59,7 +59,6 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
 
     void OnEnable()
     {
-        MissingPrefabLogged = false;
         OfficialWorldEmitterTable.Load();
         OfficialWaveTable.Load();
         if (_root == null)
@@ -152,7 +151,7 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
         GameObject prefab = Resources.Load<GameObject>(path);
         if (prefab == null)
         {
-            NoteMissingPrefab();
+            NoteMissingPrefab(entry.prefabClass);
             return;
         }
 
@@ -222,7 +221,7 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
             {
                 AudioPlayTrace.Write(
                     "refuse", Time.unscaledTime, token, "WorldEmitter", entry.name, 0, 0f, radiusUu,
-                    entry.soundVolume, Ue2SoundAudibility.SlotAmbient, "no-listener");
+                    entry.soundVolume, Ue2SoundAudibility.SlotAmbient, "no-listener", AudioCategory.Ambient);
                 _pendingAudio.Add(new PendingSound
                 {
                     Source = source,
@@ -238,7 +237,7 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
             source.Play();
             AudioPlayTrace.Write(
                 "play", Time.unscaledTime, token, "WorldEmitter", entry.name, 0, 0f, radiusUu,
-                entry.soundVolume, Ue2SoundAudibility.SlotAmbient, reason);
+                entry.soundVolume, Ue2SoundAudibility.SlotAmbient, reason, AudioCategory.Ambient);
         }
     }
 
@@ -274,7 +273,8 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
             pending.Source.Play();
             AudioPlayTrace.Write(
                 "play", Time.unscaledTime, pending.Token, "WorldEmitter", pending.Owner, 0, 0f,
-                pending.RadiusUu, pending.Volume, Ue2SoundAudibility.SlotAmbient, pending.Reason);
+                pending.RadiusUu, pending.Volume, Ue2SoundAudibility.SlotAmbient, pending.Reason,
+                AudioCategory.Ambient);
         }
 
         _pendingAudio.Clear();
@@ -319,32 +319,28 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
     }
 
     // World emitter prefabs are generated only by the Unity batchmode L2EffectGenerator
-    // (GenerateWorldMapEmittersCli) from the committed .uc. Until they exist every visited tile would
-    // log one error per prefab class; instead the session prints one error that names the command
-    // that generates them.
-    static bool MissingPrefabLogged;
+    // (GenerateWorldMapEmittersCli) from the committed .uc. Log once per distinct missing
+    // prefab class so multiple missing classes are visible without spamming every spawn.
+    static readonly HashSet<string> MissingPrefabClassesLogged = new HashSet<string>(System.StringComparer.Ordinal);
 
-    public static void ResetMissingPrefabLogForTests()
+    void NoteMissingPrefab(string prefabClass)
     {
-        MissingPrefabLogged = false;
-    }
-
-    void NoteMissingPrefab()
-    {
-        if (MissingPrefabLogged)
+        if (string.IsNullOrEmpty(prefabClass) || !MissingPrefabClassesLogged.Add(prefabClass))
             return;
-        MissingPrefabLogged = true;
-        string message = MissingPrefabMessage;
+        string message = FormatMissingPrefabMessage(prefabClass);
         OfficialWorldEmitterTable.ErrorLogged?.Invoke(message);
         Debug.LogError(message);
     }
 
-    public const string MissingPrefabMessage =
-        "OfficialWorldEmitterPlayback: world emitter prefabs are not generated yet "
-        + "(Resources/Data/Effects/world/we_<hash>/we_<hash>.prefab). Their official .uc definitions are committed; "
-        + "the prefabs are produced only by the Unity batchmode L2EffectGenerator. Generate them with: "
-        + "Unity -batchmode -nographics -quit -projectPath l2-unity -executeMethod "
-        + "L2EffectGeneratorWindow.GenerateWorldMapEmittersCli. Logged once per session.";
+    public const string MissingPrefabGeneratorCommand =
+        "Unity -batchmode -nographics -quit -projectPath l2-unity -executeMethod "
+        + "L2EffectGeneratorWindow.GenerateWorldMapEmittersCli";
+
+    public static string FormatMissingPrefabMessage(string prefabClass) =>
+        "OfficialWorldEmitterPlayback: missing world emitter prefab \"" + prefabClass + "\" at "
+        + "Resources/Data/Effects/world/" + prefabClass + "/" + prefabClass + ".prefab. Official .uc definitions are "
+        + "committed; prefabs are produced only by the Unity batchmode L2EffectGenerator. Generate with: "
+        + MissingPrefabGeneratorCommand + ". Logged once per missing emitter class.";
 
     void LogOnce(string key, string message)
     {

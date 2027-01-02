@@ -85,8 +85,21 @@ public static class EntityInteraction
             return false;
         if (entity is PlayerEntity || entity is UserEntity || entity is ItemEntity)
             return false;
+        if (entity.Identity != null && NetDoorSession.IsLiveDoorObject(entity.Identity.Id))
+            return false;
         if (!(entity is NetworkEntity))
             return false;
         return !IsAttackable(entity);
+    }
+
+    /// <summary>
+    /// True when a second click on the selected target should send <c>AttackRequest</c> so the zone can open/close
+    /// an operable door (Mobius <c>RequestAction</c> on <c>DoorInstance</c>, #3596).
+    /// </summary>
+    public static bool ShouldSendDoorInteractOnClick(Entity entity, bool forceAttack)
+    {
+        if (forceAttack || entity?.Identity == null)
+            return false;
+        return NetDoorSession.IsLiveDoorObject(entity.Identity.Id);
     }
 }

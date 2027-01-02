@@ -1,0 +1,33 @@
+Materials[5] =
+{
+    Materials[0] =
+    {
+        Material = Shader'Godad_Dragoncave_T.Godad_DC_firewall_M'
+        EnableCollision = true
+    }
+    Materials[1] =
+    {
+        Material = TexPanner'Godad_Dragoncave_T.Godad_DC_lava3_Mpan'
+        EnableCollision = true
+    }
+    Materials[2] =
+    {
+        Material = Shader'Godad_Dragoncave_T.Godad_DC_lavawall_3M'
+        EnableCollision = true
+    }
+    Materials[3] =
+    {
+        Material = Shader'Godad_Dragoncave_T.Godad_DC_lavawall3_down_MM'
+        EnableCollision = true
+    }
+    Materials[4] =
+    {
+        Material = TexOscillator'Godad_Dragoncave_T.Godad_DC_lava_M'
+        EnableCollision = true
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0

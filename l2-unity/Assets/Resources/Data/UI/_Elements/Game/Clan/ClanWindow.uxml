@@ -2,8 +2,8 @@
     <ui:Template name="DetaileInfo" src="project://database/Assets/Resources/Data/UI/_Elements/Game/Clan/ClanDetailedInfo.uxml?fileID=9197481963319205126&amp;guid=d669abe36565aeb4bb5acb8edc9fa6c4&amp;type=3#ClanDetailedInfo" />
     <ui:Template name="MasterClan" src="project://database/Assets/Resources/Data/UI/_Elements/Game/Clan/MasterClanWindow.uxml?fileID=9197481963319205126&amp;guid=4ddab4e370424d24b9610901cb05b8e2&amp;type=3#MasterClanWindow" />
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <ui:GroupBox name="2Panels" class="quantity-window" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-bottom: 0; padding-left: 0; width: auto; height: auto; flex-direction: row; position: absolute; left: -2px; flex-shrink: 0; flex-grow: 0;">
-        <ui:Instance name="detailedInfo" template="DetaileInfo" class="inventory-window" style="width: 257px; height: 384px; position: absolute; display: flex; visibility: visible; overflow: visible; justify-content: flex-start; left: 272px; top: 8%; flex-grow: 1; margin-top: 35px; padding-top: 0; align-self: flex-start;" />
-        <ui:Instance name="masterClan" template="MasterClan" class="inventory-window" style="width: 278px; height: 100%; position: absolute; display: flex; visibility: visible; overflow: visible; justify-content: flex-start; left: auto; top: auto; flex-grow: 1;" />
+    <ui:GroupBox name="2Panels" class="quantity-window il-native-clan-shell-2panels">
+        <ui:Instance name="detailedInfo" template="DetaileInfo" class="inventory-window il-native-clan-shell-detailedinfo" />
+        <ui:Instance name="masterClan" template="MasterClan" class="il-native-master-clan-host" />
     </ui:GroupBox>
 </ui:UXML>

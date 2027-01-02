@@ -44,6 +44,12 @@ public sealed partial class FineageZoneTransport
                     return true;
                 }
 
+                if (EntityInteraction.ShouldSendDoorInteractOnClick(clicked, forceAttack))
+                {
+                    Session.SendAttackRequest(netAction.ObjectId, false);
+                    return true;
+                }
+
                 if (forceAttack || EntityInteraction.IsAttackable(clicked))
                     Session.SendAttackRequest(netAction.ObjectId, netAction.ForceAttackWire);
                 return true;
@@ -73,6 +79,13 @@ public sealed partial class FineageZoneTransport
         if (netDestroy != null)
         {
             Session.SendDestroyItemRequest(netDestroy.ObjectId, netDestroy.Count);
+            return true;
+        }
+
+        RequestCrystallizeItemCommand netCrystallize = command as RequestCrystallizeItemCommand;
+        if (netCrystallize != null)
+        {
+            Session.SendCrystallizeItemRequest(netCrystallize.ObjectId, netCrystallize.Count);
             return true;
         }
 
@@ -149,6 +162,12 @@ public sealed partial class FineageZoneTransport
                 Mathf.RoundToInt(l2.y),
                 Mathf.RoundToInt(l2.z),
                 netValidate.Heading);
+            return true;
+        }
+
+        if (command is AppearingCommand)
+        {
+            Session.SendAppearing();
             return true;
         }
 

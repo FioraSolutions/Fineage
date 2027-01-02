@@ -53,7 +53,10 @@ public partial class DialogBoxWindow : L2PopupWindow
         {
             case KeyCode.Return:
             case KeyCode.KeypadEnter:
-                HandleCancel();
+                if (_gate.Style == (int)DialogBoxStyle.Text && _defaultOkOnEnter)
+                    HandleOk();
+                else
+                    HandleCancel();
                 return true;
             default:
                 return false;

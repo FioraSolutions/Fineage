@@ -79,14 +79,15 @@ public partial class BaseAnimationController
         _gestureStandRequestedTime = Time.time;
 
         int objectId = ObjectId;
-        IAnimationManager animations = AnimationPacketServices.Animations;
-        if (animations == null || objectId == 0)
+        if (_animationManager == null || objectId == 0)
         {
             Debug.LogError(
                 "[MotionPipeline] RequestStandAfterGesture on '" + name + "': cannot play wait — "
-                + (animations == null ? "no IAnimationManager" : "ObjectId==0") + ".");
+                + (_animationManager == null ? "no IAnimationManager" : "ObjectId==0") + ".");
             return;
         }
+
+        IAnimationManager animations = _animationManager;
 
         if (EntityActionVisual.IsSitPoseHeld(objectId))
         {
@@ -119,8 +120,25 @@ public partial class BaseAnimationController
 
     void ClearGestureTracking()
     {
+        if (string.Equals(
+                _activeGestureStateName,
+                InterludeSocialAnimationCatalog.SocialAnimatorStateName,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            Entity entity = GetComponentInParent<Entity>();
+            SocialActionWeaponPresentation.Clear(entity);
+        }
+
         _activeGestureStateName = null;
         _gestureStandRequested = false;
         _gestureReachedState = false;
+    }
+
+    /// <summary>True while <see cref="PlayGesture"/> is driving <paramref name="gestureStateName"/>.</summary>
+    public bool IsGestureActive(string gestureStateName)
+    {
+        if (string.IsNullOrEmpty(gestureStateName) || string.IsNullOrEmpty(_activeGestureStateName))
+            return false;
+        return string.Equals(_activeGestureStateName, gestureStateName, StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -52,6 +52,8 @@ public partial class DayNightCycle
             _clock = WorldClockPacketServices.Clock;
         if (_mainLight == null)
             _mainLight = GetComponent<Light>();
+        if (_mainLight != null)
+            L2WorldSunLight.ApplyInterludePolicy(_mainLight);
         return _clock != null && _mainLight != null;
     }
 

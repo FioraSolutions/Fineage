@@ -31,7 +31,9 @@ public enum CastClipTryPlayResult
 
 public sealed partial class CastClipPlayable
 {
-    static IAnimationManager Animations => AnimationPacketServices.Animations;
+    IAnimationManager PhaseManager =>
+        (_owner ?? throw new System.InvalidOperationException(
+            "[CastClip] no pawn owner — Bind must run before a phase starts.")).RequireAnimationManager();
 
     /// <summary>
     /// The phase clock (#2226 5b S4): the bound manager's <see cref="IAnimationManager.Clock"/>, the same clock the run
@@ -50,8 +52,32 @@ public sealed partial class CastClipPlayable
     /// <summary>No manager bound at the moment a phase starts is a missing service and throws here, once, not per frame.</summary>
     void BindClock()
     {
-        _clock = (Animations ?? throw new System.InvalidOperationException(
-            "[CastClip] no IAnimationManager bound (AnimationPacketServices.Animations): the phase clock is IAnimationManager.Clock")).Clock;
+        _clock = PhaseManager.Clock;
+    }
+
+    /// <summary>Lobby one-shots and teardown: bind clock when wired, otherwise skip without throwing.</summary>
+    bool TryBindClock()
+    {
+        if (_owner == null || !_owner.TryGetAnimationManager(out IAnimationManager manager))
+        {
+            if (_owner != null
+                && _animator != null
+                && _animator.isActiveAndEnabled
+                && _owner.gameObject.activeInHierarchy)
+            {
+                Debug.LogError(
+                    "[CastClip] PlayOneShot missing IAnimationManager on pawn '"
+                    + _owner.name
+                    + "' objectId="
+                    + _owner.ObjectId
+                    + " — spawn must call SetAnimationManager before one-shot playback.");
+            }
+
+            return false;
+        }
+
+        _clock = manager.Clock;
+        return _clock != null;
     }
 
     /// <summary>The phase lease this playback was started under (captured in TryPlay*).</summary>

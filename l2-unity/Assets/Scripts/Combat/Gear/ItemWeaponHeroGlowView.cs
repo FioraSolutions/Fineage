@@ -79,6 +79,8 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
 
     void OnDisable() => Clear();
 
+    void OnDestroy() => Clear();
+
     void EnsureAnchor()
     {
         if (_anchor != null)
@@ -116,7 +118,9 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
 
         anchor.localPosition = localPosition;
         anchor.localRotation = localRotation;
-        anchor.localScale = localScale;
+        anchor.localScale = WeaponAttachedLineageEffectScalePolicy.AnchorLocalScaleFromAuthoredDrawScale(
+            weaponRoot,
+            localScale);
     }
 
     static BaseEffect LoadPrefab(string resourcesPath)

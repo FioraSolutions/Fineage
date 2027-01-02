@@ -64,4 +64,11 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         // Debug.Log("SetWalk speed test " + value);
         DriveFloat("walk_speed", value);
     }
+
+    public void SetIdleCycleRate(float value)
+    {
+        if (!TryGetAnimator())
+            return;
+        DriveFloat(PlayerLocomotionCycleTiming.IdleCycleRateParameter, value);
+    }
 }

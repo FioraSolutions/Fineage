@@ -15,6 +15,7 @@ public partial class EtcItemgrpTable
     private const int InterludeMaterial = 20;
     private const int InterludeCrystallizable = 21;
     private const int InterludeEquipMesh = 24;
+    private const int InterludeEquipTexture = 26;
     private const int InterludeDropSound = 27;
     private const int InterludeEquipSound = 28;
     private const int InterludeStackable = 29;

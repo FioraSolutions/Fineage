@@ -162,6 +162,9 @@ public sealed class NpcDialogFacingEditModeTests
 
         Assert.IsFalse(_facing.HasFollow(NpcId), "server StopRotation must drop client follow on the NPC");
 
+        for (int i = 0; i < 240; i++)
+            PawnYawDriveRegistry.StepAll(0.05f);
+
         float yawAfterSnap = Yaw(npc);
         hero.position = new Vector3(-6f, 0f, 2f);
         for (int i = 0; i < 4; i++)

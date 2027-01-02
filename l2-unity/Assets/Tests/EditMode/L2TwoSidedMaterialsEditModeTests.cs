@@ -280,6 +280,7 @@ public sealed class L2TwoSidedMaterialsEditModeTests
         {
             groupField.SetValue(fadeSource, "Flameset");
             byPackage["FX_E_T"][fadeKey] = fadeBody;
+            L2TwoSidedMaterials.InvalidateDerivedCaches();
             UnityEngine.Object.DestroyImmediate(root);
             UnityEngine.Object.DestroyImmediate(broken);
             UnityEngine.Object.DestroyImmediate(next);

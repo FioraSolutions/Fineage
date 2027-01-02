@@ -18,7 +18,10 @@ public struct NetUserInfo
     public NetPaperdollSlot[] Paperdoll;
     public bool HasClan;
     public int ClanId;
+    public bool HasSocial;
     public int ClanCrestId;
+    public int AllyCrestId;
+    public int ClanPrivileges;
     public bool HasVitals;
     public int Level;
     public int CurHp, MaxHp, CurMp, MaxMp, CurCp, MaxCp;
@@ -31,6 +34,9 @@ public struct NetUserInfo
     public int MaxWeight;
     public int Karma;
     public byte PvpFlag;
+    public bool HasRecommendations;
+    public int RecomLeft;
+    public int RecomHave;
 }
 
 public struct NetMyTargetSelected

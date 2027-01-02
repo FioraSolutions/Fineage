@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public partial class MovementData
@@ -11,6 +12,9 @@ public partial class MovementData
     public void SyncUserGait()
     {
         if (_entity == null || _entity.IsDead())
+            return;
+
+        if (_entity is UserEntity uePickup && PickupGestureLocomotionDefer.ShouldDefer(uePickup))
             return;
 
         bool walking = IsWalkGait();
@@ -47,9 +51,10 @@ public partial class MovementData
             Animator anm = nac != null ? nac.GetAnimator() : null;
             if (anm != null)
             {
-                AnimatorClipInfo[] clips = anm.GetCurrentAnimatorClipInfo(0);
-                clip = clips != null && clips.Length > 0 && clips[0].clip != null
-                    ? clips[0].clip.name : "<none>";
+                AnimatorLayerClipInfoScratch.FillCurrent(anm, 0, _animatorClipScratch);
+                clip = AnimatorLayerClipInfoScratch.TryGetPrimaryClipName(_animatorClipScratch, out string cn)
+                    ? cn
+                    : "<none>";
                 animSpeed = anm.speed;
                 runSpeed = AnimatorBoolSet.HasFloat(anm, "run_speed") ? anm.GetFloat("run_speed") : 0f;
                 walkSpeed = AnimatorBoolSet.HasFloat(anm, "walk_speed") ? anm.GetFloat("walk_speed") : 0f;

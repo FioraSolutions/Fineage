@@ -13,11 +13,12 @@ public sealed partial class NetLobbyFlow
                 break;
             case NetOpcode.AuthResult:
             {
-                var result = NetCodec.DecodeAuthResult(envelope.Payload);
+                var result = NetCodec.DecodeAuthResult(NetRxPayloadAccess.GetPayloadSpan(envelope));
                 _authResult?.Invoke(result);
                 if (result.Ok)
                 {
-                    _ = RequestRoster();
+                    _serverRequiredRetried = false;
+                    _ = BeginServerListAfterAuthAsync();
                     break;
                 }
 
@@ -31,13 +32,13 @@ public sealed partial class NetLobbyFlow
             }
             case NetOpcode.CharacterRoster:
             {
-                var roster = NetCodec.DecodeCharacterRoster(envelope.Payload);
+                var roster = NetCodec.DecodeCharacterRoster(NetRxPayloadAccess.GetPayloadSpan(envelope));
                 ApplyCharacterRoster(roster);
                 break;
             }
             case NetOpcode.CreateResult:
             {
-                var created = NetCodec.DecodeCreateResult(envelope.Payload);
+                var created = NetCodec.DecodeCreateResult(NetRxPayloadAccess.GetPayloadSpan(envelope));
                 if (!created.Ok)
                 {
                     Debug.LogWarning($"[Net] create failed {created.Code}: {created.Message}");
@@ -57,7 +58,7 @@ public sealed partial class NetLobbyFlow
             }
             case NetOpcode.DeleteResult:
             {
-                var deleted = NetCodec.DecodeDeleteResult(envelope.Payload);
+                var deleted = NetCodec.DecodeDeleteResult(NetRxPayloadAccess.GetPayloadSpan(envelope));
                 if (!deleted.Ok)
                 {
                     Debug.LogWarning($"[Net] delete/restore failed {deleted.Code}: {deleted.Message}");
@@ -68,9 +69,21 @@ public sealed partial class NetLobbyFlow
                 _deleteResultReceived?.Invoke(deleted);
                 break;
             }
+            case NetOpcode.ServerList:
+            {
+                var list = NetCodec.DecodeServerList(NetRxPayloadAccess.GetPayloadSpan(envelope));
+                HandleServerList(list);
+                break;
+            }
+            case NetOpcode.SelectServerResult:
+            {
+                var selectResult = NetCodec.DecodeSelectServerResult(NetRxPayloadAccess.GetPayloadSpan(envelope));
+                HandleSelectServerResult(selectResult);
+                break;
+            }
             case NetOpcode.Handoff:
             {
-                var handoff = NetCodec.DecodeHandoff(envelope.Payload);
+                var handoff = NetCodec.DecodeHandoff(NetRxPayloadAccess.GetPayloadSpan(envelope));
                 if (_handoffConnectInFlight())
                     break;
                 _handoff = handoff;
@@ -80,11 +93,19 @@ public sealed partial class NetLobbyFlow
             }
             case NetOpcode.Reject:
             {
-                var reject = NetCodec.DecodeReject(envelope.Payload);
+                var reject = NetCodec.DecodeReject(NetRxPayloadAccess.GetPayloadSpan(envelope));
                 Debug.LogWarning($"[Net] lobby reject {reject.Code}: {reject.Message}");
                 if (CharSelectEnterWorld.IsEntering)
                 {
                     CharSelectEnterWorld.Failed(LobbyCharacterText.ErrorMessage(reject.Code, reject.Message));
+                    break;
+                }
+
+                if (string.Equals(reject.Code, "server_required", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (HandleServerRequiredReject())
+                        break;
+                    ShowServerSelectError("Server selection is required.");
                     break;
                 }
 
@@ -96,6 +117,12 @@ public sealed partial class NetLobbyFlow
                         line = string.IsNullOrWhiteSpace(reject.Message) ? "Login failed." : reject.Message;
                     ShowLoginFailure(line);
                     DisposeLobby();
+                    break;
+                }
+
+                if (_serverSelectUiVisible)
+                {
+                    ShowServerSelectError(LobbyCharacterText.ErrorMessage(reject.Code, reject.Message));
                     break;
                 }
 
@@ -120,6 +147,7 @@ public sealed partial class NetLobbyFlow
                 FeatureFlags = ProtocolCapabilities.FeatureSession
                     | ProtocolCapabilities.FeatureLobby
                     | ProtocolCapabilities.FeatureWorldPresence
+                    | ProtocolCapabilities.FeatureServerSelect
             }),
             _nextSeq());
     }

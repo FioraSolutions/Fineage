@@ -39,6 +39,13 @@ public partial class NewMoveToIntention : IntentionBase
             float distToDest = VectorUtils.Distance2D(player.transform.position, newPosition);
             float packetSpan = VectorUtils.Distance2D(oldPosition, newPosition);
 
+            if (local != null
+                && packetSpan > LocalMovementReconcile.ZeroLengthStopMeters
+                && LocalMovementReconcile.IsLocalPlayerMovementBlocked())
+            {
+                return;
+            }
+
             //Debug.Log("NewMoveToIntention> to dict " + distTest + " original " + distTest2);
 
             // Only skip when the packet itself is a zero-length stop AND we are already there.
@@ -69,8 +76,11 @@ public partial class NewMoveToIntention : IntentionBase
 
             if (PlayerStatePacketServices.PlayerState.IsMoveToPawn) PlayerStatePacketServices.PlayerState.IsMoveToPawn = false;
 
-            
-            player.MoveToPoint(new MovementTarget(newPosition, 0.1f, DomainPacketServices.LocalPlayer != null && DomainPacketServices.LocalPlayer.Running));
+            bool running = DomainPacketServices.LocalPlayer != null && DomainPacketServices.LocalPlayer.Running;
+            if (local != null && LocalPathWaypointQueue.TryCreateMovementTarget(out MovementTarget localSegment))
+                player.MoveToPoint(localSegment);
+            else
+                player.MoveToPoint(new MovementTarget(newPosition, 0.1f, running));
             StartAnimMoveTo();
         }
     }
@@ -105,18 +115,13 @@ public partial class NewMoveToIntention : IntentionBase
                 _stateMachine.ChangeState(PlayerState.RUNNING);
             else
                 _stateMachine.ChangeState(PlayerState.WALKING);
-            _stateMachine.NotifyEvent(Event.MOVE_TO);
+            PlayerLocomotionMoveRefresh.RefreshLocalMoveAnimation(_stateMachine);
         }
         else if (_stateMachine.State == PlayerState.RUNNING ||
                  _stateMachine.State == PlayerState.WALKING)
         {
-            // Already locomoting — still re-fire MOVE_TO so RUN/WALK anim restarts
-            // if ATK_WAIT / attack end left the animator on wait while state stayed RUNNING.
-            // Debug.Log(
-                // $"[SS_CHARGE_SM] MoveTo.StartAnimMoveTo beforeState={before} " +
-                // $"player.Running={runningFlag} → keep state, re-Notify MOVE_TO (refresh anim)");
-
-            _stateMachine.NotifyEvent(Event.MOVE_TO);
+            // Already locomoting — LoopIfNeeded: refresh only when blend-in family != wanted or off wait/atkwait.
+            PlayerLocomotionMoveRefresh.RefreshLocalMoveAnimation(_stateMachine);
         }
         else
         {

@@ -24,5 +24,14 @@ public enum EffectAttachmentPoint
     /// <summary>
     /// Left-hand weapon socket (HF268 attach_on=3). Additive value; existing serialized parts stay valid.
     /// </summary>
-    LeftWeaponSocket = 11
+    LeftWeaponSocket = 11,
+    /// <summary>
+    /// Interlude <c>EAM_Trail</c> / Cruma <c>AM_TRAIL</c> on the caster. Prefer <c>Weapon_R_Bone</c> for blade
+    /// ribbons; falls back to capsule center when no trail socket exists (heals, ground AoE).
+    /// </summary>
+    CasterTrail = 12,
+    /// <summary>
+    /// <c>EAM_Trail</c> on the skill target. Mirrors <see cref="CasterTrail"/> on the target entity.
+    /// </summary>
+    TargetTrail = 13
 }

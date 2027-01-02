@@ -44,6 +44,10 @@ class IconIndexTests(unittest.TestCase):
         # A case-sensitive Linux build cannot choose between them, so this is a hard error.
         self.assertEqual([], icons.collisions(self.stems))
 
+    def test_no_finder_copy_icon_stems(self) -> None:
+        bad = [s for s in self.stems if icons.FINDER_COPY_STEM.search(s)]
+        self.assertEqual([], bad, "Finder-copy icon names (foo 1.png) must not be indexed (#2034)")
+
     def test_the_manifest_lists_every_icon(self) -> None:
         lines = icons.MANIFEST.read_text(encoding="utf-8").splitlines()
         listed = {line.split("\t")[1] for line in lines if line and not line.startswith("#")}

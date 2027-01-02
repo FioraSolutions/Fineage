@@ -223,14 +223,15 @@ public sealed class SkillCastSession
         if (EndReason != SkillCastEndReason.Completed &&
             record != null &&
             ReferenceEquals(record, current))
-            SkillCastSound.EndCastWithReason(CastId.CasterObjectId, EndReason, "session-end");
+            SkillCastSound.EndCastWithReason(
+                CastId.CasterObjectId, EndReason, "session-end", CastId.Generation);
         if (record != null && !record.Ended)
         {
             // Superseded session that is no longer the caster's current cast: audio belongs to the newer cast.
             record.Ended = true;
             record.Reason = EndReason;
         }
-        _visual.EndCast(CastId);
+        _visual.EndCast(CastId, EndReason);
         _facing.EndCast(CastId);
     }
 

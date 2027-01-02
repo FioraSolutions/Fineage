@@ -1,44 +1,34 @@
-Materials[5] =
+Materials[6] =
 {
     Materials[0] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Texture'V_Obj_T.Light_A.StLight01'
+        Material = Texture'V_Obj_T.Light_A.StLight04'
         EnableCollision = true
-        
     }
     Materials[1] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Texture'V_Obj_T.Light_A.StLight02'
+        Material = Texture'V_Obj_T.Light_A.StLight01'
         EnableCollision = true
-        
     }
     Materials[2] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Shader'V_Obj_T.Light_A.StLight03_light'
+        Material = Texture'V_Obj_T.Light_A.StLight02'
         EnableCollision = true
-        
     }
     Materials[3] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Texture'V_Obj_T.Light_A.StLight04'
+        Material = Shader'V_Obj_T.Light_A.StLight03_light'
         EnableCollision = true
-        
     }
     Materials[4] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
+        Material = Texture'V_Obj_T.Light_A.StLight04'
+        EnableCollision = true
+    }
+    Materials[5] =
+    {
         Material = Shader'V_Obj_T.Light_A.StLight06_2sm'
         EnableCollision = false
-        
     }
 }
 UseSimpleLineCollision = false

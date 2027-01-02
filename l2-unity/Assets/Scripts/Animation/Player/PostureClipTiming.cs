@@ -24,12 +24,25 @@ public static class PostureClipTiming
 
     public static bool IsPostureState(string stateName) => SequencePrefixForState(stateName) != null;
 
+    public static bool IsSocialAnimatorState(string stateName) =>
+        string.Equals(stateName, InterludeSocialAnimationCatalog.SocialAnimatorStateName, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Posture sit/stand/sit_wait or the shared <c>social01</c> gesture slot (#2967).</summary>
+    public static bool IsRetailTimedGestureState(string stateName) =>
+        IsPostureState(stateName) || IsSocialAnimatorState(stateName);
+
     /// <summary>Clip bound to the posture state: its AnimTween sequence starts with the state's stem.</summary>
     public static bool TryFindStateClip(Animator animator, string stateName, out AnimationClip clip)
     {
         clip = null;
+        if (animator == null || string.IsNullOrEmpty(stateName) || animator.runtimeAnimatorController == null)
+            return false;
+
+        if (IsSocialAnimatorState(stateName))
+            return TryFindSocialBoundClip(animator, out clip);
+
         string prefix = SequencePrefixForState(stateName);
-        if (animator == null || prefix == null || animator.runtimeAnimatorController == null)
+        if (prefix == null)
             return false;
 
         AnimationClip[] clips = animator.runtimeAnimatorController.animationClips;
@@ -59,7 +72,11 @@ public static class PostureClipTiming
     }
 
     /// <summary>Retail seconds of the clip: AnimTween (frames - 1) / 30 for the clip's own race package.</summary>
-    public static bool TryOfficialSeconds(AnimationClip clip, out float seconds)
+    public static bool TryOfficialSeconds(AnimationClip clip, out float seconds) =>
+        TryOfficialSeconds(clip, null, out seconds);
+
+    /// <param name="meshAnimationHint">Race body token (e.g. FElf) for Social_* sequences on the override controller.</param>
+    public static bool TryOfficialSeconds(AnimationClip clip, string meshAnimationHint, out float seconds)
     {
         seconds = 0f;
         if (clip == null)
@@ -74,11 +91,18 @@ public static class PostureClipTiming
             return false;
         }
 
-        int us = sequence.IndexOf('_');
-        if (us < 0 || us >= sequence.Length - 1)
-            return false;
-        string meshAnim = sequence.Substring(us + 1) + "_anim";
-        return AnimTweenTable.Instance.TryGetSequenceSeconds(meshAnim, sequence, out seconds);
+        if (TryPostureMeshAnimFromSequence(sequence, out string postureMesh)
+            && AnimTweenTable.Instance.TryGetSequenceSeconds(postureMesh, sequence, out seconds))
+            return true;
+
+        string ownerHint = MeshAnimationHint(meshAnimationHint);
+        if (AnimNotifySequenceResolver.TryResolve(
+                clip.name, ownerHint, out string animation, out string resolvedSequence, out string _)
+            && !string.IsNullOrEmpty(animation)
+            && AnimTweenTable.Instance.TryGetSequenceSeconds(animation, resolvedSequence, out seconds))
+            return true;
+
+        return false;
     }
 
     public static bool TryStateSpeed(Animator animator, string stateName, out float speed, out float officialSeconds)
@@ -87,10 +111,77 @@ public static class PostureClipTiming
         officialSeconds = 0f;
         if (!TryFindStateClip(animator, stateName, out AnimationClip clip))
             return false;
-        if (!TryOfficialSeconds(clip, out officialSeconds))
+        if (!TryOfficialSeconds(clip, ResolveMeshAnimationHint(animator), out officialSeconds))
             return false;
         speed = AnimPlayback.PostureAnimatorRate(clip.length, officialSeconds);
         return true;
+    }
+
+    static bool TryFindSocialBoundClip(Animator animator, out AnimationClip clip)
+    {
+        clip = AnimationDataCache.GetOverrideClip(
+            animator, InterludeSocialAnimationCatalog.PlayerSocialPlaceholderClipName);
+        if (IsAuthoredSocialClip(clip))
+            return true;
+
+        clip = AnimationDataCache.GetOverrideClip(
+            animator, InterludeSocialAnimationCatalog.MonsterSocialPlaceholderClipName);
+        if (IsAuthoredSocialClip(clip))
+            return true;
+
+        clip = null;
+        return false;
+    }
+
+    static bool IsAuthoredSocialClip(AnimationClip clip)
+    {
+        if (clip == null)
+            return false;
+        if (clip.name.IndexOf("placeholder", StringComparison.OrdinalIgnoreCase) >= 0)
+            return false;
+        return FullBodySocialAnimationClassification.IsClipName(clip.name);
+    }
+
+    static bool TryPostureMeshAnimFromSequence(string sequence, out string meshAnim)
+    {
+        meshAnim = null;
+        if (string.IsNullOrEmpty(sequence))
+            return false;
+        if (sequence.StartsWith("Sit_", StringComparison.OrdinalIgnoreCase)
+            || sequence.StartsWith("SitWait_", StringComparison.OrdinalIgnoreCase)
+            || sequence.StartsWith("Stand_", StringComparison.OrdinalIgnoreCase))
+        {
+            int us = sequence.IndexOf('_');
+            if (us < 0 || us >= sequence.Length - 1)
+                return false;
+            meshAnim = sequence.Substring(us + 1) + "_anim";
+            return true;
+        }
+
+        return false;
+    }
+
+    static string ResolveMeshAnimationHint(Animator animator)
+    {
+        if (animator == null)
+            return null;
+        BaseAnimationController body = animator.GetComponent<BaseAnimationController>();
+        if (body == null)
+            body = animator.GetComponentInParent<BaseAnimationController>();
+        if (body != null)
+            return MeshAnimationHint(body.GetAnimatorName());
+        RuntimeAnimatorController rac = animator.runtimeAnimatorController;
+        return rac != null ? MeshAnimationHint(rac.name) : null;
+    }
+
+    static string MeshAnimationHint(string raceOrControllerName)
+    {
+        if (string.IsNullOrEmpty(raceOrControllerName))
+            return null;
+        string name = raceOrControllerName;
+        while (name.EndsWith(AnimatorOverrideControllerRuntime.SocialRuntimeSuffix, StringComparison.Ordinal))
+            name = name.Substring(0, name.Length - AnimatorOverrideControllerRuntime.SocialRuntimeSuffix.Length);
+        return name;
     }
 
     /// <summary>

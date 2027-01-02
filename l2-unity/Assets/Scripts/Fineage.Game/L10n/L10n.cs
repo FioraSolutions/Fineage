@@ -14,10 +14,9 @@ public static class L10n
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Boot()
     {
-        PlayerLanguage.LoadSavedForRuntime();
-        AvailableLocales = ParseLocaleList(Resources.Load<TextAsset>("Data/l10n/locales"));
-        _catalog = LocalizationCatalog.LoadFromResources(UnityLocalizationLog.Instance);
-        L10nRuntime.Catalog = _catalog;
+        FineageLocalization.EnsureLoaded();
+        AvailableLocales = FineageLocalization.AvailableLanguages;
+        _catalog = L10nRuntime.Catalog;
         L10nRuntime.Tag = PlayerLanguage.Tag;
     }
 
@@ -63,17 +62,12 @@ public static class L10n
         }
     }
 
-    public static string Get(string key)
-    {
-        L10nRuntime.Tag = PlayerLanguage.Tag;
-        return Catalog.Get(key, PlayerLanguage.Tag);
-    }
+    public static string Get(string key) => FineageLocalization.Get(key);
 
-    public static string Format(string key, params object[] args) =>
-        Catalog.Format(key, PlayerLanguage.Tag, args);
+    public static string Format(string key, params object[] args) => FineageLocalization.Format(key, args);
 
     public static string Resolve(string key, string englishFallback) =>
-        Catalog.Resolve(key, PlayerLanguage.Tag, englishFallback);
+        FineageLocalization.Resolve(key, englishFallback);
 
     internal static void NotifyLocaleChanged() => LocaleChanged?.Invoke();
 }

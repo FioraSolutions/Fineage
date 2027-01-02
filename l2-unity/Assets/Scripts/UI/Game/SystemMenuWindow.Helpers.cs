@@ -22,7 +22,7 @@ public partial class SystemMenuWindow : L2PopupWindow
     {
         VisualElement titleBar = InterludeWindowTitleChrome.EnsureTitleBar(
             _windowEle,
-            SystemMenuCatalog.WindowTitle,
+            L10n.Get(SystemMenuCatalog.WindowTitleKey),
             absolutePositioned: false);
         InterludeWindowTitleChrome.ApplyOuterBorderOverlay(_windowEle);
 
@@ -31,13 +31,18 @@ public partial class SystemMenuWindow : L2PopupWindow
 
         ApplyCatalogPresentation();
         WireCatalogRows();
+        L10n.LocaleChanged += ApplyCatalogPresentation;
+        _windowEle.RegisterCallback<DetachFromPanelEvent>(_ =>
+        {
+            L10n.LocaleChanged -= ApplyCatalogPresentation;
+        });
         RegisterCloseWindowEventByName(InterludeWindowTitleChrome.CloseButtonName);
 
         Button minimizeButton = _windowEle.Q<Button>(InterludeWindowTitleChrome.MinimizeButtonName);
         RegisterMinimizeToIcon(
             minimizeButton,
             SystemMenuCatalog.MinimizedIconPath,
-            SystemMenuCatalog.MinimizedTooltip,
+            L10n.Get(SystemMenuCatalog.MinimizedTooltipKey),
             "SystemMenuWindowMinimized");
 
         RegisterClickWindowEvent(_windowEle, titleBar);
@@ -56,7 +61,7 @@ public partial class SystemMenuWindow : L2PopupWindow
 
             Label label = row.Q<Label>("text");
             if (label != null)
-                label.text = entry.Label;
+                L10nUiBinder.SetText(label, entry.LabelKey);
         }
     }
 

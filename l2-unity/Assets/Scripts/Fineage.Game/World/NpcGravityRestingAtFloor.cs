@@ -35,9 +35,19 @@ public struct NpcGravityRestingAtFloor
     /// Whether <see cref="GravityNpc"/> should run a walkable floor probe and pose apply this tick.
     /// Locomotion clears rest and probes every frame (walking). Stationary rested pawns skip entirely.
     /// </summary>
-    public bool ShouldProbeFloor(bool locomotionActive, Vector3 serverUnity)
+    /// <param name="feetAlignedWithWalkMesh">
+    /// False when the pawn root is not on a walk surface within snap range — keep probing even
+    /// if server authority unchanged (#3118 underground summon after attack order).
+    /// </param>
+    public bool ShouldProbeFloor(bool locomotionActive, Vector3 serverUnity, bool feetAlignedWithWalkMesh = true)
     {
         if (locomotionActive)
+        {
+            IsAtRestOnFloor = false;
+            return true;
+        }
+
+        if (!feetAlignedWithWalkMesh)
         {
             IsAtRestOnFloor = false;
             return true;

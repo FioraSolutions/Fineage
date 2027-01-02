@@ -1,123 +1,150 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using UnityEngine;
 
 public partial class SystemMessageTable
 {
-    private void ReadDatFile() {
-        _systemMessages = new Dictionary<int, SystemMessageDat>();
-        string dataPath = Path.Combine(Application.streamingAssetsPath, "Data/Meta/SystemMsg_Classic-eu.txt");
-        if (File.Exists(dataPath)) {
-
-        using (StreamReader reader = new StreamReader(dataPath)) {
-            string line;
-            while ((line = reader.ReadLine()) != null) {
-                SystemMessageDat systemMessage = new SystemMessageDat();
-
-                string[] keyvals = line.Split('\t');
-
-                for (int i = 0; i < keyvals.Length; i++) {
-                    if (!keyvals[i].Contains("=")) {
-                        continue;
-                    }
-
-                    string[] keyval = keyvals[i].Split("=");
-                    string key = keyval[0];
-                    string value = keyval[1];
-
-                    switch (key) {
-                        case "id":
-                            systemMessage.Id = int.Parse(value);
-                            break;
-                        case "message":
-                            string message = value.Replace("[", "").Replace("]", "");
-                            systemMessage.Message = message;
-                            systemMessage.OriginalMessage = message;
-                            break;
-                        case "color":
-                            systemMessage.Color = value;
-                            string r = systemMessage.Color.Substring(0, 2);
-                            string g = systemMessage.Color.Substring(2, 2);
-                            string b = systemMessage.Color.Substring(4, 2);
-                            string a = systemMessage.Color.Substring(6, 2);
-                            systemMessage.Color =  b + g + r + "B0";
-                            break;
-                        case "group":
-                            systemMessage.Group = int.Parse(value);
-                            break;                 
-                    }
-                }
-
-                _systemMessages.TryAdd(systemMessage.Id, systemMessage);
-            }
-
-            // Debug.Log($"Successfully imported {_systemMessages.Count} system message(s)");
-        }
-        }
-
-        ReadInterludeItemSounds();
-    }
-
+    /// <summary>Interlude C6 English system message table (<c>systemmsg-e.dat</c>).</summary>
     public const string InterludeSystemMsgRelativePath = "Data/Meta/systemmsg-e.tsv";
 
-    void ReadInterludeItemSounds()
+    private void ReadDatFile()
     {
+        _systemMessages = new Dictionary<int, SystemMessageDat>();
+        _loggedMissingIds.Clear();
         string dataPath = Path.Combine(Application.streamingAssetsPath, InterludeSystemMsgRelativePath);
         if (!File.Exists(dataPath))
         {
-            Debug.LogError("SystemMessageTable: missing Interlude systemmsg table path=\"" + dataPath + "\"");
+            Debug.LogError(
+                "SystemMessageTable: missing Interlude systemmsg table path=\"" + dataPath + "\"");
             return;
         }
 
-        using (var reader = new StreamReader(dataPath))
+        using var reader = new StreamReader(dataPath);
+        string header = reader.ReadLine();
+        if (header == null)
         {
-            string header = reader.ReadLine();
-            if (header == null)
-            {
-                Debug.LogError("SystemMessageTable: empty Interlude systemmsg table path=\"" + dataPath + "\"");
-                return;
-            }
-
-            string[] cols = header.Split('\t');
-            int idIdx = -1, soundIdx = -1;
-            for (int i = 0; i < cols.Length; i++)
-            {
-                if (cols[i] == "id") idIdx = i;
-                else if (cols[i] == "item_sound") soundIdx = i;
-            }
-            if (idIdx < 0 || soundIdx < 0)
-            {
-                Debug.LogError("SystemMessageTable: Interlude systemmsg table missing id/item_sound columns path=\"" + dataPath + "\"");
-                return;
-            }
-
-            string line;
-            while ((line = reader.ReadLine()) != null)
-            {
-                if (string.IsNullOrWhiteSpace(line))
-                    continue;
-                string[] cells = line.Split('\t');
-                if (cells.Length <= Math.Max(idIdx, soundIdx))
-                    continue;
-                if (!int.TryParse(cells[idIdx], out int id))
-                    continue;
-                string sound = cells[soundIdx];
-                if (string.IsNullOrEmpty(sound))
-                    continue;
-                if (!_systemMessages.TryGetValue(id, out SystemMessageDat message) || message == null)
-                {
-                    message = new SystemMessageDat { Id = id };
-                    _systemMessages[id] = message;
-                }
-                message.ItemSound = sound;
-            }
+            Debug.LogError("SystemMessageTable: empty Interlude systemmsg table path=\"" + dataPath + "\"");
+            return;
         }
+
+        string[] cols = header.Split('\t');
+        int idIdx = IndexOfColumn(cols, "id");
+        int messageIdx = IndexOfColumn(cols, "message");
+        int groupIdx = IndexOfColumn(cols, "group");
+        int rgbaIdx = IndexOfColumn(cols, "rgba");
+        int soundIdx = IndexOfColumn(cols, "item_sound");
+        if (idIdx < 0 || messageIdx < 0)
+        {
+            Debug.LogError(
+                "SystemMessageTable: Interlude systemmsg table missing id/message columns path=\""
+                + dataPath
+                + "\"");
+            return;
+        }
+
+        string line;
+        while ((line = reader.ReadLine()) != null)
+        {
+            if (string.IsNullOrWhiteSpace(line))
+                continue;
+            string[] cells = line.Split('\t');
+            if (cells.Length <= idIdx || cells.Length <= messageIdx)
+                continue;
+            if (!int.TryParse(cells[idIdx], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id))
+                continue;
+
+            string message = cells[messageIdx];
+            var row = new SystemMessageDat
+            {
+                Id = id,
+                Message = message,
+                OriginalMessage = message,
+            };
+            if (groupIdx >= 0 && groupIdx < cells.Length
+                && int.TryParse(cells[groupIdx], NumberStyles.Integer, CultureInfo.InvariantCulture, out int group))
+                row.Group = group;
+            if (rgbaIdx >= 0 && rgbaIdx < cells.Length)
+                row.Color = RgbaColumnToChatColor(cells[rgbaIdx]);
+            if (soundIdx >= 0 && soundIdx < cells.Length && !string.IsNullOrEmpty(cells[soundIdx]))
+                row.ItemSound = cells[soundIdx];
+
+            _systemMessages.TryAdd(id, row);
+        }
+
+        LocalizedMetaTableMerge.ApplySystemMessageOverlay(
+            _systemMessages,
+            InterludeSystemMsgRelativePath,
+            LocalizedTablePathResolver.ActiveLocaleTag());
     }
 
-    public SystemMessageDat GetSystemMessage(int id) {
-        SystemMessageDat message;
-        _systemMessages.TryGetValue(id, out message);
-        return message;
+    static int IndexOfColumn(string[] cols, string name)
+    {
+        for (int i = 0; i < cols.Length; i++)
+        {
+            if (cols[i] == name)
+                return i;
+        }
+        return -1;
+    }
+
+    /// <summary>Matches legacy Classic import: BGR from RGBA with alpha suffix <c>B0</c>.</summary>
+    static string RgbaColumnToChatColor(string rgba)
+    {
+        if (string.IsNullOrEmpty(rgba))
+            return "000000B0";
+        string trimmed = rgba.Trim();
+        if (trimmed.StartsWith("[", StringComparison.Ordinal))
+            trimmed = trimmed.Substring(1);
+        if (trimmed.EndsWith("]", StringComparison.Ordinal))
+            trimmed = trimmed.Substring(0, trimmed.Length - 1);
+        string[] parts = trimmed.Split(',');
+        if (parts.Length < 3)
+            return "000000B0";
+        if (!TryParseByte(parts[0], out byte r)
+            || !TryParseByte(parts[1], out byte g)
+            || !TryParseByte(parts[2], out byte b))
+            return "000000B0";
+        return b.ToString("X2", CultureInfo.InvariantCulture)
+            + g.ToString("X2", CultureInfo.InvariantCulture)
+            + r.ToString("X2", CultureInfo.InvariantCulture)
+            + "B0";
+    }
+
+    static bool TryParseByte(string text, out byte value)
+    {
+        return byte.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
+    }
+
+    public SystemMessageDat GetSystemMessage(int id)
+    {
+        if (_systemMessages != null
+            && _systemMessages.TryGetValue(id, out SystemMessageDat message)
+            && message != null)
+            return message;
+        return ResolveMissing(id);
+    }
+
+    SystemMessageDat ResolveMissing(int id)
+    {
+        string dataPath = Path.Combine(Application.streamingAssetsPath, InterludeSystemMsgRelativePath);
+        if (_loggedMissingIds.Add(id))
+        {
+            Debug.LogError(
+                "SystemMessageTable: missing systemmsg id="
+                + id
+                + " in table path=\""
+                + dataPath
+                + "\"");
+        }
+
+        string placeholder = "[text " + id + "]";
+        return new SystemMessageDat
+        {
+            Id = id,
+            Message = placeholder,
+            OriginalMessage = placeholder,
+        };
     }
 }

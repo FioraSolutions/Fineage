@@ -80,18 +80,34 @@ public partial class NameplatesManager : MonoBehaviour, INameplateRoster
 
     void UpsertUserInRange(Entity user)
     {
-        if (user == null || user.transform == null)
+        if (user == null || user.transform == null || user.Identity == null)
             return;
-        if ((_playerTransform.position - user.transform.position).sqrMagnitude > _overlapRangeSq)
+        float sqrDist = (_playerTransform.position - user.transform.position).sqrMagnitude;
+        if (sqrDist > _overlapRangeSq)
+            return;
+        int id = user.Identity.Id;
+        if (!L2NameplateRosterScanPolicy.ShouldRefreshRosterEntity(
+                id,
+                Time.frameCount,
+                sqrDist,
+                _entryStore.HasEntry(id)))
             return;
         _entryStore.UpsertEntry(user, _defaultNameColor);
     }
 
     void UpsertNpcInRange(Entity npc)
     {
-        if (npc == null || npc.transform == null)
+        if (npc == null || npc.transform == null || npc.Identity == null)
             return;
-        if ((_playerTransform.position - npc.transform.position).sqrMagnitude > _overlapRangeSq)
+        float sqrDist = (_playerTransform.position - npc.transform.position).sqrMagnitude;
+        if (sqrDist > _overlapRangeSq)
+            return;
+        int id = npc.Identity.Id;
+        if (!L2NameplateRosterScanPolicy.ShouldRefreshRosterEntity(
+                id,
+                Time.frameCount,
+                sqrDist,
+                _entryStore.HasEntry(id)))
             return;
         _entryStore.UpsertEntry(npc, _defaultNameColor);
     }
@@ -111,14 +127,18 @@ public partial class NameplatesManager : MonoBehaviour, INameplateRoster
         }
 
         _entryStore.BuildPaintList(_paintList, _drawTitles);
-        if (_paintList.Count == 0)
+        if (_paintList.Count > 0)
         {
-            return;
+            _textDrawer.Draw(cam, _paintList, _pixelSnap);
+            _crestDrawer?.Draw(cam, _paintList, cam.pixelHeight);
+            _castBarDrawer?.Draw(cam, _paintList);
+            _questMarkDrawer?.Draw(cam, _paintList);
+            _bubbleDrawer.Draw(cam, _paintList);
         }
 
-        _textDrawer.Draw(cam, _paintList, _pixelSnap);
-        _castBarDrawer?.Draw(cam, _paintList);
-        _questMarkDrawer?.Draw(cam, _paintList);
-        _bubbleDrawer.Draw(cam, _paintList);
+        _groundDropLabelDrawer?.Draw(
+            cam,
+            _playerTransform,
+            VisibilityPacketServices.NameplateViewDistanceMeters);
     }
 }

@@ -8,11 +8,13 @@ using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using VContainer;
+using VContainer.Unity;
 
 /// <summary>#2825: game-scope static *PacketServices teardown and Unity-safe interface getters.</summary>
 public sealed class GameScopePacketServicesTeardown2825EditModeTests
 {
-    static GameObject s_auditWorldGo;
+    IObjectResolver _savedGameContainer;
 
     static readonly (Type Type, string[] PreservedStaticFields)[] AuditTypes =
     {
@@ -30,15 +32,41 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         (typeof(ServicePacketServices), Array.Empty<string>()),
         (typeof(StatsConverterPacketServices), Array.Empty<string>()),
         (typeof(ActionAvailabilityPacketServices), Array.Empty<string>()),
+        (typeof(ControllerPacketServices), Array.Empty<string>()),
+        (typeof(GamePacketServices), new[] { "_bus", "_manager" }),
+        (typeof(DomainPacketServices), Array.Empty<string>()),
     };
 
     [SetUp]
     public void SetUp() => TearDownAll();
 
+    [UnitySetUp]
+    public IEnumerator PlayModeSetUp()
+    {
+        yield return new EnterPlayMode();
+        _savedGameContainer = App.GameContainer;
+        App.GameContainer = null;
+    }
+
+    [UnityTearDown]
+    public IEnumerator PlayModeTearDown()
+    {
+        GameLifetimeScope[] scopes = UnityEngine.Object.FindObjectsByType<GameLifetimeScope>(
+            FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < scopes.Length; i++)
+        {
+            if (scopes[i] != null)
+                UnityEngine.Object.Destroy(scopes[i].gameObject);
+        }
+
+        (App.GameContainer as IDisposable)?.Dispose();
+        App.GameContainer = _savedGameContainer;
+        yield return new ExitPlayMode();
+    }
+
     [TearDown]
     public void TearDownAll()
     {
-        DestroyAuditWorld();
         NetworkingPacketServices.UnbindGameScope();
         WorldApplyPacketServices.UnbindGameScope();
         ItemPacketServices.UnbindGameScope();
@@ -49,6 +77,9 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         ServicePacketServices.UnbindGameScope();
         StatsConverterPacketServices.UnbindGameScope();
         ActionAvailabilityPacketServices.UnbindGameScope();
+        ControllerPacketServices.UnbindGameScope();
+        GamePacketServices.UnbindGameScope();
+        DomainPacketServices.UnbindGameScope();
         ApplyServices.Reset();
         EventProcessor.ClearGameScopeWorldApplyWire();
     }
@@ -61,6 +92,125 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         scope.autoRun = false;
         go.SetActive(true);
         return scope;
+    }
+
+    /// <summary>Inactive host so <see cref="World.Awake"/> does not call <see cref="DiBootstrap.EnsureGameScope"/>.</summary>
+    static World CreateInactiveWorld(string name)
+    {
+        var go = new GameObject(name);
+        go.SetActive(false);
+        return go.AddComponent<World>();
+    }
+
+    /// <summary>
+    /// Same Install / app+game container build as <see cref="GameLifetimeScopeCycleEditModeTests"/> so
+    /// <see cref="GameScopePacketServicesRegistry.BindGameScope"/> populates audited static fields.
+    /// </summary>
+    sealed class BuiltGameScopeFixture : IDisposable
+    {
+        public GameObject Root { get; }
+        public GameLifetimeScope Scope { get; }
+
+        readonly GameObject _appGo;
+        readonly GameObject _gameGo;
+        readonly Container _appContainer;
+        readonly IScopedObjectResolver _gameContainer;
+
+        BuiltGameScopeFixture(
+            GameObject root,
+            GameObject appGo,
+            GameObject gameGo,
+            Container appContainer,
+            IScopedObjectResolver gameContainer,
+            GameLifetimeScope scope)
+        {
+            Root = root;
+            _appGo = appGo;
+            _gameGo = gameGo;
+            _appContainer = appContainer;
+            _gameContainer = gameContainer;
+            Scope = scope;
+        }
+
+        public static BuiltGameScopeFixture Create(string gameScopeObjectName)
+        {
+            var root = new GameObject("GameScopeTeardownAuditRoot");
+            L2GameUI gameUi = root.AddComponent<L2GameUI>();
+            SystemUIPacketServices.Bind(ui: gameUi);
+            root.AddComponent<EffectManager>();
+            root.AddComponent<MoveAllCharacters>();
+            root.AddComponent<NameplatesManager>();
+            root.AddComponent<InputManager>();
+            root.AddComponent<ClickManager>();
+            root.AddComponent<TargetManager>();
+            root.AddComponent<CameraController>();
+            root.AddComponent<CharacterInfoWindow>();
+            root.AddComponent<CharacterBuilder>();
+            root.AddComponent<Geodata>();
+            root.AddComponent<WorldCombat>();
+            root.AddComponent<ObjectPoolManager>();
+            root.AddComponent<GravityNpc>();
+            root.AddComponent<DeadManager>();
+            root.AddComponent<PlayerEntity>();
+            root.SetActive(false);
+            root.AddComponent<World>();
+
+            var appGo = new GameObject("AppLifetimeScope");
+            appGo.SetActive(false);
+            appGo.AddComponent<EventProcessor>();
+            appGo.AddComponent<SceneLoader>();
+            appGo.AddComponent<LoginClient>();
+            appGo.AddComponent<GameClient>();
+            appGo.AddComponent<GameManager>();
+            AppLifetimeScope app = appGo.AddComponent<AppLifetimeScope>();
+            app.autoRun = false;
+
+            var gameGo = new GameObject(gameScopeObjectName);
+            gameGo.SetActive(false);
+            GameLifetimeScope game = gameGo.AddComponent<GameLifetimeScope>();
+            game.autoRun = false;
+
+            var appBuilder = new ContainerBuilder();
+            appBuilder.Register<IZoneSessionClipAudio>(_ => NoOpZoneSessionClipAudio.Instance, Lifetime.Singleton);
+            app.Install(appBuilder);
+            object builtApp = appBuilder.Build();
+            Assert.IsInstanceOf<Container>(
+                builtApp,
+                "AppLifetimeScope.Install did not build a VContainer.Container for teardown audit.");
+            var appContainer = (Container)builtApp;
+
+            IScopedObjectResolver gameContainer = appContainer.CreateScope(game.Install);
+            gameGo.SetActive(true);
+
+            DomainPacketServices.Bind(localPlayer: root.GetComponent<PlayerEntity>());
+
+            return new BuiltGameScopeFixture(root, appGo, gameGo, appContainer, gameContainer, game);
+        }
+
+        public void Dispose()
+        {
+            _gameContainer?.Dispose();
+            _appContainer?.Dispose();
+            if (_gameGo != null)
+                UnityEngine.Object.DestroyImmediate(_gameGo);
+            if (_appGo != null)
+                UnityEngine.Object.DestroyImmediate(_appGo);
+            if (Root != null)
+                UnityEngine.Object.DestroyImmediate(Root);
+
+            NetSession[] sessions = UnityEngine.Object.FindObjectsByType<NetSession>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < sessions.Length; i++)
+            {
+                if (sessions[i] != null)
+                    UnityEngine.Object.DestroyImmediate(sessions[i].gameObject);
+            }
+
+            if (App.GameContainer == _gameContainer)
+                App.GameContainer = null;
+            if (App.Container == _appContainer)
+                App.Container = null;
+        }
     }
 
     [Test]
@@ -86,33 +236,32 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
     [Test]
     public void Teardown_clears_registered_game_scope_static_fields()
     {
-        GameLifetimeScope scope = CreateScope("teardown-audit");
-        int id = GameScopeBindingOwner.BeginScope(scope);
-        PopulateAllAuditedStaticFields();
+        using BuiltGameScopeFixture fixture = BuiltGameScopeFixture.Create("teardown-audit");
         AssertAllAuditedStaticFieldsPopulated();
-        GameScopeBindingOwner.MarkBuildCompleted(scope, id);
 
-        GameScopePacketServicesRegistry.TeardownIfOwner(scope);
+        GameScopePacketServicesRegistry.TeardownIfOwner(fixture.Scope);
 
-        AssertNoGameScopeStaticFields(scope);
+        AssertNoGameScopeStaticFields(fixture.Scope);
         Assert.IsNull(ApplyServices.Inventory);
         Assert.IsNull(ApplyServices.Status);
-        DestroyAuditWorld();
-        UnityEngine.Object.DestroyImmediate(scope.gameObject);
     }
 
     [Test]
     public void Destroying_game_lifetime_scope_clears_static_fields_without_manual_teardown()
     {
-        GameLifetimeScope scope = CreateScope("destroy-path");
-        GameScopeBindingOwner.BeginScope(scope);
-        PopulateAllAuditedStaticFields();
-        AssertAllAuditedStaticFieldsPopulated();
+        BuiltGameScopeFixture fixture = BuiltGameScopeFixture.Create("destroy-path");
+        try
+        {
+            AssertAllAuditedStaticFieldsPopulated();
 
-        UnityEngine.Object.DestroyImmediate(scope.gameObject);
+            UnityEngine.Object.DestroyImmediate(fixture.Scope.gameObject);
 
-        AssertNoGameScopeStaticFields(scope);
-        DestroyAuditWorld();
+            AssertNoGameScopeStaticFields(fixture.Scope);
+        }
+        finally
+        {
+            fixture.Dispose();
+        }
     }
 
     [Test]
@@ -120,8 +269,8 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
     {
         GameLifetimeScope scope = CreateScope("incomplete");
         GameScopeBindingOwner.BeginScope(scope);
-        var worldGo = new GameObject("w");
-        World world = worldGo.AddComponent<World>();
+        World world = CreateInactiveWorld("w");
+        GameObject worldGo = world.gameObject;
         NetworkingPacketServices.Bind(world: world);
         IWorldDomainSink domain = CreateDomainSink(world);
         NetworkingPacketServices.Bind(domain: domain);
@@ -139,8 +288,8 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
     {
         GameLifetimeScope scope = CreateScope("twice");
         int id = GameScopeBindingOwner.BeginScope(scope);
-        var worldGo = new GameObject("w");
-        World world = worldGo.AddComponent<World>();
+        World world = CreateInactiveWorld("w");
+        GameObject worldGo = world.gameObject;
         NetworkingPacketServices.Bind(world: world);
         GameScopeBindingOwner.MarkBuildCompleted(scope, id);
 
@@ -156,15 +305,15 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
     {
         GameLifetimeScope older = CreateScope("older");
         int oldId = GameScopeBindingOwner.BeginScope(older);
-        var oldGo = new GameObject("old-world");
-        World oldWorld = oldGo.AddComponent<World>();
+        World oldWorld = CreateInactiveWorld("old-world");
+        GameObject oldGo = oldWorld.gameObject;
         NetworkingPacketServices.Bind(world: oldWorld);
         GameScopeBindingOwner.MarkBuildCompleted(older, oldId);
 
         GameLifetimeScope newer = CreateScope("newer");
         int newId = GameScopeBindingOwner.BeginScope(newer);
-        var newGo = new GameObject("new-world");
-        World newWorld = newGo.AddComponent<World>();
+        World newWorld = CreateInactiveWorld("new-world");
+        GameObject newGo = newWorld.gameObject;
         NetworkingPacketServices.Bind(world: newWorld);
         GameScopeBindingOwner.MarkBuildCompleted(newer, newId);
 
@@ -208,8 +357,8 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
 
         GameLifetimeScope scope = CreateScope("ddol");
         int id = GameScopeBindingOwner.BeginScope(scope);
-        var worldGo = new GameObject("w");
-        World world = worldGo.AddComponent<World>();
+        World world = CreateInactiveWorld("w");
+        GameObject worldGo = world.gameObject;
         NetworkingPacketServices.Bind(world: world);
         LocatorApplyIncomingPacketServices.Bind(gameWorld: world);
         GameScopeBindingOwner.MarkBuildCompleted(scope, id);
@@ -235,8 +384,8 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
     {
         GameLifetimeScope scope = CreateScope("fault");
         int id = GameScopeBindingOwner.BeginScope(scope);
-        var worldGo = new GameObject("w");
-        World world = worldGo.AddComponent<World>();
+        World world = CreateInactiveWorld("w");
+        GameObject worldGo = world.gameObject;
         NetworkingPacketServices.Bind(world: world);
         LocatorApplyIncomingPacketServices.Bind(gameWorld: world);
         GameScopeBindingOwner.MarkBuildCompleted(scope, id);
@@ -261,8 +410,6 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
     [UnityTest]
     public IEnumerator PlayMode_game_scoped_queue_dropped_lobby_queue_runs_after_teardown()
     {
-        yield return new EnterPlayMode();
-
         var host = new GameObject("events");
         EventProcessor events = host.AddComponent<EventProcessor>();
         NetworkingPacketServices.Bind(events: events);
@@ -291,14 +438,12 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
 
         UnityEngine.Object.Destroy(host);
         UnityEngine.Object.Destroy(scope.gameObject);
-        yield return new ExitPlayMode();
+        yield return null;
     }
 
     [UnityTest]
     public IEnumerator PlayMode_restart_cycle_preserves_lobby_and_rebinds_world()
     {
-        yield return new EnterPlayMode();
-
         var eventsGo = new GameObject("events");
         EventProcessor events = eventsGo.AddComponent<EventProcessor>();
         var charGo = new GameObject("char-select");
@@ -311,8 +456,8 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
 
         GameLifetimeScope scopeA = CreateScope("cycle-a");
         int idA = GameScopeBindingOwner.BeginScope(scopeA);
-        var goA = new GameObject("world-a");
-        World worldA = goA.AddComponent<World>();
+        World worldA = CreateInactiveWorld("world-a");
+        GameObject goA = worldA.gameObject;
         NetworkingPacketServices.Bind(world: worldA);
         LocatorApplyIncomingPacketServices.Bind(gameWorld: worldA);
         GameScopeBindingOwner.MarkBuildCompleted(scopeA, idA);
@@ -357,8 +502,8 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
 
         GameLifetimeScope scopeB = CreateScope("cycle-b");
         int idB = GameScopeBindingOwner.BeginScope(scopeB);
-        var goB = new GameObject("world-b");
-        World worldB = goB.AddComponent<World>();
+        World worldB = CreateInactiveWorld("world-b");
+        GameObject goB = worldB.gameObject;
         NetworkingPacketServices.Bind(world: worldB);
         LocatorApplyIncomingPacketServices.Bind(gameWorld: worldB);
         GameScopeBindingOwner.MarkBuildCompleted(scopeB, idB);
@@ -372,44 +517,163 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
         UnityEngine.Object.Destroy(selectorGo);
         UnityEngine.Object.Destroy(goA);
         UnityEngine.Object.Destroy(goB);
-        yield return new ExitPlayMode();
+        yield return null;
     }
 
-    static void PopulateAllAuditedStaticFields()
+    [UnityTest]
+    public IEnumerator PlayMode_double_restart_rebinds_controller_game_domain_paths()
     {
-        s_auditWorldGo = new GameObject("audit-world");
-        World world = s_auditWorldGo.AddComponent<World>();
-        IWorldDomainSink domain = CreateDomainSink(world);
-        AnimationManager anim = new AnimationManager();
-        var player = s_auditWorldGo.AddComponent<PlayerController>();
-        var targets = s_auditWorldGo.AddComponent<TargetManager>();
-        var effects = s_auditWorldGo.AddComponent<EffectManager>();
-        var inventory = s_auditWorldGo.AddComponent<PlayerInventory>();
-        var shortcuts = s_auditWorldGo.AddComponent<PlayerShortcuts>();
-        var position = s_auditWorldGo.AddComponent<PositionValidationController>();
-        StatsConverter stats = new StatsConverter();
-        var html = s_auditWorldGo.AddComponent<HtmlWindow>();
-        var trade = s_auditWorldGo.AddComponent<TradeWindow>();
-        var clan = s_auditWorldGo.AddComponent<ClanWindow>();
+        for (int round = 0; round < 2; round++)
+        {
+            RestartHarness harness = RestartHarness.CreateForRound(round);
+            AssertRestartPathsAlive(harness, round);
 
-        NetworkingPacketServices.Bind(world: world, domain: domain, player: player);
-        WorldApplyPacketServices.Bind(gameWorld: world, domain: domain, player: player);
-        ItemPacketServices.Bind(gameWorld: world, animations: anim, effects: effects);
-        AnimationPacketServices.Bind(animations: anim);
-        LocatorApplyIncomingPacketServices.Bind(
-            gameWorld: world,
-            domain: domain,
-            inventory: inventory,
-            targets: targets,
-            shortcuts: shortcuts,
-            positionValidation: position,
-            html: html,
-            trade: trade,
-            clan: clan);
-        CombatPacketServices.Bind(statsConverter: stats);
-        ServicePacketServices.Bind(statsConverter: stats);
-        StatsConverterPacketServices.Bind(converter: stats);
-        ActionAvailabilityPacketServices.Bind(availability: InterludeActionAvailabilityService.Instance);
+            GameLifetimeScope scope = CreateScope("restart-" + round);
+            int id = GameScopeBindingOwner.BeginScope(scope);
+            GameScopeBindingOwner.MarkBuildCompleted(scope, id);
+            GameScopePacketServicesRegistry.TeardownIfOwner(scope);
+
+            UnityEngine.Object.Destroy(scope.gameObject);
+            harness.DestroyWorld();
+            yield return null;
+
+            harness.SimulateSecondGameStart();
+            AssertRestartPathsAlive(harness, round);
+            harness.Dispose();
+            yield return null;
+        }
+
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator PlayMode_late_world_packet_after_teardown_does_not_throw()
+    {
+        World world = CreateInactiveWorld("late-world");
+        GameObject worldGo = world.gameObject;
+        GameLifetimeScope scope = CreateScope("late-packet");
+        int id = GameScopeBindingOwner.BeginScope(scope);
+        NetworkingPacketServices.Bind(world: world);
+        ControllerPacketServices.Bind(gameWorld: world);
+        GameScopeBindingOwner.MarkBuildCompleted(scope, id);
+
+        bool queued = false;
+        ControllerPacketServices.Queue(() => queued = true);
+        GameScopePacketServicesRegistry.TeardownIfOwner(scope);
+        UnityEngine.Object.Destroy(worldGo);
+        yield return null;
+
+        LogAssert.NoUnexpectedReceived();
+        Assert.IsTrue(ReferenceEquals((object)ControllerPacketServices.GameWorld, null));
+        Assert.IsTrue(ReferenceEquals((object)NetworkingPacketServices.GameWorld, null));
+
+        Assert.DoesNotThrow(() =>
+        {
+            ControllerPacketServices.Queue(() =>
+            {
+                Assert.IsTrue(ReferenceEquals((object)ControllerPacketServices.GameWorld, null));
+            });
+        });
+
+        var eventsGo = new GameObject("late-events");
+        EventProcessor events = eventsGo.AddComponent<EventProcessor>();
+        NetworkingPacketServices.Bind(events: events);
+        for (int i = 0; i < 4 && !queued; i++)
+        {
+            events.SendMessage("Update");
+            yield return null;
+        }
+
+        Assert.IsFalse(queued, "game-scoped queue must be dropped after teardown");
+
+        UnityEngine.Object.Destroy(scope.gameObject);
+        UnityEngine.Object.Destroy(eventsGo);
+        yield return null;
+    }
+
+    static void AssertRestartPathsAlive(RestartHarness harness, int round)
+    {
+        Assert.IsNotNull(ControllerPacketServices.Player, "round " + round + " movement pawn");
+        Assert.IsNotNull(ControllerPacketServices.Targets, "round " + round + " targeting");
+        Assert.IsNotNull(ControllerPacketServices.Input, "round " + round + " input");
+        Assert.IsNotNull(DomainPacketServices.LocalPlayer, "round " + round + " local player");
+        Assert.IsNotNull(GamePacketServices.GameWorld, "round " + round + " game world");
+        Assert.IsNotNull(GamePacketServices.Bus, "round " + round + " event bus");
+        Assert.IsNotNull(InventoryPacketServices.Inventory, "round " + round + " inventory");
+        Assert.IsNotNull(MessagePacketServices.Chat, "round " + round + " chat");
+    }
+
+    sealed class RestartHarness
+    {
+        GameObject _root;
+        GameObject _busGo;
+
+        public static RestartHarness CreateForRound(int round)
+        {
+            var harness = new RestartHarness();
+            harness.Build($"restart-root-{round}");
+            return harness;
+        }
+
+        void Build(string name)
+        {
+            _root = new GameObject(name);
+            _root.SetActive(false);
+            World world = _root.AddComponent<World>();
+            PlayerController player = _root.AddComponent<PlayerController>();
+            player.Initialize();
+            TargetManager targets = _root.AddComponent<TargetManager>();
+            InputManager input = _root.AddComponent<InputManager>();
+            ClickManager clicks = _root.AddComponent<ClickManager>();
+            MoveAllCharacters moves = _root.AddComponent<MoveAllCharacters>();
+            EffectManager effects = _root.AddComponent<EffectManager>();
+            BufferPanel buffer = _root.AddComponent<BufferPanel>();
+            DeadWindow dead = _root.AddComponent<DeadWindow>();
+            PositionValidationController position = _root.AddComponent<PositionValidationController>();
+            PlayerInventory inventory = _root.AddComponent<PlayerInventory>();
+            PlayerEntity local = _root.AddComponent<PlayerEntity>();
+            AnimationManager anim = new AnimationManager();
+            _busGo = new GameObject("restart-bus");
+            _busGo.transform.SetParent(_root.transform);
+            EventBus bus = _busGo.AddComponent<EventBus>();
+
+            InventoryPacketServices.Bind(inventory: inventory);
+            MessagePacketServices.Bind(chat: _root.AddComponent<ChatWindow>());
+
+            ControllerPacketServices.Bind(
+                gameWorld: world,
+                player: player,
+                targets: targets,
+                input: input,
+                clicks: clicks,
+                animations: anim,
+                moves: moves,
+                effects: effects,
+                buffer: buffer,
+                dead: dead,
+                bus: bus,
+                positionValidation: position);
+            GamePacketServices.Bind(gameWorld: world, bus: bus, animations: anim);
+            DomainPacketServices.Bind(localPlayer: local);
+        }
+
+        public void SimulateSecondGameStart()
+        {
+            Build(_root != null ? _root.name : "restart-root-rebind");
+        }
+
+        public void DestroyWorld()
+        {
+            if (_root != null)
+                UnityEngine.Object.Destroy(_root);
+            _root = null;
+            _busGo = null;
+        }
+
+        public void Dispose()
+        {
+            DestroyWorld();
+        }
     }
 
     static IWorldDomainSink CreateDomainSink(World world) =>
@@ -417,13 +681,6 @@ public sealed class GameScopePacketServicesTeardown2825EditModeTests
             new WorldPacketApply(null, null, null, null, null, null, null, null, null),
             world,
             null);
-
-    static void DestroyAuditWorld()
-    {
-        if (s_auditWorldGo != null)
-            UnityEngine.Object.DestroyImmediate(s_auditWorldGo);
-        s_auditWorldGo = null;
-    }
 
     static void AssertAllAuditedStaticFieldsPopulated()
     {

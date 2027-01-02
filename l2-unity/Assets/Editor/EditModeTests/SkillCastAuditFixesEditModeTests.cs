@@ -15,6 +15,7 @@ public sealed class SkillCastAuditFixesEditModeTests
 
     readonly List<(float delay, Action action)> _delayed = new List<(float, Action)>();
     Action<float, Action> _previousDelayed;
+    Action<float, Action> _previousDelayedScaled;
     PlayerEntity _previousLocal;
 
     GameObject _casterRoot;
@@ -26,8 +27,7 @@ public sealed class SkillCastAuditFixesEditModeTests
     public void SetUp()
     {
         _delayed.Clear();
-        _previousDelayed = InterludeSfxBridge.PlayDelayed;
-        InterludeSfxBridge.PlayDelayed = (delay, action) => _delayed.Add((delay, action));
+        EditModeCastSoundScheduleHarness.WireDelayedCapture(_delayed, out _previousDelayedScaled, out _previousDelayed);
         _previousLocal = DomainPacketServices.LocalPlayer;
 
         _casterRoot = new GameObject("audit-caster");
@@ -46,7 +46,7 @@ public sealed class SkillCastAuditFixesEditModeTests
     [TearDown]
     public void TearDown()
     {
-        InterludeSfxBridge.PlayDelayed = _previousDelayed;
+        EditModeCastSoundScheduleHarness.RestoreDelayedCapture(_previousDelayedScaled, _previousDelayed);
         SkillCastSound.EndCast(CasterId);
         DomainPacketServices.Bind(localPlayer: _previousLocal);
         if (_casterRoot != null)
@@ -67,12 +67,13 @@ public sealed class SkillCastAuditFixesEditModeTests
 
     static void BeginCastSound(Entity caster, MagicSkillUseDto dto)
     {
-        // EditMode has skillsoundgrp rows but not streamed audio clips; missing-asset logs are expected.
-        LogAssert.Expect(LogType.Error, new Regex(
-            "\\[SkillCastSound\\] missing clip .* skill=" + dto.SkillId + " "));
-        LogAssert.Expect(LogType.Error, new Regex(
-            "\\[SkillCastSound\\] voice missing skillId=" + dto.SkillId + " "));
-        SkillCastSound.OnMagicSkillUse(caster, dto);
+        if (caster is PlayerEntity player)
+            EditModeWindStrike1177Voice.ConfigureHumanMageCaster(player);
+        EditModeWindStrike1177Voice.OnMagicSkillUseWithStubbedCastClips(caster, dto);
+        if (caster is Entity entity)
+            EditModeCastSoundScheduleHarness.ApplyPlanTimingForDto(entity, dto);
+        int gen = SkillCastSound.ScheduleGenerationForTests(CasterId);
+        SkillCastEndLedger.BindPipelineCast(CasterId, (ulong)gen, dto.SkillId);
     }
 
     [Test]
@@ -98,25 +99,36 @@ public sealed class SkillCastAuditFixesEditModeTests
     [Test]
     public void TryPlayExplode_before_release_defers_until_release_timer()
     {
-        MagicSkillUseDto dto = Use(1177, 2500, TargetId);
-        BeginCastSound(_caster, dto);
-        Assert.GreaterOrEqual(_delayed.Count, 2, "RELEASE and EXPLODE timers");
+        AudioClip voiceStub = AudioClip.Create("audit-voice-stub", 100, 1, 1000, false);
+        Func<string, AudioClip> previousLoad = InterludeSfxBridge.LoadClip;
+        InterludeSfxBridge.LoadClip = path =>
+            path != null && path.Contains("SkillVoice") ? voiceStub : previousLoad(path);
+        try
+        {
+            MagicSkillUseDto dto = Use(1177, 2500, TargetId);
+            BeginCastSound(_caster, dto);
+            Assert.GreaterOrEqual(_delayed.Count, 2, "RELEASE and EXPLODE timers");
 
-        Action release = _delayed[0].action;
-        Action explode = _delayed[1].action;
+            Action release = _delayed[0].action;
+            Action explode = _delayed[1].action;
 
-        explode();
-        Assert.IsTrue(
-            SkillCastSound.TryGetPendingExplodeState(CasterId, out bool pending, out bool played) && pending && !played,
-            "early explode timer must defer, not drop");
+            explode();
+            Assert.IsTrue(
+                SkillCastSound.TryGetPendingExplodeState(CasterId, out bool pending, out bool played) && pending && !played,
+                "early explode timer must defer, not drop");
 
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=1177 phase=shot"));
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=1177 "));
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=1177 phase=exp"));
-        LogAssert.Expect(LogType.Log, new Regex("\\[CastSync\\] PIPELINE.hit EXPLODE "));
-        release();
-        Assert.IsTrue(
-            SkillCastSound.TryGetPendingExplodeState(CasterId, out pending, out played) && !pending && played,
-            "release must flush deferred explode");
+            LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=1177 phase=shot"));
+            LogAssert.Expect(LogType.Log, new Regex("\\[CastSync\\] VOICE play=M_HMagician_Shot"));
+            LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=1177 phase=exp"));
+            LogAssert.Expect(LogType.Log, new Regex("\\[CastSync\\] PIPELINE.hit EXPLODE "));
+            release();
+            Assert.IsTrue(
+                SkillCastSound.TryGetPendingExplodeState(CasterId, out pending, out played) && !pending && played,
+                "release must flush deferred explode");
+        }
+        finally
+        {
+            InterludeSfxBridge.LoadClip = previousLoad;
+        }
     }
 }

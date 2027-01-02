@@ -14,6 +14,9 @@ public partial class ClickManager
             return;
         }
 
+        if (LocalMovementReconcile.IsLocalPlayerMovementBlocked())
+            return;
+
         _lastClickPosition = hit.point;
 
         StopFollow();
@@ -90,6 +93,13 @@ public partial class ClickManager
         int objectId = local.Identity != null ? local.Identity.Id : 0;
         Vector3 from = player.transform.position;
         LocalMovementReconcile.NoteLocalMovePrediction(from);
+        int moveSerial = LocalMovementReconcile.CurrentLocalMoveSerial;
+        bool running = local.Running;
+        if (_pathFinder != null)
+            _pathFinder.BeginLocalPredictedMove(from, destination, running, moveSerial);
+        else
+            Debug.LogError("[ClickManager] PathFinderController is missing; local click path prediction is disabled.");
+
         CharMoveToLocationDto dto = CharMoveToLocationDto.FromUnity(objectId, destination, from);
         state.ChangeIntention(Intention.INTENTION_MOVE_TO, dto);
     }

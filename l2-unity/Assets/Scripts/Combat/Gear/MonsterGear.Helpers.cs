@@ -59,27 +59,22 @@ public partial class MonsterGear : Gear
         }
     }
 
-    public void SetPositionArrowRandomlyNearCenter(GameObject attach, Transform targetBone, Vector3 hitDirection, bool isFrontOrBackHit = false)
+    public void SetPositionArrowRandomlyNearCenter(
+        GameObject attach,
+        Transform targetBone,
+        Vector3 hitPoint,
+        Vector3 hitDirection,
+        bool isFrontOrBackHit = false)
     {
-        Quaternion originalRotation = attach.transform.rotation;
+        if (attach == null || targetBone == null)
+            return;
 
-  
-        float baseLength = 0.1f;
-        float lengthVariation = 0.1f;
-
-  
         if (isFrontOrBackHit)
         {
-            lengthVariation = 0.05f;
+            float jitter = Random.Range(-0.05f, 0.05f);
+            hitPoint += targetBone.right * jitter;
         }
 
-
-        float arrowLength = baseLength + (Random.Range(-lengthVariation, lengthVariation));
-
-        Vector3 arrowCenterPosition = targetBone.position - (hitDirection * (arrowLength * 0.5f));
-        attach.transform.position = arrowCenterPosition;
-        attach.transform.SetParent(targetBone);
-        attach.transform.forward = hitDirection;
-        attach.transform.rotation = originalRotation;
+        StuckArrowAttach.ParentOnBone(attach, targetBone, hitPoint, hitDirection);
     }
 }

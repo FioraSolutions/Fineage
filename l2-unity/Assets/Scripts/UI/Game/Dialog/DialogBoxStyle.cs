@@ -47,4 +47,19 @@ public static class DialogBoxIds
 
     /// <summary>DuelManager.uc <c>DIALOG_ASK_START</c> — accepts / declines an incoming duel challenge.</summary>
     public const int DuelAsk = 3;
+
+    /// <summary>RecipeBookWnd.uc destroy confirm (<c>DialogShow(4)</c> / event 1710).</summary>
+    public const int RecipeBookDestroy = 4;
+
+    /// <summary>PetWnd.uc <c>DIALOG_GIVEITEMTOPET</c> (2222) — stack count when giving / taking pet items.</summary>
+    public const int PetGiveItemCount = 5;
+
+    /// <summary><c>ShopWnd.uc</c> / <c>PrivateShopWnd.uc</c> DIALOG_TOP_TO_BOTTOM (111) — top list → cart qty.</summary>
+    public const int ShopTopToBottom = 111;
+
+    /// <summary><c>ShopWnd.uc</c> / <c>PrivateShopWnd.uc</c> DIALOG_BOTTOM_TO_TOP (222) — cart → top qty.</summary>
+    public const int ShopBottomToTop = 222;
+
+    /// <summary><c>PrivateShopWnd.uc</c> DIALOG_EDIT_SHOP_MESSAGE (555) — store display message (style 2 text box).</summary>
+    public const int EditShopMessage = 555;
 }

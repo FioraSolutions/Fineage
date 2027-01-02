@@ -12,6 +12,8 @@ public static class AppliedGameOptions
     public const string DeclineDuelsKey = "opt.optionwnd.declineduels";
     /// <summary>Interlude <c>ShowZoneTitle</c> / OptionWnd <c>ZoneNameBox</c> (LiveOptionWndStore <c>region</c>).</summary>
     public const string ShowRegionKey = "opt.optionwnd.region";
+    /// <summary>Interlude <c>HideDropItem</c> / OptionWnd <c>DropItemBox</c> (LiveOptionWndStore <c>hidedrop</c>).</summary>
+    public const string HideDroppedItemsKey = "opt.optionwnd.hidedrop";
 
     /// <summary>PartyLooting 0 Finders Keepers .. 4 By turn including spoil.</summary>
     public const int MinPartyLoot = 0;
@@ -44,6 +46,9 @@ public static class AppliedGameOptions
 
     /// <summary>Whether zone region titles are shown (default on, matching <see cref="OptionWndState.CreateDefault"/>).</summary>
     public static bool ShowRegion() => Prefs.GetInt(ShowRegionKey, 1) == 1;
+
+    /// <summary>When true, ground drop item name labels are hidden (retail OptionWnd Hide Dropped Item(s)).</summary>
+    public static bool HideDroppedItems() => Prefs.GetInt(HideDroppedItemsKey, 0) == 1;
 
 #if UNITY_INCLUDE_TESTS
     public static void SetTestPreferences(IOptionPreferences prefs) => _prefs = prefs;

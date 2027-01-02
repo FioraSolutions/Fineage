@@ -7,9 +7,17 @@ public static partial class PlayerLocomotionCrossFade
     {
         if (controller == null || string.IsNullOrEmpty(stateName))
             return false;
+
+        bool stateMatches;
         if (controller is BaseAnimationController body)
-            return IsAlreadyPlaying(body.GetVisibleState(layer), stateName);
-        return IsAlreadyPlaying(controller.GetAnimator(), stateName, layer);
+            stateMatches = IsAlreadyPlaying(body.GetVisibleState(layer), stateName);
+        else
+            stateMatches = IsAlreadyPlaying(controller.GetAnimator(), stateName, layer);
+
+        if (!stateMatches)
+            return false;
+
+        return LocomotionClipMatchesStateWeaponSuffix(controller.GetAnimator(), stateName, layer);
     }
 
     public static bool ShouldSkip(
@@ -54,6 +62,8 @@ public static partial class PlayerLocomotionCrossFade
             return false;
         }
 
+        // Locomotion crossfades use fixed wall-clock; wait/atkwait cycle rate must not scale the blend via root speed.
+        AnimPlayback.RestoreAnimatorSpeed(controller);
         float duration = fixedDuration ?? LocomotionCrossFadeSettings.ResolveDuration(stateName, controller);
         controller.CrossFadeInFixedTime(stateName, duration);
         return true;

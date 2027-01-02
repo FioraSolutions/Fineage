@@ -16,10 +16,24 @@ public sealed class TargetWindowClanAllyExpanded2495EditModeTests
 
     const string StyleSheetAssetPath = "Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss";
 
+    const int LocalObjectId = 42_501;
+
     [SetUp]
     public void SetUp()
     {
         InterludeWindowLayout.ResetForEditModeTests();
+        TargetKindResolver.ResolveLocalPlayerObjectId = () => LocalObjectId;
+        var table = new SysStringTable();
+        TablePacketServices.Bind(sysStrings: table);
+        table.Initialize();
+        FineageLocalization.EnsureLoaded();
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        TargetKindResolver.ResolveLocalPlayerObjectId = null;
+        TablePacketServices.Bind(sysStrings: null);
     }
 
     static VisualElement LoadTargetWnd()
@@ -56,22 +70,23 @@ public sealed class TargetWindowClanAllyExpanded2495EditModeTests
     [Test]
     public void TargetWindowExpandedAndCollapsedPlayerPledgeStaysInsideFrame()
     {
-        VisualElement windowEle = LoadTargetWnd();
+        var host = new VisualElement();
+        host.style.width = 1920f;
+        host.style.height = 1080f;
         var go = new GameObject("TargetWindow2495Test");
         try
         {
             TargetWindow tw = go.AddComponent<TargetWindow>();
-            SetPrivateField(tw, "_windowEle", windowEle);
-            SetPrivateField(tw, "_expandButton", windowEle.Q<Button>("ExpandBtn"));
-            SetPrivateField(tw, "_propertiesRow", windowEle.Q<VisualElement>("NpcInfo"));
-            SetPrivateField(tw, "_clanRows", windowEle.Q<VisualElement>("ClanRows"));
-            SetPrivateField(tw, "_HPBarBG", windowEle.Q<VisualElement>("barHP"));
-            SetPrivateField(tw, "_HPBar", windowEle.Q<VisualElement>("barHP__fill"));
+            tw.BuildForEditModeTests(host);
+            VisualElement windowEle = (VisualElement)typeof(TargetWindow)
+                .GetField("_windowEle", BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(tw);
+            Assert.IsNotNull(windowEle);
 
             var targetData = new TargetData(null);
             SetPrivateField(targetData, "_identity", new EntityIdentity
             {
-                Id = 1001,
+                Id = LocalObjectId,
                 EntityType = EntityType.User,
                 Owned = true,
                 Name = "TestPlayer",
@@ -106,8 +121,8 @@ public sealed class TargetWindowClanAllyExpanded2495EditModeTests
 
             Label pledgeName = windowEle.Q<Label>("txtPledgeName");
             Label allyName = windowEle.Q<Label>("txtPledgeAllianceName");
-            Assert.AreEqual(TargetWindow.NoClanText, pledgeName.text);
-            Assert.AreEqual(TargetWindow.NoAllianceText, allyName.text);
+            Assert.AreEqual(TargetWindow.ResolveNoClanPlaceholder(), pledgeName.text);
+            Assert.AreEqual(TargetWindow.ResolveNoAlliancePlaceholder(), allyName.text);
             StringAssert.Contains("width: 25px", Rule(File.ReadAllText(StyleSheetAssetPath), ".il-native-target-clan-label"));
 
             InvokePrivate(tw, "SetExpanded", false);

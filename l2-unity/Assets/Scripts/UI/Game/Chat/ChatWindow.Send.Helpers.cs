@@ -111,6 +111,10 @@ public partial class ChatWindow
                 new GeneralManufactureAction().UseAction();
                 return;
 
+            case ChatPlayerCommandRouteKind.Evaluate:
+                new RecommendAction().UseAction();
+                return;
+
             case ChatPlayerCommandRouteKind.UserCommand:
                 ZoneCommands.Send(new RequestUserCommandCommand(route.CommandId));
                 return;

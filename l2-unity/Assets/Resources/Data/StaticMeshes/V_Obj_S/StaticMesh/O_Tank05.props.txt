@@ -1,20 +1,19 @@
-Materials[2] =
+Materials[3] =
 {
     Materials[0] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Texture'V_Obj_T.Speaking_Town_T.O_water00_L'
+        Material = Texture'V_Obj_T.roof.O_roof06'
         EnableCollision = true
-        
     }
     Materials[1] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
-        Material = Texture'V_Obj_T.Speaking_Town_T.O_wood1_L'
+        Material = Texture'V_Obj_T.Wood.O_wood'
         EnableCollision = true
-        
+    }
+    Materials[2] =
+    {
+        Material = Texture'V_Obj_T.water.O_water00'
+        EnableCollision = true
     }
 }
 UseSimpleLineCollision = false

@@ -195,7 +195,7 @@ public static class L2SocialAnimImporter
             seenSocial.Add(seq);
             if (have.Contains(seq))
             {
-                skipped.Add(seq + "(exists)");
+                skipped.Add(seq + "(exists; run L2SocialClipMeterReconform if meter contract regressed)");
                 continue;
             }
 

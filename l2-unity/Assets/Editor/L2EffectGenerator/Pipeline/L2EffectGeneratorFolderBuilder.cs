@@ -90,8 +90,13 @@ public static class L2EffectGeneratorFolderBuilder
             {
                 if (IsEmitterlessProjectile(ucPaths[i], result.ErrorMessage))
                 {
-                    result.LogLines.Add("skip emitterless projectile " + ucPaths[i]);
+                    if (!TryAddEmitterlessProjectilePlanned(result, normalizedRoot, ucPaths[i]))
+                    {
+                        return false;
+                    }
+
                     result.ErrorMessage = null;
+                    result.LogLines.Add("planned emitterless projectile " + ucPaths[i]);
                     continue;
                 }
 
@@ -261,12 +266,47 @@ public static class L2EffectGeneratorFolderBuilder
         return BuildPlannedPrefabs(effectRootPath, result, bindToGlobalEffect, createComposite: true);
     }
 
+    /// <summary>
+    /// Mob skill leaf classes (#3050 group E): one LineageEffect class per prefab, no launch-table composite.
+    /// </summary>
+    public static BuildResult CreateLeafPrefabsFromFolder(
+        string effectRootPath,
+        string effectNameOverride,
+        int preferredSkillId = 0)
+    {
+        if (!TryPlanFromFolder(
+                effectRootPath,
+                effectNameOverride,
+                preferredSkillId,
+                out BuildResult result,
+                requireUniqueSkillId: false))
+        {
+            return result;
+        }
+
+        return BuildPlannedPrefabs(effectRootPath, result, bindToGlobalEffect: false, createComposite: false);
+    }
+
     static BuildResult BuildPlannedPrefabs(
         string effectRootPath,
         BuildResult result,
         bool bindToGlobalEffect,
         bool createComposite)
     {
+        if (createComposite &&
+            result.SkillVisualId > 0 &&
+            !L2EffectSkillLaunchTable.TryValidateCompositeLaunchCoverage(
+                result.SkillVisualId,
+                result.Planned,
+                out string launchCoverageError))
+        {
+            result.Success = false;
+            result.ErrorMessage = launchCoverageError;
+            result.LogLines.Add("Launch coverage: ERROR " + launchCoverageError);
+            return result;
+        }
+
+        L2EffectSkillLaunchTable.ApplyUseCastWindowFromLaunchTable(result.SkillVisualId, result.Planned);
 
         AssetDatabase.StartAssetEditing();
         try
@@ -461,6 +501,50 @@ public static class L2EffectGeneratorFolderBuilder
     /// Interlude shot scripts (s_u003_d and the like) extend NSkillProjectile and carry
     /// speed only. The particles live in sibling emitter classes in the same folder.
     /// </summary>
+    static bool TryAddEmitterlessProjectilePlanned(
+        BuildResult result,
+        string effectRootPath,
+        string ucAssetPath)
+    {
+        string full = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ucAssetPath));
+        if (!File.Exists(full))
+        {
+            result.ErrorMessage = "UC file not found: " + ucAssetPath;
+            return false;
+        }
+
+        UcFileInfo ucInfo = L2EffectUcEmitterParser.ParseFileText(File.ReadAllText(full));
+        string className = ucInfo.ClassName;
+        if (string.IsNullOrWhiteSpace(className))
+        {
+            className = Path.GetFileNameWithoutExtension(ucAssetPath);
+        }
+
+        string folderName = className;
+        result.Planned.Add(new PlannedFolder
+        {
+            Label = className.ToUpperInvariant(),
+            FolderName = folderName,
+            AssetPath = effectRootPath + "/" + folderName,
+            SourceUcPath = ucAssetPath,
+            Suffix = string.Empty,
+            ClassName = className,
+            ExtendsClass = ucInfo.ExtendsClass,
+            IsProjectile = ucInfo.IsProjectile,
+            IsHomeFlight = false,
+            IsTargetTrailer = false,
+            HasAcceptsProjectors = ucInfo.HasAcceptsProjectors,
+            HasBeamEmitter = false,
+            ProjectileSpeedUnreal = ucInfo.Speed,
+            HasProjectileSpeed = ucInfo.HasSpeed,
+            ProjectileAccSpeedUnreal = ucInfo.AccSpeed,
+            HasProjectileAccSpeed = ucInfo.HasAccSpeed,
+            CopyUcIntoFolder = false,
+            UseCastWindow = false
+        });
+        return true;
+    }
+
     static bool IsEmitterlessProjectile(string ucAssetPath, string parseError)
     {
         if (string.IsNullOrEmpty(parseError) ||

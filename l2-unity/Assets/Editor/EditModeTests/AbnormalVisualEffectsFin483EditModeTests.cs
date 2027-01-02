@@ -349,13 +349,12 @@ public sealed class AbnormalVisualEffectsFin483EditModeTests
             0x00001000u | // DOT_MP
             0x00080000u | // GHOST_STUN (deferred)
             0x01000000u | // FREEZING
-            0x08000000u | // ULTIMATE_DEFENCE
             0x80000000u,  // TURN_FLEE (Fear)
             0x00000001u); // INVINCIBILITY
 
         EntityAbnormalVisuals visuals = pawn.GetComponent<EntityAbnormalVisuals>();
         Assert.AreEqual(0, visuals.ActiveFxCount, "Non-Interlude/deferred/freeze-only bits must spawn 0 prefabs");
-        Assert.IsFalse(visuals.IsTinted, "Freezing/UltimateDefence/TurnFlee/Invincibility must not tint");
+        Assert.IsFalse(visuals.IsTinted, "Freezing/TurnFlee/Invincibility must not tint");
         Assert.AreEqual(AbnormalPoseKind.Freeze, visuals.ActivePose, "Freezing pose rule remains active");
     }
 

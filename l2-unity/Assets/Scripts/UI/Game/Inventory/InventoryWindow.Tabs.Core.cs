@@ -23,7 +23,7 @@ public partial class InventoryWindow
 
             VisualElement tabHeaderElement = _tabHeaderTemplate.CloneTree()[0];
             tabHeaderElement.name = _tabs[i].TabName;
-            tabHeaderElement.Q<Label>().text = _tabs[i].TabName == "Items" ? "Item" : _tabs[i].TabName;
+            tabHeaderElement.Q<Label>().text = InventoryWindow.ResolveTabHeaderText(_tabs[i].TabName);
 
             tabHeaderHost.Add(tabHeaderElement);
             tabContainer.Add(tabElement);
@@ -46,6 +46,7 @@ public partial class InventoryWindow
             InventoryPacketServices.Inventory.RefreshWindow();
         RefreshWeightFromPlayer();
         RefreshHennaSlots();
+        ApplyInventoryStaticLabels();
     }
 
     static string ResolveTabPageName(InventoryTab tab)
@@ -62,6 +63,10 @@ public partial class InventoryWindow
     {
         if (_activeTab != switchTo)
         {
+            L2SlotManager slots = HudCorePacketServices.Slots;
+            if (slots != null)
+                slots.CancelInventoryDragIfAny();
+
             if (_activeTab != null)
             {
                 _activeTab.TabContainer.AddToClassList("unselected-tab");

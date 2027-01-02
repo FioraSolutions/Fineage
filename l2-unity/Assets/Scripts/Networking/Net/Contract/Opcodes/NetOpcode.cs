@@ -20,6 +20,10 @@ namespace Fineage.Net.Contract
         public const ushort DeleteCharacter = 0x0209;
         public const ushort DeleteResult = 0x020A;
         public const ushort RestoreCharacter = 0x020B;
+        public const ushort ListServers = 0x020C;
+        public const ushort ServerList = 0x020D;
+        public const ushort SelectServer = 0x020E;
+        public const ushort SelectServerResult = 0x020F;
 
         // World 0x03xx (zone port)
         public const ushort ZoneAuth = 0x0301;
@@ -79,7 +83,16 @@ namespace Fineage.Net.Contract
         public const ushort QuestList = 0x0332;
         /// <summary>Zone → client: Mobius quest radar arrow target (ShowRadar / RadarControl).</summary>
         public const ushort QuestDirection = 0x0344;
-        // 0x0345 retired: server-side per-NPC quest marks (the retail client decides marks itself, APawn::IsShowQuestMark).
+        /// <summary>
+        /// Zone → attacker only: an <see cref="AttackRequest"/> was refused (force gate, cast, peace, LOS, …).
+        /// Replaces the retired server-side quest-mark opcode; retail marks stay client-side.
+        /// </summary>
+        public const ushort AttackRefused = 0x0345;
+        /// <summary>
+        /// Zone → owner: Mobius <c>ActionFailed</c> (retail 0x25). Empty body — unlocks the client without changing
+        /// movement, cast swing, or gait (<see cref="ChangeMoveType"/>).
+        /// </summary>
+        public const ushort ActionFailed = 0x034A;
         /// <summary>Zone → client: Mobius <c>ExShowQuestMark(questId)</c> after a quest cond change (retail QuestTreeWnd event 730).</summary>
         public const ushort ShowQuestMark = 0x0347;
         /// <summary>Zone → client: newbie tutorial UI (TutorialShowHtml, question mark, client events).</summary>
@@ -486,6 +499,10 @@ namespace Fineage.Net.Contract
         public const ushort RequestTutorialQuestionMark = 0x03FE;
         /// <summary>Client → zone: Mobius <c>RequestTutorialClientEvent</c> (retail <c>0x7E</c>): an enabled client event fired.</summary>
         public const ushort RequestTutorialClientEvent = 0x03FF;
+        /// <summary>Client → zone: clan hall / castle gate confirm answer (<c>DoorGateAnswerNetMsg.Response</c>: 1 yes, 0 no).</summary>
+        public const ushort DoorGateAnswer = 0x0400;
+        /// <summary>Client → zone: Mobius <c>RequestEvaluate</c> (retail wire <c>0xB9</c>). Body: int32 target object id.</summary>
+        public const ushort EvaluateRequest = 0x0401;
         /// <summary>Client → zone: <c>RequestOustFromPartyRoom</c> (wire 0xD0 0x01).</summary>
         public const ushort RequestPartyRoomOust = unchecked((ushort)(NetOpcodeMobius.ExClientBase | 0x01));
         /// <summary>Client → zone: <c>RequestDismissPartyRoom</c> (wire 0xD0 0x02).</summary>
@@ -530,6 +547,15 @@ namespace Fineage.Net.Contract
         public const ushort RequestPCCafeCouponUse = unchecked((ushort)(NetOpcodeMobius.ExClientBase | 0x20));
         /// <summary>Zone → client: Mobius <c>ExPCCafePointInfo</c> (wire 0xFE 0x31). ServerPackets.java:257.</summary>
         public const ushort ExPCCafePointInfo = unchecked((ushort)(NetOpcodeMobius.ExServerBase | 0x31));
+        /// <summary>Zone → client: aCis <c>ExStorageMaxCount</c> (wire 0xFE 0x2E).</summary>
+        public const ushort ExStorageMaxCount = unchecked((ushort)(NetOpcodeMobius.ExServerBase | 0x2E));
+        /// <summary>Zone → client: aCis <c>PledgeSkillList</c> (wire 0xFE 0x39).</summary>
+        public const ushort PledgeSkillList = unchecked((ushort)(NetOpcodeMobius.ExServerBase | 0x39));
+        /// <summary>
+        /// Client → zone: retail / Mobius / aCis <c>Appearing</c>, opcode <c>0x30</c>, empty body.
+        /// aCis <c>Appearing.java</c> replies with <c>UserInfo</c> after a client-local teleport.
+        /// </summary>
+        public const ushort Appearing = 0x0030;
         /// <summary>
         /// Client → zone: Interlude C2S <c>RequestItemList</c>, opcode <c>0x0F</c>, empty body.
         /// Mobius CT_0 Interlude <c>ClientPackets.REQUEST_ITEM_LIST(0x0F, RequestItemList::new)</c>

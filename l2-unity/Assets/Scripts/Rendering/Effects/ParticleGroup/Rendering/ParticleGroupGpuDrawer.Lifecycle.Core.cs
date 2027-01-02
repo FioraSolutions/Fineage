@@ -61,7 +61,8 @@ public sealed partial class ParticleGroupGpuDrawer
         layer = first.gameObject.layer;
         // Unity 6.0 RenderParams has no sortingLayerID/sortingOrder.
         // MeshRenderer.sortingOrder still applies to GO draws; GPU uses rendererPriority.
-        rendererPriority = first.sortingOrder != 0 ? first.sortingOrder : first.rendererPriority;
+        // sortingOrder 0 is valid (bottom UC emitter after L2FxEmitterIndexDrawOrder.Apply).
+        rendererPriority = first.sortingOrder;
         for (int m = 0; m < materials.Length; m++)
         {
             if (materials[m] != null)

@@ -112,10 +112,9 @@ public partial class EnchantWindow : L2PopupWindow
 
     private string GetChooseTargetPrompt()
     {
-        string sys = TablePacketServices.SysStrings != null
-            ? TablePacketServices.SysStrings.GetInterlude(ItemEnchantSessionState.SysStringChooseTarget)
-            : null;
-        return !string.IsNullOrEmpty(sys) ? sys : "Choose Enchant Target";
+        if (!TryGetSysstring(ItemEnchantSessionState.SysStringChooseTarget, out string sys))
+            return string.Empty;
+        return sys;
     }
 
     private void UpdateControlsInteractivity(bool interactive)

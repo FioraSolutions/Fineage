@@ -83,12 +83,34 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
 
         projectile.isActive = false;
         if (projectile.prefab != null)
-        {
-            CompositeProjectileLaunchHelper.SetPartVisualsVisible(projectile.prefab.transform, false);
-            if (projectile.impactType == ProjectileImpactType.EffectOnly)
-                DestroyProjectileObject(projectile.prefab);
-        }
+            ReleaseProjectilePrefab(projectile);
 
         activeProjectiles.Remove(projectileId);
+    }
+
+    void ReleaseProjectilePrefab(ProjectileData projectile)
+    {
+        GameObject prefab = projectile.prefab;
+        if (prefab == null)
+            return;
+
+        if (projectile.impactType == ProjectileImpactType.ArrowStick)
+        {
+            if (prefab.transform.parent != null)
+                return;
+
+            CompositeProjectileLaunchHelper.SetPartVisualsVisible(prefab.transform, false);
+            prefab.transform.SetParent(null, false);
+            prefab.SetActive(false);
+            if (ObjectPoolPacketServices.Pool == null
+                || !ObjectPoolPacketServices.Pool.ReturnToPool(ObjectType.Arrow, prefab))
+                DestroyProjectileObject(prefab);
+            return;
+        }
+
+        if (ProjectileImpactTeardown.ShouldHideVisualsOnRemoval(projectile.impactType))
+            CompositeProjectileLaunchHelper.SetPartVisualsVisible(prefab.transform, false);
+        if (ProjectileImpactTeardown.ShouldDestroyPrefabOnRemoval(projectile.impactType))
+            DestroyProjectileObject(prefab);
     }
 }
