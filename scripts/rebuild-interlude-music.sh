@@ -12,6 +12,7 @@ if [[ ! -d "$music_dir" ]]; then
 fi
 
 python3 tools/interlude-extract/import_interlude_music_ogg.py --client-root "$client_root"
+python3 tools/interlude-extract/scaffold_fmod_music_events.py
 fspro="$repo_root/l2-unity-fmod/l2-unity-fmod.fspro"
 fmodstudiocl="/Applications/FMOD Studio.app/Contents/MacOS/fmodstudiocl"
 if [[ ! -x "$fmodstudiocl" ]]; then
@@ -22,4 +23,5 @@ fi
 "$fmodstudiocl" -build -banks Music "$fspro"
 cp -f "$repo_root/l2-unity-fmod/Build/Desktop/Music.bank" "$repo_root/l2-unity/Assets/StreamingAssets/Music.bank"
 python3 tools/interlude-extract/build_official_music_bank_events.py --write
+python3 tools/interlude-extract/build_official_music_bank_events.py --audit
 echo "rebuild-interlude-music: done"

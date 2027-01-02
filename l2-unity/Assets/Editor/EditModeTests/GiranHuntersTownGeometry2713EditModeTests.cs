@@ -21,7 +21,15 @@ public sealed class GiranHuntersTownGeometry2713EditModeTests
     const string GiranCenterTile = "22_22";
     const string HuntersCenterTile = "23_20";
 
+    static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+
     static string TileFolder(string tile) => "Assets/Resources/Data/Maps/" + tile;
+
+    static string PlacementT3dPath(string tile)
+    {
+        L2MetaDump placementDump = L2MetaDumpResolver.Resolve(RepoRoot, tile);
+        return L2MetaDumpResolver.RequireT3dPath(placementDump);
+    }
 
     [Test]
     public void Town_tiles_are_listed_in_TileStreamingManifest()
@@ -98,7 +106,7 @@ public sealed class GiranHuntersTownGeometry2713EditModeTests
     [Test]
     public void Giran_22_22_t3d_declares_substantial_BSP_brush_set()
     {
-        string t3dPath = Path.Combine(Application.dataPath, "Resources/Data/Maps/22_22/Meta/22_22.t3d");
+        string t3dPath = PlacementT3dPath(GiranCenterTile);
         Assert.IsTrue(File.Exists(t3dPath), t3dPath);
         string text = File.ReadAllText(t3dPath);
         int brushActors = 0;

@@ -40,8 +40,11 @@ internal static class L2FxFlipbookCpuReference
             maxUv -= halfTexel;
         }
 
-        Vector2 t = new Vector2(Mathf.Clamp01(uv01.x), Mathf.Clamp01(uv01.y));
-        return new Vector2(Mathf.Lerp(minUv.x, maxUv.x, t.x), Mathf.Lerp(minUv.y, maxUv.y, t.y));
+        float tx = Mathf.Clamp01(uv01.x);
+        float ty = Mathf.Clamp01(uv01.y);
+        return new Vector2(
+            Mathf.Lerp(minUv.x, maxUv.x, tx),
+            Mathf.Lerp(minUv.y, maxUv.y, ty));
     }
 
     public static int RandomSubdivisionFrameExclusive(

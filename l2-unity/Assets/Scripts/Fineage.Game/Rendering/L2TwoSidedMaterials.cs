@@ -135,6 +135,8 @@ public static class L2TwoSidedMaterials
     {
         _propsForPackageCache?.Clear();
         _shaderShortNameIndex = null;
+        if (_sources != null)
+            RebuildPropsRefCatalog();
     }
 
     static void LoadSources(List<Source> raw)
@@ -220,6 +222,24 @@ public static class L2TwoSidedMaterials
         }
 
         BuildShaderShortNameIndex();
+        RebuildPropsRefCatalog();
+    }
+
+    static void RebuildPropsRefCatalog()
+    {
+        var rows = new List<L2Ue2PropsRefCatalog.IndexRow>(_sources.Count);
+        for (int i = 0; i < _sources.Count; i++)
+        {
+            Source source = _sources[i];
+            rows.Add(new L2Ue2PropsRefCatalog.IndexRow
+            {
+                Package = source.Package,
+                Name = source.Name,
+                Group = source.Group,
+                IsChainKind = IsChainCatalogKind(source.Kind),
+            });
+        }
+        L2Ue2PropsRefCatalog.Rebuild(rows);
     }
 
     static void EnsureShaderShortNameIndex()

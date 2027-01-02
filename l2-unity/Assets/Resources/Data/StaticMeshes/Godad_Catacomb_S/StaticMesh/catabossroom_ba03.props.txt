@@ -5,7 +5,11 @@ Materials[3] =
         Material = Shader'Godad_Catacomb_T.godad_cata_room_wall55_sh'
         EnableCollision = true
     }
-    Materials[1] = { Material=None, EnableCollision=true }
+    Materials[1] =
+    {
+        Material = None'None'
+        EnableCollision = true
+    }
     Materials[2] =
     {
         Material = Shader'Godad_Catacomb_T.godad_cata_room_wall61_sh'

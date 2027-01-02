@@ -614,6 +614,12 @@ public static class L2Ue2MaterialChain
             stored = null;
         if (stored == null
             && !string.IsNullOrEmpty(ctx.ChainPackage)
+            && !L2Ue2PropsRefCatalog.TryResolveProps(ctx.ChainPackage, full, ctx.Props, out qualified, out stored))
+        {
+            qualified = full;
+        }
+        if (stored == null
+            && !string.IsNullOrEmpty(ctx.ChainPackage)
             && !string.IsNullOrEmpty(shortName))
         {
             string refPackage = PackageName(full);

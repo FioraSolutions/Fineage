@@ -13,5 +13,6 @@ public partial class NpcCursorManager : MonoBehaviour
     /// <summary>Managers alive in the scene; <see cref="GameCursorHost"/> leaves the cursor to them while any runs.</summary>
     public static int ActiveCount { get; private set; }
     const float PickDistance = 1000f;
+
     ItemEntity _stickyDropItem;
 }

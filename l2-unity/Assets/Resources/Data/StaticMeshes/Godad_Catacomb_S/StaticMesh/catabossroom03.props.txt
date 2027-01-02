@@ -10,7 +10,11 @@ Materials[23] =
         Material = Texture'Godad_Catacomb_T.godad_cata_room_wall42_1'
         EnableCollision = true
     }
-    Materials[2] = { Material=None, EnableCollision=true }
+    Materials[2] =
+    {
+        Material = None'None'
+        EnableCollision = true
+    }
     Materials[3] =
     {
         Material = Texture'Godad_Catacomb_T.godad_cata_room_wall29'
@@ -56,7 +60,11 @@ Materials[23] =
         Material = Texture'Godad_Catacomb_T.godad_cata_room_wall24_3'
         EnableCollision = true
     }
-    Materials[12] = { Material=None, EnableCollision=true }
+    Materials[12] =
+    {
+        Material = None'None'
+        EnableCollision = true
+    }
     Materials[13] =
     {
         Material = Texture'Godad_Catacomb_T.godad_cata_room_wall45'
