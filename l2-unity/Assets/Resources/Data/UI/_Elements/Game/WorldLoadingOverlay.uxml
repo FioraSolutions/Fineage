@@ -2,6 +2,6 @@
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
     <ui:VisualElement name="WorldTransitionCurtain" picking-mode="Ignore" class="il-native-zone-loading-root il-native-ui-hidden">
         <ui:VisualElement name="BackTex" picking-mode="Ignore" class="il-native-zone-loading-back" />
-        <ui:Label name="LoadingLabel" tabindex="-1" text="Loading..." parse-escape-sequences="true" display-tooltip-when-elided="true" class="il-native-zone-loading-label" />
+        <ui:Label name="LoadingLabel" tabindex="-1" text="ui.loading.overlay" parse-escape-sequences="true" display-tooltip-when-elided="true" class="il-native-zone-loading-label l10n" />
     </ui:VisualElement>
 </ui:UXML>

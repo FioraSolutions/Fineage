@@ -47,7 +47,7 @@ public partial class HtmlWindow
         }
 
         ApplyCommunityBoardMode();
-        RenderHtml(_communityHtml, "Community Board");
+        RenderHtml(_communityHtml, ResolveCommunityBoardTitle());
 
         _windowEle.style.display = DisplayStyle.Flex;
 
@@ -130,6 +130,6 @@ public partial class HtmlWindow
             }
         }
 
-        SetWindowTitle("Community Board");
+        ApplyCommunityBoardTitleChrome();
     }
 }

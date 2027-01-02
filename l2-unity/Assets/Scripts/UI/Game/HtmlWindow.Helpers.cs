@@ -37,6 +37,7 @@ public partial class HtmlWindow : L2PopupWindow
         _titleLabel = _windowEle.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
 
         RegisterCommunityButtons();
+        EnsureHtmlLocaleHook();
 
         if (!_normalWindowPositionInitialized && _root != null)
         {

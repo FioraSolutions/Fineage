@@ -12,5 +12,10 @@ public static class HtmlWindowCatalog
     public const float CommunityWindowWidthPx = 850f;
     public const float CommunityWindowHeightPx = 650f;
 
-    public const string DefaultTitle = "Community Board";
+    /// <summary>Placeholder until HTML supplies a title (community board uses <see cref="CommunityBoardTitleKey"/>).</summary>
+    public const string DefaultTitle = "";
+
+    public const string CommunityBoardTitleKey = "ui.window.community_board";
+
+    public const string ManufactureBrowseTitleKey = "ui.recipe_shop.manufacture";
 }

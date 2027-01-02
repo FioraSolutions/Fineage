@@ -5,7 +5,9 @@ using UnityEngine;
 /// </summary>
 public static class LobbyCharSelectEntryPresentation
 {
-    const string DefaultRosterWaitMessage = "Loading characters…";
+    public const string LoadingCharactersKey = "ui.lobby.loading_characters";
+
+    static string DefaultRosterWaitMessage => L10n.Get(LoadingCharactersKey);
 
     static int s_entryEpoch;
     static int s_activeEntryGeneration;

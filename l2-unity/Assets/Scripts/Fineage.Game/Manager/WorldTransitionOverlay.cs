@@ -15,6 +15,8 @@ public static class WorldTransitionOverlay
     static Camera _camera;
     static UIDocument _uiDocument;
     static VisualElement _curtain;
+    static Label _loadingLabel;
+    static bool _loadingLocaleHookInstalled;
 
     public static bool IsVisible =>
         _root != null
@@ -56,6 +58,38 @@ public static class WorldTransitionOverlay
         _camera = null;
         _uiDocument = null;
         _curtain = null;
+        _loadingLabel = null;
+        _loadingLocaleHookInstalled = false;
+    }
+
+    public const string LoadingOverlayTextKey = "ui.loading.overlay";
+
+    static void BindLoadingOverlayLabel()
+    {
+        if (_loadingLabel == null)
+        {
+            Debug.LogError(
+                "[WorldTransitionOverlay] WorldLoadingOverlay.uxml missing LoadingLabel for l10n.");
+            return;
+        }
+
+        L10nUiBinder.SetText(_loadingLabel, LoadingOverlayTextKey);
+        EnsureLoadingLocaleHook();
+    }
+
+    static void EnsureLoadingLocaleHook()
+    {
+        if (_loadingLocaleHookInstalled)
+            return;
+        _loadingLocaleHookInstalled = true;
+        FineageLocalization.LanguageChanged += OnLoadingOverlayLocaleChanged;
+    }
+
+    static void OnLoadingOverlayLocaleChanged()
+    {
+        if (_loadingLabel == null)
+            return;
+        L10nUiBinder.SetText(_loadingLabel, LoadingOverlayTextKey);
     }
 
     static void Ensure()
@@ -123,6 +157,9 @@ public static class WorldTransitionOverlay
 
             curtain.style.display = DisplayStyle.None;
             uiDocument.rootVisualElement.Add(tree);
+
+            _loadingLabel = tree.Q<Label>("LoadingLabel");
+            BindLoadingOverlayLabel();
 
             _root = root;
             _camera = camera;
