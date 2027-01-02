@@ -23,7 +23,7 @@ public partial class InventoryWindow
 
             VisualElement tabHeaderElement = _tabHeaderTemplate.CloneTree()[0];
             tabHeaderElement.name = _tabs[i].TabName;
-            tabHeaderElement.Q<Label>().text = _tabs[i].TabName == "Items" ? "Item" : _tabs[i].TabName;
+            tabHeaderElement.Q<Label>().text = InventoryWindow.ResolveTabHeaderText(_tabs[i].TabName);
 
             tabHeaderHost.Add(tabHeaderElement);
             tabContainer.Add(tabElement);
@@ -46,6 +46,7 @@ public partial class InventoryWindow
             InventoryPacketServices.Inventory.RefreshWindow();
         RefreshWeightFromPlayer();
         RefreshHennaSlots();
+        ApplyInventoryStaticLabels();
     }
 
     static string ResolveTabPageName(InventoryTab tab)

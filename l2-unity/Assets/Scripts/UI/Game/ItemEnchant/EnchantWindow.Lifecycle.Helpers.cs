@@ -85,6 +85,7 @@ public partial class EnchantWindow : L2PopupWindow
         InterludeButtonLabel.Wire(_okButton, OkButtonName, LayoutName, OnOkClicked);
         InterludeButtonLabel.Wire(_cancelButton, CancelButtonName, LayoutName, OnCancelClicked);
         ApplyButtonLabels();
+        EnsureEnchantStaticLabelsHook();
         SetStatusText(GetChooseTargetPrompt());
     }
 

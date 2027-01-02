@@ -40,5 +40,8 @@ public partial class ActionWindow : L2PopupWindow
         InterludeWindowTitleChrome.ApplyOuterBorderOverlay(_windowEle);
         if (titleBar != null)
             titleBar.AddManipulator(new DragManipulator(titleBar, _windowEle));
+
+        EnsureActionLocaleHook();
+        ApplyCategoryStaticLabels();
     }
 }

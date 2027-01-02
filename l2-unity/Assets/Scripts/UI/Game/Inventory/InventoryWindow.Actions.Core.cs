@@ -16,20 +16,26 @@ public partial class InventoryWindow : L2PopupWindow
         BindCrystallizeChrome();
 
         Button crystallizeBtn = (Button)GetElementById("CrystallizeButton");
+        TooltipManipulator crystallizeTooltip = null;
         if (crystallizeBtn != null)
         {
             crystallizeBtn.AddManipulator(new ButtonClickSoundManipulator(crystallizeBtn));
-            crystallizeBtn.AddManipulator(new TooltipManipulator(crystallizeBtn, "Crystallize"));
+            crystallizeTooltip = new TooltipManipulator(crystallizeBtn, string.Empty);
+            crystallizeBtn.AddManipulator(crystallizeTooltip);
             _ = new L2Slot(crystallizeBtn, 101, SlotType.Crystallize);
         }
 
         Button trashBtn = (Button)GetElementById("TrashButton");
+        TooltipManipulator trashTooltip = null;
         if (trashBtn != null)
         {
             trashBtn.AddManipulator(new ButtonClickSoundManipulator(trashBtn));
-            trashBtn.AddManipulator(new TooltipManipulator(trashBtn, "Trash"));
+            trashTooltip = new TooltipManipulator(trashBtn, string.Empty);
+            trashBtn.AddManipulator(trashTooltip);
             _ = new L2Slot(trashBtn, 100, SlotType.Trash);
         }
+
+        RegisterInventoryChromeTooltips(crystallizeTooltip, trashTooltip);
 
         _inventoryCountLabel = GetLabelById("ItemCount");
 

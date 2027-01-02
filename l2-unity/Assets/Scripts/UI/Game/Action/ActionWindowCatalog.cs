@@ -14,4 +14,12 @@ public static class ActionWindowCatalog
     public const float WindowHeightPx = 545f;
 
     public const int SlotsPerRow = 6;
+
+    /// <summary>ActionWnd category headers from Interlude <c>sysstring-e</c> (interface.xdat ActionWnd rows).</summary>
+    public static readonly (string ControlName, int SysstringId)[] CategorySysstringLabels =
+    {
+        ("BasicTitle", 103),
+        ("PartyTitle", 130),
+        ("SocialTitle", 100),
+    };
 }
