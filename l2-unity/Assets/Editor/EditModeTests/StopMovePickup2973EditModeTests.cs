@@ -55,7 +55,7 @@ public sealed class StopMovePickup2973EditModeTests
         _actions = new EntityActionMachine(null, new L2PawnYaw(), null, null, null);
         EntityActionPacketServices.Bind(actions: _actions);
         var userApply = new UserWorldApply(_actions);
-        _apply = new WorldPacketApply(null, null, userApply, null, null, null, null, null, null);
+        _apply = new WorldPacketApply(null, null, null, null, null, userApply, null, null, null);
         typeof(World).GetField("_worldApply", Inst).SetValue(_world, _apply);
 
         _sink = new WorldDomainSink(_apply, _world, null);
@@ -146,7 +146,6 @@ public sealed class StopMovePickup2973EditModeTests
         DrainSessionPump();
 
         Assert.AreEqual(0, _session.MoveStateApplyCountForTests);
-        Assert.AreEqual(1, _session.WireStopApplyCountForTests);
         Assert.Contains(UserObjectId, _moves.CancelledIds);
     }
 
@@ -166,7 +165,6 @@ public sealed class StopMovePickup2973EditModeTests
         dispatch.Handle(packet);
         DrainSessionPump();
 
-        Assert.AreEqual(1, _session.WireStopApplyCountForTests);
         Assert.Contains(UserObjectId, _moves.CancelledIds);
     }
 

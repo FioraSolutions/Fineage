@@ -124,7 +124,6 @@ public sealed partial class NetSession
         if (!TryGateEntityDelta("StopMove", objectId, stop.EntityGeneration))
             return;
 
-        WireStopApplyCountForTests++;
         Vector3 stopPos = VectorUtils.ConvertPosToUnity(new Vector3(stop.OriginX, stop.OriginY, stop.OriginZ));
         World world = WorldApplyPacketServices.GameWorld ?? ControllerPacketServices.GameWorld;
         Entity entity = world != null ? world.GetEntityNoLockSync(objectId) : null;

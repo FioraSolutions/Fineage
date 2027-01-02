@@ -16,7 +16,6 @@ public sealed partial class NetSession : MonoBehaviour
 
     internal int ZoneLobbyDroppedWorldPackets { get; private set; }
     internal int MoveStateApplyCountForTests { get; private set; }
-    internal int WireStopApplyCountForTests { get; private set; }
 
     internal void NotifyZoneLobbyWorldPacketDropped() => ZoneLobbyDroppedWorldPackets++;
 
@@ -39,7 +38,6 @@ public sealed partial class NetSession : MonoBehaviour
         _returnToLoginOnHandoffFailure = false;
         ZoneLobbyDroppedWorldPackets = 0;
         MoveStateApplyCountForTests = 0;
-        WireStopApplyCountForTests = 0;
         ConnectionHealth.SetZoneLobbyActive(true);
     }
 
