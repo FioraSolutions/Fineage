@@ -61,6 +61,7 @@ public partial class StatusWindow
 
         float minWidth = Mathf.Max(_statusWindowMinWidth, InterludeStatusWndWidth);
         AttachInvisibleHorizontalResize(grip, minWidth, _statusWindowMaxWidth);
+        WireStatusGaugeLocalization();
     }
 
     VisualElement RequireElement(string elementName)

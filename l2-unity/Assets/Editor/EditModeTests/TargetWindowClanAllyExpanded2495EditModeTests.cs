@@ -23,12 +23,17 @@ public sealed class TargetWindowClanAllyExpanded2495EditModeTests
     {
         InterludeWindowLayout.ResetForEditModeTests();
         TargetKindResolver.ResolveLocalPlayerObjectId = () => LocalObjectId;
+        var table = new SysStringTable();
+        TablePacketServices.Bind(sysStrings: table);
+        table.Initialize();
+        FineageLocalization.EnsureLoaded();
     }
 
     [TearDown]
     public void TearDown()
     {
         TargetKindResolver.ResolveLocalPlayerObjectId = null;
+        TablePacketServices.Bind(sysStrings: null);
     }
 
     static VisualElement LoadTargetWnd()
@@ -116,8 +121,8 @@ public sealed class TargetWindowClanAllyExpanded2495EditModeTests
 
             Label pledgeName = windowEle.Q<Label>("txtPledgeName");
             Label allyName = windowEle.Q<Label>("txtPledgeAllianceName");
-            Assert.AreEqual(TargetWindow.NoClanText, pledgeName.text);
-            Assert.AreEqual(TargetWindow.NoAllianceText, allyName.text);
+            Assert.AreEqual(TargetWindow.ResolveNoClanPlaceholder(), pledgeName.text);
+            Assert.AreEqual(TargetWindow.ResolveNoAlliancePlaceholder(), allyName.text);
             StringAssert.Contains("width: 25px", Rule(File.ReadAllText(StyleSheetAssetPath), ".il-native-target-clan-label"));
 
             InvokePrivate(tw, "SetExpanded", false);

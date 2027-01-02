@@ -29,7 +29,10 @@ public partial class DealerWindow
     {
         if (_titleSysstringId <= 0 || _windowEle == null || _windowEle.panel == null)
             return;
-        ApplyInterludeChrome(_titleSysstringId);
+        ApplyWindowTitleSysstring(_titleSysstringId);
+        ApplyPanelHeadersForProductType();
+        ApplyConstLabelsForProductType();
+        ApplyOkCancelLabels();
     }
 
     public void ApplyInterludeChrome(int titleSysstringId)
