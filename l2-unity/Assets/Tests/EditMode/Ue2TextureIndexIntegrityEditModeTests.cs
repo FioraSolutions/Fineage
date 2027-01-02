@@ -57,6 +57,8 @@ public sealed class Ue2TextureIndexIntegrityEditModeTests
             if (File.Exists(basePath + TextureExtensions[i]))
                 return true;
         }
+        if (File.Exists(basePath + ".cubemap"))
+            return true;
         return false;
     }
 
@@ -81,7 +83,12 @@ public sealed class Ue2TextureIndexIntegrityEditModeTests
                 }
             }
             if (!listed)
-                continue;
+            {
+                if (string.Equals(ext, ".cubemap", StringComparison.OrdinalIgnoreCase))
+                    listed = true;
+                else
+                    continue;
+            }
 
             string rel = Path.GetRelativePath(TexturesRoot, path).Replace('\\', '/');
             string package = rel.Contains('/') ? rel.Split('/')[0] : "";

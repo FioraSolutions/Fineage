@@ -69,14 +69,18 @@ def load_shipped_tile_ids(manifest: Path = MANIFEST) -> list[str]:
 
 
 def split_static_mesh_ref(ref: str) -> tuple[str, str] | None:
-    """Same splitting as ``L2MetaDataUtils.GetFolderAndFileFromInfo``."""
+    """Same splitting as ``L2MetaDataUtils.TrySplitPackageAssetRef``."""
     if not ref or "None" in ref:
         return None
     parts = ref.split(".")
+    if len(parts) < 2 or not parts[0]:
+        return None
     if len(parts) == 2:
         return parts[0], parts[1]
+    if len(parts) > 2 and parts[1] == "":
+        return parts[0], "." + ".".join(parts[2:])
     if len(parts) > 2:
-        return parts[0], parts[2]
+        return parts[0], parts[-1]
     return None
 
 

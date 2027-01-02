@@ -253,17 +253,23 @@ namespace Fineage.TerrainBsp
             if (string.IsNullOrEmpty(meshRef))
                 return false;
             string[] parts = meshRef.Split('.');
+            if (parts.Length < 2 || string.IsNullOrEmpty(parts[0]))
+                return false;
+            package = parts[0];
             if (parts.Length == 2)
             {
-                package = parts[0];
                 file = parts[1];
-                return package.Length > 0 && file.Length > 0;
+                return file.Length > 0;
+            }
+            if (parts.Length > 2 && string.IsNullOrEmpty(parts[1]))
+            {
+                file = string.Join(".", parts, 1, parts.Length - 1);
+                return file.Length > 0;
             }
             if (parts.Length > 2)
             {
-                package = parts[0];
-                file = parts[2];
-                return package.Length > 0 && file.Length > 0;
+                file = parts[parts.Length - 1];
+                return file.Length > 0;
             }
             return false;
         }
