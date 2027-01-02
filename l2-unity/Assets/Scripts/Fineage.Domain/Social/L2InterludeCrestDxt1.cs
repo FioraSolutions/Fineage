@@ -38,7 +38,7 @@ public static class L2InterludeCrestDxt1
             return false;
         }
 
-        int payloadBytes = w * h / 2;
+        int payloadBytes = blocksBytes(w, h);
         if (payloadBytes <= 0 || DdsHeaderSize + payloadBytes > dds.Length)
         {
             error = "Crest DDS payload length does not match " + w + "×" + h + ".";

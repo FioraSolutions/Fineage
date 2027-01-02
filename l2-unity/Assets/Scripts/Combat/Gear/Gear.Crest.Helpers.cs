@@ -17,7 +17,7 @@ public partial class Gear
             return;
         int crestId = ResolveOwnerClanCrestId();
         UnityEngine.Transform bone = GetShieldBone();
-        if (bone == null)
+        if (bone == null || string.IsNullOrEmpty(shieldName))
             return;
         for (int i = 0; i < bone.childCount; i++)
         {

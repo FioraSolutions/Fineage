@@ -8,7 +8,7 @@ public static class L2InterludeCrestCodec
     {
         texture = null;
         error = null;
-        if (data == null || data.Length == 0)
+        if (data.IsEmpty)
         {
             error = "Crest data is empty.";
             return false;

@@ -13,19 +13,22 @@ public static class L2InterludeCrestRegistry
 
     static long Key(int kind, int crestId) => ((long)kind << 32) | (uint)crestId;
 
+    static void DestroyCrestTexture(Texture2D tex)
+    {
+        if (tex == null)
+            return;
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+            UnityEngine.Object.DestroyImmediate(tex);
+        else
+#endif
+            UnityEngine.Object.Destroy(tex);
+    }
+
     public static void Clear()
     {
         foreach (KeyValuePair<long, Texture2D> kv in _textures)
-        {
-            if (kv.Value == null)
-                continue;
-#if UNITY_EDITOR
-            if (!Application.isPlaying)
-                UnityEngine.Object.DestroyImmediate(kv.Value);
-            else
-#endif
-                UnityEngine.Object.Destroy(kv.Value);
-        }
+            DestroyCrestTexture(kv.Value);
 
         _textures.Clear();
         _pendingRequest.Clear();
@@ -38,8 +41,7 @@ public static class L2InterludeCrestRegistry
 
         if (_textures.TryGetValue(key, out Texture2D old))
         {
-            if (old != null)
-                UnityEngine.Object.Destroy(old);
+            DestroyCrestTexture(old);
             _textures.Remove(key);
         }
 

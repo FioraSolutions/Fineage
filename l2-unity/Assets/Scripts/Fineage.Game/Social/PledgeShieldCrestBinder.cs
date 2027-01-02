@@ -44,19 +44,19 @@ public static class PledgeShieldCrestBinder
             subMeshCount = filter != null && filter.sharedMesh != null ? filter.sharedMesh.subMeshCount : 0;
 
         Material crestShared = Resources.Load<Material>("Data/SysTextures/LineageWeaponsTex/Materials/" + CrestMaterialStem);
-        Material[] applied = renderer.materials;
-        if (applied == null || applied.Length == 0)
+        Material[] shared = renderer.sharedMaterials;
+        if (shared == null || shared.Length == 0)
         {
             Debug.LogError(LogPrefix + " pledge_shield has no materials itemId=" + paperdollItemId);
             return;
         }
 
-        if (applied.Length < 2 && subMeshCount >= 2)
+        Material[] applied = shared;
+        if (shared.Length < 2 && subMeshCount >= 2)
         {
-            var expanded = new Material[2];
-            expanded[0] = new Material(applied[0]);
-            expanded[1] = crestShared != null ? new Material(crestShared) : new Material(applied[0]);
-            applied = expanded;
+            applied = new Material[2];
+            applied[0] = shared[0];
+            applied[1] = crestShared != null ? crestShared : shared[0];
         }
 
         if (applied.Length < 2)
@@ -66,10 +66,7 @@ public static class PledgeShieldCrestBinder
             return;
         }
 
-        if (applied[0] != null && !applied[0].name.EndsWith(" (Instance)", System.StringComparison.Ordinal))
-            applied[0] = new Material(applied[0]);
-
-        Material crestMat = crestShared != null ? new Material(crestShared) : new Material(applied[0]);
+        Material crestMat = crestShared != null ? new Material(crestShared) : new Material(shared[0]);
         if (crest != null)
         {
             if (crestMat.HasProperty("_BaseMap"))
@@ -78,9 +75,12 @@ public static class PledgeShieldCrestBinder
                 crestMat.SetTexture("_MainTex", crest);
         }
 
-        Material previous = applied.Length > 1 ? applied[1] : null;
-        applied[1] = crestMat;
-        renderer.materials = applied;
+        Material previous = renderer.materials.Length > 1 ? renderer.materials[1] : null;
+        var instanceMaterials = new Material[applied.Length];
+        for (int i = 0; i < applied.Length; i++)
+            instanceMaterials[i] = applied[i];
+        instanceMaterials[1] = crestMat;
+        renderer.materials = instanceMaterials;
         owner?.TakeOwnedCrestMaterial(crestMat);
 
         if (previous != null && previous != crestMat && previous.name.EndsWith(" (Instance)", System.StringComparison.Ordinal))
