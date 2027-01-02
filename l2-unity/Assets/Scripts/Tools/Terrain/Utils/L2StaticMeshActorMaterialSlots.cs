@@ -106,7 +106,8 @@ public static class L2StaticMeshActorMaterialSlots
                     // Retail StaticMesh props use Material=None for unused UE2 material indices (0 triangles).
                     if (sharedMesh != null
                         && i < sharedMesh.subMeshCount
-                        && sharedMesh.GetIndexCount(i) > 0)
+                        && sharedMesh.GetIndexCount(i) > 0
+                        && L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(mats[i]))
                     {
                         throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + i
                             + " has " + sharedMesh.GetIndexCount(i) + " indices but UE2 Materials[] is None"
