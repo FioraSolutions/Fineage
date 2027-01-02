@@ -12,9 +12,10 @@ public partial class TooltipManipulator : PointerManipulator
 
     private void PointerOutHandler(PointerOutEvent evt)
     {
-        if(target != null & HudCorePacketServices.ToolTip != null)
+        if (target != null && HudCorePacketServices.ToolTip != null)
         {
             _pointerOver = false;
+            _tooltipShown = false;
             if (_text.Length > 0)
                 HudCorePacketServices.ToolTip.HideWindow(target);
         }
@@ -32,17 +33,9 @@ public partial class TooltipManipulator : PointerManipulator
 
     public void Clear()
     {
-        if (_pointerOver)
-        {
-            if(HudCorePacketServices.ToolTip != null)
-            {
-                HudCorePacketServices.ToolTip.HideWindow(target);
-            }
-            else
-            {
-                // Debug.Log("TooltipManipulator: Clear не критическая ошибка!");
-            }
-            
-        }
+        _pointerOver = false;
+        _tooltipShown = false;
+        if (target != null && HudCorePacketServices.ToolTip != null && _text.Length > 0)
+            HudCorePacketServices.ToolTip.HideWindow(target);
     }
 }

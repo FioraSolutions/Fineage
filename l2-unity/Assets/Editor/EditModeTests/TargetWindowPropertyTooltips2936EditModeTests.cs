@@ -75,6 +75,8 @@ public sealed class TargetWindowPropertyTooltips2936EditModeTests
 
         string propHelpers = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts/UI/Game/TargetWindow.Properties.Helpers.cs"));
         StringAssert.Contains("EnsurePropertyRowReceivesPointerHover", propHelpers);
+        StringAssert.Contains("ResetPropertyRowPointerState", propHelpers);
+        StringAssert.Contains("DismissNpcInfoTooltips", propHelpers);
         StringAssert.Contains("BringToFront", propHelpers);
         StringAssert.Contains("pickingMode = PickingMode.Position", propHelpers);
 
@@ -150,6 +152,73 @@ public sealed class TargetWindowPropertyTooltips2936EditModeTests
 
         Assert.IsTrue(tip.IsWindowVisible, "hover on expanded NpcInfo icon must show L2ToolTip");
         Assert.AreEqual(expected, title.text);
+    }
+
+    [Test]
+    public void Target_properties_row_uss_layout_unchanged()
+    {
+        string uss = File.ReadAllText(StyleSheetAssetPath);
+        string block = Rule(uss, ".target-window .target-properties-row");
+        StringAssert.Contains("width: 158px", block);
+        StringAssert.Contains("height: 33px", block);
+        StringAssert.Contains("flex-wrap: wrap", block);
+        StringAssert.Contains("margin-right: 3px", Rule(uss, ".target-window .target-property-icon"));
+    }
+
+    [UnityTest]
+    public IEnumerator Property_tooltip_hides_when_target_is_cleared()
+    {
+        using HoverHarness h = HoverHarness.Create(this, expanded: true);
+        L2ToolTip tip = HudCorePacketServices.ToolTip;
+        h.BindSummon(SilhouetteNpcId, "Silhouette");
+        yield return h.HoverFirstPropertyIconCoroutine();
+        Assert.IsTrue(tip.IsWindowVisible, "precondition: tooltip visible while hovering property icon");
+
+        h.BindTarget(null);
+        yield return null;
+
+        Assert.IsFalse(tip.IsWindowVisible, "clearing target must dismiss the property tooltip");
+        Assert.AreEqual(PickingMode.Ignore, h.NpcInfo.pickingMode, "empty NpcInfo must not pick pointer events");
+    }
+
+    [UnityTest]
+    public IEnumerator Property_tooltip_hides_when_swapping_to_target_without_property_icons()
+    {
+        using HoverHarness h = HoverHarness.Create(this, expanded: true);
+        L2ToolTip tip = HudCorePacketServices.ToolTip;
+        h.BindMob(FesteringBatNpcId, "FesteringBat");
+        yield return h.HoverFirstPropertyIconCoroutine();
+        Assert.IsTrue(tip.IsWindowVisible);
+
+        h.BindMob(99_999, "UnknownNpc");
+        yield return null;
+
+        Assert.IsFalse(tip.IsWindowVisible, "swap to mob without NpcInfo icons must hide tooltip");
+        Assert.AreEqual(0, h.NpcInfo.childCount);
+        Assert.AreEqual(PickingMode.Ignore, h.NpcInfo.pickingMode);
+    }
+
+    [UnityTest]
+    public IEnumerator Property_tooltip_hides_when_TargetStatusWnd_hides()
+    {
+        using HoverHarness h = HoverHarness.Create(this, expanded: true);
+        L2ToolTip tip = HudCorePacketServices.ToolTip;
+        h.BindSummon(SilhouetteNpcId, "Silhouette");
+        yield return h.HoverFirstPropertyIconCoroutine();
+        Assert.IsTrue(tip.IsWindowVisible);
+
+        h.Window.HideWindow();
+        yield return null;
+
+        Assert.IsFalse(tip.IsWindowVisible, "hiding TargetStatusWnd must dismiss property tooltip");
+    }
+
+    static string Rule(string uss, string selector)
+    {
+        int start = uss.IndexOf(selector + " {", System.StringComparison.Ordinal);
+        Assert.GreaterOrEqual(start, 0, "missing USS rule " + selector);
+        int end = uss.IndexOf('}', start);
+        return uss.Substring(start, end - start);
     }
 
     static string ReflectTooltipText(TooltipManipulator manipulator)
@@ -274,11 +343,34 @@ public sealed class TargetWindowPropertyTooltips2936EditModeTests
             return data;
         }
 
-        void BindTarget(TargetData data)
+        public void BindTarget(TargetData data)
         {
             MethodInfo mi = typeof(TargetWindow).GetMethod("BindTarget", BindingFlags.Instance | BindingFlags.NonPublic);
             mi.Invoke(Window, new object[] { data });
             _owner.ForceLayout();
+        }
+
+        public IEnumerator HoverFirstPropertyIconCoroutine()
+        {
+            Assert.Greater(NpcInfo.childCount, 0, "target must expose at least one property icon");
+            VisualElement icon = NpcInfo[0];
+            L2ToolTip tip = HudCorePacketServices.ToolTip;
+            tip.ForceHide();
+            PickAtIconMustHitPropertyIcon(icon);
+
+            using (PointerEnterEvent enter = PointerEnterEvent.GetPooled())
+            {
+                enter.target = icon;
+                SendImmediate(icon, enter);
+            }
+            using (MouseOverEvent over = MouseOverEvent.GetPooled())
+            {
+                over.target = icon;
+                SendImmediate(icon, over);
+            }
+
+            for (int i = 0; i < 8; i++)
+                yield return null;
         }
 
         public void PickAtIconMustHitPropertyIcon(VisualElement icon)

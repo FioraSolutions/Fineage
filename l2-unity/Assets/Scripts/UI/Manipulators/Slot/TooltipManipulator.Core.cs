@@ -27,8 +27,29 @@ public partial class TooltipManipulator : PointerManipulator
 
     protected void ShowTooltip()
     {
-        if (target != null && HudCorePacketServices.ToolTip != null && _text.Length > 0)
-            HudCorePacketServices.ToolTip.UpdateTooltip(_text, target);
+        if (target == null || _text.Length == 0)
+            return;
+
+        L2ToolTip tip = HudCorePacketServices.ToolTip;
+        if (tip == null)
+            return;
+
+        if (!TooltipLifecycle.IsInteractable(target))
+        {
+            if (_tooltipShown)
+            {
+                tip.HideWindow(target);
+                _tooltipShown = false;
+            }
+            _pointerOver = false;
+            return;
+        }
+
+        if (_tooltipShown && tip.IsShowingFor(target))
+            return;
+
+        tip.UpdateTooltip(_text, target);
+        _tooltipShown = true;
     }
 
     private void PointerInHandler(PointerEnterEvent evt) => OnPointerEnterTooltip(evt);

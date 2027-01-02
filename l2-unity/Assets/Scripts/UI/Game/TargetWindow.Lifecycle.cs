@@ -32,4 +32,10 @@ public partial class TargetWindow : L2Window
     protected override void LoadAssets() {
         _windowTemplate = LoadAsset("Data/UI/_Elements/Game/TargetWindow");
     }
+
+    public override void HideWindow()
+    {
+        DismissNpcInfoTooltips();
+        base.HideWindow();
+    }
 }

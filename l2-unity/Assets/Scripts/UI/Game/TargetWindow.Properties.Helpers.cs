@@ -32,7 +32,11 @@ public partial class TargetWindow
 
         string tip = BuildPropertyTooltip(nameData, skillId, level, _boundNpcId);
         if (!string.IsNullOrEmpty(tip))
-            icon.AddManipulator(new TooltipManipulator(icon, tip));
+        {
+            var manipulator = new TooltipManipulator(icon, tip);
+            icon.AddManipulator(manipulator);
+            _propertyTooltipManipulators.Add(manipulator);
+        }
 
         _propertiesRow.Add(icon);
         return true;
@@ -82,10 +86,23 @@ public partial class TargetWindow
 
     void ClearProperties()
     {
+        DismissNpcInfoTooltips();
         _boundObjectId = -1;
         _boundNpcId = -1;
         if (_propertiesRow != null)
             _propertiesRow.Clear();
+        ResetPropertyRowPointerState();
+    }
+
+    void DismissNpcInfoTooltips()
+    {
+        for (int i = _propertyTooltipManipulators.Count - 1; i >= 0; i--)
+            _propertyTooltipManipulators[i]?.Clear();
+        _propertyTooltipManipulators.Clear();
+
+        L2ToolTip tip = HudCorePacketServices.ToolTip;
+        if (tip != null && _propertiesRow != null)
+            tip.ForceHideIfTargetWithin(_propertiesRow);
     }
 
     /// <summary>
@@ -100,5 +117,15 @@ public partial class TargetWindow
 
         _propertiesRow.pickingMode = PickingMode.Position;
         _propertiesRow.BringToFront();
+    }
+
+    void ResetPropertyRowPointerState()
+    {
+        if (_propertiesRow == null)
+            return;
+
+        _propertiesRow.pickingMode = PickingMode.Ignore;
+        if (_propertiesRow.childCount == 0 && _propertiesRow.parent != null)
+            _propertiesRow.SendToBack();
     }
 }
