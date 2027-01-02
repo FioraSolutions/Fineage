@@ -6,7 +6,7 @@
         <ui:VisualElement name="CharCreationDetailWindow" class="il-char-create-panel il-native-panel">
             <ui:VisualElement name="ID" tabindex="-1" class="il-native-field-row il-char-create-name-row">
                 <ui:VisualElement name="IDLabel" tabindex="-1" class="il-char-create-name-label">
-                    <ui:Label tabindex="-1" text="Name" picking-mode="Ignore" class="il-native-field-label" />
+                    <ui:Label tabindex="-1" text="ui.char_create.name" picking-mode="Ignore" class="il-native-field-label l10n" />
                 </ui:VisualElement>
                 <ui:VisualElement name="IDInput" tabindex="-1" class="il-native-input il-char-create-name-input">
                     <ui:TextField max-length="16" name="UserInputField" class="il-char-create-input" />
@@ -22,10 +22,10 @@
 
         <ui:VisualElement name="MenuWindow" class="il-char-create-menu il-native-panel">
             <ui:Button text="" name="CreateButton" tabindex="-1" focusable="false" class="l2-button il-native-btn">
-                <ui:Label tabindex="-1" text="Create" picking-mode="Ignore" name="ButtonLabel" class="button-label il-native-btn-label" />
+                <ui:Label tabindex="-1" text="ui.char_create.create" picking-mode="Ignore" name="ButtonLabel" class="button-label il-native-btn-label l10n" />
             </ui:Button>
             <ui:Button text="" name="PreviousButton" tabindex="-1" focusable="false" class="l2-button il-native-btn">
-                <ui:Label tabindex="-1" text="Previous" picking-mode="Ignore" name="ButtonLabel" class="button-label il-native-btn-label" />
+                <ui:Label tabindex="-1" text="ui.char_create.previous" picking-mode="Ignore" name="ButtonLabel" class="button-label il-native-btn-label l10n" />
             </ui:Button>
         </ui:VisualElement>
 

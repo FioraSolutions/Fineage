@@ -77,16 +77,17 @@ public partial class CharacterInfoWindow
         if (!updateTitle)
             return;
 
-        string title = index switch
+        string titleKey = index switch
         {
-            2 => "Skills",
-            3 => "Actions",
-            4 => "Clan",
-            5 => "Quest",
-            _ => "Status"
+            2 => "ui.window.skills",
+            3 => "ui.window.actions",
+            4 => "ui.window.clan",
+            5 => "ui.window.quest",
+            _ => "ui.window.status"
         };
+        string title = L10n.Get(titleKey);
         InterludeWindowTitleChrome.SetRuntimeWindowTitle(_windowEle, title);
         if (_windowTitleLabel != null)
-            _windowTitleLabel.text = title;
+            L10nUiBinder.SetText(_windowTitleLabel, titleKey);
     }
 }

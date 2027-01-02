@@ -32,24 +32,26 @@ public static class ServerSelectUiBinder
 
         Label listTitle = windowRoot.Q<Label>("ListTitle");
         if (listTitle != null)
-            listTitle.text = ServerSelectCatalog.TitleFallback;
+            L10nUiBinder.SetText(listTitle, ServerSelectCatalog.TitleKey);
 
         Label infoTitle = windowRoot.Q<Label>("InfoTitle");
         if (infoTitle != null)
-            infoTitle.text = ServerSelectCatalog.InfoTitleFallback;
+            L10nUiBinder.SetText(infoTitle, ServerSelectCatalog.InfoTitleKey);
 
-        SetButtonCaption(windowRoot, "QualityButton", ServerSelectCatalog.QualityFallback);
-        SetButtonCaption(windowRoot, "ConfirmButton", ServerSelectCatalog.OkFallback);
-        SetButtonCaption(windowRoot, "CancelButton", ServerSelectCatalog.CancelFallback);
+        SetLocalizedButtonCaption(windowRoot, "QualityButton", ServerSelectCatalog.QualityKey);
+        SetLocalizedButtonCaption(windowRoot, "ConfirmButton", ServerSelectCatalog.OkKey);
+        SetLocalizedButtonCaption(windowRoot, "CancelButton", ServerSelectCatalog.CancelKey);
 
         VisualElement header = windowRoot.Q("ColumnHeader");
-        if (header == null || ServerSelectCatalog.Columns.Length < 4)
+        if (header == null || ServerSelectCatalog.ColumnKeys.Length < 4)
             return;
 
-        SetHeaderText(header, "ColName", ServerSelectCatalog.Columns[0].Header);
-        SetHeaderText(header, "ColTraffic", ServerSelectCatalog.Columns[1].Header);
-        SetHeaderText(header, "ColPing", ServerSelectCatalog.Columns[2].Header);
-        SetHeaderText(header, "ColType", ServerSelectCatalog.Columns[3].Header);
+        SetLocalizedHeaderText(header, "ColName", ServerSelectCatalog.ColumnKeys[0]);
+        SetLocalizedHeaderText(header, "ColTraffic", ServerSelectCatalog.ColumnKeys[1]);
+        SetLocalizedHeaderText(header, "ColPing", ServerSelectCatalog.ColumnKeys[2]);
+        SetLocalizedHeaderText(header, "ColType", ServerSelectCatalog.ColumnKeys[3]);
+
+        L10nUiBinder.Bind(windowRoot);
     }
 
     public static List<VisualElement> BindRows(
@@ -147,21 +149,21 @@ public static class ServerSelectUiBinder
         SelectRowIndex(rowElements, rowIndex);
     }
 
-    static void SetHeaderText(VisualElement header, string childName, string text)
+    static void SetLocalizedHeaderText(VisualElement header, string childName, string key)
     {
         Label label = header.Q<Label>(childName);
         if (label != null)
-            label.text = text;
+            L10nUiBinder.SetText(label, key);
     }
 
-    static void SetButtonCaption(VisualElement root, string buttonName, string caption)
+    static void SetLocalizedButtonCaption(VisualElement root, string buttonName, string key)
     {
         Button button = root.Q<Button>(buttonName);
         if (button == null)
             return;
         Label label = button.Q<Label>("ButtonLabel");
         if (label != null)
-            label.text = caption;
+            L10nUiBinder.SetText(label, key);
     }
 
     public static void UpdatePingLabel(VisualElement rowEle, string pingLabel, string pingToneClass)
