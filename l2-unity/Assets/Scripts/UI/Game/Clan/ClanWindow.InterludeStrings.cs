@@ -20,7 +20,12 @@ public partial class ClanWindow
 
         VisualElement masterClanWnd = _windowEle.Q("MasterClanWnd");
         if (masterClanWnd != null)
+        {
             ApplyMasterClanStaticLabels(masterClanWnd);
+            Label title = masterClanWnd.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
+            if (title != null)
+                L10nUiBinder.SetText(title, "ui.window.clan");
+        }
 
         if (_detailedInfoElement != null)
             ApplyDetailedClanSubtreeStaticLabels(_detailedInfoElement);
