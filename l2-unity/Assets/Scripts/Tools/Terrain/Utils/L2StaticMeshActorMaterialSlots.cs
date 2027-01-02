@@ -97,13 +97,6 @@ public static class L2StaticMeshActorMaterialSlots
                     continue;
                 }
 
-                if (!L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(mats[i]))
-                {
-                    if (propsUeRef != null)
-                        L2StaticMeshCommittedMatBinding.RequireTreeLeafShader(mats[i], meshRef, i, propsUeRef);
-                    continue;
-                }
-
                 if (propsUeRef == null)
                 {
                     if (mats[i] == null)
@@ -114,9 +107,25 @@ public static class L2StaticMeshActorMaterialSlots
                     continue;
                 }
 
-                Material mat = L2StaticMeshCommittedMatBinding.LoadCommittedMaterial(propsUeRef);
-                if (mat == null)
-                    mat = ResolveMaterial(propsUeRef, meshPkg, meshRef, i);
+                Material committed = L2StaticMeshCommittedMatBinding.LoadCommittedMaterial(propsUeRef, meshPkg);
+                if (committed != null)
+                {
+                    if (mats[i] != committed)
+                    {
+                        mats[i] = committed;
+                        changed = true;
+                    }
+                    L2StaticMeshCommittedMatBinding.RequireTreeLeafShader(mats[i], meshRef, i, propsUeRef);
+                    continue;
+                }
+
+                if (!L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(mats[i]))
+                {
+                    L2StaticMeshCommittedMatBinding.RequireTreeLeafShader(mats[i], meshRef, i, propsUeRef);
+                    continue;
+                }
+
+                Material mat = ResolveMaterial(propsUeRef, meshPkg, meshRef, i);
                 if (mat == null)
                 {
                     throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + i
@@ -281,7 +290,7 @@ public static class L2StaticMeshActorMaterialSlots
         if (string.IsNullOrEmpty(shortName))
             throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + slot + ": empty material path");
 
-        string texPkg = TexturePackageForMeshPackage(meshPackageFolder);
+        string texPkg = L2StaticMeshMaterialRole.TexturePackageForMeshPackage(meshPackageFolder);
         string[] candidates =
         {
             "Assets/Resources/Data/Textures/" + texPkg + "/Materials/" + shortName + ".mat",
@@ -329,17 +338,6 @@ public static class L2StaticMeshActorMaterialSlots
         }
 
         return null;
-    }
-
-    static string TexturePackageForMeshPackage(string meshPkg)
-    {
-        if (string.IsNullOrEmpty(meshPkg))
-            return meshPkg;
-        if (meshPkg.EndsWith("_S", StringComparison.OrdinalIgnoreCase))
-            return meshPkg.Substring(0, meshPkg.Length - 2) + "_T";
-        if (meshPkg.EndsWith("_US", StringComparison.OrdinalIgnoreCase))
-            return meshPkg.Substring(0, meshPkg.Length - 3) + "_TX";
-        return meshPkg;
     }
 
     static string[] Prepend(string[] rest, string first)

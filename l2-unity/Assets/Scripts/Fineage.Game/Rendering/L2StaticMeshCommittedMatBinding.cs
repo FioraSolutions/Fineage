@@ -112,7 +112,7 @@ public static class L2StaticMeshCommittedMatBinding
     }
 
 #if UNITY_EDITOR
-    public static Material LoadCommittedMaterial(string ueMaterialRef)
+    public static Material LoadCommittedMaterial(string ueMaterialRef, string meshPackageFolder = null)
     {
         if (string.IsNullOrEmpty(ueMaterialRef))
             return null;
@@ -120,6 +120,8 @@ public static class L2StaticMeshCommittedMatBinding
         string shortName = L2Ue2MaterialChain.ShortName(ueMaterialRef);
         if (string.IsNullOrEmpty(shortName))
             return null;
+        if (string.IsNullOrEmpty(package) && !string.IsNullOrEmpty(meshPackageFolder))
+            package = L2StaticMeshMaterialRole.TexturePackageForMeshPackage(meshPackageFolder);
         if (string.IsNullOrEmpty(package)
             && !L2StaticMeshMaterialRole.TryGetUniquePackage(shortName, out package))
             return null;
