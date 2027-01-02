@@ -3,14 +3,25 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// #3538 / retail plain UTexture flags: <c>bMasked</c> = hard cutout; <c>bAlphaTexture</c> alone =
-/// bare alpha blend (not AlphaTest). Uses real <c>run8-utx-dumps</c> catalog rows until
-/// <c>oren_hev_t.utx</c> is dumped on Mac.
+/// #3538 Elven Village arch decals: retail <c>O_E_GDS_Main</c> slots reference plain
+/// <c>Texture'oren_hev_t.elf_vi_*'</c> while cutout/blend is defined on sibling
+/// <c>Shader</c> rows (<c>elf_vi_0002</c>, …) with Diffuse+Opacity on the same texture.
 /// </summary>
 public sealed class Issue3538ElvenVillageArchAlphaEditModeTests
 {
+    const string OrenPkg = "oren_hev_t";
     const string GodadPkg = "godad_catacomb_t";
     const float Cutoff127 = 0.49803922f;
+
+    static readonly string[] OrenBareDecalTextures =
+    {
+        "elf_vi_002", "elf_vi_006", "elf_vi_022", "elf_vi_025", "elf_vi_026", "elf_vi_034",
+    };
+
+    static readonly string[] OrenOpacityShaderByTexture =
+    {
+        "elf_vi_0002", "elf_vi_0006", "efl_vi_022_shader", "elf_vi_025_shader", "elf_vi_026_shader", "elf_vi_034_shader",
+    };
 
     [Test]
     public void Godad_cataking_light001_bMasked_is_cutout_not_alpha_blend()
@@ -56,17 +67,41 @@ public sealed class Issue3538ElvenVillageArchAlphaEditModeTests
     {
         Assert.IsTrue(
             L2StaticMeshCommittedMatBinding.IsBareCommittedWorldTextureSlot("elf_vi_002"),
-            "GDS_Main slot 16 is retail bare Texture");
+            "retail StaticMesh props bind Texture, not Shader object name");
         Assert.IsFalse(
-            L2TwoSidedMaterials.TryGetPackageProps("oren_hev_t", "elf_vi_002", out _),
+            L2TwoSidedMaterials.TryGetPackageProps(OrenPkg, "elf_vi_002", out _),
             "bare slot must not have Shader props row");
     }
 
     [Test]
-    public void Oren_hev_t_elf_vi_002_has_no_flags_row_until_utx_dump()
+    public void Oren_elf_vi_002_texture_has_plain_utx_flags_not_masked()
     {
-        Assert.IsFalse(
-            L2Ue2PlainTextureFlags.TryHasTableRow("oren_hev_t", "elf_vi_002"),
-            "Run ExportPackageProperties on oren_hev_t.utx on Mac, rebuild ue2-world-texture-flags.tsv");
+        Assert.IsTrue(L2Ue2PlainTextureFlags.TryHasTableRow(OrenPkg, "elf_vi_002"));
+        Assert.IsFalse(L2Ue2PlainTextureFlags.TryGetMaskedCutout(OrenPkg, "elf_vi_002", out bool cutout) && cutout);
+        Assert.IsFalse(L2Ue2PlainTextureFlags.TryGetBareAlphaBlend(OrenPkg, "elf_vi_002", out bool blend) && blend);
+    }
+
+    [TestCase("Assets/Resources/Data/Textures/oren_hev_t/Materials/elf_vi_002.mat")]
+    public void Oren_elf_vi_002_committed_mat_is_not_alpha_cutout(string assetPath)
+    {
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+        Assert.IsNotNull(mat, assetPath);
+        Assert.IsFalse(L2Ue2MaterialApply.MaterialHasCommittedAlphaTest(mat), assetPath);
+    }
+
+    [TestCaseSource(nameof(OrenBareDecalTextures))]
+    public void Oren_bare_decals_upgrade_to_opacity_shader_chain(string bareTexture)
+    {
+        int i = System.Array.IndexOf(OrenBareDecalTextures, bareTexture);
+        string shaderName = OrenOpacityShaderByTexture[i];
+        Assert.IsTrue(
+            L2TwoSidedMaterials.TryGetOpacityShaderForBareTexture(OrenPkg, bareTexture, out string mapped)
+                && mapped == shaderName,
+            bareTexture + " → " + shaderName);
+
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.BareCommittedWorldTexture(OrenPkg, bareTexture);
+        Assert.IsFalse(eval.AlphaTest, bareTexture + " must not AlphaTest via paired " + shaderName);
+        Assert.IsTrue(L2Ue2MaterialApply.IsBlended(eval), bareTexture + " OB_Normal Opacity blend");
+        Assert.IsTrue(eval.TwoSided, shaderName + " TwoSided");
     }
 }

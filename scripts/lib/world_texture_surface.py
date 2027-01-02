@@ -1,10 +1,16 @@
 """Shared ue2-world-texture-flags.tsv helpers for world bare-texture material scripts."""
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+TEXTURES_ROOT = REPO / "l2-unity/Assets/Resources/Data/Textures"
+_SLOT_TEX = re.compile(
+    r"^(Diffuse|Opacity) = Texture'(?:[^'.]+\.)*([^'.]+)'",
+    re.MULTILINE,
+)
 FLAGS_TSV = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-world-texture-flags.tsv"
 ROLE_TSV = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-shader-role.tsv"
 COMMITTED_TSV = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-committed-mat.tsv"
@@ -77,3 +83,31 @@ def masked_cutout_keys(flags: dict[tuple[str, str], tuple[bool, bool, bool]] | N
         if bm:
             out.add(key)
     return out
+
+
+def load_bare_texture_opacity_shader_pairs() -> dict[tuple[str, str], str]:
+    """(package, bare_texture) -> Shader name when Diffuse and Opacity are the same Texture."""
+    pairs: dict[tuple[str, str], str] = {}
+    ambiguous: set[tuple[str, str]] = set()
+    if not TEXTURES_ROOT.is_dir():
+        return pairs
+    for path in TEXTURES_ROOT.rglob("Shader/*.props.txt"):
+        pkg = path.relative_to(TEXTURES_ROOT).parts[0].lower()
+        text = path.read_text(encoding="utf-8", errors="replace")
+        diffuse = opacity = None
+        for m in _SLOT_TEX.finditer(text):
+            if m.group(1) == "Diffuse":
+                diffuse = m.group(2).lower()
+            elif m.group(1) == "Opacity":
+                opacity = m.group(2).lower()
+        if not diffuse or not opacity or diffuse != opacity:
+            continue
+        key = (pkg, diffuse)
+        shader = path.name[: -len(".props.txt")]
+        if key in pairs and pairs[key] != shader:
+            ambiguous.add(key)
+            continue
+        pairs[key] = shader
+    for key in ambiguous:
+        pairs.pop(key, None)
+    return pairs
