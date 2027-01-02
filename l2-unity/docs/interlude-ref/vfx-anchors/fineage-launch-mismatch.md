@@ -6,8 +6,8 @@ Compared target: `Assets/Editor/L2EffectGenerator/Data/skill-effects.tsv` (gener
 ## Counts
 
 - Placement groups (skill+phase+effect): **488**
-- Launch table groups: **661**
-- Placement keys missing from launch table: **7**
+- Launch table groups: **668**
+- Placement keys missing from launch table: **0**
 - Launch keys not in placement TSV (H5/manual + Interlude skills without skill.usk row): **180**
 - Attach enum mismatches: **0**
 - Bone mismatches: **0**
@@ -17,15 +17,7 @@ Compared target: `Assets/Editor/L2EffectGenerator/Data/skill-effects.tsv` (gener
 
 ### Missing from launch table (skill.usk data not in generator TSV)
 
-| skill_id | phase | effect |
-|---:|---|---|
-| 1012 | CastingAction | `LineageEffect.wh_sec_heal_ca` |
-| 4641 | CastingAction | `LineageEffect.mp_super_strike_a_ca` |
-| 4641 | CastingAction | `LineageEffect.mp_super_strike_a_co` |
-| 4641 | CastingAction | `LineageEffect.mp_super_strike_a_cs` |
-| 4641 | CastingAction | `LineageEffect.mp_super_strike_b_ca` |
-| 4641 | ShotAction | `LineageEffect.mp_super_strike_a_ta` |
-| 4641 | ShotAction | `LineageEffect.mp_super_strike_b_ta` |
+(none)
 
 ### Attach mismatches
 

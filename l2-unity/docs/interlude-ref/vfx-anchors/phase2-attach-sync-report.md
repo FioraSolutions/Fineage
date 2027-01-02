@@ -342,17 +342,9 @@ Projectile start height / offsets come from placement (`offset_*`, `b_relative_t
 | 5143 | CastingAction | `e_u832_new_ca` | 0 | 9 | 9 | <empty> | 0 | CasterRoot | CasterRoot | CasterRoot | CasterRoot | `on_target_column` |
 | 5143 | ShotAction | `s_u804_a_ta` | 0 | <empty> | 0 | 1 | 1 | TargetCenter | TargetCenter | TargetCenter | TargetCenter | `attach_documentation_only` |
 
-## Retail placement groups missing from launch table (7)
+## Retail placement groups missing from launch table (0)
 
-| skill_id | phase | effect_class |
-|---:|---|---|
-| 1012 | CastingAction | `wh_sec_heal_ca` |
-| 4641 | CastingAction | `mp_super_strike_a_ca` |
-| 4641 | CastingAction | `mp_super_strike_a_co` |
-| 4641 | CastingAction | `mp_super_strike_a_cs` |
-| 4641 | CastingAction | `mp_super_strike_b_ca` |
-| 4641 | ShotAction | `mp_super_strike_a_ta` |
-| 4641 | ShotAction | `mp_super_strike_b_ta` |
+(none)
 
 ## Placement LocateEffect rows with empty `effect_class` (not launch keys)
 

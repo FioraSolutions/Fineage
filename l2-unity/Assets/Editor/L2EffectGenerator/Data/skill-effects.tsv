@@ -155,6 +155,7 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 1011	CastingAction	LineageEffect.wh_heal_ca	9				0
 1011	ShotAction	LineageEffect.wh_heal_ta	9				1
 1012	CastingAction	LineageEffect.wh_heal_ca	9				0
+1012	CastingAction	LineageEffect.wh_sec_heal_ca	9				0
 1012	ShotAction	LineageEffect.wh_cure_poison_ta	9				1
 1013	CastingAction	LineageEffect.wh_sec_heal_ca	9				0
 1013	ShotAction	LineageEffect.wh_recharge_ta	9				1
@@ -418,6 +419,12 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 4628	CastingAction	LineageEffect.wh_recharge_ta	9				0
 4641	CastingAction	LineageEffect.at_shock_blast_ca	9				0
 4641	ShotAction	LineageEffect.at_sonic_blast_ta	9				1
+4641	CastingAction	LineageEffect.mp_super_strike_a_ca	9				0
+4641	CastingAction	LineageEffect.mp_super_strike_a_co	2				0
+4641	CastingAction	LineageEffect.mp_super_strike_a_cs	2				0
+4641	CastingAction	LineageEffect.mp_super_strike_b_ca	9				0
+4641	ShotAction	LineageEffect.mp_super_strike_a_ta	0				1
+4641	ShotAction	LineageEffect.mp_super_strike_b_ta	0				0
 4649	CastingAction	LineageEffect.bl_poison_cloud_ta	9				0
 4649	CastingAction	LineageEffect.bl_curse_poison_ta	9				1
 4650	CastingAction	LineageEffect.sp_dryad_root_ta	9				1
