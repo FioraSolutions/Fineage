@@ -16,7 +16,7 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
     {
         (264, "ph_song_of_earth_ta", EffectAttachmentPoint.TargetCenter),
         (1040, "wh_shield_ta", EffectAttachmentPoint.TargetCenter),
-        (3, "p_u002_a", EffectAttachmentPoint.TargetOverHead),
+        (3, "p_u002_a", EffectAttachmentPoint.TargetTrail),
         (1177, "el_wind_strike_ca", EffectAttachmentPoint.CasterTrail),
         (1177, "el_wind_strike_ta", EffectAttachmentPoint.TargetCenter),
         (1230, "el_prominence_cs", EffectAttachmentPoint.CasterTrail),
@@ -134,34 +134,97 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
     }
 
     [Test]
-    public void Npcgrp_attack_effect_shares_overhead_rule_with_power_strike_puff()
+    public void Power_strike_puff_uses_target_trail_while_npcgrp_aggro_stays_overhead()
     {
+        SkillVisualResolution r = LoadInterludeCatalog().Resolve(3, 1, _ => true);
+        Assert.AreEqual(SkillVisualStatus.Ready, r.Status);
+        SkillVisualAction puff = FindAction(r, "p_u002_a");
+        Assert.AreEqual(EffectAttachmentPoint.TargetTrail, puff.Attachment);
         Assert.AreEqual(
             EffectAttachmentPoint.TargetOverHead,
             NpcgrpAttackEffectPresentationRules.AttachmentPoint);
-        Assert.AreEqual(
-            SkillVisualAttachOnRules.RetailOverheadAggroPuffClass,
-            "p_u002_a");
     }
 
     [Test]
-    public void Generator_and_runtime_attach_nine_trail_agree_on_launch_phases()
+    public void Generator_and_runtime_agree_on_every_attach_on_nine_launch_row()
     {
-        foreach ((string launchPhase, string effectClass, bool onTarget) in new[]
-                 {
-                     ("ShotAction", "el_wind_strike_pr", true),
-                     ("CastingAction", "ph_song_of_earth_ta", true),
-                     ("ExplosionAction", "el_wind_strike_ta", true),
-                     ("ShotAction", "wh_shield_ta", false),
-                 })
+        Assert.IsTrue(L2EffectSkillLaunchTable.TryLoad(out string loadError), loadError ?? "launch table");
+
+        int examined = 0;
+        var mismatches = new List<string>();
+        var skippedOverrides = new List<string>();
+
+        foreach (L2EffectSkillLaunchTable.LaunchRow row in L2EffectSkillLaunchTable.LoadedRows)
         {
-            string runtimePhase = SkillVisualAttachOnRules.NormalizeLaunchPhase(launchPhase);
-            EffectAttachmentPoint point = SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
+            if (!row.HasAttachOn || row.AttachOn != 9)
+                continue;
+
+            examined++;
+            string shortClass = ShortLaunchEffectClass(row.EffectClass);
+            bool onTarget = LaunchRowDefaultsOnTarget(row);
+            string runtimePhase = SkillVisualAttachOnRules.NormalizeLaunchPhase(row.Phase);
+            EffectAttachmentPoint runtime = SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
                 runtimePhase,
-                effectClass,
+                shortClass,
                 onTarget);
-            Assert.AreNotEqual(EffectAttachmentPoint.CasterTrail, point, launchPhase + " " + effectClass);
+            EffectAttachmentPoint generator = L2EffectSkillLaunchTable.ResolveGeneratorSpawnAttachment(row);
+
+            if (L2EffectGeneratorAssetOverrides.TryGetAttachmentOverride(shortClass, out _))
+            {
+                if (generator != runtime)
+                {
+                    skippedOverrides.Add(
+                        "skill=" + row.SkillId +
+                        " phase=" + row.Phase +
+                        " effect=" + shortClass +
+                        " generator=" + generator +
+                        " runtime=" + runtime +
+                        " (asset override)");
+                }
+
+                continue;
+            }
+
+            if (generator != runtime)
+            {
+                mismatches.Add(
+                    "skill=" + row.SkillId +
+                    " phase=" + row.Phase +
+                    " effect=" + shortClass +
+                    " on_target=" + onTarget +
+                    " generator=" + generator +
+                    " runtime=" + runtime);
+            }
         }
+
+        Assert.Greater(examined, 0, "expected attach_on=9 rows in skill-effects.tsv");
+        string skipReport = skippedOverrides.Count == 0
+            ? string.Empty
+            : "\noverride_skips (" + skippedOverrides.Count + "):\n" + string.Join("\n", skippedOverrides);
+        Assert.IsEmpty(
+            mismatches,
+            "attach_on=9 generator/runtime mismatches (" + mismatches.Count + " of " + examined + "):" +
+            skipReport +
+            "\n" + string.Join("\n", mismatches));
+    }
+
+    static bool LaunchRowDefaultsOnTarget(L2EffectSkillLaunchTable.LaunchRow row)
+    {
+        if (row.HasOnTarget)
+            return row.OnTarget;
+
+        return string.Equals(row.Phase, "ShotAction", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(row.Phase, "ExplosionAction", StringComparison.OrdinalIgnoreCase);
+    }
+
+    static string ShortLaunchEffectClass(string effectClass)
+    {
+        if (string.IsNullOrEmpty(effectClass))
+            return string.Empty;
+        int dot = effectClass.LastIndexOf('.');
+        return dot >= 0 && dot < effectClass.Length - 1
+            ? effectClass.Substring(dot + 1)
+            : effectClass;
     }
 
     static SkillVisualAction FindAction(SkillVisualResolution r, string effectClass)

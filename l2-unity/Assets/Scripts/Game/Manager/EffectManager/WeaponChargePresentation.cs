@@ -29,7 +29,8 @@ public static class WeaponChargePresentation
         TestSpiritMagicConsumeEffectId = 0;
         if (entity == null || !entity.IsSpiritshotCharged)
             return;
-        if (!WeaponChargeSpiritshotConsumeRules.CastConsumesSpiritshotOnRelease(castSkillId, castSkillLevel))
+        if (!WeaponChargeSpiritshotConsumeRules.CastPlaysSpiritshotConsumePresentationOnRelease(
+                castSkillId, castSkillLevel))
             return;
 
         WeaponChargeShot shot = entity.ActiveWeaponChargeShot;

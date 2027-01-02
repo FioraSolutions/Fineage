@@ -3,13 +3,15 @@ using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
 
-/// <summary>Refs #3535 — spiritshot consume SFX/VFX only on offensive/debuff magic release, not buffs.</summary>
+/// <summary>Refs #3535 — spiritshot consume SFX/VFX only on offensive/debuff magic release; charge spend on all magic casts.</summary>
 public sealed class WeaponCharge3535SpiritshotBuffReleaseEditModeTests
 {
     const int PlayerId = 653_501;
     const int ShieldBuff = 1040;
     const int ConcentrationBuff = 1078;
+    const int GreaterHeal = 1217;
     const int WindStrike = 1177;
+    const int LesserHealingPotion = 2031;
     const int SpiritChargeSkill = 2047;
 
     int _shotPlays;
@@ -38,17 +40,40 @@ public sealed class WeaponCharge3535SpiritshotBuffReleaseEditModeTests
 
     [TestCase(ShieldBuff)]
     [TestCase(ConcentrationBuff)]
-    public void Buff_cast_release_with_spirit_charged_no_weapon_charge_shot_sfx(int buffSkillId)
+    [TestCase(GreaterHeal)]
+    public void Buff_or_heal_release_with_spirit_charged_no_consume_sfx_but_clears_charge(int magicSkillId)
     {
         PlayerEntity hero = PlayerWithSpiritCharge();
         try
         {
-            Assert.IsFalse(WeaponChargeSpiritshotConsumeRules.CastConsumesSpiritshotOnRelease(buffSkillId, 1));
+            Assert.IsFalse(
+                WeaponChargeSpiritshotConsumeRules.CastPlaysSpiritshotConsumePresentationOnRelease(magicSkillId, 1));
+            Assert.IsTrue(
+                WeaponChargeSpiritshotConsumeRules.CastSpendsSpiritshotChargeOnRelease(magicSkillId, 1));
             _shotPlays = 0;
-            SkillCastSound.PlayReleaseForTests(PlayerId, hero, "", "Throw", "buff-release", buffSkillId, 1);
-            Assert.AreEqual(0, _shotPlays, "buff release must not play SkillSoundGrp shot / soul_shot_shot consume");
+            SkillCastSound.PlayReleaseForTests(PlayerId, hero, "", "Throw", "buff-release", magicSkillId, 1);
+            Assert.AreEqual(0, _shotPlays, "buff/heal release must not play SkillSoundGrp shot consume");
             Assert.AreEqual(0, WeaponChargeSkillPlayback.TestLastImpactSkillId);
-            Assert.IsTrue(hero.IsSpiritshotCharged, "buff must not spend spiritshot charge");
+            Assert.IsFalse(hero.IsSpiritshotCharged, "buff/heal must spend spiritshot charge (aCis magic consume)");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(hero.gameObject);
+        }
+    }
+
+    [Test]
+    public void Potion_release_with_spirit_charged_does_not_clear_charge()
+    {
+        PlayerEntity hero = PlayerWithSpiritCharge();
+        try
+        {
+            Assert.IsFalse(
+                WeaponChargeSpiritshotConsumeRules.CastSpendsSpiritshotChargeOnRelease(LesserHealingPotion, 1));
+            SkillCastSound.PlayReleaseForTests(
+                PlayerId, hero, "", "Throw", "potion-release", LesserHealingPotion, 1);
+            Assert.AreEqual(0, _shotPlays);
+            Assert.IsTrue(hero.IsSpiritshotCharged, "potions must not spend spiritshot charge");
         }
         finally
         {
@@ -62,7 +87,10 @@ public sealed class WeaponCharge3535SpiritshotBuffReleaseEditModeTests
         PlayerEntity hero = PlayerWithSpiritCharge();
         try
         {
-            Assert.IsTrue(WeaponChargeSpiritshotConsumeRules.CastConsumesSpiritshotOnRelease(WindStrike, 1));
+            Assert.IsTrue(
+                WeaponChargeSpiritshotConsumeRules.CastPlaysSpiritshotConsumePresentationOnRelease(WindStrike, 1));
+            Assert.IsTrue(
+                WeaponChargeSpiritshotConsumeRules.CastSpendsSpiritshotChargeOnRelease(WindStrike, 1));
             _shotPlays = 0;
             SkillCastSound.PlayReleaseForTests(PlayerId, hero, "", "Throw", "magic-release", WindStrike, 1);
             Assert.AreEqual(1, _shotPlays);

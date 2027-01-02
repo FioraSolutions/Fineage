@@ -70,14 +70,18 @@ public static partial class SkillCastSound
         if (_pending.TryGetValue(casterId, out PendingCast releasePending))
             releaseSkillLevel = releasePending.SkillLevel > 0 ? releasePending.SkillLevel : 1;
 
-        bool spiritConsumed = caster != null && caster.IsSpiritshotCharged &&
-            WeaponChargeSpiritshotConsumeRules.CastConsumesSpiritshotOnRelease(releaseSkillId, releaseSkillLevel);
-        if (spiritConsumed)
+        if (caster != null && caster.IsSpiritshotCharged &&
+            WeaponChargeSpiritshotConsumeRules.CastPlaysSpiritshotConsumePresentationOnRelease(
+                releaseSkillId, releaseSkillLevel))
+        {
             WeaponChargePresentation.PlaySpiritshotConsumeOnMagicRelease(caster, releaseSkillId, releaseSkillLevel);
+        }
 
-        // Spiritshot is spent only when this cast consumes it (offensive/debuff magic), not on buffs/heals.
-        if (spiritConsumed)
+        if (caster != null && caster.IsSpiritshotCharged &&
+            WeaponChargeSpiritshotConsumeRules.CastSpendsSpiritshotChargeOnRelease(releaseSkillId, releaseSkillLevel))
+        {
             caster.IsSpiritshotCharged = false;
+        }
 
         // Flying skill orb (el_*_fl) — CastClip AnimationShoot often never reaches V2.
         // Contract: the callers pass the caster captured at cast start (SkillCastSound.Play.Core timer, Play.Helpers castBar).
