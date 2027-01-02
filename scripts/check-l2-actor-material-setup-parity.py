@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ACTOR_SETUP_CS = ROOT / "l2-unity/Assets/Scripts/Fineage.Game/Rendering/L2ActorMaterialSetup.cs"
+ACTOR_ARMOR_CS = ROOT / "l2-unity/Assets/Scripts/Fineage.Game/Rendering/L2ActorArmorMaterial.cs"
 TABLES_PY = ROOT / "tools/interlude/l2_actor_material_tables.py"
 
 
@@ -20,14 +21,15 @@ def load_tables():
     return mod
 
 
-def csharp_table_relative(const_name: str) -> str:
-    text = ACTOR_SETUP_CS.read_text(encoding="utf-8")
+def csharp_table_relative(const_name: str, *, source_cs: Path | None = None) -> str:
+    path = source_cs or ACTOR_SETUP_CS
+    text = path.read_text(encoding="utf-8")
     m = re.search(
         rf'public const string {re.escape(const_name)}\s*=\s*"([^"]+)";',
         text,
     )
     if not m:
-        raise AssertionError(f"{ACTOR_SETUP_CS}: missing public const string {const_name}")
+        raise AssertionError(f"{path}: missing public const string {const_name}")
     return m.group(1)
 
 
@@ -49,15 +51,27 @@ def main() -> int:
 
     errors: list[str] = []
     pairs = (
-        ("OpaqueSpecularShaderTableRelative", mod.OPAQUE_SPECULAR_SHADER_TABLE_RELATIVE),
-        ("MaskedTextureTableRelative", mod.MASKED_TEXTURE_TABLE_RELATIVE),
+        ("OpaqueSpecularShaderTableRelative", mod.OPAQUE_SPECULAR_SHADER_TABLE_RELATIVE, ACTOR_SETUP_CS),
+        ("MaskedTextureTableRelative", mod.MASKED_TEXTURE_TABLE_RELATIVE, ACTOR_SETUP_CS),
+        ("CutoutTableRelative", mod.ARMOR_CUTOUT_TABLE_RELATIVE, ACTOR_ARMOR_CS),
     )
-    for const_name, py_rel in pairs:
-        cs_rel = csharp_table_relative(const_name)
+    for const_name, py_rel, cs_path in pairs:
+        cs_rel = csharp_table_relative(const_name, source_cs=cs_path)
         if cs_rel != py_rel:
             errors.append(
                 f"C# {const_name}={cs_rel!r} != Python {py_rel!r}; keep tools/interlude/l2_actor_material_tables.py in sync"
             )
+
+    if not mod.ARMOR_CUTOUT_TABLE.is_file():
+        errors.append(f"missing armor cutout table {mod.ARMOR_CUTOUT_TABLE}")
+    else:
+        armor_rows = sum(
+            1
+            for line in mod.ARMOR_CUTOUT_TABLE.read_text(encoding="utf-8").splitlines()
+            if line and not line.startswith("#") and not line.startswith("package\t")
+        )
+        if armor_rows < 3000:
+            errors.append(f"armor cutout table has only {armor_rows} data rows (expected >= 3000)")
 
     if not mod.OPAQUE_SPECULAR_SHADER_TABLE.is_file():
         errors.append(f"missing opaque specular table {mod.OPAQUE_SPECULAR_SHADER_TABLE}")
