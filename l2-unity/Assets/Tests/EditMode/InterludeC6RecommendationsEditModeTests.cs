@@ -25,14 +25,15 @@ public sealed class InterludeC6RecommendationsEditModeTests
     }
 
     [Test]
-    public void EvaluateRequest_zone_codec_round_trips()
+    public void EvaluateRequest_zone_codec_round_trips_at_0x0401()
     {
         const int target = 9001;
         var msg = new EvaluateRequestNetMsg { TargetObjectId = target };
         byte[] wire = NetCodec.EncodeEvaluateRequest(msg);
         EvaluateRequestNetMsg decoded = NetCodec.DecodeEvaluateRequest(wire);
         Assert.AreEqual(target, decoded.TargetObjectId);
-        Assert.AreEqual(NetOpcode.EvaluateRequest, 0x034B);
+        Assert.AreEqual(NetOpcode.EvaluateRequest, 0x0401);
+        Assert.AreEqual(NetOpcode.DoorGateAnswer, 0x0400);
     }
 
     [Test]
@@ -48,21 +49,33 @@ public sealed class InterludeC6RecommendationsEditModeTests
     }
 
     [Test]
-    public void EntitySpawn_zone_codec_recomHave_tail()
+    public void EntitySpawn_zone_codec_recom_bytes_before_hand_speed_tail()
     {
-        var spawn = new EntitySpawnMsg
-        {
-            EntityValue = 99,
-            EntityGeneration = 1,
-            Kind = EntityKindNet.Player,
-            TemplateId = 1,
-            MaxHp = 100,
-            PAtkSpd = 300,
-            MAtkSpd = 333,
-            RecomHave = 128,
-        };
+        var spawn = MinimalEntitySpawn();
+        spawn.RecomLeft = 5;
+        spawn.RecomHave = 128;
         EntitySpawnMsg decoded = NetCodec.DecodeEntitySpawn(NetCodec.EncodeEntitySpawn(spawn));
+        Assert.AreEqual(5, decoded.RecomLeft);
         Assert.AreEqual(128, decoded.RecomHave);
+        Assert.AreEqual(11, decoded.Rhand);
+        Assert.AreEqual(22, decoded.Lhand);
+        Assert.AreEqual(333, decoded.MAtkSpd);
+    }
+
+    [Test]
+    public void EntitySpawn_legacy_frame_without_recom_bytes_decodes_hands_unchanged()
+    {
+        var spawn = MinimalEntitySpawn();
+        spawn.RecomLeft = 9;
+        spawn.RecomHave = 77;
+        byte[] full = NetCodec.EncodeEntitySpawn(spawn);
+        byte[] legacy = StripEntitySpawnRecomTail(full);
+        EntitySpawnMsg decoded = NetCodec.DecodeEntitySpawn(legacy);
+        Assert.AreEqual(0, decoded.RecomLeft);
+        Assert.AreEqual(0, decoded.RecomHave);
+        Assert.AreEqual(11, decoded.Rhand);
+        Assert.AreEqual(22, decoded.Lhand);
+        Assert.AreEqual(333, decoded.MAtkSpd);
     }
 
     [Test]
@@ -127,6 +140,34 @@ public sealed class InterludeC6RecommendationsEditModeTests
         Assert.IsTrue(PlayerCommands.TryParse("/evaluate", out PlayerCommandData cmd, out string arg));
         ChatPlayerCommandRoute route = ChatPlayerCommandRoutes.Resolve(cmd, arg);
         Assert.AreEqual(ChatPlayerCommandRouteKind.Evaluate, route.Kind);
+    }
+
+    static EntitySpawnMsg MinimalEntitySpawn()
+    {
+        return new EntitySpawnMsg
+        {
+            EntityValue = 99,
+            EntityGeneration = 1,
+            Kind = EntityKindNet.Player,
+            TemplateId = 1,
+            MaxHp = 100,
+            PAtkSpd = 300,
+            Team = 0,
+            Rhand = 11,
+            Lhand = 22,
+            MAtkSpd = 333,
+        };
+    }
+
+    /// <summary>Remove the two recom bytes between Team and the 12-byte rhand/lhand/mAtkSpd tail.</summary>
+    static byte[] StripEntitySpawnRecomTail(byte[] full)
+    {
+        const int handSpeedTailBytes = 12;
+        int recomStart = full.Length - handSpeedTailBytes - 2;
+        byte[] legacy = new byte[full.Length - 2];
+        Buffer.BlockCopy(full, 0, legacy, 0, recomStart);
+        Buffer.BlockCopy(full, recomStart + 2, legacy, recomStart, handSpeedTailBytes);
+        return legacy;
     }
 
     static UserInfoNetMsg MinimalUserInfo()

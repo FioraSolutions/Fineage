@@ -146,6 +146,7 @@ public sealed partial class NetSession
         EntitySpawnCombatStatsApply.ApplyMandatoryPAtkSpd(dto.Stats, (int)spawn.EntityValue, spawn.PAtkSpd);
         EntitySpawnCombatStatsApply.ApplyMandatoryMAtkSpd(dto.Stats, (int)spawn.EntityValue, spawn.MAtkSpd);
         dto.Stats.Karma = spawn.Karma;
+        dto.Stats.RecomLeft = spawn.RecomLeft;
         dto.Stats.RecomHave = spawn.RecomHave;
         dto.Status.PvpFlag = spawn.PvpFlag;
         if (spawn.Paperdoll != null && spawn.Paperdoll.Length > 0)

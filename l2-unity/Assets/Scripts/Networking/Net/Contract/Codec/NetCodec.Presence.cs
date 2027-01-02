@@ -48,10 +48,11 @@ namespace Fineage.Net.Contract
             w.WriteInt32(m.OwnerObjectId);
             w.WriteInt32Array(m.Cubics ?? Array.Empty<int>());
             w.WriteByte(m.Team);
+            w.WriteByte(m.RecomLeft);
+            w.WriteByte(m.RecomHave);
             w.WriteInt32(m.Rhand);
             w.WriteInt32(m.Lhand);
             w.WriteInt32(m.MAtkSpd);
-            w.WriteByte(m.RecomHave);
         });
 
         public static EntitySpawnMsg DecodeEntitySpawn(ReadOnlySpan<byte> p)
@@ -127,15 +128,16 @@ namespace Fineage.Net.Contract
                 msg.Cubics = r.ReadInt32Array();
             if (r.Remaining >= 1)
                 msg.Team = r.ReadByte();
+            // Recom bytes only when the frame is longer than the mandatory 12-byte hand/speed tail (old peers skipped them).
+            if (r.Remaining > 12)
+            {
+                msg.RecomLeft = r.ReadByte();
+                msg.RecomHave = r.ReadByte();
+            }
             // Mandatory tail (#1291): every EntitySpawn frame ends with rhand, lhand and mAtkSpd.
-            // A frame shorter than this is a contract violation, not an older peer — the Reader
-            // throws with the packet name and the offset instead of skipping the hands and then
-            // reading mAtkSpd from the wrong place.
             msg.Rhand = r.ReadInt32();
             msg.Lhand = r.ReadInt32();
             msg.MAtkSpd = r.ReadInt32();
-            if (r.Remaining > 0)
-                msg.RecomHave = r.ReadByte();
             return msg;
         }
 
