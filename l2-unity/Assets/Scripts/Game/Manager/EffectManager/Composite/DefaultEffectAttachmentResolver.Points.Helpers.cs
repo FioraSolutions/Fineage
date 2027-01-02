@@ -263,7 +263,43 @@ public partial class DefaultEffectAttachmentResolver
     /// <summary>
     /// Retail <c>EAM_Trail</c> blade anchor: <c>Weapon_R_Bone</c> / equipped weapon / hand, not capsule center.
     /// </summary>
+    /// <summary>
+    /// Retail trail anchor for resolver and <see cref="TryGetCylinderCenterDelta"/> (weapon bone, then weapon mesh).
+    /// </summary>
+    internal static bool TryResolveTrailAnchor(
+        Entity entity,
+        Transform fallbackRoot,
+        out Transform resolvedTransform,
+        out Vector3 worldPosition)
+    {
+        return TryResolveTrailAnchor(entity, fallbackRoot, leftHand: false, out resolvedTransform, out worldPosition);
+    }
+
     private bool TryResolveTrailSocket(
+        Entity entity,
+        Transform fallbackRoot,
+        bool leftHand,
+        out Transform resolvedTransform,
+        out Vector3 worldPosition)
+    {
+        if (TryResolveTrailAnchor(entity, fallbackRoot, leftHand, out resolvedTransform, out worldPosition))
+        {
+            return true;
+        }
+
+        Gear gear = entity != null ? entity.Gear : null;
+        if (gear != null && HasEquippedWeapon(gear, leftHand))
+        {
+            Debug.LogError(
+                "[SkillVisual] EAM_Trail attach_on=9 field=trail_socket: entity=" +
+                (entity != null ? entity.name : "<null>") +
+                " missing Weapon_R_Bone and weapon hand bone while a weapon is equipped");
+        }
+
+        return false;
+    }
+
+    static bool TryResolveTrailAnchor(
         Entity entity,
         Transform fallbackRoot,
         bool leftHand,
@@ -287,30 +323,11 @@ public partial class DefaultEffectAttachmentResolver
             }
         }
 
-        if (ResolveWeapon(entity, fallbackRoot, leftHand, allowRootFallback: false, out resolvedTransform, out worldPosition))
-        {
-            return true;
-        }
-
-        if (gear != null && HasEquippedWeapon(gear, leftHand))
-        {
-            Debug.LogError(
-                "[SkillVisual] EAM_Trail attach_on=9 field=trail_socket: entity=" +
-                (entity != null ? entity.name : "<null>") +
-                " missing Weapon_R_Bone and weapon hand bone while a weapon is equipped");
-        }
-
-        return false;
+        DefaultEffectAttachmentResolver resolver = TrailAnchorResolverInstance;
+        return resolver.ResolveWeapon(entity, fallbackRoot, leftHand, allowRootFallback: false, out resolvedTransform, out worldPosition);
     }
 
-    static bool HasTrailWeaponBone(Entity entity)
-    {
-        Gear gear = entity != null ? entity.Gear : null;
-        if (gear == null)
-            return false;
-        return gear.FindRecursiveBone(
-            WeaponSkeletonSocketMap.GetBoneName(WeaponAttachSocket.RightHand)) != null;
-    }
+    static readonly DefaultEffectAttachmentResolver TrailAnchorResolverInstance = new DefaultEffectAttachmentResolver();
 
     static bool HasEquippedWeapon(Gear gear, bool leftHand)
     {
