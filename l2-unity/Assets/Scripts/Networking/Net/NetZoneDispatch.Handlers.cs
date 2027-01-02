@@ -284,10 +284,10 @@ public sealed partial class NetZoneDispatch
                 _ = (SevenSignsSkyNetMsg)packet.Body;
                 break;
             case NetOpcode.PrivateStoreListSell:
-                _ = (PrivateStoreListSellNetMsg)packet.Body;
+                _session.ApplyPrivateStoreListSell((PrivateStoreListSellNetMsg)packet.Body);
                 break;
             case NetOpcode.PrivateStoreListBuy:
-                _ = (PrivateStoreListBuyNetMsg)packet.Body;
+                _session.ApplyPrivateStoreListBuy((PrivateStoreListBuyNetMsg)packet.Body);
                 break;
             case NetOpcode.RecipeBookList:
                 _session.ApplyRecipeBookList((RecipeBookListNetMsg)packet.Body);
