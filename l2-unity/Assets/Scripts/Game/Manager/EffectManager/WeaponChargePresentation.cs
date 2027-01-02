@@ -24,10 +24,12 @@ public static class WeaponChargePresentation
     }
 
     /// <summary>Interlude spiritshot consume on magic cast release (weapon glow flash), before the charge flag clears.</summary>
-    public static void PlaySpiritshotConsumeOnMagicRelease(Entity entity)
+    public static void PlaySpiritshotConsumeOnMagicRelease(Entity entity, int castSkillId, int castSkillLevel = 1)
     {
         TestSpiritMagicConsumeEffectId = 0;
         if (entity == null || !entity.IsSpiritshotCharged)
+            return;
+        if (!WeaponChargeSpiritshotConsumeRules.CastConsumesSpiritshotOnRelease(castSkillId, castSkillLevel))
             return;
 
         WeaponChargeShot shot = entity.ActiveWeaponChargeShot;
