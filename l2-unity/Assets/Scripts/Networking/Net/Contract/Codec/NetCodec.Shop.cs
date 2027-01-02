@@ -317,19 +317,7 @@ namespace Fineage.Net.Contract
             items ??= Array.Empty<ItemListEntryNet>();
             w.WriteInt32(items.Length);
             for (int i = 0; i < items.Length; i++)
-            {
-                var row = items[i] ?? new ItemListEntryNet();
-                w.WriteInt32(row.ObjectId);
-                w.WriteInt32(row.ItemId);
-                w.WriteInt32(row.Count);
-                w.WriteInt32(row.EnchantLevel);
-                w.WriteInt32(row.EquippedSlot);
-                w.WriteString(row.BodySlot ?? "");
-                w.WriteString(row.Kind ?? "");
-                w.WriteString(row.Icon ?? "");
-                w.WriteString(row.WeaponType ?? "");
-                w.WriteString(row.ArmorType ?? "");
-            }
+                WriteWarehouseItemListRow(w, items[i] ?? new ItemListEntryNet());
         }
 
         static ItemListEntryNet[] ReadItemListEntries(ref Reader r)
@@ -339,19 +327,8 @@ namespace Fineage.Net.Contract
             var rows = new ItemListEntryNet[n];
             for (int i = 0; i < n; i++)
             {
-                rows[i] = new ItemListEntryNet
-                {
-                    ObjectId = r.ReadInt32(),
-                    ItemId = r.ReadInt32(),
-                    Count = r.ReadInt32(),
-                    EnchantLevel = r.ReadInt32(),
-                    EquippedSlot = r.ReadInt32(),
-                    BodySlot = r.ReadString(),
-                    Kind = r.ReadString(),
-                    Icon = r.ReadString(),
-                    WeaponType = r.ReadString(),
-                    ArmorType = r.ReadString()
-                };
+                rows[i] = new ItemListEntryNet();
+                ReadWarehouseItemListRowCore(ref r, rows[i]);
             }
             return rows;
         }
