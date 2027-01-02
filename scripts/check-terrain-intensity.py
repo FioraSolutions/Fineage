@@ -27,6 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MAPS = ROOT / "l2-unity/Assets/Resources/Data/Maps"
 MANIFEST = ROOT / "l2-unity/docs/interlude-ref/world/terrain-intensity.tsv"
+PENDING_STREAMING = ROOT / "scripts/inclient-tiles-pending-streaming-baseline.txt"
 GRID = 257
 CELL_UU = 128.0
 PLANE = GRID * GRID
@@ -35,10 +36,24 @@ TILE_SIZE_UU = 32768.0
 ORIGIN_OFFSET_UU = 16384.0
 
 
+def pending_streaming_tiles() -> set[str]:
+    if not PENDING_STREAMING.is_file():
+        return set()
+    out: set[str] = set()
+    for line in PENDING_STREAMING.read_text(encoding="utf-8").splitlines():
+        row = line.split("#", 1)[0].strip()
+        if row:
+            out.add(row)
+    return out
+
+
 def shipped_tiles() -> list[str]:
+    skip = pending_streaming_tiles()
     out = []
     for d in sorted(MAPS.iterdir()):
         name = d.name
+        if name in skip:
+            continue
         if (d.is_dir() and len(name) == 5 and name[2] == "_"
                 and name[0:2].isdigit() and name[3:5].isdigit()):
             out.append(name)

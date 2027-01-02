@@ -11,6 +11,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+LIB = ROOT / "scripts" / "lib"
+if str(LIB) not in sys.path:
+    sys.path.insert(0, str(LIB))
+
+import tree_sway_materials as tree_sway  # noqa: E402
 ROLE_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-shader-role.tsv"
 COMMITTED_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-committed-mat.tsv"
 URP_LIT = "933532a4fcc9baf4fa0491de14d08ed7"
@@ -136,10 +141,25 @@ def check_static_mesh_shader_fog_source() -> list[str]:
     return missing
 
 
+def _sway_shader_class_deco_grass_keys() -> set[tuple[str, str]]:
+    """deco_grass role rows that sit on sway meshes as UE Shader slots use TreeLeafModulate2X (#2004)."""
+    try:
+        expectations = tree_sway.load_slot_expectations(require_mat_on_disk=False)
+    except SystemExit:
+        return set()
+    roles = load_roles()
+    out: set[tuple[str, str]] = set()
+    for key, exp in expectations.items():
+        if roles.get(key) == "deco_grass" and exp.family == "tree_leaf":
+            out.add(key)
+    return out
+
+
 def check_roles(chain_guid: str) -> list[str]:
     errors: list[str] = []
     roles = load_roles()
     committed = load_committed()
+    sway_deco_as_leaf = _sway_shader_class_deco_grass_keys()
     allowed_by_role = {
         k: (v | {chain_guid} if chain_guid else set(v)) for k, v in ROLE_SHADERS.items()
     }
@@ -167,8 +187,16 @@ def check_roles(chain_guid: str) -> list[str]:
         if guid == SPEEDTREE and rel in KNOWN_SPEEDTREE_COMMITTED_MATS:
             continue
         if guid not in allowed_by_role[role]:
+            if role == "deco_grass" and key in sway_deco_as_leaf and guid == TREE_LEAF:
+                pass
+            else:
+                errors.append(
+                    f"{mat_path.relative_to(ROOT)} shader guid {guid} not allowed for role {role}"
+                )
+                continue
+        elif role == "deco_grass" and key in sway_deco_as_leaf and guid != TREE_LEAF:
             errors.append(
-                f"{mat_path.relative_to(ROOT)} shader guid {guid} not allowed for role {role}"
+                f"{rel} role=deco_grass on sway Shader slot must use TreeLeafModulate2X ({TREE_LEAF}), not {guid}"
             )
             continue
         if (
