@@ -61,12 +61,16 @@ public static partial class MonsterAnim
             return true;
         }
 
+        if (MobSkillAnimgrpSequenceCatalog.TryResolve(animName, out string mapped, out MonsterAnimState skillFamily, out _))
+        {
+            family = skillFamily;
+            stateName = mapped;
+            return true;
+        }
+
         return false;
     }
 
-    public static bool IsOneShot(MonsterAnimState family)
-    {
-        return family == MonsterAnimState.Atk01
-            || family == MonsterAnimState.SpAtk01;
-    }
+    public static bool IsOneShot(MonsterAnimState family) =>
+        MobSkillAnimgrpSequenceCatalog.IsOneShot(family);
 }

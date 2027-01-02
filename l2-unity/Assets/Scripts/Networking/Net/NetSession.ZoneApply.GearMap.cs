@@ -53,6 +53,9 @@ public sealed partial class NetSession
             MaxWeight = msg.MaxWeight,
             Karma = msg.Karma,
             PvpFlag = msg.PvpFlag,
+            HasRecommendations = msg.RecommendationsPresent,
+            RecomLeft = msg.RecomLeft,
+            RecomHave = msg.RecomHave,
             HasSocial = true,
             ClanCrestId = msg.ClanCrestId,
             AllyCrestId = msg.AllyCrestId,
@@ -105,7 +108,8 @@ public sealed partial class NetSession
                 Kind = src.Kind ?? "",
                 Icon = src.Icon ?? "",
                 WeaponType = src.WeaponType ?? "",
-                ArmorType = src.ArmorType ?? ""
+                ArmorType = src.ArmorType ?? "",
+                Mana = src.Mana
             };
         }
 

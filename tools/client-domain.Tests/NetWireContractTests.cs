@@ -425,6 +425,7 @@ public class NetWireContractTests
         Assert.Equal(0x035C, NetOpcode.ShortCutDelete);
         Assert.Equal(0x035D, NetOpcode.EtcStatusUpdate);
         Assert.Equal(0x03E1, NetOpcode.ClientSetTime);
+        Assert.Equal(0x0400, NetOpcode.DoorGateAnswer);
 
         // Lobby 0x02xx
         Assert.Equal(0x0207, NetOpcode.SelectCharacter);
@@ -751,7 +752,8 @@ public class NetWireContractTests
                     BodySlot = "none",
                     Kind = "etc",
                     Option1 = 11,
-                    Option2 = 22
+                    Option2 = 22,
+                    Mana = ShadowItemWireMana.LifeNotApplicable
                 }
             }
         };
@@ -862,7 +864,8 @@ public class NetWireContractTests
             WeaponType = slot >= 0 ? "sword" : "",
             ArmorType = "",
             Option1 = option1,
-            Option2 = option2
+            Option2 = option2,
+            Mana = ShadowItemWireMana.LifeNotApplicable
         };
     }
 
@@ -880,6 +883,7 @@ public class NetWireContractTests
         Assert.Equal(expected.ArmorType, actual.ArmorType);
         Assert.Equal(expected.Option1, actual.Option1);
         Assert.Equal(expected.Option2, actual.Option2);
+        Assert.Equal(expected.Mana, actual.Mana);
     }
 
     static CharacterInventory.Row[] ToRows(ItemListNetMsg list)
@@ -899,7 +903,8 @@ public class NetWireContractTests
                 Kind = src.Kind,
                 Icon = src.Icon,
                 WeaponType = src.WeaponType,
-                ArmorType = src.ArmorType
+                ArmorType = src.ArmorType,
+                Mana = src.Mana
             };
         }
         return rows;
@@ -925,7 +930,8 @@ public class NetWireContractTests
                     Kind = src.Kind,
                     Icon = src.Icon,
                     WeaponType = src.WeaponType,
-                    ArmorType = src.ArmorType
+                    ArmorType = src.ArmorType,
+                    Mana = src.Mana
                 }
             };
         }

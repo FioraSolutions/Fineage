@@ -105,6 +105,11 @@ public static partial class NetGearSession
         info.Stats.CurrWeight = user.CurrWeight;
         info.Stats.MaxWeight = user.MaxWeight;
         info.Stats.Karma = user.Karma;
+        if (user.HasRecommendations)
+        {
+            info.Stats.RecomLeft = user.RecomLeft;
+            info.Stats.RecomHave = user.RecomHave;
+        }
         if (info.Status != null)
             info.Status.PvpFlag = user.PvpFlag;
 

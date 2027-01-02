@@ -1,5 +1,10 @@
 namespace Fineage.Net.Contract
 {
+    public sealed class EvaluateRequestNetMsg
+    {
+        public int TargetObjectId { get; set; }
+    }
+
     public sealed class TradeRequestNetMsg
     {
         public int TargetObjectId { get; set; }
@@ -46,6 +51,8 @@ namespace Fineage.Net.Contract
         public int ItemId { get; set; }
         public long Count { get; set; }
         public int EnchantLevel { get; set; }
+        /// <summary>aCis shadow mana minutes; -1 for normal items.</summary>
+        public int Mana { get; set; } = -1;
     }
 
     public sealed class TradeConfirmStateNetMsg

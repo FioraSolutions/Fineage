@@ -37,6 +37,8 @@ public sealed class CharacterInventory
         public string Icon;
         public string WeaponType;
         public string ArmorType;
+        /// <summary>aCis shadow mana minutes from the wire; -1 when not applicable.</summary>
+        public int Mana;
     }
 
     public struct Change

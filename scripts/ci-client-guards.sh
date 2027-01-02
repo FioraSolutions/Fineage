@@ -89,6 +89,7 @@ python3 scripts/check-clip-rig-contract-single-path.py
 # turned Compatibility Mode on, which the URP prebuild validator refuses (red release build, #2126).
 python3 scripts/check-single-urp-global-settings.py
 python3 scripts/check-unity-editmode-guards.py
+python3 -m unittest -q scripts/test_check_unity_editmode_guards.py
 python3 scripts/check-client-l10n-meta-format-tokens.py
 python3 scripts/check-weapon-charge-beast-meshes.py
 python3 scripts/check-weapon-prefab-marker-baseline.py --self-test
@@ -233,7 +234,7 @@ python3 scripts/check-major-town-tile-integrity.py --check
 python3 scripts/check-town-tile-geometry.py --self-test
 python3 -m unittest -q scripts/test_check_town_tile_geometry.py
 python3 scripts/check-town-tile-geometry.py --check
-python3 -m unittest -q scripts/test_audit_world_tiles.py scripts/test_audit_material_texture_gaps.py
+python3 -m unittest -q scripts/test_audit_world_tiles.py scripts/test_audit_material_texture_gaps.py tools/interlude/test_export_audit_shader_gaps.py
 python3 scripts/audit_world_tiles.py --check
 
 backend_contract="${FINEAGE_BACKEND_CONTRACT:-}"

@@ -53,6 +53,10 @@
                         <engine:Label tabindex="-1" text="Weight :" parse-escape-sequences="true" display-tooltip-when-elided="true" name="WeightLabel" selectable="true" class="il-native-tooltip-armor-weightlabel" />
                         <engine:Label tabindex="-1" parse-escape-sequences="false" display-tooltip-when-elided="true" name="weightlabel" class="Castlabel il-native-tooltip-armor-weightlabel-2" />
                     </engine:GroupBox>
+                    <engine:GroupBox name="shadowManaText" class="TimeText il-native-tooltip-armor-shadowmanatext">
+                        <engine:Label tabindex="-1" text="Mana :" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ShadowManaName" class="il-native-tooltip-armor-shadowmananame" />
+                        <engine:Label tabindex="-1" parse-escape-sequences="true" display-tooltip-when-elided="true" name="shadowManaLabel" class="Castlabel il-native-tooltip-armor-shadowmanalabel" />
+                    </engine:GroupBox>
                 </engine:GroupBox>
             </engine:GroupBox>
             <engine:GroupBox name="Footer" class="il-native-tooltip-armor-footer">
