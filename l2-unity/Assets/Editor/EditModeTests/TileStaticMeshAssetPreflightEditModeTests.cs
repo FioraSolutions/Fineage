@@ -36,7 +36,7 @@ public class TileStaticMeshAssetPreflightEditModeTests
             File.Copy(fixturePath, t3dPath, overwrite: true);
 
             LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
-                @"\[StaticMesh\] tile " + TempTile + @" actor .* missing Unity asset for .*_no_such_static_mesh_for_preflight.*"));
+                @"\[StaticMesh\] tile " + TempTile + @" actor .* missing Unity asset for fineage_test_missing_s\.Preflight\.no_such_static_mesh_for_preflight.*"));
 
             Assert.IsFalse(L2TileStaticMeshAssetPreflight.TryValidateUnityAssets(TempTile, out string error));
             StringAssert.Contains("missing Unity assets", error);

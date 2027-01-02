@@ -72,11 +72,10 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
 
     public void DetachAnimation(in SkillCastId castId)
     {
-        // Cast VFX lifetime is emission-window driven (#3052). Do not hide cast emitters at animation detach;
-        // channel / movement release stays at server hit (#2827, #3044).
-        if (!TryGetHandle(castId, out SkillCastVisualHandle handle))
-            return;
-        handle.StopCasterEmission();
+        // Cast VFX lifetime is emission-window driven (#3052). Do not hide or stop cast emitters at animation
+        // detach; song/dance fixed-duration and caster-attached shot VFX outlive the stance (#2746, #3057).
+        // Channel / movement release stays at server hit (#2827, #3044).
+        _ = castId;
     }
 
     public void EndCast(in SkillCastId castId, SkillCastEndReason reason)
@@ -202,14 +201,6 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
             SkillCastVisualOutlive.AttachIfNeeded(VisualRoot, remaining, CastId.CasterObjectId);
             VisualRoot = null;
             return true;
-        }
-
-        public void StopCasterEmission()
-        {
-            if (VisualRoot == null)
-                return;
-
-            CompositeProjectileLaunchHelper.SetPartVisualsVisible(VisualRoot.transform, false);
         }
 
         public void AbortVisual()

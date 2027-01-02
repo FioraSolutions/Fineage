@@ -48,6 +48,11 @@ SUFFIX = ".props.txt"
 NON_MATERIAL_CLASSES = frozenset({"Texture"})
 MESH_CLASS = "StaticMesh"
 
+_EXTRACT = Path(__file__).resolve().parent
+if str(_EXTRACT) not in sys.path:
+    sys.path.insert(0, str(_EXTRACT))
+from props_layout_guard import skip_incoming_flat_export  # noqa: E402
+
 
 def _rel(path: Path) -> str:
     try:
@@ -199,6 +204,12 @@ def main(argv: list[str] | None = None) -> int:
                 errors.append(target)
                 continue
             dest, _root = target
+            corpus_pkg = dest.parent
+            prefix = RES / ROOTS[_root]
+            while corpus_pkg.parent != prefix:
+                corpus_pkg = corpus_pkg.parent
+            if skip_incoming_flat_export(corpus_pkg, rel, src, dry_run=args.check):
+                continue
             first = claimed.setdefault(dest, src)
             if first != src:
                 errors.append(f"CLASH {_rel(dest)}: both {first} and {src} map here")

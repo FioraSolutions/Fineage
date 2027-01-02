@@ -2,6 +2,8 @@ using UnityEngine;
 
 public abstract partial class EntityWorldApply
 {
+    static readonly L2PawnYaw PawnYaw = new L2PawnYaw();
+
     public virtual void OnMoveTo(Entity entity, Vector3 destination, Vector3 current, CharMoveToLocationDto dto)
     {
     }
@@ -19,13 +21,6 @@ public abstract partial class EntityWorldApply
     {
         if (entity == null)
             return;
-        // A live yaw drive would step the pawn back toward its old target next LateUpdate.
-        if (heading >= 0)
-        {
-            L2PawnYawDrive drive = entity.GetComponent<L2PawnYawDrive>();
-            if (drive != null)
-                drive.Stop();
-        }
 
         // Heading-only turns (Mobius StopRotation / Bluff) reuse this packet with the pawn's
         // current server cell. Snapping that cell over the client's grounded pose looks like a toss.
@@ -65,12 +60,23 @@ public abstract partial class EntityWorldApply
         if (heading >= 0)
         {
             float yaw = VectorUtils.HeadingToUnityQuaternionForNpc(heading);
-            entity.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            if (snapPosition)
+            {
+                L2PawnYawDrive drive = entity.GetComponent<L2PawnYawDrive>();
+                if (drive != null)
+                    drive.Stop();
+                entity.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            }
+            else
+            {
+                PawnYaw.RequestYaw(entity.transform, yaw, L2PawnYaw.RotationRateYaw);
+            }
+
             if (entity.Identity != null)
             {
                 entity.Identity.OrigHeading = yaw;
                 entity.Identity.Heading = Quaternion.Euler(0f, yaw, 0f);
-                // Server StopRotation is a one-shot snap; drop any client glue that would track a pawn afterward (#2550).
+                // Server StopRotation is a one-shot turn; drop any client glue that would track a pawn afterward (#2550).
                 if (entity is NpcEntity)
                     CombatPacketServices.Facing?.EndFollow(entity.Identity.Id, "server-heading-snap");
             }

@@ -1214,6 +1214,26 @@ public static class L2EffectGeneratorMaterialConfigurator
         }
     }
 
+    /// <summary>
+    /// Writes revolution uniforms from UC (<c>_UseRevolution</c>, center offset, revolutions per second, scale keys).
+    /// Idempotent when UC and material are stable.
+    /// </summary>
+    public static void ApplyRevolutionFieldsToMaterial(Material material, UcEmitterDefinition emitter)
+    {
+        if (material == null || emitter == null)
+        {
+            return;
+        }
+
+        ConfigureRevolution(material, emitter);
+        ConfigureVectorScaleKeys(
+            material,
+            "_RevolutionScale",
+            emitter.UseRevolutionScale,
+            emitter.RevolutionScaleRepeats,
+            emitter.RevolutionScaleKeys);
+    }
+
     static void ConfigureRevolution(Material material, UcEmitterDefinition emitter)
     {
         SetFloat(material, "_UseRevolution", emitter.UseRevolution ? 1f : 0f);

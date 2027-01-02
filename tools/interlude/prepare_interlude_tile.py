@@ -255,7 +255,20 @@ def build_t3d(tile_id: str, terrain_info0: str, static_meshes: list[dict]) -> tu
         out.append(
             f"    Location=(X={loc['x']:.6f},Y={loc['y']:.6f},Z={loc['z']:.6f})"
         )
-        out.append(f"    SwayRotationOrig=({rot_str})")
+        out.append(f"    Rotation=({rot_str})")
+        sway_rot = mesh.get("swayRotationOrig") or mesh.get("swayRotation") or {}
+        sway_pitch = unreal_rotator(float(sway_rot.get("pitch", 0)))
+        sway_yaw = unreal_rotator(float(sway_rot.get("yaw", 0)))
+        sway_roll = unreal_rotator(float(sway_rot.get("roll", 0)))
+        sway_parts = []
+        if sway_pitch:
+            sway_parts.append(f"Pitch={sway_pitch}")
+        if sway_yaw:
+            sway_parts.append(f"Yaw={sway_yaw}")
+        if sway_roll:
+            sway_parts.append(f"Roll={sway_roll}")
+        if sway_parts:
+            out.append(f"    SwayRotationOrig=({','.join(sway_parts)})")
         out.append(f"    DrawScale={draw:.6f}")
         # DrawScale3D carries mirroring (e.g. X=-1 on Elven plaza pillars); dropping it
         # rendered mirrored instances 90deg off along the curb.

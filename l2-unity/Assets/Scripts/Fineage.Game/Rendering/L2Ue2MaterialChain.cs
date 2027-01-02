@@ -7,7 +7,7 @@ using UnityEngine;
 
 /// <summary>
 /// One UE2 material path. Walks the committed <c>*.props.txt</c> chain
-/// (Shader slots, Combiner, FinalBlend, TexPanner, TexOscillator, TexEnvMap, TexScaler)
+/// (Shader slots, Combiner, TexCoordSource, VertexColor, FinalBlend, TexPanner, TexOscillator, TexEnvMap, TexScaler)
 /// and produces the parameters <see cref="L2Ue2MaterialApply"/> writes.
 /// A referenced op with no props, or a property this path does not execute, is an error
 /// naming the material and the op. No per-mesh rates.
@@ -22,6 +22,7 @@ public static class L2Ue2MaterialChain
         Texture,
         FadeColor,
         Combiner,
+        VertexColor,
     }
 
     public enum CombineMaterial2Kind
@@ -86,6 +87,8 @@ public static class L2Ue2MaterialChain
         public int AlphaOp = -1;
         public string CombineTexture;
         public string CombineMaskTexture;
+        /// <summary>Combiner <c>Mask = VertexColor'…'</c> — alpha comes from mesh COLOR, not a texture.</summary>
+        public bool CombineMaskUsesVertexColor;
         public bool CombineInvertMask;
         public bool CombineModulate2X;
         public bool CombineModulate4X;
@@ -141,8 +144,9 @@ public static class L2Ue2MaterialChain
 
     static readonly HashSet<string> KnownOps = new HashSet<string>(StringComparer.Ordinal)
     {
-        "Texture", "Shader", "Combiner", "FinalBlend", "ColorModifier", "FadeColor", "TexPanner", "TexPannerTriggered",
-        "TexOscillator", "TexOscillatorTriggered", "TexEnvMap", "TexScaler", "TexRotator", "Cubemap",
+        "Texture", "Shader", "Combiner", "TexCoordSource", "VertexColor", "FinalBlend", "ColorModifier", "FadeColor",
+        "TexPanner", "TexPannerTriggered", "TexOscillator", "TexOscillatorTriggered", "TexEnvMap", "TexScaler",
+        "TexRotator", "Cubemap",
     };
 
     static readonly HashSet<string> ShaderProps = new HashSet<string>(StringComparer.Ordinal)
@@ -159,6 +163,16 @@ public static class L2Ue2MaterialChain
     static readonly HashSet<string> CombinerProps = new HashSet<string>(StringComparer.Ordinal)
     {
         "CombineOperation", "AlphaOperation", "Material1", "Material2", "Mask", "InvertMask", "Modulate2X", "Modulate4X",
+    };
+
+    static readonly HashSet<string> TexCoordSourceProps = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "Material", "SourceChannel",
+    };
+
+    static readonly HashSet<string> VertexColorProps = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "FallbackMaterial", "DefaultMaterial", "SurfaceType", "bUseTextureAsHeat", "HeatMaterial",
     };
 
     static readonly HashSet<string> FadeColorProps = new HashSet<string>(StringComparer.Ordinal)
@@ -214,6 +228,7 @@ public static class L2Ue2MaterialChain
     static readonly HashSet<string> RotatorProps = new HashSet<string>(StringComparer.Ordinal)
     {
         "Material", "Rotation", "TexRotationType", "ConstantRotation",
+        "UOffset", "VOffset", "OscillationRate", "OscillationAmplitude", "OscillationPhase",
     };
 
     /// <summary>
@@ -224,6 +239,22 @@ public static class L2Ue2MaterialChain
     public static Eval BareTexture(string materialName)
     {
         return new Eval { MaterialName = materialName ?? "", HasZWrite = true, ZWrite = true, IsBareTexture = true };
+    }
+
+    /// <summary>
+    /// UE2 UTexture on a static-mesh role row (no Shader props). Retail <c>bMasked</c> textures use
+    /// D3D9 masked blending with AlphaRef 0x7F, same as <see cref="BareTexture"/> otherwise (#2605).
+    /// </summary>
+    public static Eval BareCommittedWorldTexture(string materialName)
+    {
+        Eval eval = BareTexture(materialName);
+        if (L2ActorMaterialSetup.IsOriginalMaskedTexture(materialName))
+        {
+            eval.AlphaTest = true;
+            eval.HasAlphaRef = true;
+            eval.AlphaRef = 127;
+        }
+        return eval;
     }
 
     public static Eval Evaluate(string materialName, IReadOnlyDictionary<string, string> propsByName)
@@ -240,7 +271,7 @@ public static class L2Ue2MaterialChain
         }
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var ctx = new Ctx(materialName, propsByName, seen, eval);
+        var ctx = new Ctx(materialName, chainPackage, propsByName, seen, eval);
         ExecuteRoot(ctx, materialName, Body(stored), eval);
         ApplyBlend(eval);
         return eval;
@@ -362,15 +393,17 @@ public static class L2Ue2MaterialChain
     sealed class Ctx
     {
         public readonly string Root;
+        public readonly string ChainPackage;
         public readonly IReadOnlyDictionary<string, string> Props;
         public readonly HashSet<string> Seen;
         public readonly Eval Eval;
         public int Depth;
         public string CurrentQualified;
 
-        public Ctx(string root, IReadOnlyDictionary<string, string> props, HashSet<string> seen, Eval eval)
+        public Ctx(string root, string chainPackage, IReadOnlyDictionary<string, string> props, HashSet<string> seen, Eval eval)
         {
             Root = root;
+            ChainPackage = chainPackage;
             Props = props;
             Seen = seen;
             Eval = eval;
@@ -389,6 +422,7 @@ public static class L2Ue2MaterialChain
         public int AlphaOp;
         public string CombineTexture;
         public string CombineMask;
+        public bool CombineMaskUsesVertexColor;
         public UvMod CombineUv;
         public bool CombineInvertMask;
         public bool CombineModulate2X;
@@ -536,6 +570,7 @@ public static class L2Ue2MaterialChain
             eval.AlphaOp = slot.AlphaOp;
             eval.CombineTexture = slot.CombineTexture;
             eval.CombineMaskTexture = slot.CombineMask;
+            eval.CombineMaskUsesVertexColor = slot.CombineMaskUsesVertexColor;
             eval.CombineUv = slot.CombineUv;
             eval.CombineInvertMask = slot.CombineInvertMask;
             eval.CombineModulate2X = slot.CombineModulate2X;
@@ -577,6 +612,26 @@ public static class L2Ue2MaterialChain
         string qualified = full;
         if (!TryGet(ctx.Props, qualified, out string stored))
             stored = null;
+        if (stored == null
+            && !string.IsNullOrEmpty(ctx.ChainPackage)
+            && !string.IsNullOrEmpty(shortName))
+        {
+            string refPackage = PackageName(full);
+            // Nested import ids inside one .utx (Texture'aden.nationalC_cross2' in aden_memorial_t)
+            // are Package.Name only — not Package.Group.Name. Never alias a different package/group.
+            string nestedImportId = !string.IsNullOrEmpty(refPackage)
+                ? refPackage + "." + shortName
+                : null;
+            if (!string.IsNullOrEmpty(refPackage)
+                && !string.IsNullOrEmpty(nestedImportId)
+                && string.Equals(full, nestedImportId, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(refPackage, ctx.ChainPackage, StringComparison.OrdinalIgnoreCase)
+                && L2TwoSidedMaterials.TryGetPackageProps(ctx.ChainPackage, shortName, out string ownPkgBody))
+            {
+                stored = ownPkgBody;
+                qualified = ctx.ChainPackage + "." + shortName;
+            }
+        }
         // Texture'Pkg.Name' identity is the reference itself. Object dumps are
         // optional (USize/VSize only). Missing dumps must not clear the name —
         // foliage AlphaTest still needs Diffuse/Opacity identity.
@@ -647,6 +702,12 @@ public static class L2Ue2MaterialChain
             case "Combiner":
                 slot = ResolveCombiner(ctx, props);
                 break;
+            case "TexCoordSource":
+                slot = ResolveTexCoordSource(ctx, props);
+                break;
+            case "VertexColor":
+                slot.OperandKind = MaterialOperandKind.VertexColor;
+                break;
             case "FadeColor":
                 slot = ResolveFadeColor(ctx, props);
                 break;
@@ -708,14 +769,18 @@ public static class L2Ue2MaterialChain
     }
 
     /// <summary>
-    /// Camera-space <see cref="TexEnvMap"/> slots (e.g. statue specular cubemaps) use
-    /// <c>TCS_CameraEnvMapCoords</c> + <c>TCN_3DCoords</c> — executed via <see cref="ResolveEnv"/>.
+    /// <see cref="TexEnvMap"/> env slots use 3D coords: camera-space
+    /// (<c>TCS_CameraEnvMapCoords</c>) or world-space (<c>TCS_WorldEnvMapCoords</c>), both executed
+    /// via <see cref="ResolveEnv"/> with <c>TCN_3DCoords</c>.
     /// </summary>
     static bool IsExecutedTexCoordSource(string op, string sourceName)
     {
         if (sourceName == "TCS_NoChange")
             return true;
-        return op == "TexEnvMap" && sourceName == "TCS_CameraEnvMapCoords";
+        if (op == "TexCoordSource" && sourceName.StartsWith("TCS_Stream", StringComparison.Ordinal))
+            return true;
+        return op == "TexEnvMap"
+               && (sourceName == "TCS_CameraEnvMapCoords" || sourceName == "TCS_WorldEnvMapCoords");
     }
 
     static bool IsExecutedTexCoordCount(string op, string countName)
@@ -836,6 +901,8 @@ public static class L2Ue2MaterialChain
         {
             "FadeColor" => slot.OperandKind == MaterialOperandKind.FadeColor,
             "Combiner" => slot.OperandKind == MaterialOperandKind.Combiner,
+            "VertexColor" => slot.OperandKind == MaterialOperandKind.VertexColor,
+            "TexCoordSource" => slot.OperandKind == MaterialOperandKind.Texture && !string.IsNullOrEmpty(slot.Texture),
             _ => slot.OperandKind == MaterialOperandKind.Texture && !string.IsNullOrEmpty(slot.Texture),
         };
     }
@@ -875,6 +942,20 @@ public static class L2Ue2MaterialChain
         slot.CombineFadePeriod = operand.CombineFadePeriod;
         slot.CombineFadePhase = operand.CombineFadePhase;
         slot.CombineFadeType = operand.CombineFadeType;
+    }
+
+    static Slot ResolveTexCoordSource(Ctx ctx, Dictionary<string, string> props)
+    {
+        if (!props.TryGetValue("Material", out string mat) || IsNone(mat))
+            throw ChainFailure(ctx, "TexCoordSource", "property Material missing");
+        Slot slot = ResolveRef(ctx, mat, "TexCoordSource");
+        if (props.TryGetValue("TexCoordSource", out string tcs)
+            && TryEnum(tcs, "TCS_", out _, out string sourceName)
+            && !IsExecutedTexCoordSource("TexCoordSource", sourceName))
+        {
+            Error(ctx.Eval, ctx.Root, "TexCoordSource", "property TexCoordSource '" + sourceName + "' is set and not executed");
+        }
+        return slot;
     }
 
     static Slot ResolveCombiner(Ctx ctx, Dictionary<string, string> props)
@@ -926,10 +1007,14 @@ public static class L2Ue2MaterialChain
             throw ChainFailure(ctx, "Combiner", "property Mask missing for " + combineName);
         if (props.TryGetValue("Mask", out string mask) && !IsNone(mask))
         {
+            string maskOp = ObjRefRe.Match(mask.Trim()).Groups[1].Value;
             Slot ms = ResolveRef(ctx, mask, "Combiner");
-            if (ms.OperandKind != MaterialOperandKind.Texture || string.IsNullOrEmpty(ms.Texture))
+            if (maskOp == "VertexColor" && ms.OperandKind == MaterialOperandKind.VertexColor)
+                slot.CombineMaskUsesVertexColor = true;
+            else if (ms.OperandKind == MaterialOperandKind.Texture && !string.IsNullOrEmpty(ms.Texture))
+                slot.CombineMask = ms.Texture;
+            else
                 throw ChainFailure(ctx, "Combiner", "property Mask unresolved: " + mask);
-            slot.CombineMask = ms.Texture;
         }
 
         slot.CombineOp = combine;
@@ -993,7 +1078,8 @@ public static class L2Ue2MaterialChain
     {
         if (props.TryGetValue("TexRotationType", out string typeRaw) &&
             TryEnum(typeRaw, "TR_", out _, out string typeName) &&
-            typeName != "TR_FixedRotation")
+            typeName != "TR_FixedRotation" &&
+            typeName != "TR_ConstantlyRotating")
             throw ChainFailure(ctx, "TexRotator", "property TexRotationType '" + typeName + "' is not executed");
         Slot slot = Child(ctx, props, "TexRotator");
         if (props.TryGetValue("Rotation", out string rotRaw) && TryYaw(rotRaw, out int yaw))
@@ -1335,6 +1421,8 @@ public static class L2Ue2MaterialChain
     {
         yield return ShaderProps;
         yield return CombinerProps;
+        yield return TexCoordSourceProps;
+        yield return VertexColorProps;
         yield return FinalBlendProps;
         yield return ColorModifierProps;
         yield return FadeColorProps;
@@ -1401,6 +1489,11 @@ public static class L2Ue2MaterialChain
         if (body.IndexOf("UScale", StringComparison.Ordinal) >= 0 ||
             body.IndexOf("VScale", StringComparison.Ordinal) >= 0)
             return "TexScaler";
+        if (body.IndexOf("Material =", StringComparison.Ordinal) >= 0
+            && body.IndexOf("Diffuse", StringComparison.Ordinal) < 0
+            && body.IndexOf("CombineOperation", StringComparison.Ordinal) < 0
+            && body.IndexOf("FrameBufferBlending", StringComparison.Ordinal) < 0)
+            return "TexCoordSource";
         return "Shader";
     }
 

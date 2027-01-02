@@ -5,8 +5,8 @@ Sources (all already in the repo, no original binaries):
   * Data/Meta/World/ue2-staticmesh-sway.tsv  -- per-mesh bSwayObject / Frequency /
     MaxSwayAngle, baked from the client .usx by tools/interlude-extract/ExportStaticMeshSway.java.
   * the tile's Meta placement dump, resolved by scripts/lib/meta_dump_resolver.py -- one
-    parser for the whole repo: `Meta/<tile>.t3d` Location + SwayRotationOrig (Rotation when
-    no SwayRotationOrig), same precedence as L2T3DInfoParser. The retired
+    parser for the whole repo: `Meta/<tile>.t3d` Location + bake rotator (`bSwayObject ?
+    SwayRotationOrig : Rotation`, #2095), same rule as L2T3DInfoParser. The retired
     `Meta/StaticMeshActor.json` sidecar is gone and the resolver refuses a tile that
     still carries one, so this script has exactly one read path (#2064).
 
@@ -88,8 +88,9 @@ def tile_actors(tile):
     cannot turn an actor by a full turn and churn the index.
     """
     actors = []
+    mesh_sways = meta_dump_resolver.load_mesh_sway_flags(MESH_TABLE)
     for actor in meta_dump_resolver.resolve(tile, MAPS).actors:
-        pitch, yaw, roll_angle = actor.pose
+        pitch, yaw, roll_angle = actor.bake_pose(mesh_sways)
         actors.append((actor.name, actor.mesh_ref, (actor.x, actor.y, actor.z),
                        (pitch, yaw % ROTATOR_UNITS, roll_angle)))
     return actors

@@ -515,6 +515,11 @@ class PropsRefCatalog:
         owner_l = owner.lower()
         if len(parts) == 1:
             return f"{owner}.{parts[0]}"
+        if parts[0].lower() == owner_l:
+            canonical = self._chain_key_canonical.get(key)
+            if canonical is not None:
+                return canonical
+            return path
         if self.is_known_package(parts[0]):
             canonical = self._chain_key_canonical.get(key)
             if canonical is not None:
@@ -525,12 +530,18 @@ class PropsRefCatalog:
             row = self._by_pkg_group_name.get((owner_l, group_l, name_l))
             if row:
                 return f"{row.package}.{row.group}.{row.name}"
-            raise ValueError(
-                f"package {owner}: no props index row for group.name reference '{path}'"
-            )
-        raise ValueError(
-            f"package {owner}: cannot qualify multi-segment ref '{path}' without property dump"
-        )
+            # Textures and other exports are not in the props index; same-package refs
+            # print as Group.Name and qualify to Owner.Group.Name (brush_face_class parity).
+            qualified = f"{owner}.{parts[0]}.{parts[1]}"
+            canonical = self._chain_key_canonical.get(qualified.lower())
+            if canonical is not None:
+                return canonical
+            return qualified
+        qualified = f"{owner}." + ".".join(parts)
+        canonical = self._chain_key_canonical.get(qualified.lower())
+        if canonical is not None:
+            return canonical
+        return qualified
 
     def qualify_props_text(self, owner_package: str, text: str) -> tuple[str, int]:
         changes = 0
