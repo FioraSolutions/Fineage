@@ -21,8 +21,14 @@ public partial class GeodataImporter
             byte[] data = GetGeodataBinaryForMap(_mapId);
             if (data != null)
                 _mapNodes = LoadMapGeodata(data, _origin, _nodeSize);
-        } catch (Exception) {
-            // Missing zip / corrupt map — leave _mapNodes null; WorldPlacement falls back to mesh.
+            else
+                Debug.LogError(
+                    "[Geodata] Empty geodata payload for map '" + _mapId
+                    + "' (StreamingAssets/Data/Maps/Geodata/" + _mapId + ".geodata).");
+        } catch (Exception ex) {
+            Debug.LogError(
+                "[Geodata] Failed to import map '" + _mapId
+                + "' from StreamingAssets/Data/Maps/Geodata/" + _mapId + ".geodata: " + ex.Message);
         }
 
         _jobDone = true;
