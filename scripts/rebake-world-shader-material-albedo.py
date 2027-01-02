@@ -188,9 +188,12 @@ def main() -> int:
             continue
         shader_stem = props_path.name[: -len(".props.txt")]
         body = props_path.read_text(encoding="utf-8", errors="replace")
-        ref = diffuse_texture_reference(body)
+        ref = diffuse_texture_reference(body, shader_package=package, textures_root=TEX_ROOT)
         if not ref:
-            continue
+            raise SystemExit(
+                f"ERROR {package}.{shader_stem}: Shader props have no resolvable Diffuse "
+                f"({props_path.relative_to(REPO)})"
+            )
         diffuse_stem = diffuse_short_name(ref)
         png = TEX_ROOT / package / f"{diffuse_stem}.png"
         two_sided = bool(re.search(r"^TwoSided\s*=\s*true", body, re.M | re.I))
