@@ -28,6 +28,8 @@ public sealed class WeaponEnchantCu3181EditModeTests
         string text = File.ReadAllText(shaderPath);
         StringAssert.Contains("Blend One One", text);
         StringAssert.Contains("ZWrite On", text);
+        StringAssert.Contains("clip(lum", text);
+        StringAssert.Contains("_Opacity", text);
         StringAssert.Contains("Cull Off", text);
         StringAssert.DoesNotContain("Cull Back", text);
 
