@@ -35,13 +35,17 @@ TEX_SLOT_RE = re.compile(
     re.MULTILINE,
 )
 MATERIAL_BLOCK_NAME_RE = re.compile(
-    r"(^--- !u!21 &\d+\r?\nMaterial:.*?\n  m_Name:\s*)[^\n]*",
+    r"(^--- !u!21 &\d+\r?\nMaterial:.*?\n  m_Name:[ \t]*)[^\n]*",
     re.MULTILINE | re.DOTALL,
 )
 
 
 def patch_material_name(text: str, shader_stem: str) -> str:
-    return MATERIAL_BLOCK_NAME_RE.sub(rf"\g<1>{shader_stem}", text, count=1)
+    def repl(m: re.Match[str]) -> str:
+        prefix = m.group(1).rstrip(" \t")
+        return f"{prefix} {shader_stem}"
+
+    return MATERIAL_BLOCK_NAME_RE.sub(repl, text, count=1)
 
 
 def meta_guid(png: Path) -> str | None:

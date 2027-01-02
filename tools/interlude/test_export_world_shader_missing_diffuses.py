@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -41,6 +42,29 @@ class ExportWorldShaderMissingDiffusesTests(unittest.TestCase):
             p = mod.utx_path(root, "aden_village_t")
             self.assertTrue(p.is_file())
             self.assertEqual(p.name, "Aden_Village_t.utx")
+
+    def test_main_returns_nonzero_when_export_incomplete(self):
+        mod = _load()
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "out"
+            client = Path(td) / "client"
+            (client / "Textures").mkdir(parents=True)
+            (client / "Textures" / "pkg.utx").write_bytes(b"x")
+            jar = Path(td) / "fake.jar"
+            jar.write_bytes(b"x")
+            with patch.object(mod, "_load_collect_missing", return_value=lambda: [("pkg", "s", "stem", Path("p"))]):
+                with patch.object(mod, "export_package", return_value=(1, 0)):
+                    code = mod.main(
+                        [
+                            "--client",
+                            str(client),
+                            "--jar",
+                            str(jar),
+                            "--out",
+                            str(out),
+                        ]
+                    )
+            self.assertEqual(code, 1)
 
 
 if __name__ == "__main__":
