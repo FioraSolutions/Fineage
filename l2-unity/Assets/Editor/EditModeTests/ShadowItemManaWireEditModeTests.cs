@@ -62,8 +62,8 @@ public sealed class ShadowItemManaWireEditModeTests
     {
         var list = new ItemListNetMsg
         {
-            Items =
-            [
+            Items = new[]
+            {
                 new ItemListEntryNet { ObjectId = 1, ItemId = 57, Count = 1, BodySlot = "none", Kind = "etc" },
                 new ItemListEntryNet
                 {
@@ -74,7 +74,7 @@ public sealed class ShadowItemManaWireEditModeTests
                     Kind = "weapon",
                     Mana = 3
                 }
-            ]
+            }
         };
         byte[] body = NetCodec.EncodeItemList(list);
         byte[] wire = InventoryVersionTail.Append(body, 9);
