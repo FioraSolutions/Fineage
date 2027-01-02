@@ -34,7 +34,11 @@ public sealed partial class L2PawnRange
         mover.ActionSlot.CollisionPawn = null;
     }
 
-    public static bool TrySnapUserToPacket(Entity entity, Vector3 packetPos, string reason)
+    public static bool TrySnapUserToPacket(
+        Entity entity,
+        Vector3 packetPos,
+        string reason,
+        Entity approachTarget = null)
     {
         if (entity == null || entity is PlayerEntity)
             return false;
@@ -53,6 +57,10 @@ public sealed partial class L2PawnRange
         PawnGroundingAuthority.MaybeLogWireGroundMismatch(
             entity.Identity, packetPos, resolved.Root, resolved.WalkableFound);
         entity.Identity.SetServerPosition(resolved.ReplicatedServer);
+
+        if (farMoved && ShouldPreserveHorizontalChaseVisual(entity, packetPos, approachTarget))
+            return TryApplyHorizontalPreservingGroundSnap(entity, packetPos);
+
         if (resolved.WalkableFound)
             entity.Identity.Position = resolved.Root;
 
