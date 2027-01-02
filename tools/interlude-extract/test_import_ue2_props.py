@@ -135,12 +135,16 @@ class ImporterTests(unittest.TestCase):
         self.assertIn("Materials/npc_a.props.txt", err)
 
     def test_flat_export_path_clashes_with_committed_group_layout(self) -> None:
-        write(self.res, "Data/Textures/a_pkg/TexPanner/fallwater/a_pan.props.txt", PROPS)
+        grouped = self.res / "Data/Textures/a_pkg/TexPanner/fallwater/a_pan.props.txt"
+        write(self.res, grouped, PROPS)
         write(self.src, "a_pkg/TexPanner/a_pan.props.txt", PROPS)
         rc, err, _ = self.run_import("--roots", "Textures", "--packages", "a_pkg")
-        self.assertEqual(rc, 1)
-        self.assertIn("NAME_CLASH", err)
-        self.assertIn("TexPanner/fallwater/a_pan.props.txt", err)
+        self.assertEqual(rc, 0, err)
+        self.assertTrue(grouped.is_file(), "group-qualified props must stay canonical")
+        self.assertFalse(
+            (self.res / "Data/Textures/a_pkg/TexPanner/a_pan.props.txt").is_file(),
+            "flat export must not land when a grouped sibling exists",
+        )
 
     def test_canonical_rel_is_the_one_layout_rule(self) -> None:
         self.assertEqual(imp.canonical_rel("Textures", Path("Shader/G/x.props.txt")), Path("Shader/G/x.props.txt"))
