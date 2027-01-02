@@ -25,7 +25,7 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
         if (_liveEffect != null && _liveEffectKey == effectKey)
         {
             Transform anchorTransform = _anchor != null ? _anchor.transform : transform;
-            ApplyAttach(anchorTransform, handEffect.Attach, transform);
+            ApplyAttach(anchorTransform, handEffect.Attach, transform, itemId);
             if (_anchor != null)
                 SetLayerRecursively(_anchor, gameObject.layer);
             return;
@@ -46,7 +46,7 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
         }
 
         EnsureAnchor();
-        ApplyAttach(_anchor.transform, handEffect.Attach, transform);
+        ApplyAttach(_anchor.transform, handEffect.Attach, transform, itemId);
 
         BaseEffect instance = Instantiate(prefab, _anchor.transform);
         instance.gameObject.name = "HeroGlow_" + WeaponHeroEffect.ShortClassName(handEffect.LineageEffectName);
@@ -104,7 +104,7 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
             SetLayerRecursively(t.GetChild(i).gameObject, layer);
     }
 
-    static void ApplyAttach(Transform anchor, WeaponHeroAttach attach, Transform weaponRoot)
+    static void ApplyAttach(Transform anchor, WeaponHeroAttach attach, Transform weaponRoot, int itemId)
     {
         if (anchor == null)
             return;
@@ -112,6 +112,7 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
         WeaponHeroEffect.TryComputeAnchorLocalPose(
             attach,
             weaponRoot,
+            itemId,
             out Vector3 localPosition,
             out Quaternion localRotation,
             out Vector3 localScale);
