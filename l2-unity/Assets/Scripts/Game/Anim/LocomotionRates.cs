@@ -19,13 +19,18 @@ public static class LocomotionRates
             return;
 
         Animator animator = animation.GetAnimator();
+        bool inWater = actor is Entity entity && entity.Identity != null && entity.Identity.InWater;
         string suffix = actor.LocomotionWeaponToken;
-        string runClip = actor.UsesNpcLocomotionClipNames
-            ? AnimationNames.MONSTER_RUN.Value
-            : AnimationNames.RUN.Concat(suffix);
-        string walkClip = actor.UsesNpcLocomotionClipNames
-            ? AnimationNames.MONSTER_WALK.Value
-            : AnimationNames.WALK.Concat(suffix);
+        string runClip = inWater
+            ? PlayerSwimAnim.SwimMove
+            : actor.UsesNpcLocomotionClipNames
+                ? AnimationNames.MONSTER_RUN.Value
+                : AnimationNames.RUN.Concat(suffix);
+        string walkClip = inWater
+            ? PlayerSwimAnim.SwimMove
+            : actor.UsesNpcLocomotionClipNames
+                ? AnimationNames.MONSTER_WALK.Value
+                : AnimationNames.WALK.Concat(suffix);
 
         PlayerLocomotionPlayback.Subject subject = actor.LocomotionSubject;
         float runRate = Rate(actor, subject, animator, runClip, walk: false);

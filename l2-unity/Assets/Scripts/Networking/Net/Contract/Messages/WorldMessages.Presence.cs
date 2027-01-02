@@ -103,12 +103,12 @@ namespace Fineage.Net.Contract
         public int[] Cubics { get; set; } = System.Array.Empty<int>();
         /// <summary>Players only: duel team circle (Mobius setTeam: 0 none, 1 blue, 2 red). Optional tail after <see cref="Cubics"/>.</summary>
         public byte Team { get; set; }
-        /// <summary>Mobius <c>recomLeft</c> (0–255) on CharInfo-style spawn. Optional bytes after <see cref="Team"/> when frame includes recom tail.</summary>
+        /// <summary>Players only: aCis <c>rec_left</c> after <see cref="Team"/>.</summary>
         public byte RecomLeft { get; set; }
-        /// <summary>Mobius <c>recomHave</c> (0–255) for overhead blue name tint. Optional byte after <see cref="RecomLeft"/>.</summary>
+        /// <summary>Players only: aCis <c>rec_have</c> after <see cref="RecomLeft"/>.</summary>
         public byte RecomHave { get; set; }
         /// <summary>
-        /// Mobius NpcInfo rhand item id (0 = none). Mandatory wire field after Team/recom tail — every
+        /// Mobius NpcInfo rhand item id (0 = none). Mandatory wire field after <see cref="Team"/> — every
         /// EntitySpawn frame carries it (0 for NPCs with nothing in that hand). Players already carry the
         /// paperdoll; this is for NPCs.
         /// </summary>
@@ -255,11 +255,9 @@ namespace Fineage.Net.Contract
         public int[] Cubics { get; set; } = System.Array.Empty<int>();
         /// <summary>Players only: duel team circle (Mobius setTeam: 0 none, 1 blue, 2 red). Optional tail after <see cref="Cubics"/>.</summary>
         public byte Team { get; set; }
-        /// <summary>Mobius UserInfo <c>recomLeft</c> / <c>recomHave</c>. Optional tail after <see cref="Team"/>.</summary>
+        /// <summary>aCis <c>rec_left</c> (optional wire tail after <see cref="Team"/>).</summary>
         public int RecomLeft { get; set; }
-        /// <summary>Mobius UserInfo <c>recomHave</c> (also on owner sheet). Optional tail after <see cref="Team"/>.</summary>
+        /// <summary>aCis <c>rec_have</c> (optional wire tail after <see cref="RecomLeft"/>).</summary>
         public int RecomHave { get; set; }
-        /// <summary>Decode metadata: optional recommendation tail was on the wire.</summary>
-        public bool RecommendationsPresent { get; set; }
     }
 }

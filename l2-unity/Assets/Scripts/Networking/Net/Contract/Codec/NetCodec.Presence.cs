@@ -135,6 +135,9 @@ namespace Fineage.Net.Contract
                 msg.RecomHave = r.ReadByte();
             }
             // Mandatory tail (#1291): every EntitySpawn frame ends with rhand, lhand and mAtkSpd.
+            // A frame shorter than this is a contract violation, not an older peer — the Reader
+            // throws with the packet name and the offset instead of skipping the hands and then
+            // reading mAtkSpd from the wrong place.
             msg.Rhand = r.ReadInt32();
             msg.Lhand = r.ReadInt32();
             msg.MAtkSpd = r.ReadInt32();
@@ -305,7 +308,6 @@ namespace Fineage.Net.Contract
             {
                 m.RecomLeft = r.ReadInt32();
                 m.RecomHave = r.ReadInt32();
-                m.RecommendationsPresent = true;
             }
             return m;
         }

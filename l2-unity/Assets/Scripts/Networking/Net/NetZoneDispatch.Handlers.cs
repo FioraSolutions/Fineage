@@ -449,6 +449,9 @@ public sealed partial class NetZoneDispatch
             case NetOpcode.PlaySound:
                 NetQuestFxApply.ApplyPlaySound((PlaySoundNetMsg)packet.Body);
                 break;
+            case NetOpcode.SetupGauge:
+                NetGaugeApply.ApplySetupGauge((SetupGaugeNetMsg)packet.Body);
+                break;
             case NetOpcode.QuestDirection:
                 NetQuestFxApply.ApplyQuestDirection((QuestDirectionNetMsg)packet.Body);
                 break;

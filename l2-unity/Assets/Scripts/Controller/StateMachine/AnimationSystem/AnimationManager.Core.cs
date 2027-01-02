@@ -57,6 +57,31 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
             return;
         }
 
+        Entity entityForWater = GetEntity(objectId);
+        if (entityForWater?.Identity != null
+            && entityForWater.Identity.InWater
+            && PlayerSwimAnim.TryResolveRequest(animationName, out string swimState, out bool swimLocomotion))
+        {
+            if (swimLocomotion)
+            {
+                if (PlayerLocomotionCrossFade.ShouldSkip(controller, swimState, GetCurrentAnimationName(objectId)))
+                {
+                    SetRecentName(objectId, swimState);
+                    return;
+                }
+
+                DesableLastPlayerAnimationElseTrue(objectId, controller);
+                SetRecentName(objectId, swimState);
+                LocomotionRates.Refresh(GetModel(objectId).GetActor());
+                float fadeDuration = LocomotionCrossFadeSettings.ResolveDuration(swimState, controller);
+                PlayerLocomotionCrossFade.TryPlay(controller, swimState, fadeDuration);
+                return;
+            }
+
+            PlayExactAnimatorState(objectId, swimState);
+            return;
+        }
+
         // Bare names without weapon suffix (death / rebirth) — before GetFinalNameAnim appends _1HS etc.
         if (PlayerDeathAnim.TryResolve(animationName, out string bareStateName))
         {
@@ -71,7 +96,40 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
 
         string finalAnimName = GetFinalNameAnim(objectId , animationName );
 
-        Entity entity = GetEntity(objectId);
+        Entity entity = entityForWater ?? GetEntity(objectId);
+
+        if (entity?.Identity != null
+            && entity.Identity.InWater
+            && PlayerSwimAnim.TryResolveRequest(finalAnimName, out string swimLocoState, out bool swimLoco))
+        {
+            if (swimLoco)
+            {
+                if (EntityActionVisual.IsSitPoseHeld(objectId))
+                    return;
+
+                if (snap)
+                {
+                    DesableLastPlayerAnimationElseTrue(objectId, controller);
+                    SetRecentName(objectId, swimLocoState);
+                    LocomotionRates.Refresh(GetModel(objectId).GetActor());
+                    controller.SnapToState(UnityEngine.Animator.StringToHash(swimLocoState));
+                    return;
+                }
+
+                if (PlayerLocomotionCrossFade.ShouldSkip(controller, swimLocoState, GetCurrentAnimationName(objectId)))
+                {
+                    SetRecentName(objectId, swimLocoState);
+                    return;
+                }
+
+                DesableLastPlayerAnimationElseTrue(objectId, controller);
+                SetRecentName(objectId, swimLocoState);
+                LocomotionRates.Refresh(GetModel(objectId).GetActor());
+                float swimFade = LocomotionCrossFadeSettings.ResolveDuration(swimLocoState, controller);
+                PlayerLocomotionCrossFade.TryPlay(controller, swimLocoState, swimFade);
+                return;
+            }
+        }
 
         // Locomotion: wait_/walk_/run_/atkwait_* → CrossFadeInFixedTime (bool graph bypass).
         if (PlayerLocomotionAnim.TryResolve(finalAnimName, out string locoStateName, out PlayerLocomotionFamily family))

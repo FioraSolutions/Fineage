@@ -87,7 +87,7 @@ OUTBOUND_EXPLICIT = frozenset(
         "TradeAddItemRequest",
         "TradeDoneRequest",
         "DoorGateAnswer",
-        "EvaluateRequest",
+        "RequestEvaluate",
         "ValidatePosition",
         "RequestActionUse",
         "RequestAutoSoulShot",

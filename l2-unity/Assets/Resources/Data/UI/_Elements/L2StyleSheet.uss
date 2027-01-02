@@ -9000,6 +9000,30 @@
     -unity-background-scale-mode: stretch-to-fill;
 }
 
+/* Underwater breath gauge (SetupGauge CYAN): centered above the skillbar. */
+.il-native-breath-gauge-root {
+    position: absolute;
+    left: 50%;
+    bottom: 118px;
+    translate: -50% 0;
+    width: 176px;
+    height: 8px;
+    overflow: hidden;
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_minibar_back');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-breath-gauge-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 8px;
+    width: 100%;
+    background-color: rgb(0, 220, 235);
+    background-image: resource('Data/UI/Dialog/Interlude/Dialog_Interlude_minibar_time1');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
 /* btn1_normal 76x23 face on a 128x32 canvas: drawn at native canvas size and clipped to the button. */
 .il-native-btn-sm {
     position: absolute;

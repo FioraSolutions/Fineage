@@ -1,10 +1,20 @@
+using System;
+using System.IO;
+
 namespace Fineage.Net.Contract
 {
     public static partial class NetCodec
     {
-        /// <summary>aCis Interlude item row tail: augmentation options then shadow mana minutes (-1 N/A).</summary>
-        static void WriteItemListInventoryRow(Writer w, ItemListEntryNet row)
+        /// <summary>
+        /// Mandatory per-row tail (lockstep with Unity client). Fixed width so a trailing
+        /// <see cref="InventoryVersionTail"/> (4 bytes after the body) is never consumed as item fields.
+        /// </summary>
+        static (int Option1, int Option2, int Mana) ReadMandatoryItemRowAugmentationAndManaTail(ref Reader r) =>
+            (r.ReadInt32(), r.ReadInt32(), r.ReadInt32());
+
+        static void WriteItemListInventoryRow(Writer w, ItemListEntryNet? row)
         {
+            row ??= new ItemListEntryNet();
             w.WriteInt32(row.ObjectId);
             w.WriteInt32(row.ItemId);
             w.WriteInt32(row.Count);
@@ -32,11 +42,12 @@ namespace Fineage.Net.Contract
             row.Icon = r.ReadString();
             row.WeaponType = r.ReadString();
             row.ArmorType = r.ReadString();
-            ReadItemRowOptionAugmentationAndManaMandatory(ref r, row);
+            (row.Option1, row.Option2, row.Mana) = ReadMandatoryItemRowAugmentationAndManaTail(ref r);
         }
 
-        static void WriteInventoryUpdateRow(Writer w, InventoryUpdateEntryNet row)
+        static void WriteInventoryUpdateRow(Writer w, InventoryUpdateEntryNet? row)
         {
+            row ??= new InventoryUpdateEntryNet();
             w.WriteInt32(row.Change);
             w.WriteInt32(row.ObjectId);
             w.WriteInt32(row.ItemId);
@@ -66,11 +77,12 @@ namespace Fineage.Net.Contract
             row.Icon = r.ReadString();
             row.WeaponType = r.ReadString();
             row.ArmorType = r.ReadString();
-            ReadItemRowOptionAugmentationAndManaMandatory(ref r, row);
+            (row.Option1, row.Option2, row.Mana) = ReadMandatoryItemRowAugmentationAndManaTail(ref r);
         }
 
-        static void WriteWarehouseItemListRow(Writer w, ItemListEntryNet row)
+        static void WriteWarehouseItemListRow(Writer w, ItemListEntryNet? row)
         {
+            row ??= new ItemListEntryNet();
             w.WriteInt32(row.ObjectId);
             w.WriteInt32(row.ItemId);
             w.WriteInt32(row.Count);
@@ -96,20 +108,6 @@ namespace Fineage.Net.Contract
             row.Icon = r.ReadString();
             row.WeaponType = r.ReadString();
             row.ArmorType = r.ReadString();
-            row.Mana = r.ReadInt32();
-        }
-
-        static void ReadItemRowOptionAugmentationAndManaMandatory(ref Reader r, ItemListEntryNet row)
-        {
-            row.Option1 = r.ReadInt32();
-            row.Option2 = r.ReadInt32();
-            row.Mana = r.ReadInt32();
-        }
-
-        static void ReadItemRowOptionAugmentationAndManaMandatory(ref Reader r, InventoryUpdateEntryNet row)
-        {
-            row.Option1 = r.ReadInt32();
-            row.Option2 = r.ReadInt32();
             row.Mana = r.ReadInt32();
         }
     }

@@ -130,6 +130,7 @@ public static partial class NetZonePacketDecoder
             NetOpcode.MagicSkillLaunched => NetCodec.DecodeMagicSkillLaunched(payload),
             NetOpcode.MagicSkillCanceled => NetCodec.DecodeMagicSkillCanceled(payload),
             NetOpcode.PlaySound => NetCodec.DecodePlaySound(payload),
+            NetOpcode.SetupGauge => NetCodec.DecodeSetupGauge(payload),
             NetOpcode.PartyMemberPosition => NetCodec.DecodePartyMemberPosition(payload),
             NetOpcode.PartyMemberUpdate => NetCodec.DecodePartyMemberUpdate(payload),
             NetOpcode.PartySpelled => NetCodec.DecodePartySpelled(payload),
