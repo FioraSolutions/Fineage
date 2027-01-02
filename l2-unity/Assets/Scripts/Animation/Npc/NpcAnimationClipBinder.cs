@@ -259,6 +259,11 @@ public static class NpcAnimationClipBinder
                 return stances[0];
         }
 
+        if (!string.IsNullOrEmpty(weaponSuffix)
+            && !table.HasLocomotionForWeapon(meshAnim, weaponSuffix)
+            && table.HasLocomotionForWeapon(meshAnim, "hand"))
+            return "hand";
+
         return weaponSuffix;
     }
 
