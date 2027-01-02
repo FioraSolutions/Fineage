@@ -18,7 +18,7 @@ public partial class World
         if (_objectPool != null && _objectPool.ReturnToPool(ObjectType.User, go))
             return;
 
-        Destroy(go);
+        FineageObjectDestroy.Destroy(go);
     }
 
     void FinishDisappearedNpc(GameObject go)
@@ -30,7 +30,7 @@ public partial class World
         if (_objectPool != null && _objectPool.ReturnToPool(ObjectType.Npc, go))
             return;
 
-        Destroy(go);
+        FineageObjectDestroy.Destroy(go);
     }
 
     static void SetEntityInteraction(GameObject go, bool enabled)
