@@ -8,5 +8,14 @@ public sealed class L2EffectMeshPackageBinding
     public int SectionCount;
     public bool TwoSided;
     public bool UseVertexColor;
+    public string PrimaryMaterialClass;
+    public string PrimaryMaterialPath;
+    public bool HasSpecularEnv;
+    public string SpecularEnvTextureName;
+    public int SpecularEnvMapType = -1;
+    public bool HasSelfIllumEnv;
+    public string SelfIllumEnvTextureName;
+    public int SelfIllumEnvMapType = -1;
+    public bool ModulateSpecular2X;
 }
 #endif

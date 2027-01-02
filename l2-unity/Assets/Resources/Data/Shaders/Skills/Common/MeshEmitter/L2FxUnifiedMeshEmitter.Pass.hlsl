@@ -26,6 +26,7 @@
 #include "../Decompile_Common/Essence/L2FxHE_CoordinateSystem.hlsl"
 #include "../Decompile_Common/Essence/L2FxHE_Revolution.hlsl"
 #include "../Decompile_Common/Essence/L2FxHE_VertMesh.hlsl"
+#include "L2FxMeshEnv.hlsl"
 
 TEXTURE2D(_MainTex);
 SAMPLER(sampler_MainTex);
@@ -169,6 +170,13 @@ CBUFFER_START(UnityPerMaterial)
     float4 _TextureFactor;
     float _TextureContrast;
     float _TextureFloor;
+    float4 _EnvMap_ST;
+    float4 _SelfIllumEnvMap_ST;
+    float _HasEnv;
+    float _HasSelfIllumEnv;
+    float _EnvMapType;
+    float _SelfIllumEnvMapType;
+    float _ModulateSpecular2X;
     float _AlphaClipThreshold;
     float _DebugMeshOut;
     float _VertMeshAnimEnable;
@@ -183,6 +191,7 @@ CBUFFER_END
 struct Attributes
 {
     float4 positionOS : POSITION;
+    float3 normalOS : NORMAL;
     float2 uv : TEXCOORD0;
     uint vertexId : SV_VertexID;
     UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -194,6 +203,8 @@ struct Varyings
     float2 uv : TEXCOORD0;
     half4 color : COLOR0;
     nointerpolation float4 debugData : TEXCOORD1;
+    float3 normalWS : TEXCOORD2;
+    float3 positionWS : TEXCOORD3;
 };
 
 float L2FxUnified_ResolveAge(float lifetime, float delay)
@@ -710,6 +721,8 @@ Varyings vert(Attributes IN)
         evaluatedLocationUe, _L2FxWorldCalibration);
     float3 positionWS = TransformObjectToWorld(motionOS + localMeshOS);
     OUT.positionHCS = TransformWorldToHClip(positionWS);
+    OUT.positionWS = positionWS;
+    OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
     OUT.uv = IN.uv * _MainTex_ST.xy + _MainTex_ST.zw;
 
     float visible = (_UseManualAge > 0.5
@@ -745,6 +758,40 @@ half4 frag(Varyings IN) : SV_Target
         texAlpha * IN.color.a * (half)_TextureFactor.a);
 #endif
     color.rgb += (half3)(IN.debugData.xyz * (_DebugMeshOut * 1e-10));
+
+    if (_HasEnv > 0.5)
+    {
+        color.rgb = L2FxMesh_ApplyEnv(
+            color.rgb,
+            IN.normalWS,
+            IN.positionWS,
+            _EnvMap_ST,
+            _EnvMapType,
+            _ModulateSpecular2X);
+    }
+
+    if (_HasSelfIllumEnv > 0.5)
+    {
+        half3 emitEnv;
+        if (_HasEnv > 0.5)
+        {
+            emitEnv = SAMPLE_TEXTURE2D(
+                _EnvMap,
+                sampler_EnvMap,
+                L2FxMesh_EnvUv(IN.normalWS, IN.positionWS, _EnvMap_ST, _SelfIllumEnvMapType >= 0.0 ? _SelfIllumEnvMapType : _EnvMapType)).rgb;
+        }
+        else
+        {
+            emitEnv = SAMPLE_TEXTURE2D(
+                _SelfIllumEnvMap,
+                sampler_SelfIllumEnvMap,
+                L2FxMesh_EnvUv(IN.normalWS, IN.positionWS, _SelfIllumEnvMap_ST, _SelfIllumEnvMapType)).rgb;
+        }
+        if (_ModulateSpecular2X > 0.5)
+            emitEnv *= 2.0h;
+        color.rgb += emitEnv;
+    }
+
     return color;
 }
 

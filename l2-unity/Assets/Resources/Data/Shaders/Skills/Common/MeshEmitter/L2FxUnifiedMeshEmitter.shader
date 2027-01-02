@@ -132,6 +132,13 @@ Shader "L2/Effects/MeshEmitter"
         _TextureFactor ("Texture Factor (D3D TFactor)", Color) = (1, 1, 1, 1)
         _TextureContrast ("Texture Contrast", Range(0, 1)) = 1
         _TextureFloor ("Texture Dark Floor", Range(0, 1)) = 0
+        _EnvMap ("Specular Env", 2D) = "black" {}
+        _SelfIllumEnvMap ("Self Illum Env", 2D) = "black" {}
+        _HasEnv ("Has Specular Env", Float) = 0
+        _HasSelfIllumEnv ("Has Self Illum Env", Float) = 0
+        _EnvMapType ("Specular Env Type", Float) = -1
+        _SelfIllumEnvMapType ("Self Illum Env Type", Float) = -1
+        [Toggle] _ModulateSpecular2X ("Modulate Specular 2X", Float) = 0
         _AlphaClipThreshold ("Alpha Clip Threshold (-1 off)", Float) = -1
         [Toggle] _DebugMeshOut ("Debug Mesh Output", Float) = 0
         [Toggle] _ExpandShaderBounds ("Expand CPU Bounds For Vertex Motion", Float) = 0
