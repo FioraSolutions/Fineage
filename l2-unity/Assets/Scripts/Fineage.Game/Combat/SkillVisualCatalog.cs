@@ -843,7 +843,8 @@ public sealed class SkillVisualCatalog
                 attachment = SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
                     row.Phase,
                     row.EffectClass,
-                    row.OnTarget);
+                    row.OnTarget,
+                    row.SkillId);
                 follow = true;
                 return true;
             case 101:

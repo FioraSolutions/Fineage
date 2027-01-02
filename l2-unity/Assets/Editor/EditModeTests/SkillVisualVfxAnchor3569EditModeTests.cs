@@ -14,7 +14,7 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
 
     static readonly (int SkillId, string EffectClass, EffectAttachmentPoint Expected)[] AttachNineTaSamples =
     {
-        (264, "ph_song_of_earth_ta", EffectAttachmentPoint.TargetTrail),
+        (264, "ph_song_of_earth_ta", EffectAttachmentPoint.TargetCenter),
         (1040, "wh_shield_ta", EffectAttachmentPoint.TargetCenter),
         (3, "p_u002_a", EffectAttachmentPoint.TargetOverHead),
         (1177, "el_wind_strike_ca", EffectAttachmentPoint.CasterTrail),
@@ -149,20 +149,21 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
     [Test]
     public void Generator_and_runtime_attach_nine_trail_agree_on_launch_phases()
     {
-        foreach ((string launchPhase, string effectClass, bool onTarget, EffectAttachmentPoint expected) in new[]
+        foreach ((string launchPhase, string effectClass, bool onTarget, int skillId, EffectAttachmentPoint expected) in new[]
                  {
-                     ("ShotAction", "el_wind_strike_pr", true, EffectAttachmentPoint.TargetTrail),
-                     ("CastingAction", "ph_song_of_earth_ta", true, EffectAttachmentPoint.TargetTrail),
-                     ("CastingAction", "ph_dance_of_warrior_ta", true, EffectAttachmentPoint.TargetTrail),
-                     ("ExplosionAction", "el_wind_strike_ta", true, EffectAttachmentPoint.TargetCenter),
-                     ("ShotAction", "wh_shield_ta", false, EffectAttachmentPoint.CasterCenter),
+                     ("ShotAction", "el_wind_strike_pr", true, 0, EffectAttachmentPoint.TargetTrail),
+                     ("CastingAction", "ph_song_of_earth_ta", true, 264, EffectAttachmentPoint.TargetCenter),
+                     ("CastingAction", "ph_dance_of_warrior_ta", true, 271, EffectAttachmentPoint.TargetTrail),
+                     ("ExplosionAction", "el_wind_strike_ta", true, 0, EffectAttachmentPoint.TargetCenter),
+                     ("ShotAction", "wh_shield_ta", false, 0, EffectAttachmentPoint.CasterCenter),
                  })
         {
             string runtimePhase = SkillVisualAttachOnRules.NormalizeLaunchPhase(launchPhase);
             EffectAttachmentPoint point = SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
                 runtimePhase,
                 effectClass,
-                onTarget);
+                onTarget,
+                skillId);
             Assert.AreEqual(expected, point, launchPhase + " " + effectClass);
         }
     }

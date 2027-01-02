@@ -58,6 +58,28 @@ public sealed class BladedancerDancePostEffect2746EditModeTests
     }
 
     [Test]
+    public void H5_dances_307_309_310_311_unresolved_no_phenomenon_casting_ta_placement_row()
+    {
+        SkillVisualCatalog catalog = LoadCatalog();
+        foreach (int skillId in new[] { 307, 309, 310, 311 })
+        {
+            SkillVisualResolution r = catalog.Resolve(skillId, 1, Present);
+            Assert.AreEqual(SkillVisualStatus.Unresolved, r.Status, "skill " + skillId);
+        }
+    }
+
+    [Test]
+    public void Skill_365_reuses_visual_271_and_trail_cast_anchor()
+    {
+        SkillVisualCatalog catalog = LoadCatalog();
+        SkillVisualResolution r365 = catalog.Resolve(365, 1, Present);
+        Assert.AreEqual(SkillVisualStatus.Ready, r365.Status);
+        Assert.AreEqual("skill.phenomenon.271", r365.VisualKey);
+        SkillVisualAction ta = FindAction(r365, "ph_dance_of_warrior_ta");
+        Assert.AreEqual(EffectAttachmentPoint.TargetTrail, ta.Attachment);
+    }
+
+    [Test]
     public void All_interlude_phenomenon_dance_casting_ta_rows_use_trail_anchor_from_placement()
     {
         SkillVisualCatalog catalog = LoadCatalog();

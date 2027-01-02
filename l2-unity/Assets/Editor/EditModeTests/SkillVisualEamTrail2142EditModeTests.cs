@@ -150,31 +150,31 @@ public sealed class SkillVisualEamTrail2142EditModeTests
                 SkillVisualAttachOnRules.RetailOverheadAggroPuffClass,
                 onTarget: true));
         Assert.AreEqual(
-            EffectAttachmentPoint.TargetTrail,
-            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("casting", "ph_song_of_earth_ta", onTarget: true));
+            EffectAttachmentPoint.TargetCenter,
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("casting", "ph_song_of_earth_ta", onTarget: true, skillId: 264));
         Assert.AreEqual(
             EffectAttachmentPoint.TargetTrail,
-            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("casting", "ph_dance_of_warrior_ta", onTarget: true));
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("casting", "ph_dance_of_warrior_ta", onTarget: true, skillId: 271));
         Assert.AreEqual(
             EffectAttachmentPoint.CasterTrail,
-            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("casting", "ph_dance_of_medusa_ta", onTarget: false));
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("casting", "ph_dance_of_medusa_ta", onTarget: false, skillId: 367));
         Assert.AreEqual(
             EffectAttachmentPoint.TargetCenter,
             SkillVisualAttachOnRules.ResolveAttachOnNineTrail("union_target", "su_acumen_ta", onTarget: true));
     }
 
     [Test]
-    public void Song_of_earth_casting_ta_maps_to_target_trail_same_as_phenomenon_dance_rows()
+    public void Song_264_and_dance_271_share_placement_fields_but_catalog_differs_trail_vs_center()
     {
         SkillVisualResolution r = LoadCatalog().Resolve(264, 1, Present);
         SkillVisualAction ta = Find(r, "ph_song_of_earth_ta");
         Assert.AreEqual(9, ta.AttachOn);
         Assert.IsTrue(ta.OnTarget);
-        Assert.AreEqual(EffectAttachmentPoint.TargetTrail, ta.Attachment);
+        Assert.AreEqual(EffectAttachmentPoint.TargetCenter, ta.Attachment);
 
         SkillVisualResolution dance = LoadCatalog().Resolve(271, 1, Present);
         SkillVisualAction danceTa = Find(dance, "ph_dance_of_warrior_ta");
-        Assert.AreEqual(ta.Attachment, danceTa.Attachment);
+        Assert.AreEqual(EffectAttachmentPoint.TargetTrail, danceTa.Attachment);
         Assert.AreEqual(ta.OnTarget, danceTa.OnTarget);
         Assert.AreEqual(ta.OffsetZ, danceTa.OffsetZ, 0.001f);
     }
