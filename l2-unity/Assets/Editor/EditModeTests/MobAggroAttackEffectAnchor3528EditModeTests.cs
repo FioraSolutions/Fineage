@@ -37,6 +37,9 @@ public sealed class MobAggroAttackEffectAnchor3528EditModeTests
     [Test]
     public void TryPlayOnEnterCombat_reuses_shared_aggro_lifetime_settings()
     {
+        EffectParticle[] before = Resources.FindObjectsOfTypeAll<EffectParticle>();
+        int beforeCount = before.Length;
+
         var root = new GameObject("mob-aggro-lifetime");
         try
         {
@@ -46,16 +49,20 @@ public sealed class MobAggroAttackEffectAnchor3528EditModeTests
             var grp = new Npcgrp { AttackEffect = "LineageEffect.p_u002_a" };
             mob.NpcData = new NpcData(new NpcName { Name = "gremlin" }, grp);
 
-            NpcAttackEffectPresentation.TestAggroLifetimeSettings = null;
             NpcAttackEffectPresentation.TryPlayOnEnterCombat(mob);
-            EffectParticle first = NpcAttackEffectPresentation.TestAggroLifetimeSettings;
-            Assert.NotNull(first, "aggro puff should pass lifetime settings to Setup");
+            Assert.AreEqual(1, root.transform.childCount, "aggro puff instance");
 
             foreach (Transform child in root.transform)
                 Object.DestroyImmediate(child.gameObject);
 
             NpcAttackEffectPresentation.TryPlayOnEnterCombat(mob);
-            Assert.AreSame(first, NpcAttackEffectPresentation.TestAggroLifetimeSettings);
+            Assert.AreEqual(1, root.transform.childCount);
+
+            EffectParticle[] after = Resources.FindObjectsOfTypeAll<EffectParticle>();
+            Assert.AreEqual(
+                beforeCount + 1,
+                after.Length,
+                "two aggro plays must allocate one shared EffectParticle lifetime settings object");
         }
         finally
         {

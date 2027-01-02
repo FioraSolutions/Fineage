@@ -3,8 +3,15 @@ using UnityEngine;
 /// <summary>
 /// Spiritshot charge presentation and spend on magic cast release.
 /// Presentation (consume SFX/VFX): offensive/debuff magic only (negative skillgrp effect_point).
-/// Charge spend (<see cref="Entity.IsSpiritshotCharged"/>): any magic cast the server consumes spirit on,
-/// including buffs and heals; excludes potions, toggles, charge skills, and celebration packets.
+/// Charge spend (<see cref="Entity.IsSpiritshotCharged"/>): magic skills where the server applies spirit power
+/// then clears the weapon charge (buffs/heals included). Server source of truth:
+/// <c>aCis_382_LATEST_STABLE/aCis_gameserver/java/net/sf/l2j/gameserver/model/L2Skill.java</c>
+/// — <c>useSpiritShot()</c> returns <c>isMagic()</c> (lines ~935–938); potions via <c>isPotion()</c> (~465–468).
+/// After skill resolution, handlers call
+/// <c>setChargedShot(SPIRITSHOT|BLESSED_SPIRITSHOT, skill.isStaticReuse())</c> when
+/// <c>!skill.isPotion()</c> — e.g.
+/// <c>handler/skillhandlers/Continuous.java</c> (~158–159, buffs) and
+/// <c>handler/skillhandlers/Heal.java</c> (~77–78, heals). Client matches that gate (magic, not potion/toggle/charge).
 /// </summary>
 public static class WeaponChargeSpiritshotConsumeRules
 {
@@ -27,7 +34,7 @@ public static class WeaponChargeSpiritshotConsumeRules
         return plays;
     }
 
-    /// <summary>Clears client spiritshot charge on cast release when server magic would consume it (aCis-aligned).</summary>
+    /// <summary>Clears client spiritshot charge on cast release when server magic would consume it (see class summary).</summary>
     public static bool CastSpendsSpiritshotChargeOnRelease(int skillId, int skillLevel = 1)
     {
         TestLastSkillId = skillId;

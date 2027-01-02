@@ -10,9 +10,6 @@ public static class NpcAttackEffectPresentation
     static readonly HashSet<string> _missingPrefabLogged = new HashSet<string>();
     static EffectParticle _sharedAggroLifetimeSettings;
 
-    /// <summary>EditMode-only: lifetime settings passed to the last aggro effect <see cref="BaseEffect.Setup"/>.</summary>
-    internal static EffectParticle TestAggroLifetimeSettings;
-
     public static void TryPlayOnEnterCombat(Entity entity)
     {
         if (entity == null || entity.IsDead() || entity is PlayerEntity)
@@ -53,9 +50,7 @@ public static class NpcAttackEffectPresentation
         instance.gameObject.name = "NpcAttackEffect_" + effectClass;
         instance.gameObject.SetActive(true);
         instance.BindLifetimeToAuthoredStreams();
-        EffectParticle settings = SharedAggroLifetimeSettings();
-        TestAggroLifetimeSettings = settings;
-        instance.Setup(settings, null, parent);
+        instance.Setup(SharedAggroLifetimeSettings(), null, parent);
         instance.Play();
     }
 

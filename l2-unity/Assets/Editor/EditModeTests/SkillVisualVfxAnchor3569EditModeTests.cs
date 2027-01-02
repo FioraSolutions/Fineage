@@ -12,6 +12,17 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
 {
     const string PlacementRelative = "docs/interlude-ref/skills/skill-effect-placement.tsv";
 
+    /// <summary>
+    /// Generator-only attach overrides (<see cref="L2EffectGeneratorAssetOverrides"/>); runtime trail rules differ by design.
+    /// </summary>
+    static readonly string[] GeneratorAttachOverrideAllowlist =
+    {
+        "el_prominence_ca",
+        "el_prominence_cs",
+    };
+
+    static readonly DefaultEffectAttachmentResolver TrailResolver = new DefaultEffectAttachmentResolver();
+
     static readonly (int SkillId, string EffectClass, EffectAttachmentPoint Expected)[] AttachNineTaSamples =
     {
         (264, "ph_song_of_earth_ta", EffectAttachmentPoint.TargetCenter),
@@ -151,8 +162,9 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
         Assert.IsTrue(L2EffectSkillLaunchTable.TryLoad(out string loadError), loadError ?? "launch table");
 
         int examined = 0;
+        int allowlistedSkips = 0;
         var mismatches = new List<string>();
-        var skippedOverrides = new List<string>();
+        var unknownOverrides = new List<string>();
 
         foreach (L2EffectSkillLaunchTable.LaunchRow row in L2EffectSkillLaunchTable.LoadedRows)
         {
@@ -169,19 +181,21 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
                 onTarget);
             EffectAttachmentPoint generator = L2EffectSkillLaunchTable.ResolveGeneratorSpawnAttachment(row);
 
-            if (L2EffectGeneratorAssetOverrides.TryGetAttachmentOverride(shortClass, out _))
+            if (IsGeneratorAttachOverride(shortClass))
             {
-                if (generator != runtime)
-                {
-                    skippedOverrides.Add(
-                        "skill=" + row.SkillId +
-                        " phase=" + row.Phase +
-                        " effect=" + shortClass +
-                        " generator=" + generator +
-                        " runtime=" + runtime +
-                        " (asset override)");
-                }
+                allowlistedSkips++;
+                continue;
+            }
 
+            if (L2EffectGeneratorAssetOverrides.TryGetAttachmentOverride(shortClass, out EffectAttachmentPoint ovr) &&
+                generator == ovr &&
+                generator != runtime)
+            {
+                unknownOverrides.Add(
+                    "effect=" + shortClass +
+                    " generator=" + generator +
+                    " runtime=" + runtime +
+                    " (add to GeneratorAttachOverrideAllowlist if intentional)");
                 continue;
             }
 
@@ -198,14 +212,58 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
         }
 
         Assert.Greater(examined, 0, "expected attach_on=9 rows in skill-effects.tsv");
-        string skipReport = skippedOverrides.Count == 0
-            ? string.Empty
-            : "\noverride_skips (" + skippedOverrides.Count + "):\n" + string.Join("\n", skippedOverrides);
+        Assert.Greater(allowlistedSkips, 0, "allowlist should cover known generator overrides");
+        Assert.IsEmpty(
+            unknownOverrides,
+            "generator attach overrides not in allowlist:\n" + string.Join("\n", unknownOverrides));
         Assert.IsEmpty(
             mismatches,
-            "attach_on=9 generator/runtime mismatches (" + mismatches.Count + " of " + examined + "):" +
-            skipReport +
-            "\n" + string.Join("\n", mismatches));
+            "attach_on=9 generator/runtime mismatches (" + mismatches.Count + " of " + examined + ", " +
+            allowlistedSkips + " allowlisted):\n" + string.Join("\n", mismatches));
+    }
+
+    [Test]
+    public void Power_strike_target_trail_on_weaponless_mob_resolves_same_as_target_center()
+    {
+        SkillVisualResolution r = LoadInterludeCatalog().Resolve(3, 1, _ => true);
+        SkillVisualAction puff = FindAction(r, "p_u002_a");
+        Assert.AreEqual(EffectAttachmentPoint.TargetTrail, puff.Attachment);
+
+        var root = new GameObject("weaponless-mob-trail");
+        try
+        {
+            MonsterEntity mob = root.AddComponent<MonsterEntity>();
+            mob.Appearance = new Appearance { CollisionHeight = 25f / L2WorldUnits.UuPerMeter };
+
+            var ctx = new EffectResolveContext
+            {
+                TargetEntity = mob,
+                TargetTransform = root.transform,
+                CasterEntity = mob,
+                CasterTransform = root.transform,
+            };
+
+            Assert.IsTrue(
+                TrailResolver.Resolve(EffectAttachmentPoint.TargetTrail, ctx, out _, out Vector3 trail));
+            Assert.IsTrue(
+                TrailResolver.Resolve(EffectAttachmentPoint.TargetCenter, ctx, out _, out Vector3 center));
+            Assert.AreEqual(center, trail, "weaponless target must not leave trail on a missing weapon bone");
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    static bool IsGeneratorAttachOverride(string shortClass)
+    {
+        for (int i = 0; i < GeneratorAttachOverrideAllowlist.Length; i++)
+        {
+            if (string.Equals(shortClass, GeneratorAttachOverrideAllowlist[i], StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
     }
 
     static bool LaunchRowDefaultsOnTarget(L2EffectSkillLaunchTable.LaunchRow row)
