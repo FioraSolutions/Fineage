@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
@@ -17,8 +18,6 @@ public sealed class Issue3538ElvenVillageArchAlphaEditModeTests
     const float Cutoff127 = 0.49803922f;
     const string GdsEntProps =
         "Assets/Resources/Data/StaticMeshes/Oren_HEV_S/StaticMesh/O_E_GDS_Ent.props.txt";
-    const string ElfVi0002Mat =
-        "Assets/Resources/Data/Textures/oren_hev_t/Materials/elf_vi_0002.mat";
     const string ElfVi0002Props =
         "Assets/Resources/Data/Textures/oren_hev_t/Shader/elf_vi_0002.props.txt";
 
@@ -89,7 +88,7 @@ public sealed class Issue3538ElvenVillageArchAlphaEditModeTests
         Assert.IsTrue(File.Exists(GdsEntProps), GdsEntProps);
         var refs = L2StaticMeshActorMaterialSlots.ParseMaterialRefs(File.ReadAllText(GdsEntProps));
         Assert.Greater(refs.Count, 16);
-        StringAssert.EndsWith("elf_vi_0002", refs[16], ignoreCase: true);
+        Assert.That(refs[16], Does.EndWith("elf_vi_0002").IgnoreCase);
         Assert.IsTrue(L2TwoSidedMaterials.TryGetPackageProps(OrenPkg, "elf_vi_0002", out _));
         Assert.IsFalse(L2StaticMeshCommittedMatBinding.IsBareCommittedWorldTextureSlot("elf_vi_0002"));
     }
@@ -126,19 +125,32 @@ public sealed class Issue3538ElvenVillageArchAlphaEditModeTests
         Assert.IsTrue(eval.TwoSided);
     }
 
-    [Test]
-    public void Oren_elf_vi_0002_committed_mat_serializes_opacity_blend()
+    static IEnumerable OrenCommittedOpacityShaderMatPaths()
     {
-        Material mat = AssetDatabase.LoadAssetAtPath<Material>(ElfVi0002Mat);
-        Assert.IsNotNull(mat, ElfVi0002Mat);
-        Assert.IsFalse(L2Ue2MaterialApply.MaterialHasCommittedAlphaTest(mat), ElfVi0002Mat);
-        Assert.IsTrue(mat.HasProperty("_SrcBlend"), ElfVi0002Mat);
-        Assert.AreEqual(5f, mat.GetFloat("_SrcBlend"), 1e-5f, ElfVi0002Mat + " _SrcBlend");
-        Assert.AreEqual(10f, mat.GetFloat("_DstBlend"), 1e-5f, ElfVi0002Mat + " _DstBlend");
+        L2StaticMeshMaterialRole.ReloadForEditor();
+        for (int i = 0; i < OrenArchOpacityShaders.Length; i++)
+        {
+            string shader = OrenArchOpacityShaders[i];
+            if (!L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(OrenPkg, shader, out string matPath))
+                throw new InvalidDataException(
+                    "[#3538] missing committed mat index for " + OrenPkg + "." + shader);
+            yield return matPath;
+        }
+    }
+
+    [TestCaseSource(nameof(OrenCommittedOpacityShaderMatPaths))]
+    public void Oren_opacity_shader_committed_mat_serializes_blend(string assetPath)
+    {
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+        Assert.IsNotNull(mat, assetPath);
+        Assert.IsFalse(L2Ue2MaterialApply.MaterialHasCommittedAlphaTest(mat), assetPath);
+        Assert.IsTrue(mat.HasProperty("_SrcBlend"), assetPath);
+        Assert.AreEqual(5f, mat.GetFloat("_SrcBlend"), 1e-5f, assetPath + " _SrcBlend");
+        Assert.AreEqual(10f, mat.GetFloat("_DstBlend"), 1e-5f, assetPath + " _DstBlend");
         Assert.AreEqual(
             (int)UnityEngine.Rendering.RenderQueue.Transparent,
             mat.renderQueue,
-            ElfVi0002Mat + " queue");
+            assetPath + " queue");
     }
 
     [TestCaseSource(nameof(OrenArchOpacityShaders))]
