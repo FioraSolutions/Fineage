@@ -9,6 +9,14 @@ _MATERIAL_TEXTURE_LINE = re.compile(
 )
 
 
+def parse_ue_texture_reference(ue_ref: str) -> tuple[str, str] | None:
+    """Return (package, texture_stem) for ``Pkg.Name`` or grouped ``Pkg.grp.name`` refs."""
+    if "." not in ue_ref:
+        return None
+    segments = ue_ref.split(".")
+    return segments[0], segments[-1]
+
+
 def texture_stems_from_baseline(
     baseline_text: str,
     *,
@@ -21,10 +29,10 @@ def texture_stems_from_baseline(
         m = _MATERIAL_TEXTURE_LINE.match(raw.strip())
         if not m:
             continue
-        ue_ref = m.group(2)
-        if "." not in ue_ref:
+        parsed = parse_ue_texture_reference(m.group(2))
+        if parsed is None:
             continue
-        pkg, stem = ue_ref.rsplit(".", 1)
+        pkg, stem = parsed
         pkg_l = pkg.lower()
         if want_pkg is not None and pkg_l != want_pkg:
             continue

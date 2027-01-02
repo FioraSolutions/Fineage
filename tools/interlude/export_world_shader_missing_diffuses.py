@@ -49,12 +49,12 @@ def export_package(
 ) -> tuple[int, int]:
     if not utx.is_file():
         raise SystemExit(f"ERROR missing retail utx for {utx.name}: {utx}")
-    out_dir.mkdir(parents=True, exist_ok=True)
     names = ",".join(sorted(stems))
     cmd = [java, "-cp", str(jar), str(export_java), str(utx), str(out_dir), names]
     if dry_run:
         print(" ".join(cmd))
         return len(stems), 0
+    out_dir.mkdir(parents=True, exist_ok=True)
     proc = subprocess.run(cmd, capture_output=True, text=True)
     sys.stdout.write(proc.stdout)
     if proc.returncode != 0:
@@ -97,6 +97,8 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
     print(f"export_world_shader_missing_diffuses: {total_wrote}/{total_want} PNGs under {args.out}")
+    if not args.dry_run and total_wrote < total_want:
+        return 1
     return 0
 
 

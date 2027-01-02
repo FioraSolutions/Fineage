@@ -35,6 +35,7 @@ public partial class World
             _npcDeco.Stop(id);
 
         EntityWeaponChargeState.ClearCharges(entity);
+        EntityPawnAttachedSkillEffectCleanup.ClearForPawn(entity);
         EntityPawnStuckArrowCleanup.ClearForPawn(entity);
         UnregisterObject(id, entity);
         if (_appearFade != null)

@@ -18,19 +18,40 @@ OB_MASKED_RE = re.compile(
 )
 
 
+def _texture_package_dirs(textures_root: Path) -> dict[str, str]:
+    return {child.name.lower(): child.name for child in textures_root.iterdir() if child.is_dir()}
+
+
+def _final_blend_search_packages(
+    final_blend_ref: str, shader_package: str, textures_root: Path
+) -> list[str]:
+    """Package folders to search for FinalBlend props, honoring a leading package qualifier."""
+    ordered: list[str] = []
+    segments = final_blend_ref.split(".")
+    if len(segments) > 1:
+        prefix_l = segments[0].lower()
+        dirs = _texture_package_dirs(textures_root)
+        if prefix_l in dirs and dirs[prefix_l] != shader_package:
+            ordered.append(dirs[prefix_l])
+    if shader_package not in ordered:
+        ordered.append(shader_package)
+    return ordered
+
+
 def _final_blend_leaf_texture(
     final_blend_ref: str, shader_package: str, textures_root: Path
 ) -> str | None:
     """Resolve FinalBlend'importPkg.name' to the leaf Texture'…' used as Material."""
     short = final_blend_ref.rsplit(".", 1)[-1]
-    for folder in ("FinalBlend", "finalblend"):
-        props_path = textures_root / shader_package / folder / f"{short}.props.txt"
-        if not props_path.is_file():
-            continue
-        body = props_path.read_text(encoding="utf-8", errors="replace")
-        m = FINAL_BLEND_MATERIAL_TEXTURE_RE.search(body)
-        if m:
-            return m.group(1)
+    for package in _final_blend_search_packages(final_blend_ref, shader_package, textures_root):
+        for folder in ("FinalBlend", "finalblend"):
+            props_path = textures_root / package / folder / f"{short}.props.txt"
+            if not props_path.is_file():
+                continue
+            body = props_path.read_text(encoding="utf-8", errors="replace")
+            m = FINAL_BLEND_MATERIAL_TEXTURE_RE.search(body)
+            if m:
+                return m.group(1)
     return None
 
 

@@ -144,7 +144,7 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         Transform tip = CreateMarkerChild(go.transform, WeaponSwordMarkerBake.SwordTipName);
         Transform bladeBase = CreateMarkerChild(go.transform, WeaponSwordMarkerBake.SwordBaseName);
         float referenceSpan = 0f;
-        if (!TryPlaceSwordMarkers(go.transform, src.transform, srcMeshXf, weaponMesh, tip, bladeBase, out referenceSpan))
+        if (!TryPlaceSwordMarkers(name, go.transform, src.transform, srcMeshXf, weaponMesh, tip, bladeBase, out referenceSpan))
         {
             Object.DestroyImmediate(go);
             Object.DestroyImmediate(src);
@@ -175,7 +175,19 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         return marker.transform;
     }
 
+    /// <summary>Infinity hero rebakes: fixed marker axes even when mesh bounds use another dominant axis.</summary>
+    static readonly HashSet<string> HeroMarkerForcePositiveX = new HashSet<string>
+    {
+        "the_bow_of_hero_m00_wp",
+    };
+
+    static readonly HashSet<string> HeroMarkerForcePositiveY = new HashSet<string>
+    {
+        "the_fist_of_hero_m00_wp",
+    };
+
     static bool TryPlaceSwordMarkers(
+        string meshName,
         Transform destRoot,
         Transform srcRoot,
         Transform srcMeshXf,
@@ -200,47 +212,90 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         {
             tip.localPosition = tipLocal;
             bladeBase.localPosition = baseLocal;
-            EnsureTipIsBladeEnd(tip, bladeBase);
+            EnsureTipFartherFromOrigin(tip, bladeBase);
+            ApplyHeroMarkerAxisOverride(meshName, mesh.bounds, tip, bladeBase, ref referenceSpan);
             return true;
         }
 
-        if (!WeaponSwordMarkerBake.TryDominantAxisBoundsLocal(
-                mesh.bounds,
-                out Vector3 min,
-                out Vector3 max,
-                out referenceSpan))
+        if (!TryBoundsMarkerLocals(meshName, mesh.bounds, out Vector3 minLocal, out Vector3 maxLocal, out referenceSpan))
         {
             return false;
         }
 
-        // No sockets: bounds ends; EnsureTipIsBladeEnd applies handmade X convention.
-        tip.localPosition = min;
-        bladeBase.localPosition = max;
-        EnsureTipIsBladeEnd(tip, bladeBase);
+        tip.localPosition = minLocal;
+        bladeBase.localPosition = maxLocal;
+        EnsureTipFartherFromOrigin(tip, bladeBase);
+        ApplyHeroMarkerAxisOverride(meshName, mesh.bounds, tip, bladeBase, ref referenceSpan);
         return true;
     }
 
-    static void EnsureTipIsBladeEnd(Transform tip, Transform bladeBase)
+    static bool TryBoundsMarkerLocals(
+        string meshName,
+        Bounds meshBounds,
+        out Vector3 minLocal,
+        out Vector3 maxLocal,
+        out float span)
+    {
+        minLocal = default;
+        maxLocal = default;
+        span = 0f;
+
+        if (HeroMarkerForcePositiveY.Contains(meshName))
+        {
+            minLocal = new Vector3(meshBounds.center.x, meshBounds.min.y, meshBounds.center.z);
+            maxLocal = new Vector3(meshBounds.center.x, meshBounds.max.y, meshBounds.center.z);
+            span = Vector3.Distance(minLocal, maxLocal);
+            return span > 1e-6f;
+        }
+
+        if (HeroMarkerForcePositiveX.Contains(meshName))
+        {
+            minLocal = new Vector3(meshBounds.min.x, meshBounds.center.y, meshBounds.center.z);
+            maxLocal = new Vector3(meshBounds.max.x, meshBounds.center.y, meshBounds.center.z);
+            span = Vector3.Distance(minLocal, maxLocal);
+            return span > 1e-6f;
+        }
+
+        return WeaponSwordMarkerBake.TryDominantAxisBoundsLocal(meshBounds, out minLocal, out maxLocal, out span);
+    }
+
+    /// <summary>Tip at the end farther from the grip origin (0,0,0), not min-X.</summary>
+    static void EnsureTipFartherFromOrigin(Transform tip, Transform bladeBase)
     {
         if (tip == null || bladeBase == null)
             return;
-        Vector3 t = tip.localPosition;
-        Vector3 b = bladeBase.localPosition;
-        Vector3 delta = t - b;
-        if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.y) && Mathf.Abs(delta.x) >= Mathf.Abs(delta.z))
+
+        if (tip.localPosition.sqrMagnitude < bladeBase.localPosition.sqrMagnitude)
         {
-            if (t.x > b.x)
-            {
-                tip.localPosition = b;
-                bladeBase.localPosition = t;
-            }
+            Vector3 t = tip.localPosition;
+            tip.localPosition = bladeBase.localPosition;
+            bladeBase.localPosition = t;
+        }
+    }
+
+    static void ApplyHeroMarkerAxisOverride(
+        string meshName,
+        Bounds meshBounds,
+        Transform tip,
+        Transform bladeBase,
+        ref float referenceSpan)
+    {
+        if (tip == null || bladeBase == null)
+            return;
+
+        if (HeroMarkerForcePositiveY.Contains(meshName))
+        {
+            tip.localPosition = new Vector3(meshBounds.center.x, meshBounds.max.y, meshBounds.center.z);
+            bladeBase.localPosition = new Vector3(meshBounds.center.x, meshBounds.min.y, meshBounds.center.z);
+            referenceSpan = Vector3.Distance(tip.localPosition, bladeBase.localPosition);
             return;
         }
 
-        if (t.sqrMagnitude < b.sqrMagnitude)
+        if (HeroMarkerForcePositiveX.Contains(meshName))
         {
-            tip.localPosition = b;
-            bladeBase.localPosition = t;
+            tip.localPosition = new Vector3(meshBounds.max.x, meshBounds.center.y, meshBounds.center.z);
+            bladeBase.localPosition = new Vector3(meshBounds.min.x, meshBounds.center.y, meshBounds.center.z);
+            referenceSpan = Vector3.Distance(tip.localPosition, bladeBase.localPosition);
         }
     }
 

@@ -35,13 +35,17 @@ TEX_SLOT_RE = re.compile(
     re.MULTILINE,
 )
 MATERIAL_BLOCK_NAME_RE = re.compile(
-    r"(^--- !u!21 &\d+\r?\nMaterial:.*?\n  m_Name:\s*)[^\n]*",
+    r"(^--- !u!21 &\d+\r?\nMaterial:.*?\n  m_Name:[ \t]*)[^\n]*",
     re.MULTILINE | re.DOTALL,
 )
 
 
 def patch_material_name(text: str, shader_stem: str) -> str:
-    return MATERIAL_BLOCK_NAME_RE.sub(rf"\g<1>{shader_stem}", text, count=1)
+    def repl(m: re.Match[str]) -> str:
+        prefix = m.group(1).rstrip(" \t")
+        return f"{prefix} {shader_stem}"
+
+    return MATERIAL_BLOCK_NAME_RE.sub(repl, text, count=1)
 
 
 def meta_guid(png: Path) -> str | None:
@@ -186,7 +190,10 @@ def main() -> int:
         body = props_path.read_text(encoding="utf-8", errors="replace")
         ref = diffuse_texture_reference(body, shader_package=package, textures_root=TEX_ROOT)
         if not ref:
-            continue
+            raise SystemExit(
+                f"ERROR {package}.{shader_stem}: Shader props have no resolvable Diffuse "
+                f"({props_path.relative_to(REPO)})"
+            )
         diffuse_stem = diffuse_short_name(ref)
         png = TEX_ROOT / package / f"{diffuse_stem}.png"
         two_sided = bool(re.search(r"^TwoSided\s*=\s*true", body, re.M | re.I))
