@@ -153,6 +153,12 @@ public sealed class SkillVisualEamTrail2142EditModeTests
             EffectAttachmentPoint.TargetCenter,
             SkillVisualAttachOnRules.ResolveAttachOnNineTrail("casting", "ph_song_of_earth_ta", onTarget: true));
         Assert.AreEqual(
+            EffectAttachmentPoint.TargetTrail,
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("casting", "ph_dance_of_warrior_ta", onTarget: true));
+        Assert.AreEqual(
+            EffectAttachmentPoint.CasterTrail,
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("casting", "ph_dance_of_medusa_ta", onTarget: false));
+        Assert.AreEqual(
             EffectAttachmentPoint.TargetCenter,
             SkillVisualAttachOnRules.ResolveAttachOnNineTrail("union_target", "su_acumen_ta", onTarget: true));
     }

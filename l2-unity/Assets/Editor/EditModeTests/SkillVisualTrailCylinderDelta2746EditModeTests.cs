@@ -95,7 +95,8 @@ public sealed class SkillVisualTrailCylinderDelta2746EditModeTests
         try
         {
             SkillVisualAction ta = Find(LoadCatalog().Resolve(DanceOfWarrior, 1, Present), "ph_dance_of_warrior_ta");
-            Assert.AreEqual(EffectAttachmentPoint.CasterTrail, ta.Attachment);
+            Assert.IsTrue(ta.OnTarget, "Interlude bSpawnOnTarget on dance cast _ta");
+            Assert.AreEqual(EffectAttachmentPoint.TargetTrail, ta.Attachment);
             Assert.IsTrue(ta.RelativeToCylinder);
             Assert.AreEqual(0f, ta.OffsetX, 0.001f);
             Assert.AreEqual(0f, ta.OffsetY, 0.001f);

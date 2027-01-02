@@ -76,8 +76,9 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
             if (action == null)
                 continue;
 
-            if (action.Attachment == EffectAttachmentPoint.CasterTrail ||
-                action.Attachment == EffectAttachmentPoint.TargetTrail)
+            if ((action.Attachment == EffectAttachmentPoint.CasterTrail ||
+                 action.Attachment == EffectAttachmentPoint.TargetTrail) &&
+                !SkillVisualAttachOnRules.UsesPhenomenonDanceWeaponTrail(row.EffectClass))
             {
                 violations.Add(
                     "skill=" + row.SkillId.ToString(CultureInfo.InvariantCulture) +
@@ -147,12 +148,13 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
     [Test]
     public void Generator_and_runtime_attach_nine_trail_agree_on_launch_phases()
     {
-        foreach ((string launchPhase, string effectClass, bool onTarget) in new[]
+        foreach ((string launchPhase, string effectClass, bool onTarget, bool allowTrail) in new[]
                  {
-                     ("ShotAction", "el_wind_strike_pr", true),
-                     ("CastingAction", "ph_song_of_earth_ta", true),
-                     ("ExplosionAction", "el_wind_strike_ta", true),
-                     ("ShotAction", "wh_shield_ta", false),
+                     ("ShotAction", "el_wind_strike_pr", true, false),
+                     ("CastingAction", "ph_song_of_earth_ta", true, false),
+                     ("CastingAction", "ph_dance_of_warrior_ta", true, true),
+                     ("ExplosionAction", "el_wind_strike_ta", true, false),
+                     ("ShotAction", "wh_shield_ta", false, false),
                  })
         {
             string runtimePhase = SkillVisualAttachOnRules.NormalizeLaunchPhase(launchPhase);
@@ -160,7 +162,14 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
                 runtimePhase,
                 effectClass,
                 onTarget);
+            if (allowTrail)
+            {
+                Assert.AreEqual(EffectAttachmentPoint.TargetTrail, point, launchPhase + " " + effectClass);
+                continue;
+            }
+
             Assert.AreNotEqual(EffectAttachmentPoint.CasterTrail, point, launchPhase + " " + effectClass);
+            Assert.AreNotEqual(EffectAttachmentPoint.TargetTrail, point, launchPhase + " " + effectClass);
         }
     }
 
