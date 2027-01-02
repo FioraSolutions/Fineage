@@ -82,12 +82,12 @@ public sealed partial class PlayerSpawner
         if (gear != null)
             gear.Initialize(player.Identity.Id, player.RaceId);
 
-        // #3280: bind cast motion graph on the same frame as SetActive(true); delaying bootstrap let Update()
-        // log "[MotionPipeline] … OnSpawnActivated() must run after SetActive(true)" before spawn finished.
-        EntitySpawnShared.InitializePlayerAnimation(animation, player);
-
         PlayerStats statsIntr = (PlayerStats)player.Stats;
         player.Initialize();
+
+        // #3280: bind cast motion graph on the same frame as SetActive(true), right after player.Initialize()
+        // has bound _gear and equipped initial items so GetEquipAnimName sees the real weapon stance.
+        EntitySpawnShared.InitializePlayerAnimation(animation, player);
         // Face/hair after Initialize (#933); then remap armor SMRs onto live skeleton.
         if (gear is UserGear userGear)
         {
