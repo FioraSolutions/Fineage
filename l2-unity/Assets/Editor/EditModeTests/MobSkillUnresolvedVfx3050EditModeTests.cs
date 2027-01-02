@@ -12,9 +12,9 @@ using UnityEngine;
 public sealed class MobSkillUnresolvedVfx3050EditModeTests
 {
     const int MobUnresolvedBindingCount = 164;
-    const int MobReadyBaselineCount = 97;
-    const int AllowlistSkillCount = 67;
-    const int AllowlistedMissingReportRowBaselineCount = 824;
+    const int MobReadyBaselineCount = 104;
+    const int AllowlistSkillCount = 60;
+    const int AllowlistedMissingReportRowBaselineCount = 817;
     static readonly int[] UnresolvedMissingH5SkillIds = { 4144, 4159 };
 
     const string AllowlistPath = "docs/interlude-ref/skills/mob-unresolved-vfx-allowlist.tsv";
