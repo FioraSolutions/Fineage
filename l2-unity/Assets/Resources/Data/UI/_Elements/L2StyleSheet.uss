@@ -10013,6 +10013,65 @@
     border-width: 0;
     background-color: rgba(0, 0, 0, 0);
 }
+
+/* InterludeWindowTitleChrome — layout-built windows (PetWnd / SummonedWnd, HTML popups, …). */
+.il-native-interlude-title-bar {
+    flex-shrink: 0;
+}
+
+.il-native-interlude-title-buttons {
+    display: flex;
+}
+
+.il-native-interlude-close-btn,
+.il-native-interlude-minimize-btn {
+    display: flex;
+    opacity: 1;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    padding: 0;
+    margin: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-interlude-minimize-btn {
+    background-image: resource('Data/UI/Frame/Interlude/FrameMiniBtn');
+}
+
+.il-native-interlude-minimize-btn:hover {
+    background-image: resource('Data/UI/Frame/Interlude/frameminibtn_over');
+}
+
+.il-native-interlude-minimize-btn:active,
+.il-native-interlude-minimize-btn:active:hover {
+    background-image: resource('Data/UI/Frame/Interlude/FrameMiniOnBtn');
+}
+
+.il-native-interlude-close-btn {
+    background-image: resource('Data/UI/Frame/Interlude/FrameCloseBtn');
+}
+
+.il-native-interlude-close-btn:hover {
+    background-image: resource('Data/UI/Frame/Interlude/frameclosebtn_over');
+}
+
+.il-native-interlude-close-btn:active,
+.il-native-interlude-close-btn:active:hover {
+    background-image: resource('Data/UI/Frame/Interlude/FrameCloseOnBtn');
+}
+
+/* PetWnd host: keep title chrome above xdat plates so close/minimize stay hittable. */
+.pet-window .il-native-interlude-title-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+}
+
 /* Interlude InventoryWnd — native flex (docs/ui-original/InventoryWnd.json, FIN-480). */
 .il-native-inventory-window {
     position: absolute;

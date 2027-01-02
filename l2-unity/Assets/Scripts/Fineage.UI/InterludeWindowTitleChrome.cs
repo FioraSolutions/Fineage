@@ -24,6 +24,10 @@ public static class InterludeWindowTitleChrome
     public const string TitleLabelName = "windows-name-label";
     public const string CloseButtonName = "Close-Window-Button";
     public const string MinimizeButtonName = "Minimize-Window-Button";
+    public const string TitleBarNativeClass = "il-native-interlude-title-bar";
+    public const string HeaderButtonsNativeClass = "il-native-interlude-title-buttons";
+    public const string CloseButtonNativeClass = "il-native-interlude-close-btn";
+    public const string MinimizeButtonNativeClass = "il-native-interlude-minimize-btn";
 
     const string FrameLeftPath = "Data/UI/Frame/Interlude/FrameBackLeft";
     const string FrameMidPath = "Data/UI/Frame/Interlude/FrameBackMid";
@@ -364,6 +368,7 @@ public static class InterludeWindowTitleChrome
     static VisualElement BuildTitleBar()
     {
         var bar = new VisualElement { name = TitleBarName };
+        bar.AddToClassList(TitleBarNativeClass);
         bar.AddToClassList("drag-area");
         bar.style.flexDirection = FlexDirection.Row;
         bar.style.alignItems = Align.Stretch;
@@ -419,6 +424,7 @@ public static class InterludeWindowTitleChrome
         right.pickingMode = PickingMode.Ignore;
 
         var buttons = new VisualElement { name = "HeaderButtons" };
+        buttons.AddToClassList(HeaderButtonsNativeClass);
         buttons.style.position = Position.Absolute;
         buttons.style.right = 2f;
         buttons.style.top = 2f;
@@ -465,6 +471,11 @@ public static class InterludeWindowTitleChrome
         button.style.borderRightWidth = 0f;
         button.style.backgroundColor = Color.clear;
         button.text = "";
+        button.pickingMode = PickingMode.Position;
+        if (name == CloseButtonName)
+            button.AddToClassList(CloseButtonNativeClass);
+        else if (name == MinimizeButtonName)
+            button.AddToClassList(MinimizeButtonNativeClass);
         return button;
     }
 

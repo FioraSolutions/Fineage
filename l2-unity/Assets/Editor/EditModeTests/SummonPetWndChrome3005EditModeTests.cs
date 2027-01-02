@@ -58,6 +58,30 @@ public sealed class SummonPetWndChrome3005EditModeTests
     }
 
     [Test]
+    public void Layout_plates_title_chrome_uses_il_native_classes_and_picks_close_button()
+    {
+        BuildLivePetWindow();
+        foreach (string plateName in new[] { "PetWnd", "SummonedWnd" })
+        {
+            VisualElement plate = _panel.visualTree.Q<VisualElement>(plateName);
+            Assert.IsNotNull(plate, plateName);
+            VisualElement titleBar = plate.Q(InterludeWindowTitleChrome.TitleBarName);
+            Assert.IsNotNull(titleBar, plateName + " title bar");
+            Assert.IsTrue(titleBar.ClassListContains(InterludeWindowTitleChrome.TitleBarNativeClass),
+                plateName + " title bar must use il-native-interlude-title-bar");
+
+            Button close = plate.Q<Button>(InterludeWindowTitleChrome.CloseButtonName);
+            Button mini = plate.Q<Button>(InterludeWindowTitleChrome.MinimizeButtonName);
+            Assert.IsTrue(close.ClassListContains(InterludeWindowTitleChrome.CloseButtonNativeClass));
+            Assert.IsTrue(mini.ClassListContains(InterludeWindowTitleChrome.MinimizeButtonNativeClass));
+            Assert.AreEqual(DisplayStyle.Flex, close.resolvedStyle.display,
+                plateName + " close button must be visible for hits");
+            Assert.AreEqual(DisplayStyle.Flex, mini.resolvedStyle.display,
+                plateName + " minimize button must be visible for hits");
+        }
+    }
+
+    [Test]
     public void SummonedWnd_close_hides_window_and_summon_info_does_not_reopen()
     {
         BuildLivePetWindow();
@@ -121,6 +145,9 @@ public sealed class SummonPetWndChrome3005EditModeTests
         ClickButton(mini);
         Assert.IsFalse(_window.IsWindowVisible);
         AssertDismissedFlag();
+        Assert.IsTrue(_window.IsMinimized, "SummonedWnd minimize must show the tray icon");
+        Assert.IsNotNull(_window.MinimizedIconElement);
+        Assert.AreEqual(DisplayStyle.Flex, _window.MinimizedIconElement.style.display.value);
 
         _window.ApplyInfo(servitor);
         Assert.IsFalse(_window.IsWindowVisible, "SummonInfo must not restore a minimized control window");
