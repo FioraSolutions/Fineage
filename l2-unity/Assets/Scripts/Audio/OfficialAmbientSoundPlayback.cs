@@ -142,7 +142,7 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
 
         if (voice.Period <= 0f || Time.unscaledTime < voice.NextOneShotAt)
             return;
-        if (!RollChance(entry.Random))
+        if (!OfficialAmbientSoundUnits.RollAmbientChance(entry.Random))
         {
             voice.NextOneShotAt = Time.unscaledTime + voice.Period;
             return;
@@ -196,7 +196,7 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
         source.clip = clip;
         source.spatialBlend = 1f;
         source.dopplerLevel = 0f;
-        source.loop = entry.Random == 0;
+        source.loop = OfficialAmbientSoundUnits.IsContinuousClipLoop(entry.Random);
         source.pitch = OfficialAmbientSoundUnits.PitchToMultiplier(entry.Pitch);
         source.volume = WorldSoundMix.AmbientLoopVolume(
             OfficialAmbientSoundUnits.VolumeToScale(entry.Volume), service.AmbientUserScale);
@@ -211,7 +211,7 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
             source.time = phase;
         }
         bool oneShot = !source.loop;
-        float period = clip.length;
+        float period = OfficialAmbientSoundUnits.ComputeRandomOneShotCycleSeconds(clip.length);
         if (oneShot && period <= 0.01f)
         {
             ReleaseSource(source);
@@ -324,13 +324,6 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
         WorldClock clock = WorldClockPacketServices.Clock;
         bool night = clock != null && clock.IsNightTime();
         return OfficialAmbientSoundUnits.IsTypeActive(type, night, isUnderwater: false);
-    }
-
-    static bool RollChance(int ambientRandom)
-    {
-        if (ambientRandom <= 0)
-            return true;
-        return Random.Range(1, 101) <= ambientRandom;
     }
 
     void LogOnce(string key, string message)
