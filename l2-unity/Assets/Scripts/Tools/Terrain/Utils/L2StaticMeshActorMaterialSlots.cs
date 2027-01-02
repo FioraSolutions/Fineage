@@ -107,18 +107,35 @@ public static class L2StaticMeshActorMaterialSlots
                     // that still have geometry (umodel PSK material_N); those keep the importer fork.
                     if (sharedMesh != null
                         && i < sharedMesh.subMeshCount
-                        && sharedMesh.GetIndexCount(i) > 0
-                        && L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(mats[i]))
+                        && sharedMesh.GetIndexCount(i) > 0)
                     {
-                        if (L2StaticMeshCommittedMatBinding.IsUe2NoneMaterialSlotImporterFork(
-                                mats[i], submeshToUeSlot[i]))
+                        if (mats[i] == null
+                            && TryLoadUe2NoneSlotImporterFork(meshPkg, submeshToUeSlot[i], out Material noneFork))
+                        {
+                            mats[i] = noneFork;
+                            changed = true;
                             continue;
-                        if (L2StaticMeshCommittedMatBinding.TryGetShaderMaterialName(mats[i], null, out string noneForkStem)
-                            && noneForkStem.StartsWith("material_", StringComparison.OrdinalIgnoreCase))
-                            continue;
+                        }
+
+                        if (L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(mats[i]))
+                        {
+                            if (L2StaticMeshCommittedMatBinding.IsUe2NoneMaterialSlotImporterFork(
+                                    mats[i], submeshToUeSlot[i]))
+                                continue;
+                            if (L2StaticMeshCommittedMatBinding.TryGetShaderMaterialName(
+                                    mats[i], null, out string noneForkStem)
+                                && noneForkStem.StartsWith("material_", StringComparison.OrdinalIgnoreCase))
+                                continue;
+                            throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + i
+                                + " has " + sharedMesh.GetIndexCount(i) + " indices but UE2 Materials[] is None"
+                                + " (mesh " + meshFbxPath + ", props " + propsPath + ")");
+                        }
+                    }
+
+                    if (mats[i] == null)
+                    {
                         throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + i
-                            + " has " + sharedMesh.GetIndexCount(i) + " indices but UE2 Materials[] is None"
-                            + " (mesh " + meshFbxPath + ", props " + propsPath + ")");
+                            + " props Material=None but renderer has no material (mesh " + meshFbxPath + ")");
                     }
                     continue;
                 }
@@ -354,6 +371,17 @@ public static class L2StaticMeshActorMaterialSlots
                 return true;
         }
         return false;
+    }
+
+    static bool TryLoadUe2NoneSlotImporterFork(string meshPackageFolder, int ue2SlotIndex, out Material fork)
+    {
+        fork = null;
+        if (ue2SlotIndex < 0 || string.IsNullOrEmpty(meshPackageFolder))
+            return false;
+        string path = ("Assets/Resources/Data/StaticMeshes/" + meshPackageFolder + "/Materials/material_"
+            + ue2SlotIndex + ".mat").Replace('\\', '/');
+        fork = AssetDatabase.LoadAssetAtPath<Material>(path);
+        return fork != null;
     }
 
     static Material[] LoadFbxImportMaterials(string meshFbxPath, int submeshCount, string meshRef)
