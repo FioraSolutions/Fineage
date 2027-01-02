@@ -45,7 +45,7 @@ public partial class SceneLoader
             if (MapTileCatalogGap.IsPendingInterludeShipTile(standing))
             {
                 MapTileCatalogGap.LogShipTileMissingFromStreamingCatalogOnce(standing);
-                return false;
+                return true;
             }
 
             return true;

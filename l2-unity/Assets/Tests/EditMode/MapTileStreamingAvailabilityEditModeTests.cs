@@ -34,7 +34,7 @@ public sealed class MapTileStreamingAvailabilityEditModeTests
     }
 
     [Test]
-    public void Is_tile_load_settled_in_client_tile_missing_from_streaming_catalog_is_not_settled()
+    public void Is_tile_load_settled_in_client_tile_missing_from_streaming_catalog_logs_and_is_settled()
     {
         const string tile = "19_20";
         Assume.That(TileStreamingManifest.Contains(tile), Is.False);
@@ -42,7 +42,7 @@ public sealed class MapTileStreamingAvailabilityEditModeTests
 
         var loaded = new HashSet<string>();
         LogAssert.Expect(LogType.Error, MapTileLoadPolicy.Missing(tile).Message);
-        Assert.IsFalse(MapTileStreamingAvailability.IsTileLoadSettled(
+        Assert.IsTrue(MapTileStreamingAvailability.IsTileLoadSettled(
             tile, loaded, _ => false, MapTilePrefabTileLoadState.Phase.Idle));
     }
 }

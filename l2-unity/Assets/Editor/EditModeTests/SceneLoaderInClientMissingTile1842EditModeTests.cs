@@ -4,7 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-/// <summary>Refs #1842: inClient map tiles missing from TileStreamingManifest must not read as teleport-ready.</summary>
+/// <summary>Refs #1842 / #3558: inClient catalog-gap tiles log once and do not block teleport readiness.</summary>
 public sealed class SceneLoaderInClientMissingTile1842EditModeTests
 {
     const string PendingShipTile = "19_20";
@@ -31,14 +31,14 @@ public sealed class SceneLoaderInClientMissingTile1842EditModeTests
     }
 
     [Test]
-    public void Are_seamless_tiles_ready_at_in_client_tile_missing_from_streaming_catalog_logs_and_returns_false()
+    public void Are_seamless_tiles_ready_at_in_client_tile_missing_from_streaming_catalog_logs_and_returns_true()
     {
         Assume.That(TileStreamingManifest.Contains(PendingShipTile), Is.False);
         Assume.That(InterludeClientMapCatalog.Contains(PendingShipTile), Is.True);
 
         Vector3 unityPos = TileCenterUnity(PendingShipTile);
         LogAssert.Expect(LogType.Error, MapTileLoadPolicy.Missing(PendingShipTile).Message);
-        Assert.IsFalse(_loader.AreSeamlessTilesReadyAt(unityPos));
+        Assert.IsTrue(_loader.AreSeamlessTilesReadyAt(unityPos));
     }
 
     static Vector3 TileCenterUnity(string tile)
