@@ -159,6 +159,77 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
     }
 
     [Test]
+    public void Launch_table_attach_on_matches_placement_launch_index_for_interlude_keys()
+    {
+        PlacementTable table = PlacementTable.Load(DocsPath(PlacementRelative));
+        Assert.IsTrue(L2EffectSkillLaunchTable.TryLoad(out string loadError), loadError ?? "launch table");
+
+        var mismatches = new List<string>();
+        foreach (PlacementRow row in table.Rows)
+        {
+            string launchPhase = ToLaunchPhase(row.Phase);
+            string effectFull = SkillEffectPlacementLaunchLookup.NormalizeEffectClass(row.EffectClass);
+            if (!SkillEffectPlacementLaunchLookup.TryGet(row.SkillId, launchPhase, effectFull, out SkillEffectPlacementLaunchLookup.Entry expected))
+                continue;
+
+            L2EffectSkillLaunchTable.LaunchRow launch = null;
+            foreach (L2EffectSkillLaunchTable.LaunchRow candidate in L2EffectSkillLaunchTable.LoadedRows)
+            {
+                if (candidate.SkillId != row.SkillId ||
+                    !string.Equals(candidate.Phase, launchPhase, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(
+                        SkillEffectPlacementLaunchLookup.NormalizeEffectClass(candidate.EffectClass),
+                        effectFull,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                launch = candidate;
+                break;
+            }
+
+            if (launch == null)
+                continue;
+
+            if (!launch.HasAttachOn || launch.AttachOn != expected.AttachOn)
+            {
+                mismatches.Add(
+                    "skill=" + row.SkillId +
+                    " phase=" + launchPhase +
+                    " effect=" + row.EffectClass +
+                    " launch attach=" + (launch.HasAttachOn ? launch.AttachOn.ToString(CultureInfo.InvariantCulture) : "<unset>") +
+                    " placement=" + expected.AttachOn);
+            }
+        }
+
+        Assert.IsEmpty(
+            mismatches,
+            "launch table vs placement launch index attach_on (" + mismatches.Count + "):\n" +
+            string.Join("\n", mismatches));
+    }
+
+    static string ToLaunchPhase(string placementPhase)
+    {
+        if (string.IsNullOrEmpty(placementPhase))
+            return string.Empty;
+        switch (placementPhase.ToLowerInvariant())
+        {
+            case "casting":
+                return "CastingAction";
+            case "channeling":
+                return "ChannelingAction";
+            case "preshot":
+            case "shot":
+                return "ShotAction";
+            case "explosion":
+                return "ExplosionAction";
+            default:
+                return placementPhase;
+        }
+    }
+
+    [Test]
     public void Generator_and_runtime_agree_on_every_attach_on_nine_launch_row()
     {
         Assert.IsTrue(L2EffectSkillLaunchTable.TryLoad(out string loadError), loadError ?? "launch table");

@@ -20,6 +20,16 @@ public sealed class SkillVisualCatalog
     public const string SourceH5Placement = "LineageSkillEffect.u";
     public const string H5PlacementPath = "StreamingAssets/Data/Meta/SkillVisual/skill-effects-h5-placement.txt";
     public const string H5PlacementSourcePath = "skill-effects-h5-placement.tsv (interlude-ref extract)";
+    public const string PlacementLaunchIndexPath =
+        "StreamingAssets/Data/Meta/SkillVisual/skill-effect-placement-launch-index.txt";
+
+    /// <summary>Refs #3569: retail attach/on_target row by skill_visual_id, launch phase, and effect class.</summary>
+    public static bool TryGetPlacementLaunchEntry(
+        int skillVisualId,
+        string launchPhase,
+        string effectClass,
+        out SkillEffectPlacementLaunchLookup.Entry entry) =>
+        SkillEffectPlacementLaunchLookup.TryGet(skillVisualId, launchPhase, effectClass, out entry);
 
     // L2EffectEmitter class defaults of H5 LineageSkillEffect.u, read off the dump itself: a bool is serialized only
     // with the value opposite to its default. bSpawnOnTarget and bRelativeToCylinder are serialized only as 0, so their

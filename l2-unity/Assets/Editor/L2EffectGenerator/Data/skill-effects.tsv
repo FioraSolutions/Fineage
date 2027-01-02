@@ -27,13 +27,13 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 78	CastingAction	LineageEffect.mo_war_cry_ca	9				
 78	ShotAction	LineageEffect.mo_war_cry_ta	9				1
 81	CastingAction	LineageEffect.at_fatal_strike_ca	9				
-81	ShotAction	LineageEffect.el_flame_strike_ta					1
+81	ShotAction	LineageEffect.el_flame_strike_ta	0				1
 82	CastingAction	LineageEffect.mo_majesty_ca	9				
 82	ShotAction	LineageEffect.mo_majesty_ta	9				1
 86	CastingAction	LineageEffect.mo_reflect_damage_ca	9				
 86	ShotAction	LineageEffect.mo_reflect_damage_ta	9				1
 92	CastingAction	LineageEffect.at_shield_stun_ca	3				
-92	ShotAction	LineageEffect.at_shield_stun_ta					1
+92	ShotAction	LineageEffect.at_shield_stun_ta	0				1
 92	ShotAction	LineageEffect.at_shield_stun_cs	3				
 99	CastingAction	LineageEffect.mo_rapid_shot_ca	9				
 99	ShotAction	LineageEffect.mo_rapid_shot_ta	9				1
@@ -48,25 +48,25 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 110	ShotAction	LineageEffect.mo_ultimate_defence_ca	9				1
 110	ShotAction	LineageEffect.mo_ultimate_defence_ta	9				1
 116	CastingAction	LineageEffect.ph_howl_ca	9				
-116	ShotAction	LineageEffect.ph_howl_ta					1
+116	ShotAction	LineageEffect.ph_howl_ta	0				1
 121	CastingAction	LineageEffect.mo_battle_roar_ca	9				
 121	ShotAction	LineageEffect.mo_battle_roar_ta	9				1
 190	CastingAction	LineageEffect.at_fatal_strike_ca	9				
 190	CastingAction	LineageEffect.at_fatal_strike_cs	2				
-190	ShotAction	LineageEffect.at_fatal_strike_ta					1
+190	ShotAction	LineageEffect.at_fatal_strike_ta	0				1
 223	CastingAction	LineageEffect.at_sting_ca	2				
-223	ShotAction	LineageEffect.at_sting_ta					1
+223	ShotAction	LineageEffect.at_sting_ta	0				1
 223	ShotAction	LineageEffect.at_sting_cs	2				
 254	CastingAction	LineageEffect.dw_spoil_ca	2				
 254	ShotAction	LineageEffect.dw_spoil_ta	8	e_bone			1
 260	CastingAction	LineageEffect.at_fatal_strike_ca	9				
 260	CastingAction	LineageEffect.at_stun_attack_ca	2				
-260	ShotAction	LineageEffect.at_stun_attack_ta					1
+260	ShotAction	LineageEffect.at_stun_attack_ta	0				1
 260	ShotAction	LineageEffect.at_shield_stun_cs	2				
 263	CastingAction	LineageEffect.at_mortal_blow_ca	2				
 263	CastingAction	LineageEffect.at_fatal_strike_ca	9				
 263	ShotAction	LineageEffect.at_mortal_blow_cs	9				
-263	ShotAction	LineageEffect.at_fatal_strike_ta					1
+263	ShotAction	LineageEffect.at_fatal_strike_ta	0				1
 264	CastingAction	LineageEffect.ph_song_of_earth_ta	9				1
 265	CastingAction	LineageEffect.ph_song_of_life_ta	9				1
 267	CastingAction	LineageEffect.ph_song_of_warding_ta	9				1
@@ -81,7 +81,7 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 276	CastingAction	LineageEffect.ph_dance_of_concentration_ta	9				1
 277	CastingAction	LineageEffect.ph_dance_of_light_ta	9				1
 279	CastingAction	LineageEffect.at_fatal_strike_ca	9				
-279	ShotAction	LineageEffect.pm_lightening_strike_ta					1
+279	ShotAction	LineageEffect.pm_lightening_strike_ta	0				1
 323	CastingAction	LineageEffect.su_summon_a_ca	9				
 325	CastingAction	LineageEffect.at_fatal_strike_ca	9				
 325	ShotAction	LineageEffect.at_fatal_strike_ta	9				1
@@ -90,14 +90,14 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 342	ShotAction	LineageEffect.at_shock_blast_ta	9				
 344	CastingAction	LineageEffect.at_fatal_strike_ca	9				
 344	CastingAction	LineageEffect.at_fatal_strike_cs	2				
-344	ShotAction	LineageEffect.at_mortal_blow_cs					
+344	ShotAction	LineageEffect.at_mortal_blow_cs	0				
 344	ShotAction	LineageEffect.at_fatal_strike_ta	9				1
 345	CastingAction	LineageEffect.at_fatal_strike_ca	9				
 345	ExplosionAction	LineageEffect.at_sonic_rage_ta	9				1
-345	ShotAction	LineageEffect.at_sonic_rage_fl					
+345	ShotAction	LineageEffect.at_sonic_rage_fl	0				
 346	CastingAction	LineageEffect.oa_force_rage_ca	9				
 346	ExplosionAction	LineageEffect.oa_force_rage_ta	9				1
-346	ShotAction	LineageEffect.oa_force_rage_fl					
+346	ShotAction	LineageEffect.oa_force_rage_fl	0				
 346	ShotAction	LineageEffect.mo_battle_roar_ta	9				
 348	CastingAction	LineageEffect.at_fatal_strike_ca	9				
 348	CastingAction	LineageEffect.at_fatal_strike_cs	2				
@@ -110,7 +110,7 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 358	ShotAction	LineageEffect.at_bluff_cs	9				
 358	ShotAction	LineageEffect.at_bluff_ta	9				1
 361	CastingAction	LineageEffect.at_shock_blast_ca	9				
-361	ShotAction	LineageEffect.at_shock_blast_ra					1
+361	ShotAction	LineageEffect.at_shock_blast_ra	0				1
 361	ShotAction	LineageEffect.at_shock_blast_ta	9				1
 363	CastingAction	LineageEffect.ph_song_of_meditation_ta	9		1		
 367	CastingAction	LineageEffect.ph_dance_of_medusa_ta	9		1		
@@ -133,12 +133,12 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 427	ChannelingAction	LineageEffect.s_u806_channeling_mesh	9				
 427	ChannelingAction	LineageEffect.s_u806_ta	9				1
 442	CastingAction	LineageEffect.s_u804_a_ca	9				
-442	ShotAction	LineageEffect.s_u804_a_ta					1
+442	ShotAction	LineageEffect.s_u804_a_ta	0				1
 443	CastingAction	LineageEffect.s_u804_a_ca	9				
 443	ShotAction	LineageEffect.mo_ultimate_defence_a_ca	9				1
 443	ShotAction	LineageEffect.mo_ultimate_defence_ta	9				1
 454	CastingAction	LineageEffect.s_u807_fighter_ca	9				
-454	ShotAction	LineageEffect.s_u807_ta					1
+454	ShotAction	LineageEffect.s_u807_ta	0				1
 831	CastingAction	LineageEffect.e_u831_b	9				
 831	CastingAction	LineageEffect.e_u831_b	9		0.3		
 831	CastingAction	LineageEffect.e_u831_b	9		0.6		
@@ -209,35 +209,35 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 1157	ShotAction	LineageEffect.bl_body_to_mind_ta	9				1
 1159	CastingAction	LineageEffect.bl_berserker_spirit_ca	9				
 1159	ExplosionAction	LineageEffect.el_flame_strike_ta	9				1
-1159	ShotAction	LineageEffect.el_flame_strike_fl					
+1159	ShotAction	LineageEffect.el_flame_strike_fl	0				
 1167	CastingAction	LineageEffect.bl_berserker_spirit_ca	9				
-1167	ShotAction	LineageEffect.bl_poison_cloud_ta					1
+1167	ShotAction	LineageEffect.bl_poison_cloud_ta	0				1
 1167	ShotAction	LineageEffect.bl_curse_poison_ta	9				1
 1168	CastingAction	LineageEffect.bl_berserker_spirit_ca	9				
 1168	ShotAction	LineageEffect.bl_curse_poison_ta	9				1
 1171	CastingAction	LineageEffect.el_flame_strike_ca	9				
-1171	ShotAction	LineageEffect.el_flame_strike_ra					
-1171	ShotAction	LineageEffect.el_flame_strike_ta					1
+1171	ShotAction	LineageEffect.el_flame_strike_ra	0				
+1171	ShotAction	LineageEffect.el_flame_strike_ta	0				1
 1172	CastingAction	LineageEffect.el_aura_burn_ca	9				
 1172	ShotAction	LineageEffect.el_aura_burn_ta	9				1
 1175	CastingAction	LineageEffect.el_aqua_swirl_ca	9				
 1175	CastingAction	LineageEffect.el_aqua_swirl_pr	9				
-1175	ExplosionAction	LineageEffect.el_aqua_swirl_ta					1
-1175	ShotAction	LineageEffect.el_aqua_swirl_fl					
+1175	ExplosionAction	LineageEffect.el_aqua_swirl_ta	0				1
+1175	ShotAction	LineageEffect.el_aqua_swirl_fl	0				
 1175	ShotAction	LineageEffect.el_aqua_swirl_pt	9				
 1177	CastingAction	LineageEffect.el_wind_strike_ca	9				
 1177	CastingAction	LineageEffect.el_wind_strike_pr	9				
 1177	ExplosionAction	LineageEffect.el_wind_strike_ta	9				1
-1177	ShotAction	LineageEffect.el_wind_strike_fl					
+1177	ShotAction	LineageEffect.el_wind_strike_fl	0				
 1178	CastingAction	LineageEffect.el_twister_ca	9				
 1178	CastingAction	LineageEffect.el_twister_pr	9				
 1178	ExplosionAction	LineageEffect.el_twister_ta	9				1
-1178	ShotAction	LineageEffect.el_twister_fl					
+1178	ShotAction	LineageEffect.el_twister_fl	0				
 1181	CastingAction	LineageEffect.el_flame_strike_ca	9				
 1181	CastingAction	LineageEffect.el_flame_strike_pr	9				
 1181	ExplosionAction	LineageEffect.el_flame_strike_ta	9				1
-1181	ExplosionAction	LineageEffect.el_flame_strike_ra					1
-1181	ShotAction	LineageEffect.el_flame_strike_fl					
+1181	ExplosionAction	LineageEffect.el_flame_strike_ra	0				1
+1181	ShotAction	LineageEffect.el_flame_strike_fl	0				
 1184	CastingAction	LineageEffect.el_ice_bolt_ca	9				
 1184	ShotAction	LineageEffect.el_ice_bolt_ta	9				1
 1201	CastingAction	LineageEffect.sp_agility_ca	9				
@@ -251,25 +251,25 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 1220	CastingAction	LineageEffect.el_flame_strike_ca	9				
 1220	CastingAction	LineageEffect.el_flame_strike_pr	9				
 1220	ExplosionAction	LineageEffect.el_flame_strike_ta	9				1
-1220	ShotAction	LineageEffect.el_flame_strike_fl					
+1220	ShotAction	LineageEffect.el_flame_strike_fl	0				
 1230	CastingAction	LineageEffect.el_prominence_ca	9				
 1230	ExplosionAction	LineageEffect.el_prominence_ta	9				1
-1230	ShotAction	LineageEffect.el_prominence_fl					
+1230	ShotAction	LineageEffect.el_prominence_fl	0				
 1230	ShotAction	LineageEffect.el_prominence_cs	9				
 1231	CastingAction	LineageEffect.el_aura_burn_ca	9				
-1231	ShotAction	LineageEffect.el_aura_flare_ta					1
+1231	ShotAction	LineageEffect.el_aura_flare_ta	0				1
 1233	CastingAction	LineageEffect.sp_decay_ca	9				
 1233	ShotAction	LineageEffect.sp_decay_ta	9				1
 1235	CastingAction	LineageEffect.el_hydro_blast_ca	9				
 1235	ShotAction	LineageEffect.el_hydro_blast_ta	9				1
 1237	CastingAction	LineageEffect.el_ice_dagger_ca	9				
 1237	CastingAction	LineageEffect.el_ice_dagger_pr	9				
-1237	ExplosionAction	LineageEffect.el_ice_dagger_ta					1
-1237	ShotAction	LineageEffect.el_ice_dagger_fl					
+1237	ExplosionAction	LineageEffect.el_ice_dagger_ta	0				1
+1237	ShotAction	LineageEffect.el_ice_dagger_fl	0				
 1239	CastingAction	LineageEffect.el_twister_ca	9				
 1239	CastingAction	LineageEffect.el_hurricane_pr	9				
 1239	ExplosionAction	LineageEffect.el_hurricane_ta	9				1
-1239	ShotAction	LineageEffect.el_hurricane_fl					
+1239	ShotAction	LineageEffect.el_hurricane_fl	0				
 1240	CastingAction	LineageEffect.su_empower_ca	9				
 1240	ShotAction	LineageEffect.su_guidance_ta	9				1
 1242	CastingAction	LineageEffect.su_empower_ca	9				
@@ -279,12 +279,12 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 1286	CastingAction	LineageEffect.el_aqua_swirl_ca	9				
 1286	ShotAction	LineageEffect.wh_recharge_ta	9				1
 1288	CastingAction	LineageEffect.el_aura_burn_ca	9				
-1288	ShotAction	LineageEffect.el_aura_flare_ta					1
+1288	ShotAction	LineageEffect.el_aura_flare_ta	9				1
 1288	ShotAction	LineageEffect.el_aura_flare_ta	9		0.2		1
 1296	CastingAction	LineageEffect.el_flame_strike_ca	9				
 1296	ShotAction	LineageEffect.el_eruption_cs	9				
-1296	ShotAction	LineageEffect.el_eruption_ta					1
-1296	ShotAction	LineageEffect.el_eruption_ra					1
+1296	ShotAction	LineageEffect.el_eruption_ta	0				1
+1296	ShotAction	LineageEffect.el_eruption_ra	0				1
 1335	CastingAction	LineageEffect.wh_heal_ca	9				
 1335	ShotAction	LineageEffect.wh_balance_life_ta	9				1
 1356	CastingAction	LineageEffect.sp_prophecy_of_fire_ca	9				
@@ -297,7 +297,7 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 1414	ShotAction	LineageEffect.sa_mass_frenzy_ta	9				1
 1419	CastingAction	LineageEffect.s_u807_mage_ca	9				
 1419	ExplosionAction	LineageEffect.s_u807_ta	9				1
-1419	ShotAction	LineageEffect.s_u807_fl					
+1419	ShotAction	LineageEffect.s_u807_fl	0				
 1425	CastingAction	LineageEffect.s_u807_mage_ca	9				
 1425	ShotAction	LineageEffect.s_u807_ta	9				1
 1425	ShotAction	LineageEffect.wh_bless_the_body_ta	9				1
@@ -305,7 +305,7 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 2008	CastingAction	LineageEffect.it_spirit_shot_d_ca	8	soulshot1			1
 2011	CastingAction	LineageEffect.it_quick_step_potion_ta	9				1
 2013	CastingAction	LineageEffect.it_scroll_of_escape_ca	9				
-2013	ShotAction	LineageEffect.it_scroll_of_escape_ta					1
+2013	ShotAction	LineageEffect.it_scroll_of_escape_ta	0				1
 2031	CastingAction	LineageEffect.it_healing_potion_ta	9				1
 2033	CastingAction	LineageEffect.it_soul_shot_d_ca	8	soulshot1			1
 2033	CastingAction	LineageEffect.it_soul_shot_d_ca	8	soulshot2			1
@@ -313,7 +313,7 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 2165	CastingAction	LineageEffect.mo_focus_sonic_ta	9				1
 2166	CastingAction	LineageEffect.mo_war_cry_ta	9				1
 2167	CastingAction	LineageEffect.su_haste_ta	9				1
-2168	CastingAction	LineageEffect.su_empower_ca					
+2168	CastingAction	LineageEffect.su_empower_ca	0				
 2168	ShotAction	LineageEffect.su_might_ta	9				1
 2177	CastingAction	LineageEffect.it_scroll_of_escape_ta	9				1
 2291	CastingAction	LineageEffect.e_u004_a	9				1
@@ -321,23 +321,23 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 3626	ChannelingAction	LineageEffect.s_u805_channeling_beam	9				1
 3626	ChannelingAction	LineageEffect.s_u805_channeling_mesh	9				
 3630	CastingAction	LineageEffect.at_shock_blast_ca	9				
-3630	ShotAction	LineageEffect.at_shock_blast_ra					1
+3630	ShotAction	LineageEffect.at_shock_blast_ra	0				1
 3632	CastingAction	LineageEffect.su_summon_a_ca	9				
 4032	CastingAction	LineageEffect.py_npc_strike_ca	9				
 4032	ShotAction	LineageEffect.at_fatal_strike_ta	9				1
 4101	CastingAction	LineageEffect.at_fatal_strike_ca	9				
-4101	ShotAction	LineageEffect.at_fatal_strike_ta					1
-4101	ShotAction	LineageEffect.at_fatal_strike_ta			0.1		1
+4101	ShotAction	LineageEffect.at_fatal_strike_ta	0				1
+4101	ShotAction	LineageEffect.at_fatal_strike_ta	0		0.1		1
 4143	CastingAction	LineageEffect.el_flame_strike_ta	9		0.1		
 4143	CastingAction	LineageEffect.el_flame_strike_ra	9		0.2		
 4143	ShotAction	LineageEffect.el_flame_strike_ta	9				1
 4168	CastingAction	LineageEffect.at_fatal_strike_ca	9				
 4168	ShotAction	LineageEffect.at_fatal_strike_ta	9				1
 4172	CastingAction	LineageEffect.s_u804_a_ca	9				
-4172	ShotAction	LineageEffect.s_u804_a_ta					1
+4172	ShotAction	LineageEffect.s_u804_a_ta	0				1
 4204	CastingAction	LineageEffect.el_ice_dagger_ca	9				
 4204	CastingAction	LineageEffect.el_ice_dagger_pr	9				
-4204	ExplosionAction	LineageEffect.el_ice_dagger_ta					1
+4204	ExplosionAction	LineageEffect.el_ice_dagger_ta	0				1
 4204	ShotAction	LineageEffect.el_ice_dagger_fl	9				
 4210	CastingAction	LineageEffect.sa_mass_frenzy_ca	9				
 4210	ShotAction	LineageEffect.sa_mass_frenzy_cs	9				
@@ -345,15 +345,15 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 4236	CastingAction	LineageEffect.el_twister_ca	9				
 4236	CastingAction	LineageEffect.el_hurricane_pr	9				
 4236	ExplosionAction	LineageEffect.el_hurricane_ta	9				1
-4236	ShotAction	LineageEffect.el_hurricane_fl					
-4289	ExplosionAction	LineageEffect.el_flame_strike_ra					1
-4289	ExplosionAction	LineageEffect.mu_wyvern_breath_ta					1
-4289	ShotAction	LineageEffect.mu_wyvern_breath_fl					
+4236	ShotAction	LineageEffect.el_hurricane_fl	0				
+4289	ExplosionAction	LineageEffect.el_flame_strike_ra	0				1
+4289	ExplosionAction	LineageEffect.mu_wyvern_breath_ta	0				1
+4289	ShotAction	LineageEffect.mu_wyvern_breath_fl	0				
 4316	CastingAction	LineageEffect.mu_lilim_drain_boss_cs	2				
 4316	CastingAction	LineageEffect.mu_lilim_drain_boss_ca	3				
-4316	ShotAction	LineageEffect.mu_lilim_drain_boss_ta					1
+4316	ShotAction	LineageEffect.mu_lilim_drain_boss_ta	0				1
 4318	CastingAction	LineageEffect.mo_battle_roar_ta	9				1
-4319	CastingAction	LineageEffect.pm_lightening_strike_ta					1
+4319	CastingAction	LineageEffect.pm_lightening_strike_ta	0				1
 4321	CastingAction	LineageEffect.bl_curse_poison_ta	9				1
 4322	CastingAction	LineageEffect.sp_wind_walk_ta	9				1
 4323	CastingAction	LineageEffect.wh_shield_to	9				1
@@ -371,7 +371,7 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 4346	CastingAction	LineageEffect.wh_mental_shield_ta	9				1
 4349	CastingAction	LineageEffect.wh_magic_barrier_ta	9				1
 4352	CastingAction	LineageEffect.bl_berserker_spirit_ta	9				1
-4358	CastingAction	LineageEffect.su_guidance_ta					1
+4358	CastingAction	LineageEffect.su_guidance_ta	0				1
 4360	CastingAction	LineageEffect.su_death_whisper_ta	9				1
 4365	CastingAction	LineageEffect.su_might_ta	9				1
 4366	CastingAction	LineageEffect.ph_hate_ta	9	e_bone			1
@@ -379,8 +379,8 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 4383	CastingAction	LineageEffect.wh_recharge_ta	9		10		
 4406	CastingAction	LineageEffect.sp_agility_ta	9				1
 4478	CastingAction	LineageEffect.el_aqua_swirl_ca	9				
-4478	ShotAction	LineageEffect.ra_ice_fairy_ta					1
-4482	CastingAction	LineageEffect.ra_ice_fairy_ta					
+4478	ShotAction	LineageEffect.ra_ice_fairy_ta	0				1
+4482	CastingAction	LineageEffect.ra_ice_fairy_ta	0				
 4515	CastingAction	LineageEffect.bl_curse_poison_ta	9				
 4522	CastingAction	LineageEffect.su_focus_ta	9				1
 4527	CastingAction	LineageEffect.wh_heal_ta	9				1
@@ -398,12 +398,12 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 4562	ShotAction	LineageEffect.el_eruption_cs	9				
 4562	ShotAction	LineageEffect.el_eruption_ta	9				1
 4568	CastingAction	LineageEffect.el_flame_strike_ca	9				
-4568	ShotAction	LineageEffect.el_eruption_ta					1
-4568	ShotAction	LineageEffect.el_flame_strike_ra					1
+4568	ShotAction	LineageEffect.el_eruption_ta	0				1
+4568	ShotAction	LineageEffect.el_flame_strike_ra	0				1
 4568	ShotAction	LineageEffect.el_eruption_cs	9				
 4573	CastingAction	LineageEffect.at_fatal_strike_ca	9				
 4573	ExplosionAction	LineageEffect.at_sonic_blast_ta	9				1
-4573	ShotAction	LineageEffect.at_sonic_blast_fl					
+4573	ShotAction	LineageEffect.at_sonic_blast_fl	0				
 4579	CastingAction	LineageEffect.at_fatal_strike_ca	9				
 4579	ShotAction	LineageEffect.at_sting_ta	9				1
 4606	CastingAction	LineageEffect.bl_berserker_spirit_ca	9				
@@ -412,7 +412,7 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 4607	CastingAction	LineageEffect.el_flame_strike_ca	7	Bone01			
 4607	CastingAction	LineageEffect.el_flame_strike_pr	7	Bone09			
 4607	ExplosionAction	LineageEffect.el_flame_strike_ta	9				1
-4607	ShotAction	LineageEffect.el_flame_strike_fl					
+4607	ShotAction	LineageEffect.el_flame_strike_fl	0				
 4616	CastingAction	LineageEffect.wh_recharge_ta	9		360		
 4628	CastingAction	LineageEffect.etc_strider_breath	7	Bone10			
 4628	CastingAction	LineageEffect.wh_recharge_ta	9				
@@ -426,8 +426,8 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 4683	ShotAction	LineageEffect.mb_valakas_breath_ta	9				1
 4684	CastingAction	LineageEffect.mb_valakas_breath_high_fl	7	Dummy05	2		
 4684	ShotAction	LineageEffect.mb_valakas_breath_ta	9				1
-4685	CastingAction	LineageEffect.mb_valakas_tail_ca			2.7		
-4688	CastingAction	LineageEffect.mb_valakas_lash_ca			3		
+4685	CastingAction	LineageEffect.mb_valakas_tail_ca	0		2.7		
+4688	CastingAction	LineageEffect.mb_valakas_lash_ca	0		3		
 4697	CastingAction	LineageEffect.ph_hate_ta	8	e_bone			1
 4706	CastingAction	LineageEffect.bl_berserker_spirit_ca	9				
 4706	ShotAction	LineageEffect.bl_curse_poison_ta	9				1
@@ -440,19 +440,19 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 4710	CastingAction	LineageEffect.at_stun_attack_ca	8	soulshot1			
 4710	ShotAction	LineageEffect.at_shield_stun_cs	8	soulshot1			
 4710	ShotAction	LineageEffect.at_stun_attack_ta	9				1
-4737	CastingAction	LineageEffect.at_shock_blast_ca					
-4737	ShotAction	LineageEffect.at_fatal_strike_ta					1
-4737	ShotAction	LineageEffect.at_fatal_strike_ta			0.1		1
-5004	CastingAction	LineageEffect.mb_frintessa_portal_a					
-5004	ShotAction	LineageEffect.mb_frintessa_portal_b					
+4737	CastingAction	LineageEffect.at_shock_blast_ca	0				
+4737	ShotAction	LineageEffect.at_fatal_strike_ta	0				1
+4737	ShotAction	LineageEffect.at_fatal_strike_ta	0		0.1		1
+5004	CastingAction	LineageEffect.mb_frintessa_portal_a	0				
+5004	ShotAction	LineageEffect.mb_frintessa_portal_b	0				
 5007	CastingAction	LineageEffect.el_hurricane_ta	9				1
-5008	CastingAction	LineageEffect.mo_vengence_ra					1
+5008	CastingAction	LineageEffect.mo_vengence_ra	0				1
 5009	CastingAction	LineageEffect.mp_super_strike_a_ca	9				
 5009	CastingAction	LineageEffect.mp_super_strike_a_cs	7	Bip01 R Finger1			
 5009	ShotAction	LineageEffect.at_fatal_strike_ta	9				1
 5010	CastingAction	LineageEffect.mp_super_strike_a_ca	9				
 5010	ShotAction	LineageEffect.md_aura_burn_a_ta	9				1
-5010	ShotAction	LineageEffect.el_flame_strike_ra					1
+5010	ShotAction	LineageEffect.el_flame_strike_ra	0				1
 5011	CastingAction	LineageEffect.rm_self_blaster_ca	7	Bone15			
 5011	ShotAction	LineageEffect.rm_self_blaster_ra	9				
 5011	ShotAction	LineageEffect.el_flame_strike_ta	9				1
@@ -461,31 +461,31 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 5013	CastingAction	LineageEffect.mb_frintessa_ghost_drain	9				1
 5014	ShotAction	LineageEffect.mb_frintessa_normal_a_ta	9				1
 5016	CastingAction	LineageEffect.mb_frintessa_trance_a_ta	9		0.5		1
-5016	ShotAction	LineageEffect.mb_frintessa_trance_a_ra					1
+5016	ShotAction	LineageEffect.mb_frintessa_trance_a_ra	0				1
 5016	ShotAction	LineageEffect.mb_frintessa_trance_a_to	9				1
 5019	ShotAction	LineageEffect.mb_frintessa_drain_ta	9				1
 5023	CastingAction	LineageEffect.ph_howl_ta	9				1
 5040	CastingAction	LineageEffect.wh_heal_ta	9				1
 5081	CastingAction	LineageEffect.s_u804_c_ca	9				
-5081	ShotAction	LineageEffect.p_u004_a					1
+5081	ShotAction	LineageEffect.p_u004_a	0				1
 5082	CastingAction	LineageEffect.s_u804_c_ca	9				
-5082	ShotAction	LineageEffect.s_u804_a_ta					1
+5082	ShotAction	LineageEffect.s_u804_a_ta	0				1
 5083	CastingAction	LineageEffect.s_u804_c_ca	9				
-5083	ShotAction	LineageEffect.at_shield_stun_ta					1
+5083	ShotAction	LineageEffect.at_shield_stun_ta	0				1
 5086	CastingAction	LineageEffect.bl_berserker_spirit_ca	9				
-5086	ShotAction	LineageEffect.bl_poison_cloud_ta					
+5086	ShotAction	LineageEffect.bl_poison_cloud_ta	0				
 5086	ShotAction	LineageEffect.bl_curse_poison_ta	9				1
 5093	CastingAction	LineageEffect.e_u828_ca	9				
-5093	ShotAction	LineageEffect.e_u828_ta					1
-5093	ShotAction	LineageEffect.e_u828_conestone_ta			0.4		1
-5093	ShotAction	LineageEffect.e_u828_conestone_ta			0.2		1
+5093	ShotAction	LineageEffect.e_u828_ta	0				1
+5093	ShotAction	LineageEffect.e_u828_conestone_ta	0		0.4		1
+5093	ShotAction	LineageEffect.e_u828_conestone_ta	0		0.2		1
 5094	CastingAction	LineageEffect.at_shock_blast_ca	9				
 5094	CastingAction	LineageEffect.e_u528_ta_bigsize_b	9				
 5094	ShotAction	LineageEffect.el_flame_strike_ta	9				1
 5095	CastingAction	LineageEffect.e_u829_ca_a	7	Bip01 Ponytail2Nub			
 5095	ShotAction	LineageEffect.at_fatal_strike_ta	9				1
-5096	CastingAction	LineageEffect.s_u804_c_ca					
-5096	ShotAction	LineageEffect.e_u829_ta					1
+5096	CastingAction	LineageEffect.s_u804_c_ca	0				
+5096	ShotAction	LineageEffect.e_u829_ta	0				1
 5097	CastingAction	LineageEffect.at_shock_blast_ca	9				
 5097	CastingAction	LineageEffect.rm_self_blaster_ra	9				
 5097	CastingAction	LineageEffect.el_flame_strike_ta	9				
@@ -510,14 +510,14 @@ skill_id	phase	effect_class	attach_on	bone	spawn_delay	scale	on_target
 5118	CastingAction	LineageEffect.e_u832_new_ca	9				
 5118	ShotAction	LineageEffect.bl_curse_poison_ta	9				1
 5122	CastingAction	LineageEffect.e_u832_new_ca	9				
-5122	ShotAction	LineageEffect.at_shield_stun_ta					1
+5122	ShotAction	LineageEffect.at_shield_stun_ta	0				1
 5130	CastingAction	LineageEffect.el_flame_strike_ta	9				1
-5131	CastingAction	LineageEffect.s_u804_a_ta					1
+5131	CastingAction	LineageEffect.s_u804_a_ta	0				1
 5142	CastingAction	LineageEffect.bl_berserker_spirit_ca	9				
 5142	ShotAction	LineageEffect.rm_self_blaster_ra	9				1
 5142	ShotAction	LineageEffect.el_flame_strike_ta	9				1
 5143	CastingAction	LineageEffect.e_u832_new_ca	9				
-5143	ShotAction	LineageEffect.s_u804_a_ta					1
+5143	ShotAction	LineageEffect.s_u804_a_ta	0				1
 5204	CastingAction	LineageEffect.ch_gourd_death_long	9				1
 
 1	CastingAction	LineageEffect.at_fatal_strike_ca	9			1.0	

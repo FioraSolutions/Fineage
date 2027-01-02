@@ -27,6 +27,24 @@ SKILL_EFFECTS_TSV = ROOT / "l2-unity/Assets/Editor/L2EffectGenerator/Data/skill-
 STREAM_PLACEMENT = (
     ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/SkillVisual/skill-effect-placement.txt"
 )
+LAUNCH_INDEX_DOCS = DOCS / "skills/skill-effect-placement-launch-index.tsv"
+LAUNCH_INDEX_STREAM = (
+    ROOT
+    / "l2-unity/Assets/StreamingAssets/Data/Meta/SkillVisual/skill-effect-placement-launch-index.txt"
+)
+LAUNCH_INDEX_HEADER = [
+    "skill_id",
+    "phase",
+    "effect_class",
+    "attach_on",
+    "attach_bone_name",
+    "b_spawn_on_target",
+    "b_relative_to_cylinder",
+    "offset_x",
+    "offset_y",
+    "offset_z",
+    "spawn_delay",
+]
 ANIM_NOTIFY_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/AnimNotifies/anim-sequence-notifies.tsv"
 ANIM_GZ = DOCS / "sounds/anim-sequence-notifies.tsv.gz"
 NPCGRP = DOCS / "dats/npcgrp.tsv"
@@ -537,15 +555,102 @@ def skill_visual_resolution_index() -> tuple[list[str], list[list[str]]]:
     return out_header, out_rows
 
 
+def short_effect(name: str) -> str:
+    name = (name or "").strip()
+    if name.lower().startswith("lineageeffect."):
+        return name.split(".", 1)[1]
+    return name
+
+
+def effect_class_launch_name(short: str) -> str:
+    short = (short or "").strip()
+    if short.lower().startswith("lineageeffect."):
+        return short
+    return f"LineageEffect.{short}"
+
+
+def write_placement_launch_index_and_sync_launch_tsv() -> tuple[int, int]:
+    """Emit runtime launch index from placement and sync generator attach_on columns (#3569 phase 2)."""
+    p_header, p_rows = load_tsv(SKILL_PLACEMENT)
+    pcol = {n: i for i, n in enumerate(p_header)}
+    index_rows: list[list[str]] = []
+    attach_by_key: dict[tuple[int, str, str], str] = {}
+    for r in p_rows:
+        effect_short = (r[pcol["effect_class"]] if "effect_class" in pcol else "").strip()
+        if not effect_short:
+            continue
+        sid = int(r[pcol["skill_id"]])
+        phase = PHASE_TO_LAUNCH.get(r[pcol["phase"]], r[pcol["phase"]])
+        effect_full = effect_class_launch_name(effect_short)
+        key = (sid, phase, short_effect(effect_full))
+        attach = r[pcol["attach_on_visual"]]
+        attach_by_key[key] = attach
+        index_rows.append(
+            [
+                str(sid),
+                phase,
+                effect_full,
+                attach,
+                r[pcol["attach_bone_name"]],
+                r[pcol["b_spawn_on_target"]],
+                r[pcol["b_relative_to_cylinder"]],
+                r[pcol["offset_x"]],
+                r[pcol["offset_y"]],
+                r[pcol["offset_z"]],
+                r[pcol["spawn_delay"]],
+            ]
+        )
+    write_tsv(LAUNCH_INDEX_DOCS, LAUNCH_INDEX_HEADER, index_rows)
+    LAUNCH_INDEX_STREAM.parent.mkdir(parents=True, exist_ok=True)
+    LAUNCH_INDEX_STREAM.write_text(
+        LAUNCH_INDEX_DOCS.read_text(encoding="utf-8"), encoding="utf-8"
+    )
+
+    synced = 0
+    lines = SKILL_EFFECTS_TSV.read_text(encoding="utf-8").splitlines()
+    out: list[str] = []
+    for line in lines:
+        if (
+            line.startswith("#")
+            or not line.strip()
+            or line.startswith("skill_id\t")
+        ):
+            out.append(line)
+            continue
+        cols = line.split("\t")
+        if len(cols) < 3:
+            out.append(line)
+            continue
+        sid = int(cols[0])
+        phase = cols[1]
+        effect_key = short_effect(cols[2])
+        key = (sid, phase, effect_key)
+        if key not in attach_by_key:
+            out.append(line)
+            continue
+        attach = attach_by_key[key]
+        while len(cols) < 8:
+            cols.append("")
+        if cols[3] != attach:
+            if cols[3] not in ("", attach):
+                raise SystemExit(
+                    f"skill-effects.tsv attach conflict skill={sid} phase={phase} "
+                    f"effect={effect_key}: launch={cols[3]!r} placement={attach!r}"
+                )
+            cols[3] = attach
+            synced += 1
+        out.append("\t".join(cols))
+    SKILL_EFFECTS_TSV.write_text("\n".join(out) + "\n", encoding="utf-8")
+    print(
+        f"placement launch index rows={len(index_rows)} -> {LAUNCH_INDEX_DOCS}; "
+        f"synced attach_on on {synced} launch-table rows"
+    )
+    return len(index_rows), synced
+
+
 def compare_fineage_launch_table() -> str:
     p_header, p_rows = load_tsv(SKILL_PLACEMENT)
     pcol = {n: i for i, n in enumerate(p_header)}
-
-    def short_effect(name: str) -> str:
-        name = (name or "").strip()
-        if name.lower().startswith("lineageeffect."):
-            return name.split(".", 1)[1]
-        return name
 
     placement_keys: dict[tuple, dict] = {}
     for r in p_rows:
@@ -674,6 +779,7 @@ def write_manifest(stats: dict) -> None:
             "npc_persistent": "vfx-anchors/npc-grp-persistent-effects.tsv",
             "il_h5_fallback": "vfx-anchors/il-empty-desc-h5-placement.tsv",
             "skill_resolution": "vfx-anchors/skill-visual-resolution-lv1.tsv",
+            "placement_launch_index": "skills/skill-effect-placement-launch-index.tsv",
             "fineage_mismatch": "vfx-anchors/fineage-launch-mismatch.md",
         },
         "stats": stats,
@@ -703,12 +809,15 @@ def main() -> None:
     h5, r5 = skill_visual_resolution_index()
     write_tsv(OUT / "skill-visual-resolution-lv1.tsv", h5, r5)
 
+    index_rows, _synced = write_placement_launch_index_and_sync_launch_tsv()
+
     mismatch = compare_fineage_launch_table()
     (OUT / "fineage-launch-mismatch.md").write_text(mismatch, encoding="utf-8")
 
     _, p_rows = load_tsv(SKILL_PLACEMENT)
     stats = {
         "skill_placement_rows": len(p_rows),
+        "placement_launch_index_rows": index_rows,
         "anim_notify_objects": len(r1),
         "anim_notify_sequence_bindings": len(r2),
         "npc_persistent_rows": len(r3),

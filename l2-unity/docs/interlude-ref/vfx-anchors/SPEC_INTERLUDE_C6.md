@@ -173,7 +173,8 @@ This project targets **Interlude only** (Chronicle 6). Later-chronicle artifacts
 | Runtime need | Read |
 |--------------|------|
 | Full skill phase placement | `StreamingAssets/.../skill-effect-placement.txt` or `skills/skill-effect-placement.json` |
-| Generator legacy subset | `Assets/Editor/L2EffectGenerator/Data/skill-effects.tsv` (incomplete vs placement) |
+| Launch-phase attach index (skill id + phase + effect) | `StreamingAssets/.../skill-effect-placement-launch-index.txt` (from placement; #3569 phase 2) |
+| Generator legacy subset | `Assets/Editor/L2EffectGenerator/Data/skill-effects.tsv` (H5/manual rows; Interlude attach synced from placement index) |
 | Native-fallback skills | `il-empty-desc-h5-placement.tsv` + `skill-effects-h5-map.csv` (see below) |
 | Mob anim FX | `anim-notify-effect-sequences.tsv` |
 | NPC body FX | `npc-grp-persistent-effects.tsv` |
