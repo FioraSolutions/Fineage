@@ -365,7 +365,13 @@ public static class L2EffectGeneratorPrefabBuilder
             }
 
             InitializeL2ParticleGroups(owner, effectParts);
-            ApplyAlphaBlendDrawOrder(prefabRoot.transform, emitters);
+            // Runtime L2FxAlphaBlendDrawOrder applies layering at playback; only stamp prefab
+            // sorting when new emitter children are created so rebakes do not churn committed 0 → 1.
+            if (createdCount > 0)
+            {
+                ApplyAlphaBlendDrawOrder(prefabRoot.transform, emitters);
+            }
+
             ApplyLocalDrawOrder(prefabRoot.transform, planned.ClassName, emitters);
 
             if (L2EffectGeneratorTrailProviderConfigurator.TryApplyHomeOrbTrailProvider(
