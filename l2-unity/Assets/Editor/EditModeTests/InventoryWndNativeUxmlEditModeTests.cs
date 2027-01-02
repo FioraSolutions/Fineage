@@ -213,6 +213,10 @@ public sealed class InventoryWndNativeUxmlEditModeTests
         StringAssert.Contains("margin-left: 98px", uss.Split(".il-native-inventory-footer-stats")[1].Split('}')[0]);
         StringAssert.Contains("width: 16px", uss.Split(".il-native-inventory-adena-icon")[1].Split('}')[0]);
         StringAssert.Contains("height: 12px", uss.Split(".il-native-inventory-adena-icon")[1].Split('}')[0]);
+        string adenaTextRule = uss.Split(".il-native-inventory-adena-text")[1].Split('}')[0];
+        StringAssert.Contains("background-color: rgb(22, 22, 22)", adenaTextRule);
+        StringAssert.Contains("border-width: 1px", adenaTextRule);
+        StringAssert.Contains("border-color: rgb(59, 59, 59)", adenaTextRule);
         StringAssert.Contains("width: 16px", uss.Split(".il-native-inventory-weight-icon")[1].Split('}')[0]);
         string weightIconRule = uss.Split(".il-native-inventory-weight-icon")[1].Split('}')[0];
         StringAssert.Contains("height: 12px", weightIconRule);
@@ -281,6 +285,25 @@ public sealed class InventoryWndNativeUxmlEditModeTests
         {
             TearDownMeasureHost(root);
         }
+    }
+
+    [Test]
+    public void Native_InventoryWnd_adena_text_uses_interlude_numeric_field_frame()
+    {
+        VisualElement root = LoadInventoryWnd();
+        Label adena = root.Q<Label>("AdenaText");
+        Assert.IsNotNull(adena);
+        Assert.IsTrue(adena.ClassListContains("il-native-inventory-adena-text"));
+
+        string uss = File.ReadAllText("Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss");
+        string adenaRule = uss.Split(".il-native-inventory-adena-text")[1].Split('}')[0];
+        StringAssert.Contains("background-color: rgb(22, 22, 22)", adenaRule);
+        StringAssert.Contains("border-width: 1px", adenaRule);
+        StringAssert.Contains("border-color: rgb(59, 59, 59)", adenaRule);
+        // Same framed value chrome as il-native-inventory-weight-track and DealerWindow AdenaText.
+        string weightTrackRule = uss.Split(".il-native-inventory-weight-track")[1].Split('}')[0];
+        StringAssert.Contains("background-color: rgb(22, 22, 22)", weightTrackRule);
+        StringAssert.Contains("border-color: rgb(59, 59, 59)", weightTrackRule);
     }
 
     [Test]
