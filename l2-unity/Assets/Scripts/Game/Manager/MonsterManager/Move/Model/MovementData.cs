@@ -63,6 +63,7 @@ public partial class MovementData
         new System.Collections.Generic.Dictionary<int, float>();
 
     readonly L2PawnYaw _pawnYaw;
+    readonly List<AnimatorClipInfo> _animatorClipScratch = new List<AnimatorClipInfo>(4);
 
     public MovementData(Entity mEntity , MovementTarget movementTarget, L2PawnYaw pawnYaw)
     {

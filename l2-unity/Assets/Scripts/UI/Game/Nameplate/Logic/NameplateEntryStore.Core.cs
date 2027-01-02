@@ -15,5 +15,6 @@ public sealed partial class NameplateEntryStore
     {
         _entries.Clear();
         L2OverheadAnchor.ClearAll();
+        L2NameplateOcclusionRefresh.ClearAll();
     }
 }
