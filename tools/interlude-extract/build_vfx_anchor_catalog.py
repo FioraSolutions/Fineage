@@ -974,6 +974,102 @@ def _parse_launch_tsv_text(text: str) -> dict[tuple[int, str, str], list[list[st
     return groups
 
 
+def _launch_cols_from_placement_fields(group: tuple[int, str, str], pf: dict) -> list[str]:
+    bone = (pf["bone"] or "").strip()
+    if pf["attach"] in (0, 9) and not bone:
+        bone = ""
+    delay = (pf["spawn_delay"] or "").strip()
+    if delay in ("0", "0.0"):
+        delay = ""
+    return [
+        str(group[0]),
+        group[1],
+        group[2],
+        str(pf["attach"]),
+        bone,
+        delay,
+        "",
+        (pf["on_target"] or "").strip(),
+    ]
+
+
+def _rebuild_launch_data_indices(parsed_lines: list) -> dict[tuple[int, str, str], list[int]]:
+    data_indices: dict[tuple[int, str, str], list[int]] = defaultdict(list)
+    for i, entry in enumerate(parsed_lines):
+        if not isinstance(entry, list) or len(entry) < 3:
+            continue
+        data_indices[_launch_triple_from_cols(entry)].append(i)
+    return data_indices
+
+
+_PHASE_LAUNCH_ORDER = {
+    "CastingAction": 0,
+    "ChannelingAction": 1,
+    "ShotAction": 2,
+    "ExplosionAction": 3,
+}
+
+
+def _launch_row_order_key(cols: list[str]) -> tuple:
+    return (
+        int(cols[0]),
+        _PHASE_LAUNCH_ORDER.get(cols[1], 99),
+        cols[2],
+        cols[5].strip() if len(cols) > 5 else "",
+    )
+
+
+def _insert_launch_row_after_skill_block(parsed_lines: list, skill_id: int, cols: list[str]) -> None:
+    new_key = _launch_row_order_key(cols)
+    insert_at = len(parsed_lines)
+    saw_skill = False
+    for i, entry in enumerate(parsed_lines):
+        if not isinstance(entry, list) or not entry or entry[0] != str(skill_id):
+            if saw_skill:
+                insert_at = i
+                break
+            continue
+        saw_skill = True
+        if _launch_row_order_key(entry) > new_key:
+            insert_at = i
+            break
+    parsed_lines.insert(insert_at, cols)
+
+
+def _placement_fields_for_new_launch_group(
+    place_rows: list[list[str]], pcol: dict[str, int], group: tuple
+) -> list[dict]:
+    place_sorted = sorted(place_rows, key=lambda r: _placement_sort_key(r, pcol))
+    if len(place_sorted) == 1:
+        return [_placement_row_fields(place_sorted[0], pcol, group)]
+    delay_keys = {(r[pcol["spawn_delay"]] or "0").strip() for r in place_sorted}
+    if len(delay_keys) == 1:
+        return [_coalesce_placement_for_single_launch(place_sorted, pcol, group)]
+    return [_placement_row_fields(r, pcol, group) for r in place_sorted]
+
+
+def _append_missing_placement_launch_groups(
+    *,
+    placement_groups: dict[tuple[int, str, str], list[list[str]]],
+    parsed_lines: list,
+    pcol: dict[str, int],
+) -> int:
+    """Add launch rows for every placement group absent from skill-effects.tsv (generator bake path)."""
+    data_indices = _rebuild_launch_data_indices(parsed_lines)
+    missing = sorted(g for g in placement_groups if g not in data_indices)
+    if not missing:
+        return 0
+    appended = 0
+    for group in missing:
+        place_rows = placement_groups[group]
+        for pf in _placement_fields_for_new_launch_group(place_rows, pcol, group):
+            _insert_launch_row_after_skill_block(
+                parsed_lines, group[0], _launch_cols_from_placement_fields(group, pf)
+            )
+            appended += 1
+    return appended
+
+
 def sync_launch_tsv_from_placement() -> int:
     """Single source: write retail attach/bone/on_target into skill-effects.tsv (generator only)."""
     p_header, p_rows = load_tsv(SKILL_PLACEMENT)
@@ -998,6 +1094,14 @@ def sync_launch_tsv_from_placement() -> int:
             continue
         parsed_lines.append(cols)
         data_indices[_launch_triple_from_cols(cols)].append(len(parsed_lines) - 1)
+
+    appended_groups = _append_missing_placement_launch_groups(
+        placement_groups=placement_groups,
+        parsed_lines=parsed_lines,
+        pcol=pcol,
+    )
+    if appended_groups:
+        data_indices = _rebuild_launch_data_indices(parsed_lines)
 
     changed_rows: list[tuple] = []
     synced = 0
@@ -1098,7 +1202,10 @@ def sync_launch_tsv_from_placement() -> int:
         multi_row_groups=multi_row,
         editmode_counts=editmode_counts,
     )
-    print(f"synced launch attach/bone/on_target from placement on {synced} attach column changes")
+    print(
+        f"appended {appended_groups} launch row(s) for placement-only groups; "
+        f"synced attach/bone/on_target on {synced} attach column change(s)"
+    )
     return synced
 
 

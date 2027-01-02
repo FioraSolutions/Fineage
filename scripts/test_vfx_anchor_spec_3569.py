@@ -10,7 +10,27 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VFX = ROOT / "l2-unity/docs/interlude-ref/vfx-anchors"
 PLACEMENT = ROOT / "l2-unity/docs/interlude-ref/skills/skill-effect-placement.tsv"
+LAUNCH_TSV = ROOT / "l2-unity/Assets/Editor/L2EffectGenerator/Data/skill-effects.tsv"
 LOCATE_UC = ROOT / "l2-unity/docs/interlude-ref/scripts/Engine.u/SkillAction_LocateEffect.uc"
+
+PHASE_TO_LAUNCH = {
+    "casting": "CastingAction",
+    "channeling": "ChannelingAction",
+    "preshot": "ShotAction",
+    "shot": "ShotAction",
+    "explosion": "ExplosionAction",
+}
+
+# Refs #3569 PR follow-up: retail skill.usk variants that shared skill_id with another visual.
+FORMER_MISSING_PLACEMENT_GROUPS: tuple[tuple[int, str, str], ...] = (
+    (1012, "CastingAction", "LineageEffect.wh_sec_heal_ca"),
+    (4641, "CastingAction", "LineageEffect.mp_super_strike_a_ca"),
+    (4641, "CastingAction", "LineageEffect.mp_super_strike_a_co"),
+    (4641, "CastingAction", "LineageEffect.mp_super_strike_a_cs"),
+    (4641, "CastingAction", "LineageEffect.mp_super_strike_b_ca"),
+    (4641, "ShotAction", "LineageEffect.mp_super_strike_a_ta"),
+    (4641, "ShotAction", "LineageEffect.mp_super_strike_b_ta"),
+)
 
 
 class VfxAnchorSpec3569Tests(unittest.TestCase):
@@ -92,6 +112,60 @@ class VfxAnchorSpec3569Tests(unittest.TestCase):
         self.assertIsNotNone(m, "attach mismatch count line missing")
         assert m is not None
         self.assertEqual(int(m.group(1)), 0, body)
+
+    def test_fineage_launch_has_zero_placement_only_gaps(self) -> None:
+        md = VFX / "fineage-launch-mismatch.md"
+        body = md.read_text(encoding="utf-8")
+        import re
+
+        m = re.search(r"Placement keys missing from launch table:\s*\*\*(\d+)\*\*", body)
+        self.assertIsNotNone(m, body)
+        assert m is not None
+        self.assertEqual(int(m.group(1)), 0, body)
+
+    def test_former_missing_placement_groups_present_in_launch_tsv(self) -> None:
+        launch_keys: set[tuple[int, str, str]] = set()
+        for line in LAUNCH_TSV.read_text(encoding="utf-8").splitlines():
+            if line.startswith("#") or not line.strip() or line.startswith("skill_id"):
+                continue
+            cols = line.split("\t")
+            if len(cols) < 3:
+                continue
+            effect = cols[2].strip()
+            if not effect.lower().startswith("lineageeffect."):
+                effect = f"LineageEffect.{effect}"
+            launch_keys.add((int(cols[0]), cols[1].strip(), effect))
+        missing = [g for g in FORMER_MISSING_PLACEMENT_GROUPS if g not in launch_keys]
+        self.assertEqual([], missing, "launch table still missing groups: " + repr(missing))
+
+    def test_launch_groups_cover_every_placement_effect_class(self) -> None:
+        header = PLACEMENT.read_text(encoding="utf-8").splitlines()[0].split("\t")
+        idx = {n: i for i, n in enumerate(header)}
+        placement_groups: set[tuple[int, str, str]] = set()
+        for line in PLACEMENT.read_text(encoding="utf-8").splitlines()[1:]:
+            if not line.strip():
+                continue
+            cols = line.split("\t")
+            effect = cols[idx["effect_class"]].strip()
+            if not effect:
+                continue
+            phase = PHASE_TO_LAUNCH.get(cols[idx["phase"]], cols[idx["phase"]])
+            placement_groups.add((int(cols[idx["skill_id"]]), phase, f"LineageEffect.{effect}"))
+
+        launch_groups: set[tuple[int, str, str]] = set()
+        for line in LAUNCH_TSV.read_text(encoding="utf-8").splitlines():
+            if line.startswith("#") or not line.strip() or line.startswith("skill_id"):
+                continue
+            cols = line.split("\t")
+            if len(cols) < 3:
+                continue
+            effect = cols[2].strip()
+            if not effect.lower().startswith("lineageeffect."):
+                effect = f"LineageEffect.{effect}"
+            launch_groups.add((int(cols[0]), cols[1].strip(), effect))
+
+        gaps = sorted(placement_groups - launch_groups)
+        self.assertEqual([], gaps, f"{len(gaps)} placement groups absent from launch table")
 
 
 if __name__ == "__main__":
