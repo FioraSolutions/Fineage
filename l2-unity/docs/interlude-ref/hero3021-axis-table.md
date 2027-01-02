@@ -1,19 +1,19 @@
-# Infinity hero weapons — geometry-verified blade frame (#3021)
+# Infinity hero weapon glow axis (#3021)
 
-**Origin** = weapon root / hand bone `(0,0,0)`. **Length +X** for effects = normalize(geometry tip − geometry base), with socket names used only when taper is ambiguous (bow) or non-X (fist).
+Runtime **`WeaponHeroEffect.Placement.cs` matches `dev`**: trust `Sword_Tip` / `Sword_Base` when span is within **1%** of mesh dominant-axis span; otherwise mesh-bound fallback (no `mesh.vertices` read).
 
-| itemId | type | bounds X | FBX `Sword_Tip` X | FBX `Sword_Base` X | Geometry tip | Along +X | FBX names vs geometry |
-|---:|---|---:|---:|---:|---|---:|---|
-| 6611 | sword | −0.19 … 0.61 | **−0.19** | +0.61 | **+0.61 (max X)** | **+X** | **Inverted** (`Sword_Tip` on pommel end) |
-| 6612 | 2H sword | −0.29 … 0.66 | −0.29 | +0.66 | +0.66 | +X | Inverted |
-| 6613 | axe | −0.12 … 0.48 | +0.48 | −0.12 | −0.12 (head) | −X | Swapped vs taper |
-| 6614 | mace | −0.23 … 0.50 | +0.50 | −0.23 | −0.23 | −X | Swapped |
-| 6615 | hammer | −0.26 … 0.59 | +0.59 | −0.26 | −0.26 | −X | Swapped |
-| 6616 | staff | −0.37 … 0.79 | +0.79 | −0.37 | −0.37 | −X | Swapped |
-| 6617 | dagger | −0.16 … 0.39 | +0.39 | −0.16 | +0.39 | +X | Matches |
-| 6618 | fist (Y) | Y −0.12 … 0.07 | Y +0.07 | Y −0.12 | sockets | +Y | Use sockets (Y taper unreliable) |
-| 6619 | bow | −0.55 … 0.50 | +0.50 | −0.55 | sockets (symmetric) | +X | Use sockets |
-| 6620 | dual sword | −0.19 … 0.62 | +0.62 | −0.19 | +0.62 | +X | Matches |
-| 6621 | pole | −0.35 … 0.80 | +0.80 | −0.35 | +0.80 | +X | Matches |
+| itemId | prefab stem | baked tip direction | notes |
+|--------|-------------|---------------------|-------|
+| 6611 | `the_sword_of_hero_m00_wp` | +X | rebake: bounds farther-from-origin |
+| 6612 | `the_two_handed_sword_of_hero_m00_wp` | +X | |
+| 6613 | `the_axe_of_hero_m00_wp` | +X | narrow-end taper; head at +X |
+| 6614 | `the_mace_of_hero_m00_wp` | +X | |
+| 6615 | `the_hammer_of_hero_m00_wp` | +X | |
+| 6616 | `the_staff_of_hero_m00_wp` | +X | |
+| 6617 | `the_dagger_of_hero_m00_wp` | +X | |
+| 6618 | `the_fist_of_hero_m00_wp` | **+Y** | Y sockets; verify in playtest |
+| 6619 | `the_bow_of_hero_m00_wp` | +X (explicit) | not mesh longest axis (often Z) |
+| 6620 | `the_dualsword_of_hero_m00_wp` | +X | |
+| 6621 | `the_pole_of_hero_m00_wp` | +X | |
 
-See `weapon-socket-origin-3021.md` for export provenance. JSON: `/opt/cursor/artifacts/hero-weapon-geometry-verify.json`.
+Rebake: `python3 scripts/rebake-hero-weapon-prefab-markers.py`. CI: `scripts/check-hero-weapon-markers.py`, `scripts/check-weapon-prefab-marker-baseline.py`.

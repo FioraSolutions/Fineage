@@ -8,7 +8,7 @@ using UnityEngine;
 public sealed class WeaponSwordMarkerBake3021EditModeTests
 {
     [Test]
-    public void Misscaled_sockets_use_mesh_geometry_span_within_tolerance()
+    public void Misscaled_sockets_use_mesh_bounds_span_within_tolerance()
     {
         GameObject root = new GameObject("weapon_root");
         GameObject meshGo = new GameObject("mesh");
@@ -27,6 +27,7 @@ public sealed class WeaponSwordMarkerBake3021EditModeTests
         GameObject baseSocket = new GameObject(WeaponSwordMarkerBake.SwordBaseName);
         tipSocket.transform.SetParent(meshGo.transform, false);
         baseSocket.transform.SetParent(meshGo.transform, false);
+        // Unity mis-import: sockets ~100× too close along X.
         tipSocket.transform.localPosition = new Vector3(-0.01f, 0f, 0f);
         baseSocket.transform.localPosition = new Vector3(0.01f, 0f, 0f);
 
@@ -44,6 +45,9 @@ public sealed class WeaponSwordMarkerBake3021EditModeTests
         Assert.IsTrue(
             WeaponSwordMarkerBake.ValidateBakedSpan(referenceSpan, bakedSpan, out _),
             "bounds placement must match mesh geometry");
+
+        AssertVectorsApprox(boundsMin, tipLocal, 1e-4f, "tip at bounds min");
+        AssertVectorsApprox(boundsMax, baseLocal, 1e-4f, "base at bounds max");
 
         Object.DestroyImmediate(root);
         Object.DestroyImmediate(mesh);
@@ -84,6 +88,32 @@ public sealed class WeaponSwordMarkerBake3021EditModeTests
         Object.DestroyImmediate(mesh);
     }
 
+    [Test]
+    public void MarkerToMeshLocal_respects_mesh_child_parent_and_world_rotation()
+    {
+        GameObject meshGo = new GameObject("mesh");
+        meshGo.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+        meshGo.transform.localPosition = new Vector3(1f, 0f, 0f);
+
+        GameObject marker = new GameObject("marker");
+        marker.transform.SetParent(meshGo.transform, false);
+        marker.transform.localPosition = new Vector3(0f, 0.75f, 0f);
+
+        Vector3 meshLocal = WeaponSwordMarkerBake.MarkerToMeshLocal(marker.transform, meshGo.transform);
+        AssertVectorsApprox(new Vector3(0f, 0.75f, 0f), meshLocal, 1e-5f, "child of mesh uses localPosition");
+
+        GameObject root = new GameObject("root");
+        meshGo.transform.SetParent(root.transform, false);
+        GameObject far = new GameObject("far_marker");
+        far.transform.SetParent(root.transform, false);
+        far.transform.position = meshGo.transform.TransformPoint(new Vector3(0f, 0.75f, 0f));
+
+        Vector3 viaWorld = WeaponSwordMarkerBake.MarkerToMeshLocal(far.transform, meshGo.transform);
+        AssertVectorsApprox(new Vector3(0f, 0.75f, 0f), viaWorld, 1e-4f, "inverse transform from world");
+
+        Object.DestroyImmediate(root);
+    }
+
 #if UNITY_EDITOR
     [Test]
     public void Bow_fbx_model_resolves_marker_span_matching_mesh_bounds()
@@ -113,7 +143,7 @@ public sealed class WeaponSwordMarkerBake3021EditModeTests
             Assert.IsTrue(
                 WeaponSwordMarkerBake.ValidateBakedSpan(referenceSpan, bakedSpan, out string err),
                 err);
-            Assert.Greater(referenceSpan, 0.5f);
+            Assert.Greater(referenceSpan, 0.5f, "Infinity Bow blade span (m)");
         }
         finally
         {
@@ -121,40 +151,6 @@ public sealed class WeaponSwordMarkerBake3021EditModeTests
         }
     }
 #endif
-
-    [Test]
-    public void Geometry_marker_resolve_on_hero_sword_puts_tip_at_max_X_when_fbx_names_inverted()
-    {
-        GameObject root = new GameObject("the_sword_of_hero_m00_wp");
-        GameObject meshGo = new GameObject("mesh");
-        meshGo.transform.SetParent(root.transform, false);
-        Mesh mesh = new Mesh();
-        mesh.vertices = new[]
-        {
-            new Vector3(-0.19f, 0f, 0f),
-            new Vector3(0.62f, 0f, 0f),
-            new Vector3(-0.19f, 0.02f, 0.01f),
-            new Vector3(0.62f, 0.12f, 0.1f),
-        };
-        mesh.triangles = new[] { 0, 1, 2, 1, 3, 2 };
-        mesh.RecalculateBounds();
-        meshGo.AddComponent<MeshFilter>().sharedMesh = mesh;
-
-        Assert.IsTrue(
-            WeaponHeroEffect.TryResolveGeometryMarkerLocalsOnRoot(
-                root.transform,
-                out Vector3 tipLocal,
-                out Vector3 baseLocal,
-                out float referenceSpan));
-
-        Assert.Greater(tipLocal.x, 0.5f, "geometry blade tip at +X");
-        Assert.Less(baseLocal.x, -0.1f, "hilt/pommel at −X");
-        Assert.Greater(referenceSpan, 0.7f);
-        Assert.Greater(Vector3.Dot((tipLocal - baseLocal).normalized, Vector3.right), 0.98f);
-
-        Object.DestroyImmediate(root);
-        Object.DestroyImmediate(mesh);
-    }
 
     static void AssertVectorsApprox(Vector3 expected, Vector3 actual, float eps, string label)
     {

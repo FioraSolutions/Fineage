@@ -93,6 +93,7 @@ python3 scripts/check-client-l10n-meta-format-tokens.py
 python3 scripts/check-weapon-charge-beast-meshes.py
 python3 scripts/check-weapon-prefab-marker-baseline.py --self-test
 python3 -m unittest -q scripts/test_check_weapon_prefab_marker_baseline.py
+python3 scripts/check-hero-weapon-markers.py
 python3 scripts/check-weapon-prefab-marker-baseline.py --check
 bash scripts/check-interlude-javac.sh
 python3 -m unittest -q tools/interlude/test_merge_level_bsp.py
