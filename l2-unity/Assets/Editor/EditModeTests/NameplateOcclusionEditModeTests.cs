@@ -53,6 +53,57 @@ public sealed class NameplateOcclusionEditModeTests
     }
 
     [Test]
+    public void Cached_occlusion_hides_multiple_entries_without_enumeration_mutation()
+    {
+        L2NameplateOcclusionRefresh.ClearAll();
+
+        var camGo = new GameObject("nameplate-cam");
+        var camera = camGo.AddComponent<Camera>();
+        camera.transform.position = new Vector3(0f, 1f, -8f);
+        camera.transform.LookAt(new Vector3(0f, 1f, 0f));
+
+        var targetA = new GameObject("npc-a");
+        var targetB = new GameObject("npc-b");
+        var targetC = new GameObject("npc-c");
+        targetA.transform.position = new Vector3(-1f, 1f, 2f);
+        targetB.transform.position = new Vector3(0f, 1f, 2f);
+        targetC.transform.position = new Vector3(1f, 1f, 2f);
+
+        int frame = Time.frameCount;
+        Vector3 anchorA = targetA.transform.position;
+        Vector3 anchorB = targetB.transform.position;
+        Vector3 anchorC = targetC.transform.position;
+        L2NameplateOcclusionRefresh.NoteCameraFrame(camera, frame);
+        L2NameplateOcclusionRefresh.MarkProbed(11, frame, anchorA, headVisible: false);
+        L2NameplateOcclusionRefresh.MarkProbed(12, frame, anchorB, headVisible: false);
+        L2NameplateOcclusionRefresh.MarkProbed(13, frame, anchorC, headVisible: true);
+
+        var entries = new Dictionary<int, NameplateEntry>
+        {
+            { 11, new NameplateEntry { Id = 11, Target = targetA.transform, Visible = true } },
+            { 12, new NameplateEntry { Id = 12, Target = targetB.transform, Visible = true } },
+            { 13, new NameplateEntry { Id = 13, Target = targetC.transform, Visible = true } },
+        };
+
+        try
+        {
+            Assert.DoesNotThrow(() =>
+                L2NameplateOcclusionBatch.ApplyHeadOcclusion(entries, camera, 0, null));
+            Assert.IsFalse(entries[11].Visible, "cached occluded entry 11");
+            Assert.IsFalse(entries[12].Visible, "cached occluded entry 12");
+            Assert.IsTrue(entries[13].Visible, "cached visible entry 13");
+        }
+        finally
+        {
+            Object.DestroyImmediate(targetC);
+            Object.DestroyImmediate(targetB);
+            Object.DestroyImmediate(targetA);
+            Object.DestroyImmediate(camGo);
+            L2NameplateOcclusionRefresh.ClearAll();
+        }
+    }
+
+    [Test]
     public void Offscreen_hide_does_not_mutate_the_roster_during_enumeration()
     {
         var camGo = new GameObject("nameplate-cam");
