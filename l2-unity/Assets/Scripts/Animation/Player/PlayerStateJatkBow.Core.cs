@@ -18,7 +18,7 @@ public partial class PlayerStateJatkBow : StateMachineBehaviour
         Entity entity = world != null ? world.GetEntityNoLockSync(objectId) : null;
 
         // Same linear attack-cycle pipeline as melee / SpAtkBow (500000/pAtkSpd, or sptimeatk).
-        Animations(animator).ApplyLinearMeleePAtkSpeed(objectId, string.IsNullOrEmpty(motionName) ? parameterName : motionName, clipLength);
+        Animations(animator)?.ApplyLinearMeleePAtkSpeed(objectId, string.IsNullOrEmpty(motionName) ? parameterName : motionName, clipLength);
 
         float cycleMs = AttackTimingHelper.ResolveAttackCycleMs(
             entity, string.IsNullOrEmpty(motionName) ? parameterName : motionName);

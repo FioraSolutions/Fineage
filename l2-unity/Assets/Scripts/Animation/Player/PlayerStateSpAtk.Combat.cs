@@ -8,7 +8,7 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
     public override void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         int objectId = AnimatorUtils.GetObjectId(animator);
-        Animations(animator).SetStatePAtkSpeed(objectId, _linearPatkSpd, "PlayerStateSpAtk.Combat.cs");
+        Animations(animator)?.SetStatePAtkSpeed(objectId, _linearPatkSpd, "PlayerStateSpAtk.Combat.cs");
 
         if (stateInfo.normalizedTime >= SpAtkSpeedMath.SwitchToIdleNormalizedTime)
             SwitchToIdle(animator);
@@ -21,16 +21,16 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
 
         _isSwitchIdle = true;
         int objectId = AnimatorUtils.GetObjectId(animator);
-        Animations(animator).SetStatePAtkSpeed(objectId, 1f, "PlayerStateSpAtk.Combat.cs");
+        Animations(animator)?.SetStatePAtkSpeed(objectId, 1f, "PlayerStateSpAtk.Combat.cs");
         AnimPlayback.RestoreAnimatorSpeed(animator);
 
         string phaseName = true
-            ? Animations(animator).GetCurrentAnimationName(objectId)
+            ? Animations(animator)?.GetCurrentAnimationName(objectId)
             : null;
         if (string.IsNullOrEmpty(phaseName))
             phaseName = motionName;
 
-        Animations(animator).NotifyMagicPhaseFinished(_phaseToken, phaseName);
+        Animations(animator)?.NotifyMagicPhaseFinished(_phaseToken, phaseName);
 
         if (!AnimatorUtils.IsLocalPlayerAnimator(animator))
             return;
@@ -45,7 +45,7 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
 
     public override void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        Animations(animator).SetStatePAtkSpeed(AnimatorUtils.GetObjectId(animator), 1f, "PlayerStateSpAtk.Combat.cs");
+        Animations(animator)?.SetStatePAtkSpeed(AnimatorUtils.GetObjectId(animator), 1f, "PlayerStateSpAtk.Combat.cs");
         AnimPlayback.RestoreAnimatorSpeed(animator);
     }
 }

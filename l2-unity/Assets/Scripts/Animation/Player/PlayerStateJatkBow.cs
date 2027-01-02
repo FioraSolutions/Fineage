@@ -3,7 +3,10 @@ using UnityEngine;
 
 public partial class PlayerStateJatkBow : StateMachineBehaviour
 {
-    static IAnimationManager Animations(Animator animator) => BaseAnimationController.RequireAnimationManager(animator);
+    static IAnimationManager Animations(Animator animator) =>
+        BaseAnimationController.TryResolveAnimationManager(animator, out IAnimationManager manager)
+            ? manager
+            : null;
     private float _startTime;
     private float _endTime;
     private float _releaseAt;

@@ -25,6 +25,8 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
         _objectId = AnimatorUtils.GetObjectId(animator);
         ResetPerEnterFields();
         IAnimationManager roster = Animations(animator);
+        if (roster == null)
+            return;
         _graphOwnedVisit = MagicCastMotionOwnership.CastGraphOwnsPhases(_objectId, roster);
         if (_graphOwnedVisit)
             return;

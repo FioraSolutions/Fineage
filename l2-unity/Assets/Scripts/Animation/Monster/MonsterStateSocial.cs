@@ -25,7 +25,8 @@ public class MonsterStateSocial : StateMachineBehaviour
     {
         _switched = true;
         int objectId = AnimatorUtils.GetObjectId(animator);
-        IAnimationManager animations = BaseAnimationController.RequireAnimationManager(animator);
+        if (!BaseAnimationController.TryResolveAnimationManager(animator, out IAnimationManager animations))
+            return;
         if (animations == null || objectId == 0)
             return;
 

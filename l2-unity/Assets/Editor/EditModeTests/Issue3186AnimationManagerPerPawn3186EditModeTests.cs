@@ -245,6 +245,58 @@ public sealed class Issue3186AnimationManagerPerPawn3186EditModeTests
         yield return new ExitPlayMode();
     }
 
+    [Test]
+    public void TestG_PlayerStateWait_OnStateEnter_skips_when_manager_unbound_on_inactive_pawn()
+    {
+        var root = new GameObject("wait-smb-inactive");
+        root.SetActive(false);
+        Animator animator = root.AddComponent<Animator>();
+        root.AddComponent<BaseAnimationController>();
+        var wait = new PlayerStateWait { parameterName = "wait_hand" };
+        Assert.DoesNotThrow(() => wait.OnStateEnter(animator, default, 0));
+        UnityEngine.Object.DestroyImmediate(root);
+    }
+
+    [Test]
+    public void TestH_CastClipPlayable_PlayOneShot_returns_false_without_pawn_animation_manager()
+    {
+        using EditModeLobbyScopeHarness harness = EditModeLobbyScopeHarness.Create("3186-oneshot");
+        GameObject pawn = harness.Builder.BuildCharacterBaseInterlude(
+            CharacterRaceAnimation.FFighter,
+            new PlayerAppearance(),
+            EntityType.Pawn);
+        PrepareLobbyFighterGear(pawn);
+        harness.Creator.PlacePawn(pawn, new Logongrp(), CharacterRaceAnimation.FFighter, "PawnOneShot", new GameObject("slot"));
+
+        BaseAnimationController body = pawn.GetComponent<BaseAnimationController>();
+        AnimationClip clip = FindVictoryClip(CharacterRaceAnimation.FFighter);
+        Assert.IsNotNull(clip);
+        Assert.IsTrue(body.TryPlayOneShot(clip), "wired lobby pawn should play one-shot clips");
+
+        System.Reflection.FieldInfo managerField = typeof(BaseAnimationController).GetField(
+            "_animationManager",
+            InstanceNonPublic);
+        Assert.IsNotNull(managerField);
+        managerField.SetValue(body, null);
+
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            @"\[CastClip\] PlayOneShot missing IAnimationManager"));
+        Assert.IsFalse(body.TryPlayOneShot(clip));
+    }
+
+    [Test]
+    public void TestJ_monument_of_heroes_elf_obelisk_prefab_is_indexed_in_resources()
+    {
+        const string mesh = "LineageNPCs.heroes_obelisk_elf_m00";
+        Assert.IsTrue(
+            NpcPrefabIndex.TryGetResourcesPath(mesh, out string resourcesPath),
+            "NpcPrefabIndex must list " + mesh);
+        const string expected = "Data/Animations/LineageNPCs/heroes_obelisk_elf_m00/heroes_obelisk_elf_m00";
+        Assert.AreEqual(expected, resourcesPath);
+        GameObject prefab = Resources.Load<GameObject>(resourcesPath);
+        Assert.IsNotNull(prefab, "Resources prefab at " + resourcesPath);
+    }
+
     static GameObject SpawnLobbyPawn(EditModeLobbyScopeHarness harness, string name, Transform parent)
     {
         GameObject pawn = harness.Builder.BuildCharacterBaseInterlude(

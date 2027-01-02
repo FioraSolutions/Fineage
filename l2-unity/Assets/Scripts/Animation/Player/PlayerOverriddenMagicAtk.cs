@@ -2,7 +2,10 @@ using UnityEngine;
 
 public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
 {
-    static IAnimationManager Animations(Animator animator) => BaseAnimationController.RequireAnimationManager(animator);
+    static IAnimationManager Animations(Animator animator) =>
+        BaseAnimationController.TryResolveAnimationManager(animator, out IAnimationManager manager)
+            ? manager
+            : null;
     private const string TriggerCastMid = "CastMid";
     private const string TriggerCastEnd = "CastEnd";
     private const string TriggerMagicShot = "MagicShot";
