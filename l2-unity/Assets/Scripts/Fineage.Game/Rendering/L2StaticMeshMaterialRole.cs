@@ -12,6 +12,7 @@ public static class L2StaticMeshMaterialRole
 {
     public const string IndexRelative = "Data/Meta/Materials/staticmesh-material-shader-role.tsv";
     public const string CommittedMatIndexRelative = "Data/Meta/Materials/staticmesh-material-committed-mat.tsv";
+    public const string MeshTexturePackageIndexRelative = "Data/Meta/Materials/staticmesh-mesh-texture-package.tsv";
 
     public const string RoleStaticMesh = "static_mesh";
     public const string RoleTreeLeaf = "tree_leaf";
@@ -29,6 +30,7 @@ public static class L2StaticMeshMaterialRole
     static Dictionary<string, string> _uniqueRoleByName;
     static Dictionary<string, string> _uniquePackageByName;
     static Dictionary<string, string> _committedMatByRoleKey;
+    static Dictionary<string, string> _meshToTexturePackage;
     static bool _loaded;
 
     public static bool TryGetRole(string package, string materialName, out string role)
@@ -139,6 +141,10 @@ public static class L2StaticMeshMaterialRole
     {
         if (string.IsNullOrEmpty(meshPkgFolder))
             return meshPkgFolder;
+        EnsureLoaded();
+        if (_meshToTexturePackage != null
+            && _meshToTexturePackage.TryGetValue(meshPkgFolder.ToLowerInvariant(), out string mapped))
+            return mapped;
         string derived;
         if (meshPkgFolder.EndsWith("_S", StringComparison.OrdinalIgnoreCase))
             derived = meshPkgFolder.Substring(0, meshPkgFolder.Length - 2) + "_t";
@@ -173,6 +179,7 @@ public static class L2StaticMeshMaterialRole
         _uniqueRoleByName = new Dictionary<string, string>(StringComparer.Ordinal);
         _uniquePackageByName = new Dictionary<string, string>(StringComparer.Ordinal);
         _committedMatByRoleKey = new Dictionary<string, string>(StringComparer.Ordinal);
+        _meshToTexturePackage = new Dictionary<string, string>(StringComparer.Ordinal);
         string path = Path.Combine(Application.streamingAssetsPath, IndexRelative);
         if (!File.Exists(path))
             throw new FileNotFoundException("[StaticMeshMaterialRole] index missing", path);
@@ -229,6 +236,31 @@ public static class L2StaticMeshMaterialRole
             }
             _committedMatByRoleKey.Add(rowKey, cells[2].Replace('\\', '/'));
         }
+
+        string meshTexPath = Path.Combine(Application.streamingAssetsPath, MeshTexturePackageIndexRelative);
+        if (!File.Exists(meshTexPath))
+            throw new FileNotFoundException("[StaticMeshMaterialRole] mesh texture package index missing", meshTexPath);
+        string[] meshTexLines = File.ReadAllLines(meshTexPath);
+        for (int i = 0; i < meshTexLines.Length; i++)
+        {
+            string line = meshTexLines[i];
+            if (string.IsNullOrEmpty(line)
+                || (i == 0 && line.StartsWith("mesh_package\t", StringComparison.Ordinal)))
+                continue;
+            string[] cells = line.Split('\t');
+            if (cells.Length < 2 || cells[0].Length == 0 || cells[1].Length == 0)
+            {
+                throw new InvalidDataException("[StaticMeshMaterialRole] " + meshTexPath + ":" + (i + 1)
+                    + " unparseable");
+            }
+            string meshKey = cells[0].ToLowerInvariant();
+            if (_meshToTexturePackage.ContainsKey(meshKey))
+            {
+                throw new InvalidDataException("[StaticMeshMaterialRole] duplicate mesh-texture row " + cells[0]
+                    + " in " + MeshTexturePackageIndexRelative);
+            }
+            _meshToTexturePackage.Add(meshKey, cells[1]);
+        }
     }
 
     public static bool TryGetCommittedMatAssetPath(string package, string shaderMaterialName, out string matPath)
@@ -238,6 +270,66 @@ public static class L2StaticMeshMaterialRole
         if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(shaderMaterialName))
             return false;
         return _committedMatByRoleKey.TryGetValue(Key(package, shaderMaterialName), out matPath);
+    }
+
+    /// <summary>
+    /// Retail StaticMesh props use <c>Texture'Skins.&lt;name&gt;'</c>; resolve committed mats by short name when the
+    /// pseudo-package is not indexed, preferring rows under the mesh package's StaticMeshes folder.
+    /// </summary>
+    public static bool TryGetCommittedMatAssetPathForSkinsShortName(
+        string shaderMaterialName,
+        string meshPackageFolder,
+        out string matPath)
+    {
+        matPath = null;
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(shaderMaterialName))
+            return false;
+
+        string nameKey = shaderMaterialName.ToLowerInvariant();
+        string preferStaticPrefix = string.IsNullOrEmpty(meshPackageFolder)
+            ? null
+            : ("Assets/Resources/Data/StaticMeshes/" + meshPackageFolder + "/").ToLowerInvariant();
+        string meshTexPkg = string.IsNullOrEmpty(meshPackageFolder)
+            ? null
+            : TexturePackageForMeshPackage(meshPackageFolder);
+        string fallback = null;
+
+        foreach (KeyValuePair<string, string> row in _committedMatByRoleKey)
+        {
+            int tab = row.Key.IndexOf('\t');
+            if (tab < 0)
+                continue;
+            string rowName = row.Key.Substring(tab + 1);
+            if (!string.Equals(rowName, nameKey, StringComparison.Ordinal))
+                continue;
+
+            string path = row.Value;
+            if (preferStaticPrefix != null
+                && path.Replace('\\', '/').ToLowerInvariant().StartsWith(preferStaticPrefix, StringComparison.Ordinal))
+            {
+                matPath = path;
+                return true;
+            }
+
+            if (!string.IsNullOrEmpty(meshTexPkg))
+            {
+                string rowPkg = row.Key.Substring(0, tab);
+                if (string.Equals(rowPkg, meshTexPkg, StringComparison.OrdinalIgnoreCase))
+                {
+                    matPath = path;
+                    return true;
+                }
+            }
+
+            if (fallback == null)
+                fallback = path;
+        }
+
+        if (fallback == null)
+            return false;
+        matPath = fallback;
+        return true;
     }
 
     /// <summary>Assets/Resources/.../*.mat path for a shader-role row (exact mapping from extraction index).</summary>
@@ -269,6 +361,7 @@ public static class L2StaticMeshMaterialRole
         _uniqueRoleByName = null;
         _uniquePackageByName = null;
         _committedMatByRoleKey = null;
+        _meshToTexturePackage = null;
         EnsureLoaded();
     }
 

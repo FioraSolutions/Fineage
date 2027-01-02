@@ -49,6 +49,21 @@ public static class L2StaticMeshCommittedMatBinding
         mat == null || IsUrpLitImporterPlaceholder(mat);
 
     /// <summary>
+    /// Retail UE2 <c>Material=None</c> sections still have render triangles; umodel/Blender export names
+    /// those PSK slots <c>material_{slotIndex}</c> and Unity keeps a URP Lit fork under StaticMeshes.
+    /// </summary>
+    public static bool IsUe2NoneMaterialSlotImporterFork(Material mat, int ue2SlotIndex)
+    {
+        if (mat == null || ue2SlotIndex < 0)
+            return false;
+        if (!ShouldReplaceSlotMaterial(mat))
+            return false;
+        if (!TryGetShaderMaterialName(mat, null, out string stem))
+            return false;
+        return string.Equals(stem, "material_" + ue2SlotIndex, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// <c>Assets/Resources/...</c> committed mat path from
     /// <see cref="L2StaticMeshMaterialRole.CommittedMatIndexRelative"/> to a
     /// <see cref="Resources.Load{T}"/> path (no extension).
@@ -258,10 +273,22 @@ public static class L2StaticMeshCommittedMatBinding
     {
         if (string.IsNullOrEmpty(ueMaterialRef))
             return null;
-        string package = L2Ue2MaterialChain.PackageName(ueMaterialRef);
+        string explicitPackage = L2Ue2MaterialChain.PackageName(ueMaterialRef);
         string shortName = L2Ue2MaterialChain.ShortName(ueMaterialRef);
         if (string.IsNullOrEmpty(shortName))
             return null;
+        bool hasExplicitPackage = !string.IsNullOrEmpty(explicitPackage);
+        // Retail StaticMesh props use Texture'Skins.<name>'; Skins is not a texture package index key.
+        bool skinsMaterialAlias = hasExplicitPackage
+            && explicitPackage.Equals("Skins", StringComparison.OrdinalIgnoreCase);
+        if (skinsMaterialAlias
+            && L2StaticMeshMaterialRole.TryGetCommittedMatAssetPathForSkinsShortName(
+                shortName, meshPackageFolder, out string skinsMatPath))
+        {
+            return UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(skinsMatPath);
+        }
+
+        string package = skinsMaterialAlias ? null : explicitPackage;
         if (string.IsNullOrEmpty(package) && !string.IsNullOrEmpty(meshPackageFolder))
             package = L2StaticMeshMaterialRole.TexturePackageForMeshPackage(meshPackageFolder);
         if (string.IsNullOrEmpty(package)
@@ -270,7 +297,46 @@ public static class L2StaticMeshCommittedMatBinding
         if (string.IsNullOrEmpty(package))
             return null;
         if (!L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(package, shortName, out string matPath))
-            return null;
+        {
+            if (hasExplicitPackage && !skinsMaterialAlias)
+            {
+                Debug.LogError(
+                    "[StaticMesh] committed material '" + shortName + "' in explicit UE package '" + explicitPackage
+                    + "' has no row in staticmesh-material-committed-mat.tsv"
+                    + (string.IsNullOrEmpty(meshPackageFolder) ? "" : " (meshPkg=" + meshPackageFolder + ")"));
+                return null;
+            }
+
+            string meshTexPkg = string.IsNullOrEmpty(meshPackageFolder)
+                ? null
+                : L2StaticMeshMaterialRole.TexturePackageForMeshPackage(meshPackageFolder);
+            if (!string.IsNullOrEmpty(meshTexPkg)
+                && L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(meshTexPkg, shortName, out matPath))
+            {
+                // Bare short name: mesh texture-package hint only (no cross-package guess when ref names a package).
+            }
+            else
+            {
+                string texPkgHint = meshTexPkg;
+                string resolvedPkg = null;
+                if (!TryResolveWorldTexturePackage(shortName, texPkgHint, out resolvedPkg)
+                    && !L2StaticMeshMaterialRole.TryGetUniquePackage(shortName, out resolvedPkg))
+                {
+                    Debug.LogError(
+                        "[StaticMesh] committed material '" + shortName
+                        + "' did not resolve (meshPkg=" + (meshPackageFolder ?? "") + ")");
+                    return null;
+                }
+
+                if (!L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(resolvedPkg, shortName, out matPath))
+                {
+                    Debug.LogError(
+                        "[StaticMesh] committed material missing for " + resolvedPkg + "." + shortName);
+                    return null;
+                }
+            }
+        }
+
         return UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(matPath);
     }
 

@@ -26,7 +26,15 @@ TEX = REPO / "l2-unity/Assets/Resources/Data/Textures"
 MANIFEST = REPO / "l2-unity/Assets/Resources/Settings/TileStreamingManifest.asset"
 DEFAULT_BASELINE = REPO / "scripts/town-tile-geometry-baseline.txt"
 
-MESH_FILTER = re.compile(r"^--- !u!33 &\d+\nMeshFilter:", re.MULTILINE)
+MESH_FILTER = re.compile(r"^--- !u!33 &-?\d+\nMeshFilter:", re.MULTILINE)
+MESH_FILTER_MESH = re.compile(
+    r"^--- !u!33 &-?\d+\nMeshFilter:.*?^\s*m_Mesh: \{fileID: (-?\d+)",
+    re.MULTILINE | re.DOTALL,
+)
+MESH_COLLIDER_MESH = re.compile(
+    r"^--- !u!64 &-?\d+\nMeshCollider:.*?^\s*m_Mesh: \{fileID: (-?\d+)",
+    re.MULTILINE | re.DOTALL,
+)
 BRUSH_ACTOR = re.compile(r"Begin Actor Class=Brush\b")
 
 # Official center + harbor / field tiles named in #2713 and play-first Giran surround.
@@ -129,6 +137,14 @@ def count_brush_actors(t3d: Path) -> int:
     return len(BRUSH_ACTOR.findall(t3d.read_text(encoding="utf-8", errors="replace")))
 
 
+def _mesh_components_wired(text: str) -> bool:
+    filter_refs = MESH_FILTER_MESH.findall(text)
+    collider_refs = MESH_COLLIDER_MESH.findall(text)
+    if not filter_refs or not collider_refs:
+        return False
+    return all(ref != "0" for ref in filter_refs) and all(ref != "0" for ref in collider_refs)
+
+
 def brushes_prefab_baked(prefab: Path) -> bool:
     if not prefab.is_file():
         return False
@@ -137,9 +153,7 @@ def brushes_prefab_baked(prefab: Path) -> bool:
     text = prefab.read_text(encoding="utf-8", errors="replace")
     if "m_VertexCount:" in text:
         return True
-    if "MeshFilter:" not in text:
-        return False
-    return "m_Mesh: {fileID: 0}" not in text
+    return _mesh_components_wired(text)
 
 
 def mat_path_for_bsp_texture(texture_ref: str) -> Path | None:
@@ -237,7 +251,8 @@ def self_test() -> None:
     assert tmp.is_file()
     n = count_mesh_filters(tmp)
     assert n >= 1800, n
-    assert not brushes_prefab_baked(MAPS / "22_22/Brushes.prefab")
+    assert brushes_prefab_baked(MAPS / "22_22/Brushes.prefab")
+    assert brushes_prefab_baked(MAPS / "22_23/Brushes.prefab")
     print("check-town-tile-geometry: self-test ok")
 
 

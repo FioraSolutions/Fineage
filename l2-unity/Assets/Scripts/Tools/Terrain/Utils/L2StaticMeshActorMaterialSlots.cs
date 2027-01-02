@@ -41,11 +41,13 @@ public static class L2StaticMeshActorMaterialSlots
         {
             MeshRenderer mr = renderers[r];
             int submeshCount = -1;
+            Mesh sharedMesh = null;
             for (int f = 0; f < meshFilters.Length; f++)
             {
                 if (meshFilters[f].gameObject != mr.gameObject || meshFilters[f].sharedMesh == null)
                     continue;
-                submeshCount = meshFilters[f].sharedMesh.subMeshCount;
+                sharedMesh = meshFilters[f].sharedMesh;
+                submeshCount = sharedMesh.subMeshCount;
                 break;
             }
             if (submeshCount < 0)
@@ -117,6 +119,31 @@ public static class L2StaticMeshActorMaterialSlots
 
                 if (propsUeRef == null)
                 {
+                    // Unused None padding is 0 triangles (#2726). Retail may also keep None on slots
+                    // that still have geometry (umodel PSK material_N); those keep the importer fork.
+                    if (sharedMesh != null
+                        && i < sharedMesh.subMeshCount
+                        && sharedMesh.GetIndexCount(i) > 0)
+                    {
+                        if (mats[i] == null
+                            && TryLoadUe2NoneSlotImporterFork(meshPkg, submeshToUeSlot[i], out Material noneFork))
+                        {
+                            mats[i] = noneFork;
+                            changed = true;
+                            continue;
+                        }
+
+                        if (L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(mats[i]))
+                        {
+                            if (L2StaticMeshCommittedMatBinding.IsUe2NoneMaterialSlotImporterFork(
+                                    mats[i], submeshToUeSlot[i]))
+                                continue;
+                            throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + i
+                                + " has " + sharedMesh.GetIndexCount(i) + " indices but UE2 Materials[] is None"
+                                + " (mesh " + meshFbxPath + ", props " + propsPath + ")");
+                        }
+                    }
+
                     if (mats[i] == null)
                     {
                         throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + i
@@ -370,6 +397,17 @@ public static class L2StaticMeshActorMaterialSlots
                 return true;
         }
         return false;
+    }
+
+    static bool TryLoadUe2NoneSlotImporterFork(string meshPackageFolder, int ue2SlotIndex, out Material fork)
+    {
+        fork = null;
+        if (ue2SlotIndex < 0 || string.IsNullOrEmpty(meshPackageFolder))
+            return false;
+        string path = ("Assets/Resources/Data/StaticMeshes/" + meshPackageFolder + "/Materials/material_"
+            + ue2SlotIndex + ".mat").Replace('\\', '/');
+        fork = AssetDatabase.LoadAssetAtPath<Material>(path);
+        return fork != null;
     }
 
     static Material[] LoadFbxImportMaterials(string meshFbxPath, int submeshCount, string meshRef)

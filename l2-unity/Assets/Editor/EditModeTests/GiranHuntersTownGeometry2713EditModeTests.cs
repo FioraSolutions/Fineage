@@ -19,7 +19,13 @@ public sealed class GiranHuntersTownGeometry2713EditModeTests
     };
 
     const string GiranCenterTile = "22_22";
+    const string GiranHarbourTile = "22_23";
     const string HuntersCenterTile = "23_20";
+    const int RetailQuadSide = 256;
+    const int ExpectedHiddenQuads22_22 = 3814;
+    const int ExpectedHiddenQuads22_23 = 0;
+
+    const string RuinsRenewalMeshRef = "Ruins_Renewal_s.Rebuild_pulley";
 
     static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
 
@@ -121,6 +127,85 @@ public sealed class GiranHuntersTownGeometry2713EditModeTests
     }
 
     [Test]
+    public void Giran_22_23_TerrainInfo0_QuadVisibility_matches_retail_harbour_sheet()
+    {
+        L2TerrainInfo meta = L2TerrainInfoParser.ParseTerrainInfo0Geometry(GiranHarbourTile);
+        Assert.IsNotNull(meta.quadVisibilityBitmap, GiranHarbourTile + " TerrainInfo0 QuadVisibilityBitmap");
+        Assert.AreEqual(L2TerrainInfoParser.QuadVisibilityWordCount, meta.quadVisibilityBitmap.Length);
+
+        int hidden = CountHiddenQuads(meta.quadVisibilityBitmap);
+        Assert.AreEqual(ExpectedHiddenQuads22_23, hidden,
+            GiranHarbourTile + " retail harbour terrain has no QuadVisibility holes (full 2048-word bitmap)");
+
+        int[] catalog = LoadQuadVisibilityCatalogWords(GiranHarbourTile);
+        Assert.AreEqual(catalog.Length, meta.quadVisibilityBitmap.Length,
+            "interlude-ref quadvisibility sidecar must be 2048 words");
+        CollectionAssert.AreEqual(catalog, meta.quadVisibilityBitmap,
+            GiranHarbourTile + " TerrainInfo0 must match "
+            + "docs/interlude-ref/world/quadvisibility/22_23.quadvisibility.txt "
+            + "(Cruma DumpTerrainHoles from 22_23.unr; render-parity-holes.tsv quad_hidden=0)");
+    }
+
+    [Test]
+    public void Giran_22_22_TerrainInfo0_QuadVisibility_matches_retail_town_sheet()
+    {
+        L2TerrainInfo meta = L2TerrainInfoParser.ParseTerrainInfo0Geometry(GiranCenterTile);
+        Assert.IsNotNull(meta.quadVisibilityBitmap);
+        int hidden = CountHiddenQuads(meta.quadVisibilityBitmap);
+        Assert.AreEqual(ExpectedHiddenQuads22_22, hidden,
+            GiranCenterTile + " retail Giran town hidden-quad count; update guard if official dump changes");
+    }
+
+    [Test]
+    public void Giran_22_23_Brushes_prefab_ships_baked_mesh_with_collider_when_present()
+    {
+        string prefabPath = TileFolder(GiranHarbourTile) + "/Brushes.prefab";
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        Assert.IsNotNull(prefab, prefabPath);
+
+        var mf = prefab.GetComponentInChildren<MeshFilter>(true);
+        var mc = prefab.GetComponentInChildren<MeshCollider>(true);
+        Assert.IsNotNull(mf?.sharedMesh,
+            GiranHarbourTile + " Brushes.prefab must ship baked Brushes_Mesh (not the pre-rebake stub)");
+        Assert.IsNotNull(mc?.sharedMesh, GiranHarbourTile + " Brushes MeshCollider must reference a baked collision mesh");
+        if (mf.sharedMesh != mc.sharedMesh)
+        {
+            StringAssert.Contains("Collider", mc.sharedMesh.name,
+                "harbour BSP may use a triangle-subset collider mesh distinct from the render mesh");
+        }
+    }
+
+    static int[] LoadQuadVisibilityCatalogWords(string tile)
+    {
+        string path = Path.Combine(
+            RepoRoot,
+            "l2-unity/docs/interlude-ref/world/quadvisibility",
+            tile + ".quadvisibility.txt");
+        Assert.IsTrue(File.Exists(path), "missing official quadvisibility catalog " + path);
+        string[] lines = File.ReadAllLines(path);
+        Assert.AreEqual(L2TerrainInfoParser.QuadVisibilityWordCount, lines.Length, path + " word count");
+        var words = new int[lines.Length];
+        for (int i = 0; i < lines.Length; i++)
+            words[i] = int.Parse(lines[i].Trim(), System.Globalization.CultureInfo.InvariantCulture);
+        return words;
+    }
+
+    static int CountHiddenQuads(int[] words)
+    {
+        int hidden = 0;
+        for (int qz = 0; qz < RetailQuadSide; qz++)
+        {
+            for (int qx = 0; qx < RetailQuadSide; qx++)
+            {
+                if (!L2TerrainInfoParser.IsUnityQuadVisible(words, qx, qz))
+                    hidden++;
+            }
+        }
+
+        return hidden;
+    }
+
+    [Test]
     public void Giran_22_22_Brushes_prefab_ships_baked_mesh_when_present()
     {
         string prefabPath = TileFolder(GiranCenterTile) + "/Brushes.prefab";
@@ -128,21 +213,36 @@ public sealed class GiranHuntersTownGeometry2713EditModeTests
         Assert.IsNotNull(prefab, prefabPath);
 
         var mf = prefab.GetComponentInChildren<MeshFilter>(true);
-        if (mf == null || mf.sharedMesh == null)
-        {
-            Assert.Inconclusive(
-                "22_22 Brushes.prefab is still the pre-rebake stub; run "
-                + "tools/interlude/export_giran_village_bsp_textures.sh then Mac BuildBrushes");
-            return;
-        }
-
+        Assert.IsNotNull(mf?.sharedMesh,
+            GiranCenterTile + " Brushes.prefab must ship baked Brushes_Mesh (not the pre-rebake stub)");
         Assert.Greater(mf.sharedMesh.vertexCount, 5000, "Giran Brushes_Mesh vertex count");
         var mr = prefab.GetComponentInChildren<MeshRenderer>(true);
         var mc = prefab.GetComponentInChildren<MeshCollider>(true);
         Assert.IsNotNull(mr, "Giran Brushes MeshRenderer");
         Assert.IsNotNull(mc?.sharedMesh, "Giran Brushes MeshCollider mesh");
+        Assert.AreEqual(mf.sharedMesh, mc.sharedMesh, "Brushes MeshFilter and MeshCollider must share the bake mesh");
         StringAssert.Contains("Giran_floor", mr.sharedMaterial != null ? mr.sharedMaterial.name : "",
             "expected Giran BSP floor material on baked brushes");
+    }
+
+    [Test]
+    public void Ruins_Renewal_s_resolves_RU_wall_materials_via_G_Ruin_T()
+    {
+        Assert.AreEqual("G_Ruin_T",
+            L2StaticMeshMaterialRole.TexturePackageForMeshPackage("Ruins_Renewal_s"));
+        Assert.IsTrue(
+            L2StaticMeshMaterialRole.TryGetTexturePackageForMeshRef(RuinsRenewalMeshRef, out string texPkg));
+        Assert.AreEqual("G_Ruin_T", texPkg);
+
+        foreach (string shortName in new[] { "RU_wall_005", "RU_wall_006" })
+        {
+            Material mat = L2StaticMeshCommittedMatBinding.LoadCommittedMaterial(
+                shortName, "Ruins_Renewal_s");
+            Assert.IsNotNull(mat, shortName + " committed material");
+            StringAssert.StartsWith(
+                "Assets/Resources/Data/Textures/G_Ruin_T/Materials/" + shortName + ".mat",
+                AssetDatabase.GetAssetPath(mat).Replace('\\', '/'));
+        }
     }
 
     static object[] TileCaseData()
