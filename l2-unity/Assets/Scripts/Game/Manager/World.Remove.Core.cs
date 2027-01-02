@@ -21,6 +21,13 @@ public partial class World
         string typeName = entity != null ? entity.GetType().Name : "null";
         if (CombatTrace.Enabled)
             CombatTrace.Write("obj.remove", "id=" + id + " type=" + typeName + " dead=" + (entity != null && entity.IsDead()));
+        if (entity != null && entity.Identity != null && entity.Identity.Id > 0)
+        {
+            SkillCastCasterVisualCleanup.EndDetachedCastPresentationForCaster(
+                entity.Identity.Id,
+                entity.transform);
+        }
+
         GameObject go = entity != null ? entity.gameObject : null;
         bool wasActive = go != null && go.activeSelf;
         string parentBefore = go != null && go.transform.parent != null
