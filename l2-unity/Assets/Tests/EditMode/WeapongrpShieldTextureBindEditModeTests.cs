@@ -1,4 +1,3 @@
-using System;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -6,6 +5,18 @@ using UnityEngine.TestTools;
 /// <summary>#2844 PR1 — per-instance Weapongrp [Texture, TextureLeft] shield material slots.</summary>
 public sealed class WeapongrpShieldTextureBindEditModeTests
 {
+    [SetUp]
+    public void SetUp()
+    {
+        // WeaponPaperdollMaterialSlots assigns renderer.materials (per-instance slots); Unity logs in EditMode.
+        LogAssert.ignoreFailingMessages = true;
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        LogAssert.ignoreFailingMessages = false;
+    }
     const string BucklerPrefab = "Data/Animations/LineageWeapons/buckler_m00_sh";
     const string DarkCrystalPrefab = "Data/Animations/LineageWeapons/dark_crystal_shield_m00_sh";
 
@@ -84,16 +95,20 @@ public sealed class WeapongrpShieldTextureBindEditModeTests
     }
 
     [Test]
-    public void Bind_MissingMaterial_LogsError()
+    public void Bind_BrigandineOnDarkCrystalMesh_UsesBrigandineTexturesNotCachedDarkCrystal()
     {
         GameObject prefab = Resources.Load<GameObject>(DarkCrystalPrefab);
         Assert.IsNotNull(prefab);
         GameObject go = UnityEngine.Object.Instantiate(prefab);
         try
         {
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
-                @"\[WeaponPaperdollMaterialSlots\].*missing material.*brigandine_shield_t00_sh"));
             WeaponPaperdollMaterialSlots.Bind(go, BrigandineOnDarkCrystalMeshGrp, itemId: 2493);
+            MeshRenderer renderer = go.GetComponent<MeshRenderer>();
+            Assert.IsNotNull(renderer);
+            Material[] mats = renderer.sharedMaterials;
+            Assert.GreaterOrEqual(mats.Length, 2);
+            Assert.AreEqual("brigandine_shield_t00_sh", L2TwoSidedMaterials.BaseName(mats[0].name));
+            Assert.AreEqual("brigandine_shield_t01_sh", L2TwoSidedMaterials.BaseName(mats[1].name));
         }
         finally
         {
@@ -102,7 +117,7 @@ public sealed class WeapongrpShieldTextureBindEditModeTests
     }
 
     [Test]
-    public void Bind_DarkCrystalGrp_MissingT01Material_LogsErrorForSecondSlot()
+    public void Bind_DarkCrystalGrp_BindsRetailT00AndT01OnRearSlot()
     {
         GameObject prefab = Resources.Load<GameObject>(DarkCrystalPrefab);
         Assert.IsNotNull(prefab);
@@ -117,10 +132,18 @@ public sealed class WeapongrpShieldTextureBindEditModeTests
         Transform socket = new GameObject("Shield_L_Bone").transform;
         try
         {
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
-                @"\[WeaponPaperdollMaterialSlots\].*missing material.*dark_crystal_shield_t01_sh"));
-            WeaponAttachApplicator.Apply(go, socket, mount: new WeaponAttachMount(
-                WeaponAttachSocket.Shield, grp.Model), paperdollGrp: grp, paperdollItemId: 641);
+            WeaponAttachApplicator.Apply(
+                go,
+                socket,
+                mount: new WeaponAttachMount(WeaponAttachSocket.Shield, grp.Model),
+                paperdollGrp: grp,
+                paperdollItemId: 641);
+            MeshRenderer renderer = go.GetComponent<MeshRenderer>();
+            Assert.IsNotNull(renderer);
+            Material[] mats = renderer.sharedMaterials;
+            Assert.GreaterOrEqual(mats.Length, 2);
+            Assert.AreEqual("dark_crystal_shield_t00_sh", L2TwoSidedMaterials.BaseName(mats[0].name));
+            Assert.AreEqual("dark_crystal_shield_t01_sh", L2TwoSidedMaterials.BaseName(mats[1].name));
         }
         finally
         {
@@ -133,7 +156,7 @@ public sealed class WeapongrpShieldTextureBindEditModeTests
     {
         MeshRenderer renderer = shieldRoot.GetComponent<MeshRenderer>();
         Assert.IsNotNull(renderer);
-        Material[] mats = renderer.materials;
+        Material[] mats = renderer.sharedMaterials;
         Assert.GreaterOrEqual(mats.Length, 2, "shield test mesh needs two submesh slots");
         return L2TwoSidedMaterials.BaseName(mats[1].name);
     }

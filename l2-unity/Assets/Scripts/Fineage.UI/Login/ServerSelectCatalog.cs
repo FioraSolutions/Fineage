@@ -36,31 +36,39 @@ public static class ServerSelectCatalog
     public const string InfoBackTexturePath = "Data/UI/Windows/MISC_DF_SERVERINFO_BACK";
 
     public const int TitleSysstringId = 449;
-    public const string TitleFallback = "Choose Server";
+    public const string TitleKey = "ui.server_select.title";
 
     public const int InfoTitleSysstringId = 857;
-    public const string InfoTitleFallback = "Server Selection Information";
+    public const string InfoTitleKey = "ui.server_select.info_title";
 
     public const int OkSysstringId = 140;
-    public const string OkFallback = "OK";
+    public const string OkKey = "ui.server_select.ok";
 
     public const int CancelSysstringId = 141;
-    public const string CancelFallback = "Cancel";
+    public const string CancelKey = "ui.server_select.cancel";
 
     public const int QualitySysstringId = 603;
-    public const string QualityFallback = "Quality";
+    public const string QualityKey = "ui.server_select.quality";
 
     public readonly struct Column
     {
-        public string Header { get; }
+        public string L10nKey { get; }
         public float WidthPx { get; }
 
-        public Column(string header, float widthPx)
+        public Column(string l10nKey, float widthPx)
         {
-            Header = header;
+            L10nKey = l10nKey;
             WidthPx = widthPx;
         }
     }
+
+    public static readonly string[] ColumnKeys =
+    {
+        "ui.server_select.col.name",
+        "ui.server_select.col.traffic",
+        "ui.server_select.col.ping",
+        "ui.server_select.col.type",
+    };
 
     /// <summary>
     /// Name / Traffic / Ping / Type — sysstrings 451, 452, 601, 602. nwindow registers 143+59+49+49 inside
@@ -68,10 +76,10 @@ public static class ServerSelectCatalog
     /// </summary>
     public static readonly Column[] Columns =
     {
-        new Column("Name", 139f),
-        new Column("Traffic", 57f),
-        new Column("Ping", 48f),
-        new Column("Type", 48f),
+        new Column(ColumnKeys[0], 139f),
+        new Column(ColumnKeys[1], 57f),
+        new Column(ColumnKeys[2], 48f),
+        new Column(ColumnKeys[3], 48f),
     };
 
     public const float PingRefreshSeconds = 1.5f;

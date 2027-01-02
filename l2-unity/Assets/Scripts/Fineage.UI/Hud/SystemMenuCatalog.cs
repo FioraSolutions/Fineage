@@ -5,20 +5,20 @@ using System.Collections.Generic;
 /// </summary>
 public static class SystemMenuCatalog
 {
-    public const string WindowTitle = "System Menu";
+    public const string WindowTitleKey = "ui.sysmenu.title";
     public const float WindowWidthPx = 172f;
     public const float WindowHeightPx = 295f;
     public const float BodyHeightPx = 275f;
     public const string BackTexturePath = "Data/UI/Menu/Interlude/SystemMenu_Interlude_Back";
     public const string MinimizedIconPath = "Data/UI/Menu/Interlude/Menu_Interlude_MenuIcon4";
-    public const string MinimizedTooltip = "System (Alt+X)";
+    public const string MinimizedTooltipKey = "ui.sysmenu.minimized_tooltip";
 
     public readonly struct Entry
     {
         public SystemMenuItemId Id { get; }
         public string RowName { get; }
         public string RowClass { get; }
-        public string Label { get; }
+        public string LabelKey { get; }
         public string NormalIconPath { get; }
         public string OverIconPath { get; }
         public string DownIconPath { get; }
@@ -28,7 +28,7 @@ public static class SystemMenuCatalog
             SystemMenuItemId id,
             string rowName,
             string rowClass,
-            string label,
+            string labelKey,
             string normalIconPath,
             string overIconPath,
             string downIconPath)
@@ -36,7 +36,7 @@ public static class SystemMenuCatalog
             Id = id;
             RowName = rowName;
             RowClass = rowClass;
-            Label = label;
+            LabelKey = labelKey;
             NormalIconPath = normalIconPath;
             OverIconPath = overIconPath;
             DownIconPath = downIconPath;
@@ -50,7 +50,7 @@ public static class SystemMenuCatalog
             SystemMenuItemId.Community,
             "CommunityRow",
             "community-btn",
-            "Community(Alt+B)",
+            "ui.sysmenu.community",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon1",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon1_Over",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon1_Down"),
@@ -58,7 +58,7 @@ public static class SystemMenuCatalog
             SystemMenuItemId.Macro,
             "MacroRow",
             "macro-btn",
-            "Macro(Alt+R)",
+            "ui.sysmenu.macro",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon2",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon2_Over",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon2_Down"),
@@ -66,7 +66,7 @@ public static class SystemMenuCatalog
             SystemMenuItemId.Help,
             "HelpRow",
             "help-btn",
-            "Help",
+            "ui.sysmenu.help",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon3",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon3_Over",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon3_Down"),
@@ -74,7 +74,7 @@ public static class SystemMenuCatalog
             SystemMenuItemId.Petition,
             "PetitionRow",
             "petition-btn",
-            "Petition",
+            "ui.sysmenu.petition",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon4",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon4_Over",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon4_Down"),
@@ -82,7 +82,7 @@ public static class SystemMenuCatalog
             SystemMenuItemId.Options,
             "OptionsRow",
             "options-btn",
-            "Options",
+            "ui.sysmenu.options",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon5",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon5_Over",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon5_Down"),
@@ -90,7 +90,7 @@ public static class SystemMenuCatalog
             SystemMenuItemId.Restart,
             "RestartRow",
             "restart-btn",
-            "Restart",
+            "ui.sysmenu.restart",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon6",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon6_Over",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon6_Down"),
@@ -98,7 +98,7 @@ public static class SystemMenuCatalog
             SystemMenuItemId.ExitGame,
             "ExitRow",
             "exit-btn",
-            "Exit Game",
+            "ui.sysmenu.exit",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon7",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon7_Over",
             "Data/UI/Menu/Interlude/SystemMenu_Interlude_Icon7_Down"),

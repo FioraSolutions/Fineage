@@ -18,4 +18,16 @@ public static partial class VectorUtils
         return Quaternion.LookRotation(flat.normalized, Vector3.up) *
                Quaternion.Euler(0f, UeXForwardYawOffsetDegrees, 0f);
     }
+
+    /// <summary>
+    /// Full 3D flight direction: local +X along <paramref name="direction"/> (NSkillProjectile mesh emitters).
+    /// </summary>
+    public static Quaternion UeXForwardLookRotation(Vector3 direction)
+    {
+        if (direction.sqrMagnitude <= 1e-8f)
+            return Quaternion.identity;
+
+        return Quaternion.LookRotation(direction.normalized) *
+               Quaternion.Euler(0f, UeXForwardYawOffsetDegrees, 0f);
+    }
 }

@@ -166,23 +166,7 @@ public sealed class LiveOptionWndStore : IOptionWndStore
         return tags;
     }
 
-    public static string[] LanguageLabels()
-    {
-        string[] tags = LanguageTags();
-        var labels = new string[tags.Length];
-        for (int i = 0; i < tags.Length; i++)
-            labels[i] = DisplayLanguage(tags[i]);
-        return labels;
-    }
-
-    static string DisplayLanguage(string tag)
-    {
-        if (tag == "en")
-            return "English";
-        if (tag == "ru")
-            return "Russian";
-        return tag;
-    }
+    public static string[] LanguageLabels() => FineageLocalization.DisplayLanguageNames();
 
     static int LanguageIndex(string tag)
     {
