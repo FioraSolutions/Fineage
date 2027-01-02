@@ -270,6 +270,11 @@ Shader "L2/World/Ue2Chain"
                 }
 
                 float alpha = L2_ChainCutoutAlpha(diff, IN.uv);
+                // Opaque OB_Normal (Opacity=None, no AlphaTest): retail does not use diffuse
+                // texture alpha for framebuffer output — Dion_NV *_light walls (di_wall11_win)
+                // store lighting in RGB with A=0 on most texels and drew see-through (#2725).
+                if (_AlphaClip < 0.5 && _HasOpacity < 0.5 && _SrcBlend == 1 && _DstBlend == 0)
+                    alpha = 1.0;
 
                 float3 ambient = L2_OrWhite(_L2StaticMeshAmbient.rgb);
                 float3 color0 = saturate(IN.color.rgb * ambient * 0.5);
