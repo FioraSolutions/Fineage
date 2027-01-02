@@ -27,7 +27,6 @@
 #include "../Decompile_Common/Essence/L2FxHE_PTDU_Forward.hlsl"
 #include "../Decompile_Common/Essence/L2FxHE_LocationShape.hlsl"
 #include "../L2FxSpriteEmitterVertex.hlsl"
-#include "../L2FxFlipbook.hlsl"
 #include "../L2FxMeshFragment.hlsl"
 
 TEXTURE2D(_MainTex);
@@ -164,7 +163,11 @@ CBUFFER_START(UnityPerMaterial)
     float _LumaAlphaPower;
     float _AlphaClipThreshold;
     float _DebugSpriteOut;
+    float4 _MainTex_TexelSize;
 CBUFFER_END
+
+#define L2FX_FLIPBOOK_TEXEL_SIZE _MainTex_TexelSize
+#include "../L2FxFlipbook.hlsl"
 
 #include "../L2FxInstancing.hlsl"
 
