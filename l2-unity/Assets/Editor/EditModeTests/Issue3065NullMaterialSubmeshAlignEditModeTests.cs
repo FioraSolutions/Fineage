@@ -20,6 +20,9 @@ public sealed class Issue3065NullMaterialSubmeshAlignEditModeTests
     const string OrcFbx = "Assets/Resources/Data/StaticMeshes/Quest_worldcamp_S/Worldcamp_orc03.fbx";
     const string OrcMeshRef = "Quest_worldcamp_S.camp_orc.Worldcamp_orc03";
 
+    const string WallDecoAlignFixture =
+        "Assets/Editor/EditModeTests/Fixtures/wall_deco_09_submesh_align.tsv";
+
     [Test]
     public void AssignMissingSlots_succeeds_for_mush_piece_04_with_null_renderer_slots()
     {
@@ -39,35 +42,80 @@ public sealed class Issue3065NullMaterialSubmeshAlignEditModeTests
     }
 
     [Test]
+    public void Wall_deco_09_fixture_skip_none_padding_maps_fifteen_import_names()
+    {
+        WallDecoAlignFixtureData fixture = LoadWallDecoAlignFixture();
+        Assert.AreEqual(16, fixture.Ue2SlotNames.Length);
+        Assert.AreEqual(15, fixture.SkipPathImportNames.Length);
+        Assert.AreEqual(1, CountEmptyUe2SlotNames(fixture.Ue2SlotNames));
+
+        int submeshCount = fixture.SkipPathImportNames.Length;
+        Material[] importMats = MatsNamed(fixture.SkipPathImportNames);
+        var mapped = new int[submeshCount];
+        Assert.IsTrue(
+            L2Ue2StaticMeshUnitySubmeshAlign.TryMapBySkippingEmptyUe2Slots(
+                fixture.Ue2SlotNames, submeshCount, mapped));
+        Assert.IsTrue(
+            L2Ue2StaticMeshUnitySubmeshAlign.MappingMatchesMaterialNames(
+                fixture.Ue2SlotNames, importMats, mapped));
+        Assert.AreEqual(5, mapped[5], "Unity submesh 5 maps to UE2 slot 5 before the None padding");
+        Assert.AreEqual(7, mapped[6], "Unity submesh 6 skips Material=None at UE2 slot 6");
+    }
+
+    [Test]
+    public void Wall_deco_09_fixture_six_unity_submeshes_align_by_material_name()
+    {
+        WallDecoAlignFixtureData fixture = LoadWallDecoAlignFixture();
+        Assert.AreEqual(6, fixture.UnityImportNames.Length);
+        Assert.AreEqual(fixture.UnityImportNames.Length, fixture.UnityToUe2Slot.Length);
+
+        Material[] importMats = MatsNamed(fixture.UnityImportNames);
+        int[] mapped = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
+            fixture.Ue2SlotNames, importMats, importMats.Length, WallMeshRef);
+        CollectionAssert.AreEqual(fixture.UnityToUe2Slot, mapped);
+    }
+
+    [Test]
     public void MapBy_skipping_empty_ue2_slots_aligns_wall_deco_none_padding_with_fbx_import_names()
     {
-        string props = L2StaticMeshActorMaterialSlots.ResolvePropsPath(WallFbx, WallMeshRef);
-        var refs = L2StaticMeshActorMaterialSlots.ParseMaterialRefs(File.ReadAllText(props));
-        string[] ueNames = L2StaticMeshActorMaterialSlots.BuildUe2SlotNamesFromPropsRefs(refs);
-        Assert.AreEqual(16, ueNames.Length);
-        int expectedUnitySlots = ueNames.Length - CountEmptyUe2SlotNames(ueNames);
+        WallDecoAlignFixtureData fixture = LoadWallDecoAlignFixture();
         int submeshCount = LoadPrefabSubmeshCount(WallFbx);
-        if (submeshCount != expectedUnitySlots)
+        if (submeshCount != fixture.SkipPathImportNames.Length)
         {
             Assert.Ignore(
-                "wall_deco_09 FBX has " + submeshCount + " submeshes (expected " + expectedUnitySlots
-                + "); full umodel FBX required for import-name integration check.");
+                "wall_deco_09 FBX has " + submeshCount + " submeshes (fixture skip-path expects "
+                + fixture.SkipPathImportNames.Length + "; committed export keeps "
+                + fixture.UnityImportNames.Length + " non-empty sections).");
         }
 
         Material[] importMats = LoadFbxImportMaterialsForTest(WallFbx, submeshCount);
         var mapped = new int[submeshCount];
         Assert.IsTrue(
-            L2Ue2StaticMeshUnitySubmeshAlign.TryMapBySkippingEmptyUe2Slots(ueNames, submeshCount, mapped));
+            L2Ue2StaticMeshUnitySubmeshAlign.TryMapBySkippingEmptyUe2Slots(
+                fixture.Ue2SlotNames, submeshCount, mapped));
         Assert.IsTrue(
-            L2Ue2StaticMeshUnitySubmeshAlign.MappingMatchesMaterialNames(ueNames, importMats, mapped));
-        Assert.AreEqual(5, mapped[5], "Unity submesh 5 still maps to UE2 slot 5 before the None padding");
-        Assert.AreEqual(7, mapped[6], "Unity submesh 6 skips Material=None at UE2 slot 6");
+            L2Ue2StaticMeshUnitySubmeshAlign.MappingMatchesMaterialNames(
+                fixture.Ue2SlotNames, importMats, mapped));
+        Assert.AreEqual(5, mapped[5]);
+        Assert.AreEqual(7, mapped[6]);
+    }
 
+    [Test]
+    public void Wall_deco_09_committed_fbx_submesh_count_matches_fixture_triangle_sections()
+    {
+        WallDecoAlignFixtureData fixture = LoadWallDecoAlignFixture();
+        int submeshCount = LoadPrefabSubmeshCount(WallFbx);
+        Assert.AreEqual(
+            fixture.UnityImportNames.Length,
+            submeshCount,
+            "Unity import drops 0-triangle UE2 material sections; see fixture PSK triangle counts");
+        Material[] importMats = LoadFbxImportMaterialsForTest(WallFbx, submeshCount);
         for (int i = 0; i < submeshCount; i++)
         {
-            string fbxBase = L2TwoSidedMaterials.BaseName(importMats[i].name);
-            Assert.AreEqual(ueNames[mapped[i]], fbxBase,
-                "FBX import name must match UE2 slot name for submesh " + i);
+            Assert.AreEqual(
+                fixture.UnityImportNames[i],
+                L2TwoSidedMaterials.BaseName(importMats[i].name),
+                "FBX import name for submesh " + i);
         }
     }
 
@@ -247,5 +295,64 @@ public sealed class Issue3065NullMaterialSubmeshAlignEditModeTests
         }
 
         return arr;
+    }
+
+    sealed class WallDecoAlignFixtureData
+    {
+        internal string[] Ue2SlotNames = Array.Empty<string>();
+        internal string[] SkipPathImportNames = Array.Empty<string>();
+        internal string[] UnityImportNames = Array.Empty<string>();
+        internal int[] UnityToUe2Slot = Array.Empty<int>();
+    }
+
+    static WallDecoAlignFixtureData LoadWallDecoAlignFixture()
+    {
+        string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+        string path = Path.Combine(projectRoot, WallDecoAlignFixture.Replace('/', Path.DirectorySeparatorChar));
+        Assert.IsTrue(File.Exists(path), "missing fixture " + WallDecoAlignFixture);
+
+        var ue2 = new List<string>();
+        var skipImport = new List<string>();
+        var unityImport = new List<string>();
+        var unityToUe2 = new List<int>();
+
+        foreach (string rawLine in File.ReadAllLines(path))
+        {
+            string line = rawLine.Trim();
+            if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal))
+                continue;
+            string[] cells = line.Split('\t');
+            if (cells.Length < 3)
+                continue;
+            string kind = cells[0];
+            switch (kind)
+            {
+                case "ue2_slot":
+                    ue2.Add(cells[2]);
+                    break;
+                case "skip_import":
+                    skipImport.Add(cells[2]);
+                    break;
+                case "unity_import":
+                    unityImport.Add(cells[2]);
+                    break;
+                case "unity_to_ue2":
+                    unityToUe2.Add(int.Parse(cells[2], System.Globalization.CultureInfo.InvariantCulture));
+                    break;
+            }
+        }
+
+        var data = new WallDecoAlignFixtureData
+        {
+            Ue2SlotNames = ue2.ToArray(),
+            SkipPathImportNames = skipImport.ToArray(),
+            UnityImportNames = unityImport.ToArray(),
+            UnityToUe2Slot = unityToUe2.ToArray(),
+        };
+        Assert.AreEqual(16, data.Ue2SlotNames.Length);
+        Assert.AreEqual(15, data.SkipPathImportNames.Length);
+        Assert.AreEqual(6, data.UnityImportNames.Length);
+        Assert.AreEqual(6, data.UnityToUe2Slot.Length);
+        return data;
     }
 }
