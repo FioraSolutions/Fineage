@@ -20,7 +20,9 @@ public sealed partial class NetSession
         if (PetInventoryCommandGate.HasPending)
             PetWindowPacketServices.OnSystemMessageDisplayed();
 
-        if (message.Id == SysMsgResurrectionOffer)
+        if (DoorGateConfirmAsk.IsGateConfirmMessage(message.Id))
+            DoorGateConfirmAsk.HandleFromSystemMessage(message.Id, shown);
+        else if (message.Id == SysMsgResurrectionOffer)
             ShowResurrectionOffer(shown);
     }
 

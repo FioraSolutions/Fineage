@@ -25,7 +25,9 @@ public partial class NameplatesManager : MonoBehaviour, INameplateRoster
         _bubbleDrawer = new NameplateBubbleDrawer();
         _castBarDrawer = new NameplateCastBarDrawer();
         _questMarkDrawer = new NameplateQuestMarkDrawer();
+        _crestDrawer = new NameplateCrestDrawer();
         _groundDropLabelDrawer = new GroundDropItemLabelDrawer();
+        CrestPacketServices.EnsureWired();
 
         ApplySettingsToSubsystems();
         EnsureResources();
@@ -61,6 +63,7 @@ public partial class NameplatesManager : MonoBehaviour, INameplateRoster
         _bubbleDrawer?.Dispose();
         _castBarDrawer?.Dispose();
         _questMarkDrawer?.Dispose();
+        _crestDrawer?.Dispose();
         _groundDropLabelDrawer?.Dispose();
 
         if (_instance == this)

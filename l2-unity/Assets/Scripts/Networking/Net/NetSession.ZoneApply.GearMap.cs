@@ -52,7 +52,14 @@ public sealed partial class NetSession
             CurrWeight = msg.CurrentWeight,
             MaxWeight = msg.MaxWeight,
             Karma = msg.Karma,
-            PvpFlag = msg.PvpFlag
+            PvpFlag = msg.PvpFlag,
+            HasRecommendations = msg.RecommendationsPresent,
+            RecomLeft = msg.RecomLeft,
+            RecomHave = msg.RecomHave,
+            HasSocial = true,
+            ClanCrestId = msg.ClanCrestId,
+            AllyCrestId = msg.AllyCrestId,
+            ClanPrivileges = msg.ClanPrivileges,
         };
 
         PaperdollSlotNet[] slots = msg.Paperdoll;

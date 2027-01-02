@@ -220,7 +220,9 @@ python3 scripts/check-world-bare-texture-alpha-cutout.py --self-test
 python3 scripts/check-world-bare-texture-alpha-cutout.py
 python3 -m unittest -q scripts/test_shader_world_diffuse.py
 python3 -m unittest -q scripts/test_rebake_world_shader_material_albedo.py tools/interlude/test_export_world_shader_missing_diffuses.py
+python3 -m unittest -q tools/interlude/test_export_audit_texture_gaps.py tools/interlude/test_import_audit_texture_gaps.py
 python3 scripts/check-shader-mask-side-albedo.py --self-test
+python3 scripts/check-shader-mask-side-albedo.py
 python3 scripts/check-uu-scale-single-definition.py
 python3 scripts/check-terrain-intensity.py
 python3 scripts/check-terrain-data-layout.py

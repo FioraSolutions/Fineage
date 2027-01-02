@@ -54,10 +54,12 @@ def main(argv: list[str] | None = None) -> int:
 
     client = args.client.expanduser().resolve()
     jar = args.jar.expanduser().resolve()
+    total_want = 0
     total_written = 0
     for pkg_l in sorted(need):
         repo_pkg = repo_package_name(pkg_l)
         stems = need[pkg_l]
+        total_want += len(stems)
         utx = utx_path(client, repo_pkg)
         if not utx.is_file():
             raise SystemExit(f"ERROR missing retail utx: {utx}")
@@ -75,6 +77,8 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(f"ExportNamedTextures failed for {utx.name}")
         total_written += sum(1 for line in proc.stdout.splitlines() if line.startswith("WROTE "))
     print(f"export_audit_texture_gaps: wrote {total_written} PNG(s) under {args.out}")
+    if not args.dry_run and total_written < total_want:
+        return 1
     return 0
 
 

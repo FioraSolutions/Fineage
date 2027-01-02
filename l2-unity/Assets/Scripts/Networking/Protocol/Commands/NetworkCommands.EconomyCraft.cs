@@ -232,6 +232,16 @@ public sealed class RequestTradeCommand : INetworkCommand
     }
 }
 
+public sealed class RequestEvaluateCommand : INetworkCommand
+{
+    public int TargetObjectId;
+
+    public RequestEvaluateCommand(int targetObjectId)
+    {
+        TargetObjectId = targetObjectId;
+    }
+}
+
 public sealed class TradeDoneCommand : INetworkCommand
 {
     public int Response;

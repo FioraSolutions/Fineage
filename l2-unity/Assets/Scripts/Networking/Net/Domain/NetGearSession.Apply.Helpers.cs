@@ -39,6 +39,20 @@ public static partial class NetGearSession
         info.Identity.IsRunning = user.Running;
         if (user.HasClan)
             info.Identity.ClanId = user.ClanId;
+        if (user.HasSocial)
+        {
+            info.Identity.ClanCrestId = user.ClanCrestId;
+            info.Identity.AllyCrestId = user.AllyCrestId;
+            NetClanBook.Shared.SetLocalClanPrivileges(user.ClanPrivileges);
+            L2InterludeCrestRegistry.EnsureRequested(user.ClanCrestId, user.AllyCrestId);
+            PlayerEntity playerEntity = DomainPacketServices.LocalPlayer;
+            if (playerEntity != null && info.Identity != null && playerEntity.Identity != null
+                && playerEntity.Identity.Id == info.Identity.Id)
+            {
+                Gear gear = playerEntity.GetComponent<Gear>();
+                gear?.RefreshPledgeShieldCrestBindings();
+            }
+        }
         if (user.HasPaperdoll)
             ApplyUserPaperdoll(info.Appearance, user.Paperdoll);
 
@@ -91,6 +105,11 @@ public static partial class NetGearSession
         info.Stats.CurrWeight = user.CurrWeight;
         info.Stats.MaxWeight = user.MaxWeight;
         info.Stats.Karma = user.Karma;
+        if (user.HasRecommendations)
+        {
+            info.Stats.RecomLeft = user.RecomLeft;
+            info.Stats.RecomHave = user.RecomHave;
+        }
         if (info.Status != null)
             info.Status.PvpFlag = user.PvpFlag;
 

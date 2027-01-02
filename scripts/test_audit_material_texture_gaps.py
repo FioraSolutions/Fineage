@@ -11,11 +11,20 @@ sys.path.insert(0, str(REPO / "scripts" / "lib"))
 from audit_material_texture_gaps import (  # noqa: E402
     missing_shader_props,
     missing_texture_pngs,
+    parse_ue_texture_reference,
     texture_stems_from_baseline,
 )
 
 
 class AuditMaterialTextureGapsTests(unittest.TestCase):
+    def test_grouped_texture_reference_uses_first_and_last_segment(self):
+        self.assertEqual(parse_ue_texture_reference("Giran_Village_T.grp.w1"), ("Giran_Village_T", "w1"))
+        text = (
+            "material_texture\t22_22\tGiran_Village_S.Foo:slot0:Texture:Giran_Village_T.grp.w1\n"
+        )
+        stems = texture_stems_from_baseline(text, package="Giran_Village_T")
+        self.assertEqual(stems, {"giran_village_t": {"w1"}})
+
     def test_texture_stems_from_baseline_filters_package(self):
         text = (
             "material_texture\t22_22\tGiran_Village_S.Foo:slot0:Texture:Giran_Village_T.Giran_wall13\n"

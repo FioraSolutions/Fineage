@@ -15,10 +15,10 @@ from audit_material_texture_gaps import (  # noqa: E402
     missing_texture_pngs,
     texture_stems_from_baseline,
 )
+from texture_import_meta import apply_png_alpha_import_flags  # noqa: E402
 
 BASELINE = REPO / "scripts/world-tile-import-audit-baseline.txt"
 TEX_ROOT = REPO / "l2-unity/Assets/Resources/Data/Textures"
-DEFAULT_META = TEX_ROOT / "Giran_Village_t" / "Giran_wall01.png.meta"
 
 
 def guid() -> str:
@@ -29,14 +29,16 @@ def strip_guid(text: str, g: str) -> str:
     return re.sub(r"^guid: .+$", f"guid: {g}", text, count=1, flags=re.M)
 
 
-def pkg_dir(repo_pkg: str) -> Path:
+def resolve_pkg_dir(repo_pkg: str, *, create: bool) -> Path | None:
     want = repo_pkg.lower()
     for child in TEX_ROOT.iterdir():
         if child.is_dir() and child.name.lower() == want:
             return child
     out = TEX_ROOT / repo_pkg
-    out.mkdir(parents=True, exist_ok=True)
-    return out
+    if create:
+        out.mkdir(parents=True, exist_ok=True)
+        return out
+    return None
 
 
 def write_png_meta(out_png: Path, template: Path) -> None:
@@ -45,17 +47,22 @@ def write_png_meta(out_png: Path, template: Path) -> None:
         return
     if not template.is_file():
         raise SystemExit(f"ERROR meta template missing: {template}")
-    meta.write_text(strip_guid(template.read_text(encoding="utf-8"), guid()), encoding="utf-8", newline="\n")
+    meta_text = strip_guid(template.read_text(encoding="utf-8"), guid())
+    meta_text = apply_png_alpha_import_flags(meta_text, out_png)
+    meta.write_text(meta_text, encoding="utf-8", newline="\n")
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--png-dir", type=Path, required=True, help="Per-package subdirs from export_audit_texture_gaps.py")
     ap.add_argument("--package", help="Only this texture package")
-    ap.add_argument("--meta-template", type=Path, default=DEFAULT_META)
+    ap.add_argument("--meta-template", type=Path, required=True, help="Texture .meta template for this package")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
+
+    if not args.meta_template.is_file():
+        raise SystemExit(f"ERROR meta template missing: {args.meta_template}")
 
     stems_by_pkg = texture_stems_from_baseline(
         BASELINE.read_text(encoding="utf-8"), package=args.package
@@ -74,12 +81,11 @@ def main(argv: list[str] | None = None) -> int:
     imported = 0
     missing_src = 0
     for pkg_l, stems in sorted(need.items()):
-        pkg_dir_path = pkg_dir(pkg_l if pkg_l in {c.name.lower() for c in TEX_ROOT.iterdir()} else pkg_l)
-        # resolve folder name casing
-        for child in TEX_ROOT.iterdir():
-            if child.is_dir() and child.name.lower() == pkg_l:
-                pkg_dir_path = child
-                break
+        pkg_dir_path = resolve_pkg_dir(pkg_l, create=not args.dry_run)
+        if pkg_dir_path is None:
+            print(f"ERROR texture package dir missing for {pkg_l} (not created in --dry-run)", file=sys.stderr)
+            missing_src += len(stems)
+            continue
         src_pkg = None
         for child in png_root.iterdir():
             if child.is_dir() and child.name.lower() == pkg_l:
