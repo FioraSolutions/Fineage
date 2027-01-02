@@ -95,6 +95,8 @@ class Actor:
     l2_lod_view_duration: float | None = None
     l2_current_lod: int | None = None
     range_for_ignored_range: float | None = None
+    # References baked StaticMeshInstance vertex/sun data when the map authored it (#1688).
+    has_static_mesh_instance: bool = False
 
     @property
     def mesh(self) -> str:
@@ -243,6 +245,7 @@ def parse_t3d_actors(path: str, mesh_sways: dict[str, bool] | None = None) -> li
         l2_lod_view_duration = None
         l2_current_lod = None
         range_for_ignored_range = None
+        has_static_mesh_instance = False
         index += 1
         while index < len(lines) and "End Actor" not in lines[index]:
             entry = lines[index]
@@ -273,6 +276,8 @@ def parse_t3d_actors(path: str, mesh_sways: dict[str, bool] | None = None) -> li
                 l2_current_lod = int(float(entry.split("=", 1)[1]))
             elif entry.startswith("RangeForIgnoredRange="):
                 range_for_ignored_range = float(entry.split("=", 1)[1])
+            elif entry.startswith("StaticMeshInstance=") and entry != "StaticMeshInstance=None":
+                has_static_mesh_instance = True
             else:
                 skin_match = _SKIN.match(entry)
                 if skin_match:
@@ -308,6 +313,7 @@ def parse_t3d_actors(path: str, mesh_sways: dict[str, bool] | None = None) -> li
                     l2_lod_view_duration,
                     l2_current_lod,
                     range_for_ignored_range,
+                    has_static_mesh_instance,
                 )
             )
         index += 1

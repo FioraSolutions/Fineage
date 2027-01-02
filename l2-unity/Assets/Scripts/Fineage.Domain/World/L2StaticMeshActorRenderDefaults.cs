@@ -17,6 +17,7 @@ public struct L2StaticMeshActorRenderDefaults
     public int l2CurrentLod;
     public bool hasRangeForIgnoredRange;
     public float rangeForIgnoredRangeUu;
+    public bool hasStaticMeshInstance;
 
     public static L2StaticMeshActorRenderDefaults StaticMeshActorDefaults() => new L2StaticMeshActorRenderDefaults
     {
@@ -71,6 +72,12 @@ public struct L2StaticMeshActorRenderDefaults
         {
             target.hasRangeForIgnoredRange = true;
             target.rangeForIgnoredRangeUu = ParseFloatAfterEquals(trimmedLine);
+            return true;
+        }
+        if (trimmedLine.StartsWith("StaticMeshInstance=", StringComparison.Ordinal))
+        {
+            string value = trimmedLine.Substring("StaticMeshInstance=".Length).Trim();
+            target.hasStaticMeshInstance = !value.Equals("None", StringComparison.OrdinalIgnoreCase);
             return true;
         }
         return false;
