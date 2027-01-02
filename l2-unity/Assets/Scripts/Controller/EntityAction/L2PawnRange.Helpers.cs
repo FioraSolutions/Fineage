@@ -34,12 +34,24 @@ public sealed partial class L2PawnRange
         mover.ActionSlot.CollisionPawn = null;
     }
 
-    public static bool TrySnapUserToPacket(Entity entity, Vector3 packetPos, string reason)
+    public static bool TrySnapUserToPacket(Entity entity, Vector3 packetPos, string reason) =>
+        TrySnapUserToPacket(entity, packetPos, reason, preserveVisualWhenFar: false);
+
+    /// <param name="preserveVisualWhenFar">
+    /// When the wire cell is farther than AdjustSkipUu but the pawn should run on the client
+    /// (coalesced MoveState origin, chase MoveToPawn, swing before interpolation catches up),
+    /// keep horizontal pose and only reconcile Y — same gate as UGameEngine::AdjustPawnLocation for the viewport pawn.
+    /// </param>
+    public static bool TrySnapUserToPacket(
+        Entity entity,
+        Vector3 packetPos,
+        string reason,
+        bool preserveVisualWhenFar)
     {
         if (entity == null || entity is PlayerEntity)
             return false;
 
-        float skipM = VectorUtils.ConvertL2UuToMeters(AdjustSkipUu);
+        float skipM = AdjustSkipMetersStatic();
         float d = VectorUtils.Distance2D(entity.transform.position, packetPos);
         bool farMoved = d > skipM;
 
@@ -53,7 +65,7 @@ public sealed partial class L2PawnRange
         PawnGroundingAuthority.MaybeLogWireGroundMismatch(
             entity.Identity, packetPos, resolved.Root, resolved.WalkableFound);
         entity.Identity.SetServerPosition(resolved.ReplicatedServer);
-        if (resolved.WalkableFound)
+        if (resolved.WalkableFound && (!farMoved || !preserveVisualWhenFar))
             entity.Identity.Position = resolved.Root;
 
         float transformDrift = Mathf.Abs(entity.transform.position.y - resolved.Root.y);
@@ -61,12 +73,12 @@ public sealed partial class L2PawnRange
         if (!farMoved && transformDrift <= 0.05f && wireHeightDrift <= 0.05f)
             return false;
 
-        if (!farMoved)
+        if (!farMoved || preserveVisualWhenFar)
         {
             Vector3 yOnly = entity.transform.position;
             yOnly.y = resolved.Root.y;
             EntitySpawnShared.ApplyGroundedTransform(entity.gameObject, yOnly, entity.transform.rotation);
-            return true;
+            return transformDrift > 0.05f || wireHeightDrift > 0.05f;
         }
 
         EntitySpawnShared.ApplyGroundedTransform(entity.gameObject, resolved.Root, entity.transform.rotation);

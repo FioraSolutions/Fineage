@@ -7,10 +7,9 @@ public sealed partial class EntityActionAttack : IEntityActionProcess
         if (entity == null || entity.IsDead())
             return;
 
-        EntityActionVisual.CancelMove(entity);
-
         if (payload is ReviveDto)
         {
+            EntityActionVisual.CancelMove(entity);
             EntityActionVisual.PlayRevive(entity);
             return;
         }
@@ -19,6 +18,7 @@ public sealed partial class EntityActionAttack : IEntityActionProcess
         {
             if (attack.TargetId <= 0)
             {
+                EntityActionVisual.CancelMove(entity);
                 entity.ActionSlot.AttackSwingId++;
                 EntityActionVisual.PlayMeleeAttack(entity);
                 CombatPacketServices.Hits?.ArmRemoteMeleeHit(entity, null, attack);
@@ -37,12 +37,21 @@ public sealed partial class EntityActionAttack : IEntityActionProcess
                 return;
             }
 
+            bool catchingUp = ShouldPreserveChaseLocomotion(entity, attack.AttackerPos);
+            if (!catchingUp)
+                EntityActionVisual.CancelMove(entity);
+
             entity.InCombat = true;
             entity.AttackTarget = target.transform;
             entity.ActionSlot.Target = target;
             // CharInfoMoveBudgetLog.Compare(entity, "ATK", target, attack.AttackerPos, true);
-            L2PawnRange.TrySnapUserToPacket(entity, attack.AttackerPos, "Attack pos");
-            CombatPacketServices.EnsureFacing().TurnOnce(entity.Identity.Id, entity.transform, target.transform);
+            L2PawnRange.TrySnapUserToPacket(
+                entity,
+                attack.AttackerPos,
+                "Attack pos",
+                preserveVisualWhenFar: catchingUp);
+            if (!catchingUp)
+                CombatPacketServices.EnsureFacing().TurnOnce(entity.Identity.Id, entity.transform, target.transform);
             // EntityActionCombatLog.Watch(entity);
             // EntityActionCombatLog.LogCiPawn(entity,
                 // "Attack.Enter nick=" + EntityActionCombatLog.NameOf(entity) +
@@ -67,12 +76,29 @@ public sealed partial class EntityActionAttack : IEntityActionProcess
                     // " pktAtkToPawn=" + VectorUtils.Distance2D(attack.AttackerPos, target.transform.position).ToString("F2") +
                     // " pktAtkToNow=" + VectorUtils.Distance2D(attack.AttackerPos, entity.transform.position).ToString("F2"));
             entity.ActionSlot.AttackSwingId++;
-            EntityActionVisual.PlayMeleeAttack(entity);
+            if (!catchingUp)
+                EntityActionVisual.PlayMeleeAttack(entity);
 
             var hits = CombatPacketServices.Hits;
             if (hits != null)
                 hits.ArmRemoteMeleeHit(entity, target, attack);
         }
+    }
+
+    static bool ShouldPreserveChaseLocomotion(Entity entity, Vector3 wireAttackerPos)
+    {
+        if (entity == null || entity.Identity == null || !EntityActionVisual.UsesCreatureAnim(entity))
+            return false;
+        if (ControllerPacketServices.Moves == null)
+            return false;
+
+        bool locomoting = ControllerPacketServices.Moves.IsMoving(entity.Identity.Id) ||
+            entity.ActionSlot.Action == EntityActionKind.Move;
+        if (!locomoting)
+            return false;
+
+        float drift = VectorUtils.Distance2D(entity.transform.position, wireAttackerPos);
+        return drift > L2PawnRange.AdjustSkipMetersStatic();
     }
 
     public void Tick(Entity entity)

@@ -17,7 +17,12 @@ public sealed partial class EntityActionMove : IEntityActionProcess
 
         if (payload is CharMoveToLocationDto moveDto)
         {
-            L2PawnRange.TrySnapUserToPacket(entity, moveDto.OldPosition, "MoveTo origin");
+            bool chaseLeg = VectorUtils.Distance2D(moveDto.OldPosition, moveDto.NewPosition) > 0.12f;
+            L2PawnRange.TrySnapUserToPacket(
+                entity,
+                moveDto.OldPosition,
+                "MoveTo origin",
+                preserveVisualWhenFar: chaseLeg);
             StartMoveToPoint(entity, moveDto.NewPosition);
             return;
         }

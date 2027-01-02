@@ -4,7 +4,7 @@ using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
 
-/// <summary>#3179 PR1: Elpy MoveState apply, Y-only snap, locomotion speed, PositionCorrection still hard-snaps.</summary>
+/// <summary>#3179: remote mob chase — MoveState locomotion, preserve visual when wire origin leads client, attack deferral while catching up.</summary>
 public sealed class RemoteMobMoveState3179EditModeTests
 {
     const int ObjectIdElpy = 317_901;
@@ -43,6 +43,8 @@ public sealed class RemoteMobMoveState3179EditModeTests
 
     sealed class RecordingMoves : IMoveAllCharacters
     {
+        readonly Dictionary<int, MovementData> _active = new Dictionary<int, MovementData>();
+
         public int AddCount;
         public int LastAddId;
 
@@ -50,15 +52,22 @@ public sealed class RemoteMobMoveState3179EditModeTests
         {
             AddCount++;
             LastAddId = id;
+            _active[id] = data;
         }
 
-        public void CancelMove(int objId) { }
+        public void CancelMove(int objId)
+        {
+            if (_active.TryGetValue(objId, out MovementData data) && data != null)
+                data.SetIsMove(false);
+        }
 
-        public MovementData GetMove(int objId) => null;
+        public MovementData GetMove(int objId) =>
+            _active.TryGetValue(objId, out MovementData data) ? data : null;
 
-        public bool IsMoving(int objId) => false;
+        public bool IsMoving(int objId) =>
+            _active.TryGetValue(objId, out MovementData data) && data != null && data.IsMove();
 
-        public void Forget(int objId) { }
+        public void Forget(int objId) => _active.Remove(objId);
 
         public void ReplayUserGait(int objId) { }
     }
@@ -315,6 +324,48 @@ public sealed class RemoteMobMoveState3179EditModeTests
                 entity.name + ": MoveState apply must not teleport horizontally when origin matches the pawn");
             pos = entity.transform.position;
         }
+    }
+
+    [Test]
+    public void MoveState_late_coalesced_origin_far_from_visual_starts_chase_without_horizontal_snap()
+    {
+        Vector3 spawn = Vector3.zero;
+        MonsterEntity mob = RegisterMob(spawn);
+        Vector3 nearPlayer = spawn + new Vector3(8f, 0f, 0f);
+        ApplyMoveState(ObjectIdMob, nearPlayer, nearPlayer + new Vector3(0.5f, 0f, 0f));
+
+        Assert.Less(VectorUtils.Distance2D(spawn, mob.transform.position), 0.05f,
+            "coalesced server origin at the chase head must not pull the pawn horizontally before interpolation");
+        Assert.AreEqual(EntityActionKind.Move, mob.ActionSlot.Action);
+        Assert.AreEqual(1, _moves.AddCount);
+        Assert.IsTrue(_moves.GetMove(ObjectIdMob) != null && _moves.GetMove(ObjectIdMob).IsMove());
+    }
+
+    [Test]
+    public void Attack_while_chase_interpolating_preserves_locomotion_and_horizontal_pose()
+    {
+        Vector3 spawn = Vector3.zero;
+        MonsterEntity mob = RegisterMob(spawn);
+        Vector3 nearPlayer = spawn + new Vector3(8f, 0f, 0f);
+        ApplyMoveState(ObjectIdMob, nearPlayer, nearPlayer + new Vector3(0.2f, 0f, 0f));
+
+        PlayerEntity target = Track(new GameObject("hero-3179")).AddComponent<PlayerEntity>();
+        target.Identity = new EntityIdentity { Id = 317_921 };
+        target.transform.position = nearPlayer;
+        _entities.RegisterNpc(target.Identity.Id, target);
+
+        var dto = new AttackDto();
+        dto.InitFromNet(ObjectIdMob, target.Identity.Id, 12, 0,
+            (int)VectorUtils.ConvertPosUnityToL2j(nearPlayer).x,
+            (int)VectorUtils.ConvertPosUnityToL2j(nearPlayer).y,
+            (int)VectorUtils.ConvertPosUnityToL2j(nearPlayer).z,
+            0, 0, 0);
+
+        Vector3 before = mob.transform.position;
+        _actions.Set(mob, EntityActionKind.Attack, dto);
+
+        Assert.Less(VectorUtils.Distance2D(before, mob.transform.position), 0.05f);
+        Assert.IsTrue(_moves.IsMoving(ObjectIdMob), "swing while catching up must not cancel MovementData");
     }
 
     [Test]
