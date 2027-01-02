@@ -7,6 +7,12 @@ using System.Text.RegularExpressions;
 /// </summary>
 public static class SkillVisualAttachOnRules
 {
+    /// <summary>
+    /// Retail npcgrp <c>attack_effect</c> and Power Strike shot puff (<c>LineageEffect.p_u002_a</c>).
+    /// Spawns above the pawn (shared overhead anchor), not on the capsule center or weapon trail socket.
+    /// </summary>
+    public const string RetailOverheadAggroPuffClass = "p_u002_a";
+
     static readonly Regex RelativeRotationRegex = new Regex(
         @"RelativeRotation=\(\s*pitch\s*=\s*(-?\d+(?:\.\d+)?)\s*,\s*yaw\s*=\s*(-?\d+(?:\.\d+)?)\s*,\s*roll\s*=\s*(-?\d+(?:\.\d+)?)\s*\)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -30,6 +36,13 @@ public static class SkillVisualAttachOnRules
             string.Equals(suffix, "_ta", StringComparison.OrdinalIgnoreCase))
         {
             return onTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
+        }
+
+        if (onTarget &&
+            IsShotPhase(phase) &&
+            string.Equals(effectClass, RetailOverheadAggroPuffClass, StringComparison.OrdinalIgnoreCase))
+        {
+            return EffectAttachmentPoint.TargetOverHead;
         }
 
         if (IsShotPhase(phase) || IsExplosionPhase(phase))

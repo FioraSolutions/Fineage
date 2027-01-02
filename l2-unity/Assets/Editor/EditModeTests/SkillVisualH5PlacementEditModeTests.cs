@@ -83,7 +83,7 @@ public sealed class SkillVisualH5PlacementEditModeTests
         AssertAction(r.Actions[0], "casting", "s_u002_a", 2, false, false, false, 0f, CompositePartSpawnTiming.Immediate, SkillVisualPartKind.Stationary);
         // bSpawnOnTarget is not serialized on the shot emitter: the L2EffectEmitter default is true.
         AssertAction(r.Actions[1], "shot", "p_u002_a", 9, true, true, true, 0f, CompositePartSpawnTiming.OnAnimationShoot, SkillVisualPartKind.Impact);
-        Assert.AreEqual(EffectAttachmentPoint.TargetCenter, r.Actions[1].Attachment);
+        Assert.AreEqual(EffectAttachmentPoint.TargetOverHead, r.Actions[1].Attachment);
     }
 
     [Test]

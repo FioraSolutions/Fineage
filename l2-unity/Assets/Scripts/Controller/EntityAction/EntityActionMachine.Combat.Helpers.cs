@@ -38,7 +38,10 @@ public sealed partial class EntityActionMachine
         if (!IsAllowed(entity) || entity.IsDead())
             return;
 
+        bool enteredCombat = !entity.InCombat;
         entity.InCombat = true;
+        if (enteredCombat)
+            NpcAttackEffectPresentation.TryPlayOnEnterCombat(entity);
         RefreshStandWaitIfIdle(entity, "AutoAttackStart");
     }
 
