@@ -629,7 +629,14 @@ public static class L2TwoSidedMaterials
         source = null;
         error = null;
         EnsureLoaded();
-        string name = BaseName(material.name);
+#if UNITY_EDITOR
+        string assetPath = AssetDatabase.GetAssetPath(material);
+        if (!L2StaticMeshCommittedMatBinding.TryGetShaderMaterialName(material, assetPath, out string shaderMaterialName))
+            shaderMaterialName = BaseName(material.name);
+#else
+        string shaderMaterialName = BaseName(material.name);
+#endif
+        string name = shaderMaterialName;
         string key = ShortKey(name);
         if (string.IsNullOrEmpty(key))
             return false;
