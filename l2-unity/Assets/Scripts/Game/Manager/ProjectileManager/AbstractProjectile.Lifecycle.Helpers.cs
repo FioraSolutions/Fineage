@@ -48,8 +48,6 @@ public partial class AbstractProjectile : MonoBehaviour
 
     protected Quaternion GetRotation(Vector3 adjustedTarget, Vector3 startPos)
     {
-        Vector3 direction = adjustedTarget - startPos;
-        Quaternion rotation = Quaternion.LookRotation(direction);
-        return rotation *= Quaternion.Euler(0, 90, 0);
+        return VectorUtils.UeXForwardLookRotation(adjustedTarget - startPos);
     }
 }
