@@ -42,7 +42,12 @@ public static class L2StaticMeshCommittedMatBinding
             return null;
         string package = L2Ue2MaterialChain.PackageName(ueMaterialRef);
         string shortName = L2Ue2MaterialChain.ShortName(ueMaterialRef);
-        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(shortName))
+        if (string.IsNullOrEmpty(shortName))
+            return null;
+        if (string.IsNullOrEmpty(package)
+            && !L2StaticMeshMaterialRole.TryGetUniquePackage(shortName, out package))
+            return null;
+        if (string.IsNullOrEmpty(package))
             return null;
         if (!L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(package, shortName, out string matPath))
             return null;
