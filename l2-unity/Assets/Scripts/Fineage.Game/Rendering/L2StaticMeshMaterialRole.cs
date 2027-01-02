@@ -74,6 +74,19 @@ public static class L2StaticMeshMaterialRole
         return true;
     }
 
+    /// <summary>
+    /// <paramref name="materialName"/> appears under more than one texture package in
+    /// <see cref="IndexRelative"/> (e.g. <c>di_wood</c> in <c>dion_northvillage_t</c> and <c>dion_v_tx</c>).
+    /// </summary>
+    public static bool IsAmbiguousPackageShortName(string materialName)
+    {
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(materialName))
+            return false;
+        string nameKey = materialName.ToLowerInvariant();
+        return _uniquePackageByName.TryGetValue(nameKey, out string found) && found == null;
+    }
+
     public static string Require(string package, string materialName, string context)
     {
         EnsureLoaded();
@@ -100,6 +113,22 @@ public static class L2StaticMeshMaterialRole
                 return seg[i + 2];
         }
         return null;
+    }
+
+    /// <summary>
+    /// Texture package for a placed static mesh actor (e.g. <c>Dion_NorthVillage_S.Dion_NV_H02</c> → <c>dion_northvillage_t</c>).
+    /// Uses <see cref="TexturePackageForMeshPackage"/> against the mesh ref's package folder.
+    /// </summary>
+    public static bool TryGetTexturePackageForMeshRef(string meshRef, out string texturePackage)
+    {
+        texturePackage = null;
+        if (string.IsNullOrEmpty(meshRef))
+            return false;
+        string meshPkg = L2Ue2MaterialChain.PackageName(meshRef);
+        if (string.IsNullOrEmpty(meshPkg))
+            return false;
+        texturePackage = TexturePackageForMeshPackage(meshPkg);
+        return !string.IsNullOrEmpty(texturePackage);
     }
 
     /// <summary>
@@ -238,6 +267,7 @@ public static class L2StaticMeshMaterialRole
         _loaded = false;
         _byKey = null;
         _uniqueRoleByName = null;
+        _uniquePackageByName = null;
         _committedMatByRoleKey = null;
         EnsureLoaded();
     }
