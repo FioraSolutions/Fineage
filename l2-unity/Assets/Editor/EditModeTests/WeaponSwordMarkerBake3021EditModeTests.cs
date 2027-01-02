@@ -153,19 +153,30 @@ public sealed class WeaponSwordMarkerBake3021EditModeTests
 #endif
 
     [Test]
-    public void OrientTipAndBaseEndPoints_puts_blade_tip_at_min_X_for_X_dominant_weapons()
+    public void Retail_marker_resolve_on_hero_axe_uses_catalog_tip_at_positive_X_not_bounds_swap()
     {
-        Vector3 tip = new Vector3(0.62f, 0f, 0f);
-        Vector3 bladeBase = new Vector3(-0.19f, 0f, 0f);
-        WeaponHeroEffect.OrientTipAndBaseEndPoints(ref tip, ref bladeBase);
-        Assert.Less(tip.x, bladeBase.x, "tip must sit at min X after orient");
-        Assert.Less(tip.x, -0.1f);
+        GameObject root = new GameObject("the_axe_of_hero_m00_wp");
+        GameObject meshGo = new GameObject("mesh");
+        meshGo.transform.SetParent(root.transform, false);
+        Mesh mesh = new Mesh();
+        mesh.bounds = new Bounds(new Vector3(0.1785f, 0f, 0f), new Vector3(0.6017f, 0.32f, 0.054f));
+        meshGo.AddComponent<MeshFilter>().sharedMesh = mesh;
 
-        tip = new Vector3(0.5f, 0f, 0f);
-        bladeBase = new Vector3(-0.54f, 0f, 0f);
-        WeaponHeroEffect.OrientTipAndBaseEndPoints(ref tip, ref bladeBase);
-        Assert.Less(tip.x, -0.5f);
-        Assert.Greater(bladeBase.x, 0.4f);
+        WeaponBladeAxisCatalog.ResetForTests();
+        Assert.IsTrue(
+            WeaponHeroEffect.TryResolveRetailMarkerLocalsOnRoot(
+                root.transform,
+                out Vector3 tipLocal,
+                out Vector3 baseLocal,
+                out float referenceSpan));
+
+        Assert.Greater(tipLocal.x, 0.4f, "Sword_Tip at retail +X");
+        Assert.Less(baseLocal.x, -0.1f, "Sword_Base at retail −X");
+        Assert.Greater(referenceSpan, 0.55f);
+        Assert.Greater(Vector3.Dot((tipLocal - baseLocal).normalized, Vector3.right), 0.98f);
+
+        Object.DestroyImmediate(root);
+        Object.DestroyImmediate(mesh);
     }
 
     static void AssertVectorsApprox(Vector3 expected, Vector3 actual, float eps, string label)

@@ -200,7 +200,6 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         {
             tip.localPosition = tipLocal;
             bladeBase.localPosition = baseLocal;
-            EnsureTipIsBladeEnd(tip, bladeBase);
             return true;
         }
 
@@ -213,22 +212,14 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             return false;
         }
 
-        // No sockets: bounds ends; EnsureTipIsBladeEnd applies handmade X convention.
-        tip.localPosition = min;
-        bladeBase.localPosition = max;
-        EnsureTipIsBladeEnd(tip, bladeBase);
-        return true;
-    }
-
-    static void EnsureTipIsBladeEnd(Transform tip, Transform bladeBase)
-    {
-        if (tip == null || bladeBase == null)
-            return;
-        Vector3 t = tip.localPosition;
-        Vector3 b = bladeBase.localPosition;
-        WeaponSwordMarkerBake.OrientTipAndBaseEndPoints(ref t, ref b);
-        tip.localPosition = t;
-        bladeBase.localPosition = b;
+        WeaponHeroEffect.TryResolveRetailMarkerLocalsOnRoot(
+            destRoot,
+            out Vector3 tipRoot,
+            out Vector3 baseRoot,
+            out referenceSpan);
+        tip.localPosition = tipRoot;
+        bladeBase.localPosition = baseRoot;
+        return referenceSpan > 1e-6f;
     }
 
     static Transform FindNamed(Transform root, string name) =>

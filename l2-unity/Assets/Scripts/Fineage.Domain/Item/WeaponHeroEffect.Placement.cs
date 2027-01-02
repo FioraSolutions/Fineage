@@ -81,9 +81,8 @@ public static partial class WeaponHeroEffect
 
     /// <summary>
     /// Blade axis in weapon-root local space pointing from grip/hilt toward the blade tip (+X length, +Y width, +Z thickness).
-    /// Prefers Sword_Base -> Sword_Tip markers when present; otherwise uses dominant mesh bounds with the same
-    /// tip/base orientation as prefab bake (<see cref="OrientTipAndBaseEndPoints"/>): X-dominant blades run
-    /// base at +X toward tip at min X; other axes use the tip end farther from the weapon-root grip origin.
+    /// Prefers Sword_Base -> Sword_Tip markers when span matches mesh (retail socket vector). Stale markers fall
+    /// back to dominant mesh bounds oriented by <see cref="WeaponBladeAxisCatalog"/> retail FBX Sword_Tip→Base.
     /// </summary>
     public static bool TryGetWeaponBladeAxes(Transform weaponRoot, out Vector3 lengthAxis, out Vector3 widthAxis, out Vector3 thicknessAxis)
     {
@@ -150,8 +149,8 @@ public static partial class WeaponHeroEffect
         TryComputeBladeAlongInRoot(weaponRoot, out along);
 
     /// <summary>
-    /// Blade direction in weapon-root local space: tip minus base on the dominant mesh bound
-    /// axis, after the same tip/base orientation as <c>L2WeaponPrefabBuilder</c> marker bake.
+    /// Blade direction in weapon-root local space when committed markers are stale: dominant mesh
+    /// bounds oriented to retail FBX Sword_Tip→Sword_Base from <see cref="WeaponBladeAxisCatalog"/>.
     /// </summary>
     public static bool TryComputeBladeAlongInRoot(Transform weaponRoot, out Vector3 alongInRoot)
     {
@@ -164,35 +163,66 @@ public static partial class WeaponHeroEffect
         if (!TryBladeMinMaxLocal(localBounds, out Vector3 minLocal, out Vector3 maxLocal))
             return false;
 
-        Vector3 tipInRoot = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
-        Vector3 baseInRoot = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(maxLocal));
-        OrientTipAndBaseEndPoints(ref tipInRoot, ref baseInRoot);
-        alongInRoot = tipInRoot - baseInRoot;
+        Vector3 minInRoot = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
+        Vector3 maxInRoot = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(maxLocal));
+        WeaponBladeAxisCatalog.TryGetForWeaponRoot(weaponRoot, out WeaponBladeAxisCatalog.Entry entry);
+        alongInRoot = WeaponBladeAxisCatalog.OrientBoundsAlongToRetail(minInRoot, maxInRoot, entry);
         return alongInRoot.sqrMagnitude >= 1e-10f;
     }
 
-    /// <summary>Matches <c>L2WeaponPrefabBuilder.EnsureTipIsBladeEnd</c> on root-local endpoints.</summary>
-    public static void OrientTipAndBaseEndPoints(ref Vector3 tipInRoot, ref Vector3 baseInRoot)
+    /// <summary>
+    /// Root-local Sword_Tip / Sword_Base positions for prefab bake: retail sockets when span matches mesh,
+    /// otherwise bound ends oriented like <see cref="TryComputeBladeAlongInRoot"/>.
+    /// </summary>
+    public static bool TryResolveRetailMarkerLocalsOnRoot(
+        Transform weaponRoot,
+        out Vector3 tipInRoot,
+        out Vector3 baseInRoot,
+        out float referenceSpan)
     {
-        Vector3 delta = tipInRoot - baseInRoot;
-        if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.y) && Mathf.Abs(delta.x) >= Mathf.Abs(delta.z))
-        {
-            if (tipInRoot.x > baseInRoot.x)
-            {
-                Vector3 swap = tipInRoot;
-                tipInRoot = baseInRoot;
-                baseInRoot = swap;
-            }
+        tipInRoot = baseInRoot = Vector3.zero;
+        referenceSpan = 0f;
+        if (weaponRoot == null)
+            return false;
 
-            return;
+        if (!TryGetWeaponMeshBounds(weaponRoot, out Transform meshXf, out Bounds localBounds))
+            return false;
+
+        if (WeaponBladeAxisCatalog.TryGetForWeaponRoot(weaponRoot, out WeaponBladeAxisCatalog.Entry catalog)
+            && catalog.SocketSpanMeters > 1e-3f
+            && catalog.RetailTip.sqrMagnitude > 1e-8f
+            && catalog.RetailBase.sqrMagnitude > 1e-8f)
+        {
+            tipInRoot = catalog.RetailTip;
+            baseInRoot = catalog.RetailBase;
+            referenceSpan = catalog.SocketSpanMeters;
+            return true;
         }
 
-        if (tipInRoot.sqrMagnitude < baseInRoot.sqrMagnitude)
+        if (!TryBladeMinMaxLocal(localBounds, out Vector3 minLocal, out Vector3 maxLocal))
+            return false;
+
+        Vector3 minInRoot = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
+        Vector3 maxInRoot = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(maxLocal));
+        WeaponBladeAxisCatalog.TryGetForWeaponRoot(weaponRoot, out WeaponBladeAxisCatalog.Entry entry);
+        Vector3 along = WeaponBladeAxisCatalog.OrientBoundsAlongToRetail(minInRoot, maxInRoot, entry);
+        if (along.sqrMagnitude < 1e-10f)
+            return false;
+
+        // along points tip→base; retail marker vector is tip minus base.
+        if (Vector3.Dot(along.normalized, (minInRoot - maxInRoot).normalized) >= 0f)
         {
-            Vector3 swap = tipInRoot;
-            tipInRoot = baseInRoot;
-            baseInRoot = swap;
+            tipInRoot = minInRoot;
+            baseInRoot = maxInRoot;
         }
+        else
+        {
+            tipInRoot = maxInRoot;
+            baseInRoot = minInRoot;
+        }
+
+        referenceSpan = Vector3.Distance(tipInRoot, baseInRoot);
+        return referenceSpan > 1e-6f;
     }
 
     static void LogStaleMarkersOnce(Transform weaponRoot, float markerSpan, float meshSpan, float relErrPercent)

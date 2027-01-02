@@ -3,11 +3,12 @@
 
 Baseline lists prefabs that still need a marker rebake. When markers are fixed, remove the stem from
 the baseline (list only shrinks). Prefabs not in the baseline must carry a non-degenerate Sword span
-on disk (same ~1 cm floor as WeaponPrefabMarkerBaseline3021EditModeTests).
+on disk within 1% of the mesh/catalog reference span (same as WeaponSwordMarkerBake.ValidateBakedSpan).
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import math
 import re
 import sys
@@ -16,7 +17,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 PREFAB_DIR = REPO / "l2-unity/Assets/Resources/Data/Animations/LineageWeapons"
 DEFAULT_BASELINE = REPO / "scripts/weapon-prefab-shrunk-markers-baseline.txt"
-MIN_HEALTHY_MARKER_SPAN_M = 0.05
+CATALOG_TSV = REPO / "l2-unity/docs/interlude-ref/weapon-blade-axis.tsv"
+SPAN_RELATIVE_TOLERANCE = 0.01
 
 
 def load_baseline(path: Path) -> tuple[set[str], set[str]]:
@@ -32,8 +34,6 @@ def load_baseline(path: Path) -> tuple[set[str], set[str]]:
                 section = line.split(":", 1)[1].strip()
             continue
         stem = line
-        if not stem.endswith("_wp"):
-            stem = stem + "_wp" if not stem.endswith("_wp.prefab") else stem
         if stem.endswith(".prefab"):
             stem = stem[: -len(".prefab")]
         if section == "missing_markers":
@@ -43,23 +43,66 @@ def load_baseline(path: Path) -> tuple[set[str], set[str]]:
     return degenerate, missing
 
 
+def load_catalog_mesh_spans() -> dict[str, float]:
+    spans: dict[str, float] = {}
+    if not CATALOG_TSV.is_file():
+        return spans
+    with CATALOG_TSV.open(encoding="utf-8") as f:
+        for row in csv.DictReader(f, delimiter="\t"):
+            stem = row.get("mesh_stem", "")
+            val = row.get("mesh_bounds_span_m") or row.get("socket_span_m")
+            if stem and val:
+                try:
+                    spans[stem] = float(val)
+                except ValueError:
+                    pass
+    return spans
+
+
+def go_file_id(text: str, marker_name: str) -> str | None:
+    block_pat = re.compile(r"--- !u!1 &(\d+)\nGameObject:(.*?)(?=\n--- !u!|\Z)", re.DOTALL)
+    name_pat = re.compile(rf"^\s+m_Name: {re.escape(marker_name)}\s*$", re.MULTILINE)
+    for m in block_pat.finditer(text):
+        if name_pat.search(m.group(2)):
+            return m.group(1)
+    return None
+
+
+def read_marker_local(text: str, marker_name: str) -> tuple[float, float, float] | None:
+    gid = go_file_id(text, marker_name)
+    if not gid:
+        return None
+    pat = re.compile(
+        rf"--- !u!4 &\d+\nTransform:\n(?:.*?\n)*?  m_GameObject: {{fileID: {gid}}}\n"
+        rf"(?:.*?\n)*?  m_LocalPosition: \{{x: ([^,]+), y: ([^,]+), z: ([^}}]+)\}}",
+        re.MULTILINE,
+    )
+    m = pat.search(text)
+    if not m:
+        return None
+    return float(m.group(1)), float(m.group(2)), float(m.group(3))
+
+
 def read_marker_span_meters(prefab_path: Path) -> float | None:
-    """Distance between Sword_Tip and Sword_Base on the prefab root, or None if markers absent."""
     text = prefab_path.read_text(encoding="utf-8", errors="replace")
-    positions: dict[str, tuple[float, float, float]] = {}
-    for name in ("Sword_Tip", "Sword_Base"):
-        pat = re.compile(
-            rf"m_Name: {name}\n(?:.*?\n)*?  m_LocalPosition: "
-            r"\{x: ([^,]+), y: ([^,]+), z: ([^}]+)\}",
-            re.MULTILINE,
+    tip = read_marker_local(text, "Sword_Tip")
+    base = read_marker_local(text, "Sword_Base")
+    if tip is None or base is None:
+        return None
+    return math.dist(tip, base)
+
+
+def validate_baked_span(reference: float, baked: float) -> tuple[bool, str]:
+    if reference < 1e-6:
+        return False, "reference span is zero"
+    rel = abs(baked - reference) / reference
+    if rel > SPAN_RELATIVE_TOLERANCE:
+        return (
+            False,
+            f"marker span {baked:.6f}m differs from reference {reference:.6f}m by "
+            f"{rel * 100:.2f}% (max {SPAN_RELATIVE_TOLERANCE * 100:.1f}%)",
         )
-        m = pat.search(text)
-        if not m:
-            return None
-        positions[name] = (float(m.group(1)), float(m.group(2)), float(m.group(3)))
-    a = positions["Sword_Tip"]
-    b = positions["Sword_Base"]
-    return math.dist(a, b)
+    return True, ""
 
 
 def current_prefab_stems() -> set[str]:
@@ -70,6 +113,7 @@ def current_prefab_stems() -> set[str]:
 
 def check(baseline_path: Path) -> list[str]:
     errors: list[str] = []
+    catalog_spans = load_catalog_mesh_spans()
     degenerate, missing = load_baseline(baseline_path)
     allowed = degenerate | missing
     current = current_prefab_stems()
@@ -82,8 +126,13 @@ def check(baseline_path: Path) -> list[str]:
         if span is None:
             unhealthy_orphans.append(f"{stem} (missing Sword_Tip/Sword_Base)")
             continue
-        if span < MIN_HEALTHY_MARKER_SPAN_M:
-            unhealthy_orphans.append(f"{stem} (marker span {span:.4f}m)")
+        ref = catalog_spans.get(stem)
+        if ref is None or ref < 1e-6:
+            unhealthy_orphans.append(f"{stem} (no catalog mesh_bounds_span_m for span check)")
+            continue
+        ok, err = validate_baked_span(ref, span)
+        if not ok:
+            unhealthy_orphans.append(f"{stem} ({err})")
     if unhealthy_orphans:
         errors.append(
             "weapon prefab(s) not in baseline and still have degenerate or missing markers "
@@ -121,6 +170,13 @@ def self_test() -> None:
     assert len(degenerate & missing) == 0, "stem must not appear in both sections"
     stem = next(iter(degenerate))
     assert stem.endswith("_wp"), "baseline stems must be *_wp"
+    # fileID-based lookup on a hero prefab (must not confuse root mesh with Sword_Tip child)
+    hero = PREFAB_DIR / "the_axe_of_hero_m00_wp.prefab"
+    assert hero.is_file(), "hero axe prefab required for self-test"
+    text = hero.read_text(encoding="utf-8")
+    root_id = go_file_id(text, "the_axe_of_hero_m00_wp")
+    tip_id = go_file_id(text, "Sword_Tip")
+    assert root_id and tip_id and root_id != tip_id
 
 
 def main() -> int:
