@@ -133,6 +133,7 @@ public sealed partial class LobbyFlowController
 
     public void OnGameLaunched()
     {
+        LoginStartupLoadingOverlay.Hide();
         WorldTransitionOverlay.Hide();
         if (_game.GameState != GameState.IN_GAME)
         {
