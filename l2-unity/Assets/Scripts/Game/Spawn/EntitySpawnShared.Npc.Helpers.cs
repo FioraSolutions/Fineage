@@ -320,6 +320,8 @@ public static partial class EntitySpawnShared
             npc.UpdateNpcPAtkSpd((int)npc.Stats.PAtkSpd);
         npc.UpdateNpcRunningSpd(npc.Stats.RunRealSpeed);
         npc.UpdateNpcWalkSpd(npc.Stats.WalkRealSpeed);
+        if (npc.Stats.MAtkSpd > 0)
+            npc.UpdateNpcMAtkSpd((int)npc.Stats.MAtkSpd);
         npc.Running = npc.Identity.IsRunning;
     }
 }

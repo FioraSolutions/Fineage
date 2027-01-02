@@ -77,9 +77,9 @@ public partial class EntityActionSkill
     /// </summary>
     static bool TryResolveCreatureAnimatorState(CreatureSequencePlayback playback, string sequence, out string stateName)
     {
-        stateName = sequence;
-        if (MonsterAnim.TryResolve(sequence, out string resolved, out _))
-            stateName = resolved;
+        stateName = null;
+        if (!MobSkillAnimgrpSequenceCatalog.TryAnimatorStateName(sequence, out stateName))
+            return false;
         return playback.Animator.HasState(0, Animator.StringToHash(stateName));
     }
 

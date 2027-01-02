@@ -73,7 +73,13 @@ public sealed class MobMagicSkillCastPr1EditModeTests
     ProjectileManager _projectileManager;
     IProjectileManager _prevProjectiles;
     object _prevProjectileSingleton;
+    CombatFacingService _facing;
+    CombatFacingService _prevFacing;
+    GameObject _facingGo;
     int _mainThreadId;
+
+    static readonly BindingFlags InstanceNonPublic =
+        BindingFlags.Instance | BindingFlags.NonPublic;
 
     static readonly FieldInfo LiveByCastIdField = typeof(SkillCastProductionVisualDirector).GetField(
         "LiveByCastId", BindingFlags.NonPublic | BindingFlags.Static);
@@ -107,17 +113,23 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         _spawned.Add(_worldGo);
         _world = _worldGo.AddComponent<World>();
         InjectWorldEntities(_world, _entities);
-        ControllerPacketServices.Bind(gameWorld: _world);
+        _prevFacing = CombatPacketServices.Facing;
+        _facingGo = new GameObject("mob-cast-pr1-facing");
+        _spawned.Add(_facingGo);
+        _facing = _facingGo.AddComponent<CombatFacingService>();
+        typeof(CombatFacingService).GetField("_pawnYaw", InstanceNonPublic)
+            ?.SetValue(_facing, new L2PawnYaw());
+        CombatPacketServices.Bind(facing: _facing);
 
         _animations = new AnimationManager();
         _prevCtrlAnim = ControllerPacketServices.Animations;
         _prevAnimPacket = AnimationPacketServices.Animations;
         _prevServiceAnim = ServicePacketServices.Animations;
-        ControllerPacketServices.Bind(animations: _animations);
-        AnimationPacketServices.Bind(animations: _animations);
-
         _effects = CreateEffectManager();
         _prevEffects = ServicePacketServices.Effects;
+
+        ControllerPacketServices.Bind(gameWorld: _world, animations: _animations, effects: _effects);
+        AnimationPacketServices.Bind(animations: _animations);
         ServicePacketServices.Bind(animations: _animations, effects: _effects);
 
         _resources = new SkillCastResourceRegistry();
@@ -170,7 +182,8 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         SkillCastPipelinePacketServices.Bind(_prevPipeline);
         ServicePacketServices.Bind(animations: _prevServiceAnim, effects: _prevEffects);
         AnimationPacketServices.Bind(animations: _prevAnimPacket);
-        ControllerPacketServices.Bind(animations: _prevCtrlAnim, gameWorld: null);
+        CombatPacketServices.Bind(facing: _prevFacing);
+        ControllerPacketServices.Bind(animations: _prevCtrlAnim, gameWorld: null, effects: null);
         ControllerPacketServices.EditorClearGameWorldBinding();
         _pipeline?.Clear();
         CastLease.Clear();
@@ -259,6 +272,7 @@ public sealed class MobMagicSkillCastPr1EditModeTests
     /// <summary>Production path: unbound <see cref="MagicSkillUseDto"/>; hold opens in <see cref="SkillCastResourceRegistry.Acquire"/> via <see cref="EntityActionSkill.Enter"/> → ExecuteCast.</summary>
     void EnterMonsterCast(MonsterEntity monster, MagicSkillUseDto use)
     {
+        // Cast hold is bound once in SkillCastSession.Start (SkillCastResources.Acquire via OnCastPlanned).
         var entry = new EntityActionSkill(new L2PawnYaw());
         entry.Enter(monster, use);
     }
@@ -370,13 +384,17 @@ public sealed class MobMagicSkillCastPr1EditModeTests
     public void Npc_4038_atk01_plays_while_cast_channel_is_held()
     {
         var controllerAsset = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(MonsterControllerPath);
-        (MonsterEntity monster, RecordingCreatureController rec) =
-            SpawnMonster(ObjectId, CursedSeerNpcId, controllerAsset);
+        (MonsterEntity monster, NetworkAnimationController nac) =
+            SpawnMonsterWithNetworkAnim(ObjectId, CursedSeerNpcId, controllerAsset);
         MagicSkillUseDto use = Use(ObjectId, MobWindShackle, HitMs);
         EnterMonsterCast(monster, use);
 
         Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId));
-        Assert.Contains(MonsterAnim.Atk01, rec.CrossFadedStates);
+        Animator animator = nac.GetAnimator();
+        Assert.NotNull(animator);
+        animator.Update(0.1f);
+        Assert.IsTrue(PlayerLocomotionCrossFade.IsAlreadyPlaying(animator, MonsterAnim.Atk01),
+            "MobSkillAnimgrp atk01 body must play under cast hold");
     }
 
     [Test]
@@ -568,7 +586,7 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         using var timing = new SkillPlanRealTiming(ObjectId, "MMagic");
         ServicePacketServices.Bind(animations: timing.Manager, effects: _effects);
         _entities.RegisterPlayer(ObjectId, timing.Caster);
-        ControllerPacketServices.Bind(gameWorld: _world, animations: timing.Manager);
+        ControllerPacketServices.Bind(gameWorld: _world, animations: timing.Manager, effects: _effects);
 
         int before = CountSkillVisualCompositeRoots();
         MagicSkillUseDto use = Use(ObjectId, PlayerNoneAnimCast, HitMs, ObjectId);
@@ -580,7 +598,7 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         yield return WaitForRun(run);
 
         ServicePacketServices.Bind(animations: _animations, effects: _effects);
-        ControllerPacketServices.Bind(gameWorld: _world, animations: _animations);
+        ControllerPacketServices.Bind(gameWorld: _world, animations: _animations, effects: _effects);
     }
 
     [UnityTest]
@@ -589,7 +607,7 @@ public sealed class MobMagicSkillCastPr1EditModeTests
         using var timing = new SkillPlanRealTiming(ObjectId, "MMagic");
         ServicePacketServices.Bind(animations: timing.Manager, effects: _effects);
         _entities.RegisterPlayer(ObjectId, timing.Caster);
-        ControllerPacketServices.Bind(gameWorld: _world, animations: timing.Manager);
+        ControllerPacketServices.Bind(gameWorld: _world, animations: timing.Manager, effects: _effects);
 
         MagicSkillUseDto use = Use(ObjectId, PlayerNoneAnimCast, 80, ObjectId);
         ExecutePlayerBodyLess(use, timing.Caster, out System.Threading.Tasks.Task run);
@@ -598,7 +616,7 @@ public sealed class MobMagicSkillCastPr1EditModeTests
             "FinishRun / pipeline teardown must run on Unity's main thread");
 
         ServicePacketServices.Bind(animations: _animations, effects: _effects);
-        ControllerPacketServices.Bind(gameWorld: _world, animations: _animations);
+        ControllerPacketServices.Bind(gameWorld: _world, animations: _animations, effects: _effects);
     }
 
     [UnityTest]

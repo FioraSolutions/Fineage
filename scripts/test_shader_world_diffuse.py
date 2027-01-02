@@ -47,7 +47,6 @@ class ShaderWorldDiffuseTests(unittest.TestCase):
             (root / "shader_pkg" / "Shader").mkdir(parents=True)
             ref = _final_blend_leaf_texture("other_pkg.blend01", "shader_pkg", root)
             self.assertEqual(ref, "other_pkg.leaf_tex")
-
     def test_final_blend_diffuse_resolves_leaf_texture(self):
         repo = Path(__file__).resolve().parents[1]
         tex_root = repo / "l2-unity/Assets/Resources/Data/Textures"
