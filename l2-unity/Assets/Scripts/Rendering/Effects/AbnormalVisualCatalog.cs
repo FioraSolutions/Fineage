@@ -185,6 +185,11 @@ public static class AbnormalVisualCatalog
     public const string SilencePrefabPath = "Data/Effects/ave/a_u005_a/a_u005_a/a_u005_a";
     public const string RootPrefabPath = "Data/Effects/ave/a_u006_a/a_u006_a/a_u006_a";
     public const string FloatingRootPrefabPath = "Data/Effects/ave/mb_frintessa_trance_a_tc/mb_frintessa_trance_a_tc/mb_frintessa_trance_a_tc";
+    public const string UltimateDefenceTaPrefabPath =
+        "Data/Effects/s_u612_ca_a_v110/mo_ultimate_defence_ta/mo_ultimate_defence_ta";
+
+    /// <summary>mo_ultimate_defence_ta.uc max <c>LifetimeRange</c> (MeshEmitter38 0.35 s).</summary>
+    public const float UltimateDefenceTaBurstIntervalSeconds = 0.35f;
 
     public static readonly Color StoneTintColor = new Color(0.55f, 0.55f, 0.58f, 1f);
     public static readonly Color BlindTintColor = new Color(0.42f, 0.42f, 0.48f, 1f);
@@ -394,10 +399,10 @@ public static class AbnormalVisualCatalog
 
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.UltimateDefence, "ULTIMATE_DEFENCE", 0x08000000u, 0u,
-            AbnormalVisualKind.None, string.Empty, AbnormalVisualAttachPoint.None,
-            AbnormalVisualPlayback.None, AbnormalVisualScaleRule.None,
-            0f, false, Color.white,
-            "Interlude Engine.dll has no FNAbnormalStat_ULTIMATE_DEFENCE persistent AVE"),
+            AbnormalVisualKind.Prefab, UltimateDefenceTaPrefabPath, AbnormalVisualAttachPoint.PawnRoot,
+            AbnormalVisualPlayback.PeriodicBurst, AbnormalVisualScaleRule.None,
+            UltimateDefenceTaBurstIntervalSeconds, false, Color.white,
+            "Mobius AbnormalVisualEffect.ULTIMATE_DEFENCE (0x08000000) / LineageEffect.mo_ultimate_defence_ta (skill 110 shot, AttachOn=9)"),
 
         new AbnormalVisualDescriptor(
             AbnormalAveFlags.TurnFlee, "TURN_FLEE", 0x80000000u, 0u,
