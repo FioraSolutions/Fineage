@@ -14,6 +14,18 @@ public sealed class TileBindSinglePathEditModeTests
     const string Owner = "SceneLoader.StreamingUnload.Helpers.cs";
 
     [Test]
+    public void StaticMeshes_tile_bind_upgrades_ue2_materials_on_streamed_root()
+    {
+        string path = Path.Combine(Application.dataPath, "Scripts/Game/Manager", Owner);
+        Assert.IsTrue(File.Exists(path), path);
+        string text = File.ReadAllText(path);
+        Assert.IsTrue(
+            text.Contains("L2Ue2MaterialRuntime.RebuildHierarchyAll(go)"),
+            Owner + " must call L2Ue2MaterialRuntime.RebuildHierarchyAll when binding StaticMeshes "
+            + "(#2842 flat tree crowns on stale baked URP Lit forks)");
+    }
+
+    [Test]
     public void SwayBindHasOneCaller()
     {
         string scripts = Path.Combine(Application.dataPath, "Scripts");
