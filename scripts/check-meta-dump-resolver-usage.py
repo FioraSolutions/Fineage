@@ -85,6 +85,7 @@ PATH_ALLOWED = {
 PARSER_ALLOWED = {
     ROOT / "tools" / "interlude-extract" / "build_render_parity.py",
     ROOT / "tools" / "interlude-extract" / "reconcile_sma_actors.py",
+    ROOT / "tools" / "interlude-extract" / "patch_t3d_actor_rotations.py",
     # Extraction writers that emit the actor block itself.
     ROOT / "tools" / "interlude" / "prepare_interlude_tile.py",
     ROOT / "tools" / "interlude-extract" / "build_lobby_bake_meta.py",

@@ -26,13 +26,20 @@ public sealed class ElvenVillage21_19BridgeAbutmentEditModeTests
     const float DeckZToleranceM = 0.25f;
     const float LegVerticalFillMinM = 2.5f;
 
+    static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
     static string ProjectRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
     static string DataRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "Resources", "Data"));
+
+    static string PlacementT3dPath()
+    {
+        L2MetaDump placementDump = L2MetaDumpResolver.Resolve(RepoRoot, TileId);
+        return L2MetaDumpResolver.RequireT3dPath(placementDump);
+    }
 
     [Test]
     public void Shipped_brush_bake_matches_winding_emitter_stamp()
     {
-        string t3d = Path.Combine(Application.dataPath, "Resources", "Data", "Maps", TileId, "Meta", TileId + ".t3d");
+        string t3d = PlacementT3dPath();
         Assert.IsTrue(File.Exists(t3d), t3d);
         var brushes = L2T3DBrushParser.ParseFile(t3d);
         string stale = L2BspBrushBakeStamp.StaleReason(TileFolder, brushes, ProjectRoot);

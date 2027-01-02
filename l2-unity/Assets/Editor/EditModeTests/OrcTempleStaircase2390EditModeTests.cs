@@ -27,12 +27,19 @@ public sealed class OrcTempleStaircase2390EditModeTests
     const string TileAssetFolder = "Assets/Resources/Data/Maps/18_14";
     const string BrushesPrefabPath = TileAssetFolder + "/Brushes.prefab";
 
+    static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
     static string ProjectRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
     static string DataRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "Resources", "Data"));
 
+    static string PlacementT3dPath()
+    {
+        L2MetaDump placementDump = L2MetaDumpResolver.Resolve(RepoRoot, TileId);
+        return L2MetaDumpResolver.RequireT3dPath(placementDump);
+    }
+
     static List<L2BspBrush> LoadBrushes()
     {
-        string t3d = Path.Combine(Application.dataPath, "Resources", "Data", "Maps", TileId, "Meta", TileId + ".t3d");
+        string t3d = PlacementT3dPath();
         Assert.IsTrue(File.Exists(t3d), "missing " + t3d);
         return L2T3DBrushParser.ParseFile(t3d);
     }

@@ -19,6 +19,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "scripts" / "lib"))
+import meta_dump_resolver as mdr  # noqa: E402
 MAPS = REPO / "l2-unity/Assets/Resources/Data/Maps"
 TEX = REPO / "l2-unity/Assets/Resources/Data/Textures"
 MANIFEST = REPO / "l2-unity/Assets/Resources/Settings/TileStreamingManifest.asset"
@@ -26,7 +28,6 @@ DEFAULT_BASELINE = REPO / "scripts/town-tile-geometry-baseline.txt"
 
 MESH_FILTER = re.compile(r"^--- !u!33 &\d+\nMeshFilter:", re.MULTILINE)
 BRUSH_ACTOR = re.compile(r"Begin Actor Class=Brush\b")
-SMA_ACTOR = re.compile(r"Begin Actor Class=StaticMeshActor\b")
 
 # Official center + harbor / field tiles named in #2713 and play-first Giran surround.
 TOWN_TILES: dict[str, dict[str, int | str]] = {
@@ -63,10 +64,12 @@ class TilePaths:
 
 def tile_paths(tile: str) -> TilePaths:
     root = MAPS / tile
+    dump = mdr.resolve(tile, str(MAPS))
+    t3d = Path(dump.t3d_path) if dump.t3d_path else Path()
     return TilePaths(
         tile=tile,
         root=root,
-        t3d=root / "Meta" / f"{tile}.t3d",
+        t3d=t3d,
         static_meshes=root / "StaticMeshes.prefab",
         brushes=root / "Brushes.prefab",
         terrain_prefab=root / f"{tile}.prefab",
@@ -113,8 +116,17 @@ def count_mesh_filters(prefab: Path) -> int:
     return len(MESH_FILTER.findall(prefab.read_text(encoding="utf-8", errors="replace")))
 
 
-def count_t3d_actors(t3d: Path, pattern: re.Pattern[str]) -> int:
-    return len(pattern.findall(t3d.read_text(encoding="utf-8", errors="replace")))
+def count_static_mesh_actors(tile: str) -> int:
+    dump = mdr.resolve(tile, str(MAPS))
+    if dump.source != "t3d" or not dump.t3d_path:
+        return 0
+    return len(dump.actors)
+
+
+def count_brush_actors(t3d: Path) -> int:
+    if not t3d.is_file():
+        return 0
+    return len(BRUSH_ACTOR.findall(t3d.read_text(encoding="utf-8", errors="replace")))
 
 
 def brushes_prefab_baked(prefab: Path) -> bool:
@@ -172,7 +184,7 @@ def check(pending_brush: set[str]) -> list[str]:
         for label, path in (
             ("terrain prefab", paths.terrain_prefab),
             ("StaticMeshes.prefab", paths.static_meshes),
-            ("Meta .t3d", paths.t3d),
+            ("placement dump", paths.t3d),
         ):
             if not path.is_file():
                 errors.append(f"{town} ({tile}): missing {label} at {path.relative_to(REPO)}")
@@ -181,7 +193,7 @@ def check(pending_brush: set[str]) -> list[str]:
             continue
 
         sma_prefab = count_mesh_filters(paths.static_meshes)
-        sma_t3d = count_t3d_actors(paths.t3d, SMA_ACTOR)
+        sma_t3d = count_static_mesh_actors(tile)
         if sma_prefab < min_sma:
             errors.append(
                 f"{town} ({tile}): StaticMeshes.prefab has only {sma_prefab} MeshFilter(s); "
@@ -193,7 +205,7 @@ def check(pending_brush: set[str]) -> list[str]:
                 f"StaticMeshActor count ({sma_t3d})"
             )
 
-        brush_actors = count_t3d_actors(paths.t3d, BRUSH_ACTOR)
+        brush_actors = count_brush_actors(paths.t3d)
         needs_brush_bake = brush_actors >= brush_bake_at_least and tile not in pending_brush
         if brush_actors >= brush_bake_at_least and tile in pending_brush:
             if brushes_prefab_baked(paths.brushes):
