@@ -116,6 +116,7 @@ public static partial class EntityActionVisual
             return;
         }
 
+        SocialActionWeaponPresentation.ApplyForWireAction(entity, actionId);
         animations.PlayGesture(objectId, socialState);
     }
 

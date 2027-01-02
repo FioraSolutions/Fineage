@@ -120,6 +120,15 @@ public partial class BaseAnimationController
 
     void ClearGestureTracking()
     {
+        if (string.Equals(
+                _activeGestureStateName,
+                InterludeSocialAnimationCatalog.SocialAnimatorStateName,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            Entity entity = GetComponentInParent<Entity>();
+            SocialActionWeaponPresentation.Clear(entity);
+        }
+
         _activeGestureStateName = null;
         _gestureStandRequested = false;
         _gestureReachedState = false;

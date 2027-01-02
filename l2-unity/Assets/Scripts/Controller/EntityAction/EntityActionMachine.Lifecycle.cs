@@ -157,6 +157,7 @@ public sealed partial class EntityActionMachine
         _active.Remove(entity);
         entity.ActionSlot.Clear();
         SocialActionLocomotionArbitration.Forget(entity.Identity.Id);
+        SocialActionWeaponPresentation.Clear(entity);
     }
 
     public void Tick()
