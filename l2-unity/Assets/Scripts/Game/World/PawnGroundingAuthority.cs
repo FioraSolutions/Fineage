@@ -115,8 +115,12 @@ public static class PawnGroundingAuthority
                 rootY = withinTol;
                 found = true;
             }
-            else if (WorldGrounding.TryGetNearestWalkableY(anchorY, _probeYs, out float nearest))
+            else if (WorldGrounding.TryGetNearestWalkableY(anchorY, _probeYs, out float nearest)
+                     && nearest > anchorY + 0.02f)
             {
+                // #3118: lift onto a walk deck when TryPick misses (spawn resnap / large wire error).
+                // Never pull downward via nearest — that buried Cedric's hall NPCs on terrain under the
+                // SI_Fighter floor when TryPick was out of tolerance (#2171).
                 rootY = nearest;
                 found = true;
             }
