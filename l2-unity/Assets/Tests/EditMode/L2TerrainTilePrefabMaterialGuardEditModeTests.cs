@@ -31,10 +31,8 @@ public sealed class L2TerrainTilePrefabMaterialGuardEditModeTests
             if (!File.Exists(prefabPath))
                 continue;
 
-#if UNITY_EDITOR
-            if (L2TerrainHeightAvailability.TryReadUnavailable(tileId, out _, out _))
+            if (IsRetailMissingTerrainHeightTile(tileId))
                 continue;
-#endif
 
             checkedTiles++;
             string text = File.ReadAllText(prefabPath);
@@ -84,4 +82,12 @@ public sealed class L2TerrainTilePrefabMaterialGuardEditModeTests
         }
         return null;
     }
+
+    static bool IsRetailMissingTerrainHeightTile(string tileId) =>
+        File.Exists(Path.Combine(
+            Application.dataPath,
+            "Resources/Data/Maps",
+            tileId,
+            "Meta",
+            "terrain_height_unavailable.json"));
 }

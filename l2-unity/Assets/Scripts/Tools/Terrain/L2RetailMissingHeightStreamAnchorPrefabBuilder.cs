@@ -26,9 +26,10 @@ public static class L2RetailMissingHeightStreamAnchorPrefabBuilder
             return false;
         }
 
-        if (L2TerrainInfoParser.ParseTerrainInfo0Geometry(tileId) == null)
+        string terrainInfoPath = L2InterludeMapPaths.TerrainInfo0AbsolutePath(tileId);
+        if (!File.Exists(terrainInfoPath))
         {
-            detail = "TerrainInfo0.txt geometry missing";
+            detail = "TerrainInfo0.txt missing at " + terrainInfoPath;
             return false;
         }
 

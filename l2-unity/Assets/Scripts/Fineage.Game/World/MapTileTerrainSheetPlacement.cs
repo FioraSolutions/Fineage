@@ -34,10 +34,13 @@ public static class MapTileTerrainSheetPlacement
                 + " cannot place the terrain sheet in world space");
         }
 
+        bool allowMissingQuadVisibility = Resources.Load<TextAsset>(
+                "Data/Maps/" + tile + "/Meta/terrain_height_unavailable") != null;
         L2DecoTerrainInfo0Reader.TerrainMeta meta = L2DecoTerrainInfo0Reader.LoadFromText(
             tile,
             info.text,
-            TerrainInfoResourcesPath(tile));
+            TerrainInfoResourcesPath(tile),
+            allowMissingQuadVisibility);
         return UnityCornerFromMeta(meta);
     }
 

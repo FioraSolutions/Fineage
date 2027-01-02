@@ -67,11 +67,20 @@ public static class L2DecoTerrainInfo0Reader
         if (string.IsNullOrEmpty(terrainInfo0Path) || !File.Exists(terrainInfo0Path))
             throw new FileNotFoundException("[Interlude deco] TerrainInfo0.txt missing for " + mapName, terrainInfo0Path);
 
-        return LoadFromText(mapName, File.ReadAllText(terrainInfo0Path), terrainInfo0Path);
+        bool allowMissingQuadVisibility = TryReadRetailMissingHeightMarkerPath(mapName, out _);
+        return LoadFromText(
+            mapName,
+            File.ReadAllText(terrainInfo0Path),
+            terrainInfo0Path,
+            allowMissingQuadVisibility);
     }
 
     /// <summary>Parse committed <c>TerrainInfo0.txt</c> text (Resources or editor file).</summary>
-    public static TerrainMeta LoadFromText(string mapName, string text, string sourceLabel = "TerrainInfo0.txt")
+    public static TerrainMeta LoadFromText(
+        string mapName,
+        string text,
+        string sourceLabel = "TerrainInfo0.txt",
+        bool allowMissingQuadVisibility = false)
     {
         if (string.IsNullOrEmpty(text))
         {
@@ -122,9 +131,56 @@ public static class L2DecoTerrainInfo0Reader
                 "[Interlude terrain] " + mapName + ": TerrainInfo0.txt has no GeneratedSectorCounter (" + sourceLabel + ").");
         }
 
-        meta.QuadVisibilityWords = FinalizeQuadVisibility(sourceLabel, quadWords);
+        if (quadWords == null || quadWords.Count == 0)
+        {
+            if (allowMissingQuadVisibility)
+                meta.QuadVisibilityWords = null;
+            else
+                meta.QuadVisibilityWords = FinalizeQuadVisibility(sourceLabel, quadWords);
+        }
+        else
+        {
+            meta.QuadVisibilityWords = FinalizeQuadVisibility(sourceLabel, quadWords);
+        }
+
         return meta;
     }
+
+    /// <summary>
+    /// Retail catalog tiles in <c>retail-missing-terrain-height-utx.tsv</c> have TerrainInfo but no height .utx;
+    /// Phase A writes a minimal TerrainInfo0 without QuadVisibilityBitmap.
+    /// </summary>
+    public static bool TryReadRetailMissingHeightMarkerPath(string mapName, out string absolutePath)
+    {
+        absolutePath = null;
+        if (string.IsNullOrWhiteSpace(mapName))
+            return false;
+
+        string cwd = Directory.GetCurrentDirectory();
+        string[] roots = { cwd, Path.Combine(cwd, "l2-unity"), Path.GetFullPath(Path.Combine(cwd, "..")) };
+        foreach (string root in roots)
+        {
+            string candidate = TerrainHeightUnavailableMarkerPath(root, mapName);
+            if (File.Exists(candidate))
+            {
+                absolutePath = candidate;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static string TerrainHeightUnavailableMarkerPath(string unityProjectRoot, string mapName) =>
+        Path.Combine(
+            unityProjectRoot,
+            "Assets",
+            "Resources",
+            "Data",
+            "Maps",
+            mapName,
+            "Meta",
+            "terrain_height_unavailable.json");
 
     public static string TerrainInfo0Path(string unityProjectRoot, string mapName)
     {

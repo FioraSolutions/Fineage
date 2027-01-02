@@ -78,10 +78,8 @@ public sealed class MapTileStubAuditEditModeTests
             return;
         }
 
-#if UNITY_EDITOR
-        if (L2TerrainHeightAvailability.TryReadUnavailable(tileId, out _, out _))
+        if (IsRetailMissingTerrainHeightTile(tileId))
             return;
-#endif
 
         string text = File.ReadAllText(prefab);
         Match mesh = Regex.Match(
@@ -134,4 +132,12 @@ public sealed class MapTileStubAuditEditModeTests
     {
         return path.StartsWith(project) ? path.Substring(project.Length + 1) : path;
     }
+
+    static bool IsRetailMissingTerrainHeightTile(string tileId) =>
+        File.Exists(Path.Combine(
+            Application.dataPath,
+            "Resources/Data/Maps",
+            tileId,
+            "Meta",
+            "terrain_height_unavailable.json"));
 }
