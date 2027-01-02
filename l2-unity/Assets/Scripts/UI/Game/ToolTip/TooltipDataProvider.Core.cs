@@ -40,6 +40,7 @@ public partial class TooltipDataProvider : AbstractDataProvider
                     return;
                 IDataTips text = ToolTipManager.GetInstance().GetProductText(item_inventory);
                 SetDataWeaponInTemplate(container, weapon, 0 , text);
+                ShadowItemTooltipMana.Bind(container, item_inventory);
             }
         }
 
@@ -66,6 +67,7 @@ public partial class TooltipDataProvider : AbstractDataProvider
                     return;
                 IDataTips text = ToolTipManager.GetInstance().GetProductText(item_inventory);
                 SetDataAccessoriesInTemplate(container, weapon, text , 0 , item_inventory.GetTypeAccessoriesName());
+                ShadowItemTooltipMana.Bind(container, item_inventory);
             }
         }
     }

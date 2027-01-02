@@ -22,6 +22,8 @@ namespace Fineage.Net.Contract
         public string ArmorType { get; set; } = "";
         public int Option1 { get; set; }
         public int Option2 { get; set; }
+        /// <summary>aCis shadow mana minutes; -1 for normal items.</summary>
+        public int Mana { get; set; } = -1;
     }
 
     public sealed class ItemListNetMsg
@@ -83,6 +85,8 @@ namespace Fineage.Net.Contract
         public string ArmorType { get; set; } = "";
         public int Option1 { get; set; }
         public int Option2 { get; set; }
+        /// <summary>aCis shadow mana minutes; -1 for normal items.</summary>
+        public int Mana { get; set; } = -1;
     }
 
     public sealed class InventoryUpdateNetMsg

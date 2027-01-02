@@ -17,7 +17,8 @@ public static partial class NetGearSession
             Icon = row.Icon ?? "",
             WeaponType = row.WeaponType ?? "",
             ArmorType = row.ArmorType ?? "",
-            EnchantLevel = row.EnchantLevel
+            EnchantLevel = row.EnchantLevel,
+            Mana = row.Mana
         };
         bool worn = entry.EquippedSlot >= 0;
         ItemCategory category = CategoryFromZone(entry);
@@ -44,7 +45,7 @@ public static partial class NetGearSession
             worn,
             slot,
             entry.EnchantLevel,
-            9999);
+            ShadowItemWireMana.RemainingTimeFromWireMana(entry.Mana));
     }
 
     public static CharacterInventory.Row ToRow(NetItemEntry entry)
@@ -60,7 +61,8 @@ public static partial class NetGearSession
             Kind = entry.Kind ?? "",
             Icon = entry.Icon ?? "",
             WeaponType = entry.WeaponType ?? "",
-            ArmorType = entry.ArmorType ?? ""
+            ArmorType = entry.ArmorType ?? "",
+            Mana = entry.Mana
         };
     }
 }

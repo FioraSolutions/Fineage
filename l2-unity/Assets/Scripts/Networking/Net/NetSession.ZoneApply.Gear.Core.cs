@@ -73,7 +73,8 @@ public sealed partial class NetSession
                 Kind = row.Kind ?? "",
                 Icon = row.Icon ?? "",
                 WeaponType = row.WeaponType ?? "",
-                ArmorType = row.ArmorType ?? ""
+                ArmorType = row.ArmorType ?? "",
+                Mana = row.Mana
             };
         }
 
