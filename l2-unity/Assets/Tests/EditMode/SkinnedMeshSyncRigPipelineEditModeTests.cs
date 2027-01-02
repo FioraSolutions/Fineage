@@ -553,6 +553,12 @@ public class SkinnedMeshSyncRigPipelineEditModeTests
         Assert.IsTrue(mdeU.TryGetBoneRebase("Bip01_head", out PartBoneRebaseEntry headRebase), "MDarkElf_m000_u must have Bip01_head rebase");
         // Golden assertion verified against UModel glTF (0.000000m / 0.0001 deg):
         AssertVector3Near(new Vector3(0.182772f, 0.05488f, -0.094202f), headRebase.Position, 1e-3f, "MDarkElf_m000_u Bip01_head rebase pos");
+
+        Assert.IsTrue(PartRigMetadata.TryGetPart("MFighter_pledge_cap2_m001_a", out PartRigEntry pledgeCap), "MFighter_pledge_cap2_m001_a missing");
+        Assert.AreEqual(PartRigClass.IndependentAttachedSkeleton, pledgeCap.RigClass);
+        Assert.AreEqual(PartAttachmentTarget.Head, pledgeCap.AttachmentTarget);
+        Assert.AreEqual("Bip01_head", pledgeCap.attachParentBone);
+        Assert.Greater(pledgeCap.AttachPosition.x, 0.5f, "pledge cap attach offset must lift chain root toward head height");
     }
 
     static Vector3 EvaluateSkinnedVertexWorld(SkinnedMeshRenderer smr, int vertexIndex)

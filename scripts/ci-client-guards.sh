@@ -52,6 +52,8 @@ python3 scripts/strip_noninterlude_npcgrp_packages.py --check > /dev/null
 python3 scripts/strip_unimported_npcgrp_packages.py --check > /dev/null
 python3 scripts/gen-npc-quest-list.py --check
 python3 scripts/check-single-psk-importer.py
+python3 -m unittest -q scripts/test_export_part_rig_metadata.py
+python3 scripts/check-part-rig-metadata-accessory-coverage.py
 
 python3 scripts/check-release-secrets.py --self-test
 python3 scripts/bake-playtest-endpoint.py --self-test
