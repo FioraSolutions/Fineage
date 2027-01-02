@@ -179,6 +179,34 @@ Vortex 1339-1343 have their own skillsoundgrp rows
 (`SkillSound5.clear_vision_cast` / `_shot`), not Dryad Root's sounds,
 even though they reuse the skill.sp.1201 visual.
 
+## H5 LineageSkillEffect.u placement (#3050 groups D and F)
+
+The committed `skill-effects-h5-placement.tsv` dump adds structured columns
+`etc_effect`, `etc_effect_info`, and `b_change_hand` on every L2EffectEmitter row
+(lossless from serialized props; re-dump on Mac uses
+`tools/interlude-extract/h5/DumpH5SkillEffectPlacement.java`).
+
+`SkillVisualCatalog.FillFromActions` skips non-particle H5 emitters when
+`EffectClass` is empty and `EtcEffect` is set (pawn light / etc.) or
+`b_change_hand` is set (weapon-hand swap on preshot/shot). Those paths are
+handled in the native client outside LineageEffect prefabs; Fineage does not
+invent stand-in particles for them.
+
+Mob skills that only had such rows (for example cubic drain 4050–4055 sharing
+`l2_4050_skill`, or 5039 sharing `l2_2025_skill`) now resolve `Ready` with zero
+particle actions at level 1. Skill 4165 keeps its `el_ice_dagger_ta` explosion
+after the casting `EtcEffect=4` row is skipped.
+
+Still missing after group D (group E / residual allowlist): 4049 (`m_u000_d`),
+4228 (`NSpear_sp` plus empty shot), 5006 (casting emitter with no serialized
+fields in the dump).
+
+Skills **4144** and **4159** reference `l2_4614_skill` and `l2_4159_skill` in
+the step-3 table, but those classes are not exported in this client's
+LineageSkillEffect.u. `MarkUnresolvedMissingH5Placement` returns
+`SkillVisualStatus.Unresolved` fail-soft (ani_char + sound only); they stay on
+`mob-unresolved-vfx-allowlist.tsv` group **F** without shrinking.
+
 ## Sonic Blaster (skill 6) — no player flying blade in this client
 
 Player skill 6 (Sonic Blaster, animation `Mix06` → `SpAtk18`) is `skillgrp_ani_only`:
