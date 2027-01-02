@@ -21,7 +21,7 @@ public sealed class TreeSwayMaterialCoverageEditModeTests
         L2StaticMeshMaterialRole.ReloadForEditor();
         L2StaticMeshSwayMaterialMetadata.ReloadForEditor();
         if (!L2TwoSidedMaterials.TryGetPackageChainProps(
-                "gludio_tree_t", "gludio_tree6_leaf_1", out _, out var props))
+                "gludio_tree_t", "gludio_tree6_leaf_1", out var props))
         {
             Assert.Ignore("gludio_tree6_leaf_1 props missing in this checkout");
         }

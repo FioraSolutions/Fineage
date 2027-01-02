@@ -81,7 +81,7 @@ public sealed class SonicFocus1841RegressionEditModeTests
     {
         WorldClock clock = CreateClockHost();
         MagicSkillUseDto use = SelfCast(SonicFocusSkillId);
-        Assert.AreEqual(SkillPlanKind.Phys, SkillExecutionPlanResolver.PlayerCastKindOf(use),
+        Assert.AreEqual(SkillPlanKind.Physical, SkillExecutionPlanResolver.PlayerCastKindOf(use),
             "Sonic Focus is a self phys charge, not a magic projectile cast");
 
         byte[] payload = NetCodec.EncodeClientSetTime(new ClientSetTimeNetMsg

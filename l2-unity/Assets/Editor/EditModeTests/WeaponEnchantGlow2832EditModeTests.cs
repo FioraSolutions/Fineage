@@ -98,7 +98,7 @@ public sealed class WeaponEnchantGlow2832EditModeTests
                 1f,
                 1.3f);
             var spec = new WeaponGlowSpec(6364, false, hand, hand);
-            ResolvedWeaponGlow resolved = WeaponGlowResolver.Resolve(spec, leftHand: false, enchantLevel: 10);
+            ResolvedWeaponGlow resolved = WeaponGlowResolver.Resolve(spec, leftHand: false, 10);
             view.Apply(resolved);
 
             Assert.IsNotNull(view.EffectAnchor, "enchant effect anchor");
