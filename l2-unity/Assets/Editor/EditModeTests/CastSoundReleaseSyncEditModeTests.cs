@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
@@ -126,6 +127,58 @@ public sealed class CastSoundReleaseSyncEditModeTests
     public void Slow_cast_backup_uses_plan_release_wall()
     {
         BeginLocalCast(1206, 2800, 1.8f);
+    }
+
+    /// <summary>
+    /// Plan timing often arrives after OnMagicSkillUse (PresentLocal → intention → ExecuteCast). Backup delay must be
+    /// the remaining wall from the audio cast start, not the full plan wall from ApplyCastTiming.
+    /// </summary>
+    [Test]
+    public void Plan_timing_after_packet_uses_remaining_release_wall()
+    {
+        const float gapSec = 0.22f;
+        int skillId = 1206;
+        int hitMs = 1178;
+        EditModeWindStrike1177Voice.ConfigureHumanMageCaster(_caster);
+        var plan = Plan(skillId, hitMs, 1.1f);
+        float releaseWall = ExpectedReleaseSec(plan.Timing);
+        var dto = Use(skillId, hitMs);
+        Func<string, AudioClip> previousLoad = InterludeSfxBridge.LoadClip;
+        InterludeSfxBridge.LoadClip = path =>
+            path != null && path.Contains("SkillVoice") ? AudioClip.Create("voice-stub", 100, 1, 1000, false) : previousLoad(path);
+        try
+        {
+            EditModeWindStrike1177Voice.ExpectCastVoiceFromGrp(skillId);
+            SkillCastSound.OnMagicSkillUse(_caster, dto);
+            BackdatePendingCastStart(CasterId, gapSec);
+            _scaledDelayed.Clear();
+            SkillCastEndLedger.BindPipelineCast(CasterId, _nextPipelineGen++, skillId);
+            _caster.ApplyCastTiming(skillId, plan.Timing);
+            Assert.AreEqual(1, _scaledDelayed.Count, "release backup is scheduled once when plan timing lands");
+            float expectedRemaining = Mathf.Max(0f, releaseWall - gapSec);
+            Assert.AreEqual(expectedRemaining, _scaledDelayed[0].delay, 0.03f,
+                "backup must fire at the original cast-start release wall, not plan-time + full wall");
+        }
+        finally
+        {
+            InterludeSfxBridge.LoadClip = previousLoad;
+        }
+    }
+
+    static void BackdatePendingCastStart(int casterId, float secondsEarlier)
+    {
+        FieldInfo pendingField = typeof(SkillCastSound).GetField("_pending", BindingFlags.NonPublic | BindingFlags.Static);
+        Assert.NotNull(pendingField, "_pending field");
+        var dict = pendingField.GetValue(null) as System.Collections.IDictionary;
+        Assert.NotNull(dict, "_pending dict");
+        Assert.IsTrue(dict.Contains(casterId), "pending cast exists");
+        Type pendingType = typeof(SkillCastSound).GetNestedType("PendingCast", BindingFlags.NonPublic);
+        Assert.NotNull(pendingType, "PendingCast type");
+        FieldInfo startField = pendingType.GetField("StartTime");
+        Assert.NotNull(startField, "StartTime field");
+        object pending = dict[casterId];
+        float start = (float)startField.GetValue(pending);
+        startField.SetValue(pending, start - secondsEarlier);
     }
 
     [Test]

@@ -11,6 +11,10 @@ public static partial class SkillCastSound
 
     static float ElapsedSinceCastStart(float castStartTime) => CastClockNow - castStartTime;
 
+    /// <summary>Wall time (seconds from <paramref name="castStartTime"/>) → remaining delay from now.</summary>
+    static float RemainingCastDelaySec(float wallSecondsFromCastStart, float castStartTime) =>
+        Mathf.Max(0f, wallSecondsFromCastStart - ElapsedSinceCastStart(castStartTime));
+
     static void InvalidateReleaseTimers(int casterId)
     {
         if (casterId <= 0)
@@ -97,8 +101,9 @@ public static partial class SkillCastSound
     }
 
     /// <summary>
-    /// Plan timing is applied on the caster (<see cref="Entity.ApplyCastTiming"/>). Re-anchors the release backup to
-    /// <c>Time.time</c> and the plan release wall (same as <see cref="SkillTimelinePlanResolver.ReleaseNotifyMilliseconds"/>).
+    /// Plan timing is applied on the caster (<see cref="Entity.ApplyCastTiming"/>). Re-schedules the release backup to the
+    /// plan release wall measured from the cast audio start at <see cref="OnMagicSkillUse"/> (same clock:
+    /// <see cref="SkillTimelinePlanResolver.ReleaseNotifyMilliseconds"/>), not from this call.
     /// </summary>
     public static void OnCastTimingApplied(Entity entity, SkillPlanTiming timing)
     {
@@ -111,20 +116,17 @@ public static partial class SkillCastSound
         InvalidateCastBackupTimers(casterId);
         float releaseSec = SkillTimelinePlanResolver.ReleaseNotifyMilliseconds(timing) / 1000f;
         float hitMs = timing.ServerCastMs;
-        float explodeDelay = 0f;
+        float explodeWallSec = 0f;
         if (HasAnyCue(pending.ExplodeCue, pending.ExpEffects) || !string.IsNullOrEmpty(pending.ExplodeClip))
-            explodeDelay = Mathf.Max(releaseSec + 0.05f, hitMs / 1000f);
+            explodeWallSec = Mathf.Max(releaseSec + 0.05f, hitMs / 1000f);
 
-        pending.StartTime = CastClockNow;
+        float castStartTime = pending.StartTime;
         pending.ShotDelaySec = releaseSec;
         pending.HitTimeMs = hitMs;
         _pending[casterId] = pending;
 
         if (_throwVoice.TryGetValue(casterId, out ThrowVoiceCast throwCast))
-        {
-            throwCast.StartTime = CastClockNow;
             throwCast.ReleaseSec = releaseSec;
-        }
 
         int scheduleGeneration = pending.ScheduleGeneration;
         ScheduleReleaseTimer(
@@ -133,11 +135,17 @@ public static partial class SkillCastSound
             entity,
             pending.ShotClip,
             pending.ThrowVoiceKind,
-            releaseSec,
+            RemainingCastDelaySec(releaseSec, castStartTime),
             "timer");
 
-        if (HasAnyCue(pending.ExplodeCue, pending.ExpEffects) || !string.IsNullOrEmpty(pending.ExplodeClip))
-            ScheduleExplodeTimer(casterId, scheduleGeneration, explodeDelay, pending.ImpactFallbackPos);
+        if (explodeWallSec > 0f)
+        {
+            ScheduleExplodeTimer(
+                casterId,
+                scheduleGeneration,
+                RemainingCastDelaySec(explodeWallSec, castStartTime),
+                pending.ImpactFallbackPos);
+        }
     }
 
     /// <summary>Cast clip AttackShot / OnAnimationShoot — release SFX at the animation wall.</summary>
