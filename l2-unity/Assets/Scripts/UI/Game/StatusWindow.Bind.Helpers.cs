@@ -90,7 +90,7 @@ public partial class StatusWindow
     static string ResourceReadout(string controlName, int current, int max)
     {
         // StatusBar titles from interface.xdat StatusWnd (CP / HP / MP).
-        string title = controlName == "CPBar" ? "CP" : controlName == "HPBar" ? "HP" : controlName == "MPBar" ? "MP" : "";
+        string title = StatusWindow.ResolveGaugeTitle(controlName);
         string numbers = current + "/" + max;
         if (string.IsNullOrEmpty(title))
             return numbers;

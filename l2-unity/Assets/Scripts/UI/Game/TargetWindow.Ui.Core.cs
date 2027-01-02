@@ -59,6 +59,8 @@ public partial class TargetWindow : L2Window
         }
 
         ApplyLayout(TargetWindowLayoutResolver.Resolve(TargetKind.None, null, false, false));
+        ApplyPledgeStaticLabels();
+        EnsureTargetLocaleHook();
         RefreshPlateHeight();
     }
 

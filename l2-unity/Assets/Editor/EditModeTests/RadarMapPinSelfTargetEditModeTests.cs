@@ -179,13 +179,18 @@ public sealed class RadarMapPinSelfTargetEditModeTests
     [Test]
     public void PledgeTextFallsBackToNoClanAndNoAlliance()
     {
+        var table = new SysStringTable();
+        TablePacketServices.Bind(sysStrings: table);
+        table.Initialize();
+        FineageLocalization.EnsureLoaded();
+
         TargetWindow.ResolvePledgeText(0, NetClanBook.Shared, out string clan, out string ally);
-        Assert.AreEqual(TargetWindow.NoClanText, clan);
-        Assert.AreEqual(TargetWindow.NoAllianceText, ally);
+        Assert.AreEqual(TargetWindow.ResolveNoClanPlaceholder(), clan);
+        Assert.AreEqual(TargetWindow.ResolveNoAlliancePlaceholder(), ally);
 
         TargetWindow.ResolvePledgeText(987654, NetClanBook.Shared, out clan, out ally);
-        Assert.AreEqual(TargetWindow.NoClanText, clan, "unknown clan id has no cached name");
-        Assert.AreEqual(TargetWindow.NoAllianceText, ally);
+        Assert.AreEqual(TargetWindow.ResolveNoClanPlaceholder(), clan, "unknown clan id has no cached name");
+        Assert.AreEqual(TargetWindow.ResolveNoAlliancePlaceholder(), ally);
     }
 
     [Test]

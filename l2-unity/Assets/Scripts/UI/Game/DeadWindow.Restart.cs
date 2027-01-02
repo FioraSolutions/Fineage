@@ -1,4 +1,5 @@
 using Fineage.Net.Contract;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 public sealed partial class DeadWindow
@@ -34,6 +35,7 @@ public sealed partial class DeadWindow
 
     void WireRestartButtons()
     {
+        EnsureDeadWindowLocaleHook();
         _villageButton = _windowEle.Q<Button>("VillageButton");
         _clanHallButton = _windowEle.Q<Button>("ClanHallButton");
         _castleButton = _windowEle.Q<Button>("CastleButton");
@@ -72,13 +74,39 @@ public sealed partial class DeadWindow
         Label label = button.Q<Label>("ButtonLabel");
         if (label == null)
             return;
+        if (!TryGetRestartSysstring(sysstringId, out string text))
+            return;
+        label.text = text;
+    }
+
+    static bool TryGetRestartSysstring(int sysstringId, out string text)
+    {
         SysStringTable table = TablePacketServices.SysStrings;
-        if (table != null)
+        if (table == null)
         {
-            string text = table.Get(sysstringId);
-            if (!string.IsNullOrEmpty(text))
-                label.text = text;
+            Debug.LogError(
+                "[DeadWindow] TablePacketServices.SysStrings is not loaded; sysstring "
+                + sysstringId
+                + " cannot be painted (table path=\""
+                + InterludeButtonLabel.TablePath
+                + "\").");
+            text = null;
+            return false;
         }
+
+        text = table.Get(sysstringId);
+        if (string.IsNullOrEmpty(text) || text.StartsWith("[text ", System.StringComparison.Ordinal))
+        {
+            Debug.LogError(
+                "[DeadWindow] missing sysstring id="
+                + sysstringId
+                + " in table path=\""
+                + InterludeButtonLabel.TablePath
+                + "\".");
+            return false;
+        }
+
+        return true;
     }
 
     void RegisterRestartClick(Button button, int reviveAction)
