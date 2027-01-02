@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using System;
+using System.Collections.Generic;
+using UnityEngine;
 
 /// <summary>
 /// CrossFade policy for Monster_Basic states.
@@ -10,6 +12,9 @@
 /// </summary>
 public static class MonsterCrossFade
 {
+    static readonly HashSet<long> LoggedMissingStates = new HashSet<long>();
+    static bool _loggedMissingAtkWaitFallback;
+
     public static bool TryPlay(
         IAnimationController controller,
         string stateName,
@@ -17,6 +22,9 @@ public static class MonsterCrossFade
         float? fixedDuration = null)
     {
         if (controller == null || string.IsNullOrEmpty(stateName))
+            return false;
+
+        if (TryQueueWhenAnimatorDisabled(controller, stateName, fixedDuration))
             return false;
 
         bool alreadyPlaying = PlayerLocomotionCrossFade.IsAlreadyPlaying(controller, stateName);
@@ -34,8 +42,12 @@ public static class MonsterCrossFade
             return true;
         }
 
-        if (!HasState(controller, stateName))
+        if (!TryHasState(controller, stateName, out bool fallbackAtkWaitToWait))
+        {
+            if (fallbackAtkWaitToWait)
+                return TryPlay(controller, MonsterAnim.Wait, MonsterAnimState.Wait, fixedDuration);
             return false;
+        }
 
         if (MonsterAnim.IsOneShot(family))
         {
@@ -58,25 +70,72 @@ public static class MonsterCrossFade
         if (controller == null || string.IsNullOrEmpty(stateName))
             return false;
 
-        if (!HasState(controller, stateName))
+        if (TryQueueWhenAnimatorDisabled(controller, stateName, fixedDuration))
             return false;
+
+        if (!TryHasState(controller, stateName, out bool fallbackAtkWaitToWait))
+        {
+            if (fallbackAtkWaitToWait)
+                return TryPlayRaw(controller, MonsterAnim.Wait, fixedDuration);
+            return false;
+        }
 
         float duration = fixedDuration ?? LocomotionCrossFadeSettings.ResolveDuration(stateName, controller);
         controller.CrossFadeInFixedTime(stateName, duration);
         return true;
     }
 
-    static bool HasState(IAnimationController controller, string stateName)
+    static bool TryQueueWhenAnimatorDisabled(
+        IAnimationController controller,
+        string stateName,
+        float? fixedDuration)
     {
         Animator animator = controller.GetAnimator();
-        if (animator == null || string.IsNullOrEmpty(stateName))
+        if (animator == null || animator.isActiveAndEnabled || animator.runtimeAnimatorController == null)
             return false;
-        if (!animator.isActiveAndEnabled || animator.runtimeAnimatorController == null)
+
+        if (controller is NetworkAnimationController net)
+            net.QueueDeferredCreatureCrossfade(stateName, fixedDuration);
+        return true;
+    }
+
+    static bool TryHasState(IAnimationController controller, string stateName, out bool fallbackAtkWaitToWait)
+    {
+        fallbackAtkWaitToWait = false;
+        Animator animator = controller.GetAnimator();
+        if (animator == null || string.IsNullOrEmpty(stateName) || animator.runtimeAnimatorController == null)
             return false;
 
         int hash = Animator.StringToHash(stateName);
         if (animator.HasState(0, hash))
             return true;
+
+        if (string.Equals(stateName, MonsterAnim.AtkWait, StringComparison.OrdinalIgnoreCase)
+            && animator.HasState(0, Animator.StringToHash(MonsterAnim.Wait)))
+        {
+            if (!_loggedMissingAtkWaitFallback)
+            {
+                _loggedMissingAtkWaitFallback = true;
+                Debug.LogError(
+                    "[Animation] creature animator missing atkwait — falling back to wait controller="
+                    + animator.runtimeAnimatorController.name
+                    + " go="
+                    + animator.gameObject.name);
+            }
+
+            fallbackAtkWaitToWait = true;
+            return false;
+        }
+
+        LogMissingStateOnce(animator, stateName);
+        return false;
+    }
+
+    static void LogMissingStateOnce(Animator animator, string stateName)
+    {
+        long key = ((long)animator.GetInstanceID() << 32) | (uint)stateName.GetHashCode();
+        if (!LoggedMissingStates.Add(key))
+            return;
 
         Debug.LogError(
             "[Animation] creature animator missing state=["
@@ -85,6 +144,5 @@ public static class MonsterCrossFade
             + (animator.runtimeAnimatorController != null ? animator.runtimeAnimatorController.name : "null")
             + " go="
             + animator.gameObject.name);
-        return false;
     }
 }

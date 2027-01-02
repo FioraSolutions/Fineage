@@ -160,10 +160,6 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         // Remote users intentionally defer cast graph bind until the first cast overlay (#2403 / WeaponPoseSpawn tests).
         if (entity is UserEntity)
             return;
-        if (entity != null && EntityActionVisual.UsesCreatureAnim(entity) && entity is not UserEntity)
-            return;
-        if (LobbyPawnAnimationPolicy.IsLobbyPresentationPawn(gameObject))
-            return;
         _spawnMissingGraphLogged = true;
         int id = entity != null && entity.Identity != null ? entity.Identity.Id : _objectId;
         Debug.LogError(

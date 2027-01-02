@@ -6,7 +6,7 @@ public partial class AnimationManager
     public string ResolveSkillRunStanceState(int objectId)
     {
         Entity entity = GetEntity(objectId);
-        if (entity != null && EntityActionVisual.UsesCreatureAnim(entity) && entity is not UserEntity)
+        if (SkillRunPresentationPolicy.UsesMonsterSkillRunStanceExit(entity))
         {
             bool atkWait = entity.InCombat;
             return atkWait ? MonsterAnim.AtkWait : MonsterAnim.Wait;
@@ -47,8 +47,9 @@ public partial class AnimationManager
 
         float duration = SkillRunBlend.ResolveStanceExitSeconds(plan.SkillId, stance, controller);
         BaseAnimationController body = controller as BaseAnimationController;
-        bool creatureSmb = IsCreatureController(objectId);
-        if (body != null && !creatureSmb && body.IsMotionGraphBound && body.IsCastClipActive)
+        Entity entity = GetEntity(objectId);
+        bool monsterStanceExit = SkillRunPresentationPolicy.UsesMonsterSkillRunStanceExit(entity);
+        if (body != null && !monsterStanceExit && body.IsMotionGraphBound && body.IsCastClipActive)
         {
             body.CrossFadeInFixedTime(stance, duration);
             body.BlendOutCastClip(duration);
@@ -56,7 +57,7 @@ public partial class AnimationManager
             return;
         }
 
-        if (creatureSmb)
+        if (monsterStanceExit)
         {
             PlayCreatureAnimation(objectId, stance, duration);
             return;
