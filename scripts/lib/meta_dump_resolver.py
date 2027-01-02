@@ -94,6 +94,7 @@ class Actor:
     b_ignored_range: bool | None = None
     l2_lod_view_duration: float | None = None
     l2_current_lod: int | None = None
+    range_for_ignored_range: float | None = None
 
     @property
     def mesh(self) -> str:
@@ -241,6 +242,7 @@ def parse_t3d_actors(path: str, mesh_sways: dict[str, bool] | None = None) -> li
         b_ignored_range = None
         l2_lod_view_duration = None
         l2_current_lod = None
+        range_for_ignored_range = None
         index += 1
         while index < len(lines) and "End Actor" not in lines[index]:
             entry = lines[index]
@@ -269,6 +271,8 @@ def parse_t3d_actors(path: str, mesh_sways: dict[str, bool] | None = None) -> li
                 l2_lod_view_duration = float(entry.split("=", 1)[1])
             elif entry.startswith("L2CurrentLod="):
                 l2_current_lod = int(float(entry.split("=", 1)[1]))
+            elif entry.startswith("RangeForIgnoredRange="):
+                range_for_ignored_range = float(entry.split("=", 1)[1])
             else:
                 skin_match = _SKIN.match(entry)
                 if skin_match:
@@ -303,6 +307,7 @@ def parse_t3d_actors(path: str, mesh_sways: dict[str, bool] | None = None) -> li
                     b_ignored_range,
                     l2_lod_view_duration,
                     l2_current_lod,
+                    range_for_ignored_range,
                 )
             )
         index += 1

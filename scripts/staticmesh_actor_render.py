@@ -29,7 +29,7 @@ OUT = os.path.join(UNITY, "StreamingAssets", "Data", "Meta", "World", "staticmes
 
 HEADER = (
     "tile\tactor\tbUnlit\tbShadowCast\tbStaticLighting\tbIgnoredRange\t"
-    "L2LodViewDuration\tL2CurrentLod"
+    "L2LodViewDuration\tL2CurrentLod\tRangeForIgnoredRange"
 )
 
 
@@ -58,7 +58,7 @@ def load_shipped_tile_ids() -> list[str]:
     return tiles
 
 
-def actor_flags(actor: meta_dump_resolver.Actor) -> tuple[int, int, int, int, str, str]:
+def actor_flags(actor: meta_dump_resolver.Actor) -> tuple[int, int, int, int, str, str, str]:
     flags = {
         "bUnlit": actor.b_unlit,
         "bShadowCast": actor.b_shadow_cast,
@@ -69,6 +69,11 @@ def actor_flags(actor: meta_dump_resolver.Actor) -> tuple[int, int, int, int, st
                 for name in CLASS_DEFAULTS}
     lod_dur = "" if actor.l2_lod_view_duration is None else ("%.6f" % actor.l2_lod_view_duration).rstrip("0").rstrip(".")
     lod_cur = "" if actor.l2_current_lod is None else str(actor.l2_current_lod)
+    ignored_range = (
+        ""
+        if actor.range_for_ignored_range is None
+        else ("%.6f" % actor.range_for_ignored_range).rstrip("0").rstrip(".")
+    )
     return (
         1 if resolved["bUnlit"] else 0,
         1 if resolved["bShadowCast"] else 0,
@@ -76,6 +81,7 @@ def actor_flags(actor: meta_dump_resolver.Actor) -> tuple[int, int, int, int, st
         1 if resolved["bIgnoredRange"] else 0,
         lod_dur,
         lod_cur,
+        ignored_range,
     )
 
 
@@ -86,9 +92,11 @@ def build_rows(tiles: list[str]) -> list[str]:
         if not dump.has_actors:
             continue
         for actor in dump.actors:
-            unlit, shadow, static_lit, ignored, lod_dur, lod_cur = actor_flags(actor)
+            unlit, shadow, static_lit, ignored, lod_dur, lod_cur, ignored_range = actor_flags(actor)
             rows.append(
-                "\t".join((tile, actor.name, str(unlit), str(shadow), str(static_lit), str(ignored), lod_dur, lod_cur))
+                "\t".join(
+                    (tile, actor.name, str(unlit), str(shadow), str(static_lit), str(ignored), lod_dur, lod_cur, ignored_range)
+                )
             )
     return rows
 

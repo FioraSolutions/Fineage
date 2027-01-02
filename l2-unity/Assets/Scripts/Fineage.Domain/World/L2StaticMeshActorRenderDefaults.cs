@@ -15,6 +15,8 @@ public struct L2StaticMeshActorRenderDefaults
     public float l2LodViewDuration;
     public bool hasL2CurrentLod;
     public int l2CurrentLod;
+    public bool hasRangeForIgnoredRange;
+    public float rangeForIgnoredRangeUu;
 
     public static L2StaticMeshActorRenderDefaults StaticMeshActorDefaults() => new L2StaticMeshActorRenderDefaults
     {
@@ -26,6 +28,8 @@ public struct L2StaticMeshActorRenderDefaults
         l2LodViewDuration = 0f,
         hasL2CurrentLod = false,
         l2CurrentLod = 0,
+        hasRangeForIgnoredRange = false,
+        rangeForIgnoredRangeUu = 0f,
     };
 
     /// <summary>Apply one trimmed t3d property line; returns false when the line is not a render flag.</summary>
@@ -61,6 +65,12 @@ public struct L2StaticMeshActorRenderDefaults
         {
             target.hasL2CurrentLod = true;
             target.l2CurrentLod = (int)ParseFloatAfterEquals(trimmedLine);
+            return true;
+        }
+        if (trimmedLine.StartsWith("RangeForIgnoredRange=", StringComparison.Ordinal))
+        {
+            target.hasRangeForIgnoredRange = true;
+            target.rangeForIgnoredRangeUu = ParseFloatAfterEquals(trimmedLine);
             return true;
         }
         return false;

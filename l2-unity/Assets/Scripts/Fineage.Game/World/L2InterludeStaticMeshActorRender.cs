@@ -14,6 +14,8 @@ public sealed class L2InterludeStaticMeshActorRender : MonoBehaviour
     public float l2LodViewDuration;
     public bool hasL2CurrentLod;
     public int l2CurrentLod;
+    public bool hasRangeForIgnoredRange;
+    public float rangeForIgnoredRangeUu;
 
     public void CopyFrom(L2StaticMeshActorRenderDefaults source)
     {
@@ -25,5 +27,7 @@ public sealed class L2InterludeStaticMeshActorRender : MonoBehaviour
         l2LodViewDuration = source.l2LodViewDuration;
         hasL2CurrentLod = source.hasL2CurrentLod;
         l2CurrentLod = source.l2CurrentLod;
+        hasRangeForIgnoredRange = source.hasRangeForIgnoredRange;
+        rangeForIgnoredRangeUu = source.rangeForIgnoredRangeUu;
     }
 }
