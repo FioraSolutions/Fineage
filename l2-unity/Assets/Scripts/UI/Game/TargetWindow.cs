@@ -31,6 +31,7 @@ public partial class TargetWindow : L2Window
     private int _effectsSignature;
     private readonly System.Collections.Generic.List<TargetEffectCell> _effectCells =
         new System.Collections.Generic.List<TargetEffectCell>();
+    readonly List<TooltipManipulator> _propertyTooltipManipulators = new List<TooltipManipulator>();
 
     sealed class TargetEffectCell
     {

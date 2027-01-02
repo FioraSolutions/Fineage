@@ -99,6 +99,23 @@ public partial class L2ToolTip : L2PopupWindow
             ForceHide();
     }
 
+    public bool IsShowingFor(VisualElement source) =>
+        source != null && _tooltipTarget == source && IsWindowVisible;
+
+    public void ForceHideIfTargetWithin(VisualElement ancestor)
+    {
+        if (_tooltipTarget == null || ancestor == null)
+            return;
+
+        for (VisualElement node = _tooltipTarget; node != null; node = node.parent)
+        {
+            if (node != ancestor)
+                continue;
+            ForceHide();
+            return;
+        }
+    }
+
     public void ForceHide()
     {
         TooltipLifecycle.Unwatch(ForceHide);

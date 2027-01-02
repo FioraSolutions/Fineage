@@ -42,6 +42,8 @@ public partial class TargetWindow
         if (objectId == _boundObjectId && npcId == _boundNpcId)
             return;
 
+        DismissNpcInfoTooltips();
+
         _boundObjectId = objectId;
         _boundNpcId = npcId;
 
@@ -56,7 +58,10 @@ public partial class TargetWindow
             && skillIds.Length > 0 && skillIds.Length == skillLevels.Length;
 
         if (!hasProps || _propertiesRow == null)
+        {
+            ResetPropertyRowPointerState();
             return;
+        }
 
         int iconsAdded = 0;
         for (int i = 0; i < skillIds.Length; i++)
@@ -66,6 +71,11 @@ public partial class TargetWindow
         }
 
         if (iconsAdded == 0)
+        {
+            ResetPropertyRowPointerState();
             return;
+        }
+
+        EnsurePropertyRowReceivesPointerHover();
     }
 }

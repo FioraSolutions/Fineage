@@ -24,7 +24,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="ExpandedBody" picking-mode="Ignore" class="il-native-target-expanded-body">
-                <ui:VisualElement name="NpcInfo" picking-mode="Ignore" class="target-properties-row" />
+                <ui:VisualElement name="NpcInfo" picking-mode="Position" class="target-properties-row" />
                 <ui:VisualElement name="ClanRows" picking-mode="Ignore" class="il-native-target-clan-rows">
                     <ui:VisualElement name="ClanRow1" picking-mode="Ignore" class="il-native-target-clan-row il-native-target-clan-row-pledge">
                         <ui:Label name="txtPledge" picking-mode="Ignore" class="il-native-target-clan-label" text="Clan" />

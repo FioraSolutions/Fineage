@@ -77,13 +77,9 @@ public partial class TargetWindow
         }
         else if (wasMobLike && isCharacter)
         {
-            _boundObjectId = -1;
-            _boundNpcId = -1;
+            ClearProperties();
             if (_propertiesRow != null)
-            {
-                _propertiesRow.Clear();
                 _propertiesRow.style.display = DisplayStyle.None;
-            }
         }
     }
 

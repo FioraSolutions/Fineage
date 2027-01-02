@@ -48,6 +48,8 @@ public partial class TargetWindow : L2Window
         _HPBar = RequireElement("barHP__fill");
         _effectsRow = RequireElement("EffectsRow");
         _propertiesRow = RequireElement("NpcInfo");
+        if (_propertiesRow != null)
+            _propertiesRow.pickingMode = PickingMode.Position;
         _expandButton = RequireButton("ExpandBtn");
         _clanRows = RequireElement("ClanRows");
 
