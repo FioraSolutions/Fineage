@@ -1,5 +1,5 @@
 # Frozen baseline for Fineage #3050: mob skill_id>=4000, binding=unresolved, skill_visual_effect=[None], level 1.
-# 6 skills (3 group-E + 1 group-D Missing, 2 group-F Unresolved). Shrink-only: remove a row when that skill becomes Ready at all checked levels.
+# 5 skills (3 group-E Missing, 2 group-F Unresolved). Shrink-only: remove a row when that skill becomes Ready at all checked levels.
 
 skill_id	level	name	group	source_note	reason
 4144	1	none	F	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	H5 class in table source missing from skill-effects-h5-placement.txt; Resolve Unresolved fail-soft (table source desc=4614 -> l2_4614_skill)
@@ -7,4 +7,3 @@ skill_id	level	name	group	source_note	reason
 4584	1	none	E	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	Effect class not in effect-prefabs index / not imported under Resources/Data/Effects: s_u099_rapier_ca_a
 4656	1	none	E	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	Effect class not in effect-prefabs index / not imported under Resources/Data/Effects: s_u820_magic_cs; s_u820_magic_fl; s_u820_magic_long_ca; s_u820_magic_ta
 4776	1	none	E	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	Effect class not in effect-prefabs index / not imported under Resources/Data/Effects: s_u215_ca; s_u215_ca_sp
-5006	1	none	D	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	H5 placement dump has casting emitter with empty EffectClass: phase:casting missing field=EffectClass
