@@ -39,6 +39,13 @@ public static partial class NetGearSession
         info.Identity.IsRunning = user.Running;
         if (user.HasClan)
             info.Identity.ClanId = user.ClanId;
+        if (user.HasSocial)
+        {
+            info.Identity.ClanCrestId = user.ClanCrestId;
+            info.Identity.AllyCrestId = user.AllyCrestId;
+            NetClanBook.Shared.SetLocalClanPrivileges(user.ClanPrivileges);
+            L2InterludeCrestRegistry.EnsureRequested(user.ClanCrestId, user.AllyCrestId);
+        }
         if (user.HasPaperdoll)
             ApplyUserPaperdoll(info.Appearance, user.Paperdoll);
 

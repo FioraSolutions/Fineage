@@ -25,6 +25,7 @@ public partial class CharacterInfoWindow
     Label _clanLevelLine;
     Label _clanCountLine;
     Label _clanPageBody;
+    // Crest header icon lives in CharacterInfoWindow.Clan.Crest.cs (_clanCrestIcon).
     int _clanPage;
     int _clanSelectedId;
     bool _clanBuilt;
@@ -60,6 +61,13 @@ public partial class CharacterInfoWindow
         _clanStatusLine = ClanLine(6, 46, 120, ClanText);
         _clanCountLine = ClanLine(130, 46, 118, ClanGold);
         _clanCountLine.style.unityTextAlign = TextAnchor.MiddleRight;
+        _clanCrestIcon = new VisualElement();
+        _clanCrestIcon.style.position = Position.Absolute;
+        _clanCrestIcon.style.left = 4;
+        _clanCrestIcon.style.top = 2;
+        _clanCrestIcon.style.width = 16;
+        _clanCrestIcon.style.height = 12;
+        _clanHost.Add(_clanCrestIcon);
         _clanHost.Add(_clanNameLine);
         _clanHost.Add(_clanLevelLine);
         _clanHost.Add(_clanLeaderLine);
@@ -195,9 +203,12 @@ public partial class CharacterInfoWindow
             _clanHallLine.text = "Clan Hall  None";
             _clanStatusLine.text = "";
             _clanCountLine.text = "";
+            if (_clanCrestIcon != null)
+                _clanCrestIcon.style.backgroundImage = null;
             return;
         }
 
+        BindClanHeaderCrest(book.CrestId);
         _clanNameLine.text = book.Name;
         _clanLevelLine.text = "Lv. " + book.Level;
         string leader = book.LeaderName();
@@ -285,7 +296,7 @@ public partial class CharacterInfoWindow
                     "Dissolution  " + Remain(book.DissolvingExpiryUnixMs);
                 break;
             case ClanPageAuth:
-                _clanPageBody.text = "Member privileges are not sent by the server.";
+                _clanPageBody.text = FormatLocalClanPrivileges(NetClanBook.Shared.LocalClanPrivileges);
                 break;
             case ClanPageNotice:
                 _clanPageBody.text = "No notice.";

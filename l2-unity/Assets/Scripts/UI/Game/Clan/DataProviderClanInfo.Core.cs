@@ -15,6 +15,19 @@ public partial class DataProviderClanInfo : AbstractDataFunction
             Label titleLabel = container.Q<Label>("labelClanName");
             AddElementIfNotEmpty(titleLabel, titleLabel, packet.PledgeName);
 
+            VisualElement clanCrest = container.Q<VisualElement>("texMasterClanCrest");
+            if (clanCrest == null && titleLabel?.parent != null)
+            {
+                clanCrest = new VisualElement { name = "texMasterClanCrest" };
+                clanCrest.AddToClassList("il-native-master-clan-crest");
+                clanCrest.style.position = Position.Absolute;
+                clanCrest.style.left = 4;
+                clanCrest.style.top = 2;
+                titleLabel.parent.Insert(0, clanCrest);
+            }
+
+            L2InterludeCrestUi.BindCrestBackground(clanCrest, L2InterludeCrestKind.Pledge, packet.CrestId, 16, 12);
+
 
             Label lvllabel = container.Q<Label>("lvlName");
             AddElementIfNotEmpty(lvllabel, lvllabel, packet.Level.ToString());

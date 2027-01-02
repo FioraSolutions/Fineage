@@ -39,7 +39,8 @@ public static class WeaponAttachApplicator
         float weaponScale = 1f,
         CharacterRaceAnimation? playerBody = null,
         Weapongrp paperdollGrp = null,
-        int paperdollItemId = 0)
+        int paperdollItemId = 0,
+        int wearerClanCrestId = 0)
     {
         if (weaponRoot == null || socket == null)
         {
@@ -70,6 +71,9 @@ public static class WeaponAttachApplicator
         RepairSubmeshMaterials(weaponRoot);
         if (paperdollGrp != null)
             WeaponPaperdollMaterialSlots.Bind(weaponRoot, paperdollGrp, paperdollItemId);
+
+        PledgeShieldCrestBinder.Bind(weaponRoot, paperdollItemId, wearerClanCrestId);
+
         L2TwoSidedMaterials.BindHierarchy(weaponRoot, logIfPropsMissing: true, "weapon attach");
 
         if (mount.MirrorScaleZ)

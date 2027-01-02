@@ -119,6 +119,15 @@ public sealed partial class NameplateEntryStore
                     questMarkWorld = QuestMarkAlarmWorld(e.Entity, e.Target);
             }
 
+            int clanCrestId = 0;
+            int allyCrestId = 0;
+            if (e.Entity != null && e.Entity.Identity != null)
+            {
+                clanCrestId = e.Entity.Identity.ClanCrestId;
+                allyCrestId = e.Entity.Identity.AllyCrestId;
+                L2InterludeCrestRegistry.EnsureRequested(clanCrestId, allyCrestId);
+            }
+
             paintList.Add(new NameplatePaintItem
             {
                 Id = e.Id,
@@ -131,7 +140,9 @@ public sealed partial class NameplateEntryStore
                 BubbleType = bubbleType,
                 CastRemaining01 = castRem,
                 QuestMark = questMark,
-                QuestMarkWorld = questMarkWorld
+                QuestMarkWorld = questMarkWorld,
+                ClanCrestId = clanCrestId,
+                AllyCrestId = allyCrestId,
             });
         }
     }

@@ -7,6 +7,9 @@ public sealed partial class NetClanBook
     public int AllyId { get; private set; }
     public string AllyName { get; private set; } = "";
     public int AllyCrestId { get; private set; }
+    public int LocalClanPrivileges { get; private set; }
+
+    public void SetLocalClanPrivileges(int mask) => LocalClanPrivileges = mask;
     public int CastleId { get; private set; }
     public int HallId { get; private set; }
     public bool AtWar { get; private set; }

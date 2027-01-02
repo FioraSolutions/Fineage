@@ -129,6 +129,7 @@ public partial class NameplatesManager : MonoBehaviour, INameplateRoster
         _entryStore.BuildPaintList(_paintList, _drawTitles);
         if (_paintList.Count > 0)
         {
+            _crestDrawer?.Draw(cam, _paintList, cam.pixelHeight);
             _textDrawer.Draw(cam, _paintList, _pixelSnap);
             _castBarDrawer?.Draw(cam, _paintList);
             _questMarkDrawer?.Draw(cam, _paintList);
