@@ -5,21 +5,23 @@ Mirrors [Fineage-Backend `docs/localization.md`](https://github.com/FioraSolutio
 ## Catalog layout
 
 ```
-l2-unity/Assets/Resources/Data/l10n/locales.json     → shipped locale tags
-l2-unity/Assets/Resources/Data/l10n/<locale>/strings.json
+l2-unity/Assets/Resources/Data/l10n/locales.json              → shipped locale tags
+l2-unity/Assets/Resources/Data/l10n/<locale>/strings.json      → chat / combat / sysmsg client fallbacks
+l2-unity/Assets/Resources/Data/Localization/ui-<locale>.json → UI Toolkit labels (Login, HUD, Options, …)
 ```
 
-Keys match the backend (`chat.*`, `combat.*`, `ui.*`, `sysmsg.<id>`, `name.item.<id>` when added). English (`en`) is the only shipped locale. Add another language by:
+UI keys live in `ui-en.json` / `ui-ru.json` and are resolved through `FineageLocalization` / `UiTextCatalog`. Gameplay fallbacks (`chat.*`, `combat.*`, `sysmsg.<id>`) stay in `strings.json` and match the backend layout.
+
+Add another UI language by:
 
 1. Appending the tag to `locales.json`.
-2. Adding `Data/l10n/<tag>/strings.json` (copy `en` and translate values; keep keys and `{0}` placeholders).
-3. Adding the same tag folder on the server under `data/l10n/<tag>/` (see backend doc).
-
-No packet or code changes are required for a new UI language.
+2. Adding `Data/Localization/ui-<tag>.json` (same keys as `ui-en.json`; translate values; keep `{0}` placeholders).
+3. Optionally adding `Data/l10n/<tag>/strings.json` for non-UI rows.
+4. Mirroring server tables under `data/l10n/<tag>/` when gameplay text should localize (see backend doc).
 
 ## Lookup
 
-`L10n.Get(key)` / `LocalizationCatalog.Get(key, locale)`:
+`FineageLocalization.Get(key)` / `L10n.Get(key)` (UI via `UiTextCatalog`, otherwise `LocalizationCatalog`):
 
 1. Row in the active locale.
 2. If missing and locale is not `en`: **warning** `event=l10n_fallback key=… locale=… fallback=en`, then English.
@@ -29,7 +31,9 @@ No packet or code changes are required for a new UI language.
 
 ## Player language
 
-Stored in `PlayerPrefs` (`opt.locale`, default `en`). Exposed in the login **Options** panel (and the in-game Options panel from the system menu).
+Stored in `PlayerPrefs` (`opt.locale`, default `en`). `FineageLocalization.LanguageChanged` (and `L10n.LocaleChanged`) rebind open UI Toolkit windows without relogging.
+
+Exposed on the **login** screen (language combo) and in **Options** (Game tab) plus the in-game Options entry from the system menu.
 
 Sent on the wire (synced with backend `Fineage.Net.Contract`):
 
@@ -51,7 +55,9 @@ Sent on the wire (synced with backend `Fineage.Net.Contract`):
 
 ## Fonts (Cyrillic / CJK)
 
-Interlude UI uses `Data/UI/Font/tahoma` (Latin). For Cyrillic and CJK:
+Interlude UI uses `Data/UI/Font/tahoma` (Latin). Cyrillic UI strings ship in PR 1; full glyph coverage may require a Noto (or similar) fallback rebake in USS/theme for PR 2 — verify in-editor that login/HUD labels do not show tofu while English stays on Tahoma.
+
+For Cyrillic and CJK long-term:
 
 1. Ship a **fallback chain** on UI Toolkit text (`-unity-font-definition` or theme `FontDefinition` with fallbacks): e.g. Latin Tahoma → Noto Sans → Noto Sans CJK SC.
 2. Keep one logical “game UI” style in USS; bind fallback fonts per script range so mixed chat (Latin names + localized lines) renders without tofu.

@@ -25,8 +25,8 @@ public static class PlayerLanguage
         L10nRuntime.Tag = Tag;
         PlayerPrefs.SetString(PrefKey, Tag);
         PlayerPrefs.Save();
-        L10n.NotifyLocaleChanged();
+        FineageLocalization.NotifyLanguageChanged();
     }
 
-    public static string[] AvailableTags => L10n.AvailableLocales;
+    public static string[] AvailableTags => FineageLocalization.AvailableLanguages;
 }

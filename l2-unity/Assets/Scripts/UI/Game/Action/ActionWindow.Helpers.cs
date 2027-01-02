@@ -32,8 +32,11 @@ public partial class ActionWindow : L2PopupWindow
 
         VisualElement titleBar = InterludeWindowTitleChrome.EnsureTitleBar(
             _windowEle,
-            "Actions",
+            L10n.Get("ui.window.actions"),
             absolutePositioned: false);
+        Label titleLabel = titleBar?.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
+        if (titleLabel != null)
+            L10nUiBinder.SetText(titleLabel, "ui.window.actions");
         InterludeWindowTitleChrome.ApplyOuterBorderOverlay(_windowEle);
         if (titleBar != null)
             titleBar.AddManipulator(new DragManipulator(titleBar, _windowEle));

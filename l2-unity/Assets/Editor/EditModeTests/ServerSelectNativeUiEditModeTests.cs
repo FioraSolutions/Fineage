@@ -369,11 +369,11 @@ public sealed class ServerSelectNativeUiEditModeTests
             SetPrivate(window, "_netStatusLabel", infoMessage);
 
             window.ShowNetStatusMessage("Login connection lost.");
-            Assert.AreEqual(ServerSelectCatalog.InfoTitleFallback, infoTitle.text);
+            Assert.AreEqual(L10n.Get(ServerSelectCatalog.InfoTitleKey), infoTitle.text);
             Assert.AreEqual("Login connection lost.", infoMessage.text);
 
             window.ClearNetStatusMessage();
-            Assert.AreEqual(ServerSelectCatalog.InfoTitleFallback, infoTitle.text);
+            Assert.AreEqual(L10n.Get(ServerSelectCatalog.InfoTitleKey), infoTitle.text);
             Assert.AreEqual(string.Empty, infoMessage.text);
         }
         finally

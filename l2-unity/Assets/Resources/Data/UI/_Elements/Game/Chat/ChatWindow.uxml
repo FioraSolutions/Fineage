@@ -49,11 +49,11 @@
                 </ui:VisualElement>
                 <ui:VisualElement name="ChatTabCtrl" class="il-native-chat-tabctrl">
                     <ui:VisualElement name="TabBackgroundTexture" picking-mode="Ignore" class="il-native-chat-tab-back" />
-                    <ui:Button name="ChatTabCtrl_NormalChat" text="All" focusable="false" class="tab-header" />
-                    <ui:Button name="ChatTabCtrl_TradeChat" text="+Trade" focusable="false" class="tab-header" />
-                    <ui:Button name="ChatTabCtrl_PartyChat" text="#Party" focusable="false" class="tab-header" />
-                    <ui:Button name="ChatTabCtrl_ClanChat" text="@Clan" focusable="false" class="tab-header" />
-                    <ui:Button name="ChatTabCtrl_AllyChat" text="$Alliance" focusable="false" class="tab-header" />
+                    <ui:Button name="ChatTabCtrl_NormalChat" text="ui.chat.tab.all" focusable="false" class="tab-header l10n" />
+                    <ui:Button name="ChatTabCtrl_TradeChat" text="ui.chat.tab.trade" focusable="false" class="tab-header l10n" />
+                    <ui:Button name="ChatTabCtrl_PartyChat" text="ui.chat.tab.party" focusable="false" class="tab-header l10n" />
+                    <ui:Button name="ChatTabCtrl_ClanChat" text="ui.chat.tab.clan" focusable="false" class="tab-header l10n" />
+                    <ui:Button name="ChatTabCtrl_AllyChat" text="ui.chat.tab.alliance" focusable="false" class="tab-header l10n" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="ChatInputRow" class="il-native-chat-inputrow">
