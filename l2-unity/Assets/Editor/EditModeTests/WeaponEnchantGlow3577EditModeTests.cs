@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// <summary>
-/// Refs #3577: Env.int Opacity/Num modulate EnchantAura shell vs weapon c_u waves; shell depth follows visible aura only.
+/// Refs #3577: Env.int Opacity on EnchantAura shell; c_u waves keep authored emission; shell depth via clip.
 /// </summary>
 public sealed class WeaponEnchantGlow3577EditModeTests
 {
@@ -42,35 +44,109 @@ public sealed class WeaponEnchantGlow3577EditModeTests
     }
 
     [Test]
-    public void WeaponGlowView_scales_c_u_emission_by_Env_int_Num_before_setup()
+    public void Shell_gpu_brightness_increases_with_Env_int_opacity_at_plus_4_7_and_16()
+    {
+        if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+            Assert.Ignore("Skipped under -nographics (no GPU device).");
+
+        Assert.IsNotNull(WeaponGlowView.GetOrBuildAuraCubemap());
+
+        var camGo = new GameObject("shell-brightness-cam");
+        _cleanup.Add(camGo);
+        Camera cam = camGo.AddComponent<Camera>();
+        cam.transform.position = new Vector3(0f, 1.2f, -2.5f);
+        cam.transform.LookAt(new Vector3(0f, 0f, 0.4f));
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = Color.black;
+        cam.cullingMask = 1 << 30;
+
+        float b4 = RenderShellLuma(cam, 4);
+        float b7 = RenderShellLuma(cam, 7);
+        float b16 = RenderShellLuma(cam, 16);
+
+        Assert.Greater(b7, b4, "+7 shell must be brighter than +4 at table Opacity");
+        Assert.Greater(b16, b7, "+16 shell must be brighter than +7 at table Opacity");
+    }
+
+    [Test]
+    public void WeaponGlowView_keeps_authored_c_u_emission_when_enchant_level_changes()
     {
         Dictionary<int, WeaponGlowSpec> specs = LoadWeapongrpSpecs();
         Assert.IsTrue(specs.TryGetValue(2500, out WeaponGlowSpec spec));
 
-        ResolvedWeaponGlow lv7 = WeaponGlowResolver.Resolve(spec, 7);
-        Assert.IsTrue(lv7.ShowEffect);
-        Assert.AreEqual(0.3f, lv7.Modulation.EffectCountScale, 1e-4f);
-
-        var go = new GameObject("weapon-glow-3577");
+        var go = new GameObject("weapon-glow-3577-level");
         _cleanup.Add(go);
         WeaponGlowView view = go.AddComponent<WeaponGlowView>();
-        view.Apply(lv7);
 
-        Assert.IsNotNull(view.LiveEffect);
-        foreach (ParticleGroupV2 g in view.LiveEffect.GetComponentsInChildren<ParticleGroupV2>(true))
+        view.Apply(WeaponGlowResolver.Resolve(spec, 7));
+        Assert.AreEqual(4, ReadEmitterCps(view), "authored c_u CPS at +7");
+        Assert.AreEqual(8, ReadEmitterMax(view), "authored c_u max at +7");
+        float shellOp7 = view.ShellChild.GetComponent<MeshRenderer>().sharedMaterial.GetFloat("_Opacity");
+
+        view.Apply(WeaponGlowResolver.Resolve(spec, 16));
+        Assert.AreEqual(4, ReadEmitterCps(view), "CPS unchanged after +7 -> +16");
+        Assert.AreEqual(8, ReadEmitterMax(view), "max unchanged after +7 -> +16");
+        float shellOp16 = view.ShellChild.GetComponent<MeshRenderer>().sharedMaterial.GetFloat("_Opacity");
+        Assert.Greater(shellOp16, shellOp7);
+
+        view.Apply(WeaponGlowResolver.Resolve(spec, 7));
+        Assert.AreEqual(4, ReadEmitterCps(view), "CPS unchanged after +16 -> +7");
+        Assert.AreEqual(8, ReadEmitterMax(view), "max unchanged after +16 -> +7");
+        Assert.AreEqual(shellOp7, view.ShellChild.GetComponent<MeshRenderer>().sharedMaterial.GetFloat("_Opacity"), 1e-4f);
+    }
+
+    static int ReadEmitterCps(WeaponGlowView view)
+    {
+        ParticleGroupV2 g = view.LiveEffect.GetComponentInChildren<ParticleGroupV2>(true);
+        Assert.IsNotNull(g);
+        FieldInfo f = typeof(ParticleGroupV2).GetField("_countPerSecond", BindingFlags.Instance | BindingFlags.NonPublic);
+        return (int)f.GetValue(g);
+    }
+
+    static int ReadEmitterMax(WeaponGlowView view)
+    {
+        ParticleGroupV2 g = view.LiveEffect.GetComponentInChildren<ParticleGroupV2>(true);
+        Assert.IsNotNull(g);
+        FieldInfo f = typeof(ParticleGroupV2).GetField("_maxCount", BindingFlags.Instance | BindingFlags.NonPublic);
+        return (int)f.GetValue(g);
+    }
+
+    float RenderShellLuma(Camera cam, int level)
+    {
+        Assert.IsTrue(EnchantEffectTable.TryGetRow(level, out EnchantEffectRow row));
+        Material mat = WeaponGlowView.GetOrCreateSharedShellMaterial(level, EnchantEffectModulation.Resolve(row));
+        Assert.IsNotNull(mat);
+        Assert.AreEqual(row.Opacity, mat.GetFloat("_Opacity"), 1e-4f, "must use table Opacity, not override");
+
+        Mesh mesh = WeaponGlowView.LoadShellMesh();
+        Assert.IsNotNull(mesh);
+
+        var go = new GameObject("rangesample-brightness");
+        go.layer = 30;
+        go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+
+        var rt = new RenderTexture(64, 64, 16, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        _cleanup.Add(rt);
+        RenderTexture prev = RenderTexture.active;
+        try
         {
-            var cpsField = typeof(ParticleGroupV2).GetField(
-                "_countPerSecond",
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-            var maxField = typeof(ParticleGroupV2).GetField(
-                "_maxCount",
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-            Assert.IsNotNull(cpsField);
-            Assert.IsNotNull(maxField);
-            int cps = (int)cpsField.GetValue(g);
-            int max = (int)maxField.GetValue(g);
-            Assert.AreEqual(Mathf.Max(1, Mathf.RoundToInt(4 * 0.3f)), cps, g.name + " cps");
-            Assert.AreEqual(Mathf.Max(1, Mathf.RoundToInt(8 * 0.3f)), max, g.name + " max");
+            cam.targetTexture = rt;
+            cam.Render();
+            RenderTexture.active = rt;
+            var read = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            read.ReadPixels(new Rect(0, 0, 64, 64), 0, 0);
+            read.Apply();
+            Color c = read.GetPixel(32, 32);
+            _cleanup.Add(read);
+            Object.DestroyImmediate(go);
+            cam.targetTexture = null;
+            return c.r + c.g + c.b;
+        }
+        finally
+        {
+            RenderTexture.active = prev;
         }
     }
 

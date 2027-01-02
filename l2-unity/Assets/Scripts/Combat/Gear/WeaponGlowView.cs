@@ -81,6 +81,7 @@ public sealed partial class WeaponGlowView : MonoBehaviour
     void DestroyLiveEffect()
     {
         _liveEffectName = null;
+        _liveEnchantLevel = -1;
         if (_liveEffect != null)
         {
             if (Application.isPlaying)

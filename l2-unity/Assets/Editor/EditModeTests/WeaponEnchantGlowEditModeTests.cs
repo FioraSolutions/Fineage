@@ -71,7 +71,8 @@ public sealed class WeaponEnchantGlowEditModeTests
         Assert.IsTrue(EnchantEffectTable.TryGetRow(7, out EnchantEffectRow lv7));
         EnchantEffectModulationResult mod7 = EnchantEffectModulation.Resolve(lv7);
         Assert.AreEqual(0.4f, mod7.ShellOpacityScale, 1e-4f);
-        Assert.AreEqual(0.3f, mod7.EffectCountScale, 1e-4f);
+        Assert.AreEqual(0.3f, lv7.Num, 1e-4f, "Num stays on row until a proven consumer exists");
+        Assert.AreEqual(1f, mod7.EffectCountScale, 1e-4f);
     }
 
     // Test 3: Thresholds on id 2500 (dark_legions_edge): +3 nothing, +4/+6 shell only, +7 shell + c_u004.

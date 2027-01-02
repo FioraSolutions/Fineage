@@ -7,6 +7,8 @@ public sealed partial class WeaponGlowView
     static readonly HashSet<int> LoggedZeroScaleWeaponIds = new HashSet<int>();
     static readonly HashSet<string> LoggedMissingEffectPaths = new HashSet<string>();
 
+    int _liveEnchantLevel = -1;
+
     partial void ApplyEffect(ResolvedWeaponGlow state)
     {
         if (!state.ShowEffect)
@@ -37,8 +39,10 @@ public sealed partial class WeaponGlowView
             bool wasHidden = !_effectAnchor.activeSelf || !_liveEffect.gameObject.activeSelf;
             _effectAnchor.SetActive(true);
             _liveEffect.gameObject.SetActive(true);
-            ApplyEnchantEffectModulation(_liveEffect.gameObject, state.Modulation);
+            if (_liveEnchantLevel != state.EnchantLevel)
+                RebindLiveEffectAuthoring(_liveEffect.gameObject);
             ApplyEnchantEffectDrawOrder(_liveEffect.gameObject);
+            _liveEnchantLevel = state.EnchantLevel;
             if (wasHidden)
                 _liveEffect.Play();
             return;
@@ -77,34 +81,27 @@ public sealed partial class WeaponGlowView
         _effectAnchor.SetActive(true);
         instance.gameObject.SetActive(true);
         instance.BindLifetimeToHost();
-        ApplyEnchantEffectModulation(instance.gameObject, state.Modulation);
         instance.Setup(null, null, _effectAnchor.transform);
         ApplyEnchantEffectDrawOrder(instance.gameObject);
         instance.Play();
 
         _liveEffect = instance;
         _liveEffectName = state.EffectName;
+        _liveEnchantLevel = state.EnchantLevel;
+    }
+
+    static void RebindLiveEffectAuthoring(GameObject effectRoot)
+    {
+        if (effectRoot == null)
+            return;
+        ParticleGroupV2[] groups = effectRoot.GetComponentsInChildren<ParticleGroupV2>(true);
+        for (int i = 0; i < groups.Length; i++)
+            groups[i]?.RebindAuthoringEmission();
     }
 
     /// <summary>
     /// Raised render queue for weapon-attached c_u instances only (baked prefabs stay at default Transparent).
     /// </summary>
-    /// <summary>
-    /// Applies <c>Env.int</c> [EnchantEffect] <c>Num</c> to weapon-attached c_u emission after instantiate.
-    /// </summary>
-    public static void ApplyEnchantEffectModulation(GameObject effectRoot, EnchantEffectModulationResult modulation)
-    {
-        if (effectRoot == null)
-            return;
-
-        ParticleGroupV2[] groups = effectRoot.GetComponentsInChildren<ParticleGroupV2>(true);
-        for (int i = 0; i < groups.Length; i++)
-        {
-            if (groups[i] != null)
-                groups[i].ApplyWeaponEnchantNumScale(modulation.EffectCountScale);
-        }
-    }
-
     public static void ApplyEnchantEffectDrawOrder(GameObject effectRoot)
     {
         if (effectRoot == null)
