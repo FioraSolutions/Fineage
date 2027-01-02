@@ -1,3 +1,5 @@
+using UnityEngine;
+
 /// <summary>
 /// Interlude l2.ini <c>[ClippingRange]</c> StaticMesh / StaticMeshLod draw distances derived from the
 /// active terrain clip preset (#1692). Distances scale with <see cref="InterludeWorldViewDistance.Derived.TerrainDrawMeters"/>
@@ -28,7 +30,7 @@ public static class L2StaticMeshClipDistances
         float terrainRef = InterludeVisibilityOptions.DefaultTerrainClip;
         if (terrainRef <= 1e-6f)
         {
-            UnityEngine.Debug.LogError("[StaticMeshLod] DefaultTerrainClip is zero; cannot derive static mesh clip");
+            Debug.LogError("[StaticMeshLod] DefaultTerrainClip is zero; cannot derive static mesh clip");
             return new DrawBands(0f, 0f);
         }
 
