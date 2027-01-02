@@ -47,10 +47,14 @@ Shader "L2/World/StaticMeshModulate2X"
     // Vertex color modulates lighting (Modulate2X Color0), not the opacity test — same as pre-#2355 clip(tex.a).
     float L2_StaticMeshSurfaceAlpha(half texAlpha)
     {
-        float a = saturate(texAlpha * _BaseColor.a);
         if (_AlphaClip > 0.5)
+        {
+            float a = saturate(texAlpha * _BaseColor.a);
             clip(a - _Cutoff - 1e-5);
-        return a;
+            return a;
+        }
+        // Opaque UTexture: alpha channel is ignored unless AlphaTest is on (D3D9 FF).
+        return 1.0;
     }
 
     float2 L2_MeshUv(float2 uv)

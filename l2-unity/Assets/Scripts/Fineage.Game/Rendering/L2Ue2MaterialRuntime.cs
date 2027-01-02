@@ -155,16 +155,25 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
             string shaderName = source.shader != null ? source.shader.name : null;
             if (!L2Ue2MaterialChain.CanUpgradeShader(shaderName))
                 continue;
-            if (!TryGetPackageChain(source, name, out string propsPackage,
+            L2Ue2MaterialChain.Eval eval;
+            string propsPackage;
+            if (!TryGetPackageChain(source, name, out propsPackage,
                     out IReadOnlyDictionary<string, string> chainProps))
             {
+                if (TryResolveBareWorldEval(name, out propsPackage, out eval))
+                {
+                    if (TryUpgradeEvalOnSlot(
+                            source, current, name, propsPackage, eval, mats, m,
+                            driven, seen, appliedThisPass, ref dirty))
+                        continue;
+                }
                 if (L2TwoSidedMaterials.TryResolve(source, out bool sided))
                     L2TwoSidedMaterials.Apply(source, sided, name);
                 continue;
             }
 
             string evalKey = EvalCacheKey(propsPackage, name);
-            if (!_evalByName.TryGetValue(evalKey, out L2Ue2MaterialChain.Eval eval))
+            if (!_evalByName.TryGetValue(evalKey, out eval))
             {
                 eval = L2Ue2MaterialChain.Evaluate(propsPackage, name, chainProps);
                 _evalByName[evalKey] = eval;
@@ -181,18 +190,17 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                 // case: the blend factors and ZWrite must reach the imported URP material.
                 if (eval.AlphaTest || L2Ue2MaterialApply.IsBlended(eval))
                 {
-                    Material cutout = Instance(source);
-                    if (appliedThisPass.Add(source.GetInstanceID()))
-                    {
-                        _resolvingMaterial = name;
-                        L2Ue2MaterialApply.Apply(cutout, eval, Time.time, ResolveTexture, propsPackage);
-                        L2TwoSidedMaterials.Apply(cutout, eval.TwoSided, name);
-                    }
-                    if (!ReferenceEquals(cutout, current))
-                    {
-                        mats[m] = cutout;
-                        dirty = true;
-                    }
+                    TryUpgradeEvalOnSlot(
+                        source, current, name, propsPackage, eval, mats, m,
+                        driven, seen, appliedThisPass, ref dirty);
+                }
+                else if (ShouldApplyOpaqueWorldState(shaderName, eval))
+                {
+                    // Baked map StaticMeshes still reference FBX URP Lit forks (#2842). Simple
+                    // opaque UTexture / Modulate2X-only Shader rows must still reach StaticMeshModulate2X.
+                    TryUpgradeEvalOnSlot(
+                        source, current, name, propsPackage, eval, mats, m,
+                        driven, seen, appliedThisPass, ref dirty);
                 }
                 continue;
             }
@@ -207,24 +215,102 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                     Debug.LogError("[Ue2Material] material " + name + " " + packageDetail);
                 continue;
             }
-            int sourceId = source.GetInstanceID();
-            Material inst = Instance(source);
-            if (appliedThisPass.Add(sourceId))
-            {
-                _resolvingMaterial = name;
-                L2Ue2MaterialApply.Apply(inst, eval, Time.time, ResolveTexture, propsPackage);
-                L2TwoSidedMaterials.Apply(inst, eval.TwoSided, name);
-            }
-            if (!ReferenceEquals(inst, current))
-            {
-                mats[m] = inst;
-                dirty = true;
-            }
-            if (seen.Add(inst.GetInstanceID()))
-                driven.Add(new Driven { Material = inst, Eval = eval });
+            TryUpgradeEvalOnSlot(
+                source, current, name, propsPackage, eval, mats, m,
+                driven, seen, appliedThisPass, ref dirty);
         }
         if (dirty)
             renderer.sharedMaterials = mats;
+    }
+
+    static bool ShouldApplyOpaqueWorldState(string shaderName, L2Ue2MaterialChain.Eval eval)
+    {
+        if (eval == null || eval.AlphaTest || L2Ue2MaterialApply.IsBlended(eval))
+            return false;
+        if (eval.Errors != null && eval.Errors.Count > 0 && !eval.IsBareTexture)
+            return false;
+        return string.Equals(shaderName, "Universal Render Pipeline/Lit", StringComparison.Ordinal);
+    }
+
+    bool TryResolveBareWorldEval(string materialName, out string propsPackage, out L2Ue2MaterialChain.Eval eval)
+    {
+        propsPackage = null;
+        eval = null;
+        if (string.IsNullOrEmpty(materialName))
+            return false;
+        if (L2TwoSidedMaterials.TryGetPropsIndexPackage(null, materialName, out propsPackage))
+            return false;
+        if (!L2StaticMeshMaterialRole.TryGetUniquePackage(materialName, out propsPackage)
+            && !TryGetUniqueIndexPackage(materialName, out propsPackage))
+            return false;
+        if (!L2StaticMeshMaterialRole.TryGetRole(propsPackage, materialName, out string role)
+            || role == L2StaticMeshMaterialRole.RoleActor)
+            return false;
+        if (!HasTextureIndexRow(materialName, propsPackage))
+            return false;
+        eval = L2Ue2MaterialChain.BareCommittedWorldTexture(materialName);
+        return true;
+    }
+
+    bool TryGetUniqueIndexPackage(string shortName, out string package)
+    {
+        package = null;
+        string found = null;
+        for (int i = 0; i < _names.Count; i++)
+        {
+            if (!string.Equals(_names[i], shortName, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (found == null)
+                found = _packages[i];
+            else if (!string.Equals(found, _packages[i], StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+        package = found;
+        return !string.IsNullOrEmpty(package);
+    }
+
+    bool HasTextureIndexRow(string shortName, string package)
+    {
+        if (string.IsNullOrEmpty(shortName) || string.IsNullOrEmpty(package))
+            return false;
+        for (int i = 0; i < _names.Count; i++)
+        {
+            if (string.Equals(_names[i], shortName, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(_packages[i], package, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    bool TryUpgradeEvalOnSlot(
+        Material source,
+        Material current,
+        string name,
+        string propsPackage,
+        L2Ue2MaterialChain.Eval eval,
+        Material[] mats,
+        int slot,
+        List<Driven> driven,
+        HashSet<int> seen,
+        HashSet<int> appliedThisPass,
+        ref bool dirty)
+    {
+        int sourceId = source.GetInstanceID();
+        Material inst = Instance(source);
+        if (appliedThisPass.Add(sourceId))
+        {
+            _resolvingMaterial = name;
+            L2Ue2MaterialApply.Apply(inst, eval, Time.time, ResolveTexture, propsPackage);
+            L2TwoSidedMaterials.Apply(inst, eval.TwoSided, name);
+        }
+        if (!ReferenceEquals(inst, current))
+        {
+            mats[slot] = inst;
+            dirty = true;
+        }
+        if (L2Ue2MaterialChain.NeedsChainShader(eval) && seen.Add(inst.GetInstanceID()))
+            driven.Add(new Driven { Material = inst, Eval = eval });
+        return true;
     }
 
     static string EvalCacheKey(string propsPackage, string materialName) =>
