@@ -232,6 +232,12 @@ public static class WeaponSwordMarkerBake
         return longest;
     }
 
+    public static bool TryComputeBladeAlongInRoot(Transform weaponRoot, out Vector3 alongInRoot) =>
+        WeaponHeroEffect.TryComputeBladeAlongInRoot(weaponRoot, out alongInRoot);
+
+    public static void OrientTipAndBaseEndPoints(ref Vector3 tipInRoot, ref Vector3 baseInRoot) =>
+        WeaponHeroEffect.OrientTipAndBaseEndPoints(ref tipInRoot, ref baseInRoot);
+
     public static Transform FindNamed(Transform root, string name)
     {
         if (root == null)

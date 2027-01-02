@@ -226,22 +226,9 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             return;
         Vector3 t = tip.localPosition;
         Vector3 b = bladeBase.localPosition;
-        Vector3 delta = t - b;
-        if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.y) && Mathf.Abs(delta.x) >= Mathf.Abs(delta.z))
-        {
-            if (t.x > b.x)
-            {
-                tip.localPosition = b;
-                bladeBase.localPosition = t;
-            }
-            return;
-        }
-
-        if (t.sqrMagnitude < b.sqrMagnitude)
-        {
-            tip.localPosition = b;
-            bladeBase.localPosition = t;
-        }
+        WeaponSwordMarkerBake.OrientTipAndBaseEndPoints(ref t, ref b);
+        tip.localPosition = t;
+        bladeBase.localPosition = b;
     }
 
     static Transform FindNamed(Transform root, string name) =>

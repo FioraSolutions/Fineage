@@ -152,6 +152,22 @@ public sealed class WeaponSwordMarkerBake3021EditModeTests
     }
 #endif
 
+    [Test]
+    public void OrientTipAndBaseEndPoints_puts_blade_tip_at_min_X_for_X_dominant_weapons()
+    {
+        Vector3 tip = new Vector3(0.62f, 0f, 0f);
+        Vector3 bladeBase = new Vector3(-0.19f, 0f, 0f);
+        WeaponHeroEffect.OrientTipAndBaseEndPoints(ref tip, ref bladeBase);
+        Assert.Less(tip.x, bladeBase.x, "tip must sit at min X after orient");
+        Assert.Less(tip.x, -0.1f);
+
+        tip = new Vector3(0.5f, 0f, 0f);
+        bladeBase = new Vector3(-0.54f, 0f, 0f);
+        WeaponHeroEffect.OrientTipAndBaseEndPoints(ref tip, ref bladeBase);
+        Assert.Less(tip.x, -0.5f);
+        Assert.Greater(bladeBase.x, 0.4f);
+    }
+
     static void AssertVectorsApprox(Vector3 expected, Vector3 actual, float eps, string label)
     {
         Assert.Less(Vector3.Distance(expected, actual), eps, label);

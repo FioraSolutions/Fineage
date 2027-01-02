@@ -11,7 +11,7 @@ using UnityEngine;
 /// </summary>
 public sealed class WeaponPrefabMarkerBaseline3021EditModeTests
 {
-    const int ExpectedDegenerateCount = 342;
+    const int ExpectedDegenerateCount = 331;
     const int ExpectedMissingMarkersCount = 5;
     const string PrefabFolder = "Assets/Resources/Data/Animations/LineageWeapons";
 
@@ -28,28 +28,42 @@ public sealed class WeaponPrefabMarkerBaseline3021EditModeTests
     }
 
     [Test]
-    public void Every_weapon_prefab_is_listed_until_pr2_rebake()
+    public void Prefabs_not_in_baseline_must_have_non_degenerate_marker_span()
     {
+        const float minHealthySpanM = 0.05f;
         LoadBaseline(out HashSet<string> degenerate, out HashSet<string> missing);
-        HashSet<string> allowed = new HashSet<string>(degenerate);
-        allowed.UnionWith(missing);
+        HashSet<string> backlog = new HashSet<string>(degenerate);
+        backlog.UnionWith(missing);
 
         string[] guids = AssetDatabase.FindAssets("t:Prefab", new[] { PrefabFolder });
-        var orphans = new List<string>();
+        var badOrphans = new List<string>();
         for (int i = 0; i < guids.Length; i++)
         {
             string path = AssetDatabase.GUIDToAssetPath(guids[i]);
             if (!path.EndsWith("_wp.prefab"))
                 continue;
             string stem = Path.GetFileNameWithoutExtension(path);
-            if (!allowed.Contains(stem))
-                orphans.Add(stem);
+            if (backlog.Contains(stem))
+                continue;
+
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Transform tip = prefab.transform.Find(WeaponSwordMarkerBake.SwordTipName);
+            Transform bladeBase = prefab.transform.Find(WeaponSwordMarkerBake.SwordBaseName);
+            if (tip == null || bladeBase == null)
+            {
+                badOrphans.Add(stem + " (missing markers)");
+                continue;
+            }
+
+            float span = Vector3.Distance(tip.localPosition, bladeBase.localPosition);
+            if (span < minHealthySpanM)
+                badOrphans.Add(stem + " (span " + span.ToString("F4") + "m)");
         }
 
         Assert.IsEmpty(
-            orphans,
-            "weapon prefab(s) not in shrink-only baseline (list only shrinks after PR2 rebake): "
-            + string.Join(", ", orphans));
+            badOrphans,
+            "rebaked prefabs must leave the baseline; orphans still need healthy markers: "
+            + string.Join(", ", badOrphans));
     }
 
     [Test]
@@ -67,7 +81,7 @@ public sealed class WeaponPrefabMarkerBaseline3021EditModeTests
     }
 
     [Test]
-    public void Degenerate_infinity_bow_prefab_span_is_shrunk_on_disk()
+    public void Infinity_bow_prefab_marker_span_matches_mesh_within_one_percent()
     {
         const string stem = "the_bow_of_hero_m00_wp";
         string path = PrefabFolder + "/" + stem + ".prefab";
@@ -84,15 +98,16 @@ public sealed class WeaponPrefabMarkerBaseline3021EditModeTests
         Assert.IsNotNull(bladeBase);
 
         float bakedSpan = Vector3.Distance(tip.localPosition, bladeBase.localPosition);
-        Assert.Less(bakedSpan, 0.05f, "PR1 on-disk prefab still has mis-baked markers until PR2 rebake");
-
         Assert.IsTrue(
             WeaponSwordMarkerBake.TryDominantAxisBoundsLocal(
                 mf.sharedMesh.bounds,
                 out _,
                 out _,
                 out float meshSpan));
-        Assert.Greater(meshSpan / Mathf.Max(bakedSpan, 1e-6f), 10f, "mesh span should dwarf baked marker span pre-rebake");
+        Assert.IsTrue(
+            WeaponSwordMarkerBake.ValidateBakedSpan(meshSpan, bakedSpan, out string err),
+            err);
+        Assert.Less(tip.localPosition.x, bladeBase.localPosition.x, "tip at min X");
     }
 
     static void LoadBaseline(out HashSet<string> degenerate, out HashSet<string> missing)

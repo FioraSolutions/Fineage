@@ -81,9 +81,9 @@ public static partial class WeaponHeroEffect
 
     /// <summary>
     /// Blade axis in weapon-root local space pointing from grip/hilt toward the blade tip (+X length, +Y width, +Z thickness).
-    /// Prefers Sword_Base -> Sword_Tip markers when present; otherwise uses the longest mesh-bound axis oriented
-    /// toward whichever end extends farther from the grip origin (0,0,0), since Unity FBX import negates X so
-    /// retail Interlude weapons often have their blade tip at negative X.
+    /// Prefers Sword_Base -> Sword_Tip markers when present; otherwise uses dominant mesh bounds with the same
+    /// tip/base orientation as prefab bake (<see cref="OrientTipAndBaseEndPoints"/>): X-dominant blades run
+    /// base at +X toward tip at min X; other axes use the tip end farther from the weapon-root grip origin.
     /// </summary>
     public static bool TryGetWeaponBladeAxes(Transform weaponRoot, out Vector3 lengthAxis, out Vector3 widthAxis, out Vector3 thicknessAxis)
     {
@@ -146,19 +146,53 @@ public static partial class WeaponHeroEffect
         return span > 1e-6f;
     }
 
-    static bool TryComputeAlongFromMeshDominantAxis(Transform weaponRoot, out Vector3 along)
+    static bool TryComputeAlongFromMeshDominantAxis(Transform weaponRoot, out Vector3 along) =>
+        TryComputeBladeAlongInRoot(weaponRoot, out along);
+
+    /// <summary>
+    /// Blade direction in weapon-root local space: tip minus base on the dominant mesh bound
+    /// axis, after the same tip/base orientation as <c>L2WeaponPrefabBuilder</c> marker bake.
+    /// </summary>
+    public static bool TryComputeBladeAlongInRoot(Transform weaponRoot, out Vector3 alongInRoot)
     {
-        along = Vector3.zero;
+        alongInRoot = Vector3.zero;
+        if (weaponRoot == null)
+            return false;
+
         if (!TryGetWeaponMeshBounds(weaponRoot, out Transform meshXf, out Bounds localBounds))
             return false;
         if (!TryBladeMinMaxLocal(localBounds, out Vector3 minLocal, out Vector3 maxLocal))
             return false;
 
-        Vector3 endA = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
-        Vector3 endB = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(maxLocal));
-        // Blade tip extends farther from the hand grip (origin) than the pommel does.
-        along = endA.sqrMagnitude > endB.sqrMagnitude ? (endA - endB) : (endB - endA);
-        return along.sqrMagnitude >= 1e-10f;
+        Vector3 tipInRoot = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
+        Vector3 baseInRoot = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(maxLocal));
+        OrientTipAndBaseEndPoints(ref tipInRoot, ref baseInRoot);
+        alongInRoot = tipInRoot - baseInRoot;
+        return alongInRoot.sqrMagnitude >= 1e-10f;
+    }
+
+    /// <summary>Matches <c>L2WeaponPrefabBuilder.EnsureTipIsBladeEnd</c> on root-local endpoints.</summary>
+    public static void OrientTipAndBaseEndPoints(ref Vector3 tipInRoot, ref Vector3 baseInRoot)
+    {
+        Vector3 delta = tipInRoot - baseInRoot;
+        if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.y) && Mathf.Abs(delta.x) >= Mathf.Abs(delta.z))
+        {
+            if (tipInRoot.x > baseInRoot.x)
+            {
+                Vector3 swap = tipInRoot;
+                tipInRoot = baseInRoot;
+                baseInRoot = swap;
+            }
+
+            return;
+        }
+
+        if (tipInRoot.sqrMagnitude < baseInRoot.sqrMagnitude)
+        {
+            Vector3 swap = tipInRoot;
+            tipInRoot = baseInRoot;
+            baseInRoot = swap;
+        }
     }
 
     static void LogStaleMarkersOnce(Transform weaponRoot, float markerSpan, float meshSpan, float relErrPercent)
