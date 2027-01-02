@@ -84,7 +84,10 @@ def collect_missing() -> list[tuple[str, str, str, Path]]:
     for props_path in iter_world_shader_albedo_rebake_props(TEX_ROOT, ROLE_TSV):
         package = props_path.parts[props_path.parts.index("Textures") + 1]
         shader_stem = props_path.name[: -len(".props.txt")]
-        ref = diffuse_texture_reference(props_path.read_text(encoding="utf-8", errors="replace"))
+        body = props_path.read_text(encoding="utf-8", errors="replace")
+        ref = diffuse_texture_reference(
+            body, shader_package=package, textures_root=TEX_ROOT
+        )
         if not ref:
             print(f"WARN {package}.{shader_stem}: Shader props have no Diffuse Texture line", file=sys.stderr)
             continue

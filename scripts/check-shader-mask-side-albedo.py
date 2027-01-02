@@ -87,7 +87,7 @@ def check() -> list[str]:
         if role != "static_mesh":
             continue
         body = props_path.read_text(encoding="utf-8", errors="replace")
-        ref = diffuse_texture_reference(body)
+        ref = diffuse_texture_reference(body, shader_package=package, textures_root=TEX_ROOT)
         if not ref:
             errors.append(f"{package}.{shader_stem}: Shader props missing Diffuse Texture'...'")
             continue
