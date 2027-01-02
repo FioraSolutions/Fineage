@@ -74,6 +74,38 @@ public sealed class DoorGateConfirm3596EditModeTests
     }
 
     [Test]
+    public void Double_yes_invoke_sends_only_one_DoorGateAnswer()
+    {
+        int sentCount = 0;
+        var ask = new DoorGateConfirmAsk(
+            (_, onYes, _) =>
+            {
+                onYes();
+                onYes();
+                return true;
+            },
+            _ => sentCount++);
+        ask.Handle(DoorGateConfirmAsk.SysMsgOpenGate, "open?");
+        Assert.AreEqual(1, sentCount);
+    }
+
+    [Test]
+    public void Double_no_invoke_sends_only_one_DoorGateAnswer()
+    {
+        int sentCount = 0;
+        var ask = new DoorGateConfirmAsk(
+            (_, _, onNo) =>
+            {
+                onNo();
+                onNo();
+                return true;
+            },
+            _ => sentCount++);
+        ask.Handle(DoorGateConfirmAsk.SysMsgCloseGate, "close?");
+        Assert.AreEqual(1, sentCount);
+    }
+
+    [Test]
     public void IsGateConfirmMessage_matches_only_1140_and_1141()
     {
         Assert.IsTrue(DoorGateConfirmAsk.IsGateConfirmMessage(1140));

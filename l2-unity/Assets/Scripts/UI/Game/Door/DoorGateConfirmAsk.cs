@@ -40,12 +40,26 @@ public sealed class DoorGateConfirmAsk
             return;
 
         string prompt = ResolvePrompt(systemMessageId, resolvedText);
-        bool shown = _showQuestion(
-            prompt,
-            () => _sendAnswer(DoorGateAnswerNetMsg.Yes),
-            () => _sendAnswer(DoorGateAnswerNetMsg.No));
+        (Action onYes, Action onNo) = CreateOneShotAnswerActions();
+        bool shown = _showQuestion(prompt, onYes, onNo);
         if (!shown)
             Debug.LogWarning("[DoorGate] confirm sysmsg " + systemMessageId + " not shown: SystemMessageWindow unavailable.");
+    }
+
+    (Action Yes, Action No) CreateOneShotAnswerActions()
+    {
+        bool answered = false;
+        void SendOnce(int response)
+        {
+            if (answered)
+                return;
+            answered = true;
+            _sendAnswer(response);
+        }
+
+        return (
+            () => SendOnce(DoorGateAnswerNetMsg.Yes),
+            () => SendOnce(DoorGateAnswerNetMsg.No));
     }
 
     public static string ResolvePrompt(int systemMessageId, string resolvedText)
@@ -55,6 +69,11 @@ public sealed class DoorGateConfirmAsk
         return InterludeSystemMsgFormat.Format(systemMessageId, "");
     }
 
+    /// <summary>
+    /// Cancel uses <see cref="SystemMessageWindow.OnButtonClosed"/> (<c>CancelButton</c>). Unlike
+    /// <see cref="DialogBoxWindow"/>, this window is not pushed onto the Escape stack, so Escape alone
+    /// does not dismiss it or send a decline.
+    /// </summary>
     static bool ShowOnSystemMessageWindow(string messageText, Action onYes, Action onNo)
     {
         SystemMessageWindow window = SystemMessagePacketServices.Window;
@@ -65,8 +84,36 @@ public sealed class DoorGateConfirmAsk
         }
 
         window.ClearDialogHandlers();
-        window.OnButtonOk += onYes;
-        window.OnButtonClosed += onNo;
+        Action yesHandler = null;
+        Action noHandler = null;
+        var wired = true;
+
+        void UnwireHandlers()
+        {
+            if (!wired)
+                return;
+            wired = false;
+            if (yesHandler != null)
+                window.OnButtonOk -= yesHandler;
+            if (noHandler != null)
+                window.OnButtonClosed -= noHandler;
+            yesHandler = null;
+            noHandler = null;
+        }
+
+        yesHandler = () =>
+        {
+            UnwireHandlers();
+            onYes();
+        };
+        noHandler = () =>
+        {
+            UnwireHandlers();
+            onNo();
+        };
+
+        window.OnButtonOk += yesHandler;
+        window.OnButtonClosed += noHandler;
         window.ShowWindowDialogYesOrNot(messageText);
         return true;
     }
