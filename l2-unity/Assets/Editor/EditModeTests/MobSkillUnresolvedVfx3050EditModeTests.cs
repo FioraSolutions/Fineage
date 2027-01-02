@@ -12,10 +12,10 @@ using UnityEngine;
 public sealed class MobSkillUnresolvedVfx3050EditModeTests
 {
     const int MobUnresolvedBindingCount = 164;
-    const int AllowlistSkillCount = 5;
+    const int AllowlistSkillCount = 4;
     const int AllowlistedMissingReportRowBaselineCount = 84;
-    const int MobReadyBaselineCount = 159;
-    static readonly int[] UnresolvedMissingH5SkillIds = { 4144, 4159 };
+    const int MobReadyBaselineCount = 160;
+    static readonly int[] UnresolvedMissingH5SkillIds = { 4159 };
 
     const string AllowlistPath = "docs/interlude-ref/skills/mob-unresolved-vfx-allowlist.tsv";
     const string MissingRowsBaselinePath = "docs/interlude-ref/skills/mob-unresolved-vfx-missing-rows-baseline.tsv";
@@ -134,7 +134,7 @@ public sealed class MobSkillUnresolvedVfx3050EditModeTests
     }
 
     [Test]
-    public void Skills_4144_and_4159_resolve_unresolved_without_throw()
+    public void Skill_4159_resolves_unresolved_without_throw()
     {
         SkillVisualCatalog catalog = Catalog();
         foreach (int skillId in UnresolvedMissingH5SkillIds)

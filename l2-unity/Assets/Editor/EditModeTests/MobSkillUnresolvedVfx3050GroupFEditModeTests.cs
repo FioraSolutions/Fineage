@@ -3,16 +3,30 @@ using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
-/// Refs #3050 group F: H5 table rows name <c>l2_4614_skill</c> / <c>l2_4159_skill</c> classes absent from LineageSkillEffect.u;
-/// catalog returns Unresolved (fail-soft) without throwing.
+/// Refs #3050 group F: H5 <c>l2_4159_skill</c> absent from LineageSkillEffect.u — catalog returns Unresolved (fail-soft).
+/// Skill 4144 reuses Interlude <c>skill.mm.4143</c> through <c>skill_visual_effect=[4614]</c> → skillgrp desc (group F → IL desc ref).
 /// </summary>
 public sealed class MobSkillUnresolvedVfx3050GroupFEditModeTests
 {
-    static readonly (int SkillId, string ExpectedClassInMessage)[] GroupFSkills =
+    static readonly (int SkillId, string ExpectedClassInMessage)[] GroupFUnresolvedSkills =
     {
-        (4144, "l2_4614_skill"),
         (4159, "l2_4159_skill"),
     };
+
+    const int Skill4144ReferencedVisualId = 4614;
+    const string Skill4144InterludeVisualKey = "skill.mm.4143";
+
+    [Test]
+    public void Mob_skill_4144_ready_via_interlude_skillgrp_desc_reference_to_skill_mm_4143()
+    {
+        SkillVisualResolution resolution =
+            SkillVisualRuntime.Catalog().Resolve(4144, 1, MobSkillUnresolvedVfx3050EditModeTests.HasPrefab);
+        Assert.AreEqual(SkillVisualStatus.Ready, resolution.Status);
+        Assert.AreEqual(SkillVisualCatalog.SourceDesc, resolution.Source);
+        Assert.AreEqual(Skill4144InterludeVisualKey, resolution.VisualKey);
+        Assert.AreEqual(Skill4144ReferencedVisualId, resolution.ReferencedSkillId);
+        Assert.Greater(resolution.Actions.Count, 0);
+    }
 
     [TestCaseSource(nameof(GroupFUnresolvedCases))]
     public void Mob_group_F_skill_stays_unresolved_fail_soft_without_throw(int skillId, string h5Class)
@@ -31,7 +45,7 @@ public sealed class MobSkillUnresolvedVfx3050GroupFEditModeTests
     {
         var violations = MobSkillUnresolvedVfx3050EditModeTests.EvaluateLevelOneShrinkGuard(
             MobSkillUnresolvedVfx3050EditModeTests.HasPrefab);
-        foreach ((int skillId, _) in GroupFSkills)
+        foreach ((int skillId, _) in GroupFUnresolvedSkills)
         {
             Assert.IsFalse(
                 violations.Exists(v => v.Contains("skill=" + skillId) && v.Contains("new failure")),
@@ -41,9 +55,9 @@ public sealed class MobSkillUnresolvedVfx3050GroupFEditModeTests
 
     static IEnumerable<TestCaseData> GroupFUnresolvedCases()
     {
-        for (int i = 0; i < GroupFSkills.Length; i++)
+        for (int i = 0; i < GroupFUnresolvedSkills.Length; i++)
         {
-            (int skillId, string h5Class) = GroupFSkills[i];
+            (int skillId, string h5Class) = GroupFUnresolvedSkills[i];
             yield return new TestCaseData(skillId, h5Class).SetName("Skill_" + skillId);
         }
     }

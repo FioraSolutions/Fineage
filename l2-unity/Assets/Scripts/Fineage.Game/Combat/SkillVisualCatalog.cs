@@ -270,20 +270,99 @@ public sealed class SkillVisualCatalog
             return h5Result;
         }
 
-        List<UskAction> refRows;
-        HashSet<string> refNames;
-        if (refId == h5Result.SkillId || !TrySingleUskSkill(refId, out refRows, out refNames))
+        if (refId == h5Result.SkillId)
             return h5Result;
 
-        var fallback = new SkillVisualResolution
+        SkillVisualResolution refVisual;
+        if (TryResolveInterludeReferenceUsk(h5Result.SkillId, h5Result.Level, refId, source, hasAsset, out refVisual))
+            return refVisual;
+
+        return h5Result;
+    }
+
+    /// <summary>
+    /// When an unresolved table row points at skillgrp <c>desc=&lt;refId&gt;</c> (retail <c>skill_visual_effect</c> indirection),
+    /// reuse the referenced skill's Interlude <c>skillgrp.desc</c> skill.usk visual (e.g. mob 4144 → 4614 → <c>skill.mm.4143</c>).
+    /// </summary>
+    bool TryResolveInterludeReferenceUsk(
+        int skillId,
+        int level,
+        int refId,
+        string source,
+        Func<string, bool> hasAsset,
+        out SkillVisualResolution result)
+    {
+        result = null;
+        if (refId <= 0 || refId == skillId)
+            return false;
+
+        string refDesc = null;
+        Dictionary<int, string> refLevels;
+        if (_descBySkillLevel.TryGetValue(refId, out refLevels) && refLevels != null)
         {
-            SkillId = h5Result.SkillId,
-            Level = h5Result.Level,
+            if (!refLevels.TryGetValue(level, out refDesc) || string.IsNullOrWhiteSpace(refDesc))
+                refLevels.TryGetValue(1, out refDesc);
+        }
+
+        refDesc = (refDesc ?? string.Empty).Trim();
+        if (refDesc.Length > 0)
+        {
+            List<UskAction> rows;
+            string className;
+            if (TryMatchDesc(refDesc, out className, out rows))
+            {
+                result = new SkillVisualResolution
+                {
+                    SkillId = skillId,
+                    Level = level,
+                    Status = SkillVisualStatus.None
+                };
+                FillFromActions(result, SourceDesc, className, rows, hasAsset);
+                result.ReferencedSkillId = refId;
+                return true;
+            }
+        }
+
+        List<UskAction> refRows;
+        HashSet<string> refNames;
+        if (!TrySingleUskSkill(refId, out refRows, out refNames))
+            return false;
+
+        result = new SkillVisualResolution
+        {
+            SkillId = skillId,
+            Level = level,
             Status = SkillVisualStatus.None
         };
-        FillFromActions(fallback, SourceUsk, refRows[0].ClassName, refRows, hasAsset);
-        fallback.ReferencedSkillId = refId;
-        return fallback;
+        FillFromActions(result, SourceUsk, refRows[0].ClassName, refRows, hasAsset);
+        result.ReferencedSkillId = refId;
+        return true;
+    }
+
+    bool TryResolveInterludeReferenceUskFromTableSource(
+        SkillVisualResolution request,
+        string source,
+        Func<string, bool> hasAsset,
+        out SkillVisualResolution result)
+    {
+        result = null;
+        int refId;
+        bool conflict;
+        if (!TryReferencedVisualSkillId(source, out refId, out conflict))
+        {
+            if (conflict)
+            {
+                Debug.LogError(
+                    "[SkillVisual] skill=" + request.SkillId.ToString(CultureInfo.InvariantCulture) +
+                    " level=" + request.Level.ToString(CultureInfo.InvariantCulture) +
+                    ": unresolved table row source '" + source +
+                    "' names different reference ids in desc=<id> and l2_<id>_skill; Interlude skillgrp.desc fallback not used");
+            }
+
+            return false;
+        }
+
+        return TryResolveInterludeReferenceUsk(request.SkillId, request.Level, refId, source, hasAsset, out result);
     }
 
     /// <summary>
@@ -439,6 +518,9 @@ public sealed class SkillVisualCatalog
             if (h5Class.Length == 0 || !_h5Classes.Contains(h5Class) ||
                 !_h5ByClass.TryGetValue(h5Class, out rows) || rows.Count == 0)
             {
+                SkillVisualResolution refVisual;
+                if (TryResolveInterludeReferenceUskFromTableSource(result, row.Source, hasAsset, out refVisual))
+                    return refVisual;
                 return MarkUnresolvedMissingH5Placement(result, row, h5Class);
             }
             FillFromActions(result, SourceH5Placement, h5Class, rows, hasAsset);

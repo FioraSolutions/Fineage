@@ -9,13 +9,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWLIST = ROOT / "l2-unity/docs/interlude-ref/skills/mob-unresolved-vfx-allowlist.tsv"
 H5_PLACEMENT = ROOT / "l2-unity/docs/interlude-ref/skill-effects-h5-placement.tsv"
+LINEAGEEFFECT_CLASSES = ROOT / "l2-unity/docs/interlude-ref/scripts/lineageeffect.classes.txt"
+SKILLGRP = ROOT / "l2-unity/docs/interlude-ref/dats/skillgrp.tsv"
+SKILL_EFFECT_PLACEMENT = ROOT / "l2-unity/docs/interlude-ref/skills/skill-effect-placement.tsv"
 VISUAL_TABLE = (
     ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/SkillVisual/skill-visual-table.txt"
 )
 
 MOB_UNRESOLVED_COUNT = 164
-ALLOWLIST_SKILL_COUNT = 5
-MOB_READY_BASELINE = 159
+ALLOWLIST_SKILL_COUNT = 4
+MOB_READY_BASELINE = 160
 
 
 def load_allowlist_skill_ids() -> set[int]:
@@ -81,6 +84,50 @@ def is_degenerate_h5_emitter_row(row: dict[str, str]) -> bool:
     return True
 
 
+GROUP_E_ALLOWLIST = {4584, 4656, 4776}
+GROUP_F_ALLOWLIST = {4159}
+SKILL_4144_REF_VISUAL = 4614
+SKILL_4144_IL_VISUAL = "skill.mm.4143"
+
+
+def load_lineageeffect_class_stems() -> set[str]:
+    stems: set[str] = set()
+    for line in LINEAGEEFFECT_CLASSES.read_text(encoding="utf-8").splitlines():
+        stem = line.strip().lower()
+        if stem and not stem.startswith("#"):
+            stems.add(stem)
+    return stems
+
+
+def skillgrp_desc_lv1(skill_id: int) -> str:
+    header = SKILLGRP.read_text(encoding="utf-8").splitlines()[0].split("\t")
+    col = {name: i for i, name in enumerate(header)}
+    for line in SKILLGRP.read_text(encoding="utf-8").splitlines()[1:]:
+        if not line.strip():
+            continue
+        cols = line.split("\t")
+        if int(cols[col["skill_id"]]) != skill_id:
+            continue
+        if int(cols[col["skill_level"]]) != 1:
+            continue
+        return cols[col["desc"]].strip()
+    return ""
+
+
+def has_skill_usk_visual(visual_key: str) -> bool:
+    header = SKILL_EFFECT_PLACEMENT.read_text(encoding="utf-8").splitlines()[0].split("\t")
+    col = {name: i for i, name in enumerate(header)}
+    needle = visual_key.strip().lower()
+    for line in SKILL_EFFECT_PLACEMENT.read_text(encoding="utf-8").splitlines()[1:]:
+        if not line.strip():
+            continue
+        cols = line.split("\t")
+        key = cols[col["visual_key"]].strip().lower() if "visual_key" in col else ""
+        if key == needle:
+            return True
+    return False
+
+
 class MobUnresolvedVfx3050BaselineTests(unittest.TestCase):
     def test_mob_unresolved_and_allowlist_counts(self) -> None:
         mob = load_mob_unresolved_skill_ids()
@@ -99,6 +146,26 @@ class MobUnresolvedVfx3050BaselineTests(unittest.TestCase):
         self.assertEqual("5006", row["skill_id"])
         self.assertEqual("casting", row["phase"])
         self.assertTrue(is_degenerate_h5_emitter_row(row))
+
+    def test_skill_4144_interlude_retail_chain_skill_visual_effect_to_skill_mm_4143(self) -> None:
+        ref_desc = skillgrp_desc_lv1(SKILL_4144_REF_VISUAL)
+        self.assertEqual(SKILL_4144_IL_VISUAL, ref_desc)
+        self.assertTrue(has_skill_usk_visual(SKILL_4144_IL_VISUAL))
+        self.assertNotIn(4144, load_allowlist_skill_ids())
+
+    def test_group_E_allowlist_effect_classes_absent_from_interlude_lineageeffect_u(self) -> None:
+        il_stems = load_lineageeffect_class_stems()
+        allow = load_allowlist_skill_ids()
+        self.assertEqual(GROUP_E_ALLOWLIST, allow - GROUP_F_ALLOWLIST)
+        missing: dict[int, set[str]] = {
+            4584: {"s_u099_rapier_ca_a"},
+            4656: {"s_u820_magic_cs", "s_u820_magic_fl", "s_u820_magic_long_ca", "s_u820_magic_ta"},
+            4776: {"s_u215_ca", "s_u215_ca_sp"},
+        }
+        for skill_id, stems in missing.items():
+            self.assertIn(skill_id, allow)
+            for stem in stems:
+                self.assertNotIn(stem.lower(), il_stems, f"skill {skill_id} stem {stem}")
 
 
 if __name__ == "__main__":

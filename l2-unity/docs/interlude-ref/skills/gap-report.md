@@ -213,11 +213,18 @@ Mob skill `5006` (Frintezza's Melody) is Ready with zero particle actions: the H
 `l2_5006_skill` casting row is a placeholder export with no `EffectClass`, `effect_super`, or
 particle props; `SkillVisualCatalog` skips it like `EtcEffect` / `bChangeHand` rows (#3050 group D).
 
-Skills **4144** and **4159** reference `l2_4614_skill` and `l2_4159_skill` in
-the step-3 table, but those classes are not exported in this client's
-LineageSkillEffect.u. `MarkUnresolvedMissingH5Placement` returns
-`SkillVisualStatus.Unresolved` fail-soft (ani_char + sound only); they stay on
-`mob-unresolved-vfx-allowlist.tsv` group **F** without shrinking.
+Skill **4144** (`skill_visual_effect=[4614]` in `skillgrp-supplement.txt`) reuses
+Interlude **skillgrp** skill **4614** whose `desc` is **`skill.mm.4143`**
+(`skill-effect-placement.tsv` / `skill.usk`). When the step-3 table names missing
+H5 class `l2_4614_skill`, `SkillVisualCatalog` follows that reference id to the
+referenced skill's Interlude `skillgrp.desc` skill.usk visual (Ready at L1;
+`ReferencedSkillId=4614`).
+
+Skill **4159** references `l2_4159_skill` in the step-3 table, but that class is
+not exported in this client's LineageSkillEffect.u and skill **4159** has no
+Interlude `skillgrp.desc` or `skill.usk` row. `MarkUnresolvedMissingH5Placement`
+returns `SkillVisualStatus.Unresolved` fail-soft; it stays on
+`mob-unresolved-vfx-allowlist.tsv` group **F**.
 
 ## Sonic Blaster (skill 6) — no player flying blade in this client
 

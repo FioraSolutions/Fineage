@@ -8,8 +8,8 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 /// <summary>
-/// #3050: skills 4144/4159 have unresolved H5 placement rows — Resolve must fail soft (log once, no VFX)
-/// and must not prevent mob cast body animation from running.
+/// #3050: skill 4159 has an unresolved H5 placement row — Resolve must fail soft (log once, no VFX)
+/// and must not prevent mob cast body animation from running. (4144 maps via Interlude skillgrp.desc ref 4614 → skill.mm.4143.)
 /// </summary>
 public sealed class SkillVisualResolveFailSoft3050EditModeTests
 {
@@ -156,7 +156,6 @@ public sealed class SkillVisualResolveFailSoft3050EditModeTests
         _spawned.Clear();
     }
 
-    [TestCase(4144)]
     [TestCase(4159)]
     public void Resolve_fail_soft_returns_unresolved_not_throw(int skillId)
     {
@@ -166,7 +165,6 @@ public sealed class SkillVisualResolveFailSoft3050EditModeTests
         Assert.Greater(resolution.MissingAssets.Count, 0);
     }
 
-    [TestCase(4144)]
     [TestCase(4159)]
     public void Dispatch_logs_one_unresolved_error_and_spawns_no_vfx(int skillId)
     {
@@ -190,7 +188,6 @@ public sealed class SkillVisualResolveFailSoft3050EditModeTests
         LogAssert.NoUnexpectedReceived();
     }
 
-    [TestCase(4144)]
     [TestCase(4159)]
     public void Creature_cast_logs_once_starts_session_and_crossfades_body(int skillId)
     {
