@@ -137,6 +137,7 @@ public partial class DialogBoxWindow : L2PopupWindow
 
         RegisterKeyboard();
         ApplyButtonLabels();
+        EnsureDialogLocaleHook();
     }
 
     public const string ContainerName = "DialogBoxRoot";

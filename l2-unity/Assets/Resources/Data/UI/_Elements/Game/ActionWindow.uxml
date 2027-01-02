@@ -6,15 +6,15 @@
         <ui:VisualElement name="Interior" picking-mode="Ignore" class="il-native-action-interior">
             <ui:VisualElement name="Content" class="il-native-action-content">
                 <ui:VisualElement name="BasicCategory" class="il-native-action-category">
-                    <ui:Label name="BasicTitle" text="Basic" picking-mode="Ignore" class="il-native-action-category-title" />
+                    <ui:Label name="BasicTitle" text="" picking-mode="Ignore" class="il-native-action-category-title" />
                     <ui:VisualElement name="BasicSlots" class="il-native-action-category-slots" />
                 </ui:VisualElement>
                 <ui:VisualElement name="PartyCategory" class="il-native-action-category il-native-action-category--follow">
-                    <ui:Label name="PartyTitle" text="Party" picking-mode="Ignore" class="il-native-action-category-title" />
+                    <ui:Label name="PartyTitle" text="" picking-mode="Ignore" class="il-native-action-category-title" />
                     <ui:VisualElement name="PartySlots" class="il-native-action-category-slots" />
                 </ui:VisualElement>
                 <ui:VisualElement name="SocialCategory" class="il-native-action-category il-native-action-category--follow">
-                    <ui:Label name="SocialTitle" text="Social" picking-mode="Ignore" class="il-native-action-category-title" />
+                    <ui:Label name="SocialTitle" text="" picking-mode="Ignore" class="il-native-action-category-title" />
                     <ui:VisualElement name="SocialSlots" class="il-native-action-category-slots" />
                 </ui:VisualElement>
             </ui:VisualElement>

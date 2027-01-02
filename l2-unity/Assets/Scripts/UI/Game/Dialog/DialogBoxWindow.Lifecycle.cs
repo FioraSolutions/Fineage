@@ -173,6 +173,16 @@ public partial class DialogBoxWindow : L2PopupWindow
         SetReadingText("");
     }
 
+    /// <summary>Replaces the visible question while the modal gate is active (language switch).</summary>
+    public bool TryRefreshVisibleMessage(string message)
+    {
+        if (!_gate.InUse || _text == null)
+            return false;
+
+        ApplyMessage(message);
+        return true;
+    }
+
     private void SetReadingText(string text)
     {
         if (_readingText != null)

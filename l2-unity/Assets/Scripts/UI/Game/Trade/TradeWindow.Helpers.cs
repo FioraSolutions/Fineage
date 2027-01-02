@@ -82,6 +82,7 @@ public partial class TradeWindow : L2PopupWindow
         InterludeButtonLabel.Wire(_cancelButton, "CancelButton", "TradeWnd", OnCancelClicked);
         InterludeButtonLabel.Wire(_moveButton, "MoveButton", "TradeWnd", OnMoveClicked);
         ApplyButtonLabels();
+        ApplyTradeStaticLabels();
     }
 
     /// <summary>

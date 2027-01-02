@@ -27,6 +27,7 @@ public partial class PartyInvitationWindow : L2PopupWindow
     private void WirePartyPacketServices()
     {
         PartyPacketServices.Bind(partyInvite: this);
+        RegisterPartyInvitationLocaleHook();
     }
 
     /// <summary>
