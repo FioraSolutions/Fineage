@@ -80,9 +80,9 @@ public static partial class WeaponHeroEffect
     }
 
     /// <summary>
-    /// Blade axis in weapon-root local space pointing from grip/hilt toward the blade tip (+X length, +Y width, +Z thickness).
-    /// Prefers Sword_Base -> Sword_Tip markers when span matches mesh (retail socket vector). Stale markers fall
-    /// back to dominant mesh bounds oriented by <see cref="WeaponBladeAxisCatalog"/> retail FBX Sword_Tip→Base.
+    /// Blade axis in weapon-root local space: base→tip (+X length for UE offsets).
+    /// Trusts <c>Sword_Tip</c>/<c>Sword_Base</c> only when span matches mesh and direction matches vertex taper;
+    /// otherwise mesh geometry (#3021).
     /// </summary>
     public static bool TryGetWeaponBladeAxes(Transform weaponRoot, out Vector3 lengthAxis, out Vector3 widthAxis, out Vector3 thicknessAxis)
     {
@@ -92,33 +92,29 @@ public static partial class WeaponHeroEffect
         if (weaponRoot == null)
             return false;
 
-        Vector3 along = Vector3.zero;
+        if (!WeaponBladeGeometry.TryComputeBladeEndsInRoot(weaponRoot, out WeaponBladeGeometry.BladeEnds geometry))
+            return false;
+
+        Vector3 along = geometry.AlongInRoot;
         Transform tipMarker = FindChildRecursive(weaponRoot, "Sword_Tip");
         Transform baseMarker = FindChildRecursive(weaponRoot, "Sword_Base");
         if (tipMarker != null && baseMarker != null)
         {
             Vector3 baseInRoot = weaponRoot.InverseTransformPoint(baseMarker.position);
             Vector3 tipInRoot = weaponRoot.InverseTransformPoint(tipMarker.position);
-            along = tipInRoot - baseInRoot;
-            float markerSpan = along.magnitude;
-            if (TryGetDominantMeshSpanInRoot(weaponRoot, out float meshSpan))
-            {
-                float relErr = Mathf.Abs(markerSpan - meshSpan) / Mathf.Max(meshSpan, 1e-6f);
-                bool markersTrustworthy = markerSpan > 1e-6f
-                    && meshSpan > 1e-6f
-                    && relErr <= MarkerSpanRelativeTolerance;
-                if (!markersTrustworthy && meshSpan > 1e-6f)
-                {
-                    LogStaleMarkersOnce(weaponRoot, markerSpan, meshSpan, relErr);
-                    along = Vector3.zero;
-                }
-            }
-        }
+            Vector3 markerAlong = tipInRoot - baseInRoot;
+            float markerSpan = markerAlong.magnitude;
+            float relErr = Mathf.Abs(markerSpan - geometry.SpanMeters) / Mathf.Max(geometry.SpanMeters, 1e-6f);
+            bool oppose = WeaponBladeGeometry.MarkersOpposeGeometry(tipInRoot, baseInRoot, geometry);
+            bool preferNamedSockets = geometry.DominantAxisIndex != 0 || !geometry.TipFromTaper;
+            bool markersTrustworthy = markerSpan > 1e-6f
+                && relErr <= MarkerSpanRelativeTolerance
+                && (preferNamedSockets || !oppose);
 
-        if (along.sqrMagnitude < 1e-10f)
-        {
-            if (!TryComputeAlongFromMeshDominantAxis(weaponRoot, out along))
-                return false;
+            if (markersTrustworthy)
+                along = markerAlong;
+            else if (markerSpan > 1e-6f && geometry.SpanMeters > 1e-6f)
+                LogStaleMarkersOnce(weaponRoot, markerSpan, geometry.SpanMeters, relErr, oppose, geometry.TipFromTaper);
         }
 
         if (along.sqrMagnitude < 1e-10f)
@@ -131,50 +127,20 @@ public static partial class WeaponHeroEffect
         return true;
     }
 
-    static bool TryGetDominantMeshSpanInRoot(Transform weaponRoot, out float span)
-    {
-        span = 0f;
-        if (!TryGetWeaponMeshBounds(weaponRoot, out Transform meshXf, out Bounds localBounds))
-            return false;
-        if (!TryBladeMinMaxLocal(localBounds, out Vector3 minLocal, out Vector3 maxLocal))
-            return false;
-
-        Vector3 endA = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
-        Vector3 endB = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(maxLocal));
-        span = Vector3.Distance(endA, endB);
-        return span > 1e-6f;
-    }
-
-    static bool TryComputeAlongFromMeshDominantAxis(Transform weaponRoot, out Vector3 along) =>
-        TryComputeBladeAlongInRoot(weaponRoot, out along);
-
-    /// <summary>
-    /// Blade direction in weapon-root local space when committed markers are stale: dominant mesh
-    /// bounds oriented to retail FBX Sword_Tip→Sword_Base from <see cref="WeaponBladeAxisCatalog"/>.
-    /// </summary>
+    /// <summary>Stale-marker / missing-marker fallback shared with <see cref="WeaponGlowAxis"/>.</summary>
     public static bool TryComputeBladeAlongInRoot(Transform weaponRoot, out Vector3 alongInRoot)
     {
         alongInRoot = Vector3.zero;
-        if (weaponRoot == null)
+        if (!WeaponBladeGeometry.TryComputeBladeEndsInRoot(weaponRoot, out WeaponBladeGeometry.BladeEnds ends))
             return false;
-
-        if (!TryGetWeaponMeshBounds(weaponRoot, out Transform meshXf, out Bounds localBounds))
-            return false;
-        if (!TryBladeMinMaxLocal(localBounds, out Vector3 minLocal, out Vector3 maxLocal))
-            return false;
-
-        Vector3 minInRoot = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
-        Vector3 maxInRoot = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(maxLocal));
-        WeaponBladeAxisCatalog.TryGetForWeaponRoot(weaponRoot, out WeaponBladeAxisCatalog.Entry entry);
-        alongInRoot = WeaponBladeAxisCatalog.OrientBoundsAlongToRetail(minInRoot, maxInRoot, entry);
+        alongInRoot = ends.AlongInRoot;
         return alongInRoot.sqrMagnitude >= 1e-10f;
     }
 
     /// <summary>
-    /// Root-local Sword_Tip / Sword_Base positions for prefab bake: retail sockets when span matches mesh,
-    /// otherwise bound ends oriented like <see cref="TryComputeBladeAlongInRoot"/>.
+    /// Root-local Sword_Tip / Sword_Base for prefab bake: geometry taper ends (not naive bound labels).
     /// </summary>
-    public static bool TryResolveRetailMarkerLocalsOnRoot(
+    public static bool TryResolveGeometryMarkerLocalsOnRoot(
         Transform weaponRoot,
         out Vector3 tipInRoot,
         out Vector3 baseInRoot,
@@ -185,47 +151,22 @@ public static partial class WeaponHeroEffect
         if (weaponRoot == null)
             return false;
 
-        if (!TryGetWeaponMeshBounds(weaponRoot, out Transform meshXf, out Bounds localBounds))
+        if (!WeaponBladeGeometry.TryComputeBladeEndsInRoot(weaponRoot, out WeaponBladeGeometry.BladeEnds ends))
             return false;
 
-        if (WeaponBladeAxisCatalog.TryGetForWeaponRoot(weaponRoot, out WeaponBladeAxisCatalog.Entry catalog)
-            && catalog.SocketSpanMeters > 1e-3f
-            && catalog.RetailTip.sqrMagnitude > 1e-8f
-            && catalog.RetailBase.sqrMagnitude > 1e-8f)
-        {
-            tipInRoot = catalog.RetailTip;
-            baseInRoot = catalog.RetailBase;
-            referenceSpan = catalog.SocketSpanMeters;
-            return true;
-        }
-
-        if (!TryBladeMinMaxLocal(localBounds, out Vector3 minLocal, out Vector3 maxLocal))
-            return false;
-
-        Vector3 minInRoot = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
-        Vector3 maxInRoot = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(maxLocal));
-        WeaponBladeAxisCatalog.TryGetForWeaponRoot(weaponRoot, out WeaponBladeAxisCatalog.Entry entry);
-        Vector3 along = WeaponBladeAxisCatalog.OrientBoundsAlongToRetail(minInRoot, maxInRoot, entry);
-        if (along.sqrMagnitude < 1e-10f)
-            return false;
-
-        // along points tip→base; retail marker vector is tip minus base.
-        if (Vector3.Dot(along.normalized, (minInRoot - maxInRoot).normalized) >= 0f)
-        {
-            tipInRoot = minInRoot;
-            baseInRoot = maxInRoot;
-        }
-        else
-        {
-            tipInRoot = maxInRoot;
-            baseInRoot = minInRoot;
-        }
-
-        referenceSpan = Vector3.Distance(tipInRoot, baseInRoot);
+        tipInRoot = ends.TipInRoot;
+        baseInRoot = ends.BaseInRoot;
+        referenceSpan = ends.SpanMeters;
         return referenceSpan > 1e-6f;
     }
 
-    static void LogStaleMarkersOnce(Transform weaponRoot, float markerSpan, float meshSpan, float relErrPercent)
+    static void LogStaleMarkersOnce(
+        Transform weaponRoot,
+        float markerSpan,
+        float meshSpan,
+        float relErrPercent,
+        bool opposedGeometry,
+        bool taperConfident)
     {
         if (weaponRoot == null)
             return;
@@ -242,7 +183,10 @@ public static partial class WeaponHeroEffect
             "m disagrees with mesh dominant-axis span " + meshSpan.ToString("F4") + "m by " +
             (relErrPercent * 100f).ToString("F1") + "% (max " +
             (MarkerSpanRelativeTolerance * 100f).ToString("F1") +
-            "%) on '" + weaponRoot.name +
+            "%)"
+            + (opposedGeometry && taperConfident ? "; opposed confident vertex taper" : "")
+            + (opposedGeometry && !taperConfident ? "; opposed ambiguous taper" : "")
+            + " on '" + weaponRoot.name +
             "'; using mesh geometry for hero glow axis (rebake prefab markers per #3021).");
     }
 
@@ -293,29 +237,6 @@ public static partial class WeaponHeroEffect
         float y = offsetYUu * UuToMeters;
         float z = offsetZUu * UuToMeters;
         return lengthAxis * x + widthAxis * y + thicknessAxis * z;
-    }
-
-    static bool TryGetWeaponMeshBounds(Transform weaponRoot, out Transform meshXf, out Bounds localBounds)
-    {
-        meshXf = null;
-        localBounds = default;
-        MeshFilter mf = weaponRoot.GetComponentInChildren<MeshFilter>();
-        if (mf != null && mf.sharedMesh != null)
-        {
-            meshXf = mf.transform;
-            localBounds = mf.sharedMesh.bounds;
-            return true;
-        }
-
-        SkinnedMeshRenderer smr = weaponRoot.GetComponentInChildren<SkinnedMeshRenderer>();
-        if (smr != null && smr.sharedMesh != null)
-        {
-            meshXf = smr.transform;
-            localBounds = smr.sharedMesh.bounds;
-            return true;
-        }
-
-        return false;
     }
 
     static bool TryBladeMinMaxLocal(Bounds bounds, out Vector3 minLocal, out Vector3 maxLocal)

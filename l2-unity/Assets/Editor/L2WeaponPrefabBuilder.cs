@@ -212,11 +212,15 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             return false;
         }
 
-        WeaponHeroEffect.TryResolveRetailMarkerLocalsOnRoot(
-            destRoot,
-            out Vector3 tipRoot,
-            out Vector3 baseRoot,
-            out referenceSpan);
+        if (!WeaponHeroEffect.TryResolveGeometryMarkerLocalsOnRoot(
+                destRoot,
+                out Vector3 tipRoot,
+                out Vector3 baseRoot,
+                out referenceSpan))
+        {
+            return false;
+        }
+
         tip.localPosition = tipRoot;
         bladeBase.localPosition = baseRoot;
         return referenceSpan > 1e-6f;

@@ -99,7 +99,12 @@ public static class WeaponSwordMarkerBake
             Vector3 baseMeshLocal = MarkerToMeshLocal(baseSocket, srcMeshXf);
             float socketSpan = Vector3.Distance(tipMeshLocal, baseMeshLocal);
             float relErr = Mathf.Abs(socketSpan - boundsSpan) / Mathf.Max(boundsSpan, 1e-6f);
-            if (relErr <= SpanRelativeTolerance && socketSpan > 1e-6f)
+            Vector3 tipInRoot = srcRoot.InverseTransformPoint(tipSocket.position);
+            Vector3 baseInRoot = srcRoot.InverseTransformPoint(baseSocket.position);
+            bool oppose = WeaponBladeGeometry.TryComputeBladeEndsInRoot(srcRoot, out WeaponBladeGeometry.BladeEnds geom)
+                && WeaponBladeGeometry.MarkersOpposeGeometry(tipInRoot, baseInRoot, geom);
+            if (relErr <= SpanRelativeTolerance && socketSpan > 1e-6f
+                && (!geom.TipFromTaper || !oppose))
             {
                 tipLocal = tipMeshLocal;
                 baseLocal = baseMeshLocal;
@@ -108,7 +113,14 @@ public static class WeaponSwordMarkerBake
             }
         }
 
-        // Handmade / mis-scaled sockets: retail blade length follows imported mesh vertices.
+        if (WeaponBladeGeometry.TryComputeBladeEndsInRoot(srcRoot, out WeaponBladeGeometry.BladeEnds ends))
+        {
+            tipLocal = meshXf.InverseTransformPoint(srcRoot.TransformPoint(ends.TipInRoot));
+            baseLocal = meshXf.InverseTransformPoint(srcRoot.TransformPoint(ends.BaseInRoot));
+            referenceSpan = ends.SpanMeters;
+            return true;
+        }
+
         tipLocal = boundsMin;
         baseLocal = boundsMax;
         referenceSpan = boundsSpan;

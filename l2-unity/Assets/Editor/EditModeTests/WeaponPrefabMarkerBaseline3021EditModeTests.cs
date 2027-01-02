@@ -30,7 +30,6 @@ public sealed class WeaponPrefabMarkerBaseline3021EditModeTests
     [Test]
     public void Prefabs_not_in_baseline_must_have_non_degenerate_marker_span()
     {
-        const float minHealthySpanM = 0.05f;
         LoadBaseline(out HashSet<string> degenerate, out HashSet<string> missing);
         HashSet<string> backlog = new HashSet<string>(degenerate);
         backlog.UnionWith(missing);
@@ -56,8 +55,21 @@ public sealed class WeaponPrefabMarkerBaseline3021EditModeTests
             }
 
             float span = Vector3.Distance(tip.localPosition, bladeBase.localPosition);
-            if (span < minHealthySpanM)
-                badOrphans.Add(stem + " (span " + span.ToString("F4") + "m)");
+            MeshFilter mf = prefab.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null)
+            {
+                badOrphans.Add(stem + " (no MeshFilter for span check)");
+                continue;
+            }
+
+            Assert.IsTrue(
+                WeaponSwordMarkerBake.TryDominantAxisBoundsLocal(
+                    mf.sharedMesh.bounds,
+                    out _,
+                    out _,
+                    out float meshSpan));
+            if (!WeaponSwordMarkerBake.ValidateBakedSpan(meshSpan, span, out string err))
+                badOrphans.Add(stem + " (" + err + ")");
         }
 
         Assert.IsEmpty(
@@ -107,7 +119,7 @@ public sealed class WeaponPrefabMarkerBaseline3021EditModeTests
         Assert.IsTrue(
             WeaponSwordMarkerBake.ValidateBakedSpan(meshSpan, bakedSpan, out string err),
             err);
-        Assert.Less(tip.localPosition.x, bladeBase.localPosition.x, "tip at min X");
+        Assert.Greater(tip.localPosition.x, bladeBase.localPosition.x, "bow geometry tip at +X limb");
     }
 
     static void LoadBaseline(out HashSet<string> degenerate, out HashSet<string> missing)

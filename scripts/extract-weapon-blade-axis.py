@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Lossless retail FBX Sword_Tip/Sword_Base blade frame for LineageWeapons (Refs #3021).
+"""Analysis dump: FBX socket positions + mesh bounds for LineageWeapons (Refs #3021).
 
-Writes l2-unity/docs/interlude-ref/weapon-blade-axis.tsv and a copy under StreamingAssets for runtime.
-along_* = normalize(retail Sword_Tip - Sword_Base) when both sockets exist and span > 1mm; else empty.
+Writes **docs only** `l2-unity/docs/interlude-ref/weapon-blade-axis.tsv`. Not loaded at runtime.
+along_* = normalize(FBX object named Sword_Tip − Sword_Base) — names are NOT geometry-verified.
+Use `scripts/render-hero-weapon-axis-png.py` / geometry verify JSON for blade tip side.
 """
 from __future__ import annotations
 
@@ -19,7 +20,6 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 MODELS = REPO / "l2-unity/Assets/Resources/Data/Animations/LineageWeapons/Models"
 DOC_TSV = REPO / "l2-unity/docs/interlude-ref/weapon-blade-axis.tsv"
-RUNTIME_TSV = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/weapon-blade-axis.tsv"
 WEAPONGRP = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Weapongrp_interlude.txt"
 
 BLENDER = Path("/tmp/blade_analyze.py")
@@ -148,7 +148,6 @@ def main() -> int:
         print(f"would write {len(rows)} rows")
         return 0
     write_tsv(rows, DOC_TSV)
-    write_tsv(rows, RUNTIME_TSV)
     print(f"wrote {len(rows)} rows to {DOC_TSV.relative_to(REPO)}")
     return 0
 

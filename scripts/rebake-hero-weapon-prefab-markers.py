@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Rebake Sword_Tip / Sword_Base on Infinity hero prefabs from retail FBX socket positions.
+"""Rebake Sword_Tip / Sword_Base on Infinity hero prefabs from mesh geometry taper (#3021).
 
-Places Sword_Tip at imported Sword_Tip and Sword_Base at imported Sword_Base (no min-X heuristic).
-Refs #3021 PR2.
+Sockets on imported FBX lie on bound extremes but Sword_Tip/Sword_Base names are wrong on some swords (6611/6612).
 """
 from __future__ import annotations
 
@@ -34,36 +33,58 @@ HERO_STEMS = [
     "the_pole_of_hero_m00_wp",
 ]
 
-SOCKET_BLENDER = r'''
+GEOM_BLENDER = r'''
 import bpy, json, math, os
+from mathutils import Vector
 path = os.environ["FINEAGE_WEAPON_FBX"]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=path)
-socks = {}
-for obj in bpy.context.scene.objects:
-    if obj.name in ("Sword_Tip", "Sword_Base"):
-        p = obj.matrix_world.translation
-        socks[obj.name] = [p.x, p.y, p.z]
-o = [x for x in bpy.context.scene.objects if x.type == "MESH"][0]
-vs = [o.matrix_world @ v.co for v in o.data.vertices]
-xs = [v.x for v in vs]
-ys = [v.y for v in vs]
-zs = [v.z for v in vs]
-spans = {"x": max(xs)-min(xs), "y": max(ys)-min(ys), "z": max(zs)-min(zs)}
-dom = max(spans, key=spans.get)
-span = spans[dom]
-if "Sword_Tip" not in socks or "Sword_Base" not in socks:
-    raise SystemExit("missing sockets")
-print(json.dumps({"tip": socks["Sword_Tip"], "base": socks["Sword_Base"], "span": span}))
+mesh = next(o for o in bpy.context.scene.objects if o.type == "MESH")
+verts = [mesh.matrix_world @ v.co for v in mesh.data.vertices]
+axis = 0
+mn = [min(v[i] for v in verts) for i in range(3)]
+mx = [max(v[i] for v in verts) for i in range(3)]
+spans = [mx[i]-mn[i] for i in range(3)]
+axis = spans.index(max(spans))
+lo, hi = mn[axis], mx[axis]
+span = hi - lo
+band = max(span * 0.08, 1e-5)
+o1, o2 = (1, 2) if axis==0 else (0, 2) if axis==1 else (0, 1)
+
+def cross(lo, hi):
+    band_v = [v for v in verts if lo <= v[axis] <= hi]
+    if len(band_v) < 5: return 0.0
+    ys = [v[o1] for v in band_v]; zs = [v[o2] for v in band_v]
+    return (max(ys)-min(ys)) * (max(zs)-min(zs))
+
+lc, hc = cross(lo, lo+band), cross(hi-band, hi)
+if lc < hc * 0.85: tip_at_max = False
+elif hc < lc * 0.85: tip_at_max = True
+else: tip_at_max = abs(hi) >= abs(mn[axis] if axis else lo)
+
+def pt(c):
+    cy = sum(v[o1] for v in verts if abs(v[axis]-c)<1e-3)/max(1,len([1 for v in verts if abs(v[axis]-c)<1e-3]))
+    cz = sum(v[o2] for v in verts if abs(v[axis]-c)<1e-3)/max(1,len([1 for v in verts if abs(v[axis]-c)<1e-3]))
+    p = [0,0,0]; p[axis]=c; p[o1]=cy if cy else 0; p[o2]=cz if cz else 0
+    return p
+
+tip_from_taper = lc < hc * 0.85 or hc < lc * 0.85
+socks = {o.name: list(o.matrix_world.translation) for o in bpy.context.scene.objects if o.name in ("Sword_Tip", "Sword_Base")}
+use_sockets = axis != 0 or not tip_from_taper
+if use_sockets:
+    tip = socks["Sword_Tip"]
+    base = socks["Sword_Base"]
+else:
+    tip = pt(hi if tip_at_max else lo)
+    base = pt(lo if tip_at_max else hi)
+print(json.dumps({"tip": tip, "base": base, "span": span, "tip_from_taper": tip_from_taper, "use_sockets": use_sockets}))
 '''
 
 
-def retail_socket_locals(fbx: Path) -> tuple[list[float], list[float], float]:
-    import os
-
+def geometry_marker_locals(fbx: Path) -> tuple[list[float], list[float], float]:
     env = {**os.environ, "FINEAGE_WEAPON_FBX": str(fbx)}
     proc = subprocess.run(
-        ["blender", "-b", "--python-expr", SOCKET_BLENDER],
+        ["blender", "-b", "--python-expr", GEOM_BLENDER],
         capture_output=True,
         text=True,
         env=env,
@@ -76,7 +97,6 @@ def retail_socket_locals(fbx: Path) -> tuple[list[float], list[float], float]:
 
 
 def go_file_id(text: str, marker_name: str) -> str | None:
-    """Resolve GameObject fileID for an exact child name (one YAML GameObject block only)."""
     block_pat = re.compile(r"--- !u!1 &(\d+)\nGameObject:(.*?)(?=\n--- !u!|\Z)", re.DOTALL)
     name_pat = re.compile(rf"^\s+m_Name: {re.escape(marker_name)}\s*$", re.MULTILINE)
     for m in block_pat.finditer(text):
@@ -130,15 +150,14 @@ def main() -> int:
     for stem in args.stems:
         fbx = MODELS / f"{stem}.fbx"
         prefab = PREFABS / f"{stem}.prefab"
-        tip, base, mesh_span = retail_socket_locals(fbx)
-        baked = math.dist(tip, base)
-        print(f"{stem}: tip={tip} base={base} socket_span={baked:.4f} mesh_dom={mesh_span:.4f}")
+        tip, base, span = geometry_marker_locals(fbx)
+        print(f"{stem}: geom_tip={tip} geom_base={base} span={span:.4f}")
         if not args.dry_run:
             patch_prefab(prefab, stem, tip, base)
             ok.append(stem)
     if ok and not args.dry_run:
         remove_from_baseline(ok)
-        print(f"patched {len(ok)} hero prefabs (retail sockets)")
+        print(f"patched {len(ok)} hero prefabs (geometry taper)")
     return 0
 
 
