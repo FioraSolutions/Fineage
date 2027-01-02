@@ -6,10 +6,20 @@ using UnityEngine;
 /// </summary>
 public static class AnimatorLayerClipInfoScratch
 {
+    /// <summary>
+    /// Unity logs "Animator is not playing an AnimatorController" on every IsInTransition / GetCurrentAnimatorClipInfo
+    /// when <see cref="Animator.runtimeAnimatorController"/> is null (#3560).
+    /// </summary>
+    public static bool IsReadyForLayerClipQueries(Animator animator) =>
+        animator != null
+        && animator.isActiveAndEnabled
+        && animator.isInitialized
+        && animator.runtimeAnimatorController != null;
+
     public static void FillCurrent(Animator animator, int layer, List<AnimatorClipInfo> buffer)
     {
         buffer.Clear();
-        if (animator == null)
+        if (!IsReadyForLayerClipQueries(animator))
             return;
         animator.GetCurrentAnimatorClipInfo(layer, buffer);
     }
@@ -17,7 +27,7 @@ public static class AnimatorLayerClipInfoScratch
     public static void FillNext(Animator animator, int layer, List<AnimatorClipInfo> buffer)
     {
         buffer.Clear();
-        if (animator == null)
+        if (!IsReadyForLayerClipQueries(animator))
             return;
         animator.GetNextAnimatorClipInfo(layer, buffer);
     }
@@ -45,7 +55,7 @@ public static class AnimatorLayerClipInfoScratch
     {
         clipName = null;
         inTransition = false;
-        if (animator == null)
+        if (!IsReadyForLayerClipQueries(animator))
             return false;
 
         inTransition = animator.IsInTransition(0);

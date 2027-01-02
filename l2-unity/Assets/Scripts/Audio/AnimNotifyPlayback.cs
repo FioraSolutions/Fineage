@@ -106,7 +106,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     {
         if (_animator == null)
             return;
-        if (!_animator.enabled)
+        if (!AnimatorLayerClipInfoScratch.IsReadyForLayerClipQueries(_animator))
         {
             _renderedLast = false;
             _renderEvalFrame = Time.frameCount;
