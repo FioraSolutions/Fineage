@@ -1361,8 +1361,16 @@ public static class L2EffectGeneratorMaterialConfigurator
             return;
         }
 
-        if (emitter.BlendBetweenSubdivisions || emitter.UseRandomSubdivision)
+        if (emitter.BlendBetweenSubdivisions)
             return;
+
+        // Random still uses adjacent Start/End pairs as a single picked cell (higher index).
+        if (emitter.UseRandomSubdivision)
+        {
+            if (end == start + 1)
+                start = end;
+            return;
+        }
 
         if (end < start)
             end = start;
