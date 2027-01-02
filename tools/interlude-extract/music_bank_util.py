@@ -214,7 +214,7 @@ def musicinfo_unique_tracks() -> set[str]:
     return tracks
 
 
-def music_volume_track_names() -> set[str]:
+def music_volume_music_ids() -> set[int]:
     import gzip
     import json
 
@@ -223,8 +223,25 @@ def music_volume_track_names() -> set[str]:
     ids: set[int] = set()
     for v in data.get("volumes") or []:
         ids.add(int(v["musicId"]))
-        if v.get("nightMusicId"):
-            ids.add(int(v["nightMusicId"]))
+        night = int(v.get("nightMusicId") or 0)
+        if night:
+            ids.add(night)
+    return ids
+
+
+def musicinfo_ids() -> set[int]:
+    ids: set[int] = set()
+    with MUSICINFO_TSV.open(encoding="utf-8") as f:
+        for row in csv.DictReader(f, delimiter="\t"):
+            try:
+                ids.add(int(row["id"]))
+            except (KeyError, ValueError):
+                continue
+    return ids
+
+
+def music_volume_track_names() -> set[str]:
+    ids = music_volume_music_ids()
     tracks: set[str] = set()
     with MUSICINFO_TSV.open(encoding="utf-8") as f:
         for row in csv.DictReader(f, delimiter="\t"):
