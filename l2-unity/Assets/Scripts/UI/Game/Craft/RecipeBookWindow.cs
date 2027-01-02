@@ -59,7 +59,9 @@ public partial class RecipeBookWindow : L2PopupWindow
         _sizelabel = (Label)GetElementById("sizeLabel");
         Button trashBtn = (Button)GetElementById("TrashBtn");
         trashBtn.AddManipulator(new ButtonClickSoundManipulator(trashBtn));
-        trashBtn.AddManipulator(new TooltipManipulator(trashBtn, "Trash"));
+        var trashTooltip = new TooltipManipulator(trashBtn, string.Empty);
+        trashBtn.AddManipulator(trashTooltip);
+        RegisterRecipeBookTrashTooltip(trashTooltip);
         L2Slot trashSlot = new L2Slot(trashBtn, 100, SlotType.Trash);
 
         OnCenterScreen(_root);

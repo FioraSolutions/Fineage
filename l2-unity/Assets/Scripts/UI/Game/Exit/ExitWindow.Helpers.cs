@@ -33,15 +33,15 @@ public partial class ExitWindow : L2PopupWindow
 
     public void OpenWindow(bool exit)
     {
+        _showingExitMode = exit;
+        ApplyExitWindowTitleForMode(exit);
         if (exit)
         {
-            InterludeWindowTitleChrome.SetRuntimeWindowTitle(_windowEle, "Exit Game");
             _restartButton.style.display = DisplayStyle.None;
             _exitButton.style.display = DisplayStyle.Flex;
         }
         else
         {
-            InterludeWindowTitleChrome.SetRuntimeWindowTitle(_windowEle, "Restart Game");
             _restartButton.style.display = DisplayStyle.Flex;
             _exitButton.style.display = DisplayStyle.None;
         }

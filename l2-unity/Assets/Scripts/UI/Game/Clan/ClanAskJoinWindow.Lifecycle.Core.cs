@@ -26,16 +26,18 @@ public partial class ClanAskJoinWindow : L2PopupWindow
     public void Present(NetClanAskJoin ask)
     {
         _requestorObjectId = ask.RequestorObjectId;
-        string who = string.IsNullOrEmpty(ask.RequestorName) ? "A player" : ask.RequestorName;
-        string clan = string.IsNullOrEmpty(ask.ClanName) ? "a clan" : ask.ClanName;
+        _requestorName = ask.RequestorName;
+        _clanName = ask.ClanName;
+        _hasInvitation = true;
+        string body = FormatInvitationMessage(_requestorName, _clanName);
         if (_invitationText == null)
         {
             _pendingShow = true;
-            _pendingText = who + " invites you to join the clan " + clan + ".";
+            _pendingText = body;
             return;
         }
 
-        _invitationText.text = who + " invites you to join the clan " + clan + ".";
+        _invitationText.text = body;
         ShowWindow();
     }
 }

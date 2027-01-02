@@ -12,5 +12,16 @@ public static class DescriptionSkillWindowCatalog
     public const float WindowWidthPx = 290f;
     public const float WindowHeightPx = 400f;
 
-    public const string DefaultTitle = "Learn the skill";
+    public const int SysstringWindowTitle = 477;
+    public const int SysstringSp = 92;
+    public const int SysstringLevel = 88;
+    public const int SysstringMpCost = 320;
+    public const int SysstringRange = 321;
+    public const int SysstringRequiredSp = 365;
+    public const int SysstringLearningCondition = 367;
+    public const int SysstringButtonLearn = 368;
+
+    public const string UiKeyDescriptionTitle = "ui.skill_learn.description_title";
+    public const string UiKeyRequiresMp = "ui.skill_learn.requires_mp";
+    public const string UiKeyBack = "ui.skill_learn.back";
 }

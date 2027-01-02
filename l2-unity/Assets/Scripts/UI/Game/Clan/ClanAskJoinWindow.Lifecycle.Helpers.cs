@@ -19,7 +19,10 @@ public partial class ClanAskJoinWindow : L2PopupWindow
         {
             _pendingShow = false;
             if (_invitationText != null && !string.IsNullOrEmpty(_pendingText))
+            {
                 _invitationText.text = _pendingText;
+                _hasInvitation = true;
+            }
             ShowWindow();
         }
     }
@@ -27,7 +30,8 @@ public partial class ClanAskJoinWindow : L2PopupWindow
     protected override void InitWindow(VisualElement root)
     {
         base.InitWindow(root);
-        ClanAskJoinWindowChrome.Apply(this, _windowEle);
+        ClanAskJoinWindowChrome.Apply(this, _windowEle, ResolveClanAskJoinTitle());
+        ApplyClanAskJoinChrome();
         _progressBar = GetElementById("ProgressGauge");
         _invitationText = (Label)GetElementById("invitationText");
         _yesButton = (Button)GetElementById("YesButton");

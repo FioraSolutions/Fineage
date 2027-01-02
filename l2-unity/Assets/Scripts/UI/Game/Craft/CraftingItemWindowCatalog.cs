@@ -12,5 +12,15 @@ public static class CraftingItemWindowCatalog
     public const float WindowWidthPx = 275f;
     public const float WindowHeightPx = 410f;
 
-    public const string DefaultTitle = "Create item";
+    public const int SysstringWindowTitle = 663;
+    public const int SysstringMp = 91;
+    public const int SysstringSuccessRate = 642;
+    public const int SysstringQuantity = 192;
+    public const int SysstringResult = 743;
+    public const int SysstringButtonCreate = 645;
+    public const int SysstringButtonClose = 646;
+
+    public const string UiKeyMaterials = "ui.craft.materials";
+    public const string UiKeyReceive = "ui.craft.receive";
+    public const string UiKeyBack = "ui.craft.back";
 }

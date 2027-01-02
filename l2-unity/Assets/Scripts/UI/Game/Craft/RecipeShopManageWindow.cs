@@ -46,7 +46,7 @@ public sealed partial class RecipeShopManageWindow : L2PopupWindow
     {
         InitWindow(root);
         _messageField = new TextField { name = "ShopMessage" };
-        _messageField.value = "Craft";
+        _messageField.value = ResolveRecipeShopDefaultMessage();
         _rowList = new ScrollView();
         var body = GetElementById("BodyBox");
         if (body != null)

@@ -10,7 +10,8 @@ public partial class SkillLearnWindow : L2PopupWindow
     protected override void InitWindow(VisualElement root)
     {
         base.InitWindow(root);
-        SkillLearnWindowChrome.Apply(this, _windowEle);
+        SkillLearnWindowChrome.Apply(this, _windowEle, ResolveSkillLearnTitle());
+        ApplySkillLearnChrome();
     }
 
     protected override IEnumerator BuildWindow(VisualElement root)

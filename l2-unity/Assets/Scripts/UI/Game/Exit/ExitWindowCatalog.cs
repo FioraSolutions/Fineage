@@ -12,5 +12,15 @@ public static class ExitWindowCatalog
     public const float WindowWidthPx = 240f;
     public const float WindowHeightPx = 336f;
 
-    public const string DefaultTitle = "Play Report";
+    public const int SysstringInitialize = 479;
+    public const int SysstringExitGame = 148;
+    public const int SysstringRestart = 147;
+    public const int SysstringCancel = 141;
+
+    public const string UiKeyPlayReportTitle = "ui.exit.play_report";
+    public const string UiKeyExpAcquired = "ui.exit.exp_acquired";
+    public const string UiKeyAdenaAcquired = "ui.exit.adena_acquired";
+    public const string UiKeyItemAcquired = "ui.exit.item_acquired";
+    public const string UiKeyExitGameTitle = "ui.exit.exit_game_title";
+    public const string UiKeyRestartGameTitle = "ui.exit.restart_game_title";
 }

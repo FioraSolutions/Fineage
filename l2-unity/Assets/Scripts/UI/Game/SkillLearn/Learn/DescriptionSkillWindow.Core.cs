@@ -38,7 +38,8 @@ public partial class DescriptionSkillWindow : L2PopupWindow
     protected override void InitWindow(VisualElement root)
     {
         base.InitWindow(root);
-        DescriptionSkillWindowChrome.Apply(this, _windowEle);
+        DescriptionSkillWindowChrome.Apply(this, _windowEle, ResolveDescriptionSkillTitle());
+        ApplyDescriptionSkillChrome();
     }
 
     protected override IEnumerator BuildWindow(VisualElement root)
