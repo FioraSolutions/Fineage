@@ -119,6 +119,9 @@ public sealed partial class NetSession
     public Task SendPledgeCommand(PledgeCommandNetMsg message) =>
         _commandSender.SendPledgeCommandAsync(message);
 
+    public Task SendCastleCommand(CastleCommandNetMsg message) =>
+        _commandSender.SendCastleCommandAsync(message);
+
     public Task SendTargetCancel() =>
         _commandSender.SendTargetCancelAsync();
 

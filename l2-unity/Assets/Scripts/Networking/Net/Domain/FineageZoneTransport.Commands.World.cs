@@ -38,6 +38,15 @@ public sealed partial class FineageZoneTransport
                 TargetManager attackTargets = ControllerPacketServices.Targets;
                 bool forceAttack = netAction.ForceAttackWire ||
                     (attackTargets != null && attackTargets.IsAttackTargetSet());
+                if (clicked.Identity != null
+                    && NetDoorSession.IsLiveDoorObject(clicked.Identity.Id)
+                    && !forceAttack
+                    && !EntityInteraction.IsAttackable(clicked))
+                {
+                    DoorPlayerOperate.RequestToggle(clicked.Identity.Id);
+                    return true;
+                }
+
                 if (EntityInteraction.ShouldTalkOnClick(clicked, forceAttack))
                 {
                     Session.SendNpcTalk(netAction.ObjectId);

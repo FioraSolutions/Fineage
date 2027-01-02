@@ -56,10 +56,8 @@ public sealed class DoorNetVisual : MonoBehaviour
         if (_doorId > 0 && _meshRoot == null)
             BindByDoorId(_doorId);
 
-        if (open != _open)
-            ApplyOpenState(open, animate: true);
-        else
-            _open = open;
+        bool stateChange = open != _open;
+        ApplyOpenState(open, animate: stateChange);
 
         var entity = GetComponent<MonsterEntity>();
         if (entity != null && entity.Status != null && maxHp > 0)

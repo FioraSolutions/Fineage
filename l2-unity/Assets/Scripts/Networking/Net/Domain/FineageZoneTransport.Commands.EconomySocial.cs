@@ -225,6 +225,13 @@ public sealed partial class FineageZoneTransport
             return true;
         }
 
+        CastleCommandRequestCommand netCastle = command as CastleCommandRequestCommand;
+        if (netCastle != null && netCastle.Body != null)
+        {
+            Session.SendCastleCommand(netCastle.Body);
+            return true;
+        }
+
         RequestTradeCommand netRequestTrade = command as RequestTradeCommand;        if (netRequestTrade != null)
         {
             Session.SendTradeRequest(netRequestTrade.TargetObjectId);
