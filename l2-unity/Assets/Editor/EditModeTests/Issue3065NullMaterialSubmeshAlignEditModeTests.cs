@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
@@ -38,7 +39,7 @@ public sealed class Issue3065NullMaterialSubmeshAlignEditModeTests
     }
 
     [Test]
-    public void MapBy_skipping_empty_ue2_slots_aligns_wall_deco_none_padding_without_fbx_names()
+    public void MapBy_skipping_empty_ue2_slots_aligns_wall_deco_none_padding_with_fbx_import_names()
     {
         string props = L2StaticMeshActorMaterialSlots.ResolvePropsPath(WallFbx, WallMeshRef);
         var refs = L2StaticMeshActorMaterialSlots.ParseMaterialRefs(File.ReadAllText(props));
@@ -47,11 +48,86 @@ public sealed class Issue3065NullMaterialSubmeshAlignEditModeTests
         Assert.AreEqual(15, submeshCount);
         Assert.AreEqual(16, ueNames.Length);
 
+        Material[] importMats = LoadFbxImportMaterialsForTest(WallFbx, submeshCount);
         var mapped = new int[submeshCount];
         Assert.IsTrue(
             L2Ue2StaticMeshUnitySubmeshAlign.TryMapBySkippingEmptyUe2Slots(ueNames, submeshCount, mapped));
+        Assert.IsTrue(
+            L2Ue2StaticMeshUnitySubmeshAlign.MappingMatchesMaterialNames(ueNames, importMats, mapped));
         Assert.AreEqual(5, mapped[5], "Unity submesh 5 still maps to UE2 slot 5 before the None padding");
         Assert.AreEqual(7, mapped[6], "Unity submesh 6 skips Material=None at UE2 slot 6");
+
+        for (int i = 0; i < submeshCount; i++)
+        {
+            string fbxBase = L2TwoSidedMaterials.BaseName(importMats[i].name);
+            Assert.AreEqual(ueNames[mapped[i]], fbxBase,
+                "FBX import name must match UE2 slot name for submesh " + i);
+        }
+    }
+
+    [Test]
+    public void MapUnity_fbx_drops_only_none_slots_maps_by_skip_when_names_agree()
+    {
+        string[] ue = { "mat_a", "mat_b", "", "mat_c" };
+        Material[] unity = MatsNamed("mat_a", "mat_b", "mat_c");
+        int[] map = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
+            ue, unity, 3, "unit.none_drop");
+        Assert.AreEqual(new[] { 0, 1, 3 }, map);
+    }
+
+    [Test]
+    public void MapUnity_equal_slot_count_uses_identity_without_skip()
+    {
+        string[] ue = { "mat_a", "mat_b", "mat_c" };
+        Material[] unity = MatsNamed("mat_a", "mat_b", "mat_c");
+        int[] map = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
+            ue, unity, 3, "unit.identity");
+        Assert.AreEqual(new[] { 0, 1, 2 }, map);
+    }
+
+    [Test]
+    public void MapUnity_deduped_same_material_with_none_dropped_falls_through_to_name_alignment()
+    {
+        string[] ue = { "shared", "shared", "", "other" };
+        Material[] unity = MatsNamed("shared", "other");
+        var skipMapped = new int[2];
+        Assert.IsFalse(
+            L2Ue2StaticMeshUnitySubmeshAlign.TryMapBySkippingEmptyUe2Slots(ue, 2, skipMapped));
+        int[] map = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
+            ue, unity, 2, "unit.dedup");
+        Assert.AreEqual(0, map[0]);
+        Assert.AreEqual(3, map[1]);
+    }
+
+    [Test]
+    public void MapUnity_skip_rejected_when_fbx_keeps_none_but_drops_real_slot()
+    {
+        string[] ue = { "mat_a", "mat_b", "", "mat_c" };
+        Material[] unity = MatsNamed("mat_a", "mat_placeholder", "mat_c");
+        var skipMapped = new int[3];
+        Assert.IsTrue(
+            L2Ue2StaticMeshUnitySubmeshAlign.TryMapBySkippingEmptyUe2Slots(ue, 3, skipMapped),
+            "counts hint skip path");
+        Assert.IsFalse(
+            L2Ue2StaticMeshUnitySubmeshAlign.MappingMatchesMaterialNames(ue, unity, skipMapped),
+            "FBX [A, placeholder, C] disagrees with UE slot 1 mat_b");
+
+        var ex = Assert.Throws<InvalidDataException>(() =>
+            L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
+                ue, unity, 3, "unit.skip_reject"));
+        StringAssert.Contains("mat_placeholder", ex.Message);
+    }
+
+    [Test]
+    public void MapUnity_null_import_material_throws_instead_of_generic_null_slot()
+    {
+        string[] ue = { "only_a", "" };
+        Material[] unity = new Material[1];
+        var ex = Assert.Throws<InvalidDataException>(() =>
+            L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
+                ue, unity, 1, "unit.missing_name"));
+        StringAssert.Contains("has null material", ex.Message);
+        StringAssert.Contains("unit.missing_name", ex.Message);
     }
 
     static void RunAssignMissingSlotsWithClearedRenderer(string fbxPath, string meshRef)
@@ -66,6 +142,14 @@ public sealed class Issue3065NullMaterialSubmeshAlignEditModeTests
             Assert.IsNotNull(mf);
             Assert.IsNotNull(mr);
             int submeshCount = mf.sharedMesh.subMeshCount;
+
+            string propsPath = L2StaticMeshActorMaterialSlots.ResolvePropsPath(fbxPath, meshRef);
+            var refs = L2StaticMeshActorMaterialSlots.ParseMaterialRefs(File.ReadAllText(propsPath));
+            string[] ueSlotNames = L2StaticMeshActorMaterialSlots.BuildUe2SlotNamesFromPropsRefs(refs);
+            Material[] importMats = LoadFbxImportMaterialsForTest(fbxPath, submeshCount);
+            int[] submeshToUeSlot = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
+                ueSlotNames, importMats, submeshCount, meshRef);
+
             mr.sharedMaterials = new Material[submeshCount];
             L2StaticMeshActorMaterialSlots.AssignMissingSlots(instance, fbxPath, meshRef);
             Material[] after = mr.sharedMaterials;
@@ -73,12 +157,40 @@ public sealed class Issue3065NullMaterialSubmeshAlignEditModeTests
             for (int i = 0; i < after.Length; i++)
             {
                 Assert.IsNotNull(after[i], meshRef + " slot " + i + " still null after AssignMissingSlots");
+                string propsUeRef = refs[submeshToUeSlot[i]];
+                if (string.IsNullOrEmpty(propsUeRef))
+                    continue;
+                string expected = L2Ue2MaterialChain.ShortName(propsUeRef);
+                Assert.AreEqual(expected, L2TwoSidedMaterials.BaseName(after[i].name),
+                    meshRef + " slot " + i + " material name");
             }
         }
         finally
         {
             Object.DestroyImmediate(instance);
         }
+    }
+
+    static Material[] LoadFbxImportMaterialsForTest(string fbxPath, int submeshCount)
+    {
+        GameObject fbxRoot = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath.Replace('\\', '/'));
+        Assert.IsNotNull(fbxRoot, fbxPath);
+        MeshFilter[] meshFilters = fbxRoot.GetComponentsInChildren<MeshFilter>(true);
+        MeshRenderer mr = null;
+        for (int f = 0; f < meshFilters.Length; f++)
+        {
+            MeshFilter mf = meshFilters[f];
+            if (mf.sharedMesh == null || mf.sharedMesh.subMeshCount != submeshCount)
+                continue;
+            mr = mf.GetComponent<MeshRenderer>();
+            if (mr != null)
+                break;
+        }
+
+        Assert.IsNotNull(mr, fbxPath);
+        Material[] importMats = mr.sharedMaterials;
+        Assert.AreEqual(submeshCount, importMats.Length);
+        return importMats;
     }
 
     static int LoadPrefabSubmeshCount(string fbxPath)
@@ -94,5 +206,18 @@ public sealed class Issue3065NullMaterialSubmeshAlignEditModeTests
         {
             Object.DestroyImmediate(instance);
         }
+    }
+
+    static Material[] MatsNamed(params string[] names)
+    {
+        Shader shader = Shader.Find("Standard") ?? Shader.Find("Hidden/InternalErrorShader");
+        var arr = new Material[names.Length];
+        for (int i = 0; i < names.Length; i++)
+        {
+            arr[i] = new Material(shader);
+            arr[i].name = names[i];
+        }
+
+        return arr;
     }
 }

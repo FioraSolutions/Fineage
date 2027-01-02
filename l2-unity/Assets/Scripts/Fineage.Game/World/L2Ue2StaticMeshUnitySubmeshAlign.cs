@@ -43,7 +43,8 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
             return mapped;
         }
 
-        if (TryMapBySkippingEmptyUe2Slots(ueMaterialNames, unitySubMeshCount, mapped))
+        if (TryMapBySkippingEmptyUe2Slots(ueMaterialNames, unitySubMeshCount, mapped)
+            && MappingMatchesMaterialNames(ueMaterialNames, unityMaterials, mapped))
             return mapped;
 
         if (unityMaterials == null || unityMaterials.Length != unitySubMeshCount)
@@ -111,6 +112,35 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
         }
 
         return u == unitySubMeshCount;
+    }
+
+    internal static bool MappingMatchesMaterialNames(
+        IReadOnlyList<string> ueMaterialNames,
+        Material[] unityMaterials,
+        int[] mapped)
+    {
+        if (ueMaterialNames == null || unityMaterials == null || mapped == null)
+            return false;
+        if (unityMaterials.Length != mapped.Length)
+            return false;
+
+        for (int u = 0; u < mapped.Length; u++)
+        {
+            int ueSlot = mapped[u];
+            if (ueSlot < 0 || ueSlot >= ueMaterialNames.Count)
+                return false;
+            string ueName = ueMaterialNames[ueSlot];
+            if (string.IsNullOrEmpty(ueName))
+                return false;
+            Material mat = unityMaterials[u];
+            if (mat == null)
+                return false;
+            string baseName = L2TwoSidedMaterials.BaseName(mat.name);
+            if (!string.Equals(baseName, ueName, StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+
+        return true;
     }
 
     static List<int> TryBuildDedupedSlotOrder(IReadOnlyList<string> ueMaterialNames)
