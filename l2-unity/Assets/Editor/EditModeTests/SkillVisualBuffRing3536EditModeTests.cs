@@ -40,7 +40,7 @@ public sealed class SkillVisualBuffRing3536EditModeTests
         Assert.AreEqual(9, ta.AttachOn);
         Assert.IsTrue(ta.OnTarget);
         Assert.AreEqual(EffectAttachmentPoint.TargetCenter, ta.Attachment);
-        Assert.IsNotEqual(EffectAttachmentPoint.TargetTrail, ta.Attachment);
+        Assert.AreNotEqual(EffectAttachmentPoint.TargetTrail, ta.Attachment);
     }
 
     [Test]
