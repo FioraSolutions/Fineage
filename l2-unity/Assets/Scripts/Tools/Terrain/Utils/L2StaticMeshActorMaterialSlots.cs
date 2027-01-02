@@ -53,13 +53,6 @@ public static class L2StaticMeshActorMaterialSlots
                 throw new InvalidDataException("[StaticMesh] " + meshRef + " has no MeshFilter/sharedMesh on renderer "
                     + mr.gameObject.name);
             }
-            var slotRefs = TrimRefsToSubmeshCount(refs, submeshCount);
-            if (slotRefs.Count != submeshCount)
-            {
-                throw new InvalidDataException("[StaticMesh] " + meshRef + " props Materials[] count " + refs.Count
-                    + " != mesh submesh count " + submeshCount + " (props " + propsPath + ", mesh " + meshFbxPath + ")");
-            }
-
             Material[] mats = mr.sharedMaterials;
             if (mats == null || mats.Length == 0)
                 mats = new Material[submeshCount];
@@ -70,10 +63,18 @@ public static class L2StaticMeshActorMaterialSlots
                     expanded[i] = i < mats.Length ? mats[i] : null;
                 mats = expanded;
             }
+
+            string[] ueSlotNames = BuildUe2SlotNamesFromPropsRefs(refs);
+            int[] submeshToUeSlot = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
+                ueSlotNames,
+                mats,
+                submeshCount,
+                meshRef);
+
             bool changed = mr.sharedMaterials == null || mats.Length != mr.sharedMaterials.Length;
             for (int i = 0; i < mats.Length; i++)
             {
-                string propsUeRef = i < slotRefs.Count ? slotRefs[i] : slotRefs[slotRefs.Count - 1];
+                string propsUeRef = refs[submeshToUeSlot[i]];
                 string overrideUeRef = null;
                 bool hasActorOverride = actorSkinOverrides != null
                     && actorSkinOverrides.TryGetValue(i, out overrideUeRef)
@@ -263,6 +264,39 @@ public static class L2StaticMeshActorMaterialSlots
         if (refs == null || submeshCount <= 0 || refs.Count <= submeshCount)
             return refs;
         return refs.GetRange(0, submeshCount);
+    }
+
+    public static string[] BuildUe2SlotNamesFromPropsRefs(List<string> refs)
+    {
+        var names = new string[refs.Count];
+        for (int i = 0; i < refs.Count; i++)
+        {
+            if (string.IsNullOrEmpty(refs[i]))
+            {
+                names[i] = string.Empty;
+                continue;
+            }
+            names[i] = L2Ue2MaterialChain.ShortName(refs[i]) ?? string.Empty;
+        }
+        return names;
+    }
+
+    public static List<string> MapPropsRefsToUnitySubmeshes(
+        List<string> propsRefs,
+        Material[] unityMaterials,
+        int unitySubmeshCount,
+        string meshRef)
+    {
+        string[] ueNames = BuildUe2SlotNamesFromPropsRefs(propsRefs);
+        int[] map = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
+            ueNames,
+            unityMaterials,
+            unitySubmeshCount,
+            meshRef);
+        var perSubmesh = new List<string>(unitySubmeshCount);
+        for (int u = 0; u < unitySubmeshCount; u++)
+            perSubmesh.Add(propsRefs[map[u]]);
+        return perSubmesh;
     }
 
     public static List<string> NormalizeMaterialRefsForMesh(List<string> refs)
