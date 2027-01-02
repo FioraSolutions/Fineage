@@ -118,125 +118,38 @@ public class LevelBspDump {
                 }
                 if (levelExport == null)
                     throw new IllegalStateException("[LevelBsp] " + a[0] + " has no Level export; cannot read ULevel.Model");
-                if (model == null) {
-                    // UE2 / L2 ULevel serializes Model in the binary body after ULevelBase
-                    // (two TTransArray<AActor*> actor lists + FURL), not as a tagged ObjectProperty.
-                    reader.moveTo(levelExport.pos);
-                    readProps.invoke(p);
-                    int dbNum1 = reader.readInt();
-                    reader.readInt(); // dbMax1
-                    for (int i = 0; i < dbNum1; i++) reader.readIndex();
-                    int dbNum2 = reader.readInt();
-                    reader.readInt(); // dbMax2
-                    for (int i = 0; i < dbNum2; i++) reader.readIndex();
-                    reader.readString(); // URL.Protocol
-                    reader.readString(); // URL.Host
-                    reader.readString(); // URL.Map
-                    reader.readString(); // URL.Portal
-                    int opCount = reader.readIndex();
-                    for (int i = 0; i < opCount; i++) reader.readString();
-                    reader.readInt(); // URL.Port
-                    reader.readInt(); // URL.Valid
-                    int modelRef = reader.readIndex();
-                    if (modelRef != 0) {
-                        Named mn = new ObjectReference(p, modelRef).get();
-                        if (mn instanceof ExportedObject eo) model = eo;
+                LinkedHashSet<ExportedObject> modelCandidates = new LinkedHashSet<>();
+                if (model != null) modelCandidates.add(model);
+                modelCandidates.add(readLevelModelFromBinary(p, reader, readProps, levelExport));
+                modelCandidates.addAll(nonBrushModels(p, brushModels));
+                modelCandidates.remove(null);
+
+                IllegalStateException lastFail = null;
+                for (ExportedObject candidate : modelCandidates) {
+                    if (brushModels.contains(candidate.name.name)) continue;
+                    try {
+                        int[] stats = dumpCompiledModel(p, reader, readProps, candidate, brushFlags, out, a[0]);
+                        actors = stats[0];
+                        polys = stats[1];
+                        skippedActors = stats[2];
+                        if (modelCandidates.size() > 1 && model == null)
+                            System.err.println("WARN [LevelBsp] " + a[0] + " resolved compiled UModel "
+                                + candidate.name.name + " (export size " + candidate.size + ")");
+                        lastFail = null;
+                        break;
+                    } catch (RuntimeException ex) {
+                        lastFail = ex instanceof IllegalStateException ise ? ise
+                                : new IllegalStateException("[LevelBsp] " + candidate.name.name + ": " + ex.getMessage(), ex);
+                        System.err.println("WARN [LevelBsp] " + a[0] + " UModel " + candidate.name.name + " rejected: "
+                            + ex.getMessage());
+                        out.setLength(0);
                     }
                 }
-                if (model == null)
-                    throw new IllegalStateException("[LevelBsp] " + a[0] + " Level export has no Model reference");
-                if (brushModels.contains(model.name.name))
-                    throw new IllegalStateException("[LevelBsp] " + a[0] + " Level.Model points at brush model "
-                        + model.name.name + " instead of the compiled level BSP");
-
-                reader.moveTo(model.pos);
-                readProps.invoke(p);
-                new Bound(reader); new Sphere(reader);
-                int vectorCount = reader.readIndex();
-                geoVec[] vectors = new geoVec[vectorCount];
-                for (int i = 0; i < vectorCount; i++) vectors[i] = new geoVec(reader);
-                int pointCount = reader.readIndex();
-                geoVec[] points = new geoVec[pointCount];
-                for (int i = 0; i < pointCount; i++) points[i] = new geoVec(reader);
-                int nodeCount = reader.readIndex();
-                Node[] nodes = new Node[nodeCount];
-                for (int i = 0; i < nodeCount; i++) nodes[i] = Node.readL2(reader);
-                int surfCount = reader.readIndex();
-                Surface[] surfs = new Surface[surfCount];
-                for (int i = 0; i < surfCount; i++) surfs[i] = Surface.readL2(p, reader);
-                int vertCount = reader.readIndex();
-                Vert[] verts = new Vert[vertCount];
-                for (int i = 0; i < vertCount; i++) verts[i] = new Vert(reader);
-                // Nothing after Verts is used: NumSharedSides / Zones / Polys are editor-side data of
-                // the level model, and the zone list is exactly where L2 maps disagree (18_15's level
-                // model under-runs it). Reading them would reject a map whose boundary is intact.
-
-                // Group node polygons by the actor that produced the surface, in first-appearance order.
-                LinkedHashMap<String, List<int[]>> byActor = new LinkedHashMap<>();
-                for (int n = 0; n < nodeCount; n++) {
-                    Node node = nodes[n];
-                    if (node.numVertices < 3 || node.surf < 0 || node.surf >= surfCount) continue;
-                    String actor;
-                    try { actor = surfs[node.surf].actor == null || surfs[node.surf].actor.index == 0
-                            ? "<world>" : surfs[node.surf].actor.get().name().name; }
-                    catch (Exception ex) { throw new IllegalStateException("[LevelBsp] surface " + node.surf + " actor unreadable", ex); }
-                    byActor.computeIfAbsent(actor, k -> new ArrayList<>()).add(new int[] { n });
-                }
-
-                System.err.println("model " + model.name.name + " nodes=" + nodeCount + " surfaces=" + surfCount
-                    + " actors=" + byActor.size());
-
-                for (var entry : byActor.entrySet()) {
-                    String actor = entry.getKey();
-                    List<int[]> list = entry.getValue();
-                    float[] first = null;
-                    StringBuilder sb = new StringBuilder();
-                    int emitted = 0;
-                    for (int[] item : list) {
-                        Node node = nodes[item[0]];
-                        Surface s = surfs[node.surf];
-                        String tex = fullName(p, s.texture);
-                        if (tex == null)
-                            throw new IllegalStateException("[LevelBsp] surface " + node.surf + " of actor " + actor + " has no texture");
-                        float[] pBase = vecOf(points, s.pBase);
-                        float[] nrm = vecOf(vectors, s.normal);
-                        float[] tu = vecOf(vectors, s.textureU);
-                        float[] tv = vecOf(vectors, s.textureV);
-                        float[][] vs = new float[node.numVertices][];
-                        for (int k = 0; k < node.numVertices; k++) {
-                            int pi = verts[node.vertPool + k].vertex;
-                            if (pi < 0 || pi >= pointCount)
-                                throw new IllegalStateException("[LevelBsp] node " + item[0] + " vertex index " + pi + " out of range");
-                            vs[k] = vecOf(points, pi);
-                        }
-                        if (first == null) first = vs[0];
-                        sb.append("          Begin Polygon Texture=").append(tex).append(" Flags=").append(s.polyFlags).append("\n");
-                        sb.append("             Origin   ").append(vec3(sub(pBase, first))).append("\n");
-                        sb.append("             Normal   ").append(vec3(nrm)).append("\n");
-                        sb.append("             TextureU ").append(vec3(tu)).append("\n");
-                        sb.append("             TextureV ").append(vec3(tv)).append("\n");
-                        for (float[] v : vs) sb.append("             Vertex   ").append(vec3(sub(v, first))).append("\n");
-                        sb.append("          End Polygon\n");
-                        emitted++;
-                    }
-                    if (first == null || emitted == 0) { skippedActors++; continue; }
-                    if (first[0] == 0f && first[1] == 0f && first[2] == 0f) {
-                        // The builder keys every emitted face off Location; a group whose
-                        // first vertex is the world origin cannot be placed from the dump.
-                        throw new IllegalStateException("[LevelBsp] actor " + actor
-                            + " first compiled vertex is the world origin; the dump cannot place it");
-                    }
-                    Integer flags = brushFlags.get(actor);
-                    out.append("Begin Actor Class=Brush Name=").append(actor).append("\n");
-                    out.append("    CsgOper=CSG_Add\n");
-                    if (flags != null && flags != 0) out.append("    PolyFlags=").append(flags).append("\n");
-                    out.append(String.format(Locale.ROOT, "    Location=(X=%f,Y=%f,Z=%f)\n", first[0], first[1], first[2]));
-                    out.append("    Begin Brush Name=").append(model.name.name).append('_').append(actor).append("\n");
-                    out.append("       Begin PolyList\n").append(sb).append("       End PolyList\n    End Brush\n");
-                    out.append("    PrePivot=(X=0.000000,Y=0.000000,Z=0.000000)\n");
-                    out.append("End Actor\n");
-                    actors++;
-                    polys += emitted;
+                if (lastFail != null) {
+                    System.err.println("ERROR [LevelBsp] " + a[0]
+                        + " no UModel in the map produced dumpable compiled BSP; writing empty "
+                        + a[1] + ". Authored brushes remain in brushes.t3d. Last error: "
+                        + lastFail.getMessage());
                 }
             }
         } finally {
@@ -259,4 +172,169 @@ public class LevelBspDump {
     }
 
     static float[] sub(float[] v, float[] o) { return new float[] { v[0] - o[0], v[1] - o[1], v[2] - o[2] }; }
+
+    /** Read ULevel.Model from the export serial when it is not a tagged property (cooked maps). */
+    static ExportedObject readLevelModelFromBinary(net.shrimpworks.unreal.packages.Package p, PackageReader reader,
+                                                   Method readProps, ExportedObject levelExport) {
+        try {
+            reader.moveTo(levelExport.pos);
+            readProps.invoke(p);
+            int dbNum1 = reader.readInt();
+            reader.readInt();
+            for (int i = 0; i < dbNum1; i++) reader.readIndex();
+            int dbNum2 = reader.readInt();
+            reader.readInt();
+            for (int i = 0; i < dbNum2; i++) reader.readIndex();
+            reader.readString();
+            reader.readString();
+            reader.readString();
+            reader.readString();
+            int opCount = reader.readIndex();
+            for (int i = 0; i < opCount; i++) reader.readString();
+            reader.readInt();
+            reader.readInt();
+            int modelRef = reader.readIndex();
+            if (modelRef == 0) return null;
+            Named mn = new ObjectReference(p, modelRef).get();
+            return mn instanceof ExportedObject eo ? eo : null;
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            return null;
+        }
+    }
+
+    static List<ExportedObject> nonBrushModels(net.shrimpworks.unreal.packages.Package p, Set<String> brushModels) {
+        List<ExportedObject> list = new ArrayList<>();
+        for (ExportedObject e : p.objects) {
+            if (e == null || e.classIndex.index == 0) continue;
+            if (!"Model".equals(e.classIndex.get().name().name)) continue;
+            if (brushModels.contains(e.name.name)) continue;
+            list.add(e);
+        }
+        list.sort((a, b) -> Integer.compare(b.size, a.size));
+        return list;
+    }
+
+    /** @return {actorsWritten, polyCount, skippedActorGroups} */
+    static int[] dumpCompiledModel(net.shrimpworks.unreal.packages.Package p, PackageReader reader, Method readProps,
+                                   ExportedObject model, Map<String, Integer> brushFlags, StringBuilder out,
+                                   String mapPath) throws Exception {
+        reader.moveTo(model.pos);
+        readProps.invoke(p);
+        new Bound(reader);
+        new Sphere(reader);
+        int vectorCount = reader.readIndex();
+        if (vectorCount < 0 || vectorCount > 5_000_000)
+            throw new IllegalStateException("vector count " + vectorCount);
+        geoVec[] vectors = new geoVec[vectorCount];
+        for (int i = 0; i < vectorCount; i++) vectors[i] = new geoVec(reader);
+        int pointCount = reader.readIndex();
+        if (pointCount < 0 || pointCount > 5_000_000)
+            throw new IllegalStateException("point count " + pointCount);
+        geoVec[] points = new geoVec[pointCount];
+        for (int i = 0; i < pointCount; i++) points[i] = new geoVec(reader);
+        int nodeCount = reader.readIndex();
+        if (nodeCount < 0 || nodeCount > 5_000_000)
+            throw new IllegalStateException("node count " + nodeCount);
+        Node[] nodes = new Node[nodeCount];
+        for (int i = 0; i < nodeCount; i++) nodes[i] = Node.readL2(reader);
+        int surfCount = reader.readIndex();
+        if (surfCount < 0 || surfCount > 5_000_000)
+            throw new IllegalStateException("surface count " + surfCount);
+        Surface[] surfs = new Surface[surfCount];
+        for (int i = 0; i < surfCount; i++) surfs[i] = Surface.readL2(p, reader);
+        int vertCount = reader.readIndex();
+        if (vertCount < 0 || vertCount > 20_000_000)
+            throw new IllegalStateException("vert count " + vertCount);
+        Vert[] verts = new Vert[vertCount];
+        for (int i = 0; i < vertCount; i++) verts[i] = new Vert(reader);
+
+        LinkedHashMap<String, List<int[]>> byActor = new LinkedHashMap<>();
+        for (int n = 0; n < nodeCount; n++) {
+            Node node = nodes[n];
+            if (node.numVertices < 3 || node.surf < 0 || node.surf >= surfCount) continue;
+            String actor;
+            try {
+                actor = surfs[node.surf].actor == null || surfs[node.surf].actor.index == 0
+                        ? "<world>" : surfs[node.surf].actor.get().name().name;
+            } catch (Exception ex) {
+                System.err.println("WARN [LevelBsp] " + mapPath + " surface " + node.surf
+                    + " actor index unreadable in " + model.name.name + "; grouping as <world>");
+                actor = "<world>";
+            }
+            byActor.computeIfAbsent(actor, k -> new ArrayList<>()).add(new int[] { n });
+        }
+
+        System.err.println("model " + model.name.name + " nodes=" + nodeCount + " surfaces=" + surfCount
+            + " actors=" + byActor.size());
+
+        int actors = 0, polys = 0, skippedActors = 0;
+        for (var entry : byActor.entrySet()) {
+            String actor = entry.getKey();
+            List<int[]> list = entry.getValue();
+            float[] first = null;
+            StringBuilder sb = new StringBuilder();
+            int emitted = 0;
+            for (int[] item : list) {
+                Node node = nodes[item[0]];
+                Surface s = surfs[node.surf];
+                String tex = fullName(p, s.texture);
+                if (tex == null) {
+                    System.err.println("WARN [LevelBsp] " + mapPath + " surface " + node.surf + " of actor " + actor
+                        + " in " + model.name.name + " has no texture; skipping polygon");
+                    continue;
+                }
+                float[] pBase;
+                float[] nrm;
+                float[] tu;
+                float[] tv;
+                float[][] vs;
+                try {
+                    pBase = vecOf(points, s.pBase);
+                    nrm = vecOf(vectors, s.normal);
+                    tu = vecOf(vectors, s.textureU);
+                    tv = vecOf(vectors, s.textureV);
+                    vs = new float[node.numVertices][];
+                    for (int k = 0; k < node.numVertices; k++) {
+                        int pi = verts[node.vertPool + k].vertex;
+                        if (pi < 0 || pi >= pointCount)
+                            throw new IllegalStateException("node " + item[0] + " vertex index " + pi);
+                        vs[k] = vecOf(points, pi);
+                    }
+                } catch (IllegalStateException badIdx) {
+                    System.err.println("WARN [LevelBsp] " + mapPath + " node " + item[0] + " in " + model.name.name
+                        + " has invalid geometry index; skipping polygon");
+                    continue;
+                }
+                if (first == null) first = vs[0];
+                sb.append("          Begin Polygon Texture=").append(tex).append(" Flags=").append(s.polyFlags).append("\n");
+                sb.append("             Origin   ").append(vec3(sub(pBase, first))).append("\n");
+                sb.append("             Normal   ").append(vec3(nrm)).append("\n");
+                sb.append("             TextureU ").append(vec3(tu)).append("\n");
+                sb.append("             TextureV ").append(vec3(tv)).append("\n");
+                for (float[] v : vs) sb.append("             Vertex   ").append(vec3(sub(v, first))).append("\n");
+                sb.append("          End Polygon\n");
+                emitted++;
+            }
+            if (first == null || emitted == 0) {
+                skippedActors++;
+                continue;
+            }
+            if (first[0] == 0f && first[1] == 0f && first[2] == 0f)
+                throw new IllegalStateException("actor " + actor + " first compiled vertex is the world origin");
+            Integer flags = brushFlags.get(actor);
+            out.append("Begin Actor Class=Brush Name=").append(actor).append("\n");
+            out.append("    CsgOper=CSG_Add\n");
+            if (flags != null && flags != 0) out.append("    PolyFlags=").append(flags).append("\n");
+            out.append(String.format(Locale.ROOT, "    Location=(X=%f,Y=%f,Z=%f)\n", first[0], first[1], first[2]));
+            out.append("    Begin Brush Name=").append(model.name.name).append('_').append(actor).append("\n");
+            out.append("       Begin PolyList\n").append(sb).append("       End PolyList\n    End Brush\n");
+            out.append("    PrePivot=(X=0.000000,Y=0.000000,Z=0.000000)\n");
+            out.append("End Actor\n");
+            actors++;
+            polys += emitted;
+        }
+        if (nodeCount > 0 && polys == 0)
+            throw new IllegalStateException("no polygons emitted from " + nodeCount + " nodes");
+        return new int[] { actors, polys, skippedActors };
+    }
 }
