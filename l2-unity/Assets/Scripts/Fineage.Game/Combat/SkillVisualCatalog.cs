@@ -837,7 +837,7 @@ public sealed class SkillVisualCatalog
                 return true;
             case 9:
                 attachment = row.OnTarget
-                    ? EffectAttachmentPoint.TargetCenter
+                    ? EffectAttachmentPoint.TargetTrail
                     : SkillVisualAttachOnRules.ResolveAttachOnNineTrail(row.Phase, row.EffectClass);
                 follow = true;
                 return true;

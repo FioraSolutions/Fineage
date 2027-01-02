@@ -28,6 +28,10 @@ public partial class EffectPlacement
                 return new TargetOverHeadPlacement();
             case EffectAttachmentPoint.CasterPosition:
                 return new CasterPositionPlacement();
+            case EffectAttachmentPoint.CasterTrail:
+                return new CasterTrailPlacement();
+            case EffectAttachmentPoint.TargetTrail:
+                return new TargetTrailPlacement();
             default:
                 return new ChestPlacement();
         }
@@ -75,6 +79,16 @@ public partial class EffectPlacement
         if (placement is CasterPositionPlacement)
         {
             return EffectAttachmentPoint.CasterPosition;
+        }
+
+        if (placement is CasterTrailPlacement)
+        {
+            return EffectAttachmentPoint.CasterTrail;
+        }
+
+        if (placement is TargetTrailPlacement)
+        {
+            return EffectAttachmentPoint.TargetTrail;
         }
 
         if (placement is ChestPlacement)

@@ -222,7 +222,7 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
     {
         PlayerEntity p = LocalPlayer("local");
         // ca: attach_on trail, offset (0,0,-1) -> CasterCenter
-        SkillVisualAction ca = Part(9, EffectAttachmentPoint.CasterCenter, 0f, 0f, -1f);
+        SkillVisualAction ca = Part(9, EffectAttachmentPoint.CasterTrail, 0f, 0f, -1f);
         Assert.AreEqual(0f, SpawnHeight(ca, p, skillId), 0.002f);
     }
 
@@ -258,7 +258,7 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
     public void CasterCenter_and_CasterRoot_with_the_same_offset_end_at_the_same_height()
     {
         PlayerEntity p = LocalPlayer("local");
-        SkillVisualAction trail = Part(9, EffectAttachmentPoint.CasterCenter, 1f, 0f, 0f);
+        SkillVisualAction trail = Part(9, EffectAttachmentPoint.CasterTrail, 1f, 0f, 0f);
         SkillVisualAction none = Part(0, EffectAttachmentPoint.CasterRoot, 1f, 0f, 0f);
         float a = SpawnHeight(trail, p, 1177);
         float b = SpawnHeight(none, p, 1177);
@@ -272,7 +272,7 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
         UserEntity u = OtherPlayer("peer");
         SkillVisualAction fl = Part(0, EffectAttachmentPoint.CasterRoot, 1f, 0f, 0f);
         Assert.AreEqual(23f / L2WorldUnits.UuPerMeter, SpawnHeight(fl, u, 1159), 0.002f);
-        SkillVisualAction ca = Part(9, EffectAttachmentPoint.CasterCenter, 0f, 0f, -1f);
+        SkillVisualAction ca = Part(9, EffectAttachmentPoint.CasterTrail, 0f, 0f, -1f);
         Assert.AreEqual(0f, SpawnHeight(ca, u, 1159), 0.002f);
     }
 
@@ -413,7 +413,7 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
         Assert.AreEqual(23f / L2WorldUnits.UuPerMeter, SpawnHeight(prominence, peer, 1230), 0.002f);
 
         // trail on caster, offset 0
-        SkillVisualAction trail = Part(9, EffectAttachmentPoint.CasterCenter, 0f, 0f, 0f);
+        SkillVisualAction trail = Part(9, EffectAttachmentPoint.CasterTrail, 0f, 0f, 0f);
         Assert.AreEqual(23f / L2WorldUnits.UuPerMeter, SpawnHeight(trail, peer, 1234), 0.002f);
     }
 
@@ -442,7 +442,7 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
         PlayerEntity p = LocalPlayerWithBodyMesh("local_mesh");
         float retailCh = 23f / L2WorldUnits.UuPerMeter;
         Assert.AreEqual(retailCh, ResolverAnchorHeight(p, EffectAttachmentPoint.CasterCenter), 0.002f);
-        SkillVisualAction zeroTrail = Part(9, EffectAttachmentPoint.CasterCenter, 0f, 0f, 0f);
+        SkillVisualAction zeroTrail = Part(9, EffectAttachmentPoint.CasterTrail, 0f, 0f, 0f);
         Assert.AreEqual(retailCh, SpawnHeight(zeroTrail, p, 1177), 0.002f);
     }
 
@@ -483,8 +483,8 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
     {
         PlayerEntity p = LocalPlayer("local");
         float retailCh = 23f / L2WorldUnits.UuPerMeter;
-        SkillVisualAction ca = Part(9, EffectAttachmentPoint.CasterCenter, 0f, 0f, -1f);
-        SkillVisualAction pr = Part(9, EffectAttachmentPoint.CasterCenter, 1f, 0f, 0f);
+        SkillVisualAction ca = Part(9, EffectAttachmentPoint.CasterTrail, 0f, 0f, -1f);
+        SkillVisualAction pr = Part(9, EffectAttachmentPoint.CasterTrail, 1f, 0f, 0f);
         Assert.AreEqual(0f, SpawnHeight(ca, p, 1177), 0.002f, "ca (0,0,-1) stays on the floor (step 2 unchanged)");
         Assert.AreEqual(retailCh, SpawnHeight(pr, p, 1177), 0.002f, "pr orb at retail cylinder center height");
     }
@@ -494,8 +494,8 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
     {
         PlayerEntity p = LocalPlayer("local");
         float retailCh = 23f / L2WorldUnits.UuPerMeter;
-        SkillVisualAction ca = Part(9, EffectAttachmentPoint.CasterCenter, 0f, 0f, -1f);
-        SkillVisualAction pr = Part(9, EffectAttachmentPoint.CasterCenter, 0f, 0f, 1f);
+        SkillVisualAction ca = Part(9, EffectAttachmentPoint.CasterTrail, 0f, 0f, -1f);
+        SkillVisualAction pr = Part(9, EffectAttachmentPoint.CasterTrail, 0f, 0f, 1f);
         Assert.AreEqual(0f, SpawnHeight(ca, p, 1220), 0.002f);
         Assert.AreEqual(retailCh * 2f, SpawnHeight(pr, p, 1220), 0.002f, "pr (0,0,1) is one half-height above cylinder center");
     }
@@ -505,7 +505,7 @@ public sealed class RetailPawnCylinderVfxHeightEditModeTests
     {
         PlayerEntity p = LocalPlayer("local");
         float retailCh = 23f / L2WorldUnits.UuPerMeter;
-        SkillVisualAction ca = Part(9, EffectAttachmentPoint.CasterCenter, 1f, 0f, 0f);
+        SkillVisualAction ca = Part(9, EffectAttachmentPoint.CasterTrail, 1f, 0f, 0f);
         Assert.AreEqual(retailCh, SpawnHeight(ca, p, 1230), 0.002f);
     }
 }

@@ -33,6 +33,13 @@ public partial class DefaultEffectAttachmentResolver
                 if (!ResolveTargetCenter(entity, root, out _, out anchor))
                     return false;
                 break;
+            case EffectAttachmentPoint.CasterTrail:
+            case EffectAttachmentPoint.TargetTrail:
+                if (HasTrailWeaponBone(entity))
+                    return false;
+                if (!ResolveTargetCenter(entity, root, out _, out anchor))
+                    return false;
+                break;
             case EffectAttachmentPoint.CasterRoot:
             case EffectAttachmentPoint.TargetRoot:
             case EffectAttachmentPoint.CasterPosition:
