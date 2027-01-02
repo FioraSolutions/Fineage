@@ -701,8 +701,10 @@ public sealed class SkillVisualCatalog
     }
 
     /// <summary>
-    /// H5 L2EffectEmitter rows with no EffectClass: <c>EtcEffect</c> (pawn light / etc.) or <c>bChangeHand</c> (weapon swap)
-    /// are not LineageEffect particle prefabs; the native client handles them outside the effect package.
+    /// H5 L2EffectEmitter rows with no EffectClass are not always particle prefabs.
+    /// <c>EtcEffect</c> (pawn light / etc.) and <c>bChangeHand</c> (weapon swap) are handled outside LineageEffect.
+    /// Placeholder exports with no EffectClass, no <c>effect_super</c>, and no particle props (e.g. Frintezza's Melody
+    /// <c>l2_5006_skill</c> casting row) are skipped the same way (#3050 group D).
     /// </summary>
     static bool IsNonParticleH5Emitter(UskAction row)
     {
@@ -710,7 +712,9 @@ public sealed class SkillVisualCatalog
             return false;
         if (row.EtcEffect != 0)
             return true;
-        return row.BChangeHand;
+        if (row.BChangeHand)
+            return true;
+        return string.IsNullOrEmpty(row.EffectSuper);
     }
 
     static bool TryMapPhase(

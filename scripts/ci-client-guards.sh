@@ -11,6 +11,7 @@ python3 scripts/check-anim-rotation-hygiene.py
 # but unity-editmode is not a PR gate, so a new prefab without a re-run of build_skill_visual_runtime.py
 # used to land red on dev (#2106 did).
 python3 scripts/check-effect-prefab-index.py
+python3 -m unittest -q scripts/test_mob_unresolved_vfx_3050_baseline.py
 python3 -m unittest -q scripts/test_check_effect_start_location_shape.py
 python3 scripts/check-effect-start-location-shape.py --strict
 python3 scripts/check-runtime-effect-prefab-table-only.py

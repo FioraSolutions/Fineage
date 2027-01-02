@@ -204,7 +204,10 @@ and `L2EffectGeneratorWindow.GenerateListedFoldersCli` (`CreateLeafPrefabsFromFo
 `NSpear_sp`). Group B mob skills `4766` / `4771` now have `s_u003_d_v4766_composite` /
 `s_u003_d_v4771_composite` (cloned from the canonical `v56` / `v101` H5 visual trees with
 fresh `.meta` GUIDs). Still allowlisted: `4584` / `4656` / `4776` (effect class names in
-H5 placement but no export in Interlude `lineageeffect.u`), group D `5006`, group F `4144` / `4159`.
+H5 placement but no export in Interlude `lineageeffect.u`), group F `4144` / `4159`.
+Mob skill `5006` (Frintezza's Melody) is Ready with zero particle actions: the H5
+`l2_5006_skill` casting row is a placeholder export with no `EffectClass`, `effect_super`, or
+particle props; `SkillVisualCatalog` skips it like `EtcEffect` / `bChangeHand` rows (#3050 group D).
 
 Skills **4144** and **4159** reference `l2_4614_skill` and `l2_4159_skill` in
 the step-3 table, but those classes are not exported in this client's
