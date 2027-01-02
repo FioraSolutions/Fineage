@@ -28,6 +28,7 @@ public partial class MovementData
     private readonly float _locomotionCheckAt;
     private readonly Vector3 _locomotionCheckStart;
     private bool _locomotionChecked;
+    CharInfoWalkGroundProbe _charInfoWalkGroundProbe;
 
     const float LocomotionCheckDelay = 0.4f;
     const float LocomotionCheckRadius = 50f;
