@@ -69,6 +69,16 @@ def rows() -> list[str]:
         key = (pkg.lower(), tex.lower())
         if key not in by_key:
             by_key[key] = (bm, False, two)
+    for monster_pkg in ("LineageMonstersTex", "LineageMonstersTex2", "LineageMonstersTex3"):
+        tex_root = RES / "Data/SysTextures" / monster_pkg
+        if not tex_root.is_dir():
+            continue
+        for png in tex_root.glob("*.png"):
+            key = (monster_pkg.lower(), png.stem.lower())
+            if key in by_key:
+                continue
+            # Plain UE2 Texture exports without Shader props default to single-sided (#3117).
+            by_key[key] = (key in masked, False, False)
     lines = ["package\ttexture\tbMasked\tbAlphaTexture\tbTwoSided"]
     for pkg_l, tex_l in masked:
         key = (pkg_l, tex_l)
