@@ -20,7 +20,7 @@ public partial class SkillListWindow
             return;
 
         ApplySkillListTabHeaderLabels();
-        VisualElement titleLabel = _windowEle.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
+        Label titleLabel = _windowEle.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
         if (titleLabel != null)
             L10nUiBinder.SetText(titleLabel, "ui.window.skills");
     }
