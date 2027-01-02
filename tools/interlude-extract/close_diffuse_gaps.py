@@ -9,7 +9,7 @@ Two row sources, one pipeline:
     here to a package).
 
 A row's class is never assumed from the reference text: export_faces
-classifies every object against the client package (DescribeExports), so a
+classifies every object against the client package (ExportNamedTextures --describe), so a
 Combiner row renders props while a Texture row exports a PNG, and the chain
 walk pulls in whatever those name. This replaces step 6's old per-row
 ExportNamedTextures loop, which failed loudly on the first material row
@@ -118,7 +118,7 @@ def resolve_refs(rows: list[Row], live_names) -> tuple[list[str], list[str]]:
 
 
 def live_resolver(client: Path, jar: Path):
-    """live_names backed by DescribeExports, one describe per package."""
+    """live_names backed by ExportNamedTextures --describe, one describe per package."""
     cache: dict[str, set[str] | None] = {}
 
     def live_names(package: str) -> set[str] | None:
@@ -157,7 +157,7 @@ def gather_rows(
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--client", type=Path, help="Interlude client root (textures/, systextures/)")
-    ap.add_argument("--jar", type=Path, help="L2TerrainExtractor fat jar with DescribeExports")
+    ap.add_argument("--jar", type=Path, help="L2TerrainExtractor fat jar for ExportNamedTextures.java")
     ap.add_argument("--out", type=Path, help="texture export work dir")
     ap.add_argument("--props-out", type=Path, help="props render work dir")
     ap.add_argument("--packages", help="comma-separated lobby packages; default is Lobby.unr imports")
