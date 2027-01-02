@@ -16,7 +16,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 RES = "l2-unity/Assets/Resources/"
 META = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials"
-TEXTURE_EXTS = (".png", ".tga", ".bmp", ".jpg", ".dds")
+TEXTURE_EXTS = (".png", ".tga", ".bmp", ".jpg", ".dds", ".cubemap")
 
 
 def tracked() -> set[str]:
