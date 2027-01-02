@@ -172,7 +172,8 @@ public static partial class NetGearSession
                     Icon = entry.Icon,
                     WeaponType = entry.WeaponType,
                     ArmorType = entry.ArmorType,
-                    EnchantLevel = entry.EnchantLevel
+                    EnchantLevel = entry.EnchantLevel,
+                    Mana = entry.Mana
                 })
             };
         }

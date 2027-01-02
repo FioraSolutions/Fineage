@@ -32,6 +32,7 @@ public static class ToolTipWindowCatalog
     public const string UiKeyTimeLeft = "ui.tooltip.time_left";
     public const string UiKeyRequired = "ui.tooltip.required";
     public const string UiKeyInStock = "ui.tooltip.in_stock";
+    public const string UiKeyShadowMana = "ui.tooltip.shadow_mana";
     public const string UiKeySetPiece = "ui.tooltip.set_piece";
     public const string UiKeyNoSetEffect = "ui.tooltip.no_set_effect";
 
@@ -50,6 +51,7 @@ public static class ToolTipWindowCatalog
         new LabelBinding("CritLabel", 113, " :"),
         new LabelBinding("SoulLabel", 404, " :"),
         new LabelBinding("SpiritLabel", 496, " :"),
+        new LabelBinding("ShadowManaName", UiKeyShadowMana, " :"),
         new LabelBinding("RequredName", UiKeyRequired),
         new LabelBinding("InStockName", UiKeyInStock),
     };

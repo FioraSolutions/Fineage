@@ -89,6 +89,7 @@ python3 scripts/check-clip-rig-contract-single-path.py
 # turned Compatibility Mode on, which the URP prebuild validator refuses (red release build, #2126).
 python3 scripts/check-single-urp-global-settings.py
 python3 scripts/check-unity-editmode-guards.py
+python3 -m unittest -q scripts/test_check_unity_editmode_guards.py
 python3 scripts/check-client-l10n-meta-format-tokens.py
 python3 scripts/check-weapon-charge-beast-meshes.py
 python3 scripts/check-weapon-prefab-marker-baseline.py --self-test

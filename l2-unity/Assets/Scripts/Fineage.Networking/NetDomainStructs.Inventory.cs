@@ -13,9 +13,8 @@ public struct NetItemEntry
     public string WeaponType;
     public string ArmorType;
     public int EnchantLevel;
+    public int Mana;
 }
-
-
 
 public struct NetInventoryChange
 {
@@ -30,6 +29,7 @@ public struct NetInventoryChange
     public string WeaponType;
     public string ArmorType;
     public int EnchantLevel;
+    public int Mana;
 }
 
 public struct NetEnchantResult

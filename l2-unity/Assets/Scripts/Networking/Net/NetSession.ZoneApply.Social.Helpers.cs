@@ -111,7 +111,7 @@ public sealed partial class NetSession
             false,
             ItemSlot.none,
             update.EnchantLevel,
-            9999);
+            ShadowItemWireMana.RemainingTimeFromWireMana(update.Mana));
         if (update.IsOwn != 0)
             if (_trade != null) _trade.ApplyOwnAdd(item);
             else TradeOwnAddApplyIncomingPacketServices.ApplyOwnAdd(item);

@@ -40,6 +40,7 @@ namespace Fineage.Net.Contract
             w.WriteInt32(m.ItemId);
             w.WriteInt64(m.Count);
             w.WriteInt32(m.EnchantLevel);
+            w.WriteInt32(m.Mana);
         });
         public static TradeOfferUpdateNetMsg DecodeTradeOfferUpdate(ReadOnlySpan<byte> p)
         {
@@ -50,7 +51,8 @@ namespace Fineage.Net.Contract
                 InventoryObjectId = r.ReadInt32(),
                 ItemId = r.ReadInt32(),
                 Count = r.ReadInt64(),
-                EnchantLevel = r.ReadInt32()
+                EnchantLevel = r.ReadInt32(),
+                Mana = r.ReadInt32()
             };
         }
 

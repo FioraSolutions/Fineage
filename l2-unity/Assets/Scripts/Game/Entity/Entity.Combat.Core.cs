@@ -71,6 +71,23 @@ public partial class Entity
         _networkAnimationReceive.SetPAtkSpd(speedAnim);
     }
 
+    public void UpdateNpcMAtkSpd(int mAtkSpd)
+    {
+        if (mAtkSpd == 0 || _networkAnimationReceive == null)
+            return;
+        float converted = StatsConverterPacketServices.Converter.ConvertStat(Stat.MAGIC_ATTACK_SPEED, mAtkSpd);
+        _networkAnimationReceive.SetMAtkSpd(converted);
+    }
+
+    /// <summary>Magic-skill body rows that use the atk01 state (patkspd float) still time from MAtkSpd (#3027).</summary>
+    public void UpdateNpcMagicCastPatkSpdMirror(int mAtkSpd)
+    {
+        if (mAtkSpd == 0 || _networkAnimationReceive == null)
+            return;
+        float converted = StatsConverterPacketServices.Converter.ConvertStat(Stat.MAGIC_ATTACK_SPEED, mAtkSpd);
+        _networkAnimationReceive.SetPAtkSpd(converted);
+    }
+
     public void UpdateNpcWalkSpd(float walkSpeed)
     {
         if (walkSpeed > 0.001f)

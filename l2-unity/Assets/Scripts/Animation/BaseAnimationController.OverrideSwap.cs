@@ -94,6 +94,27 @@ public partial class BaseAnimationController
             _retiredController = previous as AnimatorOverrideController;
     }
 
+    /// <summary>Npc/monster locomotion cache key source — the spawn override, not a disposable skill/social runtime copy.</summary>
+    public bool TryGetNpcLocomotionTemplateSource(out AnimatorOverrideController template)
+    {
+        template = null;
+        if (_originalRaceAnimatorController is AnimatorOverrideController original)
+        {
+            template = original;
+            return true;
+        }
+
+        if (_animator != null
+            && _animator.runtimeAnimatorController is AnimatorOverrideController current
+            && !AnimatorOverrideControllerRuntime.IsMarkedDisposable(current))
+        {
+            template = current;
+            return true;
+        }
+
+        return false;
+    }
+
     /// <summary>True when the cast <see cref="PlayableGraph"/> is built and its controller playable is valid.</summary>
     public bool IsGraphAlive => _castPlayable != null && _castPlayable.IsGraphAlive;
 

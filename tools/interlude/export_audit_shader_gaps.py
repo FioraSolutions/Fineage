@@ -79,6 +79,27 @@ def ensure_dump(client: Path, package: str, dump_dir: Path) -> Dump:
     return dump
 
 
+def read_props_for_chain(
+    face: Face,
+    *,
+    props_roots: list[Path],
+    dump_dirs: list[Path],
+    dumps: dict[str, Dump],
+) -> str | None:
+    path = find_props(face, props_roots)
+    if path is not None:
+        return path.read_text(encoding="utf-8", errors="replace")
+    pkg_l = face.package.lower()
+    dump = dumps.get(pkg_l)
+    if dump is None:
+        dump = load_dump(face.package, dump_dirs)
+        if dump is not None:
+            dumps[pkg_l] = dump
+    if dump is None:
+        return None
+    return render_face(dump, face)
+
+
 def write_props_meta(props_paths: list[Path]) -> None:
     if not PROPS_META_TEMPLATE.is_file():
         raise SystemExit(f"ERROR props meta template missing: {PROPS_META_TEMPLATE}")
@@ -107,21 +128,13 @@ def expand_shader_names(
     for _ in range(24):
         added = 0
         faces: list[Face] = [classify(f"{repo_pkg}.{name}", idx) for name in want]
-        dump = dumps.get(repo_pkg.lower())
-        if dump is None:
+        if dumps.get(repo_pkg.lower()) is None:
             dump = load_dump(repo_pkg, dump_dirs)
             if dump is not None:
                 dumps[repo_pkg.lower()] = dump
 
         def read_props(face: Face) -> str | None:
-            path = find_props(face, props_roots)
-            if path is not None:
-                return path.read_text(encoding="utf-8", errors="replace")
-            d = dumps.get(face.package.lower()) or load_dump(face.package, dump_dirs)
-            if d is None:
-                return None
-            dumps[face.package.lower()] = d
-            return render_face(d, face)
+            return read_props_for_chain(face, props_roots=props_roots, dump_dirs=dump_dirs, dumps=dumps)
 
         _textures, materials, _errors = expand_chain(faces, read_props)
         for face in materials:
@@ -144,6 +157,7 @@ def export_one_package(
     dump_dir: Path,
     png_work: Path,
     dry_run: bool,
+    java: str,
 ) -> tuple[int, int]:
     repo_pkg = repo_package_name(package_lower)
     dump_dirs = [dump_dir]
@@ -157,21 +171,22 @@ def export_one_package(
     idx = face_index()
     faces = [classify(f"{repo_pkg}.{name}", idx) for name in want]
     props_roots = [TEX_ASSETS]
+    dumps: dict[str, Dump] = {repo_pkg.lower(): dump}
 
     def read_props(face: Face) -> str | None:
-        path = find_props(face, props_roots)
-        if path is not None:
-            return path.read_text(encoding="utf-8", errors="replace")
-        return render_face(dump, face)
+        return read_props_for_chain(face, props_roots=props_roots, dump_dirs=dump_dirs, dumps=dumps)
 
     textures, _materials, errors = expand_chain(faces, read_props)
     if errors:
         names = ", ".join(face.format() for face in errors[:8])
         raise SystemExit(f"ERROR shader chain unresolved in {repo_pkg}: {names}")
     png_work.mkdir(parents=True, exist_ok=True)
-    chain_errors = export_textures(client, jar, textures, png_work, props_roots)
+    chain_errors = export_textures(
+        client, jar, textures, png_work, props_roots, java=java
+    )
     if chain_errors:
-        print(f"WARN {repo_pkg}: texture export gaps:\n" + "\n".join(chain_errors[:10]), file=sys.stderr)
+        detail = "\n".join(chain_errors[:16])
+        raise SystemExit(f"ERROR texture export failed for {repo_pkg}:\n{detail}")
     return len(written), len(textures)
 
 
@@ -204,6 +219,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--client", type=Path, required=True)
     ap.add_argument("--jar", type=Path, required=True)
+    ap.add_argument("--java", default="java", help="Java executable for ExportNamedTextures")
     ap.add_argument("--dump-dir", type=Path, required=True)
     ap.add_argument("--png-work", type=Path, required=True)
     ap.add_argument("--package", help="Only this texture package (e.g. interior_B_t)")
@@ -226,7 +242,14 @@ def main(argv: list[str] | None = None) -> int:
     for pkg_l in sorted(need, key=lambda p: (-len(need[p]), p)):
         stems = need[pkg_l]
         n_props, _n_tex = export_one_package(
-            pkg_l, stems, client=client, jar=jar, dump_dir=dump_dir, png_work=png_work / pkg_l, dry_run=args.dry_run
+            pkg_l,
+            stems,
+            client=client,
+            jar=jar,
+            dump_dir=dump_dir,
+            png_work=png_work / pkg_l,
+            dry_run=args.dry_run,
+            java=args.java,
         )
         if not args.dry_run:
             meta_tpl = TEX_ASSETS / "Giran_Village_t" / "Giran_wall01.png.meta"

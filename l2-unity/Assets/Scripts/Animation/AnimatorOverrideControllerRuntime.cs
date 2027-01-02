@@ -199,6 +199,41 @@ public static class AnimatorOverrideControllerRuntime
         return built;
     }
 
+    /// <summary>
+    /// Per-cast mob skill body clip on top of a shared immutable locomotion override (#3027).
+    /// Never mutate the locomotion cache entry for a skill slot — clones first.
+    /// </summary>
+    public static AnimatorOverrideController BuildMobSkillBodyOverride(
+        AnimatorOverrideController locomotionOverride,
+        AnimationClip templateSlot,
+        AnimationClip skillClip)
+    {
+        if (locomotionOverride == null)
+            throw new ArgumentNullException(nameof(locomotionOverride));
+        if (templateSlot == null)
+            throw new ArgumentNullException(nameof(templateSlot));
+        if (skillClip == null)
+            throw new ArgumentNullException(nameof(skillClip));
+
+        AssertMainThread();
+
+        AnimatorOverrideController built = CloneFromTemplate(locomotionOverride, MobSkillRuntimeName(locomotionOverride));
+        built[templateSlot] = skillClip;
+        FinalizeOverridesAndMaterialize(built);
+        MarkDisposable(built);
+        return built;
+    }
+
+    internal const string MobSkillRuntimeSuffix = "_mobskill_rt";
+
+    static string MobSkillRuntimeName(AnimatorOverrideController template)
+    {
+        string name = template.name ?? string.Empty;
+        while (name.EndsWith(MobSkillRuntimeSuffix, StringComparison.Ordinal))
+            name = name.Substring(0, name.Length - MobSkillRuntimeSuffix.Length);
+        return name + MobSkillRuntimeSuffix;
+    }
+
     /// <summary>Suffix of every runtime social override; a fixed name so repeated gestures never accumulate it.</summary>
     internal const string SocialRuntimeSuffix = "_social_rt";
 
@@ -238,6 +273,12 @@ public static class AnimatorOverrideControllerRuntime
         && IsMarkedDisposable(controller)
         && controller.name != null
         && controller.name.EndsWith(SocialRuntimeSuffix, StringComparison.Ordinal);
+
+    public static bool IsMobSkillRuntimeController(RuntimeAnimatorController controller) =>
+        controller != null
+        && IsMarkedDisposable(controller)
+        && controller.name != null
+        && controller.name.EndsWith(MobSkillRuntimeSuffix, StringComparison.Ordinal);
 
     public static bool IsMarkedDisposable(RuntimeAnimatorController controller) =>
         controller is AnimatorOverrideController disposable

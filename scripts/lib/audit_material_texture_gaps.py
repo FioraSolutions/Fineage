@@ -25,9 +25,12 @@ def _load_committed_mats() -> dict[tuple[str, str], str]:
     if not COMMITTED_TSV.is_file():
         return out
     for line in COMMITTED_TSV.read_text(encoding="utf-8").splitlines()[1:]:
-        if not line.strip():
+        if not line.strip() or line.startswith("#"):
             continue
-        pkg, name, asset = line.split("\t", 2)
+        cells = line.split("\t")
+        if len(cells) < 3:
+            continue
+        pkg, name, asset = cells[0], cells[1], cells[2]
         out[(pkg.lower(), name.lower())] = asset.strip().replace("\\", "/")
     return out
 
@@ -52,21 +55,26 @@ def _load_texture_paths() -> dict[tuple[str, str], str]:
     if not TEXTURE_INDEX.is_file():
         return out
     for line in TEXTURE_INDEX.read_text(encoding="utf-8").splitlines()[1:]:
-        if not line.strip():
+        if not line.strip() or line.startswith("#"):
             continue
-        name, package, resource_path = line.split("\t", 2)
+        cells = line.split("\t")
+        if len(cells) < 3:
+            continue
+        name, package, resource_path = cells[0], cells[1], cells[2]
         out[(package.lower(), name.lower())] = resource_path.strip()
     return out
 
 
 def _git_tracked_resources() -> set[str]:
-    return set(
-        subprocess.check_output(
-            ["git", "ls-files", "l2-unity/Assets/Resources"],
-            cwd=REPO,
-            text=True,
-        ).splitlines()
+    proc = subprocess.run(
+        ["git", "ls-files", "l2-unity/Assets/Resources"],
+        cwd=REPO,
+        text=True,
+        capture_output=True,
     )
+    if proc.returncode != 0:
+        return set()
+    return set(line for line in proc.stdout.splitlines() if line)
 
 
 def _shader_resolved(
@@ -82,7 +90,10 @@ def _shader_resolved(
     if rel and f"l2-unity/{rel}.mat" in tracked:
         return True
     res_path = props_paths.get(key)
-    return bool(res_path and f"l2-unity/Assets/Resources/{res_path}.txt" in tracked)
+    if not res_path:
+        return False
+    rel = res_path if res_path.endswith(".txt") else f"{res_path}.txt"
+    return f"l2-unity/Assets/Resources/{rel}" in tracked
 
 
 def parse_ue_texture_reference(ue_ref: str) -> tuple[str, str] | None:
@@ -153,7 +164,9 @@ def missing_shader_props(
 ) -> dict[str, set[str]]:
     """Stems still without committed Shader *.props.txt under Data/Textures/<pkg>/."""
     missing: dict[str, set[str]] = {}
-    pkg_dirs = {child.name.lower(): child for child in textures_root.iterdir() if child.is_dir()}
+    pkg_dirs: dict[str, Path] = {}
+    if textures_root.is_dir():
+        pkg_dirs = {child.name.lower(): child for child in textures_root.iterdir() if child.is_dir()}
     for pkg_l, stems in stems_by_package.items():
         pkg_dir = pkg_dirs.get(pkg_l)
         absent: set[str] = set()
@@ -182,7 +195,9 @@ def missing_texture_pngs(
 ) -> dict[str, set[str]]:
     """Stems still absent as <textures_root>/<pkgDir>/<stem>.png (case-insensitive pkg dir)."""
     missing: dict[str, set[str]] = {}
-    pkg_dirs = {child.name.lower(): child for child in textures_root.iterdir() if child.is_dir()}
+    pkg_dirs: dict[str, Path] = {}
+    if textures_root.is_dir():
+        pkg_dirs = {child.name.lower(): child for child in textures_root.iterdir() if child.is_dir()}
     for pkg_l, stems in stems_by_package.items():
         pkg_dir = pkg_dirs.get(pkg_l)
         if pkg_dir is None:

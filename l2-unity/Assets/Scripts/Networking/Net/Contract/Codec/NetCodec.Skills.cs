@@ -12,21 +12,7 @@ namespace Fineage.Net.Contract
             var rows = m.Items ?? Array.Empty<ItemListEntryNet>();
             w.WriteInt32(rows.Length);
             for (int i = 0; i < rows.Length; i++)
-            {
-                var row = rows[i];
-                w.WriteInt32(row.ObjectId);
-                w.WriteInt32(row.ItemId);
-                w.WriteInt32(row.Count);
-                w.WriteInt32(row.EnchantLevel);
-                w.WriteInt32(row.EquippedSlot);
-                w.WriteString(row.BodySlot ?? "");
-                w.WriteString(row.Kind ?? "");
-                w.WriteString(row.Icon ?? "");
-                w.WriteString(row.WeaponType ?? "");
-                w.WriteString(row.ArmorType ?? "");
-                w.WriteInt32(row.Option1);
-                w.WriteInt32(row.Option2);
-            }
+                WriteItemListInventoryRow(w, rows[i]);
 
             // The inventory version is not part of this body. The zone appends one little-endian int32
             // (InventoryVersionTail) so a client that re-encodes with this method sees exactly four extra bytes.
@@ -41,24 +27,8 @@ namespace Fineage.Net.Contract
             var rows = new ItemListEntryNet[n];
             for (int i = 0; i < n; i++)
             {
-                rows[i] = new ItemListEntryNet
-                {
-                    ObjectId = r.ReadInt32(),
-                    ItemId = r.ReadInt32(),
-                    Count = r.ReadInt32(),
-                    EnchantLevel = r.ReadInt32(),
-                    EquippedSlot = r.ReadInt32(),
-                    BodySlot = r.ReadString(),
-                    Kind = r.ReadString(),
-                    Icon = r.ReadString(),
-                    WeaponType = r.ReadString(),
-                    ArmorType = r.ReadString()
-                };
-                if (r.Remaining >= 8)
-                {
-                    rows[i].Option1 = r.ReadInt32();
-                    rows[i].Option2 = r.ReadInt32();
-                }
+                rows[i] = new ItemListEntryNet();
+                ReadItemListInventoryRowCore(ref r, rows[i]);
             }
 
             // A trailing int32 is the inventory version. It is not consumed here: Encode(Decode(payload))
