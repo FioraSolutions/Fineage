@@ -27,10 +27,10 @@ public sealed class MobSkillUnresolvedVfx3050GroupBEditModeTests
         (4757, "s_u003_d_v56_composite"),
         (4760, "s_u003_d_v101_composite"),
         (4761, "s_u003_d_v101_composite"),
+        (4766, "s_u003_d_v4766_composite"),
+        (4771, "s_u003_d_v4771_composite"),
         (5046, "s_u003_d_v56_composite"),
     };
-
-    static readonly int[] StillAllowlisted = { 4766, 4771 };
 
     static readonly FieldInfo SpawnedField =
         typeof(CompositeEffectV2).GetField("_spawned", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -87,21 +87,6 @@ public sealed class MobSkillUnresolvedVfx3050GroupBEditModeTests
         }
     }
 
-    [Test]
-    public void Skills_4766_and_4771_stay_on_allowlist_without_versioned_composite_folder()
-    {
-        foreach (int skillId in StillAllowlisted)
-        {
-            SkillVisualResolution resolution =
-                SkillVisualRuntime.Catalog().Resolve(skillId, 1, MobSkillUnresolvedVfx3050EditModeTests.HasPrefab);
-            Assert.AreEqual(SkillVisualStatus.Missing, resolution.Status, "skill " + skillId);
-            Assert.Contains(SkillVisualCatalog.NSkillProjectileBareAssetKey, resolution.MissingAssets);
-            SkillVisualAction preshot = FindNSkillProjectilePreshot(resolution);
-            Assert.NotNull(preshot);
-            Assert.AreEqual(SkillVisualCatalog.NSkillProjectileBareAssetKey, preshot.AssetKey);
-            Assert.IsFalse(preshot.AssetPresent);
-        }
-    }
 
     static IEnumerable<TestCaseData> FixedGroupBCases()
     {

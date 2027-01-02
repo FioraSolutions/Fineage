@@ -201,9 +201,10 @@ Group **E** (Mac rebake): LineageEffect leaf classes under
 `Assets/Resources/Data/Effects/imported-missing/` via `write_lineageeffect_uc.py`
 and `L2EffectGeneratorWindow.GenerateListedFoldersCli` (`CreateLeafPrefabsFromFolder`).
 40 mob skills left the allowlist; `4049` / `4228` also became Ready (`m_u000_d`,
-`NSpear_sp`). Still allowlisted: `4584` / `4656` / `4776` (effect class names in
-H5 placement but no export in Interlude `lineageeffect.u`), plus group B `4766` /
-`4771`, group D `5006`, group F `4144` / `4159`.
+`NSpear_sp`). Group B mob skills `4766` / `4771` now have `s_u003_d_v4766_composite` /
+`s_u003_d_v4771_composite` (cloned from the canonical `v56` / `v101` H5 visual trees with
+fresh `.meta` GUIDs). Still allowlisted: `4584` / `4656` / `4776` (effect class names in
+H5 placement but no export in Interlude `lineageeffect.u`), group D `5006`, group F `4144` / `4159`.
 
 Skills **4144** and **4159** reference `l2_4614_skill` and `l2_4159_skill` in
 the step-3 table, but those classes are not exported in this client's
