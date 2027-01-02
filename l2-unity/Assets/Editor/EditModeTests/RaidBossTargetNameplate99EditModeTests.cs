@@ -109,7 +109,7 @@ public sealed class RaidBossTargetNameplate99EditModeTests
                 EntityType = EntityType.Monster,
                 Name = "Greyclaw Kutus",
             };
-            mob.Stats = new Stats { Level = 23, MaxHp = 100, CurHp = 100 };
+            mob.Stats = new Stats { Level = 23, MaxHp = 100 };
             mob.Status = new NpcStatusInterlude();
 
             var targetData = new TargetData(new ObjectData(go));
@@ -187,7 +187,12 @@ public sealed class RaidBossTargetNameplate99EditModeTests
 
     static Color ParseHexColor(string hex)
     {
-        ColorUtility.TryParseHtmlString(hex, out Color c);
+        string html = string.IsNullOrEmpty(hex) || hex[0] == '#'
+            ? hex
+            : "#" + hex;
+        Assert.IsTrue(
+            ColorUtility.TryParseHtmlString(html, out Color c),
+            "ColorUtility.TryParseHtmlString failed for '" + html + "'");
         return c;
     }
 }
