@@ -26,4 +26,16 @@ public sealed partial class NetSession
 
     public Task SendPrivateStoreQuit() =>
         _commandSender.SendPrivateStoreQuitAsync();
+
+    public Task SendSetPrivateStoreSell(SetPrivateStoreSellNetMsg msg) =>
+        _commandSender.SendSetPrivateStoreSellAsync(msg);
+
+    public Task SendSetPrivateStoreBuy(SetPrivateStoreBuyNetMsg msg) =>
+        _commandSender.SendSetPrivateStoreBuyAsync(msg);
+
+    public Task SendPrivateStoreBuy(PrivateStoreBuyNetMsg msg) =>
+        _commandSender.SendPrivateStoreBuyAsync(msg);
+
+    public Task SendPrivateStoreSellTo(PrivateStoreSellToNetMsg msg) =>
+        _commandSender.SendPrivateStoreSellToAsync(msg);
 }

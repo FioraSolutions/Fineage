@@ -43,6 +43,26 @@ public sealed partial class NetCommandSender
     public Task SendPrivateStoreQuitAsync() =>
         SendPayload(NetOpcode.PrivateStoreQuit, System.Array.Empty<byte>());
 
+    public Task SendSetPrivateStoreSellAsync(SetPrivateStoreSellNetMsg msg) =>
+        SendPayload(
+            NetOpcode.SetPrivateStoreSell,
+            NetCodec.EncodeSetPrivateStoreSell(msg ?? new SetPrivateStoreSellNetMsg()));
+
+    public Task SendSetPrivateStoreBuyAsync(SetPrivateStoreBuyNetMsg msg) =>
+        SendPayload(
+            NetOpcode.SetPrivateStoreBuy,
+            NetCodec.EncodeSetPrivateStoreBuy(msg ?? new SetPrivateStoreBuyNetMsg()));
+
+    public Task SendPrivateStoreBuyAsync(PrivateStoreBuyNetMsg msg) =>
+        SendPayload(
+            NetOpcode.PrivateStoreBuy,
+            NetCodec.EncodePrivateStoreBuy(msg ?? new PrivateStoreBuyNetMsg()));
+
+    public Task SendPrivateStoreSellToAsync(PrivateStoreSellToNetMsg msg) =>
+        SendPayload(
+            NetOpcode.PrivateStoreSellTo,
+            NetCodec.EncodePrivateStoreSellTo(msg ?? new PrivateStoreSellToNetMsg()));
+
     Task SendPayload(ushort opcode, byte[] payload)
     {
         if (!TryGetZone(out NetTransport zone))
