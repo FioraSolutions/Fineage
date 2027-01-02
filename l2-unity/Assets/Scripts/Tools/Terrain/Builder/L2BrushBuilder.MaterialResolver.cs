@@ -96,6 +96,10 @@ public sealed class L2BrushMaterialResolver
         if (chainMat != null)
             return chainMat;
 
+        Material bareMat = CreateMaterialFromBareTexture(textureReference, brushName, matPath);
+        if (bareMat != null)
+            return bareMat;
+
         // 3) Nothing exists: throw naming reference, package, and expected paths.
         string[] parts = textureReference.Split('.');
         string pkg = parts.Length > 0 ? parts[0] : "";
@@ -122,15 +126,11 @@ public sealed class L2BrushMaterialResolver
         string package = L2Ue2MaterialChain.PackageName(textureReference);
         if (string.IsNullOrEmpty(package))
             return null;
-        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (KeyValuePair<string, string> pair in L2TwoSidedMaterials.Props)
-            props[pair.Key] = pair.Value;
-        if (L2TwoSidedMaterials.TryGetPackageProps(package, shortName, out string scoped))
-            props[shortName] = scoped;
-        if (!props.ContainsKey(shortName))
+        if (!L2TwoSidedMaterials.TryGetPackageProps(package, shortName, out _))
             return null;
+        IReadOnlyDictionary<string, string> props = L2TwoSidedMaterials.RequirePackageChainProps(package, shortName);
 
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(shortName, props);
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(package, shortName, props);
         if (eval.Errors.Count > 0)
             throw new InvalidDataException("[Brushes] BSP shader '" + textureReference + "' on brush '" + brushName
                 + "' (tile " + tileId + "): props evaluation failed: " + string.Join("; ", eval.Errors));
@@ -163,6 +163,43 @@ public sealed class L2BrushMaterialResolver
                 ? (Texture)diffuse
                 : AssetDatabase.LoadAssetAtPath<Texture2D>(ResolveChainTexturePath(reference, textureReference, brushName)),
             package);
+        EditorUtility.SetDirty(mat);
+        return mat;
+    }
+
+    /// <summary>Plain UTexture BSP reference: indexed diffuse exists but no .mat yet.</summary>
+    Material CreateMaterialFromBareTexture(string textureReference, string brushName, string matPath)
+    {
+        var errors = new List<string>();
+        string indexedPath = L2Ue2MaterialApply.PickTexturePath(
+            index.Names, index.Packages, index.Paths, textureReference, errors, textureReference);
+        if (indexedPath == null)
+            return null;
+
+        string texPath = TextureUtils.GetTexturePath(textureReference);
+        if (texPath == null)
+            return null;
+        var diffuse = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+        if (diffuse == null)
+            return null;
+
+        string texDir = Path.GetDirectoryName(texPath).Replace('\\', '/');
+        string materialsFolder = texDir + "/Materials";
+        if (!AssetDatabase.IsValidFolder(materialsFolder))
+            AssetDatabase.CreateFolder(texDir, "Materials");
+
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null)
+            throw new InvalidDataException("[Brushes] BSP texture '" + textureReference + "' on brush '" + brushName
+                + "' (tile " + tileId + "): Unity shader 'Universal Render Pipeline/Lit' not found");
+        string matName = L2Ue2MaterialChain.ShortName(textureReference);
+        var mat = new Material(shader) { name = matName };
+        mat.SetTexture("_BaseMap", diffuse);
+        mat.SetTexture("_MainTex", diffuse);
+        mat.SetColor("_BaseColor", Color.white);
+        mat.SetColor("_Color", Color.white);
+        mat.SetFloat("_Smoothness", 0f);
+        mat = L2BakedAssetWriter.WriteInPlace(mat, matPath);
         EditorUtility.SetDirty(mat);
         return mat;
     }
