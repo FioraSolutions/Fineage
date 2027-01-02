@@ -5,14 +5,16 @@ Reads the committed #1670 map dump. When TerrainMap names another tile's height 
 and TerrainInfo.Location matches that tile's world grid centre, the map filename still
 defines the streaming cell — use this tile's grid for X/Y and keep Z from the dump.
 
-When the TerrainMap package's .utx is not on the retail client (19_11 / 20_11), height comes
-from the level TerrainInfo vertex grid when present, otherwise from flat G16 shared by every
-shipped neighbor tile (streaming shell cells only; see map-summary interesting_actors=9).
+Retail Interlude never shipped t_19_11.utx / t_20_11.utx for ocean/streaming shell maps
+(19_11 / 20_11; map-summary interesting_actors=9). Those levels still carry TerrainInfo
+referencing Texture'T_XX_YY.Height.XX_YY', but the height texture and TerrainInfo vertex
+grid are absent — only sky/zone actors are baked; terrain steps log an error and skip.
 """
 from __future__ import annotations
 
 import json
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -25,6 +27,7 @@ import terrain_map_ref as ref  # noqa: E402
 
 HEIGHTMAP_SIDE = 256
 TEXTURE_SUBDIRS = ("textures", "systextures", "Textures", "SysTextures")
+TERRAIN_HEIGHT_UNAVAILABLE_JSON = "terrain_height_unavailable.json"
 
 TILE_SIZE_UU = 32768.0
 ORIGIN_TILE = (20, 18)
@@ -32,7 +35,10 @@ ORIGIN_UU = 16384.0
 DUMP_REL = REPO_ROOT / "l2-unity/docs/interlude-ref/world/maps"
 MAP_SUMMARY_REL = REPO_ROOT / "l2-unity/docs/interlude-ref/world/map-summary.tsv"
 _REF_TILE_RE = re.compile(r"^T_(\d+_\d+)$", re.IGNORECASE)
-_NEIGHBOR_DELTA = ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1))
+
+HEIGHT_SOURCE_CLIENT_UTX = "client_utx"
+HEIGHT_SOURCE_LEVEL_VERTEX_GRID = "level_vertex_grid"
+HEIGHT_SOURCE_MISSING_RETAIL = "missing_retail_height_package"
 
 
 @dataclass(frozen=True)
@@ -182,95 +188,6 @@ def is_streaming_shell_tile(tile_id: str) -> bool:
     return row is not None and row.get("interesting_actors") == "9"
 
 
-def _grid_neighbors(tile_id: str) -> list[str]:
-    tx, ty = (int(p) for p in tile_id.split("_", 1))
-    return [f"{tx + dx}_{ty + dy}" for dx, dy in _NEIGHBOR_DELTA]
-
-
-def _flat_g16_from_utx(utx_path: Path, jar: Path, work: Path) -> int:
-    """Return the single G16 height sample when a tile package heightmap is flat."""
-    work.mkdir(parents=True, exist_ok=True)
-    proc = subprocess.run(
-        [
-            "java",
-            "-jar",
-            str(jar),
-            str(utx_path.parent),
-            "-p",
-            utx_path.name,
-            "-o",
-            str(work),
-            "--no-splatmaps",
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise SystemExit(
-            f"ERROR extracting flat height from {utx_path}: "
-            + (proc.stderr.strip() or proc.stdout.strip())
-        )
-    # output dir: <work>/<tile>/<tile>_heightmap.raw
-    stem = utx_path.stem
-    if stem.lower().startswith("t_"):
-        tile = stem[2:]
-    else:
-        tile = stem
-    raw = work / tile / f"{tile}_heightmap.raw"
-    if not raw.is_file():
-        raise SystemExit(f"ERROR {utx_path}: L2TerrainExtractor wrote no {raw}")
-    samples = struct.unpack("<65536H", raw.read_bytes())
-    unique = set(samples)
-    if len(unique) != 1:
-        raise SystemExit(
-            f"ERROR {utx_path}: expected flat G16 height, got {len(unique)} distinct samples"
-        )
-    return next(iter(unique))
-
-
-def flat_height_from_shell_neighbors(
-    tile_id: str, client_root: Path, jar: Path, work: Path
-) -> tuple[int, list[str]]:
-    """Consensus flat G16 among every neighbor that ships a t_XX_YY.utx height package."""
-    if not is_streaming_shell_tile(tile_id):
-        raise SystemExit(
-            f"ERROR {tile_id}: TerrainMap .utx is missing on the client and this tile is not a "
-            f"streaming shell (map-summary interesting_actors!=9); cannot infer height"
-        )
-    values: list[int] = []
-    used: list[str] = []
-    for neighbor in _grid_neighbors(tile_id):
-        utx = find_client_height_utx(client_root, f"t_{neighbor}")
-        if utx is None:
-            continue
-        sample = _flat_g16_from_utx(utx, jar, work / f"neighbor-{neighbor}")
-        values.append(sample)
-        used.append(neighbor)
-    if not used:
-        raise SystemExit(
-            f"ERROR {tile_id}: TerrainMap .utx missing and no orthogonal neighbor ships "
-            f"t_* height packages under {client_root}"
-        )
-    consensus = set(values)
-    if len(consensus) != 1:
-        detail = ", ".join(f"{n}={v}" for n, v in zip(used, values))
-        raise SystemExit(
-            f"ERROR {tile_id}: neighbor flat G16 samples disagree among {{{detail}}}"
-        )
-    return values[0], used
-
-
-def write_flat_height_raw(tile_id: str, sample: int, extract_dir: Path, official: OfficialTerrain) -> Path:
-    raw = struct.pack("<65536H", *([sample] * (HEIGHTMAP_SIDE * HEIGHTMAP_SIDE)))
-    dest_dir = extract_dir / tile_id
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    dest = dest_dir / f"{tile_id}_heightmap.raw"
-    dest.write_bytes(raw)
-    (dest_dir / f"{official.terrain_map.name}_heightmap.raw").write_bytes(raw)
-    return dest
-
-
 def height_raw_from_terrain_info(
     terrain_info: bytes,
     loc: tuple[float, float, float],
@@ -325,13 +242,115 @@ def dump_terrain_info_from_map(map_path: Path, work_dir: Path, jar: Path) -> tup
     return info_path.read_bytes(), meta
 
 
+def classify_height_source(tile_id: str, client_root: Path, jar: Path) -> str:
+    """How Phase A should obtain G16 height for this tile."""
+    official = load_official(tile_id)
+    if find_client_height_utx(client_root, official.height_utx_basename()):
+        return HEIGHT_SOURCE_CLIENT_UTX
+    map_path = client_root / "maps" / f"{tile_id}.unr"
+    if not map_path.is_file():
+        raise SystemExit(f"ERROR {tile_id}: missing map {map_path}")
+    work = Path("/tmp") / f"fineage-height-classify-{tile_id}"
+    if work.is_dir():
+        shutil.rmtree(work)
+    try:
+        info_bytes, meta = dump_terrain_info_from_map(map_path, work, jar)
+        if meta.get("reference") != official.terrain_map.qualified:
+            raise SystemExit(
+                f"ERROR {tile_id}: live map TerrainMap {meta.get('reference')!r} != "
+                f"dump {official.terrain_map.qualified!r}"
+            )
+        loc = tuple(float(v) for v in meta["location"])
+        scale = tuple(float(v) for v in meta["scale"])
+        try:
+            height_raw_from_terrain_info(info_bytes, loc, scale)
+            return HEIGHT_SOURCE_LEVEL_VERTEX_GRID
+        except ValueError:
+            return HEIGHT_SOURCE_MISSING_RETAIL
+    finally:
+        if work.is_dir():
+            shutil.rmtree(work, ignore_errors=True)
+
+
+def missing_height_reason(tile_id: str, official: OfficialTerrain) -> str:
+    utx = official.height_utx_basename()
+    shell = "streaming shell map (map-summary interesting_actors=9)" if is_streaming_shell_tile(tile_id) else (
+        "retail map missing TerrainMap .utx"
+    )
+    return (
+        f"Retail client has no {utx}.utx for TerrainMap {official.terrain_map.qualified}; "
+        f"TerrainInfo carries no decodable 256×256 vertex height grid. {shell} — "
+        "terrain mesh/material bake is skipped; sky brushes and other map actors may still be baked."
+    )
+
+
+def write_terrain_height_unavailable_marker(meta_dir: Path, tile_id: str, official: OfficialTerrain) -> Path:
+    meta_dir.mkdir(parents=True, exist_ok=True)
+    path = meta_dir / TERRAIN_HEIGHT_UNAVAILABLE_JSON
+    payload = {
+        "tile_id": tile_id,
+        "terrain_map": official.terrain_map.qualified,
+        "height_utx": official.height_utx_basename(),
+        "reason": missing_height_reason(tile_id, official),
+    }
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def write_shell_extractor_metadata(dest_dir: Path, tile_id: str, location: tuple[float, float, float]) -> Path:
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    path = dest_dir / f"{tile_id}_metadata.txt"
+    lx, ly, lz = location
+    path.write_text(
+        f"location_x={lx}\nlocation_y={ly}\nlocation_z={lz}\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def ensure_shell_tile_extract_dir(
+    tile_id: str,
+    client_root: Path,
+    extract_dir: Path,
+    jar: Path,
+) -> Path:
+    """Minimal L2TerrainExtractor-shaped output when the TerrainMap .utx is absent from retail."""
+    official = load_official(tile_id)
+    dest = extract_dir / tile_id
+    dest.mkdir(parents=True, exist_ok=True)
+    sm_path = dest / "staticmeshes.json"
+    if not sm_path.is_file():
+        sm_path.write_text('{"staticMeshes": []}\n', encoding="utf-8")
+    map_path = client_root / "maps" / f"{tile_id}.unr"
+    work = dest / ".shell-extract-work"
+    info_bytes, meta = dump_terrain_info_from_map(map_path, work, jar)
+    if meta.get("reference") != official.terrain_map.qualified:
+        raise SystemExit(
+            f"ERROR {tile_id}: live map TerrainMap {meta.get('reference')!r} != "
+            f"dump {official.terrain_map.qualified!r}"
+        )
+    loc = tuple(float(v) for v in meta["location"])
+    loc = resolve_placement(tile_id, loc, official)
+    write_shell_extractor_metadata(dest, tile_id, loc)
+    for stale in dest.glob(f"{tile_id}_heightmap.raw"):
+        stale.unlink()
+    for stale in dest.glob(f"{official.terrain_map.name}_heightmap.raw"):
+        stale.unlink()
+    print(
+        f"ERROR {tile_id}: retail missing {official.height_utx_basename()}.utx; "
+        f"no TerrainInfo vertex grid — terrain height will not be synthesized",
+        file=sys.stderr,
+    )
+    return dest
+
+
 def extract_level_height_raw(
     tile_id: str,
     client_root: Path,
     extract_dir: Path,
     jar: Path,
 ) -> Path:
-    """Heightmap raw when the TerrainMap .utx is absent from the retail client."""
+    """Heightmap raw when the TerrainMap .utx is absent but TerrainInfo encodes a vertex grid."""
     map_path = client_root / "maps" / f"{tile_id}.unr"
     if not map_path.is_file():
         raise SystemExit(f"ERROR {tile_id}: missing map {map_path}")
@@ -347,23 +366,16 @@ def extract_level_height_raw(
     scale = tuple(float(v) for v in meta["scale"])
     try:
         raw = height_raw_from_terrain_info(info_bytes, loc, scale)
-        if len(raw) != HEIGHTMAP_SIDE * HEIGHTMAP_SIDE * 2:
-            raise SystemExit(f"ERROR {tile_id}: vertex grid raw size {len(raw)}")
-        dest_dir = extract_dir / tile_id
-        dest_dir.mkdir(parents=True, exist_ok=True)
-        dest = dest_dir / f"{tile_id}_heightmap.raw"
-        dest.write_bytes(raw)
-        (dest_dir / f"{official.terrain_map.name}_heightmap.raw").write_bytes(raw)
-        return dest
-    except ValueError:
-        sample, neighbors = flat_height_from_shell_neighbors(tile_id, client_root, jar, work)
-        print(
-            f"[TerrainMap] {tile_id}: retail missing {official.height_utx_basename()}.utx; "
-            f"TerrainInfo has no vertex grid; using flat G16 {sample} "
-            f"from neighbors {', '.join(neighbors)}",
-            file=sys.stderr,
-        )
-        return write_flat_height_raw(tile_id, sample, extract_dir, official)
+    except ValueError as exc:
+        raise SystemExit(f"ERROR {tile_id}: {exc}") from exc
+    if len(raw) != HEIGHTMAP_SIDE * HEIGHTMAP_SIDE * 2:
+        raise SystemExit(f"ERROR {tile_id}: vertex grid raw size {len(raw)}")
+    dest_dir = extract_dir / tile_id
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / f"{tile_id}_heightmap.raw"
+    dest.write_bytes(raw)
+    (dest_dir / f"{official.terrain_map.name}_heightmap.raw").write_bytes(raw)
+    return dest
 
 
 def audit_retail_height_utx(client_root: Path) -> list[dict[str, str]]:
@@ -403,6 +415,14 @@ def audit_retail_height_utx(client_root: Path) -> list[dict[str, str]]:
     return rows
 
 
+def height_raw_available(tile_id: str, extract_dir: Path) -> bool:
+    try:
+        find_height_raw_path(tile_id, extract_dir)
+        return True
+    except SystemExit:
+        return False
+
+
 def stage_height_raw_for_tile(tile_id: str, extract_dir: Path) -> Path:
     """Copy/link the TerrainMap height into <extract>/<tile>/<tile>_heightmap.raw for prepare."""
     found = find_height_raw_path(tile_id, extract_dir)
@@ -414,15 +434,17 @@ def stage_height_raw_for_tile(tile_id: str, extract_dir: Path) -> Path:
     return dest
 
 
-def _print_tile_info(tile_id: str, *, json_flag: bool, client: Path | None) -> None:
+def _print_tile_info(tile_id: str, *, json_flag: bool, client: Path | None, jar: Path | None) -> None:
     off = load_official(tile_id)
     utx_path = find_client_height_utx(client, off.height_utx_basename()) if client else None
     if utx_path:
-        height_source = "client_utx"
-    elif client and is_streaming_shell_tile(tile_id):
-        height_source = "shell_neighbor_flat_g16"
+        height_source = HEIGHT_SOURCE_CLIENT_UTX
+    elif client and jar and jar.is_file():
+        height_source = classify_height_source(tile_id, client, jar)
+    elif client and is_streaming_shell_tile(tile_id) and utx_path is None:
+        height_source = HEIGHT_SOURCE_MISSING_RETAIL
     elif client:
-        height_source = "level_vertex_grid"
+        height_source = HEIGHT_SOURCE_LEVEL_VERTEX_GRID
     else:
         height_source = "unknown"
     if json_flag:
@@ -450,6 +472,8 @@ def _print_tile_info(tile_id: str, *, json_flag: bool, client: Path | None) -> N
 def main() -> None:
     import argparse
 
+    jar_default = REPO_ROOT / "tools/interlude/L2TerrainExtractor/build/libs/l2terrain-1.0.0-all.jar"
+
     if len(sys.argv) > 1 and sys.argv[1] == "extract-level-height":
         ap = argparse.ArgumentParser(description=__doc__)
         ap.add_argument("cmd")
@@ -459,6 +483,18 @@ def main() -> None:
         ap.add_argument("--jar", type=Path, required=True)
         args = ap.parse_args()
         path = extract_level_height_raw(args.tile_id, args.client, args.extract, args.jar)
+        print(path)
+        return
+
+    if len(sys.argv) > 1 and sys.argv[1] == "ensure-shell-extract":
+        ap = argparse.ArgumentParser(description=__doc__)
+        ap.add_argument("cmd")
+        ap.add_argument("tile_id")
+        ap.add_argument("--client", type=Path, required=True)
+        ap.add_argument("--extract", type=Path, required=True)
+        ap.add_argument("--jar", type=Path, required=True)
+        args = ap.parse_args()
+        path = ensure_shell_tile_extract_dir(args.tile_id, args.client, args.extract, args.jar)
         print(path)
         return
 
@@ -475,8 +511,10 @@ def main() -> None:
     ap.add_argument("tile_id")
     ap.add_argument("--json", action="store_true", help="print machine-readable fields")
     ap.add_argument("--client", type=Path, help="Lineage II root for utx presence")
+    ap.add_argument("--jar", type=Path, default=jar_default, help="L2TerrainExtractor jar for classify")
     args = ap.parse_args()
-    _print_tile_info(args.tile_id, json_flag=args.json, client=args.client)
+    jar = args.jar if args.jar.is_file() else None
+    _print_tile_info(args.tile_id, json_flag=args.json, client=args.client, jar=jar)
 
 
 if __name__ == "__main__":

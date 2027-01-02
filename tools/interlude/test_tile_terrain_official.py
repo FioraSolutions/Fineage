@@ -40,9 +40,16 @@ class HeightUtxAuditTests(unittest.TestCase):
         ]
         self.assertEqual(sorted(missing), ["19_11", "20_11"])
 
-    def test_shell_neighbor_height_for_missing_utx_19_11(self) -> None:
-        import struct
+    def test_19_11_classified_missing_retail_height_package(self) -> None:
+        client = Path(CLIENT)
+        repo = Path(__file__).resolve().parents[2]
+        jar = repo / "tools/interlude/L2TerrainExtractor/build/libs/l2terrain-1.0.0-all.jar"
+        if not jar.is_file() or not (client / "maps/19_11.unr").is_file():
+            self.skipTest("need client 19_11.unr and L2TerrainExtractor jar")
+        source = off.classify_height_source("19_11", client, jar)
+        self.assertEqual(source, off.HEIGHT_SOURCE_MISSING_RETAIL)
 
+    def test_extract_level_height_rejects_19_11_without_vertex_grid(self) -> None:
         client = Path(CLIENT)
         repo = Path(__file__).resolve().parents[2]
         jar = repo / "tools/interlude/L2TerrainExtractor/build/libs/l2terrain-1.0.0-all.jar"
@@ -50,10 +57,24 @@ class HeightUtxAuditTests(unittest.TestCase):
             self.skipTest("need client 19_11.unr and L2TerrainExtractor jar")
         out = Path(__file__).resolve().parents[2] / ".work/test-shell-height-19_11"
         out.mkdir(parents=True, exist_ok=True)
-        path = off.extract_level_height_raw("19_11", client, out, jar)
-        self.assertEqual(path.stat().st_size, 256 * 256 * 2)
-        samples = set(struct.unpack("<65536H", path.read_bytes()))
-        self.assertEqual(samples, {16384})
+        with self.assertRaises(SystemExit) as caught:
+            off.extract_level_height_raw("19_11", client, out, jar)
+        self.assertIn("vertex height grid", str(caught.exception))
+
+    def test_shell_extract_has_no_height_raw(self) -> None:
+        client = Path(CLIENT)
+        repo = Path(__file__).resolve().parents[2]
+        jar = repo / "tools/interlude/L2TerrainExtractor/build/libs/l2terrain-1.0.0-all.jar"
+        if not jar.is_file() or not (client / "maps/19_11.unr").is_file():
+            self.skipTest("need client 19_11.unr and L2TerrainExtractor jar")
+        out = Path(__file__).resolve().parents[2] / ".work/test-shell-extract-19_11"
+        if out.is_dir():
+            import shutil
+
+            shutil.rmtree(out)
+        off.ensure_shell_tile_extract_dir("19_11", client, out, jar)
+        self.assertFalse((out / "19_11" / "19_11_heightmap.raw").is_file())
+        self.assertFalse(off.height_raw_available("19_11", out))
 
 
 if __name__ == "__main__":
