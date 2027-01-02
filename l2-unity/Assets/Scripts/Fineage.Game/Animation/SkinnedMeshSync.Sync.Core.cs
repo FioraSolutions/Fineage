@@ -42,7 +42,9 @@ public partial class SkinnedMeshSync : MonoBehaviour
         PartRigMetadata.TryGetPart(partKey, out PartRigEntry rigMeta);
 
         // Rig Class 1: IndependentAttachedSkeleton (explicit metadata + attachmentTarget required).
-        if (IsIndependentAttachedRig(renderer, srcBones, rigMeta))
+        if (!TryClassifyRig(renderer, srcBones, rigMeta, out bool isIndependent))
+            return;
+        if (isIndependent)
         {
             AttachIndependentSkeleton(
                 renderer, srcBones, skeleton, rigMeta, partKey, raceContext, ownedProxies);
@@ -206,15 +208,19 @@ public partial class SkinnedMeshSync : MonoBehaviour
         return true;
     }
 
-    static bool IsIndependentAttachedRig(
+    static bool TryClassifyRig(
         SkinnedMeshRenderer renderer,
         Transform[] srcBones,
-        PartRigEntry rigMeta)
+        PartRigEntry rigMeta,
+        out bool isIndependent)
     {
         if (rigMeta != null)
-            return rigMeta.RigClass == PartRigClass.IndependentAttachedSkeleton;
+        {
+            isIndependent = rigMeta.RigClass == PartRigClass.IndependentAttachedSkeleton;
+            return true;
+        }
 
-        // If a mesh has zero Bip01* bones and no metadata entry, fail loudly rather than guessing attachTarget.
+        // If a mesh has zero Bip01* bones and no metadata entry, log loudly and skip this part rather than aborting spawn.
         bool hasAnyBip = false;
         for (int i = 0; i < srcBones.Length; i++)
         {
@@ -227,11 +233,14 @@ public partial class SkinnedMeshSync : MonoBehaviour
         }
         if (!hasAnyBip)
         {
-            throw new InvalidOperationException(
+            Debug.LogError(
                 "[SkinnedMeshSync] mesh='" + renderer.name
                 + "' has no Bip01* bones and no IndependentAttachedSkeleton entry in PartRigMetadata");
+            isIndependent = false;
+            return false;
         }
-        return false;
+        isIndependent = false;
+        return true;
     }
 
     /// <summary>
