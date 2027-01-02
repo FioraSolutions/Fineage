@@ -277,7 +277,7 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
             return false;
         if (!HasTextureIndexRow(materialName, propsPackage))
             return false;
-        eval = L2Ue2MaterialChain.BareCommittedWorldTexture(materialName);
+        eval = L2Ue2MaterialChain.BareCommittedWorldTexture(propsPackage, materialName);
         return true;
     }
 

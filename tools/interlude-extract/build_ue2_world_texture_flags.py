@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Rebuild ue2-world-texture-flags.tsv from committed Shader/Materials props and ue2-texture-masked."""
+"""Rebuild ue2-world-texture-flags.tsv from Shader props, ue2-texture-masked, and retail utx dumps."""
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -9,6 +10,10 @@ REPO = Path(__file__).resolve().parents[2]
 RES = REPO / "l2-unity/Assets/Resources"
 OUT = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-world-texture-flags.tsv"
 MASKED = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-texture-masked.tsv"
+UTX_DUMP_DIRS = (
+    REPO / "l2-unity/docs/interlude-ref/packages/run8-utx-dumps",
+    REPO / "l2-unity/docs/interlude-ref/world",
+)
 PROPS_SUFFIX = ".props.txt"
 TWO_SIDED = re.compile(r"^TwoSided\s*=\s*(true|false)", re.MULTILINE)
 
@@ -23,6 +28,48 @@ def masked_set() -> set[tuple[str, str]]:
         pkg, tex = line.split("\t", 1)
         out.add((pkg.lower(), tex.lower()))
     return out
+
+
+def merge_utx_texture_surface_flags(
+    by_key: dict[tuple[str, str], tuple[bool, bool, bool]],
+) -> int:
+    """Retail Texture.bMasked / bAlphaTexture / bTwoSided from ExportPackageProperties JSON dumps."""
+    merged = 0
+    seen_paths: set[Path] = set()
+    for root in UTX_DUMP_DIRS:
+        if not root.is_dir():
+            continue
+        for path in sorted(root.glob("*.json")):
+            path = path.resolve()
+            if path in seen_paths:
+                continue
+            seen_paths.add(path)
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                continue
+            pkg = (data.get("package") or path.stem).lower()
+            for exp in data.get("exports", []):
+                if exp.get("class") != "Texture":
+                    continue
+                name = (exp.get("name") or "").strip().lower()
+                if not name:
+                    continue
+                props = {
+                    p["name"]: p.get("value")
+                    for p in exp.get("properties", [])
+                    if isinstance(p, dict) and "name" in p
+                }
+                bm = bool(props.get("bMasked"))
+                ba = bool(props.get("bAlphaTexture"))
+                two = bool(props.get("bTwoSided"))
+                if not (bm or ba or two):
+                    continue
+                key = (pkg, name)
+                old_bm, old_ba, old_two = by_key.get(key, (False, False, False))
+                by_key[key] = (bm or old_bm, ba or old_ba, two or old_two)
+                merged += 1
+    return merged
 
 
 def load_existing() -> dict[tuple[str, str], tuple[bool, bool, bool]]:
@@ -79,6 +126,7 @@ def rows() -> list[str]:
                 continue
             # Plain UE2 Texture exports without Shader props default to single-sided (#3117).
             by_key[key] = (key in masked, False, False)
+    merged = merge_utx_texture_surface_flags(by_key)
     lines = ["package\ttexture\tbMasked\tbAlphaTexture\tbTwoSided"]
     for pkg_l, tex_l in masked:
         key = (pkg_l, tex_l)
@@ -95,10 +143,11 @@ def rows() -> list[str]:
 
 
 def main() -> int:
-    text = "\n".join(rows()) + "\n"
+    out_lines = rows()
+    text = "\n".join(out_lines) + "\n"
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(text, encoding="utf-8")
-    print(f"wrote {OUT} ({len(rows()) - 1} rows)")
+    print(f"wrote {OUT} ({len(out_lines) - 1} rows)")
     return 0
 
 

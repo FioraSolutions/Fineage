@@ -67,6 +67,32 @@ public static class L2Ue2PlainTextureFlags
         return _byKey.TryGetValue(Key(package, stem), out Row row) && (twoSided = row.TwoSided);
     }
 
+    /// <summary>
+    /// Retail plain <c>UTexture</c> cutout: <c>bMasked</c> (1-bit alpha) or <c>bAlphaTexture</c> (alpha channel),
+    /// plus npcgrp <see cref="L2ActorMaterialSetup.IsOriginalMaskedTexture"/> names without a package row.
+    /// </summary>
+    public static bool TryGetAlphaCutout(string package, string textureName, out bool alphaCutout)
+    {
+        EnsureLoaded();
+        alphaCutout = false;
+        if (string.IsNullOrEmpty(textureName))
+            return false;
+        string stem = L2ActorMaterialSetup.NormalizePropsKey(textureName);
+        if (!string.IsNullOrEmpty(package)
+            && _byKey.TryGetValue(Key(package, stem), out Row row)
+            && (row.Masked || row.AlphaTexture))
+        {
+            alphaCutout = true;
+            return true;
+        }
+        if (L2ActorMaterialSetup.IsOriginalMaskedTexture(stem))
+        {
+            alphaCutout = true;
+            return true;
+        }
+        return false;
+    }
+
     /// <summary>Parse npcgrp-style refs: LineageMonstersTex.fox_t00.</summary>
     public static bool TryGetTwoSidedFromQualified(string qualifiedTextureRef, out bool twoSided)
     {

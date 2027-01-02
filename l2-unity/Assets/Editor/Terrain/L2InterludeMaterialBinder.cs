@@ -250,7 +250,7 @@ public static class L2InterludeMaterialBinder
     }
 
     /// <summary>
-    /// Plain UTexture slots (no Shader props) with retail <c>bMasked</c> stayed on URP Lit opaque
+    /// Plain UTexture slots (no Shader props) with retail <c>bMasked</c> / <c>bAlphaTexture</c> stayed on URP Lit opaque
     /// after #2660 because only <paramref name="props"/>-keyed shaders were routed (#2605).
     /// </summary>
     static int ApplySharedBareMaskedCutout(Dictionary<string, List<string>> tex, HashSet<string> scope)
@@ -262,11 +262,13 @@ public static class L2InterludeMaterialBinder
             if (scope != null && !InTileScope(mp, scope))
                 continue;
             Material m = AssetDatabase.LoadAssetAtPath<Material>(mp);
-            if (m == null || m.shader == null || !L2ActorMaterialSetup.IsOriginalMaskedTexture(m.name))
+            if (m == null || m.shader == null)
                 continue;
             string propsPackage = L2StaticMeshMaterialRole.PackageFromResourcesPath(mp);
             if (string.IsNullOrEmpty(propsPackage)
                 && !L2StaticMeshMaterialRole.TryGetUniquePackage(m.name, out propsPackage))
+                continue;
+            if (!L2Ue2PlainTextureFlags.TryGetAlphaCutout(propsPackage, m.name, out bool bareCutout) || !bareCutout)
                 continue;
             if (!L2StaticMeshMaterialRole.TryGetRole(propsPackage, m.name, out string role)
                 || role == L2StaticMeshMaterialRole.RoleActor)
@@ -278,7 +280,7 @@ public static class L2InterludeMaterialBinder
                 continue;
             if (L2Ue2MaterialApply.MaterialHasCommittedAlphaTest(m))
                 continue;
-            L2Ue2MaterialChain.Eval chain = L2Ue2MaterialChain.BareCommittedWorldTexture(m.name);
+            L2Ue2MaterialChain.Eval chain = L2Ue2MaterialChain.BareCommittedWorldTexture(propsPackage, m.name);
             if (L2TwoSidedMaterials.TryResolve(m, out bool twoSided))
                 chain.TwoSided = twoSided;
             L2Ue2MaterialApply.Apply(m, chain, 0f, reference => LoadChainTexture(reference, tex, m.name), propsPackage);

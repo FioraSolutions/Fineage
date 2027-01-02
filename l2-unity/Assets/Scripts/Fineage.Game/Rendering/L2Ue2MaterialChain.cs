@@ -246,14 +246,23 @@ public static class L2Ue2MaterialChain
     /// D3D9 masked blending with AlphaRef 0x7F, same as <see cref="BareTexture"/> otherwise (#2605).
     /// </summary>
     public static Eval BareCommittedWorldTexture(string materialName)
+        => BareCommittedWorldTexture(null, materialName);
+
+    /// <summary>
+    /// Same as <see cref="BareCommittedWorldTexture(string)"/> with retail package for
+    /// <see cref="L2Ue2PlainTextureFlags"/> lookup (#3538 / #2605).
+    /// </summary>
+    public static Eval BareCommittedWorldTexture(string package, string materialName)
     {
         Eval eval = BareTexture(materialName);
-        if (L2ActorMaterialSetup.IsOriginalMaskedTexture(materialName))
+        if (L2Ue2PlainTextureFlags.TryGetAlphaCutout(package, materialName, out bool cutout) && cutout)
         {
             eval.AlphaTest = true;
             eval.HasAlphaRef = true;
             eval.AlphaRef = 127;
         }
+        if (L2Ue2PlainTextureFlags.TryGetTwoSided(package, materialName, out bool twoSided) && twoSided)
+            eval.TwoSided = true;
         return eval;
     }
 

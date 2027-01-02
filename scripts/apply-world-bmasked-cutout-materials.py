@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply URP Lit / StaticMeshModulate2X alpha cutout to committed world materials for retail bMasked textures."""
+"""Apply URP Lit / StaticMeshModulate2X alpha cutout to committed world materials for retail bMasked/bAlphaTexture."""
 from __future__ import annotations
 
 import re
@@ -8,7 +8,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MASKED_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-texture-masked.tsv"
+FLAGS_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-world-texture-flags.tsv"
 COMMITTED_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-committed-mat.tsv"
+ROLE_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-shader-role.tsv"
 PROPS_ROOT = ROOT / "l2-unity/Assets/Resources/Data/Textures"
 MESH_MAT_ROOT = ROOT / "l2-unity/Assets/Resources/Data/StaticMeshes"
 
@@ -18,8 +20,8 @@ CUTOFF = "0.49803922"
 
 ALPHA_CLIP_RE = re.compile(r"^(\s*-\s*_AlphaClip:\s*)([0-9.eE+-]+)\s*$", re.MULTILINE)
 CUTOFF_RE = re.compile(r"^(\s*-\s*_Cutoff:\s*)([0-9.eE+-]+)\s*$", re.MULTILINE)
-QUEUE_RE = re.compile(r"^(    m_CustomRenderQueue:\s*)(-?\d+)\s*$", re.MULTILINE)
-DS_GI_RE = re.compile(r"^(    m_DoubleSidedGI:\s*)([01])\s*$", re.MULTILINE)
+QUEUE_RE = re.compile(r"^(\s*m_CustomRenderQueue:\s*)(-?\d+)\s*$", re.MULTILINE)
+DS_GI_RE = re.compile(r"^(\s*m_DoubleSidedGI:\s*)([01])\s*$", re.MULTILINE)
 VALID_KW_RE = re.compile(r"^  m_ValidKeywords:\s*$", re.MULTILINE)
 TAGMAP_EMPTY_RE = re.compile(
     r"^  stringTagMap:\s*\{\}\s*$",
@@ -42,6 +44,23 @@ def load_masked_names() -> set[str]:
     return names
 
 
+def load_surface_cutout_flags() -> tuple[set[tuple[str, str]], dict[tuple[str, str], bool]]:
+    cutout: set[tuple[str, str]] = set()
+    two_sided: dict[tuple[str, str], bool] = {}
+    if not FLAGS_TSV.is_file():
+        return cutout, two_sided
+    for line in FLAGS_TSV.read_text(encoding="utf-8").splitlines()[1:]:
+        if not line.strip():
+            continue
+        pkg, tex, bm, ba, two = line.split("\t")
+        key = (pkg.lower(), tex.lower())
+        if bm == "1" or ba == "1":
+            cutout.add(key)
+        if two == "1":
+            two_sided[key] = True
+    return cutout, two_sided
+
+
 def ob_masked_shader_stems() -> set[str]:
     out: set[str] = set()
     for path in PROPS_ROOT.rglob("Shader/*.props.txt"):
@@ -53,9 +72,22 @@ def ob_masked_shader_stems() -> set[str]:
     return out
 
 
-def committed_mat_paths(masked: set[str], shaders: set[str]) -> list[Path]:
+def load_texture_package_by_name() -> dict[str, str]:
+    out: dict[str, str] = {}
+    for line in ROLE_TSV.read_text(encoding="utf-8").splitlines()[1:]:
+        if not line.strip():
+            continue
+        pkg, name, _role = line.split("\t", 2)
+        key = name.lower()
+        if key in out and out[key] != pkg.lower():
+            continue
+        out[key] = pkg.lower()
+    return out
+
+
+def committed_mat_paths_for_names(names: set[str]) -> list[Path]:
     paths: list[Path] = []
-    want = {n.lower() for n in masked} | {n.lower() for n in shaders}
+    want = {n.lower() for n in names}
     for line in COMMITTED_TSV.read_text(encoding="utf-8").splitlines()[1:]:
         if not line.strip():
             continue
@@ -81,6 +113,18 @@ def mirror_static_mesh_mats(names: set[str]) -> list[Path]:
             if p.is_file():
                 out.append(p)
     return out
+
+
+def package_from_mat_path(path: Path) -> str | None:
+    rel = path.relative_to(ROOT / "l2-unity")
+    parts = rel.parts
+    # Assets/Resources/Data/Textures/<pkg>/Materials/<mat>
+    if len(parts) >= 6 and parts[3] == "Textures":
+        return parts[4].lower()
+    # Assets/Resources/Data/StaticMeshes/<pkg>/Materials/<mat>
+    if len(parts) >= 6 and parts[3] == "StaticMeshes":
+        return parts[4].lower()
+    return None
 
 
 def patch_cutout(text: str, two_sided: bool = False) -> str:
@@ -126,8 +170,10 @@ def main() -> int:
     dry = "--dry-run" in sys.argv
     masked = load_masked_names()
     shaders = ob_masked_shader_stems()
-    names = masked | shaders
-    paths = committed_mat_paths(masked, shaders)
+    surface_cutout, surface_two = load_surface_cutout_flags()
+    texture_pkg_by_name = load_texture_package_by_name()
+    names = masked | shaders | {tex for _pkg, tex in surface_cutout}
+    paths = committed_mat_paths_for_names(names)
     paths.extend(mirror_static_mesh_mats(names))
     seen: set[Path] = set()
     patched = skipped = 0
@@ -136,16 +182,34 @@ def main() -> int:
         if path in seen:
             continue
         seen.add(path)
+        stem = path.stem.lower()
+        tex_pkg = texture_pkg_by_name.get(stem) or package_from_mat_path(path)
+        is_masked_name = stem in {n.lower() for n in masked}
+        is_shader = stem in {n.lower() for n in shaders}
+        is_surface = tex_pkg is not None and (tex_pkg, stem) in surface_cutout
+        if not (is_masked_name or is_shader or is_surface):
+            skipped += 1
+            continue
         text = path.read_text(encoding="utf-8")
         sm = SHADER_RE.search(text)
         if not sm or sm.group(1) not in (URP_LIT, STATIC_MESH):
             skipped += 1
             continue
         am = ALPHA_CLIP_RE.search(text)
-        if am and float(am.group(2)) >= 0.5 and "_ALPHATEST_ON" in text:
+        qm = QUEUE_RE.search(text)
+        if (
+            am
+            and float(am.group(2)) >= 0.5
+            and "_ALPHATEST_ON" in text
+            and qm
+            and qm.group(2) == "2450"
+        ):
             skipped += 1
             continue
-        new_text = patch_cutout(text)
+        two = False
+        if tex_pkg and (tex_pkg, stem) in surface_two:
+            two = True
+        new_text = patch_cutout(text, two_sided=two)
         if new_text == text:
             skipped += 1
             continue
