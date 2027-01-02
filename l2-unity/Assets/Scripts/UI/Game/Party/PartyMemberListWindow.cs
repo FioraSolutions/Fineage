@@ -69,9 +69,9 @@ public partial class PartyMemberListWindow : L2Window
     const string SmallPartyPreferenceKey = "PartyWnd.ShowSmall";
 
     /// <summary>Retail sysstring ids of the btnBuff tooltip states.</summary>
-    const int SysStringViewBuffs = 1496;
-    const int SysStringViewDebuffs = 1497;
-    const int SysStringDisableBuffDebuff = 1498;
+    const int SysStringViewBuffs = PartyMemberListWindowCatalog.SysstringViewBuffs;
+    const int SysStringViewDebuffs = PartyMemberListWindowCatalog.SysstringViewDebuffs;
+    const int SysStringDisableBuffDebuff = PartyMemberListWindowCatalog.SysstringHideBuffDebuff;
 
     /// <summary>The roster as last received (object ids survive member updates).</summary>
     private readonly NetPartyMemberEntry[] _members = new NetPartyMemberEntry[MaxMembers];

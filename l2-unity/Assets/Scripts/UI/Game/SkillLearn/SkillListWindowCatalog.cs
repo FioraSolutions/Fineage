@@ -13,4 +13,7 @@ public static class SkillListWindowCatalog
     /// <summary>Interlude MagicSkillWnd popup — same retail frame class as InventoryWnd (258×400 legacy template).</summary>
     public const float WindowWidthPx = 256f;
     public const float WindowHeightPx = 401f;
+
+    public const int SysstringTabActive = 311;
+    public const int SysstringTabPassive = 312;
 }

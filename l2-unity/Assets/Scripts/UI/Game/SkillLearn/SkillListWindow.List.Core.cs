@@ -86,6 +86,7 @@ public partial class SkillListWindow : L2PopupWindow
     {
         _builderTabs.InitContentTabs(new string[2] { _activeName, _passiveName });
         _builderTabs.CreateTabs(tabView, _tabTemplate, _tabHeaderTemplate);
+        ApplySkillListStaticLabels();
         L2SkillsPanelLayout.ApplyMagicSkillTabHostsFromPanel(ResolveSkillsPanelRoot());
         _builderTabs.EventSwitchOut += OnSwitchEventOut;
 

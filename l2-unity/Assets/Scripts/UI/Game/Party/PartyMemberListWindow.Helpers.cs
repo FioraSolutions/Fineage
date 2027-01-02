@@ -77,6 +77,7 @@ public partial class PartyMemberListWindow : L2Window
 
             var text = new Label(title);
             text.name = "SmallPartyCheckLabel";
+            _optionCheckLabel = text;
             text.style.position = Position.Absolute;
             text.style.left = 22f;
             text.style.top = 0f;

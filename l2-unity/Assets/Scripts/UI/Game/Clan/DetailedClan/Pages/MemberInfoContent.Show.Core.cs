@@ -65,6 +65,7 @@ public partial class MemberInfoContent
         if (content != null & page != null)
         {
             content.Add(page);
+            ClanWindow.ApplyDetailedClanSubtreeStaticLabels(page);
         }
     }
 }

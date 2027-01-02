@@ -22,9 +22,15 @@ public static class MasterClanWindowChrome
                 + "\" (panel backgrounds).");
         }
 
+        string resolvedTitle = string.IsNullOrEmpty(titleText) || titleText == MasterClanWindowCatalog.DefaultTitle
+            ? L10n.Get("ui.window.clan")
+            : titleText;
+        if (string.IsNullOrEmpty(resolvedTitle) || resolvedTitle == "ui.window.clan")
+            resolvedTitle = MasterClanWindowCatalog.DefaultTitle;
+
         VisualElement titleBar = InterludeWindowTitleChrome.EnsureTitleBar(
             chromeHost,
-            titleText,
+            resolvedTitle,
             absolutePositioned: false);
         InterludeWindowTitleChrome.ApplyOuterBorderOverlay(chromeHost);
         if (titleBar != null)

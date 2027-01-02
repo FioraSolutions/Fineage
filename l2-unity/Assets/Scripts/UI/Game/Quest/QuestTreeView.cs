@@ -86,11 +86,33 @@ public sealed class QuestTreeView : IDisposable
 
         QuestJournalState.Changed += Rebuild;
         QuestJournalState.CurrentQuestSelected += OnSetCurrentId;
+        FineageLocalization.LanguageChanged += OnLocaleChangedForQuestTree;
+        _host.RegisterCallback<DetachFromPanelEvent>(_ =>
+        {
+            FineageLocalization.LanguageChanged -= OnLocaleChangedForQuestTree;
+        });
+        ApplyQuestTreeStaticLabels();
         Rebuild();
+    }
+
+    void OnLocaleChangedForQuestTree()
+    {
+        if (_host.panel == null)
+            return;
+        ApplyQuestTreeStaticLabels();
+    }
+
+    void ApplyQuestTreeStaticLabels()
+    {
+        if (Control("txt324") is Label caption)
+            caption.text = Sys(324);
+        if (Control("btnClose") is Button abort)
+            abort.text = Sys(385);
     }
 
     public void Dispose()
     {
+        FineageLocalization.LanguageChanged -= OnLocaleChangedForQuestTree;
         QuestJournalState.Changed -= Rebuild;
         QuestJournalState.CurrentQuestSelected -= OnSetCurrentId;
         if (_hookedInventory != null)

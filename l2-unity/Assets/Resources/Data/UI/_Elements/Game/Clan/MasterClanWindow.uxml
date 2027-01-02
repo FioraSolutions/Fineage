@@ -8,7 +8,7 @@
                 <ui:VisualElement name="Background" class="background_over il-native-master-clan-overlay-hidden" picking-mode="Ignore" />
                 <ui:GroupBox name="BoxContent" class="il-native-master-clan-box-content">
                     <ui:GroupBox name="TopPanelBox1" class="il-native-master-clan-section-header">
-                        <ui:Label tabindex="-1" text="Clan Info" parse-escape-sequences="true" display-tooltip-when-elided="true" class="il-native-master-clan-section-title" />
+                        <ui:Label tabindex="-1" text="Clan Info" parse-escape-sequences="true" display-tooltip-when-elided="true" name="ClanInfoSectionTitle" class="il-native-master-clan-section-title" />
                         <ui:VisualElement name="HeaderSpacer" class="il-native-master-clan-header-spacer" />
                     </ui:GroupBox>
                     <ui:GroupBox name="TopPanelBox2" class="il-native-master-clan-info-panel">
