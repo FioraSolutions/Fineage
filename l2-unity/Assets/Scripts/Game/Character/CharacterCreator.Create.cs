@@ -90,7 +90,9 @@ public partial class CharacterCreator : MonoBehaviour
                 selectable.WeaponAnim = LobbyPawnPresentation.ResolveWeaponToken(gear, characterRace);
             selectable.AnimationHandle = Animations.RegisterController(selectable.AnimationObjectId, animController, selectable);
             animController.SetObjectId(selectable.AnimationObjectId);
-            Animations.SnapAnimation(selectable.AnimationObjectId, AnimationNames.WAIT.ToString());
+            Animations.SnapAnimation(
+                selectable.AnimationObjectId,
+                LobbyCharSelectMotionPolicy.WaitLocomotionPrefix);
             animController.OnSpawnActivated();
         }
 

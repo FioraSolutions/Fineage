@@ -77,12 +77,12 @@ public sealed class PrivateStoreSellFlowEditModeTests
     {
         var shot = new Product(0, 10, 250, (int)EnumType2.TYPE2_OTHER, 0, 0, 0, 0, 2509);
         int maxSell = ShopQuantityLimits.MaxForTransfer(
-            L2Slot.SlotType.PriceSell,
+            SlotType.PriceSell,
             shot,
             ProductType.SELL,
             modifySell: true);
         int maxStore = ShopQuantityLimits.MaxForTransfer(
-            L2Slot.SlotType.PriceSell,
+            SlotType.PriceSell,
             shot,
             ProductType.PrivateStoreManageSell,
             modifySell: true);

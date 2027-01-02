@@ -140,4 +140,51 @@ public sealed class MapStaticMeshCommittedMatBindingEditModeTests
         Assert.AreEqual(TreeLeafShader, committed.shader.name);
         L2StaticMeshCommittedMatBinding.RequireTreeLeafShader(committed, MotherTreeMeshRef, 1, refs[1]);
     }
+
+    [Test]
+    public void Mother_tree_urp_lit_fork_upgrades_to_TreeLeaf_via_runtime_rebuild_hierarchy()
+    {
+        var urpFork = AssetDatabase.LoadAssetAtPath<Material>(MotherTreeUrpForkLeaf);
+        Assert.IsNotNull(urpFork);
+        Assert.IsTrue(L2StaticMeshCommittedMatBinding.IsStaticMeshesPackageUrpLitFork(urpFork));
+
+        var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(MotherTreeFbx);
+        GameObject instance = Object.Instantiate(fbx);
+        var host = new GameObject("Ue2MaterialRuntimeHost");
+        var runtime = host.AddComponent<L2Ue2MaterialRuntime>();
+        try
+        {
+            foreach (MeshRenderer mr in instance.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                Material[] slots = mr.sharedMaterials;
+                for (int i = 0; i < slots.Length; i++)
+                    slots[i] = urpFork;
+                mr.sharedMaterials = slots;
+            }
+
+            runtime.RebuildHierarchy(instance);
+
+            bool foundLeaf = false;
+            foreach (MeshRenderer mr in instance.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                foreach (Material m in mr.sharedMaterials)
+                {
+                    if (m == null || m.shader == null)
+                        continue;
+                    if (!string.Equals(m.name, "oren_elf_worldtree1_leaf_1", System.StringComparison.Ordinal))
+                        continue;
+                    foundLeaf = true;
+                    Assert.AreEqual(TreeLeafShader, m.shader.name);
+                    Assert.AreEqual(5f, m.GetFloat("_SrcBlend"), 1e-5f);
+                    Assert.AreEqual(10f, m.GetFloat("_DstBlend"), 1e-5f);
+                }
+            }
+            Assert.IsTrue(foundLeaf, "Mother Tree renderer must expose a rebuilt leaf material instance");
+        }
+        finally
+        {
+            Object.DestroyImmediate(instance);
+            Object.DestroyImmediate(host);
+        }
+    }
 }

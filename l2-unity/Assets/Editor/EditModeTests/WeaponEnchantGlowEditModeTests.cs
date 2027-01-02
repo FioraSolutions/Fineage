@@ -697,6 +697,91 @@ public sealed class WeaponEnchantGlowEditModeTests
         }
     }
 
+    // Test 16: Dual fist (Demon Splinter 6371) — junk2 offsets are on Y/Z; placement must use blade frame on both hands.
+    [Test]
+    public void Test16_Dual_fist_6371_shell_and_effect_use_blade_frame_not_world_YZ()
+    {
+        const int itemId = 6371;
+        Dictionary<int, WeaponGlowSpec> specs = LoadAllWeapongrpSpecs();
+        Assert.IsTrue(specs.TryGetValue(itemId, out WeaponGlowSpec spec), "Missing weapongrp row " + itemId);
+
+        GameObject prefab = LoadWeaponModelPrefab("LineageWeapons.demon_splinter_m00_wp");
+        Assert.IsNotNull(prefab, "Missing demon_splinter_m00_wp prefab.");
+
+        GameObject inst = UnityEngine.Object.Instantiate(prefab);
+        _cleanup.Add(inst);
+        inst.transform.SetParent(null, false);
+
+        Assert.IsTrue(
+            WeaponHeroEffect.TryGetWeaponBladeAxes(inst.transform, out Vector3 lengthAxis, out Vector3 widthAxis, out Vector3 thicknessAxis),
+            "Expected mesh-derived blade axes on demon_splinter.");
+
+        WeaponGlowHandSpec[] hands = { spec.Right, spec.Left };
+        string[] handLabel = { "right", "left" };
+
+        for (int h = 0; h < hands.Length; h++)
+        {
+            WeaponGlowHandSpec hand = hands[h];
+            Vector3 scaledOffsetUu = Vector3.Scale(hand.ShellOffset, hand.ShellScale);
+            Vector3 bladeFramePos = WeaponHeroEffect.MapUeWeaponOffsetToLocal(
+                scaledOffsetUu.x,
+                scaledOffsetUu.y,
+                scaledOffsetUu.z,
+                lengthAxis,
+                widthAxis,
+                thicknessAxis);
+
+            WeaponGlowAxis.ComputeShellPose(
+                inst.transform,
+                hand.ShellScale,
+                hand.ShellOffset,
+                out _,
+                out Vector3 shellPos,
+                out Quaternion shellRot,
+                out _);
+
+            AssertVec3(bladeFramePos, shellPos, 1e-5f, handLabel[h] + " shell local position");
+
+            Vector3 naivePos = WeaponGlowAxis.UeMetersToUnity(scaledOffsetUu * L2WorldUnits.UuToUnity);
+            if (Vector3.Distance(naivePos, bladeFramePos) > 0.002f)
+            {
+                Assert.Greater(
+                    Vector3.Distance(naivePos, shellPos),
+                    0.001f,
+                    handLabel[h] + " shell must not use reflection-only mapping when blade frame differs.");
+            }
+
+            Quaternion expectedShellRot = Quaternion.FromToRotation(Vector3.right, lengthAxis) * WeaponGlowAxis.ShellLocalRotation;
+            Assert.Less(Quaternion.Angle(expectedShellRot, shellRot), 0.5f, handLabel[h] + " shell aligns rangesample +X to blade axis");
+        }
+
+        var view = inst.AddComponent<WeaponGlowView>();
+        ResolvedWeaponGlow lv7Right = WeaponGlowResolver.Resolve(spec, leftHand: false, 10);
+        Assert.IsTrue(lv7Right.ShowEffect, "Demon Splinter +10 must show c_u effect on right hand.");
+        view.Apply(lv7Right);
+        Assert.IsNotNull(view.EffectAnchor, "Right-hand effect anchor");
+        Vector3 effectPos = view.EffectAnchor.transform.localPosition;
+        Vector3 expectedEffect = WeaponHeroEffect.MapUeWeaponOffsetToLocal(
+            spec.Right.EffectOffset.x,
+            spec.Right.EffectOffset.y,
+            spec.Right.EffectOffset.z,
+            lengthAxis,
+            widthAxis,
+            thicknessAxis);
+        AssertVec3(expectedEffect, effectPos, 1e-5f, "Right-hand c_u effect anchor position");
+
+        ResolvedWeaponGlow lv7Left = WeaponGlowResolver.Resolve(spec, leftHand: true, 10);
+        view.Apply(lv7Left);
+        expectedEffect = WeaponHeroEffect.MapUeWeaponOffsetToLocal(
+            spec.Left.EffectOffset.x,
+            spec.Left.EffectOffset.y,
+            spec.Left.EffectOffset.z,
+            lengthAxis,
+            widthAxis,
+            thicknessAxis);
+        AssertVec3(expectedEffect, view.EffectAnchor.transform.localPosition, 1e-5f, "Left-hand c_u effect anchor position");
+    }
+
     static GameObject LoadWeaponModelPrefab(string model)
     {
         string[] parts = model.Split('.');

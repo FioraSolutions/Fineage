@@ -94,7 +94,9 @@ public sealed partial class WeaponGlowView
 
     static void ApplyEffectTransform(Transform anchor, ResolvedWeaponGlow state)
     {
+        Transform weaponRoot = anchor.parent;
         WeaponGlowAxis.ComputeEffectPose(
+            weaponRoot,
             state.EffectOffsetUe,
             state.EffectScale,
             out Vector3 localPos,

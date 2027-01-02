@@ -10457,11 +10457,22 @@
     width: 90px;
     min-width: 90px;
     max-width: 90px;
+    height: 12px;
+    min-height: 12px;
+    max-height: 12px;
     margin-left: -4px;
-    padding: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    margin-right: 0;
+    padding: 0 1px 0 0;
     color: rgb(220, 220, 220);
     font-size: 11px;
     -unity-text-align: middle-right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background-color: rgb(22, 22, 22);
+    border-width: 1px;
+    border-color: rgb(59, 59, 59);
 }
 
 .il-native-inventory-weight-row {

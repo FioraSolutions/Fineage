@@ -32,7 +32,8 @@ public static class SkillFxSpawnGate
 
     /// <summary>
     /// When false, <paramref name="reason"/> is set and budget was not acquired.
-    /// When true, a T2/T3 budget slot may have been acquired (release on FX destroy via <see cref="FxBudgetEffectRelease"/>).
+    /// When true, the cast may proceed; T2/T3 budget slots are charged only when the FX root is tracked
+    /// (<see cref="FxBudgetEffectRelease.TryTrackSpawn"/> on play).
     /// </summary>
     public static bool TryAllowSpawn(int casterEntityId, int skillTargetObjectId, out SkillFxSpawnSkipReason reason)
     {
@@ -54,7 +55,7 @@ public static class SkillFxSpawnGate
         CrowdLodProfile profile = CrowdLodProfileCatalog.LoadActive();
         using (FineagePerfProfiling.FxBudget.Auto())
         {
-            if (FxBudgetRegistry.TryAcquire(tier, profile))
+            if (FxBudgetRegistry.HasCapacity(tier, profile))
                 return true;
         }
 

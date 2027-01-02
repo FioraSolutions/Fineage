@@ -71,6 +71,7 @@ public sealed partial class WeaponGlowView
 
         EnsureShellChild(shellMesh);
         WeaponGlowAxis.ComputeShellPose(
+            transform,
             state.ShellScaleUe,
             state.ShellOffsetUe,
             out _,
