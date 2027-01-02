@@ -159,6 +159,40 @@ class PropsLayoutGuardTexturePairsTests(unittest.TestCase):
             self.assertIsNotNone(err)
             self.assertIn("differ", err)
 
+    def test_texenvmap_umodel_flat_matches_committed_grouped(self) -> None:
+        """Rebake guard: umodel flat TexEnvMap exports must match group-qualified committed props."""
+        export_root = Path("/tmp/fineage-wt-3065-night/.work")
+        if not export_root.is_dir():
+            self.skipTest("rebake export cache not present")
+        repo_textures = TOOLS.parents[1] / "l2-unity/Assets/Resources/Data/Textures"
+        pairs: tuple[tuple[str, str, str, str], ...] = (
+            (
+                "speaking2f_t",
+                "umodel-export-18_22/speaking2f_t/TexEnvMap/spenv.props.txt",
+                "speaking2f_t/TexEnvMap/Effect/spenv.props.txt",
+                "18_22",
+            ),
+            (
+                "FX_E_T",
+                "umodel-export-18_20/FX_E_T/TexEnvMap/HighlightEnv01.props.txt",
+                "FX_E_T/TexEnvMap/Cubes/HighlightEnv01.props.txt",
+                "18_20",
+            ),
+        )
+        for pkg, flat_rel, grouped_rel, tile in pairs:
+            flat = export_root / flat_rel
+            grouped = repo_textures / grouped_rel
+            if not flat.is_file():
+                self.skipTest(f"missing umodel flat export for tile {tile}: {flat}")
+            if not grouped.is_file():
+                self.fail(f"missing committed grouped props {grouped}")
+            ok, err = guard.props_texts_materially_equal(
+                pkg,
+                flat.read_text(encoding="utf-8"),
+                grouped.read_text(encoding="utf-8"),
+            )
+            self.assertTrue(ok, f"{pkg} tile {tile}: {err}")
+
 
 if __name__ == "__main__":
     unittest.main()
