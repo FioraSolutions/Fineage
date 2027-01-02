@@ -69,15 +69,14 @@ def test_rule_selection_uses_the_detector() -> None:
     assert resolve_texture_rule(palette_trns, rules, L2_UNITY / palette_trns)["id"] == "world-alpha-cutout"
 
 
-def test_audio_duration_matches_the_editor_for_skill_sound() -> None:
-    """The Editor used to answer -1 for some encodings, so a ~4.5 s clip took the short override (#2211).
+def test_audio_duration_matches_the_editor_for_ogg() -> None:
+    """The Editor used to answer -1 for ogg, so a 4.5 s clip took the short override (#2211).
 
-    Both sides now decode the same way; this pins the committed agility_cast.wav so a regression fails
-    here first.
+    Both sides now decode the same way; this pins a real ogg so a regression fails here first.
     """
     from asset_import_policy import audio_duration_seconds
 
-    clip = "Assets/Resources/Data/Sounds/SkillSound/agility_cast.wav"
+    clip = "Assets/Resources/Data/Sounds/SkillSound/agility_cast.ogg"
     duration = audio_duration_seconds(L2_UNITY / clip)
     assert duration is not None
     # 4.49 s: above the 3 s in-memory threshold, below the 30 s streaming one.
@@ -100,6 +99,6 @@ if __name__ == "__main__":
     test_header_only_detector_would_fail_the_fixtures()
     test_detector_matches_fixtures()
     test_rule_selection_uses_the_detector()
-    test_audio_duration_matches_the_editor_for_skill_sound()
+    test_audio_duration_matches_the_editor_for_ogg()
     test_missing_source_is_an_error_not_false()
     print("ok: source alpha fixtures")
