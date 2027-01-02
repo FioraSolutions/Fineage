@@ -41,11 +41,13 @@ public static class L2StaticMeshActorMaterialSlots
         {
             MeshRenderer mr = renderers[r];
             int submeshCount = -1;
+            Mesh sharedMesh = null;
             for (int f = 0; f < meshFilters.Length; f++)
             {
                 if (meshFilters[f].gameObject != mr.gameObject || meshFilters[f].sharedMesh == null)
                     continue;
-                submeshCount = meshFilters[f].sharedMesh.subMeshCount;
+                sharedMesh = meshFilters[f].sharedMesh;
+                submeshCount = sharedMesh.subMeshCount;
                 break;
             }
             if (submeshCount < 0)
@@ -101,7 +103,15 @@ public static class L2StaticMeshActorMaterialSlots
 
                 if (propsUeRef == null)
                 {
-                    // Retail StaticMesh props use Material=None for unused UE2 material indices.
+                    // Retail StaticMesh props use Material=None for unused UE2 material indices (0 triangles).
+                    if (sharedMesh != null
+                        && i < sharedMesh.subMeshCount
+                        && sharedMesh.GetIndexCount(i) > 0)
+                    {
+                        throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + i
+                            + " has " + sharedMesh.GetIndexCount(i) + " indices but UE2 Materials[] is None"
+                            + " (mesh " + meshFbxPath + ", props " + propsPath + ")");
+                    }
                     continue;
                 }
 

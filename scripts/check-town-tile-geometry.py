@@ -26,13 +26,13 @@ TEX = REPO / "l2-unity/Assets/Resources/Data/Textures"
 MANIFEST = REPO / "l2-unity/Assets/Resources/Settings/TileStreamingManifest.asset"
 DEFAULT_BASELINE = REPO / "scripts/town-tile-geometry-baseline.txt"
 
-MESH_FILTER = re.compile(r"^--- !u!33 &\d+\nMeshFilter:", re.MULTILINE)
+MESH_FILTER = re.compile(r"^--- !u!33 &-?\d+\nMeshFilter:", re.MULTILINE)
 MESH_FILTER_MESH = re.compile(
-    r"^--- !u!33 &\d+\nMeshFilter:.*?^\s*m_Mesh: \{fileID: (\d+)",
+    r"^--- !u!33 &-?\d+\nMeshFilter:.*?^\s*m_Mesh: \{fileID: (-?\d+)",
     re.MULTILINE | re.DOTALL,
 )
 MESH_COLLIDER_MESH = re.compile(
-    r"^--- !u!64 &\d+\nMeshCollider:.*?^\s*m_Mesh: \{fileID: (\d+)",
+    r"^--- !u!64 &-?\d+\nMeshCollider:.*?^\s*m_Mesh: \{fileID: (-?\d+)",
     re.MULTILINE | re.DOTALL,
 )
 BRUSH_ACTOR = re.compile(r"Begin Actor Class=Brush\b")

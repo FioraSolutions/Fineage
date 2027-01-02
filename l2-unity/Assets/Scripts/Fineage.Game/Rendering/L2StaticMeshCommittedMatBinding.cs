@@ -258,10 +258,12 @@ public static class L2StaticMeshCommittedMatBinding
     {
         if (string.IsNullOrEmpty(ueMaterialRef))
             return null;
-        string package = L2Ue2MaterialChain.PackageName(ueMaterialRef);
+        string explicitPackage = L2Ue2MaterialChain.PackageName(ueMaterialRef);
         string shortName = L2Ue2MaterialChain.ShortName(ueMaterialRef);
         if (string.IsNullOrEmpty(shortName))
             return null;
+        bool hasExplicitPackage = !string.IsNullOrEmpty(explicitPackage);
+        string package = explicitPackage;
         if (string.IsNullOrEmpty(package) && !string.IsNullOrEmpty(meshPackageFolder))
             package = L2StaticMeshMaterialRole.TexturePackageForMeshPackage(meshPackageFolder);
         if (string.IsNullOrEmpty(package)
@@ -271,21 +273,32 @@ public static class L2StaticMeshCommittedMatBinding
             return null;
         if (!L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(package, shortName, out string matPath))
         {
+            if (hasExplicitPackage)
+            {
+                Debug.LogError(
+                    "[StaticMesh] committed material '" + shortName + "' in explicit UE package '" + explicitPackage
+                    + "' has no row in staticmesh-material-committed-mat.tsv"
+                    + (string.IsNullOrEmpty(meshPackageFolder) ? "" : " (meshPkg=" + meshPackageFolder + ")"));
+                return null;
+            }
+
             string meshTexPkg = string.IsNullOrEmpty(meshPackageFolder)
                 ? null
                 : L2StaticMeshMaterialRole.TexturePackageForMeshPackage(meshPackageFolder);
-            if (string.IsNullOrEmpty(meshTexPkg)
-                || !L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(meshTexPkg, shortName, out matPath))
+            if (!string.IsNullOrEmpty(meshTexPkg)
+                && L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(meshTexPkg, shortName, out matPath))
             {
-                string texPkgHint = string.IsNullOrEmpty(meshPackageFolder)
-                    ? null
-                    : L2StaticMeshMaterialRole.TexturePackageForMeshPackage(meshPackageFolder);
+                // Bare short name: mesh texture-package hint only (no cross-package guess when ref names a package).
+            }
+            else
+            {
+                string texPkgHint = meshTexPkg;
                 string resolvedPkg = null;
                 if (!TryResolveWorldTexturePackage(shortName, texPkgHint, out resolvedPkg)
                     && !L2StaticMeshMaterialRole.TryGetUniquePackage(shortName, out resolvedPkg))
                 {
                     Debug.LogError(
-                        "[StaticMesh] committed material '" + shortName + "' in UE package '" + package
+                        "[StaticMesh] committed material '" + shortName
                         + "' did not resolve (meshPkg=" + (meshPackageFolder ?? "") + ")");
                     return null;
                 }

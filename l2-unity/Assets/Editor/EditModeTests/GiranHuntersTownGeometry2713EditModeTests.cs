@@ -136,6 +136,14 @@ public sealed class GiranHuntersTownGeometry2713EditModeTests
         int hidden = CountHiddenQuads(meta.quadVisibilityBitmap);
         Assert.AreEqual(ExpectedHiddenQuads22_23, hidden,
             GiranHarbourTile + " retail harbour terrain has no QuadVisibility holes (full 2048-word bitmap)");
+
+        int[] catalog = LoadQuadVisibilityCatalogWords(GiranHarbourTile);
+        Assert.AreEqual(catalog.Length, meta.quadVisibilityBitmap.Length,
+            "interlude-ref quadvisibility sidecar must be 2048 words");
+        CollectionAssert.AreEqual(catalog, meta.quadVisibilityBitmap,
+            GiranHarbourTile + " TerrainInfo0 must match "
+            + "docs/interlude-ref/world/quadvisibility/22_23.quadvisibility.txt "
+            + "(Cruma DumpTerrainHoles from 22_23.unr; render-parity-holes.tsv quad_hidden=0)");
     }
 
     [Test]
@@ -157,19 +165,29 @@ public sealed class GiranHuntersTownGeometry2713EditModeTests
 
         var mf = prefab.GetComponentInChildren<MeshFilter>(true);
         var mc = prefab.GetComponentInChildren<MeshCollider>(true);
-        if (mf == null || mf.sharedMesh == null)
-        {
-            Assert.Inconclusive(
-                GiranHarbourTile + " Brushes.prefab is still the pre-rebake stub; run Mac BuildBrushes after BSP mat import");
-            return;
-        }
-
+        Assert.IsNotNull(mf?.sharedMesh,
+            GiranHarbourTile + " Brushes.prefab must ship baked Brushes_Mesh (not the pre-rebake stub)");
         Assert.IsNotNull(mc?.sharedMesh, GiranHarbourTile + " Brushes MeshCollider must reference a baked collision mesh");
         if (mf.sharedMesh != mc.sharedMesh)
         {
             StringAssert.Contains("Collider", mc.sharedMesh.name,
                 "harbour BSP may use a triangle-subset collider mesh distinct from the render mesh");
         }
+    }
+
+    static int[] LoadQuadVisibilityCatalogWords(string tile)
+    {
+        string path = Path.Combine(
+            RepoRoot,
+            "l2-unity/docs/interlude-ref/world/quadvisibility",
+            tile + ".quadvisibility.txt");
+        Assert.IsTrue(File.Exists(path), "missing official quadvisibility catalog " + path);
+        string[] lines = File.ReadAllLines(path);
+        Assert.AreEqual(L2TerrainInfoParser.QuadVisibilityWordCount, lines.Length, path + " word count");
+        var words = new int[lines.Length];
+        for (int i = 0; i < lines.Length; i++)
+            words[i] = int.Parse(lines[i].Trim(), System.Globalization.CultureInfo.InvariantCulture);
+        return words;
     }
 
     static int CountHiddenQuads(int[] words)
@@ -195,14 +213,8 @@ public sealed class GiranHuntersTownGeometry2713EditModeTests
         Assert.IsNotNull(prefab, prefabPath);
 
         var mf = prefab.GetComponentInChildren<MeshFilter>(true);
-        if (mf == null || mf.sharedMesh == null)
-        {
-            Assert.Inconclusive(
-                "22_22 Brushes.prefab is still the pre-rebake stub; run "
-                + "tools/interlude/export_giran_village_bsp_textures.sh then Mac BuildBrushes");
-            return;
-        }
-
+        Assert.IsNotNull(mf?.sharedMesh,
+            GiranCenterTile + " Brushes.prefab must ship baked Brushes_Mesh (not the pre-rebake stub)");
         Assert.Greater(mf.sharedMesh.vertexCount, 5000, "Giran Brushes_Mesh vertex count");
         var mr = prefab.GetComponentInChildren<MeshRenderer>(true);
         var mc = prefab.GetComponentInChildren<MeshCollider>(true);

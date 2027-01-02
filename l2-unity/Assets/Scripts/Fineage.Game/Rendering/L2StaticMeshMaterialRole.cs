@@ -238,29 +238,28 @@ public static class L2StaticMeshMaterialRole
         }
 
         string meshTexPath = Path.Combine(Application.streamingAssetsPath, MeshTexturePackageIndexRelative);
-        if (File.Exists(meshTexPath))
+        if (!File.Exists(meshTexPath))
+            throw new FileNotFoundException("[StaticMeshMaterialRole] mesh texture package index missing", meshTexPath);
+        string[] meshTexLines = File.ReadAllLines(meshTexPath);
+        for (int i = 0; i < meshTexLines.Length; i++)
         {
-            string[] meshTexLines = File.ReadAllLines(meshTexPath);
-            for (int i = 0; i < meshTexLines.Length; i++)
+            string line = meshTexLines[i];
+            if (string.IsNullOrEmpty(line)
+                || (i == 0 && line.StartsWith("mesh_package\t", StringComparison.Ordinal)))
+                continue;
+            string[] cells = line.Split('\t');
+            if (cells.Length < 2 || cells[0].Length == 0 || cells[1].Length == 0)
             {
-                string line = meshTexLines[i];
-                if (string.IsNullOrEmpty(line)
-                    || (i == 0 && line.StartsWith("mesh_package\t", StringComparison.Ordinal)))
-                    continue;
-                string[] cells = line.Split('\t');
-                if (cells.Length != 2 || cells[0].Length == 0 || cells[1].Length == 0)
-                {
-                    throw new InvalidDataException("[StaticMeshMaterialRole] " + meshTexPath + ":" + (i + 1)
-                        + " unparseable");
-                }
-                string meshKey = cells[0].ToLowerInvariant();
-                if (_meshToTexturePackage.ContainsKey(meshKey))
-                {
-                    throw new InvalidDataException("[StaticMeshMaterialRole] duplicate mesh-texture row " + cells[0]
-                        + " in " + MeshTexturePackageIndexRelative);
-                }
-                _meshToTexturePackage.Add(meshKey, cells[1]);
+                throw new InvalidDataException("[StaticMeshMaterialRole] " + meshTexPath + ":" + (i + 1)
+                    + " unparseable");
             }
+            string meshKey = cells[0].ToLowerInvariant();
+            if (_meshToTexturePackage.ContainsKey(meshKey))
+            {
+                throw new InvalidDataException("[StaticMeshMaterialRole] duplicate mesh-texture row " + cells[0]
+                    + " in " + MeshTexturePackageIndexRelative);
+            }
+            _meshToTexturePackage.Add(meshKey, cells[1]);
         }
     }
 
