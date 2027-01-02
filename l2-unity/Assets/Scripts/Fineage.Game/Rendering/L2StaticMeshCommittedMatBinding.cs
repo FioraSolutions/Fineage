@@ -91,7 +91,10 @@ public static class L2StaticMeshCommittedMatBinding
             return false;
         if (!string.Equals(mat.shader.name, UrpLitShaderName, StringComparison.Ordinal))
             return false;
-#if UNITY_EDITOR
+#if !UNITY_EDITOR
+        // Player: importer forks keep the UE2 stem as material.name on stock URP Lit.
+        return !string.Equals(mat.name, UrpLitShaderName, StringComparison.Ordinal);
+#else
         string path = AssetDatabase.GetAssetPath(mat);
         if (string.IsNullOrEmpty(path))
             return false;
@@ -103,7 +106,27 @@ public static class L2StaticMeshCommittedMatBinding
             && path.IndexOf("/Materials/", StringComparison.Ordinal) >= 0
             && string.Equals(mat.name, UrpLitShaderName, StringComparison.Ordinal))
             return true;
+        return false;
 #endif
+    }
+
+    /// <summary>
+    /// Resolves the UE2 texture package for a bare world material, preferring the mesh actor's package when the
+    /// short name is ambiguous across packages (e.g. <c>di_wood</c> in both <c>dion_northvillage_t</c> and <c>dion_v_tx</c>).
+    /// </summary>
+    public static bool TryResolveWorldTexturePackage(string materialName, string meshTexturePackageHint, out string propsPackage)
+    {
+        propsPackage = null;
+        if (string.IsNullOrEmpty(materialName))
+            return false;
+        if (!string.IsNullOrEmpty(meshTexturePackageHint)
+            && L2StaticMeshMaterialRole.TryGetRole(meshTexturePackageHint, materialName, out _))
+        {
+            propsPackage = meshTexturePackageHint;
+            return true;
+        }
+        if (L2StaticMeshMaterialRole.TryGetUniquePackage(materialName, out propsPackage))
+            return true;
         return false;
     }
 

@@ -357,14 +357,18 @@ public static class L2StaticMeshActorMaterialSlots
         }
 
         string wantName = shortName + ".mat";
-        foreach (string guid in AssetDatabase.FindAssets(shortName + " t:Material", new[] { "Assets/Resources/Data/StaticMeshes" }))
+        if (!string.IsNullOrEmpty(meshPackageFolder))
         {
-            string path = AssetDatabase.GUIDToAssetPath(guid).Replace('\\', '/');
-            if (!path.EndsWith("/Materials/" + wantName, StringComparison.OrdinalIgnoreCase))
-                continue;
-            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (m != null)
-                return m;
+            string meshMatRoot = "Assets/Resources/Data/StaticMeshes/" + meshPackageFolder;
+            foreach (string guid in AssetDatabase.FindAssets(shortName + " t:Material", new[] { meshMatRoot }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid).Replace('\\', '/');
+                if (!path.EndsWith("/Materials/" + wantName, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m != null)
+                    return m;
+            }
         }
 
         if (uePath.IndexOf('.') < 0)

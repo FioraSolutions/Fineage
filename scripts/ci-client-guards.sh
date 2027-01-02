@@ -201,6 +201,8 @@ python3 scripts/check-tile-staticmesh-parity.py --check
 python3 scripts/check-water-materials.py
 python3 scripts/check-world-material-modulate2x.py --self-test
 python3 scripts/check-world-material-modulate2x.py
+python3 scripts/check-dion-nv-wood-material-package.py --self-test
+python3 scripts/check-dion-nv-wood-material-package.py
 python3 -m unittest -q scripts/test_shader_world_diffuse.py
 python3 scripts/check-shader-mask-side-albedo.py --self-test
 python3 scripts/check-uu-scale-single-definition.py

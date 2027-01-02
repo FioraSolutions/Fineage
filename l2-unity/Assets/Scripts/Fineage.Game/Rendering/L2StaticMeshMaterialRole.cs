@@ -106,6 +106,21 @@ public static class L2StaticMeshMaterialRole
     /// Maps a static mesh package folder (e.g. <c>Dion_SV_S</c>) to its texture package
     /// (<c>dion_sv_t</c>) using committed <c>Resources/Data/Textures/</c> folder names.
     /// </summary>
+    /// <summary>
+    /// Texture package for a placed static mesh actor (e.g. <c>Dion_NorthVillage_S.Dion_NV_H02</c> → <c>dion_northvillage_t</c>).
+    /// </summary>
+    public static bool TryGetTexturePackageForMeshRef(string meshRef, out string texturePackage)
+    {
+        texturePackage = null;
+        if (string.IsNullOrEmpty(meshRef))
+            return false;
+        string meshPkg = L2Ue2MaterialChain.PackageName(meshRef);
+        if (string.IsNullOrEmpty(meshPkg))
+            return false;
+        texturePackage = TexturePackageForMeshPackage(meshPkg);
+        return !string.IsNullOrEmpty(texturePackage);
+    }
+
     public static string TexturePackageForMeshPackage(string meshPkgFolder)
     {
         if (string.IsNullOrEmpty(meshPkgFolder))
