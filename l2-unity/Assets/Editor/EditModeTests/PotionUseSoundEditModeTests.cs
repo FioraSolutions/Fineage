@@ -100,11 +100,14 @@ public sealed class PotionUseSoundEditModeTests
             UnityEngine.Object.DestroyImmediate(_heroGo);
         if (_world != null)
             UnityEngine.Object.DestroyImmediate(_world.gameObject);
+        if (_mgrGo != null)
+            UnityEngine.Object.DestroyImmediate(_mgrGo);
         _world = null;
         _entities = null;
         _apply = null;
         _effectsGo = null;
         _heroGo = null;
+        _mgrGo = null;
     }
 
     static MagicSkillUseDto PotionUse(int casterId, int skillId, int level = 1)
@@ -121,6 +124,33 @@ public sealed class PotionUseSoundEditModeTests
     {
         _apply.MagicSkillUse(PotionUse(LocalHeroId, skillId));
         Assert.AreEqual(1, _castPlays.Count, "skillId=" + skillId);
+        Assert.AreEqual(LocalHeroId, _castPlays[0].casterId);
+        Assert.IsTrue(_castPlays[0].isHero);
+        Assert.AreSame(StubClip, _castPlays[0].clip);
+        Assert.AreEqual(_heroGo.transform.position, _castPlays[0].pos);
+    }
+
+    [TestCase(2031, "SkillSound.potion")]
+    [TestCase(2032, "SkillSound.potion")]
+    [TestCase(2037, "SkillSound.potion")]
+    public void Healing_potion_skillsoundgrp_cast_resolves_interlude_token(int skillId, string expectedToken)
+    {
+        MethodInfo tryGetRow = typeof(SkillCastSound).GetMethod(
+            "TryGetRow", BindingFlags.Static | BindingFlags.NonPublic);
+        Assert.NotNull(tryGetRow, "SkillCastSound.TryGetRow");
+        object[] args = { skillId, 1, null };
+        Assert.IsTrue((bool)tryGetRow.Invoke(null, args), "skillsoundgrp row skillId=" + skillId + " level=1");
+        object row = args[2];
+        Assert.NotNull(row);
+        FieldInfo castCueField = row.GetType().GetField("CastCue", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        Assert.NotNull(castCueField);
+        object castCue = castCueField.GetValue(row);
+        FieldInfo tokenField = castCue.GetType().GetField("Token", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        FieldInfo clipField = castCue.GetType().GetField("Clip", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        Assert.NotNull(tokenField);
+        Assert.NotNull(clipField);
+        Assert.AreEqual(expectedToken, tokenField.GetValue(castCue));
+        Assert.AreEqual("potion", clipField.GetValue(castCue));
     }
 
     [Test]
