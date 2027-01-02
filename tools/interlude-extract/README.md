@@ -27,6 +27,7 @@ Committed output is text only (`l2-unity/Docs/interlude-ref`). Decrypted package
 
 | `export_package_properties.sh` | Lossless JSON dump of every property on every object in `skill.usk` plus `lineageeffect.u` |
 | `build_skill_effect_placement.py` | Placement TSV/JSON, skill-effect-sounds TSV/JSON, gap report, and sharded dump parts from that JSON |
+| `build_vfx_anchor_catalog.py` | #3569 bundle: anim-notify FX, npcgrp body FX, IL empty-desc H5 evidence, skill resolution index, Fineage mismatch report (`docs/interlude-ref/vfx-anchors/`) |
 | `write_lineageeffect_uc.py` | Writes complete LineageEffect `.uc` defaultproperties (including `Begin Object` emitter blocks) from the lossless JSON dump. UScriptDump drops the Emitters arrays; the generator still parses `.uc`, so this is the single path that keeps emitters lossless. |
 | `build_skill_visual_runtime.py` | StreamingAssets skill-visual tables plus the missing-assets TSV (leftovers only). |
 | `effect_prefab_resolver.py` | Interlude-backed `effect-prefabs.txt` path selection when duplicate prefab stems exist. |
