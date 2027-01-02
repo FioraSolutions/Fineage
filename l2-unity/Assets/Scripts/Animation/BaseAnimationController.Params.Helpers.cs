@@ -30,7 +30,7 @@ public partial class BaseAnimationController
 
     void DriveCrossFadeInFixedTime(string stateName, int stateHash, float fixedDuration, int layer, float fixedTimeOffset)
     {
-        if (!_animator.HasState(layer, stateHash))
+        if (_animator == null || !_animator.HasState(layer, stateHash))
             return;
         RecordStateRequest(stateHash, fixedDuration, fixedTimeOffset, normalizedDuration: false, layer);
         _animator.CrossFadeInFixedTime(stateName, fixedDuration, layer, fixedTimeOffset);
