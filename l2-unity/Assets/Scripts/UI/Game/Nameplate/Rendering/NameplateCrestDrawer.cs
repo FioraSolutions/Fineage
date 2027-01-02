@@ -4,77 +4,97 @@ using UnityEngine;
 /// <summary>Draws clan and alliance crest quads on the name line (Interlude C6).</summary>
 public sealed class NameplateCrestDrawer : System.IDisposable
 {
-    readonly L2NameplateScreenBatch _batchAlly = new L2NameplateScreenBatch();
-    readonly L2NameplateScreenBatch _batchClan = new L2NameplateScreenBatch();
-    Texture2D _allyPlaceholder;
-    Texture2D _clanPlaceholder;
-    bool _ready;
+    readonly Dictionary<Texture2D, L2NameplateScreenBatch> _allyBatches = new Dictionary<Texture2D, L2NameplateScreenBatch>();
+    readonly Dictionary<Texture2D, L2NameplateScreenBatch> _clanBatches = new Dictionary<Texture2D, L2NameplateScreenBatch>();
+    readonly List<L2NameplateScreenBatch> _allyFrame = new List<L2NameplateScreenBatch>(8);
+    readonly List<L2NameplateScreenBatch> _clanFrame = new List<L2NameplateScreenBatch>(16);
 
     public float PixelScale { get; set; } = 1f;
     public bool SnapAnchorToPixels { get; set; } = true;
 
     public void EnsureResources()
     {
-        if (_ready)
-            return;
-        _allyPlaceholder = Texture2D.whiteTexture;
-        _clanPlaceholder = Texture2D.whiteTexture;
-        _batchAlly.EnsureMaterial(_allyPlaceholder);
-        _batchClan.EnsureMaterial(_clanPlaceholder);
-        _ready = true;
     }
 
     public void Draw(Camera cam, List<NameplatePaintItem> paintList, float screenH)
     {
-        if (cam == null || paintList == null || !_ready)
+        if (cam == null || paintList == null)
             return;
 
-        _batchAlly.BeginFrame();
-        _batchClan.BeginFrame();
+        _allyFrame.Clear();
+        _clanFrame.Clear();
+        float scale = PixelScale > 0f ? PixelScale : 1f;
 
         for (int i = 0; i < paintList.Count; i++)
         {
             NameplatePaintItem item = paintList[i];
-            if (!item.ScreenValid)
+            if (!item.ScreenValid || !item.CrestLayoutValid)
                 continue;
 
-            bool showAlly = item.AllyCrestId > 0;
-            bool showClan = item.ClanCrestId > 0;
-            if (!showAlly && !showClan)
-                continue;
-
-            L2NameplateCrestLayout.RowLayout row = L2NameplateCrestLayout.Compute(
-                item.AnchorX, item.NameW, showAlly, showClan);
-            float scale = PixelScale > 0f ? PixelScale : 1f;
+            L2NameplateCrestLayout.RowLayout row = item.CrestRow;
             float lineH = Mathf.Max(item.YNameBottom - item.YNameTop, L2NameplateCrestLayout.HeightPx * scale);
             float crestH = L2NameplateCrestLayout.HeightPx * scale;
             float yTop = item.YNameTop + (lineH - crestH) * 0.5f;
             float yBottom = yTop + crestH;
 
-            if (showAlly)
+            if (row.ShowAlly)
             {
-                Texture2D tex = L2InterludeCrestRegistry.GetTexture(L2InterludeCrestKind.Ally, item.AllyCrestId) ?? _allyPlaceholder;
-                _batchAlly.EnsureMaterial(tex);
+                Texture2D tex = L2InterludeCrestRegistry.GetCachedTexture(L2InterludeCrestKind.Ally, item.AllyCrestId);
+                if (tex == null)
+                    continue;
+
+                L2NameplateScreenBatch batch = BeginBatch(_allyBatches, tex, _allyFrame);
                 float w = L2NameplateCrestLayout.AllyWidthPx * scale;
-                _batchAlly.AppendQuad(row.AllyLeftPx, yTop, row.AllyLeftPx + w, yBottom, item.Depth, screenH, Color.white, SnapAnchorToPixels);
+                batch.AppendQuad(row.AllyLeftPx, yTop, row.AllyLeftPx + w, yBottom, item.Depth, screenH, Color.white, SnapAnchorToPixels);
             }
 
-            if (showClan)
+            if (row.ShowClan)
             {
-                Texture2D tex = L2InterludeCrestRegistry.GetTexture(L2InterludeCrestKind.Pledge, item.ClanCrestId) ?? _clanPlaceholder;
-                _batchClan.EnsureMaterial(tex);
+                Texture2D tex = L2InterludeCrestRegistry.GetCachedTexture(L2InterludeCrestKind.Pledge, item.ClanCrestId);
+                if (tex == null)
+                    continue;
+
+                L2NameplateScreenBatch batch = BeginBatch(_clanBatches, tex, _clanFrame);
                 float w = L2NameplateCrestLayout.ClanWidthPx * scale;
-                _batchClan.AppendQuad(row.ClanLeftPx, yTop, row.ClanLeftPx + w, yBottom, item.Depth, screenH, Color.white, SnapAnchorToPixels);
+                batch.AppendQuad(row.ClanLeftPx, yTop, row.ClanLeftPx + w, yBottom, item.Depth, screenH, Color.white, SnapAnchorToPixels);
             }
         }
 
-        _batchAlly.UploadAndDraw(cam);
-        _batchClan.UploadAndDraw(cam);
+        for (int i = 0; i < _allyFrame.Count; i++)
+            _allyFrame[i].UploadAndDraw(cam);
+
+        for (int i = 0; i < _clanFrame.Count; i++)
+            _clanFrame[i].UploadAndDraw(cam);
+    }
+
+    static L2NameplateScreenBatch BeginBatch(
+        Dictionary<Texture2D, L2NameplateScreenBatch> map,
+        Texture2D tex,
+        List<L2NameplateScreenBatch> frameList)
+    {
+        if (!map.TryGetValue(tex, out L2NameplateScreenBatch batch))
+        {
+            batch = new L2NameplateScreenBatch();
+            batch.EnsureMaterial(tex);
+            map[tex] = batch;
+        }
+
+        if (!frameList.Contains(batch))
+        {
+            batch.BeginFrame();
+            frameList.Add(batch);
+        }
+
+        return batch;
     }
 
     public void Dispose()
     {
-        _batchAlly.Dispose();
-        _batchClan.Dispose();
+        foreach (KeyValuePair<Texture2D, L2NameplateScreenBatch> kv in _allyBatches)
+            kv.Value.Dispose();
+        foreach (KeyValuePair<Texture2D, L2NameplateScreenBatch> kv in _clanBatches)
+            kv.Value.Dispose();
+        _allyBatches.Clear();
+        _clanBatches.Clear();
     }
 }

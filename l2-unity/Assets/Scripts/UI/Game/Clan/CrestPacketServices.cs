@@ -5,6 +5,12 @@ public static class CrestPacketServices
 {
     static bool _wired;
 
+    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Bootstrap()
+    {
+        EnsureWired();
+    }
+
     public static void EnsureWired()
     {
         if (_wired)

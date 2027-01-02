@@ -5,6 +5,7 @@ using System.IO;
 public static class L2InterludeCrestBmp
 {
     public const int ExpectedBitsPerPixel = 8;
+    const int MaxCrestDimension = 64;
 
     public sealed class ValidationResult
     {
@@ -17,7 +18,7 @@ public static class L2InterludeCrestBmp
     public static ValidationResult ValidateForKind(ReadOnlySpan<byte> bmp, int kind)
     {
         var result = new ValidationResult();
-        if (!L2InterludeCrestKind.TryGetPixelSize(kind, out int expectW, out int expectH))
+        if (!L2InterludeCrestKind.TryGetVisiblePixelSize(kind, out int expectW, out int expectH))
         {
             result.Error = "Unknown crest kind " + kind + ".";
             return result;
@@ -61,7 +62,7 @@ public static class L2InterludeCrestBmp
         paletteArgb = Array.Empty<byte>();
         error = null;
 
-        if (bmp.Length < 54)
+        if (bmp.Length < 14 + 4)
         {
             error = "Crest BMP is too short for a header.";
             return false;
@@ -73,12 +74,32 @@ public static class L2InterludeCrestBmp
             return false;
         }
 
+        int dibHeaderSize = ReadLeInt32(bmp, 14);
+        if (dibHeaderSize < 40 || 14 + dibHeaderSize > bmp.Length)
+        {
+            error = "Crest BMP has an invalid DIB header size " + dibHeaderSize + ".";
+            return false;
+        }
+
+        int compression = dibHeaderSize >= 16 + 16 ? ReadLeInt32(bmp, 14 + 16) : 0;
+        if (compression != 0)
+        {
+            error = "Crest BMP must be uncompressed; compression type " + compression + " is not supported.";
+            return false;
+        }
+
         int dataOffset = ReadLeInt32(bmp, 10);
         width = ReadLeInt32(bmp, 18);
         int rawHeight = ReadLeInt32(bmp, 22);
         bpp = ReadLeUInt16(bmp, 28);
-        int clrUsed = ReadLeInt32(bmp, 46);
+        int clrUsed = dibHeaderSize >= 32 ? ReadLeInt32(bmp, 14 + 32) : 0;
         height = rawHeight < 0 ? -rawHeight : rawHeight;
+
+        if (width <= 0 || height <= 0 || width > MaxCrestDimension || height > MaxCrestDimension)
+        {
+            error = "Crest BMP dimensions " + width + "×" + height + " are out of range.";
+            return false;
+        }
 
         if (dataOffset < 0 || dataOffset >= bmp.Length)
         {
@@ -86,39 +107,43 @@ public static class L2InterludeCrestBmp
             return false;
         }
 
-        int paletteColors = clrUsed > 0 ? clrUsed : (bpp <= 8 ? 1 << bpp : 0);
-        if (paletteColors <= 0)
+        int paletteColors = clrUsed > 0 ? clrUsed : bpp > 0 && bpp <= 8 ? 1 << bpp : 0;
+        if (paletteColors <= 0 || paletteColors > 256)
         {
-            error = "Crest BMP has no palette.";
+            error = "Crest BMP palette size is invalid.";
             return false;
         }
 
         int paletteBytes = paletteColors * 4;
-        if (14 + 40 + paletteBytes > dataOffset)
+        int paletteStart = 14 + dibHeaderSize;
+        if (paletteStart + paletteBytes > dataOffset || paletteStart + paletteBytes > bmp.Length)
         {
             error = "Crest BMP palette does not fit before pixel data.";
             return false;
         }
 
         paletteArgb = new byte[paletteColors * 4];
-        int paletteStart = 14 + 40;
         for (int i = 0; i < paletteColors; i++)
         {
             int p = paletteStart + i * 4;
+            if (p + 3 >= bmp.Length)
+            {
+                error = "Crest BMP palette is truncated.";
+                return false;
+            }
+
             byte b = bmp[p];
             byte g = bmp[p + 1];
             byte r = bmp[p + 2];
-            byte a = 255;
             paletteArgb[i * 4] = r;
             paletteArgb[i * 4 + 1] = g;
             paletteArgb[i * 4 + 2] = b;
-            paletteArgb[i * 4 + 3] = a;
+            paletteArgb[i * 4 + 3] = 255;
         }
 
         return true;
     }
 
-    /// <summary>Top-left origin RGBA32 row-major (for DXT1 encoding).</summary>
     public static bool TryDecodeToRgba32(ReadOnlySpan<byte> bmp, out byte[] rgba, out int width, out int height, out string error)
     {
         rgba = null;
@@ -133,10 +158,18 @@ public static class L2InterludeCrestBmp
             return false;
         }
 
+        int paletteColors = palette.Length / 4;
         int rawHeight = ReadLeInt32(bmp, 22);
         bool topDown = rawHeight < 0;
         int dataOffset = ReadLeInt32(bmp, 10);
         int rowBytes = ((width * bpp + 31) / 32) * 4;
+        long pixelEnd = (long)dataOffset + (long)rowBytes * height;
+        if (pixelEnd > bmp.Length)
+        {
+            error = "Crest BMP pixel data exceeds file size.";
+            return false;
+        }
+
         rgba = new byte[width * height * 4];
 
         for (int y = 0; y < height; y++)
@@ -145,13 +178,20 @@ public static class L2InterludeCrestBmp
             int rowStart = dataOffset + srcY * rowBytes;
             for (int x = 0; x < width; x++)
             {
-                if (rowStart + x >= bmp.Length)
+                int idx = rowStart + x;
+                if (idx >= bmp.Length)
                 {
                     error = "Crest BMP pixel data is truncated.";
                     return false;
                 }
 
-                int palIndex = bmp[rowStart + x];
+                int palIndex = bmp[idx];
+                if (palIndex >= paletteColors)
+                {
+                    error = "Crest BMP palette index " + palIndex + " is out of range.";
+                    return false;
+                }
+
                 int pi = palIndex * 4;
                 int dst = (y * width + x) * 4;
                 rgba[dst] = palette[pi];
@@ -171,8 +211,17 @@ public static class L2InterludeCrestBmp
         return File.ReadAllBytes(absolutePath);
     }
 
-    static int ReadLeInt32(ReadOnlySpan<byte> b, int o) =>
-        b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24);
+    static int ReadLeInt32(ReadOnlySpan<byte> b, int o)
+    {
+        if (o < 0 || o + 4 > b.Length)
+            return 0;
+        return b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24);
+    }
 
-    static int ReadLeUInt16(ReadOnlySpan<byte> b, int o) => b[o] | (b[o + 1] << 8);
+    static int ReadLeUInt16(ReadOnlySpan<byte> b, int o)
+    {
+        if (o < 0 || o + 2 > b.Length)
+            return 0;
+        return b[o] | (b[o + 1] << 8);
+    }
 }

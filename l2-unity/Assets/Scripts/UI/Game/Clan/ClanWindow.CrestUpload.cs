@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Fineage.Net.Contract;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 public partial class ClanWindow

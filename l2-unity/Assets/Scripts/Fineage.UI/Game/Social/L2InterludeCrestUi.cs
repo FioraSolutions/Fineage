@@ -23,7 +23,7 @@ public static class L2InterludeCrestUi
         L2InterludeCrestRegistry.EnsureRequested(
             kind == L2InterludeCrestKind.Pledge ? crestId : 0,
             kind == L2InterludeCrestKind.Ally ? crestId : 0);
-        Texture2D tex = L2InterludeCrestRegistry.GetTexture(kind, crestId);
+        Texture2D tex = L2InterludeCrestRegistry.GetCachedTexture(kind, crestId);
         host.style.backgroundImage = tex != null ? new StyleBackground(tex) : null;
     }
 }

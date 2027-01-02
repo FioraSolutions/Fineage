@@ -14,18 +14,34 @@ public static class L2InterludeCrestCodec
             return false;
         }
 
+        if (!L2InterludeCrestKind.TryGetVisiblePixelSize(kind, out int visW, out int visH))
+        {
+            error = "Unknown crest kind " + kind + ".";
+            return false;
+        }
+
         byte[] rgba;
-        int w;
-        int h;
         if (data.Length >= 4 && data[0] == (byte)'D' && data[1] == (byte)'D' && data[2] == (byte)'S')
         {
-            if (!L2InterludeCrestDxt1.TryDecodeDdsToRgba32(data, out rgba, out w, out h, out error))
+            if (!L2InterludeCrestDxt1.ValidateWireBlobForKind(kind, data, out error))
                 return false;
+
+            if (!L2InterludeCrestDxt1.TryDecodeDdsToRgba32(data, out byte[] padded, out int padW, out int padH, out error))
+                return false;
+
+            rgba = new byte[visW * visH * 4];
+            L2InterludeCrestDxt1.CropToVisibleTopRows(padded, padW, padH, visW, visH, rgba);
         }
         else if (data.Length >= 2 && data[0] == (byte)'B' && data[1] == (byte)'M')
         {
-            if (!L2InterludeCrestBmp.TryDecodeToRgba32(data, out rgba, out w, out h, out error))
+            if (!L2InterludeCrestBmp.TryDecodeToRgba32(data, out rgba, out int w, out int h, out error))
                 return false;
+
+            if (w != visW || h != visH)
+            {
+                error = "Crest kind " + kind + " expects visible " + visW + "×" + visH + " but BMP is " + w + "×" + h + ".";
+                return false;
+            }
         }
         else
         {
@@ -33,19 +49,7 @@ public static class L2InterludeCrestCodec
             return false;
         }
 
-        if (!L2InterludeCrestKind.TryGetPixelSize(kind, out int expectW, out int expectH))
-        {
-            error = "Unknown crest kind " + kind + ".";
-            return false;
-        }
-
-        if (w != expectW || h != expectH)
-        {
-            error = "Crest kind " + kind + " expects " + expectW + "×" + expectH + " but payload is " + w + "×" + h + ".";
-            return false;
-        }
-
-        texture = new Texture2D(w, h, TextureFormat.RGBA32, mipChain: false, linear: false);
+        texture = new Texture2D(visW, visH, TextureFormat.RGBA32, mipChain: false, linear: false);
         texture.filterMode = FilterMode.Point;
         texture.wrapMode = TextureWrapMode.Clamp;
         texture.SetPixelData(rgba, 0);
@@ -63,10 +67,22 @@ public static class L2InterludeCrestCodec
             return false;
         }
 
-        if (!L2InterludeCrestBmp.TryDecodeToRgba32(bmp, out byte[] rgba, out int w, out int h, out error))
+        if (!L2InterludeCrestBmp.TryDecodeToRgba32(bmp, out byte[] rgba, out int visW, out int visH, out error))
             return false;
 
-        wireBlob = L2InterludeCrestDxt1.EncodeRgba32ToDxt1Dds(rgba, w, h);
+        if (!L2InterludeCrestKind.TryGetWireDdsSize(kind, out int wireW, out int wireH))
+        {
+            error = "Unknown crest kind " + kind + ".";
+            return false;
+        }
+
+        wireBlob = L2InterludeCrestDxt1.EncodeVisibleRgbaToWireDds(rgba, visW, visH, wireW, wireH);
+        if (!L2InterludeCrestKind.TryGetExpectedWireDdsByteLength(kind, out int expectLen) || wireBlob.Length != expectLen)
+        {
+            error = "Crest encode produced " + wireBlob.Length + " bytes; expected " + expectLen + ".";
+            return false;
+        }
+
         return true;
     }
 }

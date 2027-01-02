@@ -61,7 +61,7 @@ public sealed partial class NameplateTextDrawer
             float nameW = _font.MeasureWidth(item.Name, scale);
             bool showAlly = item.AllyCrestId > 0;
             bool showClan = item.ClanCrestId > 0;
-            L2NameplateCrestLayout.RowLayout crestRow = L2NameplateCrestLayout.Compute(ax, nameW, showAlly, showClan);
+            L2NameplateCrestLayout.RowLayout crestRow = L2NameplateCrestLayout.Compute(ax, nameW, showAlly, showClan, scale);
             float xName = crestRow.NameLeftPx;
             _batch.AppendLine(
                 _font, item.Name, xName, yNameTop, scale, item.NameColor,
@@ -74,6 +74,8 @@ public sealed partial class NameplateTextDrawer
             item.XName = xName;
             item.YNameTop = yNameTop;
             item.YNameBottom = yNameTop + lineH;
+            item.CrestRow = crestRow;
+            item.CrestLayoutValid = showAlly || showClan;
             paintList[i] = item;
         }
 

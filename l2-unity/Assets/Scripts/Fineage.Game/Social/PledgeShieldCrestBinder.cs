@@ -12,6 +12,19 @@ public static class PledgeShieldCrestBinder
         if (weaponRoot == null || paperdollItemId != ClanHallPledgeShieldItemId)
             return;
 
+        PledgeShieldCrestBinding binding = PledgeShieldCrestBinding.GetOrCreate(weaponRoot);
+        binding.Configure(paperdollItemId, clanCrestId);
+
+        if (clanCrestId > 0 && L2InterludeCrestRegistry.GetCachedTexture(L2InterludeCrestKind.Pledge, clanCrestId) == null)
+            L2InterludeCrestRegistry.RequestIfAbsent(L2InterludeCrestKind.Pledge, clanCrestId);
+    }
+
+    internal static void ApplyCrestMaterial(
+        PledgeShieldCrestBinding owner,
+        GameObject weaponRoot,
+        int paperdollItemId,
+        int clanCrestId)
+    {
         MeshRenderer renderer = weaponRoot.GetComponentInChildren<MeshRenderer>();
         if (renderer == null)
         {
@@ -19,20 +32,16 @@ public static class PledgeShieldCrestBinder
             return;
         }
 
+        MeshFilter filter = renderer.GetComponent<MeshFilter>();
         Texture2D crest = clanCrestId > 0
-            ? L2InterludeCrestRegistry.GetTexture(L2InterludeCrestKind.Pledge, clanCrestId)
+            ? L2InterludeCrestRegistry.GetCachedTexture(L2InterludeCrestKind.Pledge, clanCrestId)
             : null;
         if (clanCrestId > 0 && crest == null)
-        {
-            L2InterludeCrestRegistry.EnsureRequested(clanCrestId, 0);
             return;
-        }
 
         int subMeshCount = renderer.sharedMaterials != null ? renderer.sharedMaterials.Length : 0;
         if (subMeshCount < 2)
-        {
-            subMeshCount = renderer.sharedMesh != null ? renderer.sharedMesh.subMeshCount : 0;
-        }
+            subMeshCount = filter != null && filter.sharedMesh != null ? filter.sharedMesh.subMeshCount : 0;
 
         Material crestShared = Resources.Load<Material>("Data/SysTextures/LineageWeaponsTex/Materials/" + CrestMaterialStem);
         Material[] applied = renderer.materials;
@@ -57,8 +66,9 @@ public static class PledgeShieldCrestBinder
             return;
         }
 
-        if (applied[0] != null && applied[0].name.EndsWith(" (Instance)", System.StringComparison.Ordinal) == false)
+        if (applied[0] != null && !applied[0].name.EndsWith(" (Instance)", System.StringComparison.Ordinal))
             applied[0] = new Material(applied[0]);
+
         Material crestMat = crestShared != null ? new Material(crestShared) : new Material(applied[0]);
         if (crest != null)
         {
@@ -68,7 +78,19 @@ public static class PledgeShieldCrestBinder
                 crestMat.SetTexture("_MainTex", crest);
         }
 
+        Material previous = applied.Length > 1 ? applied[1] : null;
         applied[1] = crestMat;
         renderer.materials = applied;
+        owner?.TakeOwnedCrestMaterial(crestMat);
+
+        if (previous != null && previous != crestMat && previous.name.EndsWith(" (Instance)", System.StringComparison.Ordinal))
+        {
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+                Object.DestroyImmediate(previous);
+            else
+#endif
+                Object.Destroy(previous);
+        }
     }
 }

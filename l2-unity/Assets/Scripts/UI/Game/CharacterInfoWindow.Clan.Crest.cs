@@ -17,7 +17,7 @@ public partial class CharacterInfoWindow
         }
 
         L2InterludeCrestRegistry.EnsureRequested(crestId, 0);
-        Texture2D tex = L2InterludeCrestRegistry.GetTexture(L2InterludeCrestKind.Pledge, crestId);
+        Texture2D tex = L2InterludeCrestRegistry.GetCachedTexture(L2InterludeCrestKind.Pledge, crestId);
         _clanCrestIcon.style.backgroundImage = tex != null ? new StyleBackground(tex) : null;
     }
 
@@ -45,6 +45,32 @@ public partial class CharacterInfoWindow
             lines.Add("Master rights");
         if ((mask & ClanPrivileges.CP_CL_MANAGE_LEVELS) != 0)
             lines.Add("Manage levels");
+        if ((mask & ClanPrivileges.CP_CH_OPEN_DOOR) != 0)
+            lines.Add("Clan hall: open doors");
+        if ((mask & ClanPrivileges.CP_CH_USE_FUNCTIONS) != 0)
+            lines.Add("Clan hall: use functions");
+        if ((mask & ClanPrivileges.CP_CH_AUCTION) != 0)
+            lines.Add("Clan hall: auction");
+        if ((mask & ClanPrivileges.CP_CH_DISMISS) != 0)
+            lines.Add("Clan hall: dismiss");
+        if ((mask & ClanPrivileges.CP_CH_SET_FUNCTIONS) != 0)
+            lines.Add("Clan hall: set functions");
+        if ((mask & ClanPrivileges.CP_CS_OPEN_DOOR) != 0)
+            lines.Add("Castle: open doors");
+        if ((mask & ClanPrivileges.CP_CS_MANOR_ADMIN) != 0)
+            lines.Add("Castle: manor admin");
+        if ((mask & ClanPrivileges.CP_CS_MANAGE_SIEGE) != 0)
+            lines.Add("Castle: manage siege");
+        if ((mask & ClanPrivileges.CP_CS_USE_FUNCTIONS) != 0)
+            lines.Add("Castle: use functions");
+        if ((mask & ClanPrivileges.CP_CS_DISMISS) != 0)
+            lines.Add("Castle: dismiss");
+        if ((mask & ClanPrivileges.CP_CS_TAXES) != 0)
+            lines.Add("Castle: taxes");
+        if ((mask & ClanPrivileges.CP_CS_MERCENARIES) != 0)
+            lines.Add("Castle: mercenaries");
+        if ((mask & ClanPrivileges.CP_CS_SET_FUNCTIONS) != 0)
+            lines.Add("Castle: set functions");
 
         return "Your privileges:\n" + string.Join("\n", lines);
     }

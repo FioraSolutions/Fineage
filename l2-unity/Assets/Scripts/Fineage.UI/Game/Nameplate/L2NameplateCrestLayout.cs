@@ -17,16 +17,16 @@ public static class L2NameplateCrestLayout
         public bool ShowClan;
     }
 
-    public static RowLayout Compute(float anchorX, float nameWidthPx, bool showAlly, bool showClan)
+    public static RowLayout Compute(float anchorX, float nameWidthPx, bool showAlly, bool showClan, float pixelScale = 1f)
     {
-        float scale = 1f;
+        float scale = pixelScale > 0f ? pixelScale : 1f;
         float allyW = showAlly ? AllyWidthPx * scale : 0f;
         float clanW = showClan ? ClanWidthPx * scale : 0f;
         float gaps = 0f;
         if (showAlly && showClan)
-            gaps += AllyClanGapPx;
+            gaps += AllyClanGapPx * scale;
         if ((showAlly || showClan) && nameWidthPx > 0f)
-            gaps += GapPx;
+            gaps += GapPx * scale;
 
         float total = allyW + clanW + gaps + nameWidthPx;
         float left = anchorX - total * 0.5f;
@@ -38,7 +38,7 @@ public static class L2NameplateCrestLayout
             NameLeftPx = left + allyW + clanW + gaps,
         };
         layout.AllyLeftPx = left;
-        layout.ClanLeftPx = showAlly ? left + allyW + AllyClanGapPx : left;
+        layout.ClanLeftPx = showAlly ? left + allyW + AllyClanGapPx * scale : left;
         return layout;
     }
 }

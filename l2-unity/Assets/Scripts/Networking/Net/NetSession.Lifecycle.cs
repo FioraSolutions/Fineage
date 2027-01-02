@@ -65,6 +65,7 @@ public sealed partial class NetSession : MonoBehaviour
         CharacterId = 0;
         SessionObjectId = 0;
         NetGearSession.Reset();
+        L2InterludeCrestRegistry.Clear();
         NetShortCutReceiver.Reset();
         NetAutoShot.Reset();
         NetStorageLimits.Reset();

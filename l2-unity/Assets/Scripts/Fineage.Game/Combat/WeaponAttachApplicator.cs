@@ -72,9 +72,9 @@ public static class WeaponAttachApplicator
         if (paperdollGrp != null)
             WeaponPaperdollMaterialSlots.Bind(weaponRoot, paperdollGrp, paperdollItemId);
 
-        PledgeShieldCrestBinder.Bind(weaponRoot, paperdollItemId, wearerClanCrestId);
-
         L2TwoSidedMaterials.BindHierarchy(weaponRoot, logIfPropsMissing: true, "weapon attach");
+
+        PledgeShieldCrestBinder.Bind(weaponRoot, paperdollItemId, wearerClanCrestId);
 
         if (mount.MirrorScaleZ)
         {

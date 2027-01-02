@@ -19,5 +19,12 @@ public static class CrestUiRefresh
         HudCorePacketServices.Target?.RefreshPledgeCrestPresentation();
         HudCorePacketServices.CharacterInfo?.RefreshClanTab();
         ClanPacketServices.Clan?.RefreshMasterClanCrest();
+        if (kind == L2InterludeCrestKind.Pledge)
+        {
+            PledgeShieldCrestBinding.RefreshAll();
+            PlayerEntity local = DomainPacketServices.LocalPlayer;
+            Gear gear = local != null ? local.GetComponent<Gear>() : null;
+            gear?.RefreshPledgeShieldCrestBindings();
+        }
     }
 }

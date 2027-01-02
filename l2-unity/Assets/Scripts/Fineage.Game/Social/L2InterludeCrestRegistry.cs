@@ -11,16 +11,31 @@ public static class L2InterludeCrestRegistry
     public static Action<int, int> OnCrestMissing;
     public static event Action<int, int> CrestStored;
 
-    public static void NotifyStored(int kind, int crestId)
-    {
-        CrestStored?.Invoke(kind, crestId);
-    }
-
     static long Key(int kind, int crestId) => ((long)kind << 32) | (uint)crestId;
+
+    public static void Clear()
+    {
+        foreach (KeyValuePair<long, Texture2D> kv in _textures)
+        {
+            if (kv.Value == null)
+                continue;
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+                UnityEngine.Object.DestroyImmediate(kv.Value);
+            else
+#endif
+                UnityEngine.Object.Destroy(kv.Value);
+        }
+
+        _textures.Clear();
+        _pendingRequest.Clear();
+    }
 
     public static void StoreTexture(int kind, int crestId, byte[] wireData)
     {
         long key = Key(kind, crestId);
+        _pendingRequest.Remove(key);
+
         if (_textures.TryGetValue(key, out Texture2D old))
         {
             if (old != null)
@@ -38,43 +53,36 @@ public static class L2InterludeCrestRegistry
         }
 
         _textures[key] = tex;
-        NotifyStored(kind, crestId);
+        CrestStored?.Invoke(kind, crestId);
     }
 
-    public static Texture2D GetTexture(int kind, int crestId)
+    public static Texture2D GetCachedTexture(int kind, int crestId)
     {
         if (crestId == 0)
             return null;
         long key = Key(kind, crestId);
-        if (_textures.TryGetValue(key, out Texture2D tex))
-            return tex;
-
-        if (_pendingRequest.Add(key))
-            OnCrestMissing?.Invoke(kind, crestId);
-        return null;
+        return _textures.TryGetValue(key, out Texture2D tex) ? tex : null;
     }
+
+    /// <summary>Queues a server fetch when missing; pending is recorded only after <see cref="CrestPacketServices"/> sends.</summary>
+    public static void RequestIfAbsent(int kind, int crestId)
+    {
+        if (crestId <= 0 || GetCachedTexture(kind, crestId) != null)
+            return;
+        if (!_pendingRequest.Add(Key(kind, crestId)))
+            return;
+        OnCrestMissing?.Invoke(kind, crestId);
+    }
+
+    /// <summary>Test and diagnostics only — normal flow uses <see cref="RequestIfAbsent"/>.</summary>
+    public static bool IsPending(int kind, int crestId) => _pendingRequest.Contains(Key(kind, crestId));
 
     public static void EnsureRequested(int clanCrestId, int allyCrestId)
     {
         if (clanCrestId > 0)
-            _ = GetTexture(L2InterludeCrestKind.Pledge, clanCrestId);
+            RequestIfAbsent(L2InterludeCrestKind.Pledge, clanCrestId);
         if (allyCrestId > 0)
-            _ = GetTexture(L2InterludeCrestKind.Ally, allyCrestId);
+            RequestIfAbsent(L2InterludeCrestKind.Ally, allyCrestId);
     }
 
-#if UNITY_EDITOR
-    public static void ClearForTests()
-    {
-        foreach (KeyValuePair<long, Texture2D> kv in _textures)
-        {
-            if (kv.Value != null)
-                UnityEngine.Object.DestroyImmediate(kv.Value);
-        }
-
-        _textures.Clear();
-        _pendingRequest.Clear();
-        OnCrestMissing = null;
-        CrestStored = null;
-    }
-#endif
 }
