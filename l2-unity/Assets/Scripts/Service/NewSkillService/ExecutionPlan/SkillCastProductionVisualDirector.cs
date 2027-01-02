@@ -115,6 +115,9 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
             return;
         }
 
+        if (hitHappened)
+            handle.FlushPendingShootPartsAtCastRelease();
+
         if (handle.TryReleaseVisualToOutlive())
             return;
 
@@ -225,6 +228,24 @@ public sealed class SkillCastProductionVisualDirector : ISkillVisualDirector
             }
             Debug.Log("[CastSync] VFX.cancel discard pending cast=" + CastId + " composites=" + composites.Length +
                       " cleared=" + cleared);
+        }
+
+        /// <summary>
+        /// Spawn pending OnAnimationShoot / server-release shot parts before the cast visual root is torn down.
+        /// Creature casts with MobSkillAnimgrp cosmetic clips never reach AnimationShoot on the unified composite (#3002).
+        /// </summary>
+        public void FlushPendingShootPartsAtCastRelease()
+        {
+            if (VisualRoot == null)
+                return;
+
+            CompositeEffectV2[] composites = VisualRoot.GetComponentsInChildren<CompositeEffectV2>(true);
+            for (int i = 0; i < composites.Length; i++)
+            {
+                CompositeEffectV2 composite = composites[i];
+                if (composite != null && composite.isActiveAndEnabled)
+                    composite.ForceShootNow("cast-visual-release");
+            }
         }
 
         public void Teardown()
