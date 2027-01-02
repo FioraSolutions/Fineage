@@ -221,6 +221,7 @@ public partial class PetStatusWindow : L2Window
             plate.style.overflow = Overflow.Visible;
 
         ApplyNameCtrlLayout(layoutName, name);
+        InterludeHudNameStyle.Apply(name);
 
         _boundPlates[layoutName] = new BoundPlate
         {
