@@ -72,6 +72,13 @@ public static class QuestTargetService
     /// </summary>
     public static void PurgeServerRadarForInactiveQuests()
     {
+        if (_journal.HasValue)
+        {
+            int journalQuestId = _journal.Value.QuestId;
+            if (journalQuestId > 0 && !QuestJournalState.IsActive(journalQuestId))
+                _journal = null;
+        }
+
         if (_radar.Count == 0)
             return;
 

@@ -38,16 +38,7 @@ public static class NetQuestFxApply
         buttons.ShowQuestMark(questId);
     }
 
-    public static void ApplyPlaySound(PlaySoundNetMsg msg)
-    {
-        if (msg == null || string.IsNullOrWhiteSpace(msg.File))
-        {
-            Debug.LogError("[PlaySound] missing File on quest/tutorial sound packet.");
-            return;
-        }
-
-        QuestInterludeSound.Play(msg.File, msg.Type);
-    }
+    public static void ApplyPlaySound(PlaySoundNetMsg msg) => QuestInterludeSound.Play(msg);
 
     public static void ApplyTutorial(TutorialUiNetMsg msg)
     {
