@@ -87,6 +87,12 @@ internal sealed class PatchPlanner
             cancellationToken.ThrowIfCancellationRequested();
             var relative = RelativePathSafety.NormalizeRelativePath(
                 Path.GetRelativePath(installDirectory, absolute));
+            if (relative.StartsWith(".fineage/", StringComparison.Ordinal)
+                || relative.StartsWith(".fineage-patch-tmp/", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             if (!remotePaths.Contains(relative))
             {
                 obsolete.Add(relative);

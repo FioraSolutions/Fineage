@@ -1,0 +1,32 @@
+name: Build client release manifest
+description: Run scripts/build-release-manifest.sh on a Unity player build directory (manifest.json + chunks/).
+
+inputs:
+  buildDir:
+    description: Unity player build output directory
+    required: true
+  version:
+    description: Client version string written into manifest.json
+    required: true
+  platform:
+    description: Runtime identifier (win-x64, osx-arm64, osx-x64)
+    required: true
+  outDir:
+    description: Directory that receives manifest.json and chunks/
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Generate release manifest artifacts
+      shell: bash
+      env:
+        FINEAGE_MANIFEST_SIGNING_KEY: ${{ env.FINEAGE_MANIFEST_SIGNING_KEY }}
+      run: |
+        set -euo pipefail
+        chmod +x scripts/build-release-manifest.sh
+        ./scripts/build-release-manifest.sh \
+          --build-dir "${{ inputs.buildDir }}" \
+          --version "${{ inputs.version }}" \
+          --platform "${{ inputs.platform }}" \
+          --out-dir "${{ inputs.outDir }}"
