@@ -1,7 +1,12 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public static partial class WeaponHeroEffect
 {
+    /// <summary>Matches <c>WeaponSwordMarkerBake.SpanRelativeTolerance</c> (#3021).</summary>
+    public const float MarkerSpanRelativeTolerance = 0.01f;
+
+    static readonly HashSet<int> StaleMarkerLoggedRoots = new HashSet<int>();
     /// <summary>
     /// Interlude weapongrp <c>junk1A</c>/<c>junk1B</c> hero effect attachment in UE weapon space
     /// (X = along blade, Y = width, Z = thickness), same axis convention as enchant <c>junk2A</c> offsets.
@@ -96,19 +101,25 @@ public static partial class WeaponHeroEffect
             Vector3 baseInRoot = weaponRoot.InverseTransformPoint(baseMarker.position);
             Vector3 tipInRoot = weaponRoot.InverseTransformPoint(tipMarker.position);
             along = tipInRoot - baseInRoot;
+            float markerSpan = along.magnitude;
+            if (TryGetDominantMeshSpanInRoot(weaponRoot, out float meshSpan))
+            {
+                float relErr = Mathf.Abs(markerSpan - meshSpan) / Mathf.Max(meshSpan, 1e-6f);
+                bool markersTrustworthy = markerSpan > 1e-6f
+                    && meshSpan > 1e-6f
+                    && relErr <= MarkerSpanRelativeTolerance;
+                if (!markersTrustworthy && meshSpan > 1e-6f)
+                {
+                    LogStaleMarkersOnce(weaponRoot, markerSpan, meshSpan, relErr);
+                    along = Vector3.zero;
+                }
+            }
         }
 
         if (along.sqrMagnitude < 1e-10f)
         {
-            if (!TryGetWeaponMeshBounds(weaponRoot, out Transform meshXf, out Bounds localBounds))
+            if (!TryComputeAlongFromMeshDominantAxis(weaponRoot, out along))
                 return false;
-            if (!TryBladeMinMaxLocal(localBounds, out Vector3 minLocal, out Vector3 maxLocal))
-                return false;
-
-            Vector3 endA = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
-            Vector3 endB = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(maxLocal));
-            // Blade tip extends farther from the hand grip (origin) than the pommel does.
-            along = endA.sqrMagnitude > endB.sqrMagnitude ? (endA - endB) : (endB - endA);
         }
 
         if (along.sqrMagnitude < 1e-10f)
@@ -119,6 +130,56 @@ public static partial class WeaponHeroEffect
         thicknessAxis = Vector3.Cross(lengthAxis, refUp).normalized;
         widthAxis = Vector3.Cross(thicknessAxis, lengthAxis).normalized;
         return true;
+    }
+
+    static bool TryGetDominantMeshSpanInRoot(Transform weaponRoot, out float span)
+    {
+        span = 0f;
+        if (!TryGetWeaponMeshBounds(weaponRoot, out Transform meshXf, out Bounds localBounds))
+            return false;
+        if (!TryBladeMinMaxLocal(localBounds, out Vector3 minLocal, out Vector3 maxLocal))
+            return false;
+
+        Vector3 endA = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
+        Vector3 endB = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(maxLocal));
+        span = Vector3.Distance(endA, endB);
+        return span > 1e-6f;
+    }
+
+    static bool TryComputeAlongFromMeshDominantAxis(Transform weaponRoot, out Vector3 along)
+    {
+        along = Vector3.zero;
+        if (!TryGetWeaponMeshBounds(weaponRoot, out Transform meshXf, out Bounds localBounds))
+            return false;
+        if (!TryBladeMinMaxLocal(localBounds, out Vector3 minLocal, out Vector3 maxLocal))
+            return false;
+
+        Vector3 endA = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
+        Vector3 endB = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(maxLocal));
+        // Blade tip extends farther from the hand grip (origin) than the pommel does.
+        along = endA.sqrMagnitude > endB.sqrMagnitude ? (endA - endB) : (endB - endA);
+        return along.sqrMagnitude >= 1e-10f;
+    }
+
+    static void LogStaleMarkersOnce(Transform weaponRoot, float markerSpan, float meshSpan, float relErrPercent)
+    {
+        if (weaponRoot == null)
+            return;
+
+        int key = weaponRoot.GetInstanceID();
+        lock (StaleMarkerLoggedRoots)
+        {
+            if (!StaleMarkerLoggedRoots.Add(key))
+                return;
+        }
+
+        Debug.LogError(
+            "[WeaponHeroEffect] Sword_Base/Sword_Tip span " + markerSpan.ToString("F4") +
+            "m disagrees with mesh dominant-axis span " + meshSpan.ToString("F4") + "m by " +
+            (relErrPercent * 100f).ToString("F1") + "% (max " +
+            (MarkerSpanRelativeTolerance * 100f).ToString("F1") +
+            "%) on '" + weaponRoot.name +
+            "'; using mesh geometry for hero glow axis (rebake prefab markers per #3021).");
     }
 
     static Transform FindChildRecursive(Transform root, string targetName)
