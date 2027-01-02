@@ -91,8 +91,13 @@ public sealed class WeaponEnchantCu3181EditModeTests
     }
 
     [Test]
-    public void Weapon_enchant_effect_render_queues_stay_below_enchant_shell()
+    public void Weapon_enchant_cu_baked_materials_use_retail_blend_and_weapon_view_draws_after_shell()
     {
+        Assert.Greater(
+            WeaponGlowView.EffectRenderQueue,
+            WeaponGlowView.ShellRenderQueue,
+            "weapon c_u must composite after EnchantAura shell");
+
         foreach (string cls in WeaponEnchantCu)
         {
             GameObject prefab = Resources.Load<GameObject>("Data/Effects/" + cls + "/" + cls);
@@ -106,10 +111,10 @@ public sealed class WeaponEnchantCu3181EditModeTests
                         continue;
                     }
 
-                    Assert.Less(
+                    Assert.AreEqual(
+                        (int)RenderQueue.Transparent,
                         m.renderQueue,
-                        WeaponGlowView.ShellRenderQueue,
-                        cls + " material " + m.name + " must draw before EnchantAura shell (3001)");
+                        cls + " baked material stays default Transparent until WeaponGlowView applies it");
                     Assert.AreEqual(
                         (float)BlendMode.One,
                         m.GetFloat("_SrcBlend"),
