@@ -126,6 +126,7 @@ python3 scripts/audit-asset-meta.py --check --summary
 
 python3 scripts/check-npc-monster-meter-contract.py
 python3 scripts/check-weapon-mesh-topology.py
+python3 scripts/check-ue2-staticmesh-fbx-slot-geometry.py --self-test
 python3 scripts/check-interlude-arrow-assets.py
 python3 scripts/check-elven-bsp-csg-fixtures.py
 python3 scripts/check-terrain-layer-contract.py
