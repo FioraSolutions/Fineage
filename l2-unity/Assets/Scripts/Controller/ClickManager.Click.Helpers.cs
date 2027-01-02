@@ -78,25 +78,8 @@ public partial class ClickManager : MonoBehaviour, IClickMasks
         if (_locator != null)
             return;
 
-        // Prefer generated Interlude move-click (Tools/L2 Effects/Build Move Click).
-        GameObject prefab = Resources.Load<GameObject>("Data/Effects/locator/e_u093_a/e_u093_a");
-        if (prefab == null)
-            prefab = Resources.Load<GameObject>("Data/Effects/locator/e_u093_a_composite");
-        if (prefab == null)
-            prefab = Resources.Load<GameObject>("Data/Effects/locator/Locator");
-        if (prefab == null)
-            return;
-
-        _locator = Instantiate(prefab);
-        _locator.name = "ClickMoveMark";
-        if (_locator.GetComponent<ClickMoveLocator>() == null)
-            _locator.AddComponent<ClickMoveLocator>();
-
-        // Keep alive until HideLocator — L2Particle would otherwise self-destroy on Play.
-        BaseEffect effect = _locator.GetComponentInChildren<BaseEffect>(true);
-        if (effect != null)
-            effect.BindLifetimeToHost();
-
+        _locator = new GameObject("ClickMoveMark");
+        _locator.AddComponent<ClickMoveLocator>();
         _locator.SetActive(false);
     }
 }

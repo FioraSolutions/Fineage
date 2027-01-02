@@ -16,23 +16,70 @@ public sealed class ClickMoveLocator : MonoBehaviour
     /// </summary>
     public const float GroundLift = 0f;
 
-    BaseEffect _effect;
-    bool _started;
+    const string PrimaryPrefabPath = "Data/Effects/locator/e_u093_a/e_u093_a";
+    const string CompositePrefabPath = "Data/Effects/locator/e_u093_a_composite";
+    const string LegacyPrefabPath = "Data/Effects/locator/Locator";
+
+    GameObject _visualInstance;
+    GameObject _effectPrefab;
+
+    void OnDestroy()
+    {
+        DestroyVisual();
+    }
 
     public void PlaceAt(Vector3 worldPosition)
     {
         transform.position = worldPosition + Vector3.up * GroundLift;
         transform.localScale = Vector3.one * MarkScale;
         gameObject.SetActive(true);
+        SpawnFreshVisualAndPlay();
+    }
 
-        if (_effect == null)
-            _effect = GetComponentInChildren<BaseEffect>(true);
+    void SpawnFreshVisualAndPlay()
+    {
+        DestroyVisual();
 
-        if (_effect == null)
+        if (_effectPrefab == null)
+            _effectPrefab = LoadEffectPrefab();
+        if (_effectPrefab == null)
             return;
 
-        _effect.BindLifetimeToHost();
-        _effect.Play();
-        _started = true;
+        _visualInstance = Instantiate(_effectPrefab, transform);
+        _visualInstance.name = "e_u093_a";
+        _visualInstance.transform.localPosition = Vector3.zero;
+        _visualInstance.transform.localRotation = Quaternion.identity;
+        _visualInstance.transform.localScale = Vector3.one;
+        _visualInstance.SetActive(false);
+
+        BaseEffect effect = _visualInstance.GetComponentInChildren<BaseEffect>(true);
+        if (effect == null)
+        {
+            DestroyVisual();
+            return;
+        }
+
+        effect.BindLifetimeToHost();
+        _visualInstance.SetActive(true);
+        effect.Play();
+    }
+
+    static GameObject LoadEffectPrefab()
+    {
+        GameObject prefab = Resources.Load<GameObject>(PrimaryPrefabPath);
+        if (prefab == null)
+            prefab = Resources.Load<GameObject>(CompositePrefabPath);
+        if (prefab == null)
+            prefab = Resources.Load<GameObject>(LegacyPrefabPath);
+        return prefab;
+    }
+
+    void DestroyVisual()
+    {
+        if (_visualInstance == null)
+            return;
+
+        Destroy(_visualInstance);
+        _visualInstance = null;
     }
 }
