@@ -723,15 +723,13 @@ public sealed class SkillVisualCatalog
             if (IsProjectile(row, row.FlyingTime))
                 kind = SkillVisualPartKind.Projectile;
             else if (row.OnTarget)
-            {
-                kind = SkillVisualPartKind.Impact;
-                timing = hasProjectile
-                    ? CompositePartSpawnTiming.OnHitCollider
-                    : CompositePartSpawnTiming.OnAnimationShoot;
-            }
+                return MapOnTargetImpactPhase(hasProjectile, out timing, out kind);
 
             return true;
         }
+
+        if (phase == "union_target")
+            return MapOnTargetImpactPhase(hasProjectile, out timing, out kind);
 
         if (phase == "explosion" || phase == "hit")
         {
@@ -744,6 +742,18 @@ public sealed class SkillVisualCatalog
 
         error = "phase:" + (phase ?? string.Empty);
         return false;
+    }
+
+    static bool MapOnTargetImpactPhase(
+        bool hasProjectile,
+        out CompositePartSpawnTiming timing,
+        out SkillVisualPartKind kind)
+    {
+        kind = SkillVisualPartKind.Impact;
+        timing = hasProjectile
+            ? CompositePartSpawnTiming.OnHitCollider
+            : CompositePartSpawnTiming.OnAnimationShoot;
+        return true;
     }
 
     static bool TryMapAttach(
