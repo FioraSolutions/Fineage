@@ -163,6 +163,7 @@ public static class L2Ue2MaterialApply
 
         if (material.HasProperty("_BaseColor"))
             material.SetColor("_BaseColor", eval.HasColor ? eval.Color : Color.white);
+        L2StaticMeshSwayMaterialMetadata.ApplySwaySpeed(material, propsPackage, eval.MaterialName);
         ApplyUv(material, eval, time);
     }
 
@@ -374,7 +375,7 @@ public static class L2Ue2MaterialApply
     /// World role from <paramref name="propsPackage"/> + eval picks TreeLeaf vs StaticMeshModulate2X.
     /// L2Grass deco (#2355) is left on the graph shader assigned by the deco import path.
     /// </summary>
-    static void ApplyWorldShaderForRole(Material material, L2Ue2MaterialChain.Eval eval, string propsPackage)
+    public static void ApplyWorldShaderForRole(Material material, L2Ue2MaterialChain.Eval eval, string propsPackage)
     {
         if (material == null || eval == null)
             return;
