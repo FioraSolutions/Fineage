@@ -9,7 +9,9 @@ public static class NetPrivateStoreApply
         if (msg == null)
             return;
 
-        NetPrivateStoreSession.ApplySellList(NetPrivateStoreMappings.ToSellList(msg));
+        NetPrivateStoreSellList list = NetPrivateStoreMappings.ToSellList(msg);
+        NetPrivateStoreSession.ApplySellList(list);
+        NetPrivateStoreUi.OnSellListReceived(list);
     }
 
     public static void ApplyPrivateStoreListBuy(PrivateStoreListBuyNetMsg msg)

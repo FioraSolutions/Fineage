@@ -53,4 +53,10 @@ public static class DialogBoxIds
 
     /// <summary>PetWnd.uc <c>DIALOG_GIVEITEMTOPET</c> (2222) — stack count when giving / taking pet items.</summary>
     public const int PetGiveItemCount = 5;
+
+    /// <summary><c>ShopWnd.uc</c> / <c>PrivateShopWnd.uc</c> DIALOG_TOP_TO_BOTTOM (111) — top list → cart qty.</summary>
+    public const int ShopTopToBottom = 111;
+
+    /// <summary><c>ShopWnd.uc</c> / <c>PrivateShopWnd.uc</c> DIALOG_BOTTOM_TO_TOP (222) — cart → top qty.</summary>
+    public const int ShopBottomToTop = 222;
 }

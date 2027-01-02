@@ -18,6 +18,7 @@ public partial class QuantityInput : L2PopupWindow
     public event Action<string> OnButtonOk; 
     public event Action OnButtonClose;
     private int _count;
+    private Label _headerLabel;
 
 
 }

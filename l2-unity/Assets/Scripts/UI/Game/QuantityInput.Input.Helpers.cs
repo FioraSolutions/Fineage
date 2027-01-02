@@ -36,9 +36,12 @@ public partial class QuantityInput : L2PopupWindow
             return;
         }
 
+        if (_count > 0 && newValue > _count)
+            newValue = _count;
+
         digitsOnly = digitsOnly.Trim();
 
-        string formattedValue = ToolTipsUtils.ConvertToPrice(long.Parse(digitsOnly));
+        string formattedValue = ToolTipsUtils.ConvertToPrice(newValue);
         
         _userInput.SetValueWithoutNotify(formattedValue);
 
@@ -51,9 +54,19 @@ public partial class QuantityInput : L2PopupWindow
         _userInput.cursorIndex = formattedValue.Length + 1;
     }
 
-    public void ShowWindow(int  allCount)
+    public void ShowWindow(int allCount)
+    {
+        ShowWindow(allCount, null);
+    }
+
+    public void ShowWindow(int allCount, string headerText)
     {
         _count = allCount;
+        if (_headerLabel == null)
+            _headerLabel = (Label)GetElementById("labelText");
+        if (_headerLabel != null)
+            _headerLabel.text = headerText ?? string.Empty;
+
         base.ShowWindow();
         OnCenterScreen(_root);
         // Prefill 1 (Interlude-like). "All" still fills max; OK with 0 used to send empty buys.

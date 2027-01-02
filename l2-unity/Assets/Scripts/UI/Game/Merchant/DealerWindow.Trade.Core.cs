@@ -22,11 +22,7 @@ public partial class DealerWindow
 
             if (source.Count > 1 || source.GetConsumeCategory() != ConsumeCategory.Normal)
             {
-                RefreshOpacity(0.7f);
-                RefreshSelectData(listServer, position, type);
-                QuantityInputPacketServices.Window.ShowWindow(QuantityMaxFor(source));
-                QuantityInputPacketServices.Window.OnButtonOk += OnSelectedQuantity;
-                QuantityInputPacketServices.Window.OnButtonClose += OnCloseQuantity;
+                AskStackQuantity(source, type, listServer, position);
             }
             else
             {
@@ -45,11 +41,7 @@ public partial class DealerWindow
 
             if (source.Count > 1 || source.GetConsumeCategory() != ConsumeCategory.Normal)
             {
-                RefreshOpacity(0.7f);
-                RefreshSelectData(listServer, position, type);
-                QuantityInputPacketServices.Window.ShowWindow(QuantityMaxFor(source));
-                QuantityInputPacketServices.Window.OnButtonOk += OnSelectedQuantity;
-                QuantityInputPacketServices.Window.OnButtonClose += OnCloseQuantity;
+                AskStackQuantity(source, type, listServer, position);
             }
             else
             {
@@ -64,27 +56,10 @@ public partial class DealerWindow
         }
     }
 
-    static int QuantityMaxFor(Product source)
-    {
-        if (source == null)
-            return 1;
-        if (source.Count > 1)
-            return source.Count;
-        if (source.GetConsumeCategory() != ConsumeCategory.Normal)
-            return ShopStackableQuantityMax;
-        return 1;
-    }
-
     private void RefreshSelectData(List<Product> listServer , int position , SlotType type)
     {
         _listServer = listServer;
         _position = position;
         _type = type;
-    }
-
-    private void OnSelectedQuantity(string value)
-    {
-        QuantityInputPacketServices.Window.OnButtonOk -= OnSelectedQuantity;
-        UseSuccessInParentWindow(this, value, _listServer);
     }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 
 public class BuyListDto : IWireDto
@@ -175,7 +176,11 @@ public class Product : AbstractServerItem
         ItemName item = itemNames != null
             ? itemNames.GetItemName(_itemId)
             : null;
-        return item != null && !string.IsNullOrEmpty(item.DisplayName) ? item.DisplayName : ("Item " + _itemId);
+        if (item != null && !string.IsNullOrEmpty(item.DisplayName))
+            return item.DisplayName;
+
+        Debug.LogError("[Product] missing ItemNameTable row itemId=" + _itemId);
+        return "[item " + _itemId + "]";
     }
 
     public override bool Equals(object obj)
