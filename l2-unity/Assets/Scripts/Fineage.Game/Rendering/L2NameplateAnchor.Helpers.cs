@@ -32,8 +32,10 @@ public static partial class L2NameplateAnchor
     /// </summary>
     public const float HeadBoneBelowCapsuleTopToleranceMeters = 0.04f;
 
-    /// <summary>Reject absurdly high bones above retail name band.</summary>
-    public const float HeadBoneMaxAboveCapsuleTopFraction = 1.6f;
+    /// <summary>
+    /// Interlude name base follows the standing collision cylinder top, not rig attachment nubs above it.
+    /// </summary>
+    public const float HeadBoneAboveCapsuleTopToleranceMeters = 0.02f;
 
     /// <summary>
     /// Whether a resolved head bone should drive <see cref="L2OverheadAnchor"/> instead of feet + 2×CH.
@@ -42,7 +44,7 @@ public static partial class L2NameplateAnchor
         float headLocalYFromFeet,
         float collisionHeight,
         float belowTopToleranceMeters = HeadBoneBelowCapsuleTopToleranceMeters,
-        float maxFractionAboveTop = HeadBoneMaxAboveCapsuleTopFraction)
+        float aboveTopToleranceMeters = HeadBoneAboveCapsuleTopToleranceMeters)
     {
         if (collisionHeight <= 0.0001f)
             return true;
@@ -54,7 +56,7 @@ public static partial class L2NameplateAnchor
         if (headLocalYFromFeet < capsuleTop - belowTopToleranceMeters)
             return false;
 
-        if (headLocalYFromFeet > capsuleTop * maxFractionAboveTop)
+        if (headLocalYFromFeet > capsuleTop + aboveTopToleranceMeters)
             return false;
 
         return true;

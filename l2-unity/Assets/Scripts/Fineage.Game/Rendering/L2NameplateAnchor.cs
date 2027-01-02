@@ -5,10 +5,10 @@ public static partial class L2NameplateAnchor
     public const float DefaultCollisionHeightMeters = 0.46f;
 
     /// <summary>
-    /// Deprecated alias of Interlude NameOffset (10 UU). Keep in sync with
+    /// Deprecated alias of Interlude NameOffset (6 UU). Keep in sync with
     /// <c>L2OverheadAnchor.NameOffsetMeters</c> in Assembly-CSharp.
     /// </summary>
-    public const float DefaultHeadHeightOffsetMeters = 10f / L2WorldUnits.UuPerMeter;
+    public const float DefaultHeadHeightOffsetMeters = 6f / L2WorldUnits.UuPerMeter;
 
     /// <summary>
     /// World position at capsule top (+ <paramref name="headHeightOffset"/>).
