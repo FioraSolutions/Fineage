@@ -51,7 +51,7 @@ MESH_CLASS = "StaticMesh"
 _EXTRACT = Path(__file__).resolve().parent
 if str(_EXTRACT) not in sys.path:
     sys.path.insert(0, str(_EXTRACT))
-from props_layout_guard import flat_export_has_grouped_committed, prune_flat_duplicate_if_grouped  # noqa: E402
+from props_layout_guard import skip_incoming_flat_export  # noqa: E402
 
 
 def _rel(path: Path) -> str:
@@ -208,9 +208,7 @@ def main(argv: list[str] | None = None) -> int:
             prefix = RES / ROOTS[_root]
             while corpus_pkg.parent != prefix:
                 corpus_pkg = corpus_pkg.parent
-            if flat_export_has_grouped_committed(corpus_pkg, rel):
-                if not args.check:
-                    prune_flat_duplicate_if_grouped(corpus_pkg, rel)
+            if skip_incoming_flat_export(corpus_pkg, rel, src, dry_run=args.check):
                 continue
             first = claimed.setdefault(dest, src)
             if first != src:

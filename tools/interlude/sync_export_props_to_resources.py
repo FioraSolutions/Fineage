@@ -13,9 +13,8 @@ _EXTRACT = REPO / "tools" / "interlude-extract"
 if str(_EXTRACT) not in sys.path:
     sys.path.insert(0, str(_EXTRACT))
 from props_layout_guard import (  # noqa: E402
-    flat_export_has_grouped_committed,
     prune_all_flat_duplicates_under,
-    prune_flat_duplicate_if_grouped,
+    skip_incoming_flat_export,
     repo_package_dir,
 )
 
@@ -29,11 +28,8 @@ def copy_tree(export: Path, export_pkg: str, dest_root: Path, subpath: Path) -> 
     dest_pkg = repo_package_dir(dest_root, export_pkg)
     for props in src.rglob("*.props.txt"):
         rel = props.relative_to(export / export_pkg)
-        if flat_export_has_grouped_committed(dest_pkg, rel):
-            if prune_flat_duplicate_if_grouped(dest_pkg, rel):
-                skipped += 1
-            else:
-                skipped += 1
+        if skip_incoming_flat_export(dest_pkg, rel, props):
+            skipped += 1
             continue
         dest = dest_pkg / rel
         dest.parent.mkdir(parents=True, exist_ok=True)

@@ -104,7 +104,9 @@ public static class L2Ue2MaterialApply
         SetFloat(material, "_HasDetail", string.IsNullOrEmpty(eval.DetailTexture) ? 0f : 1f);
         SetFloat(material, "_HasEnv", string.IsNullOrEmpty(eval.EnvTexture) ? 0f : 1f);
         SetFloat(material, "_HasCombine", eval.CombineOp >= 0 ? 1f : 0f);
-        SetFloat(material, "_HasCombineMask", string.IsNullOrEmpty(eval.CombineMaskTexture) ? 0f : 1f);
+        bool hasCombineMask = !string.IsNullOrEmpty(eval.CombineMaskTexture) || eval.CombineMaskUsesVertexColor;
+        SetFloat(material, "_HasCombineMask", hasCombineMask ? 1f : 0f);
+        SetFloat(material, "_CombineMaskVertexColor", eval.CombineMaskUsesVertexColor ? 1f : 0f);
         float combineScale = eval.CombineModulate4X ? 4f : eval.CombineModulate2X ? 2f : 1f;
         SetFloat(material, "_CombineModulateScale", combineScale);
         SetFloat(material, "_CombineInvertMask", eval.CombineInvertMask ? 1f : 0f);
