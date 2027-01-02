@@ -708,7 +708,7 @@ public sealed class WeaponEnchantGlowEditModeTests
         GameObject prefab = LoadWeaponModelPrefab("LineageWeapons.demon_splinter_m00_wp");
         Assert.IsNotNull(prefab, "Missing demon_splinter_m00_wp prefab.");
 
-        GameObject inst = Object.Instantiate(prefab);
+        GameObject inst = UnityEngine.Object.Instantiate(prefab);
         _cleanup.Add(inst);
         inst.transform.SetParent(null, false);
 

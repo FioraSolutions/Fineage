@@ -64,7 +64,7 @@ public sealed class PrivateStoreBuyFlowEditModeTests
                 new NetPrivateStoreSellRow
                 {
                     InventoryObjectId = 700,
-                    ItemId = 4039,
+                    ItemId = 57,
                     Count = 2,
                     Price = 100,
                     EnchantLevel = 0
@@ -75,9 +75,10 @@ public sealed class PrivateStoreBuyFlowEditModeTests
         List<Product> products = NetPrivateStoreProducts.FromSellList(list);
         Assert.AreEqual(1, products.Count);
         Assert.AreEqual(700, products[0].ObjId);
-        Assert.AreEqual(4039, products[0].ItemId);
+        Assert.AreEqual(57, products[0].ItemId);
         Assert.AreEqual(2, products[0].Count);
         Assert.AreEqual(100, products[0].Price);
+        Assert.AreEqual((int)EnumType2.TYPE2_MONEY, products[0].Type2);
     }
 
     [Test]
