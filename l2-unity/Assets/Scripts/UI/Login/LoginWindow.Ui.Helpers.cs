@@ -84,7 +84,6 @@ public partial class LoginWindow
 
         PrepareLoginChrome();
         WireLoginMenu(root);
-        new LoginLanguageSwitcher(_windowEle).Mount();
         WireStatusLine();
 
         // Inline styles beat Unity's default TextField chrome and any password-only padding.
