@@ -90,11 +90,16 @@ public partial class DialogBoxWindow : L2PopupWindow
         switch (style)
         {
             case DialogBoxStyle.Confirm:
-            case DialogBoxStyle.Text:
             case DialogBoxStyle.ConfirmText:
             case DialogBoxStyle.Progress:
                 ShowControl(_okButton);
                 ShowControl(_cancelButton);
+                break;
+            case DialogBoxStyle.Text:
+                ShowControl(_okButton);
+                ShowControl(_cancelButton);
+                ShowControl(_edit);
+                EnsureTextEditField();
                 break;
             case DialogBoxStyle.Alert:
             case DialogBoxStyle.Info:
@@ -229,6 +234,7 @@ public partial class DialogBoxWindow : L2PopupWindow
 
     private void Dismiss()
     {
+        HideTextEditField();
         StopCountdown();
         _gate.End();
         _onOk = null;
@@ -262,8 +268,11 @@ public partial class DialogBoxWindow : L2PopupWindow
 
     private string CurrentEditText()
     {
-        // Style 6 keeps its digits in the number pad buffer; every other style has no editable answer.
-        return _gate.Style == (int)DialogBoxStyle.NumberPad ? _editValue.ToString() : "";
+        if (_gate.Style == (int)DialogBoxStyle.NumberPad)
+            return _editValue.ToString();
+        if (_gate.Style == (int)DialogBoxStyle.Text && _textEditField != null)
+            return _textEditField.value ?? "";
+        return "";
     }
 
     private static int ParseCount(string text) =>

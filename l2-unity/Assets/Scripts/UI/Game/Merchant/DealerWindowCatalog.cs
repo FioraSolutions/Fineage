@@ -41,4 +41,32 @@ public static class DealerWindowCatalog
 
     public const int SysstringButtonOk = 140;
     public const int SysstringButtonCancel = 141;
+
+    /// <summary>Interlude <c>PrivateShopWnd.json</c> (interface.xdat ct0).</summary>
+    public const int SysstringPrivateStoreTitle = 498;
+    public const int SysstringPrivateStoreSellMode = 1157;
+    public const int SysstringPrivateStoreBuyMode = 1434;
+    public const int SysstringPackageSale = 1198;
+    public const int SysstringPrivateStoreStart = 428;
+    public const int SysstringPrivateStoreAbort = 385;
+    public const int SysstringPrivateStoreMessageBtn = 1096;
+
+    public const float PrivateShopCheckBulkLeft = 11f;
+    public const float PrivateShopCheckBulkTop = 350f;
+    public const float PrivateShopCheckBulkWidth = 100f;
+    public const float PrivateShopCheckBulkHeight = 23f;
+
+    public const float PrivateShopStopButtonLeft = 10f;
+    public const float PrivateShopMessageButtonLeft = 87f;
+    public const float PrivateShopOkButtonLeft = 164f;
+    public const float PrivateShopManageButtonTop = 372f;
+    public const float PrivateShopManageButtonWidth = 76f;
+    public const float PrivateShopManageButtonHeight = 23f;
+
+    public const float PrivateShopBottomCountRight = 10f;
+    public const float PrivateShopBottomCountTop = 198f;
+    public const float PrivateShopBottomCountWidth = 100f;
+    public const float PrivateShopBottomCountHeight = 19f;
+
+    public const int PrivateStoreMessageMaxLength = 29;
 }
