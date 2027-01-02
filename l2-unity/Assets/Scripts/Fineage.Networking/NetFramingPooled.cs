@@ -30,9 +30,20 @@ public static class NetFramingPooled
             return null;
         }
 
-        if (!RxPacketLease.TryCreate(rented, (int)total, out RxPacketLease lease, out string error))
+        return AdoptRentedFrameBody(rented, (int)total);
+    }
+
+    /// <summary>
+    /// Takes ownership of a pooled frame body (length prefix already stripped) and registers its payload lease.
+    /// </summary>
+    public static PacketEnvelope AdoptRentedFrameBody(byte[] rentedFrameBody, int frameLength)
+    {
+        if (rentedFrameBody == null)
+            throw new ArgumentNullException(nameof(rentedFrameBody));
+
+        if (!RxPacketLease.TryCreate(rentedFrameBody, frameLength, out RxPacketLease lease, out string error))
         {
-            ArrayPool<byte>.Shared.Return(rented);
+            ArrayPool<byte>.Shared.Return(rentedFrameBody);
             throw new InvalidOperationException(error ?? "decode");
         }
 
