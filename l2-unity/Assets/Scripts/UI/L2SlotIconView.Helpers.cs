@@ -48,6 +48,17 @@ public static partial class L2SlotIconView
             Clear(slotElement);
     }
 
+    public static void PaintEmptyDealerItemSlot(VisualElement slotBg)
+    {
+        if (slotBg == null)
+            return;
+
+        SetEmptyInventoryBackground(slotBg);
+    }
+
+    public static bool IsDealerItemSlot(VisualElement slotElement) =>
+        slotElement != null && slotElement.ClassListContains("il-native-dealer-item-slot");
+
     public static void Clear(VisualElement target)
     {
         if (target == null)

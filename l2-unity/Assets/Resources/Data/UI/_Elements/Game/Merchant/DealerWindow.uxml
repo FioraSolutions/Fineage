@@ -8,6 +8,12 @@
                 <ui:VisualElement name="ContentSell" class="content-sell il-native-dealer-slot-host" />
             </ui:ScrollView>
             <ui:Label name="BottomText" picking-mode="Ignore" class="il-native-dealer-panel-title il-native-dealer-panel-title-bottom" text="" />
+            <ui:Button name="UpButton" class="il-native-dealer-transfer-btn il-native-dealer-up-btn">
+                <ui:VisualElement name="ButtonBg" class="l2-button-bg" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:Button name="DownButton" class="il-native-dealer-transfer-btn il-native-dealer-down-btn">
+                <ui:VisualElement name="ButtonBg" class="l2-button-bg" picking-mode="Ignore" />
+            </ui:Button>
             <ui:ScrollView name="BottomScroll" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="AlwaysVisible" class="il-native-dealer-scroll il-native-dealer-scroll-bottom">
                 <ui:VisualElement name="ContentBuy" class="content-buy il-native-dealer-slot-host" />
             </ui:ScrollView>

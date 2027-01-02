@@ -12,7 +12,7 @@ public partial class DealerWindow : L2PopupWindow
     protected override void LoadAssets()
     {
         _windowTemplate = LoadAsset("Data/UI/_Elements/Game/Merchant/DealerWindow");
-        _inventorySlotTemplate = LoadAsset(L2InventoryUiAssets.InventoryBagSlot);
+        _inventorySlotTemplate = LoadAsset(L2InventoryUiAssets.DealerItemSlot);
     }
 
     protected override void InitWindow(VisualElement root)
@@ -44,6 +44,8 @@ public partial class DealerWindow : L2PopupWindow
         _adena = (Label)GetElementById("AdenaText");
         _currentWeight = (Label)GetElementById("InvenWeight__text");
 
+        BindDealerScrollViews();
+
         _panelSellHeaderName = (Label)GetElementById("TopText");
         _panelBuyHeaderName = (Label)GetElementById("BottomText");
         _priceConstLabel = (Label)GetElementById("PriceConstText");
@@ -53,6 +55,13 @@ public partial class DealerWindow : L2PopupWindow
         successBtn.RegisterCallback<ClickEvent>(_ => HandleSuccessButtonClick());
         RegisterCloseWindowEventByName("CloseButton");
 
+        Button upBtn = (Button)GetElementById("UpButton");
+        Button downBtn = (Button)GetElementById("DownButton");
+        if (upBtn != null)
+            upBtn.RegisterCallback<ClickEvent>(_ => HandleDealerUpButton());
+        if (downBtn != null)
+            downBtn.RegisterCallback<ClickEvent>(_ => HandleDealerDownButton());
+
         _weiBar = GetElementById("InvenWeight__track");
         _weiBarBg = GetElementById("InvenWeight__fill");
         OnCenterScreen(root);
@@ -60,6 +69,16 @@ public partial class DealerWindow : L2PopupWindow
         _productType = ProductType.NONE;
         EnsureLocaleRefreshHook();
         BindPrivateStoreManageChrome(root);
+    }
+
+    void BindDealerScrollViews()
+    {
+        ScrollView top = _windowEle?.Q<ScrollView>("TopScroll");
+        ScrollView bottom = _windowEle?.Q<ScrollView>("BottomScroll");
+        if (top != null)
+            L2InterludeScrollView.ApplyRightColumn(top);
+        if (bottom != null)
+            L2InterludeScrollView.ApplyRightColumn(bottom);
     }
 
     void EnsureDealerBackTexture()
