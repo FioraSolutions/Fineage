@@ -58,6 +58,8 @@ python3 scripts/pack-client.py --self-test
 
 python3 scripts/check-client-asmdef-layout.py
 python3 scripts/check-deco-archive-fixture.py
+python3 scripts/check-deco-density-mask-reader.py
+python3 -m unittest -q scripts/test_check_deco_density_mask_reader.py
 python3 scripts/check-terrain-deco-mesh-gap.py --self-test
 python3 -m unittest -q scripts/test_check_terrain_deco_mesh_gap.py
 python3 scripts/check-terrain-deco-mesh-gap.py --check
