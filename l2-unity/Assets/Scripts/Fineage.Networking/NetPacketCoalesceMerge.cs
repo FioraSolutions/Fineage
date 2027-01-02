@@ -13,11 +13,36 @@ public static class NetPacketCoalesceMerge
 
         return opcode switch
         {
+            NetOpcode.MoveState => MergeMoveState((MoveStateMsg)accumulated, (MoveStateMsg)incoming),
             NetOpcode.StatusUpdate => MergeStatusUpdate((StatusUpdateNetMsg)accumulated, (StatusUpdateNetMsg)incoming),
             NetOpcode.PartyMemberPosition => MergePartyMemberPosition(
                 (PartyMemberPositionNetMsg)accumulated,
                 (PartyMemberPositionNetMsg)incoming),
             _ => incoming,
+        };
+    }
+
+    /// <summary>
+    /// Coalesced chase ticks: first packet's origin, last packet's destination (refs #3179).
+    /// </summary>
+    public static MoveStateMsg MergeMoveState(MoveStateMsg first, MoveStateMsg last)
+    {
+        if (first == null)
+            return last;
+        if (last == null)
+            return first;
+
+        return new MoveStateMsg
+        {
+            EntityValue = last.EntityValue,
+            EntityGeneration = last.EntityGeneration,
+            OriginX = first.OriginX,
+            OriginY = first.OriginY,
+            OriginZ = first.OriginZ,
+            DestX = last.DestX,
+            DestY = last.DestY,
+            DestZ = last.DestZ,
+            Running = last.Running,
         };
     }
 

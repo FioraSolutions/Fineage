@@ -85,6 +85,8 @@ public sealed partial class EntityActionMachine
     {
         if (!IsAllowed(entity) || entity.IsDead())
             return;
+
+        EntityActionAttack.TryFlushDeferredRemoteMelee(entity);
         if (IsSkillOrAttack(entity.ActionSlot.Action) || ShouldHoldCombatIdle(entity))
         {
             EntitySpawnShared.LogStriderGait("arrived-ignore", entity, "reason=combat");

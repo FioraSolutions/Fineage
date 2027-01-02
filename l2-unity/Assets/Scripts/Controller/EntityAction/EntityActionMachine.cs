@@ -67,6 +67,8 @@ public sealed partial class EntityActionMachine : ITickable, IEntityActionRoster
             // NpcCombatTrace.Write("ACTION", entity, null,
                 // "from=" + slot.Action + " to=" + action + " " + NpcCombatTrace.Place(entity));
         // EntityActionCombatLog.RememberBeforeSet(slot.Action);
+        if (action != EntityActionKind.Attack)
+            EntityActionAttack.ClearDeferredRemoteMelee(entity);
         slot.Write(action, payload, slot.Target, slot.Destination);
 
         IEntityActionProcess process;

@@ -366,6 +366,8 @@ public sealed class RemoteMobMoveState3179EditModeTests
 
         Assert.Less(VectorUtils.Distance2D(before, mob.transform.position), 0.05f);
         Assert.IsTrue(_moves.IsMoving(ObjectIdMob), "swing while catching up must not cancel MovementData");
+        Assert.NotNull(mob.ActionSlot.DeferredRemoteMeleeAttack);
+        Assert.AreEqual(0, mob.ActionSlot.AttackSwingId);
     }
 
     [Test]

@@ -292,6 +292,14 @@ public sealed class NetMainThreadPump
                 NetPacketApplyPolicy.CoalesceStrategy strategy = NetPacketApplyPolicy.GetCoalesceStrategy(work.Opcode);
                 if (strategy == NetPacketApplyPolicy.CoalesceStrategy.LatestWins)
                 {
+                    if (opcode == NetOpcode.MoveState
+                        && prior.Anchor?.Body is MoveStateMsg priorMove
+                        && work.CoalesceBody is MoveStateMsg incomingMove)
+                    {
+                        MoveStateMsg merged = NetPacketCoalesceMerge.MergeMoveState(priorMove, incomingMove);
+                        work.MergeAnchor.Body = merged;
+                    }
+
                     ReleaseSupersededCoalesceAnchor(prior.Anchor, work.MergeAnchor);
                     prior.Apply = work.Apply;
                     prior.Opcode = work.Opcode;

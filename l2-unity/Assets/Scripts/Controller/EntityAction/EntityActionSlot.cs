@@ -25,6 +25,11 @@ public sealed class EntityActionSlot
     public int AttackSwingId { get; set; }
 
     /// <summary>
+    /// Remote mob swing deferred while client chase interpolation catches up (#3179).
+    /// </summary>
+    public AttackDto DeferredRemoteMeleeAttack { get; set; }
+
+    /// <summary>
     /// Death clip froze on last frame (Loop Time on the clip must not restart the corpse).
     /// </summary>
     public bool DeathPoseHeld { get; set; }
@@ -34,6 +39,7 @@ public sealed class EntityActionSlot
         PawnDist = 0f;
         CollisionPawn = null;
         DeathPoseHeld = false;
+        DeferredRemoteMeleeAttack = null;
         Write(EntityActionKind.Idle, null, null, Vector3.zero);
     }
 }

@@ -17,12 +17,12 @@ public sealed partial class EntityActionMove : IEntityActionProcess
 
         if (payload is CharMoveToLocationDto moveDto)
         {
-            bool chaseLeg = VectorUtils.Distance2D(moveDto.OldPosition, moveDto.NewPosition) > 0.12f;
+            float leg = VectorUtils.Distance2D(moveDto.OldPosition, moveDto.NewPosition);
             L2PawnRange.TrySnapUserToPacket(
                 entity,
                 moveDto.OldPosition,
                 "MoveTo origin",
-                preserveVisualWhenFar: chaseLeg);
+                preserveVisualWhenFar: L2PawnRange.ShouldPreserveChaseVisual(entity, moveDto.OldPosition, leg));
             StartMoveToPoint(entity, moveDto.NewPosition);
             return;
         }

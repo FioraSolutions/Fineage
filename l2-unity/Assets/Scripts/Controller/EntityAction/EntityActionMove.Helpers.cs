@@ -101,13 +101,16 @@ public sealed partial class EntityActionMove : IEntityActionProcess
         entity.ActionSlot.Target = pawn;
 
         float stopDistance = dto.Distance > 0.01f ? dto.Distance : 0.1f;
-        float toPawn = VectorUtils.Distance2D(entity.transform.position, pawn.transform.position);
-        bool inRange = toPawn <= stopDistance;
         L2PawnRange.TrySnapUserToPacket(
             entity,
             dto.ObjPos,
             "MoveToPawn origin",
-            preserveVisualWhenFar: !inRange);
+            preserveVisualWhenFar: L2PawnRange.ShouldPreserveChaseVisual(entity, dto.ObjPos));
+
+        float toPawn = VectorUtils.Distance2D(entity.transform.position, pawn.transform.position);
+        float originDrift = VectorUtils.Distance2D(entity.transform.position, dto.ObjPos);
+        bool alignedWithWire = originDrift <= L2PawnRange.AdjustSkipMetersStatic();
+        bool inRange = toPawn <= stopDistance && alignedWithWire;
 
         entity.ActionSlot.PawnDist = stopDistance;
         L2PawnRange.IgnorePawnCollision(entity, pawn);
