@@ -9,7 +9,8 @@ using UnityEngine.TestTools;
 /// <summary>
 /// Refs #2746: Original symptom was cast-end VFX drain (fixed #3388: DetachAnimation must not stop
 /// fixed-duration emitters; presentation lifetime from UC). Jan 2026 playtest regression on dev (#3572)
-/// forced casting _ta to cylinder center and broke cast/post sword; placement says casting attach 9 = trail.
+/// forced all casting <c>_ta</c> to cylinder center. Songs/potions stay on center; BD dance swords use
+/// placement <c>fineage_casting_ta_socket=weapon_trail</c> (overhead mesh authored for EAM_Trail, not feet ring).
 /// </summary>
 public sealed class BladedancerDancePostEffect2746EditModeTests
 {
@@ -28,6 +29,10 @@ public sealed class BladedancerDancePostEffect2746EditModeTests
         (276, "ph_dance_of_concentration_ta", true, EffectAttachmentPoint.TargetTrail),
         (277, "ph_dance_of_light_ta", true, EffectAttachmentPoint.TargetTrail),
         (367, "ph_dance_of_medusa_ta", false, EffectAttachmentPoint.CasterTrail),
+        (307, "s_u012_a", false, EffectAttachmentPoint.CasterTrail),
+        (309, "s_u012_a", false, EffectAttachmentPoint.CasterTrail),
+        (310, "s_u012_a", false, EffectAttachmentPoint.CasterTrail),
+        (311, "s_u012_a", false, EffectAttachmentPoint.CasterTrail),
     };
 
     static readonly BindingFlags InstanceNonPublic =
@@ -55,17 +60,6 @@ public sealed class BladedancerDancePostEffect2746EditModeTests
             SkillVisualCatalog.TryParse(skillgrp, placement, table, h5, out SkillVisualCatalog catalog, out string error),
             error);
         return catalog;
-    }
-
-    [Test]
-    public void H5_dances_307_309_310_311_unresolved_no_phenomenon_casting_ta_placement_row()
-    {
-        SkillVisualCatalog catalog = LoadCatalog();
-        foreach (int skillId in new[] { 307, 309, 310, 311 })
-        {
-            SkillVisualResolution r = catalog.Resolve(skillId, 1, Present);
-            Assert.AreEqual(SkillVisualStatus.Unresolved, r.Status, "skill " + skillId);
-        }
     }
 
     [Test]

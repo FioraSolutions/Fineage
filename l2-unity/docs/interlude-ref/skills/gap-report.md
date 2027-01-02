@@ -4,6 +4,8 @@ Built from the lossless skill.usk / lineageeffect.u dump and compared to the
 client resolver (SkillVisualCatalog + SkillVisualPlayback) as of this change.
 
 **Refs #3569 / #2746:** `attach_on=9` PHYS_Trailer `_ta` on shot/explosion/union_target
+
+**#2746 / #3572:** `fineage_casting_ta_socket` + `fineage_casting_ta_socket_source` on `skill-effect-placement.tsv` rows where casting/channeling `_ta` must stay on weapon `EAM_Trail` (BD dances) while other casting `_ta` (songs, potions, horizontal rings) use cylinder center (#3572). Values: `weapon_trail` | (empty → center default).
 maps to cylinder center on caster or skill target (buff rings). Casting/channeling
 `_ta` rows use EAM_Trail (`TargetTrail` / `CasterTrail` per `b_spawn_on_target`);
 `ph_song_*` and `ph_dance_*` casting rows are byte-identical in placement (attach 9,

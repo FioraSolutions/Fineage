@@ -149,13 +149,13 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
     [Test]
     public void Generator_and_runtime_attach_nine_trail_agree_on_launch_phases()
     {
-        foreach ((string launchPhase, string effectClass, bool onTarget, int skillId, EffectAttachmentPoint expected) in new[]
+        foreach ((string launchPhase, string effectClass, bool onTarget, string socket, EffectAttachmentPoint expected) in new[]
                  {
-                     ("ShotAction", "el_wind_strike_pr", true, 0, EffectAttachmentPoint.TargetTrail),
-                     ("CastingAction", "ph_song_of_earth_ta", true, 264, EffectAttachmentPoint.TargetCenter),
-                     ("CastingAction", "ph_dance_of_warrior_ta", true, 271, EffectAttachmentPoint.TargetTrail),
-                     ("ExplosionAction", "el_wind_strike_ta", true, 0, EffectAttachmentPoint.TargetCenter),
-                     ("ShotAction", "wh_shield_ta", false, 0, EffectAttachmentPoint.CasterCenter),
+                     ("ShotAction", "el_wind_strike_pr", true, null, EffectAttachmentPoint.TargetTrail),
+                     ("CastingAction", "ph_song_of_earth_ta", true, null, EffectAttachmentPoint.TargetCenter),
+                     ("CastingAction", "ph_dance_of_warrior_ta", true, SkillEffectPlacementFineageSockets.WeaponTrail, EffectAttachmentPoint.TargetTrail),
+                     ("ExplosionAction", "el_wind_strike_ta", true, null, EffectAttachmentPoint.TargetCenter),
+                     ("ShotAction", "wh_shield_ta", false, null, EffectAttachmentPoint.CasterCenter),
                  })
         {
             string runtimePhase = SkillVisualAttachOnRules.NormalizeLaunchPhase(launchPhase);
@@ -163,9 +163,17 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
                 runtimePhase,
                 effectClass,
                 onTarget,
-                skillId);
+                socket);
             Assert.AreEqual(expected, point, launchPhase + " " + effectClass);
         }
+
+        Assert.AreEqual(
+            EffectAttachmentPoint.TargetTrail,
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
+                "casting",
+                "ph_dance_of_warrior_ta",
+                onTarget: true,
+                skillId: 271));
     }
 
     static bool IsShotLikePlacementPhase(string phase) =>

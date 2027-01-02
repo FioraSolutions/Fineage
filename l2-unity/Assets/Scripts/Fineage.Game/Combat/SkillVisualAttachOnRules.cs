@@ -7,12 +7,6 @@ using System.Text.RegularExpressions;
 /// </summary>
 public static class SkillVisualAttachOnRules
 {
-    /// <summary>
-    /// Retail npcgrp <c>attack_effect</c> and Power Strike shot puff (<c>LineageEffect.p_u002_a</c>).
-    /// Spawns above the pawn (shared overhead anchor), not on the capsule center or weapon trail socket.
-    /// </summary>
-    public const string RetailOverheadAggroPuffClass = "p_u002_a";
-
     static readonly Regex RelativeRotationRegex = new Regex(
         @"RelativeRotation=\(\s*pitch\s*=\s*(-?\d+(?:\.\d+)?)\s*,\s*yaw\s*=\s*(-?\d+(?:\.\d+)?)\s*,\s*roll\s*=\s*(-?\d+(?:\.\d+)?)\s*\)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -21,55 +15,35 @@ public static class SkillVisualAttachOnRules
     /// Trail attach (attach_on=9 / <c>AM_TRAIL</c>) on the caster when <paramref name="onTarget"/> is false.
     /// Matches <c>L2EffectSkillLaunchTable.ResolveAttachment</c> for PHYS_Trail placement.
     /// </summary>
-    /// <summary>
-    /// Interlude <c>skill-effect-placement.tsv</c> casting rows (phenomenon package, skills 271–277 and 367).
-    /// Audited 2026-01-02: only these skill_ids carry BD/phenomenon dance cast VFX; songs/potions share
-    /// the same LocateEffect fields but require cylinder center (#3572 horizontal ring / buff anchor).
-    /// </summary>
-    public static readonly int[] PhenomenonDanceCastSkillIds = { 271, 272, 273, 274, 275, 276, 277, 367 };
-
-    public static bool CastingAttachNineTaUsesWeaponTrail(int skillId)
-    {
-        if (skillId <= 0)
-            return false;
-        for (int i = 0; i < PhenomenonDanceCastSkillIds.Length; i++)
-        {
-            if (PhenomenonDanceCastSkillIds[i] == skillId)
-                return true;
-        }
-
-        return false;
-    }
-
     public static EffectAttachmentPoint ResolveAttachOnNineTrail(
         string phase,
         string effectClass,
         bool onTarget = true,
-        int skillId = 0)
+        string fineageCastingTaSocket = null)
     {
         string suffix = EffectClassSuffix(effectClass);
         if (IsShotPhase(phase) && string.Equals(suffix, "_cs", StringComparison.OrdinalIgnoreCase))
             return EffectAttachmentPoint.CasterTrail;
 
         // _ta (PHYS_Trailer): shot/explosion/union_target buff rings use cylinder center (#3536 / #3569).
-        // Casting/channeling: default cylinder center (#3572); phenomenon dance skill_ids (placement audit)
-        // keep EAM_Trail so overhead sword follows weapon ribbon (#2746).
+        // Casting/channeling: default cylinder center (#3572). Override via placement TSV
+        // fineage_casting_ta_socket=weapon_trail for overhead sword dances (#2746).
         if (string.Equals(suffix, "_ta", StringComparison.OrdinalIgnoreCase))
         {
             if (IsShotLikeImpactPhase(phase))
                 return onTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
-            if (IsCastBoundPhase(phase) && CastingAttachNineTaUsesWeaponTrail(skillId))
+            if (IsCastBoundPhase(phase) &&
+                string.Equals(
+                    fineageCastingTaSocket,
+                    SkillEffectPlacementFineageSockets.WeaponTrail,
+                    StringComparison.OrdinalIgnoreCase))
+            {
                 return onTarget ? EffectAttachmentPoint.TargetTrail : EffectAttachmentPoint.CasterTrail;
+            }
+
             if (IsCastBoundPhase(phase))
                 return onTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
             return onTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
-        }
-
-        if (onTarget &&
-            IsShotPhase(phase) &&
-            string.Equals(effectClass, RetailOverheadAggroPuffClass, StringComparison.OrdinalIgnoreCase))
-        {
-            return EffectAttachmentPoint.TargetOverHead;
         }
 
         if (IsShotLikeImpactPhase(phase))
@@ -78,6 +52,27 @@ public static class SkillVisualAttachOnRules
         return string.Equals(suffix, "_ca", StringComparison.Ordinal)
             ? EffectAttachmentPoint.CasterRoot
             : EffectAttachmentPoint.CasterTrail;
+    }
+
+    /// <summary>Generator parity / launch rows: resolve socket from placement when only skill_id is known.</summary>
+    public static EffectAttachmentPoint ResolveAttachOnNineTrail(
+        string phase,
+        string effectClass,
+        bool onTarget,
+        int skillId)
+    {
+        string socket = null;
+        if (skillId > 0 &&
+            SkillEffectPlacementFineageSockets.TryGetCastingTaSocket(
+                skillId,
+                NormalizeLaunchPhase(phase),
+                effectClass,
+                out string fromTable))
+        {
+            socket = fromTable;
+        }
+
+        return ResolveAttachOnNineTrail(phase, effectClass, onTarget, socket);
     }
 
     /// <summary>Generator launch phases (CastingAction) → catalog phases (casting).</summary>

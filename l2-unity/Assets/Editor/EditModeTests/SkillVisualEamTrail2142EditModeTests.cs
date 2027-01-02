@@ -151,13 +151,25 @@ public sealed class SkillVisualEamTrail2142EditModeTests
                 onTarget: true));
         Assert.AreEqual(
             EffectAttachmentPoint.TargetCenter,
-            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("casting", "ph_song_of_earth_ta", onTarget: true, skillId: 264));
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
+                "casting",
+                "ph_song_of_earth_ta",
+                onTarget: true,
+                fineageCastingTaSocket: null));
         Assert.AreEqual(
             EffectAttachmentPoint.TargetTrail,
-            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("casting", "ph_dance_of_warrior_ta", onTarget: true, skillId: 271));
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
+                "casting",
+                "ph_dance_of_warrior_ta",
+                onTarget: true,
+                fineageCastingTaSocket: SkillEffectPlacementFineageSockets.WeaponTrail));
         Assert.AreEqual(
             EffectAttachmentPoint.CasterTrail,
-            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("casting", "ph_dance_of_medusa_ta", onTarget: false, skillId: 367));
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
+                "casting",
+                "ph_dance_of_medusa_ta",
+                onTarget: false,
+                fineageCastingTaSocket: SkillEffectPlacementFineageSockets.WeaponTrail));
         Assert.AreEqual(
             EffectAttachmentPoint.TargetCenter,
             SkillVisualAttachOnRules.ResolveAttachOnNineTrail("union_target", "su_acumen_ta", onTarget: true));

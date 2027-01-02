@@ -844,7 +844,7 @@ public sealed class SkillVisualCatalog
                     row.Phase,
                     row.EffectClass,
                     row.OnTarget,
-                    row.SkillId);
+                    row.FineageCastingTaSocket);
                 follow = true;
                 return true;
             case 101:
@@ -1183,6 +1183,8 @@ public sealed class SkillVisualCatalog
         int directionalCol = -1;
         int speedCol = -1;
         int accSpeedCol = -1;
+        int fineageSocketCol = -1;
+        int fineageSocketSourceCol = -1;
         bool header = false;
         for (int i = 0; i < lines.Length; i++)
         {
@@ -1228,6 +1230,8 @@ public sealed class SkillVisualCatalog
                     return false;
                 }
 
+                fineageSocketCol = IndexOf(cols, "fineage_casting_ta_socket");
+                fineageSocketSourceCol = IndexOf(cols, "fineage_casting_ta_socket_source");
                 continue;
             }
 
@@ -1273,7 +1277,9 @@ public sealed class SkillVisualCatalog
                 SelfRotation = ParseBool(cols, selfRotCol),
                 Directional = ParseBool(cols, directionalCol),
                 Speed = ParseFloat(cols, speedCol),
-                AccSpeed = ParseFloat(cols, accSpeedCol)
+                AccSpeed = ParseFloat(cols, accSpeedCol),
+                FineageCastingTaSocket = fineageSocketCol >= 0 ? Col(cols, fineageSocketCol) : string.Empty,
+                FineageCastingTaSocketSource = fineageSocketSourceCol >= 0 ? Col(cols, fineageSocketSourceCol) : string.Empty,
             };
 
             List<UskAction> classRows;
@@ -1750,6 +1756,12 @@ public sealed class SkillVisualCatalog
         public bool Directional;
         public float Speed;
         public float AccSpeed;
+        /// <summary>
+        /// Optional placement override: <see cref="SkillEffectPlacementFineageSockets.WeaponTrail"/> vs cylinder center for casting _ta.
+        /// </summary>
+        public string FineageCastingTaSocket;
+        /// <summary>Audit note (retail UC / playtest); not read at runtime.</summary>
+        public string FineageCastingTaSocketSource;
         /// <summary>Superclass of EffectClass (H5 placement rows only); empty for IL skill.usk rows.</summary>
         public string EffectSuper;
         /// <summary>H5 L2EffectEmitter.EtcEffect when set without EffectClass (non-particle).</summary>

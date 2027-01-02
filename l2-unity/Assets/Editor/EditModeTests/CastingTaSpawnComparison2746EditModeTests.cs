@@ -89,10 +89,10 @@ public sealed class CastingTaSpawnComparison2746EditModeTests
             report.Append("skill ").Append(skillId).AppendLine();
             report.Append("  center  parent=").Append(center.ParentName)
                 .Append(" world=").Append(center.WorldPosition)
-                .Append(" rot=").AppendLine(center.Rotation.eulerAngles);
+                .Append(" rot=").Append(center.Rotation.eulerAngles).AppendLine();
             report.Append("  trail   parent=").Append(trail.ParentName)
                 .Append(" world=").Append(trail.WorldPosition)
-                .Append(" rot=").AppendLine(trail.Rotation.eulerAngles);
+                .Append(" rot=").Append(trail.Rotation.eulerAngles).AppendLine();
         }
 
         TestContext.WriteLine(report.ToString());
@@ -126,14 +126,26 @@ public sealed class CastingTaSpawnComparison2746EditModeTests
     }
 
     [Test]
-    public void Skills_307_309_310_311_have_no_interlude_casting_ta_placement_row()
+    public void Dance_271_center_mode_places_cast_ta_near_feet_not_weapon_height()
     {
-        foreach (int skillId in new[] { 307, 309, 310, 311 })
-        {
-            SkillVisualResolution r = SkillVisualRuntime.Catalog().Resolve(skillId, 1, _ => true);
-            Assert.AreEqual(SkillVisualStatus.Unresolved, r.Status, "skill " + skillId);
-        }
+        SpawnSnapshot center = BuildSnapshot(DanceOfWarrior, EffectAttachmentPoint.TargetCenter);
+        SpawnSnapshot trail = BuildSnapshot(DanceOfWarrior, EffectAttachmentPoint.TargetTrail);
+        RetailPawnCylinder.TryGet(
+            _lastCaster,
+            _lastCaster.transform,
+            out _,
+            out float halfHeightWorld,
+            out _);
+        float centerY = RetailPawnCylinder.CenterWorld(_lastCaster.transform, halfHeightWorld).y;
+        float feetY = centerY - halfHeightWorld;
+        Assert.Less(
+            Mathf.Abs(center.WorldPosition.y - feetY),
+            0.15f,
+            "#3572 center: (0,0,-1) cylinder units from root lands at feet, not overhead sword ribbon");
+        Assert.Greater(trail.WorldPosition.y - center.WorldPosition.y, 0.4f);
     }
+
+    PlayerEntity _lastCaster;
 
     struct SpawnSnapshot
     {
@@ -146,6 +158,7 @@ public sealed class CastingTaSpawnComparison2746EditModeTests
     {
         const int casterId = 88001;
         PlayerEntity caster = PlayerWithWeaponTrailBone(casterId);
+        _lastCaster = caster;
         BindSelfTargetWorld(caster);
 
         CompositePart[] parts = BuildParts(caster, skillId, casterId);
