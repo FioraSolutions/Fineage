@@ -117,6 +117,13 @@ def main() -> None:
             package = rel.split("/")[0] if "/" in rel else ""
             no_ext = str(Path(rel).with_suffix("")).replace("\\", "/")
             rows.append(f"{Path(fn).stem}\t{package}\tData/Textures/{no_ext}")
+    cubemap_ext = ".cubemap"
+    for path in TEX.rglob(f"*{cubemap_ext}"):
+        rel = path.relative_to(TEX).as_posix()
+        package = rel.split("/")[0] if "/" in rel else ""
+        no_ext = str(Path(rel).with_suffix("")).replace("\\", "/")
+        name = path.name[: -len(cubemap_ext)]
+        rows.append(f"{name}\t{package}\tData/Textures/{no_ext}")
     INDEX.write_text("\n".join(rows) + "\n", encoding="utf-8")
     print(f"gap objects {len(missing)} textures {len(rows) - 1}")
 

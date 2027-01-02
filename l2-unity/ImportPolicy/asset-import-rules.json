@@ -59,6 +59,44 @@
       "compression": "Uncompressed"
     },
     {
+      "id": "ue2-cubemap-face-sources",
+      "pathGlobs": [
+        "Assets/Resources/Data/Textures/**/SP_CUBE*.png",
+        "Assets/Resources/Data/Textures/**/BrightFace*.png",
+        "Assets/Resources/Data/Textures/**/MetalFace*.png"
+      ],
+      "readable": true,
+      "mipmaps": true,
+      "streamingMipmaps": false,
+      "filterMode": "Bilinear",
+      "npotScale": "None",
+      "wrapMode": "Clamp",
+      "platforms": [
+        {
+          "name": "Standalone",
+          "overridden": true,
+          "format": "RGBA32",
+          "compression": "Uncompressed",
+          "maxTextureSize": 2048
+        },
+        {
+          "name": "Android",
+          "overridden": true,
+          "format": "RGBA32",
+          "compression": "Uncompressed",
+          "maxTextureSize": 2048
+        },
+        {
+          "name": "iPhone",
+          "overridden": true,
+          "format": "RGBA32",
+          "compression": "Uncompressed",
+          "maxTextureSize": 2048
+        }
+      ],
+      "compression": "Uncompressed"
+    },
+    {
       "id": "terrain-splat",
       "pathGlobs": [
         "Assets/Resources/Data/Textures/**"

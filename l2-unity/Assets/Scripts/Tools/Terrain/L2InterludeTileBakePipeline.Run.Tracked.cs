@@ -360,7 +360,7 @@ public static partial class L2InterludeTileBakePipeline
     {
         if (L2TerrainHeightAvailability.TryReadUnavailable(tileId, out _, out string _))
         {
-            if (L2InterludeShellTilePrefabBuilder.TryBuild(tileId, out detail))
+            if (L2RetailMissingHeightStreamAnchorPrefabBuilder.TryBuild(tileId, out detail))
             {
                 succeeded = true;
                 return true;

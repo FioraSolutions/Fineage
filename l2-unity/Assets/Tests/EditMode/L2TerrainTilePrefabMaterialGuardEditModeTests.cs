@@ -31,6 +31,11 @@ public sealed class L2TerrainTilePrefabMaterialGuardEditModeTests
             if (!File.Exists(prefabPath))
                 continue;
 
+#if UNITY_EDITOR
+            if (L2TerrainHeightAvailability.TryReadUnavailable(tileId, out _, out _))
+                continue;
+#endif
+
             checkedTiles++;
             string text = File.ReadAllText(prefabPath);
             var match = MaterialSlot.Match(text);

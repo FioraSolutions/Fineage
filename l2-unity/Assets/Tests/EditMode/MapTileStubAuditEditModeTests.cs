@@ -78,6 +78,11 @@ public sealed class MapTileStubAuditEditModeTests
             return;
         }
 
+#if UNITY_EDITOR
+        if (L2TerrainHeightAvailability.TryReadUnavailable(tileId, out _, out _))
+            return;
+#endif
+
         string text = File.ReadAllText(prefab);
         Match mesh = Regex.Match(
             text,

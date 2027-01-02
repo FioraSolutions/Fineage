@@ -16,6 +16,7 @@ public static class MapTilePrefabInstantiationOrder
             tile,
             tile + DecoLayerSuffix,
             "StaticMeshes",
+            "SkyBackdrop",
             "Brushes",
             tile + "_AmbientSounds"
         };
