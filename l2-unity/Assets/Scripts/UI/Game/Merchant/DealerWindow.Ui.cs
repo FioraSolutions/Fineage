@@ -58,6 +58,7 @@ public partial class DealerWindow : L2PopupWindow
         OnCenterScreen(root);
         CreateInitBuy();
         _productType = ProductType.NONE;
+        EnsureLocaleRefreshHook();
     }
 
     void EnsureDealerBackTexture()

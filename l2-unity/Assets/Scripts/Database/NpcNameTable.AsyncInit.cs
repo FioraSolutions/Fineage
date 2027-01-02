@@ -11,7 +11,7 @@ public partial class NpcNameTable
         string dataPath = Path.Combine(Application.streamingAssetsPath, InterludeNpcNameRelativePath);
         yield return BackgroundTableParseHost.RunSingleFile(
             dataPath,
-            ParseInterludeTsvText,
+            text => LocalizedMetaTableMerge.ParseNpcNamesWithLocale(InterludeNpcNameRelativePath, text),
             parsed => _npcNames = parsed ?? new Dictionary<int, NpcName>());
     }
 }

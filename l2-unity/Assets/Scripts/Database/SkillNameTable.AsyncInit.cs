@@ -11,7 +11,7 @@ public partial class SkillNameTable
         string dataPath = Path.Combine(Application.streamingAssetsPath, InterludeSkillNameRelativePath);
         yield return BackgroundTableParseHost.RunSingleFile(
             dataPath,
-            ParseInterludeTsvText,
+            text => LocalizedMetaTableMerge.ParseSkillNamesWithLocale(InterludeSkillNameRelativePath, text),
             parsed => _names = parsed ?? new Dictionary<int, Dictionary<int, SkillNameData>>());
     }
 }

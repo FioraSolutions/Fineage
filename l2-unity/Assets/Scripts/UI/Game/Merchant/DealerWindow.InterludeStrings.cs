@@ -3,6 +3,8 @@ using UnityEngine.UIElements;
 
 public partial class DealerWindow
 {
+    static bool _localeHookInstalled;
+
     Label _priceConstLabel;
     Label _adenaConstLabel;
     int _titleSysstringId;
@@ -15,8 +17,24 @@ public partial class DealerWindow
         _warehouseFeePerLine = feePerLine > 0 ? feePerLine : 0;
     }
 
+    void EnsureLocaleRefreshHook()
+    {
+        if (_localeHookInstalled)
+            return;
+        _localeHookInstalled = true;
+        FineageLocalization.LanguageChanged += OnLocaleChangedForDealer;
+    }
+
+    void OnLocaleChangedForDealer()
+    {
+        if (_titleSysstringId <= 0 || _windowEle == null || _windowEle.panel == null)
+            return;
+        ApplyInterludeChrome(_titleSysstringId);
+    }
+
     public void ApplyInterludeChrome(int titleSysstringId)
     {
+        EnsureLocaleRefreshHook();
         _titleSysstringId = titleSysstringId;
         ApplyWindowTitleSysstring(titleSysstringId);
         ApplyPanelHeadersForProductType();

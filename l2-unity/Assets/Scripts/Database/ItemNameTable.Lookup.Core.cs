@@ -66,6 +66,10 @@ public partial class ItemNameTable
                 }
 
             }
+
+            LocalizedMetaTableMerge.ApplyItemNameOverlay(
+                _itemNames,
+                "Data/Meta/Itemname-e_interlude.txt");
         }
         catch (Exception ex)
         {

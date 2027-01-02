@@ -26,7 +26,9 @@ public partial class SkillNameTable
             return;
         }
 
-        _names = ParseInterludeTsvText(File.ReadAllText(dataPath));
+        _names = LocalizedMetaTableMerge.ParseSkillNamesWithLocale(
+            InterludeSkillNameRelativePath,
+            File.ReadAllText(dataPath));
     }
 
     internal static Dictionary<int, Dictionary<int, SkillNameData>> ParseInterludeTsvText(string text)

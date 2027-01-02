@@ -33,6 +33,8 @@ public partial class TradeWindow : L2PopupWindow
                 "The exchange window has no retail plate, lists or buttons.");
         }
 
+        InterludeHudWindowTitleL10n.Apply(_windowEle, LayoutName);
+
         var dragArea = GetElementByClass("drag-area");
         if (dragArea != null)
             dragArea.AddManipulator(new DragManipulator(dragArea, _windowEle));
