@@ -410,8 +410,125 @@ def is_world_shader_props(props_path: Path) -> bool:
     return "Opacity = Texture" in text and "AlphaTest = false" in text
 
 
-def builder_mat_asset_path(pkg_l: str, shader_stem: str, root: str) -> str:
-    for pkg_dir in (RES / root).iterdir() if (RES / root).is_dir() else []:
+def mesh_folder_for_texture_package(pkg_l: str) -> str | None:
+    """StaticMeshes folder whose fork set corresponds to a texture package (Aden_Village_S ↔ aden_village_t)."""
+    want = pkg_l.lower()
+    mesh_root = RES / "StaticMeshes"
+    if not mesh_root.is_dir():
+        return None
+    children = sorted(
+        (p for p in mesh_root.iterdir() if p.is_dir()),
+        key=lambda p: (p.name.lower(), p.name),
+    )
+    for child in children:
+        if len(child.name) < 3 or child.name[-2:] != "_S":
+            continue
+        derived = (child.name[:-2] + "_t").lower()
+        if derived == want:
+            return child.name
+    for child in children:
+        if child.name.lower().endswith("_s"):
+            derived = (child.name[:-1] + "t").lower()
+            if derived == want:
+                return child.name
+    return None
+
+
+def build_shader_slot_mesh_preferences(
+    slots: list[dict[str, str]],
+) -> dict[tuple[str, str], list[str]]:
+    """Mesh packages that bind a Shader, most-used first (resolves fork .mat ambiguity)."""
+    counts: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
+    for row in slots:
+        if row["material_class"] != "Shader":
+            continue
+        pkg, name, _ = shader_package_and_name(row["material_path"], row["mesh"])
+        key = (pkg.lower(), name.lower())
+        counts[key][row["mesh_package"].lower()] += 1
+    return {
+        k: [mp for mp, _ in sorted(c.items(), key=lambda kv: (-kv[1], kv[0].lower(), kv[0]))]
+        for k, c in counts.items()
+    }
+
+
+def mat_path_to_asset(mat_path: Path) -> str:
+    return "Assets/" + mat_path.relative_to(ASSETS).as_posix()
+
+
+def staticmesh_mat_mesh_folder(mat_path: Path) -> str | None:
+    parts = mat_path.parts
+    try:
+        return parts[parts.index("StaticMeshes") + 1].lower()
+    except ValueError:
+        return None
+
+
+def mesh_folder_has_mat_affinity(
+    folder_l: str,
+    pkg_l: str,
+    shader_stem: str,
+    *,
+    slot_mesh_preferences: dict[tuple[str, str], list[str]] | None,
+) -> bool:
+    texture_mesh = mesh_folder_for_texture_package(pkg_l)
+    if texture_mesh and texture_mesh.lower() == folder_l:
+        return True
+    if slot_mesh_preferences:
+        key = (pkg_l.lower(), shader_stem.lower())
+        if folder_l in slot_mesh_preferences.get(key, []):
+            return True
+    return False
+
+
+def pick_staticmesh_mat_among_hits(
+    hits: list[Path],
+    pkg_l: str,
+    shader_stem: str,
+    *,
+    slot_mesh_preferences: dict[tuple[str, str], list[str]] | None,
+) -> Path | None:
+    if not hits:
+        return None
+    by_mesh_folder: dict[str, Path] = {}
+    for mat_path in sorted(hits, key=lambda p: p.as_posix().lower()):
+        folder = staticmesh_mat_mesh_folder(mat_path)
+        if folder is None:
+            continue
+        by_mesh_folder[folder] = mat_path
+    key = (pkg_l.lower(), shader_stem.lower())
+    texture_mesh = mesh_folder_for_texture_package(pkg_l)
+    if texture_mesh and texture_mesh.lower() in by_mesh_folder:
+        return by_mesh_folder[texture_mesh.lower()]
+    if slot_mesh_preferences:
+        for mesh_pkg in slot_mesh_preferences.get(key, []):
+            if mesh_pkg in by_mesh_folder:
+                return by_mesh_folder[mesh_pkg]
+    if len(hits) == 1:
+        folder = staticmesh_mat_mesh_folder(hits[0])
+        if folder is not None and mesh_folder_has_mat_affinity(
+            folder,
+            pkg_l,
+            shader_stem,
+            slot_mesh_preferences=slot_mesh_preferences,
+        ):
+            return hits[0]
+    return None
+
+
+def builder_mat_asset_path(
+    pkg_l: str,
+    shader_stem: str,
+    root: str,
+    *,
+    slot_mesh_preferences: dict[tuple[str, str], list[str]] | None = None,
+) -> str:
+    root_path = RES / root
+    pkg_dirs = (
+        sorted((p for p in root_path.iterdir() if p.is_dir()), key=lambda p: (p.name.lower(), p.name))
+        if root_path.is_dir()
+        else []
+    )
+    for pkg_dir in pkg_dirs:
         if not pkg_dir.is_dir() or pkg_dir.name.lower() != pkg_l:
             continue
         mat_dir = pkg_dir / "Materials"
@@ -428,13 +545,24 @@ def builder_mat_asset_path(pkg_l: str, shader_stem: str, root: str) -> str:
     if root == "Textures":
         mesh_root = RES / "StaticMeshes"
         if mesh_root.is_dir():
-            hits = [
-                m
-                for m in mesh_root.glob("**/Materials/*.mat")
-                if m.stem.lower() == shader_stem.lower() and not m.name.startswith("._")
-            ]
-            if len(hits) == 1:
-                return "Assets/" + hits[0].relative_to(ASSETS).as_posix()
+            hits = sorted(
+                (
+                    m
+                    for m in mesh_root.glob("**/Materials/*.mat")
+                    if m.stem.lower() == shader_stem.lower() and not m.name.startswith("._")
+                ),
+                key=lambda p: p.as_posix().lower(),
+            )
+            picked = pick_staticmesh_mat_among_hits(
+                hits, pkg_l, shader_stem, slot_mesh_preferences=slot_mesh_preferences
+            )
+            if picked is not None:
+                return mat_path_to_asset(picked)
+            if len(hits) > 1:
+                raise SystemExit(
+                    f"ambiguous .mat for {pkg_l}/{shader_stem}: "
+                    f"{[h.relative_to(RES).as_posix() for h in hits]}"
+                )
     return ""
 
 
@@ -565,6 +693,7 @@ def main(argv: list[str] | None = None) -> int:
     texture_index_keys = set(load_texture_index_display().keys())
     display.update(load_texture_index_display())
     props_meta, props_bodies = load_props_catalog()
+    slot_mesh_preferences = build_shader_slot_mesh_preferences(load_slots())
     committed_skip_texenv = 0
 
     committed_lines = ["package\tshader_material\tcommitted_mat_asset\n"]
@@ -582,14 +711,9 @@ def main(argv: list[str] | None = None) -> int:
                 omitted += 1
                 continue
             in_props = (pkg_l, name_l) in props_keys
-            if in_props and chain_has_unimplemented_camera_texenv(pkg_l, name_l, props_meta, props_bodies):
-                omitted += 1
-                committed_skip_texenv += 1
-                print(
-                    f"committed-mat skip (TexEnvMap camera coords in chain): {pkg_out}.{name_out}",
-                    file=sys.stderr,
-                )
-                continue
+            texenv_camera = in_props and chain_has_unimplemented_camera_texenv(
+                pkg_l, name_l, props_meta, props_bodies
+            )
             if in_props:
                 root = next(r for p, n, r in shader_rows if p == pkg_l and n == name_l)
             elif (pkg_l, name_l) in texture_index_keys:
@@ -597,10 +721,25 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 omitted += 1
                 continue
-            mat_asset = builder_mat_asset_path(pkg_l, name_out, root)
+            mat_asset = builder_mat_asset_path(
+                pkg_l, name_out, root, slot_mesh_preferences=slot_mesh_preferences
+            )
             if not mat_asset:
-                omitted += 1
+                if texenv_camera:
+                    omitted += 1
+                    committed_skip_texenv += 1
+                    print(
+                        f"committed-mat skip (TexEnvMap camera coords in chain): {pkg_out}.{name_out}",
+                        file=sys.stderr,
+                    )
+                else:
+                    omitted += 1
                 continue
+            if texenv_camera:
+                print(
+                    f"committed-mat index (rebaked; TexEnvMap camera chain): {pkg_out}.{name_out} -> {mat_asset}",
+                    file=sys.stderr,
+                )
             committed_lines.append(f"{pkg_out}\t{name_out}\t{mat_asset}\n")
     print(
         f"roles_by_type: static_mesh={role_counts[RoleStaticMesh]} tree_leaf={role_counts[RoleTreeLeaf]} "
