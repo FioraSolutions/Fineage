@@ -138,6 +138,7 @@ OUTBOUND_EXPLICIT = frozenset(
         "FriendDelete",
         "BlockRequest",
         "WeddingEngageAnswer",
+        "DoorGateAnswer",
         "PackageSendRequest",
         "PackageSendableListRequest",
         # Nested NetOpcode.ClientPackets — client → zone, same wire ids as some

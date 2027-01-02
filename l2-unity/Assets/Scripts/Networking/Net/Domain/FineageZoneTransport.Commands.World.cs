@@ -44,6 +44,12 @@ public sealed partial class FineageZoneTransport
                     return true;
                 }
 
+                if (EntityInteraction.ShouldSendDoorInteractOnClick(clicked, forceAttack))
+                {
+                    Session.SendAttackRequest(netAction.ObjectId, false);
+                    return true;
+                }
+
                 if (forceAttack || EntityInteraction.IsAttackable(clicked))
                     Session.SendAttackRequest(netAction.ObjectId, netAction.ForceAttackWire);
                 return true;
