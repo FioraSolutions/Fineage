@@ -30,6 +30,26 @@ public sealed class LoginLobbyDumpEditModeTests
     }
 
     [Test]
+    public void Interlude_yaw_fix_maps_DrawScale3D_Y_to_unity_local_Z_for_mirrors()
+    {
+        L2Ue2ActorXform.Pose pose = L2Ue2ActorXform.Evaluate(
+            Vector3.zero,
+            Vector3.zero,
+            Vector3.zero,
+            1f,
+            new Vector3(1f, -1f, 1f),
+            true,
+            90f,
+            Quaternion.identity,
+            Vector3.one,
+            "ymirror");
+
+        Assert.AreEqual(1f, pose.localScale.x, 0.0001f);
+        Assert.AreEqual(1f, pose.localScale.y, 0.0001f);
+        Assert.AreEqual(-1f, pose.localScale.z, 0.0001f);
+    }
+
+    [Test]
     public void Emitter_scale_uses_the_same_converter_without_the_mesh_yaw_fix()
     {
         L2Ue2ActorXform.Pose pose = L2Ue2ActorXform.Evaluate(

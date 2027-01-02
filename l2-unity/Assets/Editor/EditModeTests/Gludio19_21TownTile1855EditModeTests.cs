@@ -146,10 +146,10 @@ public sealed class Gludio19_21TownTile1855EditModeTests
             Quaternion.identity,
             Vector3.one,
             yMirror.actorName);
-        Assert.Less(Mathf.Abs(pose.localScale.y + 1f), 0.001f,
-            "non-uniform DrawScale3D Y=-1 must land on local Y without zeroing X/Z");
+        Assert.Less(Mathf.Abs(pose.localScale.z + 1f), 0.001f,
+            "DrawScale3D Y=-1 maps to Unity local Z after +90° mesh yaw (UE.X, UE.Z, UE.Y), not local Y");
         Assert.Greater(Mathf.Abs(pose.localScale.x), 0.001f);
-        Assert.Greater(Mathf.Abs(pose.localScale.z), 0.001f);
+        Assert.Greater(Mathf.Abs(pose.localScale.y), 0.001f);
     }
 
     [Test]

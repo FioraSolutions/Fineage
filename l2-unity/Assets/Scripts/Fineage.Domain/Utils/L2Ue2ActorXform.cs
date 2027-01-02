@@ -66,6 +66,10 @@ public static class L2Ue2ActorXform
 
     static Vector3 MapScale(Vector3 ueScale, Quaternion meshLocal, string actorName)
     {
+        // Actor UE X/Y/Z in the Unity placement frame (same swap as ConvertPosToUnity):
+        // forward = UE X, right = UE Y, up = UE Z. Apply each DrawScale3D factor on the
+        // prefab-local axis that axis lands on after inv(meshLocal).
+        // Interlude mesh yaw +90° with identity prefab: Unity local (UE.X, UE.Z, UE.Y).
         Quaternion inv = Quaternion.Inverse(meshLocal);
         Vector3 s = Vector3.one;
         s = Accumulate(s, inv * Vector3.forward, ueScale.x, actorName, "X");
