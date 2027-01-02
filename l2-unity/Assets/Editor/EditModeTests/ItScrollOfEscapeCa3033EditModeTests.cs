@@ -1,13 +1,20 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.TestTools;
 
 /// <summary>Refs #3033 — coplanar cast layers use SortingGroup + per-renderer order, not shared-material mutation.</summary>
 public sealed class ItScrollOfEscapeCa3033EditModeTests
 {
     const string PrefabResourcesPath =
         "Data/Effects/imported-missing/it_scroll_of_escape_ca/it_scroll_of_escape_ca/it_scroll_of_escape_ca";
+
+    const string EffectAssetFolder =
+        "Assets/Resources/Data/Effects/imported-missing/it_scroll_of_escape_ca/it_scroll_of_escape_ca";
+
+    const string UcAssetPath = EffectAssetFolder + "/it_scroll_of_escape_ca.uc";
 
     [Test]
     public void Play_apply_sorting_group_and_monotonic_per_renderer_order_by_uc_emitter_index()
@@ -51,6 +58,45 @@ public sealed class ItScrollOfEscapeCa3033EditModeTests
         AssertSharedMaterialsUnchanged(materialsBefore, materialsAfter);
 
         Object.DestroyImmediate(instance);
+    }
+
+    [Test]
+    public void Coplanar_star_layers_use_unlit_mesh_shader_with_uc_blend_and_no_depth_write()
+    {
+        Assert.IsTrue(
+            L2EffectUcEmitterParser.TryParseFileInfo(UcAssetPath, out UcFileInfo info, out string err),
+            err);
+
+        UcEmitterDefinition darkMatter = info.Emitters.Find(e => e.EmitterName == "MeshEmitter0");
+        UcEmitterDefinition mc = info.Emitters.Find(e => e.EmitterName == "MeshEmitter1");
+        Assert.IsNotNull(darkMatter, "DarkMatter MeshEmitter0");
+        Assert.IsNotNull(mc, "MC MeshEmitter1");
+
+        string meshEmitterShader = L2EffectGeneratorMaterialConfigurator.MeshShaderName;
+        Assert.AreEqual(
+            meshEmitterShader,
+            Shader.Find(meshEmitterShader).name,
+            "L2/Effects/MeshEmitter must resolve");
+
+        CompareCommittedMaterialToConfigurator(
+            EffectAssetFolder + "/MeshEmitter0.mat",
+            info,
+            darkMatter,
+            meshEmitterShader,
+            BlendMode.SrcAlpha,
+            BlendMode.OneMinusSrcAlpha,
+            cullOff: true,
+            colorFadeAlphaBlend: true);
+
+        CompareCommittedMaterialToConfigurator(
+            EffectAssetFolder + "/MeshEmitter1.mat",
+            info,
+            mc,
+            meshEmitterShader,
+            BlendMode.One,
+            BlendMode.One,
+            cullOff: true,
+            colorFadeAlphaBlend: false);
     }
 
     [Test]
@@ -128,6 +174,95 @@ public sealed class ItScrollOfEscapeCa3033EditModeTests
         }
 
         return map;
+    }
+
+    static void CompareCommittedMaterialToConfigurator(
+        string matAssetPath,
+        UcFileInfo info,
+        UcEmitterDefinition emitter,
+        string expectedShaderName,
+        BlendMode expectedSrc,
+        BlendMode expectedDst,
+        bool cullOff,
+        bool colorFadeAlphaBlend)
+    {
+        Material committed = AssetDatabase.LoadAssetAtPath<Material>(matAssetPath);
+        Assert.IsNotNull(committed, matAssetPath);
+        Assert.IsNotNull(committed.shader, matAssetPath + " shader");
+        Assert.AreEqual(expectedShaderName, committed.shader.name, matAssetPath + " shader");
+
+        Material expected = BakeConfiguratorMaterial(info, emitter);
+        Assert.IsNotNull(expected, "Configure for " + matAssetPath);
+        try
+        {
+            Assert.AreEqual(
+                (float)expectedSrc,
+                committed.GetFloat("_SrcBlend"),
+                1e-4f,
+                matAssetPath + " _SrcBlend");
+            Assert.AreEqual(
+                (float)expectedDst,
+                committed.GetFloat("_DstBlend"),
+                1e-4f,
+                matAssetPath + " _DstBlend");
+            Assert.AreEqual(0f, committed.GetFloat("_ZWrite"), 1e-4f, matAssetPath + " _ZWrite");
+            float expectedCull = cullOff ? (float)CullMode.Off : (float)CullMode.Back;
+            Assert.AreEqual(expectedCull, committed.GetFloat("_Cull"), 1e-4f, matAssetPath + " _Cull");
+
+            if (committed.HasProperty("_ColorFadeAlphaBlend"))
+            {
+                Assert.AreEqual(
+                    colorFadeAlphaBlend ? 1f : 0f,
+                    committed.GetFloat("_ColorFadeAlphaBlend"),
+                    1e-4f,
+                    matAssetPath + " _ColorFadeAlphaBlend");
+            }
+
+            Assert.AreEqual(
+                expected.GetFloat("_SrcBlend"),
+                committed.GetFloat("_SrcBlend"),
+                1e-4f,
+                matAssetPath + " vs Configure _SrcBlend");
+            Assert.AreEqual(
+                expected.GetFloat("_DstBlend"),
+                committed.GetFloat("_DstBlend"),
+                1e-4f,
+                matAssetPath + " vs Configure _DstBlend");
+        }
+        finally
+        {
+            Object.DestroyImmediate(expected);
+        }
+    }
+
+    static Material BakeConfiguratorMaterial(UcFileInfo info, UcEmitterDefinition emitter)
+    {
+        Shader shader = L2EffectGeneratorMaterialConfigurator.ResolveShader(emitter.ClassName);
+        if (shader == null)
+        {
+            return null;
+        }
+
+        var mat = new Material(shader);
+        bool prevIgnoreLogs = LogAssert.ignoreFailingMessages;
+        LogAssert.ignoreFailingMessages = true;
+        try
+        {
+            L2EffectGeneratorMaterialConfigurator.Configure(
+                mat,
+                emitter,
+                null,
+                Texture2D.whiteTexture,
+                effectClassName: info.ClassName,
+                extendsClass: info.ExtendsClass,
+                meshSlotIndex: 0);
+        }
+        finally
+        {
+            LogAssert.ignoreFailingMessages = prevIgnoreLogs;
+        }
+
+        return mat;
     }
 
     static void AssertSharedMaterialsUnchanged(
