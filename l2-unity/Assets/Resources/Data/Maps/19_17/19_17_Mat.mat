@@ -13,6 +13,7 @@ Material:
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
   m_InvalidKeywords:
+  - _LAYER_1_ENABLED_ON
   - _LAYER_2_ENABLED_ON
   - _LAYER_3_ENABLED_ON
   - _LAYER_4_ENABLED_ON
@@ -74,7 +75,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Layer_1:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: c3ba781edf444113b6aaca5f43666d7d, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Layer_2:
@@ -121,7 +122,7 @@ Material:
     m_Floats:
     - _Cull: 2
     - _L2WorldUvPerTileUu: 128
-    - _Layer_1_Enabled: 0
+    - _Layer_1_Enabled: 1
     - _Layer_2_Enabled: 1
     - _Layer_3_Enabled: 1
     - _Layer_4_Enabled: 1
