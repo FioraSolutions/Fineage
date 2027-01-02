@@ -239,7 +239,7 @@ public static class L2Ue2MaterialChain
         }
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var ctx = new Ctx(materialName, propsByName, seen, eval);
+        var ctx = new Ctx(materialName, chainPackage, propsByName, seen, eval);
         ExecuteRoot(ctx, materialName, Body(stored), eval);
         ApplyBlend(eval);
         return eval;
@@ -361,15 +361,17 @@ public static class L2Ue2MaterialChain
     sealed class Ctx
     {
         public readonly string Root;
+        public readonly string ChainPackage;
         public readonly IReadOnlyDictionary<string, string> Props;
         public readonly HashSet<string> Seen;
         public readonly Eval Eval;
         public int Depth;
         public string CurrentQualified;
 
-        public Ctx(string root, IReadOnlyDictionary<string, string> props, HashSet<string> seen, Eval eval)
+        public Ctx(string root, string chainPackage, IReadOnlyDictionary<string, string> props, HashSet<string> seen, Eval eval)
         {
             Root = root;
+            ChainPackage = chainPackage;
             Props = props;
             Seen = seen;
             Eval = eval;
@@ -567,6 +569,26 @@ public static class L2Ue2MaterialChain
         string qualified = full;
         if (!TryGet(ctx.Props, qualified, out string stored))
             stored = null;
+        if (stored == null
+            && !string.IsNullOrEmpty(ctx.ChainPackage)
+            && !string.IsNullOrEmpty(shortName))
+        {
+            string refPackage = PackageName(full);
+            // Nested import ids inside one .utx (Texture'aden.nationalC_cross2' in aden_memorial_t)
+            // are Package.Name only — not Package.Group.Name. Never alias a different package/group.
+            string nestedImportId = !string.IsNullOrEmpty(refPackage)
+                ? refPackage + "." + shortName
+                : null;
+            if (!string.IsNullOrEmpty(refPackage)
+                && !string.IsNullOrEmpty(nestedImportId)
+                && string.Equals(full, nestedImportId, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(refPackage, ctx.ChainPackage, StringComparison.OrdinalIgnoreCase)
+                && L2TwoSidedMaterials.TryGetPackageProps(ctx.ChainPackage, shortName, out string ownPkgBody))
+            {
+                stored = ownPkgBody;
+                qualified = ctx.ChainPackage + "." + shortName;
+            }
+        }
         // Texture'Pkg.Name' identity is the reference itself. Object dumps are
         // optional (USize/VSize only). Missing dumps must not clear the name —
         // foliage AlphaTest still needs Diffuse/Opacity identity.

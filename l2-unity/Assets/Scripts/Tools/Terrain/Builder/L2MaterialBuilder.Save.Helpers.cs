@@ -44,6 +44,11 @@ public partial class L2MaterialBuilder
     }
 
     static void CreateBaseMaterials(bool overwrite) {
+        CreateBaseMaterials(overwrite, null);
+    }
+
+    /// <param name="packageFilter">When non-null, only textures under these package folder names (case-insensitive).</param>
+    public static void CreateBaseMaterials(bool overwrite, HashSet<string> packageFilter) {
         string[] textureGUIDs = AssetDatabase.FindAssets("t:Texture2D", new string[] { "Assets/Resources/Data/Textures", "Assets/Resources/Data/SysTextures" });
         for(int i = 0; i < textureGUIDs.Length; i++) {
             string texturePath = AssetDatabase.GUIDToAssetPath(textureGUIDs[i]);
@@ -71,6 +76,9 @@ public partial class L2MaterialBuilder
 
             Material material;
             string texturePackage = Path.GetFileName(Path.GetDirectoryName(texturePath));
+            if (packageFilter != null && packageFilter.Count > 0 && !packageFilter.Contains(texturePackage)) {
+                continue;
+            }
             string baseName = Path.GetFileNameWithoutExtension(texturePath);
             if (materialPath.EndsWith("_h.mat") || 
                 materialPath.EndsWith("_ah.mat") || 

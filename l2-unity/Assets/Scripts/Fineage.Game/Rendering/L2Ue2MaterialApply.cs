@@ -246,9 +246,43 @@ public static class L2Ue2MaterialApply
                 errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
                 return null;
             }
+            // Nested UE2 import package (e.g. Texture'aden.nationalC_cross2' inside aden_memorial_t.utx):
+            // the texture object lives in the props-own .utx, not a separate aden.utx on disk.
+            if (packagedPaths.Count == 0
+                && !string.IsNullOrEmpty(material)
+                && !string.Equals(package, material, StringComparison.OrdinalIgnoreCase))
+            {
+                var ownUtxPaths = new List<string>();
+                for (int i = 0; i < uniquePaths.Count; i++)
+                {
+                    if (!string.Equals(uniquePackages[i], material, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    ownUtxPaths.Add(uniquePaths[i]);
+                }
+                if (ownUtxPaths.Count == 1)
+                    return ownUtxPaths[0];
+                if (ownUtxPaths.Count > 1)
+                {
+                    errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
+                    return null;
+                }
+            }
         }
         if (uniquePaths.Count == 1)
             return uniquePaths[0];
+        // Bare Texture'Name' references resolve inside the material's own .utx (retail: props-own package).
+        if (uniquePaths.Count > 1 && !string.IsNullOrEmpty(material))
+        {
+            var scoped = new List<string>();
+            for (int i = 0; i < uniquePaths.Count; i++)
+            {
+                if (!string.Equals(uniquePackages[i], material, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                scoped.Add(uniquePaths[i]);
+            }
+            if (scoped.Count == 1)
+                return scoped[0];
+        }
         errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
         return null;
     }

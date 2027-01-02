@@ -46,15 +46,46 @@ def remove_props_file(dest: Path) -> None:
         meta.unlink()
 
 
-def prune_flat_duplicate_if_grouped(dest_pkg_dir: Path, rel: Path) -> bool:
-    """Drop a stale flat props file when group-qualified props are already committed."""
-    if not flat_export_has_grouped_committed(dest_pkg_dir, rel):
+def grouped_props_for_flat(dest_pkg_dir: Path, rel: Path) -> Path | None:
+    """Path to the group-qualified props file that supersedes a flat layout, if any."""
+    if not is_flat_material_export_rel(rel):
+        return None
+    return grouped_committed_sibling(dest_pkg_dir / rel.parts[0], rel.name)
+
+
+def flat_duplicate_contents_match(dest_pkg_dir: Path, rel: Path) -> tuple[bool, str | None]:
+    """True when flat and grouped props are byte-identical (safe to drop the flat copy)."""
+    grouped = grouped_props_for_flat(dest_pkg_dir, rel)
+    if grouped is None:
+        return False, None
+    flat = dest_pkg_dir / rel
+    if not flat.is_file():
+        return True, None
+    flat_bytes = flat.read_bytes()
+    grouped_bytes = grouped.read_bytes()
+    if flat_bytes == grouped_bytes:
+        return True, None
+    return False, (
+        f"flat props {flat} differs from grouped canonical {grouped}; "
+        "will not delete committed material data (fix export sync or qualify the path)"
+    )
+
+
+def prune_flat_duplicate_if_grouped(dest_pkg_dir: Path, rel: Path, *, fail_on_mismatch: bool = True) -> bool:
+    """Drop a stale flat props file when group-qualified props are already committed and identical."""
+    grouped = grouped_props_for_flat(dest_pkg_dir, rel)
+    if grouped is None:
         return False
     flat = dest_pkg_dir / rel
-    if flat.is_file():
-        remove_props_file(flat)
-        return True
-    return False
+    if not flat.is_file():
+        return False
+    ok, err = flat_duplicate_contents_match(dest_pkg_dir, rel)
+    if not ok:
+        if fail_on_mismatch:
+            raise SystemExit(f"ERROR props layout guard: {err}")
+        return False
+    remove_props_file(flat)
+    return True
 
 
 def repo_package_dir(dest_root: Path, export_package: str) -> Path:

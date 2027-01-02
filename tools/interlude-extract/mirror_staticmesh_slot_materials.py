@@ -74,7 +74,12 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--twosided-only", action="store_true", default=True)
+    ap.add_argument("--no-twosided-only", action="store_false", dest="twosided_only")
+    ap.add_argument("--mesh-packages", help="comma-separated static mesh package names (lowercase ok)")
     args = ap.parse_args(argv)
+    mesh_filter: set[str] | None = None
+    if args.mesh_packages:
+        mesh_filter = {p.strip().lower() for p in args.mesh_packages.split(",") if p.strip()}
     tw = twosided_shaders()
     placed = 0
     missing_src = 0
@@ -82,14 +87,16 @@ def main(argv: list[str] | None = None) -> int:
         if not line.strip():
             continue
         cells = line.split("\t")
-        if len(cells) < 8 or cells[6] != "Shader":
+        if len(cells) < 8 or cells[6] not in ("Shader", "Texture"):
             continue
         mesh_pkg_l, mat_path = cells[1], cells[7]
+        if mesh_filter is not None and mesh_pkg_l.lower() not in mesh_filter:
+            continue
         if "." not in mat_path:
             continue
-        tex_pkg, shader = mat_path.split(".", 1)
-        key = (tex_pkg.lower(), shader.lower())
-        if args.twosided_only and key not in tw:
+        tex_pkg, material_name = mat_path.split(".", 1)
+        key = (tex_pkg.lower(), material_name.lower())
+        if cells[6] == "Shader" and args.twosided_only and key not in tw:
             continue
         sm_root = RES / "StaticMeshes"
         mesh_pkg_dir = mesh_pkg_l
@@ -98,17 +105,18 @@ def main(argv: list[str] | None = None) -> int:
                 mesh_pkg_dir = child.name
                 break
         dest_dir = sm_root / mesh_pkg_dir / "Materials"
-        dest = dest_dir / f"{shader}.mat"
+        dest = dest_dir / f"{material_name}.mat"
         if dest.is_file():
             continue
-        src = texture_mat(tex_pkg, shader)
+        src = texture_mat(tex_pkg, material_name)
         if src is None:
             missing_src += 1
             continue
         if not args.check:
             dest_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dest)
-            apply_twosided_cull_yaml(dest)
+            if cells[6] == "Shader":
+                apply_twosided_cull_yaml(dest)
             clone_meta(dest)
         placed += 1
     verb = "would place" if args.check else "placed"
