@@ -3,7 +3,8 @@ using UnityEngine.UIElements;
 
 /// <summary>
 /// DontDestroyOnLoad centered compact panel for client boot / login lobby load (#3518).
-/// Fullscreen <see cref="WorldTransitionOverlay"/> is reserved for char-select → world and teleports.
+/// Fullscreen <see cref="WorldTransitionOverlay"/> is reserved for char-select → world entry only;
+/// in-world teleports use <see cref="TeleportFadeOverlay"/>.
 /// </summary>
 public static class LoginStartupLoadingOverlay
 {

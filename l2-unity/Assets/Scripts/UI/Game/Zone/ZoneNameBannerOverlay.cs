@@ -81,7 +81,7 @@ public sealed class ZoneNameBannerOverlay : MonoBehaviour, IZoneTitleBanner
         if (_root == null || !_fade.Visible)
             return;
 
-        bool pause = WorldTransitionOverlay.IsVisible;
+        bool pause = WorldTransitionOverlay.IsVisible || TeleportFadeOverlay.IsVisible;
         float alpha = _fade.Advance(unscaledDeltaTime, pauseClock: pause);
         if (!_fade.Visible)
         {
@@ -96,7 +96,7 @@ public sealed class ZoneNameBannerOverlay : MonoBehaviour, IZoneTitleBanner
     {
         if (string.IsNullOrEmpty(_pendingZoneName))
             return false;
-        if (WorldTransitionOverlay.IsVisible)
+        if (WorldTransitionOverlay.IsVisible || TeleportFadeOverlay.IsVisible)
             return false;
         if (!EnsureUi())
             return false;

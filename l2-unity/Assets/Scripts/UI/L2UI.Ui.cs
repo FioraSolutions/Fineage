@@ -34,7 +34,10 @@ public abstract partial class L2UI : MonoBehaviour
         SetTeleportOverlayVisible(false, 0f);
     }
 
-    /// <summary>Full-screen black overlay for in-world teleports (uses the shared Loading element).</summary>
+    /// <summary>
+    /// Legacy hook on the game HUD <c>Loading</c> element. In-world teleports use
+    /// <see cref="TeleportFadeOverlay"/> (#3539); kept so <see cref="StopLoading"/> clears any stray state.
+    /// </summary>
     public void SetTeleportOverlayVisible(bool visible, float opacity)
     {
         if (_loadingElement == null)
