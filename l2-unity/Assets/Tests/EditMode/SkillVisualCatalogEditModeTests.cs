@@ -236,6 +236,9 @@ public sealed class SkillVisualCatalogEditModeTests
         Assert.AreEqual(
             Normalize(File.ReadAllText(Path.Combine(docs, "skills", "skill-effect-placement.tsv"))),
             Normalize(File.ReadAllText(Path.Combine(streaming, "skill-effect-placement.txt"))));
+        Assert.AreEqual(
+            Normalize(File.ReadAllText(Path.Combine(docs, "skills", "skill-effect-placement-socket-overrides.tsv"))),
+            Normalize(File.ReadAllText(Path.Combine(streaming, "skill-effect-placement-socket-overrides.txt"))));
 
         Dictionary<int, Dictionary<int, string>> fromDat = ReadDesc(Path.Combine(docs, "dats", "skillgrp.tsv"), "skill_level");
         Dictionary<int, Dictionary<int, string>> fromRuntime = ReadDesc(Path.Combine(streaming, "skillgrp-desc.txt"), "level");

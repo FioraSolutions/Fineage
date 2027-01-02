@@ -843,7 +843,8 @@ public sealed class SkillVisualCatalog
                 attachment = SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
                     row.Phase,
                     row.EffectClass,
-                    row.OnTarget);
+                    row.OnTarget,
+                    row.SkillId);
                 follow = true;
                 return true;
             case 101:
@@ -1272,7 +1273,7 @@ public sealed class SkillVisualCatalog
                 SelfRotation = ParseBool(cols, selfRotCol),
                 Directional = ParseBool(cols, directionalCol),
                 Speed = ParseFloat(cols, speedCol),
-                AccSpeed = ParseFloat(cols, accSpeedCol)
+                AccSpeed = ParseFloat(cols, accSpeedCol),
             };
 
             List<UskAction> classRows;

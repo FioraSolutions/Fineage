@@ -939,8 +939,9 @@ public static class L2EffectSkillLaunchTable
             case 9:
                 return SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
                     SkillVisualAttachOnRules.NormalizeLaunchPhase(phase),
-                    row != null ? row.EffectClass : string.Empty,
-                    ResolveEffectiveOnTarget(row, phase));
+                    row != null ? LaunchRowShortEffectClass(row.EffectClass) : string.Empty,
+                    ResolveEffectiveOnTarget(row, phase),
+                    row != null ? row.SkillId : 0);
             default:
                 if (isProjectile ||
                     string.Equals(suffix, "_pr", StringComparison.Ordinal) ||

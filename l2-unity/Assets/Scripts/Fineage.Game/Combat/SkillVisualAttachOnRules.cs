@@ -18,16 +18,36 @@ public static class SkillVisualAttachOnRules
     public static EffectAttachmentPoint ResolveAttachOnNineTrail(
         string phase,
         string effectClass,
-        bool onTarget = true)
+        bool onTarget = true,
+        string fineageCastingTaSocket = null)
     {
         string suffix = EffectClassSuffix(effectClass);
         if (IsShotPhase(phase) && string.Equals(suffix, "_cs", StringComparison.OrdinalIgnoreCase))
             return EffectAttachmentPoint.CasterTrail;
 
-        // _ta (PHYS_Trailer) on any phase: retail cylinder center on caster or skill target, never the weapon
-        // ribbon socket — cast-channel songs, shot buff rings, union_target mob skills (#3536 / #3569).
+        // _ta (PHYS_Trailer): shot/explosion/union_target buff rings use cylinder center (#3536 / #3569).
+        // Casting/channeling: default cylinder center (#3572). Override via socket-overrides TSV (#2746).
         if (string.Equals(suffix, "_ta", StringComparison.OrdinalIgnoreCase))
         {
+            if (IsShotLikeImpactPhase(phase))
+                return onTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
+
+            if (IsCastBoundPhase(phase))
+            {
+                SkillEffectPlacementFineageSockets.RequireKnownCastingTaSocket(
+                    fineageCastingTaSocket,
+                    skillId: 0,
+                    phase,
+                    effectClass);
+                if (string.Equals(
+                        fineageCastingTaSocket,
+                        SkillEffectPlacementFineageSockets.WeaponTrail,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return onTarget ? EffectAttachmentPoint.TargetTrail : EffectAttachmentPoint.CasterTrail;
+                }
+            }
+
             return onTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
         }
 
@@ -37,6 +57,32 @@ public static class SkillVisualAttachOnRules
         return string.Equals(suffix, "_ca", StringComparison.Ordinal)
             ? EffectAttachmentPoint.CasterRoot
             : EffectAttachmentPoint.CasterTrail;
+    }
+
+    /// <summary>Generator parity / launch rows: resolve socket from placement when only skill_id is known.</summary>
+    public static EffectAttachmentPoint ResolveAttachOnNineTrail(
+        string phase,
+        string effectClass,
+        bool onTarget,
+        int skillId)
+    {
+        string socket = null;
+        if (skillId > 0 &&
+            SkillEffectPlacementFineageSockets.TryGetCastingTaSocket(
+                skillId,
+                NormalizeLaunchPhase(phase),
+                effectClass,
+                out string fromTable))
+        {
+            socket = fromTable;
+            SkillEffectPlacementFineageSockets.RequireKnownCastingTaSocket(
+                socket,
+                skillId,
+                NormalizeLaunchPhase(phase),
+                effectClass);
+        }
+
+        return ResolveAttachOnNineTrail(phase, effectClass, onTarget, socket);
     }
 
     /// <summary>Generator launch phases (CastingAction) → catalog phases (casting).</summary>

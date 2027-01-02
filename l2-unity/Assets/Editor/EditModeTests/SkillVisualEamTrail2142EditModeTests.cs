@@ -148,20 +148,55 @@ public sealed class SkillVisualEamTrail2142EditModeTests
             SkillVisualAttachOnRules.ResolveAttachOnNineTrail("shot", "p_u002_a", onTarget: true));
         Assert.AreEqual(
             EffectAttachmentPoint.TargetCenter,
-            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("casting", "ph_song_of_earth_ta", onTarget: true));
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
+                "casting",
+                "ph_song_of_earth_ta",
+                onTarget: true,
+                fineageCastingTaSocket: null));
+        Assert.AreEqual(
+            EffectAttachmentPoint.TargetTrail,
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
+                "casting",
+                "ph_dance_of_warrior_ta",
+                onTarget: true,
+                fineageCastingTaSocket: SkillEffectPlacementFineageSockets.WeaponTrail));
+        Assert.AreEqual(
+            EffectAttachmentPoint.CasterTrail,
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
+                "casting",
+                "ph_dance_of_medusa_ta",
+                onTarget: false,
+                fineageCastingTaSocket: SkillEffectPlacementFineageSockets.WeaponTrail));
         Assert.AreEqual(
             EffectAttachmentPoint.TargetCenter,
             SkillVisualAttachOnRules.ResolveAttachOnNineTrail("union_target", "su_acumen_ta", onTarget: true));
     }
 
     [Test]
-    public void Song_of_earth_casting_ta_maps_to_target_center_not_weapon_trail()
+    public void Unknown_casting_ta_socket_throws_instead_of_center_fallback()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
+                "casting",
+                "ph_dance_of_warrior_ta",
+                onTarget: true,
+                fineageCastingTaSocket: "weapon_trai"));
+        StringAssert.Contains("unknown fineage_casting_ta_socket", ex.Message);
+    }
+
+    [Test]
+    public void Song_264_and_dance_271_share_placement_fields_but_catalog_differs_trail_vs_center()
     {
         SkillVisualResolution r = LoadCatalog().Resolve(264, 1, Present);
         SkillVisualAction ta = Find(r, "ph_song_of_earth_ta");
         Assert.AreEqual(9, ta.AttachOn);
         Assert.IsTrue(ta.OnTarget);
         Assert.AreEqual(EffectAttachmentPoint.TargetCenter, ta.Attachment);
-        Assert.AreNotEqual(EffectAttachmentPoint.CasterTrail, ta.Attachment);
+
+        SkillVisualResolution dance = LoadCatalog().Resolve(271, 1, Present);
+        SkillVisualAction danceTa = Find(dance, "ph_dance_of_warrior_ta");
+        Assert.AreEqual(EffectAttachmentPoint.TargetTrail, danceTa.Attachment);
+        Assert.AreEqual(ta.OnTarget, danceTa.OnTarget);
+        Assert.AreEqual(ta.OffsetZ, danceTa.OffsetZ, 0.001f);
     }
 }

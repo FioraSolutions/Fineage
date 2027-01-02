@@ -67,7 +67,7 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
     }
 
     [Test]
-    public void Placement_table_attach_nine_ta_rows_never_map_to_trail_sockets()
+    public void Shot_like_attach_nine_ta_rows_never_map_to_trail_sockets()
     {
         PlacementTable table = PlacementTable.Load(DocsPath(PlacementRelative));
         SkillVisualCatalog catalog = LoadInterludeCatalog();
@@ -77,6 +77,8 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
             if (row.AttachOnVisual != 9)
                 continue;
             if (!row.EffectClass.EndsWith("_ta", StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!IsShotLikePlacementPhase(row.Phase))
                 continue;
 
             SkillVisualResolution resolution = catalog.Resolve(row.SkillId, 1, _ => true);
@@ -178,7 +180,8 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
             EffectAttachmentPoint runtime = SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
                 runtimePhase,
                 shortClass,
-                onTarget);
+                onTarget,
+                row.SkillId);
             EffectAttachmentPoint generator = L2EffectSkillLaunchTable.ResolveGeneratorSpawnAttachment(row);
 
             if (IsGeneratorAttachOverride(shortClass))
@@ -284,6 +287,11 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
             ? effectClass.Substring(dot + 1)
             : effectClass;
     }
+
+    static bool IsShotLikePlacementPhase(string phase) =>
+        string.Equals(phase, "shot", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(phase, "explosion", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(phase, "union_target", StringComparison.OrdinalIgnoreCase);
 
     static SkillVisualAction FindAction(SkillVisualResolution r, string effectClass)
     {
