@@ -144,6 +144,8 @@ python3 scripts/check-armor-material-coverage.py
 python3 scripts/check-lineage-accessory-batch.py
 python3 scripts/check-npc-material-coverage.py --self-test
 python3 scripts/check-npc-material-coverage.py
+python3 scripts/check-npc-monster-actor-materials.py --self-test
+python3 scripts/check-npc-monster-actor-materials.py
 python3 scripts/check-npc-client-coverage.py --self-test
 python3 -m unittest -q scripts/test_check_npc_client_coverage.py
 python3 scripts/check-npc-client-coverage.py --check
@@ -166,6 +168,7 @@ python3 scripts/check-meta-dump-resolver-usage.py
 # phantom bDeleteMe actors #2064 removed would drift back in with the next Phase A write.
 python3 tools/interlude-extract/reconcile_sma_actors.py --check
 python3 tools/interlude-extract/patch_t3d_sma_collision.py --check
+python3 tools/interlude-extract/patch_t3d_actor_rotations.py --check
 # Baked StaticMeshes.prefab must not retain mesh instances that are not in Meta/<tile>.t3d (#2548).
 # Expand the tile list as more Orc Village / world tiles are reconciled (see prune_staticmeshes_prefab_from_t3d.py --all-tiles).
 python3 -m unittest scripts/test_prune_staticmeshes_prefab_from_t3d.py
