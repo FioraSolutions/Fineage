@@ -69,6 +69,9 @@ public partial class DealerWindow
         {
             ProductType.BUY => (137, 139),
             ProductType.SELL => (138, 137),
+            ProductType.PrivateStorePurchase => (137, 139),
+            ProductType.PrivateStoreSellTo => (137, 502),
+            ProductType.PrivateStoreManageBuy => (137, 139),
             ProductType.WHDepositList => (138, 132),
             ProductType.WHWithdrawList => (132, 133),
             _ => (137, 139),

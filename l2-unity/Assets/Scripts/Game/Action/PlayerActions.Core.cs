@@ -42,8 +42,9 @@ public partial class PlayerActions : MonoBehaviour
             ActionType.PartyInvite, ActionType.PartyLeave, ActionType.PartyKick);
         RegisterNotImplemented(
             ActionType.PartyMatching, ActionType.PartyLeader,
-            ActionType.PrivateStoreSell, ActionType.PrivateStoreBuy,
+            ActionType.PrivateStoreSell,
             ActionType.Mount, ActionType.Recommend);
+        _actions.Add(ActionType.PrivateStoreBuy, new PrivateStoreBuyAction());
         _actions.Add(ActionType.DwarvenManufacture, new DwarvenManufactureAction());
         _actions.Add(ActionType.GeneralManufacture, new GeneralManufactureAction());
     }

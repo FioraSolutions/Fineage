@@ -77,6 +77,8 @@ public class Product : AbstractServerItem
 
     public int Price { get { return _price; } }
 
+    public int EnchantLevel { get { return _enchant; } }
+
     public int Type1 { get { return _itemType1; } }
 
     public int Type2 { get { return _itemType2; } }
@@ -86,6 +88,11 @@ public class Product : AbstractServerItem
     public void SetCount(int count)
     {
         _count = count;
+    }
+
+    public void SetPrice(int price)
+    {
+        _price = price;
     }
 
     public Product(int itemType1, int objId, int count, int itemType2, int isEquip, int bodyPart, int enchant, int price, int itemId)

@@ -56,4 +56,7 @@ public static class NetPlayerStoreRegistry
         TryGet(objectId, out int type, out _) && type == PrivateStoreProtocolClient.TypeBuy;
 
     public static bool HasOpenStore(int objectId) => TryGet(objectId, out _, out _);
+
+    public static bool IsBrowsingStore(int objectId) =>
+        IsSellStore(objectId) || IsBuyStore(objectId);
 }
