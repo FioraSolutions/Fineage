@@ -14,7 +14,9 @@ public partial class AudioService
 
         if (!AudioListenerLifecycle.TryPrepare())
         {
-            AudioPlayTrace.Write("refuse", Time.unscaledTime, clip.name, "Cast", null, casterId, 0f, 0f, volumeScale, 0, "no-listener");
+            AudioPlayTrace.Write(
+                "refuse", Time.unscaledTime, clip.name, "Cast", null, casterId, 0f, 0f, volumeScale, 0,
+                "no-listener", AudioCategory.Sfx);
             return;
         }
 
@@ -25,7 +27,9 @@ public partial class AudioService
             clip,
             volumeScale,
             CategoryVolume(AudioCategory.Sfx));
-        AudioPlayTrace.Write("play", Time.unscaledTime, clip.name, "Cast", null, casterId, 0f, 0f, volumeScale, 0, "cast");
+        AudioPlayTrace.Write(
+            "play", Time.unscaledTime, clip.name, "Cast", null, casterId, 0f, 0f, volumeScale, 0, "cast",
+            AudioCategory.Sfx);
     }
 
     public void PlayVoiceForCaster(
@@ -53,7 +57,9 @@ public partial class AudioService
 
         if (!AudioListenerLifecycle.TryPrepare())
         {
-            AudioPlayTrace.Write("refuse", Time.unscaledTime, idForLog, "Voice", null, casterId, 0f, 0f, volumeScale, Ue2SoundAudibility.SlotTalk, "no-listener");
+            AudioPlayTrace.Write(
+                "refuse", Time.unscaledTime, idForLog, "Voice", null, casterId, 0f, 0f, volumeScale,
+                Ue2SoundAudibility.SlotTalk, "no-listener", AudioCategory.Voice);
             return;
         }
 
@@ -64,7 +70,9 @@ public partial class AudioService
             clip,
             volumeScale,
             CategoryVolume(AudioCategory.Voice));
-        AudioPlayTrace.Write("play", Time.unscaledTime, idForLog, "Voice", null, casterId, 0f, 0f, volumeScale, Ue2SoundAudibility.SlotTalk, "voice");
+        AudioPlayTrace.Write(
+            "play", Time.unscaledTime, idForLog, "Voice", null, casterId, 0f, 0f, volumeScale,
+            Ue2SoundAudibility.SlotTalk, "voice", AudioCategory.Voice);
     }
 
     public void StopCastForCaster(int casterId)

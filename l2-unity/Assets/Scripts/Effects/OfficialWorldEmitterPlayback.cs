@@ -221,7 +221,7 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
             {
                 AudioPlayTrace.Write(
                     "refuse", Time.unscaledTime, token, "WorldEmitter", entry.name, 0, 0f, radiusUu,
-                    entry.soundVolume, Ue2SoundAudibility.SlotAmbient, "no-listener");
+                    entry.soundVolume, Ue2SoundAudibility.SlotAmbient, "no-listener", AudioCategory.Ambient);
                 _pendingAudio.Add(new PendingSound
                 {
                     Source = source,
@@ -237,7 +237,7 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
             source.Play();
             AudioPlayTrace.Write(
                 "play", Time.unscaledTime, token, "WorldEmitter", entry.name, 0, 0f, radiusUu,
-                entry.soundVolume, Ue2SoundAudibility.SlotAmbient, reason);
+                entry.soundVolume, Ue2SoundAudibility.SlotAmbient, reason, AudioCategory.Ambient);
         }
     }
 
@@ -273,7 +273,8 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
             pending.Source.Play();
             AudioPlayTrace.Write(
                 "play", Time.unscaledTime, pending.Token, "WorldEmitter", pending.Owner, 0, 0f,
-                pending.RadiusUu, pending.Volume, Ue2SoundAudibility.SlotAmbient, pending.Reason);
+                pending.RadiusUu, pending.Volume, Ue2SoundAudibility.SlotAmbient, pending.Reason,
+                AudioCategory.Ambient);
         }
 
         _pendingAudio.Clear();
