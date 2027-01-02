@@ -254,11 +254,6 @@ public static class L2Ue2MaterialChain
     /// </summary>
     public static Eval BareCommittedWorldTexture(string package, string materialName)
     {
-        if (!string.IsNullOrEmpty(package) && !string.IsNullOrEmpty(materialName)
-            && L2TwoSidedMaterials.TryGetOpacityShaderForBareTexture(package, materialName, out string opacityShader)
-            && L2TwoSidedMaterials.TryGetPackageChainProps(package, opacityShader, out IReadOnlyDictionary<string, string> chainProps))
-            return Evaluate(package, opacityShader, chainProps);
-
         Eval eval = BareTexture(materialName);
         if (L2Ue2PlainTextureFlags.TryGetMaskedCutout(package, materialName, out bool cutout) && cutout)
         {

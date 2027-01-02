@@ -51,14 +51,7 @@ public static class L2TwoSidedMaterials
     static Dictionary<string, Dictionary<string, string>> _propsByPackage;
     static Dictionary<string, IReadOnlyDictionary<string, string>> _propsForPackageCache;
     static Dictionary<string, ShaderShortNameEntry> _shaderShortNameIndex;
-    static Dictionary<string, string> _opacityShaderByBareTexture;
     static readonly HashSet<string> _logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    static readonly HashSet<string> _loggedAmbiguousOpacityShader =
-        new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-    static readonly Regex BareSlotTextureRef = new Regex(
-        @"^(Diffuse|Opacity) = Texture'(?:[^'.]+\.)*([^'.]+)'",
-        RegexOptions.Multiline | RegexOptions.Compiled);
 
     sealed class ShaderShortNameEntry
     {
@@ -142,7 +135,6 @@ public static class L2TwoSidedMaterials
     {
         _propsForPackageCache?.Clear();
         _shaderShortNameIndex = null;
-        _opacityShaderByBareTexture = null;
         if (_sources != null)
             RebuildPropsRefCatalog();
     }
@@ -230,69 +222,7 @@ public static class L2TwoSidedMaterials
         }
 
         BuildShaderShortNameIndex();
-        BuildBareTextureOpacityShaderIndex();
         RebuildPropsRefCatalog();
-    }
-
-    /// <summary>
-    /// Retail static meshes often reference a plain <c>Texture'</c> while the package also
-    /// authors a <c>Shader</c> with the same texture on Diffuse and Opacity (OB_Normal blend).
-    /// </summary>
-    public static bool TryGetOpacityShaderForBareTexture(
-        string package,
-        string textureShortName,
-        out string shaderName)
-    {
-        EnsureLoaded();
-        shaderName = null;
-        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(textureShortName))
-            return false;
-        string key = package.ToLowerInvariant() + "\0" + textureShortName.ToLowerInvariant();
-        return _opacityShaderByBareTexture != null
-            && _opacityShaderByBareTexture.TryGetValue(key, out shaderName);
-    }
-
-    static void BuildBareTextureOpacityShaderIndex()
-    {
-        _opacityShaderByBareTexture = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        if (_sources == null)
-            return;
-        var tentative = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i < _sources.Count; i++)
-        {
-            Source source = _sources[i];
-            if (!IsChainCatalogKind(source.Kind) || string.IsNullOrEmpty(source.Body))
-                continue;
-            string diffuse = null;
-            string opacity = null;
-            foreach (Match m in BareSlotTextureRef.Matches(source.Body))
-            {
-                string slot = m.Groups[1].Value;
-                string tex = m.Groups[2].Value;
-                if (string.Equals(slot, "Diffuse", StringComparison.Ordinal))
-                    diffuse = tex;
-                else if (string.Equals(slot, "Opacity", StringComparison.Ordinal))
-                    opacity = tex;
-            }
-            if (string.IsNullOrEmpty(diffuse) || string.IsNullOrEmpty(opacity)
-                || !string.Equals(diffuse, opacity, StringComparison.OrdinalIgnoreCase))
-                continue;
-            string key = source.Package.ToLowerInvariant() + "\0" + diffuse.ToLowerInvariant();
-            if (tentative.TryGetValue(key, out string prior)
-                && !string.Equals(prior, source.Name, StringComparison.OrdinalIgnoreCase))
-            {
-                if (_loggedAmbiguousOpacityShader.Add(key))
-                {
-                    Debug.LogError("[TwoSided] bare texture " + source.Package + "." + diffuse
-                        + " maps to multiple Opacity Shaders (" + prior + ", " + source.Name
-                        + "); bare Texture slots will not upgrade.");
-                }
-                _opacityShaderByBareTexture.Remove(key);
-                continue;
-            }
-            tentative[key] = source.Name;
-            _opacityShaderByBareTexture[key] = source.Name;
-        }
     }
 
     static void RebuildPropsRefCatalog()

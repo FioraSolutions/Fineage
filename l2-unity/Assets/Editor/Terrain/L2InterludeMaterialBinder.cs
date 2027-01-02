@@ -168,7 +168,6 @@ public static class L2InterludeMaterialBinder
         log.Add(L2InterludeWaterVolumes.Run(postTiles));
         log.Add("two-sided cull from original props: " + ApplySharedTwoSided(props, scope));
         log.Add("alpha cutout + UE2 blend from props: " + ApplySharedUe2RenderState(props, tex, scope));
-        log.Add("bare Texture→Opacity Shader blend: " + ApplySharedBareOpacityShaderPair(tex, scope));
         log.Add("bare bMasked alpha cutout: " + ApplySharedBareMaskedCutout(tex, scope));
         log.Add("bare bAlphaTexture alpha blend: " + ApplySharedBareAlphaBlend(tex, scope));
     }
@@ -255,45 +254,6 @@ public static class L2InterludeMaterialBinder
     /// Plain UTexture slots (no Shader props) with retail <c>bMasked</c> stayed on URP Lit opaque
     /// after #2660 because only <paramref name="props"/>-keyed shaders were routed (#2605).
     /// </summary>
-    static int ApplySharedBareOpacityShaderPair(Dictionary<string, List<string>> tex, HashSet<string> scope)
-    {
-        int n = 0;
-        foreach (string g in AssetDatabase.FindAssets("t:Material", new[] { MeshRoot, TexRoot }))
-        {
-            string mp = AssetDatabase.GUIDToAssetPath(g);
-            if (scope != null && !InTileScope(mp, scope))
-                continue;
-            Material m = AssetDatabase.LoadAssetAtPath<Material>(mp);
-            if (m == null || m.shader == null)
-                continue;
-            string propsPackage = L2StaticMeshMaterialRole.PackageFromResourcesPath(mp);
-            if (string.IsNullOrEmpty(propsPackage)
-                && !L2StaticMeshMaterialRole.TryGetUniquePackage(m.name, out propsPackage))
-                continue;
-            if (!L2TwoSidedMaterials.TryGetOpacityShaderForBareTexture(propsPackage, m.name, out string shaderName))
-                continue;
-            if (!L2StaticMeshMaterialRole.TryGetRole(propsPackage, m.name, out string role)
-                || role == L2StaticMeshMaterialRole.RoleActor)
-                continue;
-            string sh = m.shader.name;
-            if (sh != "Universal Render Pipeline/Lit"
-                && sh != "L2/World/StaticMeshModulate2X"
-                && sh != L2Ue2MaterialChain.ChainShaderName)
-                continue;
-            if (!L2TwoSidedMaterials.TryGetPackageChainProps(propsPackage, shaderName, out IReadOnlyDictionary<string, string> chainProps))
-                continue;
-            L2Ue2MaterialChain.Eval chain = L2Ue2MaterialChain.Evaluate(propsPackage, shaderName, chainProps);
-            if (chain.Errors.Count > 0)
-                continue;
-            L2Ue2MaterialApply.Apply(m, chain, 0f, reference => LoadChainTexture(reference, tex, m.name), propsPackage);
-            EditorUtility.SetDirty(m);
-            n++;
-        }
-        if (n > 0)
-            AssetDatabase.SaveAssets();
-        return n;
-    }
-
     static int ApplySharedBareMaskedCutout(Dictionary<string, List<string>> tex, HashSet<string> scope)
     {
         int n = 0;
@@ -308,8 +268,6 @@ public static class L2InterludeMaterialBinder
             string propsPackage = L2StaticMeshMaterialRole.PackageFromResourcesPath(mp);
             if (string.IsNullOrEmpty(propsPackage)
                 && !L2StaticMeshMaterialRole.TryGetUniquePackage(m.name, out propsPackage))
-                continue;
-            if (L2TwoSidedMaterials.TryGetOpacityShaderForBareTexture(propsPackage, m.name, out _))
                 continue;
             if (!L2Ue2PlainTextureFlags.TryGetMaskedCutout(propsPackage, m.name, out bool bareCutout) || !bareCutout)
                 continue;
@@ -349,8 +307,6 @@ public static class L2InterludeMaterialBinder
             string propsPackage = L2StaticMeshMaterialRole.PackageFromResourcesPath(mp);
             if (string.IsNullOrEmpty(propsPackage)
                 && !L2StaticMeshMaterialRole.TryGetUniquePackage(m.name, out propsPackage))
-                continue;
-            if (L2TwoSidedMaterials.TryGetOpacityShaderForBareTexture(propsPackage, m.name, out _))
                 continue;
             if (!L2Ue2PlainTextureFlags.TryGetBareAlphaBlend(propsPackage, m.name, out bool alphaBlend) || !alphaBlend)
                 continue;

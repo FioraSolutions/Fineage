@@ -13,7 +13,6 @@ if str(ROOT / "scripts" / "lib") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts" / "lib"))
 
 from world_texture_surface import (  # noqa: E402
-    load_bare_texture_opacity_shader_pairs,
     load_committed_rows,
     load_flag_rows,
     load_static_mesh_roles,
@@ -84,7 +83,6 @@ def main() -> int:
 
     validate_utx_dumps()
     cutout_keys = masked_cutout_keys()
-    opacity_shader_bare = set(load_bare_texture_opacity_shader_pairs())
     static_mesh = load_static_mesh_roles()
     errors: list[str] = []
     skipped_shader: list[str] = []
@@ -95,11 +93,6 @@ def main() -> int:
         if key not in cutout_keys or key not in static_mesh:
             continue
         rel = str(mat_path.relative_to(ROOT / "l2-unity"))
-        if key in opacity_shader_bare:
-            errors.append(
-                f"{rel}: bare Texture has retail Opacity Shader pair; must not use bMasked cutout mat"
-            )
-            continue
         per_pkg[pkg] += 1
         if not mat_path.is_file():
             errors.append(f"{rel}: missing committed mat")
@@ -121,17 +114,6 @@ def main() -> int:
             print(" ", line)
         if len(skipped_shader) > 8:
             print(f"  ... and {len(skipped_shader) - 8} more")
-
-    for pkg, name, mat_path in load_committed_rows():
-        key = (pkg, name)
-        if key not in opacity_shader_bare or not mat_path.is_file():
-            continue
-        text = mat_path.read_text(encoding="utf-8")
-        rel = str(mat_path.relative_to(ROOT / "l2-unity"))
-        if "_ALPHATEST_ON" in text:
-            errors.append(f"{rel}: Opacity-Shader bare mat must not have _ALPHATEST_ON")
-        if "m_CustomRenderQueue: 2450" in text:
-            errors.append(f"{rel}: Opacity-Shader bare mat must not use cutout queue 2450")
 
     if errors:
         print(f"check-world-bare-texture-alpha-cutout: {len(errors)} problem(s)", file=sys.stderr)

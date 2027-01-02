@@ -1,26 +1,31 @@
+using System.Collections.Generic;
+using System.IO;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// #3538 Elven Village arch decals: retail <c>O_E_GDS_Main</c> slots reference plain
-/// <c>Texture'oren_hev_t.elf_vi_*'</c> while cutout/blend is defined on sibling
-/// <c>Shader</c> rows (<c>elf_vi_0002</c>, …) with Diffuse+Opacity on the same texture.
+/// #3538 Elven Village arch decals: retail <c>Oren_HEV_S.usx</c> binds <c>Shader</c> rows
+/// (<c>elf_vi_0002</c>, …) with OB_Normal Opacity blend on entrance meshes (e.g.
+/// <c>O_E_GDS_Ent</c>, gates); <c>O_E_GDS_Main</c> hull slot 16 uses plain
+/// <c>Texture'oren_hev_t.elf_vi_002'</c> (opaque).
 /// </summary>
 public sealed class Issue3538ElvenVillageArchAlphaEditModeTests
 {
     const string OrenPkg = "oren_hev_t";
     const string GodadPkg = "godad_catacomb_t";
     const float Cutoff127 = 0.49803922f;
+    const string GdsEntProps =
+        "Assets/Resources/Data/StaticMeshes/Oren_HEV_S/StaticMesh/O_E_GDS_Ent.props.txt";
+    const string ElfVi0002Mat =
+        "Assets/Resources/Data/Textures/oren_hev_t/Materials/elf_vi_0002.mat";
+    const string ElfVi0002Props =
+        "Assets/Resources/Data/Textures/oren_hev_t/Shader/elf_vi_0002.props.txt";
 
-    static readonly string[] OrenBareDecalTextures =
+    static readonly string[] OrenArchOpacityShaders =
     {
-        "elf_vi_002", "elf_vi_006", "elf_vi_022", "elf_vi_025", "elf_vi_026", "elf_vi_034",
-    };
-
-    static readonly string[] OrenOpacityShaderByTexture =
-    {
-        "elf_vi_0002", "elf_vi_0006", "efl_vi_022_shader", "elf_vi_025_shader", "elf_vi_026_shader", "elf_vi_034_shader",
+        "elf_vi_0002", "elf_vi_0006", "efl_vi_022_shader", "elf_vi_025_shader", "elf_vi_026_shader",
+        "elf_vi_034_shader",
     };
 
     [Test]
@@ -65,12 +70,28 @@ public sealed class Issue3538ElvenVillageArchAlphaEditModeTests
     [Test]
     public void O_E_GDS_Main_slot_elf_vi_002_is_bare_texture_role_not_shader()
     {
+        const string mainProps =
+            "Assets/Resources/Data/StaticMeshes/Oren_HEV_S/StaticMesh/O_E_GDS_Main.props.txt";
+        var refs = L2StaticMeshActorMaterialSlots.ParseMaterialRefs(File.ReadAllText(mainProps));
+        Assert.Greater(refs.Count, 16);
+        StringAssert.Contains("elf_vi_002", refs[16]);
         Assert.IsTrue(
             L2StaticMeshCommittedMatBinding.IsBareCommittedWorldTextureSlot("elf_vi_002"),
-            "retail StaticMesh props bind Texture, not Shader object name");
+            "retail hull binds Texture, not Shader object name");
         Assert.IsFalse(
             L2TwoSidedMaterials.TryGetPackageProps(OrenPkg, "elf_vi_002", out _),
             "bare slot must not have Shader props row");
+    }
+
+    [Test]
+    public void O_E_GDS_Ent_slot_16_binds_retail_opacity_shader_elf_vi_0002()
+    {
+        Assert.IsTrue(File.Exists(GdsEntProps), GdsEntProps);
+        var refs = L2StaticMeshActorMaterialSlots.ParseMaterialRefs(File.ReadAllText(GdsEntProps));
+        Assert.Greater(refs.Count, 16);
+        StringAssert.EndsWith("elf_vi_0002", refs[16], ignoreCase: true);
+        Assert.IsTrue(L2TwoSidedMaterials.TryGetPackageProps(OrenPkg, "elf_vi_0002", out _));
+        Assert.IsFalse(L2StaticMeshCommittedMatBinding.IsBareCommittedWorldTextureSlot("elf_vi_0002"));
     }
 
     [Test]
@@ -89,19 +110,47 @@ public sealed class Issue3538ElvenVillageArchAlphaEditModeTests
         Assert.IsFalse(L2Ue2MaterialApply.MaterialHasCommittedAlphaTest(mat), assetPath);
     }
 
-    [TestCaseSource(nameof(OrenBareDecalTextures))]
-    public void Oren_bare_decals_upgrade_to_opacity_shader_chain(string bareTexture)
+    [Test]
+    public void Oren_elf_vi_0002_shader_chain_is_opacity_blend_not_cutout()
     {
-        int i = System.Array.IndexOf(OrenBareDecalTextures, bareTexture);
-        string shaderName = OrenOpacityShaderByTexture[i];
+        Assert.IsTrue(File.Exists(ElfVi0002Props), ElfVi0002Props);
+        L2TwoSidedMaterials.EnsureLoaded();
         Assert.IsTrue(
-            L2TwoSidedMaterials.TryGetOpacityShaderForBareTexture(OrenPkg, bareTexture, out string mapped)
-                && mapped == shaderName,
-            bareTexture + " → " + shaderName);
+            L2TwoSidedMaterials.TryGetPackageChainProps(OrenPkg, "elf_vi_0002", out IReadOnlyDictionary<string, string> chain));
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(OrenPkg, "elf_vi_0002", chain);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
+        Assert.IsFalse(eval.AlphaTest);
+        Assert.IsTrue(L2Ue2MaterialApply.IsBlended(eval));
+        Assert.AreEqual(5, eval.SrcBlend);
+        Assert.AreEqual(10, eval.DstBlend);
+        Assert.IsTrue(eval.TwoSided);
+    }
 
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.BareCommittedWorldTexture(OrenPkg, bareTexture);
-        Assert.IsFalse(eval.AlphaTest, bareTexture + " must not AlphaTest via paired " + shaderName);
-        Assert.IsTrue(L2Ue2MaterialApply.IsBlended(eval), bareTexture + " OB_Normal Opacity blend");
-        Assert.IsTrue(eval.TwoSided, shaderName + " TwoSided");
+    [Test]
+    public void Oren_elf_vi_0002_committed_mat_serializes_opacity_blend()
+    {
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(ElfVi0002Mat);
+        Assert.IsNotNull(mat, ElfVi0002Mat);
+        Assert.IsFalse(L2Ue2MaterialApply.MaterialHasCommittedAlphaTest(mat), ElfVi0002Mat);
+        Assert.IsTrue(mat.HasProperty("_SrcBlend"), ElfVi0002Mat);
+        Assert.AreEqual(5f, mat.GetFloat("_SrcBlend"), 1e-5f, ElfVi0002Mat + " _SrcBlend");
+        Assert.AreEqual(10f, mat.GetFloat("_DstBlend"), 1e-5f, ElfVi0002Mat + " _DstBlend");
+        Assert.AreEqual(
+            (int)UnityEngine.Rendering.RenderQueue.Transparent,
+            mat.renderQueue,
+            ElfVi0002Mat + " queue");
+    }
+
+    [TestCaseSource(nameof(OrenArchOpacityShaders))]
+    public void Oren_arch_opacity_shader_props_exist_per_usx_imports(string shaderName)
+    {
+        string propsPath = $"Assets/Resources/Data/Textures/oren_hev_t/Shader/{shaderName}.props.txt";
+        Assert.IsTrue(File.Exists(propsPath), propsPath);
+        L2TwoSidedMaterials.EnsureLoaded();
+        Assert.IsTrue(L2TwoSidedMaterials.TryGetPackageChainProps(OrenPkg, shaderName, out var chain));
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(OrenPkg, shaderName, chain);
+        Assert.AreEqual(0, eval.Errors.Count, shaderName + ": " + string.Join("; ", eval.Errors));
+        Assert.IsFalse(eval.AlphaTest, shaderName);
+        Assert.IsTrue(L2Ue2MaterialApply.IsBlended(eval), shaderName + " OB_Normal Opacity");
     }
 }
