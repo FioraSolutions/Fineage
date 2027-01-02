@@ -416,14 +416,18 @@ def mesh_folder_for_texture_package(pkg_l: str) -> str | None:
     mesh_root = RES / "StaticMeshes"
     if not mesh_root.is_dir():
         return None
-    for child in mesh_root.iterdir():
-        if not child.is_dir() or len(child.name) < 3 or child.name[-2:] != "_S":
+    children = sorted(
+        (p for p in mesh_root.iterdir() if p.is_dir()),
+        key=lambda p: (p.name.lower(), p.name),
+    )
+    for child in children:
+        if len(child.name) < 3 or child.name[-2:] != "_S":
             continue
         derived = (child.name[:-2] + "_t").lower()
         if derived == want:
             return child.name
-    for child in mesh_root.iterdir():
-        if child.is_dir() and child.name.lower().endswith("_s"):
+    for child in children:
+        if child.name.lower().endswith("_s"):
             derived = (child.name[:-1] + "t").lower()
             if derived == want:
                 return child.name
@@ -441,11 +445,39 @@ def build_shader_slot_mesh_preferences(
         pkg, name, _ = shader_package_and_name(row["material_path"], row["mesh"])
         key = (pkg.lower(), name.lower())
         counts[key][row["mesh_package"].lower()] += 1
-    return {k: [mp for mp, _ in c.most_common()] for k, c in counts.items()}
+    return {
+        k: [mp for mp, _ in sorted(c.items(), key=lambda kv: (-kv[1], kv[0].lower(), kv[0]))]
+        for k, c in counts.items()
+    }
 
 
 def mat_path_to_asset(mat_path: Path) -> str:
     return "Assets/" + mat_path.relative_to(ASSETS).as_posix()
+
+
+def staticmesh_mat_mesh_folder(mat_path: Path) -> str | None:
+    parts = mat_path.parts
+    try:
+        return parts[parts.index("StaticMeshes") + 1].lower()
+    except ValueError:
+        return None
+
+
+def mesh_folder_has_mat_affinity(
+    folder_l: str,
+    pkg_l: str,
+    shader_stem: str,
+    *,
+    slot_mesh_preferences: dict[tuple[str, str], list[str]] | None,
+) -> bool:
+    texture_mesh = mesh_folder_for_texture_package(pkg_l)
+    if texture_mesh and texture_mesh.lower() == folder_l:
+        return True
+    if slot_mesh_preferences:
+        key = (pkg_l.lower(), shader_stem.lower())
+        if folder_l in slot_mesh_preferences.get(key, []):
+            return True
+    return False
 
 
 def pick_staticmesh_mat_among_hits(
@@ -458,11 +490,9 @@ def pick_staticmesh_mat_among_hits(
     if not hits:
         return None
     by_mesh_folder: dict[str, Path] = {}
-    for mat_path in hits:
-        parts = mat_path.parts
-        try:
-            folder = parts[parts.index("StaticMeshes") + 1].lower()
-        except ValueError:
+    for mat_path in sorted(hits, key=lambda p: p.as_posix().lower()):
+        folder = staticmesh_mat_mesh_folder(mat_path)
+        if folder is None:
             continue
         by_mesh_folder[folder] = mat_path
     key = (pkg_l.lower(), shader_stem.lower())
@@ -474,7 +504,14 @@ def pick_staticmesh_mat_among_hits(
             if mesh_pkg in by_mesh_folder:
                 return by_mesh_folder[mesh_pkg]
     if len(hits) == 1:
-        return hits[0]
+        folder = staticmesh_mat_mesh_folder(hits[0])
+        if folder is not None and mesh_folder_has_mat_affinity(
+            folder,
+            pkg_l,
+            shader_stem,
+            slot_mesh_preferences=slot_mesh_preferences,
+        ):
+            return hits[0]
     return None
 
 
@@ -485,7 +522,13 @@ def builder_mat_asset_path(
     *,
     slot_mesh_preferences: dict[tuple[str, str], list[str]] | None = None,
 ) -> str:
-    for pkg_dir in (RES / root).iterdir() if (RES / root).is_dir() else []:
+    root_path = RES / root
+    pkg_dirs = (
+        sorted((p for p in root_path.iterdir() if p.is_dir()), key=lambda p: (p.name.lower(), p.name))
+        if root_path.is_dir()
+        else []
+    )
+    for pkg_dir in pkg_dirs:
         if not pkg_dir.is_dir() or pkg_dir.name.lower() != pkg_l:
             continue
         mat_dir = pkg_dir / "Materials"
@@ -499,23 +542,27 @@ def builder_mat_asset_path(
             return "Assets/" + hits[0].relative_to(ASSETS).as_posix()
         if len(hits) > 1:
             raise SystemExit(f"ambiguous .mat for {pkg_l}/{shader_stem}: {[h.name for h in hits]}")
-    mesh_root = RES / "StaticMeshes"
-    if mesh_root.is_dir():
-        hits = [
-            m
-            for m in mesh_root.glob("**/Materials/*.mat")
-            if m.stem.lower() == shader_stem.lower() and not m.name.startswith("._")
-        ]
-        picked = pick_staticmesh_mat_among_hits(
-            hits, pkg_l, shader_stem, slot_mesh_preferences=slot_mesh_preferences
-        )
-        if picked is not None:
-            return mat_path_to_asset(picked)
-        if len(hits) > 1:
-            raise SystemExit(
-                f"ambiguous .mat for {pkg_l}/{shader_stem}: "
-                f"{[h.relative_to(RES).as_posix() for h in hits]}"
+    if root == "Textures":
+        mesh_root = RES / "StaticMeshes"
+        if mesh_root.is_dir():
+            hits = sorted(
+                (
+                    m
+                    for m in mesh_root.glob("**/Materials/*.mat")
+                    if m.stem.lower() == shader_stem.lower() and not m.name.startswith("._")
+                ),
+                key=lambda p: p.as_posix().lower(),
             )
+            picked = pick_staticmesh_mat_among_hits(
+                hits, pkg_l, shader_stem, slot_mesh_preferences=slot_mesh_preferences
+            )
+            if picked is not None:
+                return mat_path_to_asset(picked)
+            if len(hits) > 1:
+                raise SystemExit(
+                    f"ambiguous .mat for {pkg_l}/{shader_stem}: "
+                    f"{[h.relative_to(RES).as_posix() for h in hits]}"
+                )
     return ""
 
 

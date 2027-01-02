@@ -72,5 +72,65 @@ class BuilderMatAssetPathTests(unittest.TestCase):
                 self.assertEqual(want, got)
 
 
+class ShaderSlotMeshPreferenceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.mod = _load()
+
+    def test_tie_break_prefers_higher_count_then_lexicographic_mesh_package(self) -> None:
+        slots = [
+            {
+                "material_class": "Shader",
+                "material_path": "fork_pkg.ForkShader",
+                "mesh": "mesh_pkg.Group.mesh_a",
+                "mesh_package": "ZZ_Last",
+            },
+            {
+                "material_class": "Shader",
+                "material_path": "fork_pkg.ForkShader",
+                "mesh": "mesh_pkg.Group.mesh_b",
+                "mesh_package": "aa_first",
+            },
+            {
+                "material_class": "Shader",
+                "material_path": "fork_pkg.ForkShader",
+                "mesh": "mesh_pkg.Group.mesh_c",
+                "mesh_package": "aa_first",
+            },
+        ]
+        prefs = self.mod.build_shader_slot_mesh_preferences(slots)
+        self.assertEqual(["aa_first", "zz_last"], prefs[("fork_pkg", "forkshader")])
+
+
+class PickStaticmeshMatAmongHitsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.mod = _load()
+
+    def test_rejects_unrelated_single_hit_without_affinity(self) -> None:
+        unrelated = Path(
+            "/fake/l2-unity/Assets/Resources/Data/StaticMeshes/Unrelated_Package_S/Materials/foo_shader.mat"
+        )
+        picked = self.mod.pick_staticmesh_mat_among_hits(
+            [unrelated],
+            "texture_pkg_t",
+            "foo_shader",
+            slot_mesh_preferences={("texture_pkg_t", "foo_shader"): ["preferred_mesh_s"]},
+        )
+        self.assertIsNone(picked)
+
+    def test_accepts_single_hit_with_slot_preference_affinity(self) -> None:
+        related = Path(
+            "/fake/l2-unity/Assets/Resources/Data/StaticMeshes/preferred_mesh_s/Materials/foo_shader.mat"
+        )
+        picked = self.mod.pick_staticmesh_mat_among_hits(
+            [related],
+            "texture_pkg_t",
+            "foo_shader",
+            slot_mesh_preferences={("texture_pkg_t", "foo_shader"): ["preferred_mesh_s"]},
+        )
+        self.assertEqual(related, picked)
+
+
 if __name__ == "__main__":
     unittest.main()
