@@ -4,11 +4,15 @@ using UnityEngine;
 /// <summary>
 /// Shared retail cycle clock for player locomotion loops (<c>wait_*</c>, <c>atkwait_*</c>, <c>walk_*</c>, <c>run_*</c>):
 /// official seconds = <c>frame_count / rate</c> from <c>anim-sequences.tsv</c> (via <see cref="AnimNotifyTable"/>).
-/// Stationary loops slow the root <see cref="Animator.speed"/> to <c>unityClipLength / officialSeconds</c>;
-/// walk/run keep <c>AnimatorState.m_Speed</c> at 1 and use <c>walk_speed</c> / <c>run_speed</c> with the same import scale.
+/// Stationary loops drive the Animator float <see cref="IdleCycleRateParameter"/> (bound to wait/atkwait
+/// <c>m_Speed</c>) to <c>unityClipLength / officialSeconds</c> so root <see cref="Animator.speed"/> stays at
+/// <see cref="AnimPlayback.GestureRate"/> and crossfade wall-clock is not scaled. Walk/run keep state
+/// <c>m_Speed</c> at 1 and use <c>walk_speed</c> / <c>run_speed</c> with the same import scale.
 /// </summary>
 public static class PlayerLocomotionCycleTiming
 {
+    /// <summary>Player_Basic / Lobby_Basic wait and atkwait states bind state speed to this float.</summary>
+    public const string IdleCycleRateParameter = "speed";
     public static bool IsStationaryLocomotionState(string stateName)
     {
         if (string.IsNullOrEmpty(stateName))
@@ -125,16 +129,29 @@ public static class PlayerLocomotionCycleTiming
     {
         if (animator == null || !IsStationaryLocomotionState(stateName))
             return;
-        if (!TryStateAnimatorSpeed(animator, stateName, out float speed, out _))
+        if (animator.IsInTransition(0))
             return;
-        ApplyRootAnimatorSpeed(animator, speed);
+        if (!TryStateAnimatorSpeed(animator, stateName, out float cycleRate, out _))
+            return;
+        ApplyIdleCycleRate(animator, cycleRate);
     }
 
-    public static void RestoreRootAnimatorSpeedAfterStationary(Animator animator)
+    /// <summary>Restores idle cycle float after leaving wait/atkwait; root speed is unchanged.</summary>
+    public static void RestoreIdleCycleRateAfterStationary(Animator animator)
     {
         if (animator == null)
             return;
-        ApplyRootAnimatorSpeed(animator, AnimPlayback.GestureRate);
+        ApplyIdleCycleRate(animator, AnimPlayback.GestureRate);
+    }
+
+    public static bool TryRefreshIdleCycleRate(Animator animator, string stateName)
+    {
+        if (animator == null || !IsStationaryLocomotionState(stateName))
+            return false;
+        if (!TryStateAnimatorSpeed(animator, stateName, out float cycleRate, out _))
+            return false;
+        ApplyIdleCycleRate(animator, cycleRate);
+        return true;
     }
 
     public static bool TryFindStateClip(Animator animator, string stateName, out AnimationClip clip)
@@ -143,15 +160,15 @@ public static class PlayerLocomotionCycleTiming
         return clip != null;
     }
 
-    static void ApplyRootAnimatorSpeed(Animator animator, float speed)
+    static void ApplyIdleCycleRate(Animator animator, float cycleRate)
     {
         BaseAnimationController body = animator.GetComponent<BaseAnimationController>();
         if (body == null)
             body = animator.GetComponentInParent<BaseAnimationController>();
         if (body != null)
-            body.SetAnimatorSpeed(speed);
-        else
-            AnimPlayback.SetAnimatorSpeed(animator, speed);
+            body.SetIdleCycleRate(cycleRate);
+        else if (AnimatorBoolSet.HasFloat(animator, IdleCycleRateParameter))
+            animator.SetFloat(IdleCycleRateParameter, cycleRate);
     }
 
     static string ResolveMeshAnimationHint(Animator animator)

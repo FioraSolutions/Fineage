@@ -62,6 +62,8 @@ public static partial class PlayerLocomotionCrossFade
             return false;
         }
 
+        // Locomotion crossfades use fixed wall-clock; wait/atkwait cycle rate must not scale the blend via root speed.
+        AnimPlayback.RestoreAnimatorSpeed(controller);
         float duration = fixedDuration ?? LocomotionCrossFadeSettings.ResolveDuration(stateName, controller);
         controller.CrossFadeInFixedTime(stateName, duration);
         return true;

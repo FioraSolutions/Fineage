@@ -96,6 +96,11 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
                 {
                     AnimPlayback.PrepareGesture(controller);
                 }
+                else if (family == PlayerLocomotionFamily.Wait)
+                {
+                    AnimPlayback.RestoreAnimatorSpeed(controller);
+                    PlayerLocomotionCycleTiming.TryRefreshIdleCycleRate(controller.GetAnimator(), locoStateName);
+                }
                 controller.SnapToState(Animator.StringToHash(locoStateName));
                 return;
             }
@@ -111,6 +116,11 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
             {
                 float releaseFade = LocomotionCrossFadeSettings.ResolveDuration(locoStateName, controller);
                 ReleaseBodyToLocomotion(objectId, releaseFade);
+            }
+            else if (family == PlayerLocomotionFamily.Wait)
+            {
+                AnimPlayback.RestoreAnimatorSpeed(controller);
+                PlayerLocomotionCycleTiming.TryRefreshIdleCycleRate(controller.GetAnimator(), locoStateName);
             }
 
             if (PlayerLocomotionCrossFade.ShouldSkip(controller, locoStateName, GetCurrentAnimationName(objectId)))
@@ -134,6 +144,8 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
                 LocomotionRates.Refresh(GetModel(objectId).GetActor());
                 ResetMagicCastTriggers(controller);
             }
+            else if (family == PlayerLocomotionFamily.Wait)
+                PlayerLocomotionCycleTiming.TryRefreshIdleCycleRate(controller.GetAnimator(), locoStateName);
             float fadeDuration = LocomotionCrossFadeSettings.ResolveDuration(locoStateName, controller);
             PlayerLocomotionCrossFade.TryPlay(controller, locoStateName, fadeDuration);
             // Debug.Log(
