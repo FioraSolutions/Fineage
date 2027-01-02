@@ -54,14 +54,14 @@ public partial class CharacterInfoWindow
             _nameLabel.text = identity.Name;
 
         if (_clanLabel != null)
-            _clanLabel.text = "No Clan";
+            _clanLabel.text = TryGetDefaultClanName(out string noClan) ? noClan : string.Empty;
 
         // Interlude txtLvName: "14 Dwarven Fighter"
         if (_levelLabel != null)
             _levelLabel.text = $"{stats.Level} {LobbyCharacterText.ClassLabel(identity.PlayerClass)}";
 
         if (_statusLabel != null)
-            _statusLabel.text = "Vagabond";
+            _statusLabel.text = TryGetDefaultRankName(out string rank) ? rank : string.Empty;
     }
 
     void UpdateStatsInterlude(PlayerStats stats)

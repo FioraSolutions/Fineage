@@ -76,6 +76,8 @@ public partial class CharacterInfoWindow
         WireMainWndTab(3, OpenActionsTab);
         WireMainWndTab(4, OpenClanTab);
         WireMainWndTab(5, OpenQuestTab);
+        EnsureDetailStatusLocaleHook();
+        ApplyDetailStatusStaticLabels();
         SelectMainTab(1, updateTitle: true);
         ShowMainPanel(1);
     }
