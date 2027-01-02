@@ -1,11 +1,26 @@
 using System.Collections.Generic;
+using Fineage.Net.Contract;
 using NUnit.Framework;
+using UnityEngine.TestTools;
 
 /// <summary>#3018: QuestTreeWnd collapses completed stages and expands the new active stage when StepProg advances.</summary>
 public sealed class QuestTreeWndStageExpand3018EditModeTests
 {
     const int WolfPelts = 258;
     const int OtherQuest = 151;
+
+    [Test]
+    public void Q258_WolfPelts_StepAdvance_CollapsesCollectStageAndExpandsReturn()
+    {
+        var expandedQuests = new List<int> { WolfPelts };
+        var expandedSteps = new HashSet<long> { QuestTreeJournal.StepKey(WolfPelts, 1) };
+
+        Assert.IsTrue(QuestTreeJournal.TryApplyStepProgressExpansion(
+            WolfPelts, previousStepProg: 1, newStepProg: 2, expandedQuests, expandedSteps));
+
+        Assert.IsFalse(expandedSteps.Contains(QuestTreeJournal.StepKey(WolfPelts, 1)));
+        Assert.IsTrue(expandedSteps.Contains(QuestTreeJournal.StepKey(WolfPelts, 2)));
+    }
 
     [Test]
     public void StepProgress_OnOneQuest_DoesNotChangeOtherQuestExpansion()
@@ -83,6 +98,36 @@ public sealed class QuestTreeWndStageExpand3018EditModeTests
         Assert.IsFalse(changed);
         Assert.AreEqual(1, expandedSteps.Count);
         Assert.IsTrue(expandedSteps.Contains(QuestTreeJournal.StepKey(WolfPelts, 1)));
+    }
+
+    [Test]
+    public void ShowQuestMark_RaisesCurrentQuestSelected_ForActiveQuest()
+    {
+        var mask = new byte[QuestMarkResolver.CompletedMaskBytes];
+        QuestJournalState.Reset();
+        QuestJournalState.ApplyQuestList(new QuestListNetMsg
+        {
+            Active = new[]
+            {
+                new QuestJournalEntryNet { QuestId = WolfPelts, Cond = 2, State = 1 },
+            },
+            CompletedMask = mask,
+        });
+
+        int selected = -1;
+        void OnSelected(int questId) => selected = questId;
+        QuestJournalState.CurrentQuestSelected += OnSelected;
+        try
+        {
+            LogAssert.Expect(UnityEngine.LogType.Error, "[Quest] ShowQuestMark but HudNotificationButtons is not bound.");
+            NetQuestFxApply.ApplyShowQuestMark(new ShowQuestMarkNetMsg { QuestId = WolfPelts });
+            Assert.AreEqual(WolfPelts, selected);
+        }
+        finally
+        {
+            QuestJournalState.CurrentQuestSelected -= OnSelected;
+            QuestJournalState.Reset();
+        }
     }
 
     static void SyncQuest(
