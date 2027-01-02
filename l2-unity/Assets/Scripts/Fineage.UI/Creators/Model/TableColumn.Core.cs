@@ -2,6 +2,11 @@
 
 public partial class TableColumn
 {
+    public TableColumn(bool alignTextCenter, string nameColumn, float width, List<string> listData)
+        : this(alignTextCenter, nameColumn, width, listData, 0f)
+    {
+    }
+
     public TableColumn(bool alignTextCenter, string nameColumn, float width, List<string> listData, float leftIndent)
     {
         _alignTextCenter = alignTextCenter;

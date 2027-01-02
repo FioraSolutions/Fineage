@@ -254,7 +254,7 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
         }
         finally
         {
-            Object.DestroyImmediate(root);
+            UnityEngine.Object.DestroyImmediate(root);
         }
     }
 

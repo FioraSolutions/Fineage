@@ -129,7 +129,7 @@ public static class SkillVisualEffectDispatch
         return SkillVisualRuntime.TryLoadPrefab(assetKey, out prefab, out path);
     }
 
-    static int ResolveEffectTargetId(Entity entity, int packetTargetId, Skillgrp grp)
+    public static int ResolveEffectTargetId(Entity entity, int packetTargetId, Skillgrp grp)
     {
         if (entity == null || entity.Identity == null)
             return 0;
