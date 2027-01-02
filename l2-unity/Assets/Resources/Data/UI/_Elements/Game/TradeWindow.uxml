@@ -1,9 +1,10 @@
 ﻿<engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
     <!--
         Hosts the retail TradeWnd. The plate (Trade_Back 256×471), the three ItemWindows
         (InventoryList 6×4, MyList 6×3, OtherList 6×3), InvenWeight, MoveButton, TargetName and the
         OK / Cancel buttons are all placed by InterludeWindowLayout from docs/ui-original/TradeWnd.json.
         Nothing is authored here: a second tree would fight the xdat placement (two layouts, one window).
     -->
-    <engine:VisualElement name="TradeWnd" picking-mode="Position" />
+    <engine:VisualElement name="TradeWnd" class="il-native-trade-window" picking-mode="Position" />
 </engine:UXML>

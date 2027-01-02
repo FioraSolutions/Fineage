@@ -1,7 +1,7 @@
 <engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
     <!-- Frame, 328x328 map hole, and buttons come from InterludeWindowLayout MinimapWnd. -->
-    <engine:VisualElement name="MinimapWnd" picking-mode="Position">
-        <engine:VisualElement name="map-host" picking-mode="Position" />
+    <engine:VisualElement name="MinimapWnd" class="il-native-minimap-window" picking-mode="Position">
+        <engine:VisualElement name="map-host" class="il-native-minimap-map-host" picking-mode="Position" />
     </engine:VisualElement>
 </engine:UXML>
