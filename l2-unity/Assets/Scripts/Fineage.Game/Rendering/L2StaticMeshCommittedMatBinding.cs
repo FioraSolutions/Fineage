@@ -39,6 +39,49 @@ public static class L2StaticMeshCommittedMatBinding
         mat == null || IsUrpLitImporterPlaceholder(mat);
 
     /// <summary>
+    /// <c>Assets/Resources/...</c> committed mat path from
+    /// <see cref="L2StaticMeshMaterialRole.CommittedMatIndexRelative"/> to a
+    /// <see cref="Resources.Load{T}"/> path (no extension).
+    /// </summary>
+    public static string CommittedMatPathToResourcesRelative(string assetsResourcesMatPath)
+    {
+        if (string.IsNullOrEmpty(assetsResourcesMatPath))
+            return null;
+        string path = assetsResourcesMatPath.Replace('\\', '/');
+        const string prefix = "Assets/Resources/";
+        if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            return null;
+        path = path.Substring(prefix.Length);
+        if (path.EndsWith(".mat", StringComparison.OrdinalIgnoreCase))
+            path = path.Substring(0, path.Length - 4);
+        return path;
+    }
+
+    /// <summary>
+    /// Canonical world material from the committed-mat index (player + editor).
+    /// FBX <c>StaticMeshes/*/Materials</c> URP Lit forks are not upgraded from their own serialized state.
+    /// </summary>
+    public static bool TryLoadCommittedWorldMaterial(string package, string shaderMaterialName, out Material material)
+    {
+        material = null;
+        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(shaderMaterialName))
+            return false;
+        if (!L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(package, shaderMaterialName, out string matPath))
+            return false;
+        string resourcePath = CommittedMatPathToResourcesRelative(matPath);
+        if (string.IsNullOrEmpty(resourcePath))
+        {
+            Debug.LogError("[StaticMesh] committed mat path is not under Assets/Resources/: " + matPath);
+            return false;
+        }
+        material = Resources.Load<Material>(resourcePath);
+        if (material == null)
+            Debug.LogError("[StaticMesh] committed mat missing at Resources/" + resourcePath
+                + " (index " + matPath + ")");
+        return material != null;
+    }
+
+    /// <summary>
     /// FBX / texture import often leaves <c>m_Name</c> as the stock URP Lit label while the asset file
     /// stem is the UE2 shader or texture name. Bind paths must use the stem, not <see cref="Material.name"/>.
     /// </summary>

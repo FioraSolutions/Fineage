@@ -40,6 +40,21 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
         s_sourceByOwned.Clear();
     }
 
+    /// <summary>
+    /// Baked map binds (e.g. additive l2_lobby) call <see cref="RebuildHierarchyAll"/> before
+    /// <see cref="World"/> or the login camera add this component; ensure one exists first.
+    /// </summary>
+    public static void EnsureOn(GameObject host)
+    {
+        if (host == null)
+            return;
+        if (host.GetComponent<L2Ue2MaterialRuntime>() != null)
+            return;
+        if (FindObjectsByType<L2Ue2MaterialRuntime>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Length > 0)
+            return;
+        host.AddComponent<L2Ue2MaterialRuntime>();
+    }
+
     void OnEnable()
     {
         SceneManager.sceneLoaded += OnSceneLoaded;
@@ -295,6 +310,9 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
         HashSet<int> appliedThisPass,
         ref bool dirty)
     {
+        if (L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(source)
+            && L2StaticMeshCommittedMatBinding.TryLoadCommittedWorldMaterial(propsPackage, name, out Material committed))
+            source = committed;
         int sourceId = source.GetInstanceID();
         Material inst = Instance(source);
         if (appliedThisPass.Add(sourceId))
