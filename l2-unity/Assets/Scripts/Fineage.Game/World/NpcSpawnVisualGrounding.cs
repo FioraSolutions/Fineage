@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -39,13 +40,101 @@ public static class NpcSpawnVisualGrounding
     static bool TryComputeRequiredWorldOffset(Transform root, out float worldYOffset)
     {
         worldYOffset = 0f;
-        if (PawnPlacement.TryMeasureFootClearance(root, out float footClearance))
-            return TryWorldOffsetForClearance(footClearance, out worldYOffset);
+        float clearance = float.PositiveInfinity;
+        bool have = false;
 
-        if (TryMeasureRendererBottomClearance(root, out float bottomClearance))
-            return TryWorldOffsetForClearance(bottomClearance, out worldYOffset);
+        if (TryMeasureSpawnFootClearance(root, out float footClearance))
+        {
+            clearance = footClearance;
+            have = true;
+        }
 
-        return false;
+        // When foot bones sit above the visible sole (bind pose / bad rig), mesh bounds still hang below the root.
+        if (TryMeasureRendererBottomClearance(root, out float bottomClearance)
+            && (!have || bottomClearance < clearance))
+        {
+            clearance = bottomClearance;
+            have = true;
+        }
+
+        if (!have)
+            return false;
+
+        return TryWorldOffsetForClearance(clearance, out worldYOffset);
+    }
+
+    /// <summary>
+    /// Foot clearance for spawn grounding: min across the base Wait cycle, not bind pose only (#1846).
+    /// </summary>
+    static bool TryMeasureSpawnFootClearance(Transform root, out float clearance)
+    {
+        clearance = 0f;
+        if (root == null)
+            return false;
+
+        Animator animator = root.GetComponentInChildren<Animator>(true);
+        AnimationClip wait = ResolveNpcBaseWaitClip(animator);
+        bool animatorWasEnabled = animator != null && animator.enabled;
+        if (animator != null)
+            animator.enabled = false;
+
+        bool measured;
+        try
+        {
+            if (wait != null
+                && PawnPlacement.TryMeasureLowestFootClearanceDuringClip(
+                    root.gameObject, wait, 8, out float lowest))
+            {
+                clearance = lowest;
+                measured = true;
+            }
+            else
+                measured = PawnPlacement.TryMeasureFootClearance(root, out clearance);
+        }
+        finally
+        {
+            if (animator != null)
+            {
+                animator.enabled = animatorWasEnabled;
+                if (animatorWasEnabled && wait != null)
+                {
+                    int waitHash = Animator.StringToHash("wait");
+                    if (animator.HasState(0, waitHash))
+                    {
+                        animator.Play(waitHash, 0, 0f);
+                        animator.Update(0f);
+                    }
+                }
+            }
+        }
+
+        return measured;
+    }
+
+    static AnimationClip ResolveNpcBaseWaitClip(Animator animator)
+    {
+        if (animator == null)
+            return null;
+        var ov = animator.runtimeAnimatorController as AnimatorOverrideController;
+        if (ov == null)
+            return null;
+
+        var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>();
+        ov.GetOverrides(pairs);
+        for (int i = 0; i < pairs.Count; i++)
+        {
+            AnimationClip slot = pairs[i].Key;
+            if (slot == null)
+                continue;
+            if (!LocomotionGait.SameLocomotionTake(slot.name, "wait")
+                && !LocomotionGait.SameLocomotionTake(slot.name, "wait_Hand"))
+                continue;
+            AnimationClip clip = pairs[i].Value ?? slot;
+            if (clip != null)
+                return clip;
+        }
+
+        return null;
     }
 
     static bool TryWorldOffsetForClearance(float clearance, out float worldYOffset)
