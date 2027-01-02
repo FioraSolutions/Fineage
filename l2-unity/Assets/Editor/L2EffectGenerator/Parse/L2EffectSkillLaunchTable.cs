@@ -28,6 +28,8 @@ public static class L2EffectSkillLaunchTable
         public float Scale;
         public bool HasScale;
         public bool OnTarget;
+        /// <summary>Set when skill-effects.tsv on_target column is non-empty.</summary>
+        public bool HasOnTarget;
     }
 
     private static List<LaunchRow> _rows;
@@ -876,7 +878,7 @@ public static class L2EffectSkillLaunchTable
             return EffectAttachmentPoint.TargetCenter;
         }
 
-        bool onTarget = row != null && row.OnTarget;
+        bool onTarget = ResolveEffectiveOnTarget(row, phase);
         if (onTarget || IsBlessingBeamPart(planned) || IsShootVisualSuffix(suffix))
         {
             return EffectAttachmentPoint.TargetCenter;
@@ -892,9 +894,7 @@ public static class L2EffectSkillLaunchTable
             case 3:
                 return EffectAttachmentPoint.LeftWeaponSocket;
             case 9:
-                return SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
-                    SkillVisualAttachOnRules.NormalizeLaunchPhase(phase),
-                    row != null ? row.EffectClass : string.Empty);
+                return ResolveGeneratorAttachOnNine(suffix, phase);
             default:
                 if (isProjectile ||
                     string.Equals(suffix, "_pr", StringComparison.Ordinal) ||
@@ -905,6 +905,46 @@ public static class L2EffectSkillLaunchTable
 
                 return EffectAttachmentPoint.CasterRoot;
         }
+    }
+
+    /// <summary>
+    /// Interlude attach_on=9 for baked composites (center/root anchors on shot/explosion and casting).
+    /// Runtime catalog trail sockets use <see cref="SkillVisualAttachOnRules.ResolveAttachOnNineTrail"/> instead.
+    /// </summary>
+    static EffectAttachmentPoint ResolveGeneratorAttachOnNine(string suffix, string phase)
+    {
+        if (string.Equals(phase, "ShotAction", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(suffix, "_cs", StringComparison.OrdinalIgnoreCase))
+        {
+            return EffectAttachmentPoint.CasterCenter;
+        }
+
+        if (string.Equals(phase, "ShotAction", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(phase, "ExplosionAction", StringComparison.OrdinalIgnoreCase))
+        {
+            return EffectAttachmentPoint.TargetCenter;
+        }
+
+        return string.Equals(suffix, "_ca", StringComparison.Ordinal)
+            ? EffectAttachmentPoint.CasterRoot
+            : EffectAttachmentPoint.CasterCenter;
+    }
+
+    /// <summary>Matches H5 placement default when bSpawnOnTarget is omitted (SkillVisualCatalog.H5DefaultSpawnOnTarget).</summary>
+    static bool ResolveEffectiveOnTarget(LaunchRow row, string phase)
+    {
+        if (row != null && row.HasOnTarget)
+        {
+            return row.OnTarget;
+        }
+
+        if (string.Equals(phase, "ShotAction", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(phase, "ExplosionAction", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return false;
     }
 
     private static bool ShouldFollow(
@@ -1004,8 +1044,12 @@ public static class L2EffectSkillLaunchTable
             if (cols.Length > 7)
             {
                 string onTarget = cols[7].Trim();
-                row.OnTarget = onTarget == "1" ||
-                               string.Equals(onTarget, "true", StringComparison.OrdinalIgnoreCase);
+                if (onTarget.Length > 0)
+                {
+                    row.HasOnTarget = true;
+                    row.OnTarget = onTarget == "1" ||
+                                   string.Equals(onTarget, "true", StringComparison.OrdinalIgnoreCase);
+                }
             }
 
             rows.Add(row);

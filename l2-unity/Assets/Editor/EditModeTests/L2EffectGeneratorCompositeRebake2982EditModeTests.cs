@@ -13,30 +13,49 @@ public sealed class L2EffectGeneratorCompositeRebake2982EditModeTests
     const string SourceRoot = "Assets/Resources/Data/Effects/m_u000_c_v35";
     const string ScratchRoot = "Assets/Editor/EditModeTests/_scratch2982/m_u000_c_v35";
 
-    [SetUp]
-    public void SetUp()
-    {
-        TearDownScratch();
-        CopyEffectTree(SourceRoot, ScratchRoot);
-        AssetDatabase.Refresh();
-    }
-
     [TearDown]
     public void TearDown()
     {
-        TearDownScratch();
+        TearDownScratchPath(ScratchRoot);
+        TearDownScratchPath("Assets/Editor/EditModeTests/_scratch2982/bl_berserker_spirit_v1062");
+        TearDownScratchPath("Assets/Editor/EditModeTests/_scratch2982/m_u003_a_v1090");
     }
 
     [Test]
     public void Rebake_skill_35_in_scratch_matches_committed_whole_tree()
     {
-        string expected = SnapshotEffectTree(SourceRoot);
+        AssertRebakeMatchesCommitted(SourceRoot, ScratchRoot, EffectName, SkillVisualId);
+    }
+
+    [Test]
+    public void Rebake_berserker_1062_in_scratch_matches_committed_whole_tree()
+    {
+        const string root = "Assets/Resources/Data/Effects/bl_berserker_spirit_v1062";
+        const string scratch = "Assets/Editor/EditModeTests/_scratch2982/bl_berserker_spirit_v1062";
+        AssertRebakeMatchesCommitted(root, scratch, "bl_berserker_spirit_v1062", 1062);
+    }
+
+    [Test]
+    public void Rebake_vampiric_1090_in_scratch_matches_committed_whole_tree()
+    {
+        const string root = "Assets/Resources/Data/Effects/m_u003_a_v1090";
+        const string scratch = "Assets/Editor/EditModeTests/_scratch2982/m_u003_a_v1090";
+        AssertRebakeMatchesCommitted(root, scratch, "m_u003_a_v1090", 1090);
+    }
+
+    void AssertRebakeMatchesCommitted(string sourceRoot, string scratchRoot, string effectName, int skillVisualId)
+    {
+        TearDownScratchPath(scratchRoot);
+        CopyEffectTree(sourceRoot, scratchRoot);
+        AssetDatabase.Refresh();
+
+        string expected = SnapshotEffectTree(sourceRoot);
 
         L2EffectGeneratorFolderBuilder.BuildResult result =
             L2EffectGeneratorFolderBuilder.CreateFromFolder(
-                ScratchRoot,
-                EffectName,
-                SkillVisualId,
+                scratchRoot,
+                effectName,
+                skillVisualId,
                 bindToGlobalEffect: false);
         for (int i = 0; i < result.LogLines.Count; i++)
         {
@@ -44,21 +63,26 @@ public sealed class L2EffectGeneratorCompositeRebake2982EditModeTests
         }
 
         Assert.IsTrue(result.Success, result.ErrorMessage);
-        string actual = SnapshotEffectTree(ScratchRoot);
-        Assert.AreEqual(expected, actual, "Rebake must match committed prefabs (composite parts, timing, emitters).");
+        string actual = SnapshotEffectTree(scratchRoot);
+        Assert.AreEqual(
+            expected,
+            actual,
+            "Rebake must match committed prefabs (composite parts, timing, emitters, sorting).");
     }
 
-    static void TearDownScratch()
+    static void TearDownScratchPath(string scratchRoot)
     {
-        if (AssetDatabase.IsValidFolder(ScratchRoot))
+        if (!AssetDatabase.IsValidFolder(scratchRoot))
         {
-            FileUtil.DeleteFileOrDirectory(ScratchRoot);
-            FileUtil.DeleteFileOrDirectory(ScratchRoot + ".meta");
-            string parent = Path.GetDirectoryName(ScratchRoot)?.Replace('\\', '/');
-            if (!string.IsNullOrEmpty(parent))
-            {
-                FileUtil.DeleteFileOrDirectory(parent + ".meta");
-            }
+            return;
+        }
+
+        FileUtil.DeleteFileOrDirectory(scratchRoot);
+        FileUtil.DeleteFileOrDirectory(scratchRoot + ".meta");
+        string parent = Path.GetDirectoryName(scratchRoot)?.Replace('\\', '/');
+        if (!string.IsNullOrEmpty(parent))
+        {
+            FileUtil.DeleteFileOrDirectory(parent + ".meta");
         }
 
         AssetDatabase.Refresh();
@@ -126,6 +150,19 @@ public sealed class L2EffectGeneratorCompositeRebake2982EditModeTests
             for (int g = 0; g < groups.Length; g++)
             {
                 AppendParticleGroupSnapshot(lines, groups[g]);
+            }
+
+            Renderer[] renderers = prefab.GetComponentsInChildren<Renderer>(true);
+            System.Array.Sort(renderers, (a, b) => string.CompareOrdinal(a.name, b.name));
+            for (int ri = 0; ri < renderers.Length; ri++)
+            {
+                Renderer renderer = renderers[ri];
+                if (renderer == null)
+                {
+                    continue;
+                }
+
+                lines.Add("  renderer_sort\t" + renderer.name + "\t" + renderer.sortingOrder);
             }
         }
 
