@@ -17,6 +17,8 @@ public sealed class AquaSwirlSkillSoundEditModeTests
     const string FlatExplosionPath = "Data/Sounds/SkillSound/aqua_swirl_explosion";
     const string FlatCastStemPath = "Data/Sounds/SkillSound/aqua_swirl_cast";
 
+    Func<string, AudioClip> _previousLoadClip;
+
     [SetUp]
     public void SetUp()
     {
@@ -24,11 +26,16 @@ public sealed class AquaSwirlSkillSoundEditModeTests
         string wavePath = Path.Combine(Application.streamingAssetsPath, OfficialWaveTable.RelativePath);
         Assert.IsTrue(File.Exists(wavePath), "missing " + OfficialWaveTable.RelativePath);
         OfficialWaveTable.LoadFrom(File.ReadAllText(wavePath), wavePath);
+
+        _previousLoadClip = InterludeSfxBridge.LoadClip;
+        InterludeSfxBridge.LoadClip = path =>
+            string.IsNullOrEmpty(path) ? null : Resources.Load<AudioClip>(path);
     }
 
     [TearDown]
     public void TearDown()
     {
+        InterludeSfxBridge.LoadClip = _previousLoadClip;
         OfficialWaveTable.ClearForTests();
     }
 
