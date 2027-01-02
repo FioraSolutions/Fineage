@@ -27,6 +27,9 @@ public sealed class TerrainHeightmapSamples
         return _samples[fileRow * Width + iu];
     }
 
+    /// <summary>Flat ushort buffer in BMP file row order (for <see cref="L2Ue2Terrain.TryHeightAt"/>).</summary>
+    public ushort[] CopyFileOrderSamples() => (ushort[])_samples.Clone();
+
     public static TerrainHeightmapSamples ReadBmp(string assetRelativePath, string tileId)
     {
         string who = string.IsNullOrEmpty(tileId) ? "(unknown tile)" : tileId;
