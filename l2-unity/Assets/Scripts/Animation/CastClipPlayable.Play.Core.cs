@@ -134,7 +134,8 @@ public sealed partial class CastClipPlayable
         _spAtkCombat = false;
         _speed = 1f;
         _clipLength = clip.length;
-        BindClock();
+        if (!TryBindClock())
+            return false;
         _enterTime = Now;
         _lastSample = 0f;
         _finalShot = false;

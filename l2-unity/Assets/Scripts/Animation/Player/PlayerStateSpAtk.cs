@@ -3,7 +3,10 @@ using UnityEngine;
 
 public partial class PlayerStateSpAtk : StateMachineBehaviour
 {
-    static IAnimationManager Animations(Animator animator) => BaseAnimationController.RequireAnimationManager(animator);
+    static IAnimationManager Animations(Animator animator) =>
+        BaseAnimationController.TryResolveAnimationManager(animator, out IAnimationManager manager)
+            ? manager
+            : null;
     private float _eventHitTimeInClip;
     private float _linearPatkSpd = 1f;
     private bool _isSwitchIdle;

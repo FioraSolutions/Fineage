@@ -2,7 +2,10 @@ using UnityEngine;
 
 public partial class PlayerStateJAtk : StateMachineBehaviour
 {
-    static IAnimationManager Animations(Animator animator) => BaseAnimationController.RequireAnimationManager(animator);
+    static IAnimationManager Animations(Animator animator) =>
+        BaseAnimationController.TryResolveAnimationManager(animator, out IAnimationManager manager)
+            ? manager
+            : null;
     private const string JATK_TIMING_LOG = "[JATK_TIMING]";
     private const string JATK_EARLY_LOG = "[JATK_EARLY]";
 

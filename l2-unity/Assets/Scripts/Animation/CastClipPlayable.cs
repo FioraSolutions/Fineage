@@ -55,6 +55,31 @@ public sealed partial class CastClipPlayable
         _clock = PhaseManager.Clock;
     }
 
+    /// <summary>Lobby one-shots and teardown: bind clock when wired, otherwise skip without throwing.</summary>
+    bool TryBindClock()
+    {
+        if (_owner == null || !_owner.TryGetAnimationManager(out IAnimationManager manager))
+        {
+            if (_owner != null
+                && _animator != null
+                && _animator.isActiveAndEnabled
+                && _owner.gameObject.activeInHierarchy)
+            {
+                Debug.LogError(
+                    "[CastClip] PlayOneShot missing IAnimationManager on pawn '"
+                    + _owner.name
+                    + "' objectId="
+                    + _owner.ObjectId
+                    + " — spawn must call SetAnimationManager before one-shot playback.");
+            }
+
+            return false;
+        }
+
+        _clock = manager.Clock;
+        return _clock != null;
+    }
+
     /// <summary>The phase lease this playback was started under (captured in TryPlay*).</summary>
     PhaseToken _phaseToken;
 

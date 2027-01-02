@@ -4,7 +4,10 @@ using System.Collections;
 
 public partial class MonsterStateDamageACtion : MonsterStateBase
 {
-    static IAnimationManager Animations(Animator animator) => BaseAnimationController.RequireAnimationManager(animator);
+    static IAnimationManager Animations(Animator animator) =>
+        BaseAnimationController.TryResolveAnimationManager(animator, out IAnimationManager manager)
+            ? manager
+            : null;
     private float _startTime = -1;
     private float _endTime = -1;
     private float _remainingTime = 0f;
