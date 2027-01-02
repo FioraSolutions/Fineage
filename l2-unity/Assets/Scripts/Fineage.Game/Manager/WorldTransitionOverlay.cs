@@ -73,7 +73,7 @@ public static class WorldTransitionOverlay
             return;
         }
 
-        L10nUiBinder.SetText(_loadingLabel, LoadingOverlayTextKey);
+        _loadingLabel.text = FineageLocalization.Get(LoadingOverlayTextKey);
         EnsureLoadingLocaleHook();
     }
 
@@ -89,7 +89,7 @@ public static class WorldTransitionOverlay
     {
         if (_loadingLabel == null)
             return;
-        L10nUiBinder.SetText(_loadingLabel, LoadingOverlayTextKey);
+        _loadingLabel.text = FineageLocalization.Get(LoadingOverlayTextKey);
     }
 
     static void Ensure()
