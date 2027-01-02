@@ -425,6 +425,16 @@ def builder_mat_asset_path(pkg_l: str, shader_stem: str, root: str) -> str:
             return "Assets/" + hits[0].relative_to(ASSETS).as_posix()
         if len(hits) > 1:
             raise SystemExit(f"ambiguous .mat for {pkg_l}/{shader_stem}: {[h.name for h in hits]}")
+    if root == "Textures":
+        mesh_root = RES / "StaticMeshes"
+        if mesh_root.is_dir():
+            hits = [
+                m
+                for m in mesh_root.glob("**/Materials/*.mat")
+                if m.stem.lower() == shader_stem.lower() and not m.name.startswith("._")
+            ]
+            if len(hits) == 1:
+                return "Assets/" + hits[0].relative_to(ASSETS).as_posix()
     return ""
 
 
