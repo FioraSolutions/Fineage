@@ -20,7 +20,7 @@ public static partial class L2AnimClipPipeline
         if (clip == null)
             return false;
 
-        float dt = 1f / Mathf.Max(1f, clip.frameRate);
+        float dt = ResolveLoopSeamDeltaSeconds(clip);
         bool changed = CloseLoopSeamNativeCurves(clip, dt);
         changed |= CloseLoopSeamFloatCurves(clip, dt);
         return changed;
@@ -31,7 +31,7 @@ public static partial class L2AnimClipPipeline
         if (clip == null)
             return false;
 
-        float dt = 1f / Mathf.Max(1f, clip.frameRate);
+        float dt = ResolveLoopSeamDeltaSeconds(clip);
         if (NativeCurvesNeedLoopSeamClose(clip, dt))
             return true;
         return FloatCurvesNeedLoopSeamClose(clip, dt);
@@ -230,6 +230,16 @@ public static partial class L2AnimClipPipeline
         }
 
         return changed;
+    }
+
+    static float ResolveLoopSeamDeltaSeconds(AnimationClip clip)
+    {
+        AnimNotifyTable.Load();
+        string owner = PlayerLocomotionCycleTiming.MeshAnimationFromClipName(clip.name);
+        if (PlayerLocomotionCycleTiming.TryOfficialFramePeriodSeconds(clip.name, owner, out float officialDt)
+            && officialDt > 0f)
+            return officialDt;
+        return 1f / Mathf.Max(1f, clip.frameRate);
     }
 
     static bool NativeKeyArrayAlreadySeamClosed(SerializedProperty keys, float dt, bool rotation)

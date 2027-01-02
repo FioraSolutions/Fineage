@@ -161,37 +161,8 @@ public static class PlayerLocomotionPlayback
             LocomotionGait.MaxRate);
     }
 
-    static bool TryOfficialCycle(string owner, string clipName, out float officialSeconds, out string error)
-    {
-        officialSeconds = 0f;
-        error = null;
-        if (!AnimNotifySequenceResolver.TryResolve(clipName, owner, out string animation, out string sequence, out error))
-            return false;
-        if (string.IsNullOrEmpty(animation))
-        {
-            error = "no sequence clock for animation=\"" + (animation ?? "") + "\" sequence=\"" + sequence + "\"";
-            return false;
-        }
-
-        if (AnimNotifyTable.TryGetSequenceClock(animation, sequence, out int frames, out float rate)
-            && rate > 0f
-            && frames > 0)
-        {
-            officialSeconds = frames / rate;
-            return true;
-        }
-
-        AnimTweenTable animTweens = TablePacketServices.AnimTweens;
-        if (animTweens != null
-            && animTweens.TryGetSequenceSeconds(animation, sequence, out officialSeconds)
-            && officialSeconds > 0f)
-        {
-            return true;
-        }
-
-        error = "no sequence clock for animation=\"" + animation + "\" sequence=\"" + sequence + "\"";
-        return false;
-    }
+    static bool TryOfficialCycle(string owner, string clipName, out float officialSeconds, out string error) =>
+        PlayerLocomotionCycleTiming.TryOfficialCycleSeconds(clipName, owner, out officialSeconds, out error);
 
     static void LogClock(string subject, string gait, string clipName, string detail)
     {

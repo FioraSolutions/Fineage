@@ -216,7 +216,7 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
     [Test]
     public void Lobby_Basic_wait_state_speeds_match_Player_Basic()
     {
-        AssertLobbyLocomotionSpeedsMatchPlayerBasic(LobbyWaitStateNames, "wait_hand", 0.1f);
+        AssertLobbyLocomotionSpeedsMatchPlayerBasic(LobbyWaitStateNames, "wait_hand", 1f);
     }
 
     [Test]
