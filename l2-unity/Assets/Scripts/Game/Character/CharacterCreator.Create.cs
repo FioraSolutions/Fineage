@@ -32,19 +32,23 @@ public partial class CharacterCreator : MonoBehaviour
         }
 
         Logongrp logonGrp = pawnData[index];
-        GameObject pawnObject = null;
-        // Char-create gallery must use Interlude mesh path (same as lobby CharSelect) — classic
-        // CreatePawn leaves Elf/etc faces broken (#933 visuals residual).
-        try {
+        GameObject pawnObject;
+        try
+        {
             pawnObject = CreatePawnInterlude(logonGrp.RaceId, new PlayerAppearance());
-        } catch (System.Exception e) {
-            Debug.LogWarning("[CharCreate] pawn " + index + " " + logonGrp.RaceId + " failed: " + e.Message);
         }
-        if (pawnObject == null) {
-            try { pawnObject = FallbackPawn(); } catch (System.Exception e) { Debug.LogWarning("[CharCreate] fallback failed: " + e.Message); }
-        }
-        if (pawnObject == null)
+        catch (System.Exception e)
+        {
+            Debug.LogError(
+                "[CharCreate] pawn " + index + " " + logonGrp.RaceId + " CreatePawnInterlude failed: " + e.Message);
             return null;
+        }
+
+        if (pawnObject == null)
+        {
+            Debug.LogError("[CharCreate] missing pawn prefab index=" + index + " raceId=" + logonGrp.RaceId);
+            return null;
+        }
 
         pawns[index] = pawnObject;
         PlacePawn(pawnObject, logonGrp, logonGrp.RaceId, "Pawn" + index, _pawnContainer);
