@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// Hero weapon glow must use the same UE weapon-axis frame as enchant glow (junk1A/B vs junk2A/B).
@@ -52,6 +54,9 @@ public sealed class WeaponHeroGlowOrientationEditModeTests
             GameObject weapon = Object.Instantiate(prefab);
             try
             {
+                // PR1 prefabs still carry micro-span markers until Mac rebake (Refs #3021).
+                LogAssert.Expect(LogType.Error, StaleMarkerLogPattern);
+
                 var view = weapon.AddComponent<ItemWeaponHeroGlowView>();
                 view.Apply(handEffect, itemId);
 
@@ -136,6 +141,8 @@ public sealed class WeaponHeroGlowOrientationEditModeTests
         GameObject weapon = Object.Instantiate(prefab);
         weapon.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
 
+        LogAssert.Expect(LogType.Error, StaleMarkerLogPattern);
+
         var view = weapon.AddComponent<ItemWeaponHeroGlowView>();
         view.Apply(handEffect, itemId);
         Transform anchor = weapon.transform.Find(ItemWeaponHeroGlowView.AnchorName);
@@ -154,6 +161,9 @@ public sealed class WeaponHeroGlowOrientationEditModeTests
 
         Object.DestroyImmediate(weapon);
     }
+
+    static readonly Regex StaleMarkerLogPattern = new Regex(
+        "\\[WeaponHeroEffect\\].*Sword_Base/Sword_Tip.*using mesh geometry for hero glow axis");
 
     static void AssertVectorsApproximatelyEqual(Vector3 expected, Vector3 actual, float tolerance, string message)
     {
