@@ -61,15 +61,36 @@ public static partial class L2ActorMaterialSetup
                 return result;
             }
 
-            if (ue2.mode == L2Ue2ShaderProps.RenderMode.Opaque)
+            if (ue2.mode == L2Ue2ShaderProps.RenderMode.Opaque && !ue2.alphaTest)
             {
-                result.mode = SurfaceMode.OpaqueBody;
-                result.detail = "UE2 opaque";
-                return result;
+                if (!L2ActorArmorMaterial.IsArmorBodyMaterialName(key))
+                {
+                    result.mode = SurfaceMode.OpaqueBody;
+                    result.detail = "UE2 opaque";
+                    return result;
+                }
             }
 
             if (!result.propsFound && !string.IsNullOrEmpty(ue2.detail))
                 result.detail = ue2.detail;
+        }
+
+        string propsKey = NormalizePropsKey(materialOrTextureName);
+        if (propsByName != null && propsByName.Count > 0
+            && TryAnalyzeArmorUe2Props(propsKey, propsByName, out int propsAlphaRef, out string propsDetail))
+        {
+            result.propsFound = true;
+            result.mode = SurfaceMode.AlphaCutout;
+            result.detail = propsDetail + " alphaRef=" + propsAlphaRef;
+            return result;
+        }
+
+        if (L2ActorArmorMaterial.TryGetCutoutAlphaRef(propsKey, out int tableAlphaRef)
+            && L2ActorArmorMaterial.ArmorNeedsCutout(tableAlphaRef))
+        {
+            result.mode = SurfaceMode.AlphaCutout;
+            result.detail = "ue2-actor-armor-cutout.tsv alphaRef=" + tableAlphaRef;
+            return result;
         }
 
         if (IsOriginalOpaqueSpecularShader(materialOrTextureName))
@@ -96,6 +117,40 @@ public static partial class L2ActorMaterialSetup
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Paperdoll armor often stores FinalBlend props on the stem or the nested <c>_sh</c> Shader export.
+    /// </summary>
+    internal static bool TryAnalyzeArmorUe2Props(
+        string propsKey,
+        IReadOnlyDictionary<string, string> propsByName,
+        out int alphaRef,
+        out string detail)
+    {
+        alphaRef = 0;
+        detail = null;
+        if (!L2ActorArmorMaterial.IsArmorBodyMaterialName(propsKey))
+            return false;
+
+        foreach (string candidate in new[] { propsKey, propsKey + "_sh" })
+        {
+            L2Ue2ShaderProps.PropsInfo ue2 = L2Ue2ShaderProps.Analyze(candidate, propsByName);
+            if (string.IsNullOrEmpty(ue2.propsPath))
+                continue;
+            if (ue2.mode == L2Ue2ShaderProps.RenderMode.Opaque
+                && !ue2.alphaTest)
+                continue;
+
+            if (ue2.alphaTest || ue2.mode == L2Ue2ShaderProps.RenderMode.MaskedCutout)
+            {
+                alphaRef = ue2.alphaRef > 0 ? ue2.alphaRef : 128;
+                detail = "UE2 armor props " + candidate;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -211,8 +266,15 @@ public static partial class L2ActorMaterialSetup
 
     public static bool MaterialLooksLikeActorOpaqueMismatch(Material mat)
     {
-        if (mat == null || !NamingImpliesCutout(mat.name) || IsOriginalOpaqueSpecularShader(mat.name))
+        if (mat == null || IsOriginalOpaqueSpecularShader(mat.name))
             return false;
+
+        var props = CollectPropsIndex(null);
+        SetupResult resolve = Resolve(mat.name, props);
+        bool expectsCutout = resolve.mode == SurfaceMode.AlphaCutout;
+        if (!expectsCutout)
+            return false;
+
         if (mat.shader == null || mat.shader.name.IndexOf("ActorModulate2X", StringComparison.Ordinal) < 0)
             return true;
         return !L2Ue2MaterialApply.MaterialHasCommittedAlphaTest(mat);
@@ -340,11 +402,21 @@ public static partial class L2ActorMaterialSetup
     public static float CutoffFromProps(string materialName, IReadOnlyDictionary<string, string> propsByName)
     {
         string key = NormalizePropsKey(materialName);
-        if (propsByName != null && propsByName.TryGetValue(key, out string path))
+        if (propsByName != null)
         {
-            int alphaRef = ParseAlphaRef(path, 128);
-            return Mathf.Clamp01(alphaRef / 255f);
+            if (TryAnalyzeArmorUe2Props(key, propsByName, out int propsAlphaRef, out _))
+                return L2ActorArmorMaterial.CutoffForAlphaRef(propsAlphaRef > 0 ? propsAlphaRef : 128);
+
+            if (propsByName.TryGetValue(key, out string path))
+            {
+                int alphaRef = ParseAlphaRef(path, 128);
+                return Mathf.Clamp01(alphaRef / 255f);
+            }
         }
+
+        if (L2ActorArmorMaterial.TryGetCutoutAlphaRef(key, out int tableAlphaRef)
+            && L2ActorArmorMaterial.ArmorNeedsCutout(tableAlphaRef))
+            return L2ActorArmorMaterial.CutoffForAlphaRef(tableAlphaRef);
 
         return DefaultCutoff;
     }
