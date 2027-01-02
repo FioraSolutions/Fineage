@@ -69,6 +69,12 @@ public sealed partial class NetSession
     {
         if (move == null)
             return;
+        if (MovementWireStop.IsInPlaceMoveState(move))
+        {
+            ApplyServerWireStop(move);
+            return;
+        }
+
         int objectId = (int)move.EntityValue;
         if (!TryGateEntityDelta("MoveState", objectId, move.EntityGeneration))
             return;
@@ -105,6 +111,43 @@ public sealed partial class NetSession
                 dest,
                 origin,
                 CharMoveToLocationDto.FromUnity(objectId, dest, origin));
+    }
+
+    /// <summary>
+    /// Mobius <c>StopMove</c> on the Fineage wire: in-place <see cref="MoveStateMsg"/> or inbound <see cref="NetOpcode.StopMove"/> with the same payload (#2973).
+    /// </summary>
+    internal void ApplyServerWireStop(MoveStateMsg stop)
+    {
+        if (stop == null)
+            return;
+        int objectId = (int)stop.EntityValue;
+        if (!TryGateEntityDelta("StopMove", objectId, stop.EntityGeneration))
+            return;
+
+        Vector3 stopPos = VectorUtils.ConvertPosToUnity(new Vector3(stop.OriginX, stop.OriginY, stop.OriginZ));
+        World world = WorldApplyPacketServices.GameWorld ?? ControllerPacketServices.GameWorld;
+        Entity entity = world != null ? world.GetEntityNoLockSync(objectId) : null;
+        if (entity != null)
+            MovementGaitApply.Apply(entity, stop.Running);
+
+        var domain = new DomainStopMove
+        {
+            ObjectId = objectId,
+            StopPos = stopPos,
+            Heading = -1,
+        };
+
+        if (objectId == SessionObjectId)
+            LocalMovementReconcile.NoteServerMoveLeg();
+
+        PostCritical(() =>
+        {
+            if (_sink != null)
+                _sink.ApplyStopMove(domain);
+            else if (WorldApplyPacketServices.WorldApply != null)
+                WorldApplyPacketServices.WorldApply.StopMove(
+                    StopMoveDto.FromUnity(objectId, stopPos, domain.Heading));
+        });
     }
 
     internal void ApplyCorrection(PositionCorrectionMsg corr)

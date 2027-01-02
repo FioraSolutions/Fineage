@@ -54,7 +54,16 @@ public sealed partial class ItemDropPresentationService
     public void PlayPickup(int itemObjectId, int pickerCharObjId, Vector3 unityPos)
     {
         StopItemPresentation(itemObjectId);
-        PlayActorCrossFade(pickerCharObjId, ItemDropPresentationIds.PickupAnimationState);
+        float authoredSeconds = PlayActorPickupGesture(pickerCharObjId);
+        PickupGestureLocomotionDefer.BeginAuthoredPickup(pickerCharObjId, authoredSeconds);
         PlayEffect(ItemDropPresentationIds.PickupBurstEffectId, unityPos, "pickup-burst");
+    }
+
+    float PlayActorPickupGesture(int objectId)
+    {
+        IAnimationManager animations = Animations;
+        if (objectId == 0 || animations == null)
+            return 0f;
+        return animations.PlayGesture(objectId, ItemDropPresentationIds.PickupAnimationState);
     }
 }
