@@ -9,9 +9,9 @@ public sealed partial class ItemDropWeaponAligner
 
         item.transform.position = landPos;
 
-        if (TryGetBladeMarkers(item.transform, out Transform bladeBase, out Transform bladeTip))
+        if (WeaponSwordMarkerBake.TryResolveBladeWorldSpan(item.gameObject, out float bladeLen, out _)
+            && TryGetBladeMarkers(item.transform, out _, out Transform bladeTip))
         {
-            float bladeLen = Vector3.Distance(bladeBase.position, bladeTip.position);
             float bury = Mathf.Clamp(bladeLen * 0.22f, 0.04f, 0.22f);
             float dy = (landPos.y - bury) - bladeTip.position.y;
             item.transform.position += Vector3.up * dy;
@@ -34,19 +34,7 @@ public sealed partial class ItemDropWeaponAligner
         if (visual == null)
             return;
 
-        float current = 0f;
-        string currentSrc = "none";
-        if (TryGetBladeMarkers(visual.transform, out Transform bladeBase, out Transform bladeTip))
-        {
-            current = Vector3.Distance(bladeBase.position, bladeTip.position);
-            currentSrc = $"blade:{bladeBase.name}->{bladeTip.name}";
-        }
-        if (current < 0.0001f)
-        {
-            current = LongestMeshAxis(visual);
-            currentSrc = "meshAxis";
-        }
-        if (current < 0.0001f)
+        if (!WeaponSwordMarkerBake.TryResolveBladeWorldSpan(visual, out float current, out string currentSrc))
         {
             // Debug.LogWarning($"[DropItemScale] SCALE skip itemId={itemId} current=0 src={currentSrc}");
             return;
@@ -71,9 +59,8 @@ public sealed partial class ItemDropWeaponAligner
         float mul = target / current;
         if (mul > 0.0001f && !Mathf.Approximately(mul, 1f))
         {
-            // The old lower bound of 0.25 assumed the mesh always had to grow. Meter
-            // meshes have to shrink by the full ratio, so only the upper bound stays.
-            mul = Mathf.Clamp(mul, 0.0001f, 64f);
+            // The old 64× upper clamp masked stale Sword_Tip/Sword_Base markers (Refs #2011).
+            mul = Mathf.Max(mul, 0.0001f);
             visual.transform.localScale *= mul;
         }
 

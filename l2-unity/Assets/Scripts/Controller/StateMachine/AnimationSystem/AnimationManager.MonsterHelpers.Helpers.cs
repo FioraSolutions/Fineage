@@ -63,19 +63,28 @@ public partial class AnimationManager
 
         Animator animator = controller.GetAnimator();
         float playSeconds = clipLength;
-        if (animator != null && PostureClipTiming.IsPostureState(stateName))
+        if (animator != null && PostureClipTiming.IsRetailTimedGestureState(stateName))
         {
-            // #2423 / #2493: one timing source (AnimTween (frames-1)/30 on the bound clip). Anim-notify
-            // frame/rate disagrees with retail posture length and plays sit/stand too fast.
+            // #2423 / #2493 / #2967: one timing source (AnimTween (frames-1)/30 on the bound clip). Anim-notify
+            // frame/rate disagrees with retail posture/social length and plays too fast.
             if (PostureClipTiming.TryStateSpeed(animator, stateName, out float stateRate, out float stateSeconds))
             {
                 controller.SetAnimatorSpeed(stateRate);
                 playSeconds = stateSeconds;
             }
-            else
+            else if (PostureClipTiming.IsPostureState(stateName))
             {
                 Debug.LogError(
                     "[ChangeWaitType] posture clip timing missing objectId=" + objectId
+                    + " state=" + stateName
+                    + " controller=" + (animator.runtimeAnimatorController != null
+                        ? animator.runtimeAnimatorController.name
+                        : "(null)"));
+            }
+            else
+            {
+                Debug.LogError(
+                    "[SocialAnim] social clip timing missing objectId=" + objectId
                     + " state=" + stateName
                     + " controller=" + (animator.runtimeAnimatorController != null
                         ? animator.runtimeAnimatorController.name
