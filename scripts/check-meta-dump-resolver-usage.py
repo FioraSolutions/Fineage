@@ -103,6 +103,9 @@ PARSER_ALLOWED = {
     ROOT / "scripts" / "lib" / "meta_dump_resolver.py",
     # EditMode unit test writes a throwaway t3d under TemporaryCache to exercise L2T3DInfoParser.
     ROOT / "l2-unity" / "Assets" / "Editor" / "EditModeTests" / "MetaT3dSwayRotation2095EditModeTests.cs",
+    ROOT / "l2-unity" / "Assets" / "Editor" / "EditModeTests" / "L2StaticMeshRenderFlags1688EditModeTests.cs",
+    # Unit test fixture for meta_dump_resolver.parse_t3d_actors (Refs #1688).
+    ROOT / "scripts" / "test_staticmesh_actor_render.py",
 }
 
 SOURCE_SUFFIXES = {".py", ".cs", ".sh"}
