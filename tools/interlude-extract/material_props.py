@@ -819,6 +819,54 @@ def write_package(
     return written
 
 
+def write_named_exports(
+    dump: Dump,
+    props_out: Path,
+    existing_roots: list[Path],
+    want_names: set[str],
+    *,
+    overwrite: bool = False,
+) -> list[Path]:
+    """Write props for material exports whose short name (case-insensitive) is in want_names."""
+    want = {n.lower() for n in want_names}
+    written: list[Path] = []
+    rendered_at: dict[Path, str] = {}
+    incomplete: list[str] = []
+    roots = list(existing_roots) + [props_out]
+    collision_keys = material_name_collision_keys(dump)
+    for exp in material_exports(dump):
+        name = str(exp["name"])
+        if name.lower() not in want:
+            continue
+        ue_class = str(exp["class"])
+        group = dump.group_of(exp)
+        text = dump.render(exp)
+        if "elements not stored in the property dump" in text:
+            incomplete.append(
+                f"package={dump.package} group={group} name={name} class={ue_class} "
+                "property dump has an array size and no elements"
+            )
+            continue
+        dest = props_path_for_export(props_out, dump, exp, collision_keys)
+        have = props_satisfied(roots, dump.package, name, group, text)
+        if have is not None and have.resolve() == dest.resolve():
+            continue
+        prior = rendered_at.get(dest)
+        if prior is not None and prior != text:
+            raise SystemExit(
+                f"package={dump.package} group={group} name={name} class={ue_class} "
+                f"shares {dest} with another export whose props differ; not overwritten"
+            )
+        rendered_at[dest] = text
+        before = dest.is_file()
+        write_rendered(dest, text, overwrite=overwrite)
+        if not before or overwrite:
+            written.append(dest)
+    if incomplete:
+        raise SystemExit("property dump incomplete:\n" + "\n".join(incomplete))
+    return written
+
+
 def lobby_brush_classes() -> Counter:
     """Classes of lobby brush faces, from Brushes.json via the export table."""
     from export_brush_textures import collect_refs

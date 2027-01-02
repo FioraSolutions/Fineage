@@ -9,6 +9,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts" / "lib"))
 from audit_material_texture_gaps import (  # noqa: E402
+    missing_shader_props,
     missing_texture_pngs,
     texture_stems_from_baseline,
 )
@@ -38,6 +39,18 @@ class AuditMaterialTextureGapsTests(unittest.TestCase):
                 textures_root=root,
             )
             self.assertEqual(absent, {"giran_village_t": {"Giran_wall13"}})
+
+    def test_missing_shader_props(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pkg = root / "pkg_t" / "Shader"
+            pkg.mkdir(parents=True)
+            (pkg / "have.props.txt").write_bytes(b"x")
+            absent = missing_shader_props(
+                {"pkg_t": {"have", "need"}},
+                textures_root=root,
+            )
+            self.assertEqual(absent, {"pkg_t": {"need"}})
 
 
 if __name__ == "__main__":
