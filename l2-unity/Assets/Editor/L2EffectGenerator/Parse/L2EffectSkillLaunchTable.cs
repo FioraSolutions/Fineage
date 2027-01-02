@@ -894,7 +894,10 @@ public static class L2EffectSkillLaunchTable
             case 3:
                 return EffectAttachmentPoint.LeftWeaponSocket;
             case 9:
-                return ResolveGeneratorAttachOnNine(suffix, phase);
+                return SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
+                    SkillVisualAttachOnRules.NormalizeLaunchPhase(phase),
+                    row != null ? row.EffectClass : string.Empty,
+                    ResolveEffectiveOnTarget(row, phase));
             default:
                 if (isProjectile ||
                     string.Equals(suffix, "_pr", StringComparison.Ordinal) ||
@@ -905,29 +908,6 @@ public static class L2EffectSkillLaunchTable
 
                 return EffectAttachmentPoint.CasterRoot;
         }
-    }
-
-    /// <summary>
-    /// Interlude attach_on=9 for baked composites (center/root anchors on shot/explosion and casting).
-    /// Runtime catalog trail sockets use <see cref="SkillVisualAttachOnRules.ResolveAttachOnNineTrail"/> instead.
-    /// </summary>
-    static EffectAttachmentPoint ResolveGeneratorAttachOnNine(string suffix, string phase)
-    {
-        if (string.Equals(phase, "ShotAction", StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(suffix, "_cs", StringComparison.OrdinalIgnoreCase))
-        {
-            return EffectAttachmentPoint.CasterCenter;
-        }
-
-        if (string.Equals(phase, "ShotAction", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(phase, "ExplosionAction", StringComparison.OrdinalIgnoreCase))
-        {
-            return EffectAttachmentPoint.TargetCenter;
-        }
-
-        return string.Equals(suffix, "_ca", StringComparison.Ordinal)
-            ? EffectAttachmentPoint.CasterRoot
-            : EffectAttachmentPoint.CasterCenter;
     }
 
     /// <summary>Matches H5 placement default when bSpawnOnTarget is omitted (SkillVisualCatalog.H5DefaultSpawnOnTarget).</summary>

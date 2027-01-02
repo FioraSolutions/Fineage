@@ -81,5 +81,7 @@ public partial class Gear
             int.TryParse(suffix, out itemId);
             DestroyObject(child.gameObject, GetWeaponModelName(itemId));
         }
+
+        GearHandAttachedPresentation.ClearStrayAnchorsOnBone(bone);
     }
 }

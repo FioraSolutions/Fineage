@@ -30,10 +30,9 @@ public static class SkillVisualAttachOnRules
         if (IsShotPhase(phase) && string.Equals(suffix, "_cs", StringComparison.OrdinalIgnoreCase))
             return EffectAttachmentPoint.CasterTrail;
 
-        // Shot/explosion _ta (PHYS_Trailer ground rings / buff application): retail anchors on the pawn
-        // cylinder center, not the EAM_Trail weapon ribbon socket (#2142 / Refs #3536).
-        if ((IsShotPhase(phase) || IsExplosionPhase(phase)) &&
-            string.Equals(suffix, "_ta", StringComparison.OrdinalIgnoreCase))
+        // _ta (PHYS_Trailer) on any phase: retail cylinder center on caster or skill target, never the weapon
+        // ribbon socket — cast-channel songs, shot buff rings, union_target mob skills (#3536 / #3569).
+        if (string.Equals(suffix, "_ta", StringComparison.OrdinalIgnoreCase))
         {
             return onTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
         }
@@ -45,7 +44,7 @@ public static class SkillVisualAttachOnRules
             return EffectAttachmentPoint.TargetOverHead;
         }
 
-        if (IsShotPhase(phase) || IsExplosionPhase(phase))
+        if (IsShotLikeImpactPhase(phase))
             return EffectAttachmentPoint.TargetTrail;
 
         return string.Equals(suffix, "_ca", StringComparison.Ordinal)
@@ -143,7 +142,13 @@ public static class SkillVisualAttachOnRules
         string.Equals(phase, "shot", StringComparison.OrdinalIgnoreCase);
 
     static bool IsExplosionPhase(string phase) =>
-        string.Equals(phase, "explosion", StringComparison.Ordinal);
+        string.Equals(phase, "explosion", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Phases where attach_on=9 trail on the skill target uses <see cref="EffectAttachmentPoint.TargetTrail"/>.</summary>
+    static bool IsShotLikeImpactPhase(string phase) =>
+        IsShotPhase(phase) ||
+        IsExplosionPhase(phase) ||
+        string.Equals(phase, "union_target", StringComparison.OrdinalIgnoreCase);
 
     static bool TryParseUeRotatorComponent(string text, out float value)
     {

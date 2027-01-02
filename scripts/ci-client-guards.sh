@@ -183,6 +183,9 @@ python3 scripts/test_tree_sway_materials.py
 python3 scripts/check-tree-bark-material-albedo.py --self-test
 python3 scripts/check-tree-bark-material-albedo.py
 python3 -m unittest -q scripts/test_tree_bark_material_albedo.py
+python3 scripts/check-dion-town-material-albedo.py --self-test
+python3 scripts/check-dion-town-material-albedo.py
+python3 -m unittest -q scripts/test_committed_mat_albedo_guids.py
 python3 scripts/test_meta_dump_resolver.py
 python3 -m unittest -q scripts/test_sma_collision_flags.py
 python3 scripts/check-meta-dump-resolver-usage.py --self-test
