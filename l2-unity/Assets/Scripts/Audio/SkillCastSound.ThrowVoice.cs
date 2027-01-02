@@ -165,8 +165,36 @@ public static partial class SkillCastSound
         PlayThrowVoiceAtRelease(casterId, throwKind, t, planned);
     }
 
-    internal static void PlayReleaseForTests(int casterId, Entity caster, string shotClip, string throwVoiceKind, string reason) =>
+    internal static void PlayReleaseForTests(
+        int casterId,
+        Entity caster,
+        string shotClip,
+        string throwVoiceKind,
+        string reason,
+        int skillId = 0,
+        int skillLevel = 1)
+    {
+        if (skillId > 0)
+        {
+            if (_pending.TryGetValue(casterId, out PendingCast pending))
+            {
+                pending.SkillId = skillId;
+                pending.SkillLevel = skillLevel > 0 ? skillLevel : 1;
+                _pending[casterId] = pending;
+            }
+            else
+            {
+                _pending[casterId] = new PendingCast
+                {
+                    SkillId = skillId,
+                    SkillLevel = skillLevel > 0 ? skillLevel : 1,
+                    StartTime = Time.time,
+                };
+            }
+        }
+
         PlayRelease(casterId, caster, shotClip, throwVoiceKind, reason);
+    }
 
     internal static void ThrowVoiceEndForTests(int casterId, bool died) =>
         EndThrowVoiceCast(casterId, died, dropPendingVoice: true);

@@ -144,6 +144,7 @@ public static partial class SkillCastSound
         public float HitTimeMs;
         public float ShotDelaySec;
         public int SkillId;
+        public int SkillLevel;
         public int ScheduleGeneration;
         public int ImpactTargetId;
         public Entity ImpactTargetEntity;

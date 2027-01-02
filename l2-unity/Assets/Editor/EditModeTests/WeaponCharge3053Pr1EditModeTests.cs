@@ -134,7 +134,7 @@ public sealed class WeaponCharge3053Pr1EditModeTests
             ArmBeastSoulshotAlias(summon, summon.transform.position + Vector3.up);
             EntityActionSkill.TryApplyWeaponCharge(summon, BeastChargeFromNet(2008));
             _shotPlays = 0;
-            SkillCastSound.PlayReleaseForTests(SummonId, summon, "", "Throw", "aoe-spirit-test");
+            SkillCastSound.PlayReleaseForTests(SummonId, summon, "", "Throw", "aoe-spirit-test", Hurricane, 1);
             Assert.AreEqual(1, _shotPlays, "spirit consume plays one shot SFX per cast release, not per AoE row");
             Assert.AreEqual(WeaponChargeAudioPhase.MagicSpiritConsume, WeaponChargeSkillPlayback.TestLastImpactPhase);
         }

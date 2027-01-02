@@ -124,6 +124,7 @@ public static partial class SkillCastSound
             HitTimeMs = dto.HitTime,
             ShotDelaySec = shotDelay,
             SkillId = dto.SkillId,
+            SkillLevel = dto.SkillLvl > 0 ? dto.SkillLvl : 1,
             ScheduleGeneration = scheduleGeneration,
             ImpactTargetId = impactTargetId,
             ImpactTargetEntity = impactTargetEntity,
