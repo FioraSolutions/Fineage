@@ -26,12 +26,17 @@ public static class L2StaticMeshRenderFlagsApply
         if (flags.bStaticLighting)
         {
             renderer.lightProbeUsage = LightProbeUsage.BlendProbes;
+#if UNITY_EDITOR
+            // receiveGI is editor-only; at runtime lightProbeUsage selects probes vs lightmaps.
             renderer.receiveGI = ReceiveGI.LightProbes;
+#endif
         }
         else
         {
             renderer.lightProbeUsage = LightProbeUsage.Off;
+#if UNITY_EDITOR
             renderer.receiveGI = ReceiveGI.Lightmaps;
+#endif
         }
 
         // Instance materials so per-actor flags do not mutate shared world assets.
