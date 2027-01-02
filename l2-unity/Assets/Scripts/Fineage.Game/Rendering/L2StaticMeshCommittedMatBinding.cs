@@ -279,7 +279,10 @@ public static class L2StaticMeshCommittedMatBinding
         if (string.IsNullOrEmpty(shortName))
             return null;
         bool hasExplicitPackage = !string.IsNullOrEmpty(explicitPackage);
-        string package = explicitPackage;
+        // Retail StaticMesh props use Texture'Skins.<name>'; Skins is not a texture package index key.
+        bool skinsMaterialAlias = hasExplicitPackage
+            && explicitPackage.Equals("Skins", StringComparison.OrdinalIgnoreCase);
+        string package = skinsMaterialAlias ? null : explicitPackage;
         if (string.IsNullOrEmpty(package) && !string.IsNullOrEmpty(meshPackageFolder))
             package = L2StaticMeshMaterialRole.TexturePackageForMeshPackage(meshPackageFolder);
         if (string.IsNullOrEmpty(package)
@@ -289,7 +292,7 @@ public static class L2StaticMeshCommittedMatBinding
             return null;
         if (!L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(package, shortName, out string matPath))
         {
-            if (hasExplicitPackage)
+            if (hasExplicitPackage && !skinsMaterialAlias)
             {
                 Debug.LogError(
                     "[StaticMesh] committed material '" + shortName + "' in explicit UE package '" + explicitPackage
