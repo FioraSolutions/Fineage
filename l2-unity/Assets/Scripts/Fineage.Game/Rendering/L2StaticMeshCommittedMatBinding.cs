@@ -58,8 +58,7 @@ public static class L2StaticMeshCommittedMatBinding
             return false;
         if (!IsStaticMeshesPackageUrpLitFork(mat))
             return false;
-        string stem = L2TwoSidedMaterials.BaseName(mat.name);
-        if (string.IsNullOrEmpty(stem))
+        if (!TryGetShaderMaterialName(mat, null, out string stem))
             return false;
         return string.Equals(stem, "material_" + ue2SlotIndex, StringComparison.OrdinalIgnoreCase);
     }
@@ -297,13 +296,6 @@ public static class L2StaticMeshCommittedMatBinding
             return null;
         if (string.IsNullOrEmpty(package))
             return null;
-        if (skinsMaterialAlias
-            && L2StaticMeshMaterialRole.TryGetCommittedMatAssetPathForSkinsShortName(
-                shortName, meshPackageFolder, out string skinsMatPath))
-        {
-            return UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(skinsMatPath);
-        }
-
         if (!L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(package, shortName, out string matPath))
         {
             if (hasExplicitPackage && !skinsMaterialAlias)
