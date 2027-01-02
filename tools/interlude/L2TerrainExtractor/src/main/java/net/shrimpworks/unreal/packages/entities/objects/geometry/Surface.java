@@ -63,8 +63,12 @@ public class Surface {
 
 	/**
 	 * Lineage 2 BSP surface: material, flags, base/normal/texture axes, brush poly,
-	 * actor, a plane, and two trailing ints. There is no light map and no pan.
+	 * actor, a plane, and an FBspSurf tail that depends on package licensee: licensees 16–20 write
+	 * only {@code ShadowMapScale} (float); 21–27 write eight legacy bytes; 28+ write
+	 * ShadowMapScale then {@code 0xFFFFFFFF}. There is no light map and no pan.
 	 */
+	static final int L2_SURFACE_SEPARATOR_LICENSEE_MIN = 28;
+
 	public static Surface readL2(Package pkg, PackageReader reader) {
 		ObjectReference texture = new ObjectReference(pkg, reader.readIndex());
 		int polyFlags = reader.readInt();
@@ -74,10 +78,24 @@ public class Surface {
 		int textureV = reader.readIndex();
 		ObjectReference brushPoly = new ObjectReference(pkg, reader.readIndex());
 		ObjectReference actor = new ObjectReference(pkg, reader.readIndex());
-		reader.ensureRemaining(24);
+		reader.ensureRemaining(16);
 		new Plane(reader);
-		reader.readInt();
-		reader.readInt();
+		if (pkg.license >= L2_SURFACE_SEPARATOR_LICENSEE_MIN) {
+			reader.ensureRemaining(8);
+			reader.readFloat(); // ShadowMapScale (32.0 on inspected licensee-28 maps)
+			int sep = reader.readInt();
+			if (sep != -1) {
+				throw new IllegalStateException("UModel surface tail for package licensee " + pkg.license
+						+ " expected separator -1 after ShadowMapScale, got " + sep);
+			}
+		} else if (pkg.license <= 20) {
+			reader.ensureRemaining(4);
+			reader.readFloat(); // ShadowMapScale only on early outdoor tiles (licensee 16–20)
+		} else {
+			reader.ensureRemaining(8);
+			reader.readInt();
+			reader.readInt();
+		}
 		return new Surface(texture, polyFlags, pBase, normal, textureU, textureV,
 						   new ObjectReference(pkg, 0), brushPoly, (short) 0, (short) 0, actor);
 	}

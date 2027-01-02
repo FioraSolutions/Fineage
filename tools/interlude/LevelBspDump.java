@@ -118,31 +118,8 @@ public class LevelBspDump {
                 }
                 if (levelExport == null)
                     throw new IllegalStateException("[LevelBsp] " + a[0] + " has no Level export; cannot read ULevel.Model");
-                if (model == null) {
-                    // UE2 / L2 ULevel serializes Model in the binary body after ULevelBase
-                    // (two TTransArray<AActor*> actor lists + FURL), not as a tagged ObjectProperty.
-                    reader.moveTo(levelExport.pos);
-                    readProps.invoke(p);
-                    int dbNum1 = reader.readInt();
-                    reader.readInt(); // dbMax1
-                    for (int i = 0; i < dbNum1; i++) reader.readIndex();
-                    int dbNum2 = reader.readInt();
-                    reader.readInt(); // dbMax2
-                    for (int i = 0; i < dbNum2; i++) reader.readIndex();
-                    reader.readString(); // URL.Protocol
-                    reader.readString(); // URL.Host
-                    reader.readString(); // URL.Map
-                    reader.readString(); // URL.Portal
-                    int opCount = reader.readIndex();
-                    for (int i = 0; i < opCount; i++) reader.readString();
-                    reader.readInt(); // URL.Port
-                    reader.readInt(); // URL.Valid
-                    int modelRef = reader.readIndex();
-                    if (modelRef != 0) {
-                        Named mn = new ObjectReference(p, modelRef).get();
-                        if (mn instanceof ExportedObject eo) model = eo;
-                    }
-                }
+                if (model == null)
+                    model = readLevelModelFromBinary(p, reader, readProps, levelExport, a[0]);
                 if (model == null)
                     throw new IllegalStateException("[LevelBsp] " + a[0] + " Level export has no Model reference");
                 if (brushModels.contains(model.name.name))
@@ -244,6 +221,63 @@ public class LevelBspDump {
         }
         Files.writeString(Path.of(a[1]), out.toString());
         System.out.println("LevelBsp: " + actors + " actors (" + polys + " polys), skipped " + skippedActors + " -> " + a[1]);
+        if (polys == 0)
+            throw new IllegalStateException("[LevelBsp] " + a[0] + " produced no compiled BSP polygons");
+    }
+
+    /**
+     * ULevel.Model follows properties when it is not a tagged ObjectProperty: either the standard
+     * UE2 body (two TTransArray actor lists + FURL) or, on early shipped outdoor tiles, a single
+     * actor list when the export serial is too small for the second array.
+     */
+    static ExportedObject readLevelModelFromBinary(net.shrimpworks.unreal.packages.Package p, PackageReader reader,
+                                                   Method readProps, ExportedObject levelExport, String mapPath) {
+        try {
+            return readLevelModelBody(p, reader, readProps, levelExport, false);
+        } catch (RuntimeException twoArrayFail) {
+            try {
+                return readLevelModelBody(p, reader, readProps, levelExport, true);
+            } catch (RuntimeException singleFail) {
+                throw new IllegalStateException("[LevelBsp] " + mapPath + " could not read ULevel.Model from Level export "
+                    + levelExport.name.name + " (size " + levelExport.size + "): two-array: " + twoArrayFail.getMessage()
+                    + "; single-array: " + singleFail.getMessage(), singleFail);
+            }
+        }
+    }
+
+    static ExportedObject readLevelModelBody(net.shrimpworks.unreal.packages.Package p, PackageReader reader,
+                                             Method readProps, ExportedObject levelExport, boolean singleActorArray) {
+        int exportEnd = levelExport.pos + levelExport.size;
+        reader.moveTo(levelExport.pos);
+        try {
+            readProps.invoke(p);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException("cannot read Level export properties", ex);
+        }
+        int dbNum1 = reader.readInt();
+        reader.readInt();
+        for (int i = 0; i < dbNum1; i++) reader.readIndex();
+        if (!singleActorArray) {
+            int dbNum2 = reader.readInt();
+            reader.readInt();
+            for (int i = 0; i < dbNum2; i++) reader.readIndex();
+        }
+        reader.readString();
+        reader.readString();
+        reader.readString();
+        reader.readString();
+        int opCount = reader.readIndex();
+        for (int i = 0; i < opCount; i++) reader.readString();
+        reader.readInt();
+        reader.readInt();
+        int modelRef = reader.readIndex();
+        if (reader.currentPosition() > exportEnd)
+            throw new IllegalStateException("read past Level export end at offset " + reader.currentPosition());
+        if (modelRef == 0) return null;
+        Named mn = new ObjectReference(p, modelRef).get();
+        if (!(mn instanceof ExportedObject eo))
+            throw new IllegalStateException("Level.Model index " + modelRef + " is not an export (" + mn + ")");
+        return eo;
     }
 
     static float[] vecOf(geoVec[] arr, int i) {
