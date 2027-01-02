@@ -21,7 +21,12 @@ public static class WorldShortEffectVisibility
         return true;
     }
 
-    public static bool ShouldShowOnCaster(int casterEntityId) => IsEntityDrawVisible(casterEntityId);
+    public static bool ShouldShowOnCaster(int casterEntityId)
+    {
+        if (FxBudgetPriority.IsLocallyOwnedPawn(casterEntityId))
+            return true;
+        return IsEntityDrawVisible(casterEntityId);
+    }
 
     /// <summary>Cast channel / flying skill art: show when either end of the interaction is drawn.</summary>
     public static bool ShouldShowCastOrProjectile(int casterEntityId, int targetEntityId)
