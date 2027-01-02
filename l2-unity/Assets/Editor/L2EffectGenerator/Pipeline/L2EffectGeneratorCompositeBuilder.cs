@@ -17,6 +17,10 @@ public static class L2EffectGeneratorCompositeBuilder
         "_skipDestroyCompositeByLifetime",
         BindingFlags.NonPublic | BindingFlags.Instance);
 
+    private static readonly FieldInfo StandaloneWeaponShotField = typeof(CompositePrefabEffect).GetField(
+        "_standaloneWeaponShotVisual",
+        BindingFlags.NonPublic | BindingFlags.Instance);
+
     public static string GetCompositeAssetPath(string effectRootPath, string effectName)
     {
         return effectRootPath.Replace('\\', '/').TrimEnd('/') + "/" + effectName.Trim() + "_composite.prefab";
@@ -85,6 +89,7 @@ public static class L2EffectGeneratorCompositeBuilder
 
             if (!TryApplyCompositeSettings(
                     compositeEffect,
+                    compositePath,
                     plannedFolders,
                     skillVisualId,
                     out int partCount,
@@ -131,6 +136,7 @@ public static class L2EffectGeneratorCompositeBuilder
 
     private static bool TryApplyCompositeSettings(
         CompositeEffectV2 compositeEffect,
+        string compositeAssetPath,
         IReadOnlyList<L2EffectGeneratorFolderBuilder.PlannedFolder> plannedFolders,
         int skillVisualId,
         out int partCount,
@@ -147,6 +153,12 @@ public static class L2EffectGeneratorCompositeBuilder
         if (SkipDestroyCompositeField != null)
         {
             SkipDestroyCompositeField.SetValue(compositeEffect, false);
+        }
+
+        if (StandaloneWeaponShotField != null
+            && WeaponShotCompositeCatalog.IsWeaponShotCompositeAssetPath(compositeAssetPath))
+        {
+            StandaloneWeaponShotField.SetValue(compositeEffect, true);
         }
 
         bool hasProjectileCompanion = false;
