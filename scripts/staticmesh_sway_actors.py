@@ -147,7 +147,7 @@ def main():
             return 1
 
     # A missing mesh is a level the repo cannot draw, not a formatting detail: the committed
-    # TSV matching this run does not make the tile correct, so it fails the guard (#2064).
+    # TSV matching this run does not make the tile correct, so it fails the guard (#2063 / #2064).
     if errors:
         print("staticmesh_sway_actors: " + str(len(errors)) + " actor(s) reference a mesh with no "
               "bake-table row; add the mesh or remove the actor", file=sys.stderr)

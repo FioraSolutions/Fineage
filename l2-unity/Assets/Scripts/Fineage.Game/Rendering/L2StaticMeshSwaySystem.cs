@@ -47,12 +47,6 @@ public static class L2StaticMeshSwaySystem
         for (int i = 0; i < actors.Count; i++)
         {
             L2StaticMeshSwayData.Actor a = actors[i];
-            if (a.Status == L2StaticMeshSwayData.StatusMissingMesh)
-            {
-                Debug.LogError("[StaticMeshSway] tile " + tile + " actor " + a.Name + ": mesh " + a.Mesh
-                    + " has no row in package " + a.Package + " (" + L2StaticMeshSwayData.MeshTableRelative + ")");
-                continue;
-            }
 
             Vector3 expected = VectorUtils.ConvertPosToUnity(a.LocationUu);
             Transform best = null;

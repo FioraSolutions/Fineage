@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using NUnit.Framework;
@@ -8,6 +9,35 @@ using Object = UnityEngine.Object;
 public sealed class L2StaticMeshSwayEditModeTests
 {
     static readonly Vector3Int Wind = new Vector3Int(0, 16384, 0);
+
+    [Test]
+    public void ParseActors_rejects_missing_mesh_rows()
+    {
+        var into = new Dictionary<string, List<L2StaticMeshSwayData.Actor>>(StringComparer.OrdinalIgnoreCase);
+        string[] lines =
+        {
+            "tile\tactor\tmesh\tpackage\tstatus\tx\ty\tz\tpitch\tyaw\troll\tFrequency\tMaxSwayAngle",
+            "17_25\tStaticMeshActor1\tGiran_Village_S.Giran_Platform01\tGiran_Village_S\tmissing-mesh\t0\t0\t0\t0\t0\t0\t\t",
+        };
+        var ex = Assert.Throws<InvalidDataException>(() => L2StaticMeshSwayData.ParseActors(lines, "test.tsv", into));
+        StringAssert.Contains("missing-mesh", ex.Message);
+        StringAssert.Contains("Giran_Platform01", ex.Message);
+    }
+
+    [Test]
+    public void Committed_actor_index_has_no_missing_mesh_rows()
+    {
+        string path = Path.Combine(Application.streamingAssetsPath, L2StaticMeshSwayData.ActorsRelative);
+        foreach (string line in File.ReadLines(path))
+        {
+            if (line.StartsWith("tile\t", StringComparison.Ordinal))
+                continue;
+            string[] cells = line.Split('\t');
+            if (cells.Length < 5)
+                continue;
+            Assert.AreNotEqual(L2StaticMeshSwayData.StatusMissingMesh, cells[4], path + ": " + line);
+        }
+    }
 
     [Test]
     public void Wind_rotation_matches_committed_streaming_assets_before_tick()
