@@ -72,7 +72,26 @@ class VfxAnchorSpec3569Tests(unittest.TestCase):
         md = VFX / "fineage-launch-mismatch.md"
         self.assertTrue(md.is_file())
         body = md.read_text(encoding="utf-8")
-        self.assertIn("placement action rows", body.lower())
+        self.assertIn("placement groups", body.lower())
+
+    def test_phase2_attach_sync_report_exists(self) -> None:
+        md = VFX / "phase2-attach-sync-report.md"
+        self.assertTrue(md.is_file(), "run build_vfx_anchor_catalog.py")
+        body = md.read_text(encoding="utf-8")
+        self.assertIn("Single mechanism", body)
+        self.assertIn("Total launch rows with any column or resolved-anchor delta", body)
+        self.assertIn("phase2-attach-sync-baseline.sha", body)
+        self.assertNotIn("skill-effect-placement-launch-index", body)
+
+    def test_fineage_launch_attach_mismatch_count_is_zero(self) -> None:
+        md = VFX / "fineage-launch-mismatch.md"
+        body = md.read_text(encoding="utf-8")
+        import re
+
+        m = re.search(r"Attach enum mismatches:\s*\*\*(\d+)\*\*", body)
+        self.assertIsNotNone(m, "attach mismatch count line missing")
+        assert m is not None
+        self.assertEqual(int(m.group(1)), 0, body)
 
 
 if __name__ == "__main__":
