@@ -447,8 +447,8 @@ public static partial class L2AnimClipPipeline
     /// <summary>Player race standalone clips (Fighter/Magic/Elf/…): same hygiene as creatures.</summary>
     public static void PostProcessPlayerExportClip(AnimationClip clip)
     {
-        // Keep m_EditorCurves so EditMode SampleAnimation and rig-contract probes see bind-pose offsets.
-        PostProcessCreatureExportClip(clip, clearEditorCurves: false);
+        // Runtime m_RotationCurves / m_PositionCurves are authoritative; strip editor floats (#2800).
+        PostProcessCreatureExportClip(clip, clearEditorCurves: true);
         if (AlignShieldSocketHoldFromRetailFixture(clip))
             EditorUtility.SetDirty(clip);
     }

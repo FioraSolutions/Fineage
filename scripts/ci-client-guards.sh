@@ -7,6 +7,8 @@ repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 
 python3 scripts/check-anim-rotation-hygiene.py
+python3 -m unittest -q scripts/test_strip_anim_editor_curves.py
+python3 scripts/strip_anim_editor_curves.py check
 # effect-prefabs.txt must list every imported effect prefab. The EditMode test asserts the same thing,
 # but unity-editmode is not a PR gate, so a new prefab without a re-run of build_skill_visual_runtime.py
 # used to land red on dev (#2106 did).

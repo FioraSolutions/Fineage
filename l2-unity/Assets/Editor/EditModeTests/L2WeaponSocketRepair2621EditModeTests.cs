@@ -5,7 +5,7 @@ using UnityEngine;
 
 /// <summary>
 /// #2621 — L2WeaponSocketRepair must not rewrite Interlude sequence socket tracks to body bind pose,
-/// and MOrc clips must carry Orc.ukx metre coordinates in BOTH runtime m_PositionCurves and m_EditorCurves.
+/// and MOrc clips must carry Orc.ukx metre coordinates on runtime m_PositionCurves (SampleAnimation / GetCurveBindings).
 /// </summary>
 public sealed class L2WeaponSocketRepair2621EditModeTests
 {
@@ -165,37 +165,44 @@ public sealed class L2WeaponSocketRepair2621EditModeTests
         Assert.AreEqual(expected.z, actual.z, tol, label + " .z");
     }
 
+    static bool TryGetBoundCurve(
+        AnimationClip clip,
+        string socketBone,
+        string property,
+        out AnimationCurve curve)
+    {
+        curve = null;
+        foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(clip))
+        {
+            if (binding.propertyName != property
+                || binding.path.IndexOf(socketBone, StringComparison.Ordinal) < 0)
+                continue;
+            curve = AnimationUtility.GetEditorCurve(clip, binding);
+            return curve != null;
+        }
+
+        return false;
+    }
+
     static void AssertCurveConstantAllKeys(AnimationClip clip, string socketBone, string property, float expected, float tol)
     {
-        foreach (var b in AnimationUtility.GetCurveBindings(clip))
+        Assert.IsTrue(
+            TryGetBoundCurve(clip, socketBone, property, out AnimationCurve curve),
+            clip.name + " missing runtime " + property + " on " + socketBone);
+        Assert.Greater(curve.length, 0);
+        for (int i = 0; i < curve.length; i++)
         {
-            if (b.propertyName != property || b.path.IndexOf(socketBone, StringComparison.Ordinal) < 0)
-                continue;
-            var c = AnimationUtility.GetEditorCurve(clip, b);
-            Assert.IsNotNull(c, clip.name + " missing " + property + " on " + socketBone);
-            Assert.Greater(c.length, 0);
-            for (int i = 0; i < c.length; i++)
-            {
-                Assert.AreEqual(expected, c.keys[i].value, tol,
-                    $"{clip.name} {socketBone} {property} key[{i}] (t={c.keys[i].time})");
-            }
-            return;
+            Assert.AreEqual(expected, curve.keys[i].value, tol,
+                $"{clip.name} {socketBone} {property} key[{i}] (t={curve.keys[i].time})");
         }
-        Assert.Fail($"{clip.name}: no curve {property} on path containing {socketBone}");
     }
 
     static float SampleConstant(AnimationClip clip, string socketBone, string property)
     {
-        foreach (var b in AnimationUtility.GetCurveBindings(clip))
-        {
-            if (b.propertyName != property || b.path.IndexOf(socketBone, StringComparison.Ordinal) < 0)
-                continue;
-            var c = AnimationUtility.GetEditorCurve(clip, b);
-            Assert.IsNotNull(c, clip.name + " missing " + property + " on " + socketBone);
-            Assert.Greater(c.length, 0);
-            return c.keys[0].value;
-        }
-        Assert.Fail($"{clip.name}: no curve {property} on path containing {socketBone}");
-        return float.NaN;
+        Assert.IsTrue(
+            TryGetBoundCurve(clip, socketBone, property, out AnimationCurve curve),
+            clip.name + " missing runtime " + property + " on " + socketBone);
+        Assert.Greater(curve.length, 0);
+        return curve.keys[0].value;
     }
 }
