@@ -8952,6 +8952,22 @@
     -unity-font: resource('Data/UI/Font/tahoma');
 }
 
+/* DialogBox style 2: editable text over DialogBoxEdit (same 156x17 retail slot). */
+.il-native-dialog-text-input {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 17px;
+    margin: 0;
+    padding: 0 3px;
+    font-size: 9px;
+    color: rgb(255, 255, 255);
+    -unity-font: resource('Data/UI/Font/tahoma');
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
 /* DialogProgress: CENTER/CENTER of the body, 222x6 -> 42,61. */
 .il-native-dialog-progress {
     position: absolute;
@@ -11703,6 +11719,60 @@
     height: 23px;
     flex-direction: row;
     justify-content: space-between;
+}
+
+.il-native-dealer-footer-buttons.il-native-dealer-footer-manage {
+    left: 10px;
+    width: 230px;
+    justify-content: flex-start;
+}
+
+.il-native-dealer-manage-btn {
+    position: absolute;
+    top: 0;
+}
+
+.il-native-dealer-footer-manage #StopButton {
+    left: 0;
+}
+
+.il-native-dealer-footer-manage #MessageButton {
+    left: 77px;
+}
+
+.il-native-dealer-footer-manage #SuccessButton {
+    left: 154px;
+}
+
+.il-native-dealer-check-bulk {
+    position: absolute;
+    left: 11px;
+    top: 350px;
+    width: 100px;
+    height: 23px;
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-dealer-check-bulk-label {
+    margin-left: 4px;
+    font-size: 9px;
+    color: rgb(220, 220, 220);
+    -unity-font: resource('Data/UI/Font/tahoma');
+}
+
+.il-native-dealer-bottom-count {
+    position: absolute;
+    right: 10px;
+    top: 198px;
+    width: 100px;
+    height: 19px;
+    font-size: 9px;
+    color: rgb(176, 155, 121);
+    -unity-text-align: middle-right;
+    -unity-font: resource('Data/UI/Font/tahoma');
 }
 
 .il-native-dealer-action-btn {

@@ -72,6 +72,7 @@ public partial class DealerWindow : L2PopupWindow
         _shopCellCreator.ClearBuy(_inventorySlotsBuy, _tabBuy);
         _shopCellCreator.CreateBuy(listBuy, _tabBuy, _contentBuy, _windowEle);
         _itemEvalutor.UpdateAllPrice(_listSell);
+        RefreshPrivateStoreBottomCount();
    }
 
    public ProductType GetProductType() => _productType;

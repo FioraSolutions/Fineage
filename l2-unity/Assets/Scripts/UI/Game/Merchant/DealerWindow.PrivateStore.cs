@@ -22,10 +22,17 @@ public partial class DealerWindow
         || productType == ProductType.PrivateStoreManageSell;
 
     /// <summary>Browse another player's sell store (buy from list).</summary>
-    public void BeginPrivateStoreBuyBrowse(int storeObjectId, List<Product> goods, int buyerAdena)
+    public void BeginPrivateStoreBuyBrowse(
+        int storeObjectId,
+        List<Product> goods,
+        int buyerAdena,
+        int packaged,
+        string storeSellerName)
     {
         SetProductType(ProductType.PrivateStorePurchase);
+        SetPrivateStoreMessage("");
         ApplyInterludeChrome(SysstringPrivateShopTitle);
+        ApplyPrivateStoreWindowTitle(packaged > 0, storeSellerName ?? "");
         UpdateBuyData(goods, false, storeObjectId);
         double percent = _maxWeight > 0 ? (_currentDataWeight * 100.0) / _maxWeight : 0;
         UpdateDataForm(buyerAdena, percent, _currentDataWeight, _maxWeight);

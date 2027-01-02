@@ -18,6 +18,7 @@ public partial class TradeItemMover
     {
         _itemEvalutor.UpdateAllPrice(listSell);
         _itemEvalutor.UpdateWeight(listSell, _currentDataWeight, _maxWeight);
+        _dealerWindow.RefreshPrivateStoreBottomCount();
     }
 
     private void RefreshToolTips(List<Product> listSell)
