@@ -19,7 +19,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts" / "lib"))
 from tile_terrain_official import (  # noqa: E402
     TERRAIN_HEIGHT_UNAVAILABLE_JSON,
     height_raw_available,
-    is_streaming_shell_tile,
+    is_retail_missing_height_package_tile,
     load_official,
     resolve_placement,
     write_terrain_height_unavailable_marker,
@@ -131,6 +131,8 @@ def check_grid_location(tile_id: str, loc: tuple[float, float, float]) -> None:
 
 
 def _quad_visibility_lines(meta: dict) -> list[str]:
+    if meta.get("retail_missing_height_package"):
+        return []
     words = meta.get("quad_words")
     if not words:
         words = [-1] * 2048
@@ -528,7 +530,7 @@ def main() -> None:
 
     has_height = height_raw_available(tile_id, args.extract_dir)
     if not has_height:
-        if not is_streaming_shell_tile(tile_id):
+        if not is_retail_missing_height_package_tile(tile_id):
             from tile_terrain_official import find_height_raw_path
 
             find_height_raw_path(tile_id, args.extract_dir)
@@ -536,9 +538,7 @@ def main() -> None:
         meta["location"] = resolve_placement(tile_id, meta["location"], official)
         meta["sectors"] = 256
         meta["splats"] = meta.get("splats") or []
-        qpath = src / "quadvisibility.txt"
-        qwords = load_quad_visibility(qpath)
-        meta["quad_words"] = qwords if qwords is not None else [-1] * 2048
+        meta["retail_missing_height_package"] = True
         write_terrain_height_unavailable_marker(meta_dir, tile_id, official)
         sm_data = json.loads(sm_path.read_text(encoding="utf-8"))
         static_meshes = sm_data["staticMeshes"]

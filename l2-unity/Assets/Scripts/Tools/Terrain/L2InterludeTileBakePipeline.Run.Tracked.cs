@@ -358,8 +358,17 @@ public static partial class L2InterludeTileBakePipeline
 
     static bool TryConvertTerrainToMesh(string tileId, out string detail, out bool succeeded)
     {
-        if (TrySkipWhenRetailHeightUnavailable(tileId, out detail, out succeeded))
-            return true;
+        if (L2TerrainHeightAvailability.TryReadUnavailable(tileId, out _, out string _))
+        {
+            if (L2InterludeShellTilePrefabBuilder.TryBuild(tileId, out detail))
+            {
+                succeeded = true;
+                return true;
+            }
+
+            succeeded = false;
+            return false;
+        }
 
         if (!TerrainConverter.ConvertTerrainToMeshForMap(tileId))
         {
@@ -418,9 +427,6 @@ public static partial class L2InterludeTileBakePipeline
 
     static bool TryBuildTileScene(string tileId, out string detail, out bool succeeded)
     {
-        if (TrySkipWhenRetailHeightUnavailable(tileId, out detail, out succeeded))
-            return true;
-
         if (BuildTileSceneImpl == null)
         {
             detail = "BuildTileSceneImpl hook not registered";

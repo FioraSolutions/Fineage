@@ -5,10 +5,10 @@ Reads the committed #1670 map dump. When TerrainMap names another tile's height 
 and TerrainInfo.Location matches that tile's world grid centre, the map filename still
 defines the streaming cell — use this tile's grid for X/Y and keep Z from the dump.
 
-Retail Interlude never shipped t_19_11.utx / t_20_11.utx for ocean/streaming shell maps
-(19_11 / 20_11; map-summary interesting_actors=9). Those levels still carry TerrainInfo
-referencing Texture'T_XX_YY.Height.XX_YY', but the height texture and TerrainInfo vertex
-grid are absent — only sky/zone actors are baked; terrain steps log an error and skip.
+Retail Interlude never shipped t_19_11.utx / t_20_11.utx (see retail-missing-terrain-height-utx.tsv).
+Those levels still carry TerrainInfo referencing Texture'T_XX_YY.Height.XX_YY', but the height
+texture and TerrainInfo vertex grid are absent — only sky/zone actors are baked; terrain steps
+log an error and skip. Any other map missing height data is a broken extract, not a retail omission.
 """
 from __future__ import annotations
 
@@ -33,7 +33,9 @@ TILE_SIZE_UU = 32768.0
 ORIGIN_TILE = (20, 18)
 ORIGIN_UU = 16384.0
 DUMP_REL = REPO_ROOT / "l2-unity/docs/interlude-ref/world/maps"
-MAP_SUMMARY_REL = REPO_ROOT / "l2-unity/docs/interlude-ref/world/map-summary.tsv"
+RETAIL_MISSING_HEIGHT_UTX_TSV = (
+    REPO_ROOT / "l2-unity/docs/interlude-ref/world/retail-missing-terrain-height-utx.tsv"
+)
 _REF_TILE_RE = re.compile(r"^T_(\d+_\d+)$", re.IGNORECASE)
 
 HEIGHT_SOURCE_CLIENT_UTX = "client_utx"
@@ -166,26 +168,24 @@ def find_client_height_utx(client_root: Path, height_utx_basename: str) -> Path 
     return next(iter(unique.values()))
 
 
-def _map_summary_row(tile_id: str) -> dict[str, str] | None:
-    if not MAP_SUMMARY_REL.is_file():
-        return None
-    for line in MAP_SUMMARY_REL.read_text(encoding="utf-8").splitlines():
-        if line.startswith("map\t") or not line.strip():
+def _load_retail_missing_height_tile_ids() -> frozenset[str]:
+    if not RETAIL_MISSING_HEIGHT_UTX_TSV.is_file():
+        raise SystemExit(f"ERROR missing catalog {RETAIL_MISSING_HEIGHT_UTX_TSV}")
+    tiles: set[str] = set()
+    for line in RETAIL_MISSING_HEIGHT_UTX_TSV.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or line.startswith("tile_id\t"):
             continue
-        parts = line.split("\t")
-        if parts[0] == tile_id:
-            return {
-                "export_count": parts[3],
-                "import_count": parts[4],
-                "interesting_actors": parts[6],
-            }
-    return None
+        tiles.add(line.split("\t", 1)[0])
+    return frozenset(tiles)
 
 
-def is_streaming_shell_tile(tile_id: str) -> bool:
-    """Sky / ocean streaming placeholders (map-summary interesting_actors=9, no gameplay meshes)."""
-    row = _map_summary_row(tile_id)
-    return row is not None and row.get("interesting_actors") == "9"
+RETAIL_MISSING_HEIGHT_TILE_IDS = _load_retail_missing_height_tile_ids()
+
+
+def is_retail_missing_height_package_tile(tile_id: str) -> bool:
+    """Maps whose TerrainMap .utx was never shipped on retail Interlude (authoritative TSV)."""
+    return tile_id in RETAIL_MISSING_HEIGHT_TILE_IDS
 
 
 def height_raw_from_terrain_info(
@@ -274,17 +274,20 @@ def classify_height_source(tile_id: str, client_root: Path, jar: Path) -> str:
 
 def missing_height_reason(tile_id: str, official: OfficialTerrain) -> str:
     utx = official.height_utx_basename()
-    shell = "streaming shell map (map-summary interesting_actors=9)" if is_streaming_shell_tile(tile_id) else (
-        "retail map missing TerrainMap .utx"
-    )
     return (
         f"Retail client has no {utx}.utx for TerrainMap {official.terrain_map.qualified}; "
-        f"TerrainInfo carries no decodable 256×256 vertex height grid. {shell} — "
-        "terrain mesh/material bake is skipped; sky brushes and other map actors may still be baked."
+        "TerrainInfo carries no decodable 256×256 vertex height grid. "
+        "Terrain mesh/material bake is skipped; sky brushes and other map actors may still be baked."
     )
 
 
 def write_terrain_height_unavailable_marker(meta_dir: Path, tile_id: str, official: OfficialTerrain) -> Path:
+    if not is_retail_missing_height_package_tile(tile_id):
+        raise SystemExit(
+            f"ERROR {tile_id}: height raw missing but tile is not listed in "
+            f"{RETAIL_MISSING_HEIGHT_UTX_TSV.name}; fix the extract instead of writing "
+            f"{TERRAIN_HEIGHT_UNAVAILABLE_JSON}"
+        )
     meta_dir.mkdir(parents=True, exist_ok=True)
     path = meta_dir / TERRAIN_HEIGHT_UNAVAILABLE_JSON
     payload = {
@@ -441,7 +444,7 @@ def _print_tile_info(tile_id: str, *, json_flag: bool, client: Path | None, jar:
         height_source = HEIGHT_SOURCE_CLIENT_UTX
     elif client and jar and jar.is_file():
         height_source = classify_height_source(tile_id, client, jar)
-    elif client and is_streaming_shell_tile(tile_id) and utx_path is None:
+    elif utx_path is None and is_retail_missing_height_package_tile(tile_id):
         height_source = HEIGHT_SOURCE_MISSING_RETAIL
     elif client:
         height_source = HEIGHT_SOURCE_LEVEL_VERTEX_GRID

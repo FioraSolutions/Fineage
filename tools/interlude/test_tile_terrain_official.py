@@ -40,6 +40,19 @@ class HeightUtxAuditTests(unittest.TestCase):
         ]
         self.assertEqual(sorted(missing), ["19_11", "20_11"])
 
+    def test_committed_retail_missing_catalog_matches_audit(self) -> None:
+        catalog = sorted(off.RETAIL_MISSING_HEIGHT_TILE_IDS)
+        client = Path(CLIENT)
+        if not (client / "maps").is_dir():
+            self.assertEqual(catalog, ["19_11", "20_11"])
+            return
+        missing = sorted(
+            r["tile_id"]
+            for r in off.audit_retail_height_utx(client)
+            if r["utx_on_client"] == "no"
+        )
+        self.assertEqual(catalog, missing)
+
     def test_19_11_classified_missing_retail_height_package(self) -> None:
         client = Path(CLIENT)
         repo = Path(__file__).resolve().parents[2]

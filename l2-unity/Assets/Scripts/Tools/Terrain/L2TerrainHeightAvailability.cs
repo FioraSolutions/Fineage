@@ -18,7 +18,7 @@ public static class L2TerrainHeightAvailability
         if (string.IsNullOrWhiteSpace(tileId))
             return false;
 
-        string path = Path.Combine(L2InterludeMapPaths.AbsoluteMetaFolder(tileId), MarkerFileName);
+        string path = L2InterludeMapPaths.TerrainHeightUnavailableAbsolutePath(tileId);
         if (!File.Exists(path))
             return false;
 

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2027-01-02 02:40:38Z" end-time="2027-01-02 02:40:38Z" duration="0.0772672">
+  <test-suite type="TestSuite" id="1000" name="Fineage" fullname="Fineage" runstate="Runnable" testcasecount="4757" result="Passed" start-time="2027-01-02 02:40:38Z" end-time="2027-01-02 02:40:38Z" duration="0.077267" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="4948" name="Assembly-CSharp-Editor.dll" fullname="/private/tmp/fineage-wt-2937-night/l2-unity/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="3329" result="Passed" start-time="2027-01-02 02:40:38Z" end-time="2027-01-02 02:40:38Z" duration="0.044871" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="82431" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="2255" name="L2TerrainHeightAvailabilityEditModeTests" fullname="L2TerrainHeightAvailabilityEditModeTests" classname="L2TerrainHeightAvailabilityEditModeTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2027-01-02 02:40:38Z" end-time="2027-01-02 02:40:38Z" duration="0.019343" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="2256" name="Marker_absent_means_height_may_be_baked" fullname="L2TerrainHeightAvailabilityEditModeTests.Marker_absent_means_height_may_be_baked" methodname="Marker_absent_means_height_may_be_baked" classname="L2TerrainHeightAvailabilityEditModeTests" runstate="Runnable" seed="1832708580" result="Passed" start-time="2027-01-02 02:40:38Z" end-time="2027-01-02 02:40:38Z" duration="0.008144" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2257" name="Marker_present_reports_reason" fullname="L2TerrainHeightAvailabilityEditModeTests.Marker_present_reports_reason" methodname="Marker_present_reports_reason" classname="L2TerrainHeightAvailabilityEditModeTests" runstate="Runnable" seed="462454528" result="Passed" start-time="2027-01-02 02:40:38Z" end-time="2027-01-02 02:40:38Z" duration="0.003356" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: /Users/nikitarakitin/Library/Application Support/DefaultCompany/Fineage/TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

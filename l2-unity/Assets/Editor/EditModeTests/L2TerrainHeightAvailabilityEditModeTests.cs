@@ -12,7 +12,7 @@ public sealed class L2TerrainHeightAvailabilityEditModeTests
     [SetUp]
     public void SetUp()
     {
-        _metaDir = L2InterludeMapPaths.AbsoluteMetaFolder(TempTile);
+        _metaDir = L2InterludeMapPaths.MetaAbsoluteFolder(TempTile);
         Directory.CreateDirectory(_metaDir);
     }
 

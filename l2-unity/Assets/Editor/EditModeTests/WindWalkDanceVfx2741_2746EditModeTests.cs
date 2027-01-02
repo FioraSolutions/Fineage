@@ -146,8 +146,14 @@ public sealed class WindWalkDanceVfx2741_2746EditModeTests
         }
     }
 
-    static MagicSkillUseDto BuildMagic(int skillId) =>
-        new MagicSkillUseDto { SkillId = skillId, SkillLvl = 1 };
+    static MagicSkillUseDto BuildMagic(int skillId)
+    {
+        var dto = new MagicSkillUseDto();
+        var type = typeof(MagicSkillUseDto);
+        type.GetField("_skillId", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(dto, skillId);
+        type.GetField("_skilllvl", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(dto, 1);
+        return dto;
+    }
 
     static void RegisterHandle(
         System.Collections.IDictionary live,
