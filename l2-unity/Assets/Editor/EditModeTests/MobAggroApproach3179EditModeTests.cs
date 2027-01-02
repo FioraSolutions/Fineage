@@ -204,6 +204,93 @@ public sealed class MobAggroApproach3179EditModeTests
     }
 
     [Test]
+    public void Warp_beyond_1000_UU_hard_snaps_horizontally_during_chase()
+    {
+        Vector3 spawn = _mob.transform.position;
+        float warpM = VectorUtils.ConvertL2UuToMeters(L2PawnRange.ChaseVisualMaxWarpUu);
+        Vector3 wire = spawn + new Vector3(warpM + 5f, 0f, 0f);
+        _actions.Set(_mob, EntityActionKind.Move, ChaseMove(spawn, new Vector3(10f, 0f, 0f)));
+        Assert.IsTrue(_moves.IsMoving(MobId));
+
+        L2PawnRange.TrySnapUserToPacket(_mob, wire, "warp test", _player);
+
+        Assert.IsFalse(
+            L2PawnRange.ShouldPreserveHorizontalChaseVisual(_mob, wire, _player),
+            "warp wire must never qualify for chase preservation");
+        Assert.Greater(
+            VectorUtils.Distance2D(spawn, _mob.transform.position),
+            warpM * 0.5f,
+            "teleport-scale wire must hard-snap horizontal pose");
+    }
+
+    [Test]
+    public void Snap_when_wire_does_not_lead_approach_target()
+    {
+        _mob.transform.position = new Vector3(10f, 0f, 0f);
+        _player.transform.position = new Vector3(12f, 0f, 0f);
+        Vector3 wire = new Vector3(5f, 0f, 0f);
+        Vector3 spawn = _mob.transform.position;
+        _actions.Set(_mob, EntityActionKind.Move, ChaseMove(spawn, new Vector3(11f, 0f, 0f)));
+        Assert.IsTrue(_moves.IsMoving(MobId));
+        Assert.IsFalse(L2PawnRange.WireLeadsApproachVisual(_mob, wire, _player));
+
+        L2PawnRange.TrySnapUserToPacket(_mob, wire, "kiting lag wire", _player);
+
+        Assert.LessOrEqual(
+            VectorUtils.Distance2D(wire, _mob.transform.position),
+            0.15f,
+            "non-leading wire must snap mob toward server cell");
+    }
+
+    [Test]
+    public void Dead_approach_target_does_not_enable_chase_preservation()
+    {
+        Vector3 spawn = _mob.transform.position;
+        Vector3 wireNear = new Vector3(9f, 0f, 0f);
+        _player.SetDead(true);
+        _actions.Set(_mob, EntityActionKind.Move, ChaseMove(spawn, new Vector3(10f, 0f, 0f)));
+        Assert.IsTrue(_moves.IsMoving(MobId));
+        Assert.IsFalse(L2PawnRange.IsValidApproachTarget(_player));
+
+        L2PawnRange.TrySnapUserToPacket(_mob, wireNear, "attack vs corpse", _player);
+
+        Assert.Greater(
+            VectorUtils.Distance2D(spawn, _mob.transform.position),
+            5f,
+            "dead target must not suppress melee wire horizontal snap");
+    }
+
+    [Test]
+    public void Null_approach_target_still_respects_warp_threshold()
+    {
+        float warpM = VectorUtils.ConvertL2UuToMeters(L2PawnRange.ChaseVisualMaxWarpUu);
+        Vector3 spawn = _mob.transform.position;
+        Vector3 wire = spawn + new Vector3(warpM + 3f, 0f, 0f);
+        _actions.Set(_mob, EntityActionKind.Move, ChaseMove(spawn, new Vector3(10f, 0f, 0f)));
+        Assert.IsTrue(L2PawnRange.ExceedsChaseVisualWarpThreshold(_mob, wire));
+
+        L2PawnRange.TrySnapUserToPacket(_mob, wire, "warp without pawn", null);
+
+        Assert.Greater(VectorUtils.Distance2D(spawn, _mob.transform.position), warpM * 0.5f);
+    }
+
+    [Test]
+    public void Preserved_snap_keeps_identity_position_aligned_with_visual_root()
+    {
+        Vector3 spawn = _mob.transform.position;
+        Vector3 wireMelee = new Vector3(9f, 0f, 0f);
+        _mob.Identity.Position = spawn;
+        _actions.Set(_mob, EntityActionKind.Move, ChaseMove(spawn, new Vector3(10f, 0f, 0f)));
+        L2PawnRange.TrySnapUserToPacket(_mob, wireMelee, "melee wire", _player);
+
+        Assert.LessOrEqual(VectorUtils.Distance2D(spawn, _mob.transform.position), 0.05f);
+        Assert.LessOrEqual(
+            VectorUtils.Distance2D(_mob.transform.position, _mob.Identity.Position),
+            0.2f,
+            "Identity.Position must track grounded visual root, not wire XZ alone");
+    }
+
+    [Test]
     public void Move_then_attack_sequence_keeps_interpolation_progress()
     {
         Vector3 spawn = _mob.transform.position;

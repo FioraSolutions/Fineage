@@ -99,8 +99,6 @@ public sealed partial class EntityActionAttack : IEntityActionProcess
             target = entity.AttackTarget.GetComponent<Entity>();
         if (target != null && target.IsDead())
         {
-            if (EntityActionVisual.UsesCreatureAnim(entity))
-                return;
             if (EntityActionPacketServices.Actions != null)
                 EntityActionPacketServices.Actions.CancelAttackKeepStance(entity);
             return;

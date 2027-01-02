@@ -57,11 +57,12 @@ public sealed partial class L2PawnRange
         PawnGroundingAuthority.MaybeLogWireGroundMismatch(
             entity.Identity, packetPos, resolved.Root, resolved.WalkableFound);
         entity.Identity.SetServerPosition(resolved.ReplicatedServer);
-        if (resolved.WalkableFound)
-            entity.Identity.Position = resolved.Root;
 
         if (farMoved && ShouldPreserveHorizontalChaseVisual(entity, packetPos, approachTarget))
             return TryApplyHorizontalPreservingGroundSnap(entity, packetPos);
+
+        if (resolved.WalkableFound)
+            entity.Identity.Position = resolved.Root;
 
         float transformDrift = Mathf.Abs(entity.transform.position.y - resolved.Root.y);
         float wireHeightDrift = Mathf.Abs(packetPos.y - resolved.Root.y);
