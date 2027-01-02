@@ -43,6 +43,7 @@ public sealed partial class L2PawnRange
         float d = VectorUtils.Distance2D(entity.transform.position, packetPos);
         bool farMoved = d > skipM;
 
+        Vector3 from = entity.transform.position;
         PawnGroundingAuthority.GroundResolveResult resolved =
             PawnGroundingAuthority.ResolveWalkRoot(
                 entity.Identity,
@@ -55,34 +56,24 @@ public sealed partial class L2PawnRange
         if (resolved.WalkableFound)
             entity.Identity.Position = resolved.Root;
 
-        Vector3 at = entity.transform.position;
-        float groundY = resolved.Root.y;
-        if (farMoved)
-        {
-            // Interlude AdjustPawnLocation: >200 UU on move/attack/skill wire hints updates server
-            // authority but does not hard-teleport remote pawns (#3179). PositionCorrection is
-            // the explicit horizontal snap channel.
-            PawnGroundingAuthority.GroundResolveResult localGround =
-                PawnGroundingAuthority.ResolveWalkRoot(
-                    entity.Identity,
-                    new Vector3(at.x, packetPos.y, at.z),
-                    at.y,
-                    entity);
-            if (localGround.WalkableFound)
-                groundY = localGround.Root.y;
-        }
-
-        float transformDrift = Mathf.Abs(at.y - groundY);
-        float wireHeightDrift = Mathf.Abs(packetPos.y - groundY);
+        float transformDrift = Mathf.Abs(entity.transform.position.y - resolved.Root.y);
+        float wireHeightDrift = Mathf.Abs(packetPos.y - resolved.Root.y);
         if (!farMoved && transformDrift <= 0.05f && wireHeightDrift <= 0.05f)
             return false;
 
-        if (farMoved && transformDrift <= 0.05f)
-            return false;
+        if (!farMoved)
+        {
+            Vector3 yOnly = entity.transform.position;
+            yOnly.y = resolved.Root.y;
+            EntitySpawnShared.ApplyGroundedTransform(entity.gameObject, yOnly, entity.transform.rotation);
+            return true;
+        }
 
-        Vector3 yOnly = at;
-        yOnly.y = groundY;
-        EntitySpawnShared.ApplyGroundedTransform(entity.gameObject, yOnly, entity.transform.rotation);
+        EntitySpawnShared.ApplyGroundedTransform(entity.gameObject, resolved.Root, entity.transform.rotation);
+        // EntityActionCombatLog.LogGap(entity, "SNAP " + reason, EntityPawnLookup.PawnOf(entity),
+            // " snapD=" + d.ToString("F2") +
+            // " from=" + EntityActionCombatLog.Vec(from) +
+            // " to=" + EntityActionCombatLog.Vec(grounded));
         return true;
     }
 

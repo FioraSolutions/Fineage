@@ -4,7 +4,7 @@ using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
 
-/// <summary>#3179: remote mob MoveState/locomotion, Y-only wire snap, no horizontal teleport on aggro chase.</summary>
+/// <summary>#3179 PR1: Elpy MoveState apply, Y-only snap, locomotion speed, PositionCorrection still hard-snaps.</summary>
 public sealed class RemoteMobMoveState3179EditModeTests
 {
     const int ObjectIdElpy = 317_901;
@@ -249,38 +249,6 @@ public sealed class RemoteMobMoveState3179EditModeTests
         Assert.AreEqual(EntityActionKind.Move, elpy.ActionSlot.Action);
         Assert.AreEqual(1, _moves.AddCount);
         Assert.AreEqual(ObjectIdElpy, _moves.LastAddId);
-    }
-
-    [Test]
-    public void TrySnapUserToPacket_large_horizontal_desync_keeps_client_XZ()
-    {
-        var go = Track(new GameObject("far-wire"));
-        var mob = go.AddComponent<MonsterEntity>();
-        mob.Identity = new EntityIdentity { Id = 317_911, EntityType = EntityType.Monster };
-        const float x = 1f;
-        const float z = 2f;
-        go.transform.position = new Vector3(x, 0f, z);
-        Vector3 farWire = new Vector3(x + 8f, 0f, z + 6f);
-
-        L2PawnRange.TrySnapUserToPacket(mob, farWire, "Attack pos");
-
-        Assert.AreEqual(x, go.transform.position.x, 1e-6f);
-        Assert.AreEqual(z, go.transform.position.z, 1e-6f);
-    }
-
-    [Test]
-    public void MoveState_server_origin_far_ahead_starts_locomotion_without_horizontal_teleport()
-    {
-        Vector3 at = Vector3.zero;
-        RegisterMob(at);
-        Vector3 serverOrigin = at + new Vector3(12f, 0f, 5f);
-        Vector3 dest = serverOrigin + new Vector3(2f, 0f, 0f);
-        ApplyMoveState(ObjectIdMob, serverOrigin, dest);
-
-        MonsterEntity mob = (MonsterEntity)_world.GetEntityNoLockSync(ObjectIdMob);
-        Assert.AreEqual(EntityActionKind.Move, mob.ActionSlot.Action);
-        Assert.LessOrEqual(VectorUtils.Distance2D(Vector3.zero, mob.transform.position), 0.001f);
-        Assert.AreEqual(1, _moves.AddCount);
     }
 
     [Test]
