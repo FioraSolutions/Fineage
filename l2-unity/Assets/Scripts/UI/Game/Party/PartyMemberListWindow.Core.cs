@@ -107,6 +107,7 @@ public partial class PartyMemberListWindow : L2Window
 
         // The zone may have pushed the roster while the tree was still cloning.
         RefreshFromList(PartyPacketServices.LastMemberList);
+        ApplyPartyWindowStaticLabels();
         yield return null;
     }
 

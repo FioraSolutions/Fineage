@@ -50,6 +50,8 @@ public partial class SkillListWindow : L2PopupWindow
                 L10nUiBinder.SetText(titleLabel, "ui.window.skills");
             titleBar.AddManipulator(new DragManipulator(titleBar, _windowEle));
         }
+
+        EnsureSkillListLocaleHook();
     }
 
     public bool IsWindowContain(Vector2 vector2)

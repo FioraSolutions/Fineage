@@ -113,5 +113,7 @@ public partial class ClanWindow : L2TwoPanels
 
         if (_packet != null)
             ApplyClanData(_packet);
+
+        ApplyClanWindowStaticLabels();
     }
 }

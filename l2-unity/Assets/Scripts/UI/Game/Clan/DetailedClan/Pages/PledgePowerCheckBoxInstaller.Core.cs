@@ -7,9 +7,9 @@ public partial class PledgePowerCheckBoxInstaller
 {
     private static SettingCheckBox[] CreateHeaders() => new[]
     {
-        new SettingCheckBox("System Privileges", false, false),
-        new SettingCheckBox("Clan Hall Privileges", false, false),
-        new SettingCheckBox("Castle/Fortress", false, false)
+        new SettingCheckBox(ClanWindow.ResolvePrivilegePanelHeader(0), false, false),
+        new SettingCheckBox(ClanWindow.ResolvePrivilegePanelHeader(1), false, false),
+        new SettingCheckBox(ClanWindow.ResolvePrivilegePanelHeader(2), false, false),
     };
 
     private static void CreateAndDisplayPanels(ModelPowerCheckBox model, List<List<SettingCheckBox>> left, List<List<SettingCheckBox>> right)
