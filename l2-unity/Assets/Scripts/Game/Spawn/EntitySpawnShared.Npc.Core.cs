@@ -79,6 +79,7 @@ public static partial class EntitySpawnShared
 
         npc.ClearAbnormalState();
         EntityPawnAttachedSkillEffectCleanup.ClearForPawn(npc);
+        EntityPawnStuckArrowCleanup.ClearForPawn(npc);
 
         npc.Running = npc.Identity != null && npc.Identity.IsRunning;
         npc.InCombat = false;
