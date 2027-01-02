@@ -21,6 +21,12 @@ public static class PawnCrowdDrawVisibility
         if (root == null)
             return;
 
+        if (root.TryGetComponent(out PawnCrowdTierVisualCache cache))
+        {
+            cache.ReleaseForRosterRemoval();
+            return;
+        }
+
         Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
         for (int i = 0; i < renderers.Length; i++)
         {
@@ -38,6 +44,14 @@ public static class PawnCrowdDrawVisibility
             return;
 
         Renderer[] renderers = root.GetComponentsInChildren<Renderer>(false);
+        ApplyCulledDrawToRenderers(renderers, hide);
+    }
+
+    public static void ApplyCulledDrawToRenderers(Renderer[] renderers, bool hide)
+    {
+        if (renderers == null)
+            return;
+
         for (int i = 0; i < renderers.Length; i++)
         {
             Renderer r = renderers[i];
