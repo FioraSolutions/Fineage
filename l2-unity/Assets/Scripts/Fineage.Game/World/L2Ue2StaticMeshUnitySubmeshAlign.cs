@@ -43,6 +43,10 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
             return mapped;
         }
 
+        if (TryMapBySkippingEmptyUe2Slots(ueMaterialNames, unitySubMeshCount, mapped)
+            && MappingMatchesMaterialNames(ueMaterialNames, unityMaterials, mapped))
+            return mapped;
+
         if (unityMaterials == null || unityMaterials.Length != unitySubMeshCount)
         {
             throw new InvalidDataException(
@@ -57,24 +61,12 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
             Material mat = unityMaterials[u];
             if (mat == null)
             {
-                int noneSlot = FindNextUnusedUe2SlotByName(ueMaterialNames, string.Empty, used);
-                if (noneSlot < 0)
-                {
-                    throw new InvalidDataException(
-                        "[StaticMesh] " + ownerId + ": Unity submesh " + u
-                        + " has null material but no unused UE2 Material=None slot");
-                }
-                used[noneSlot] = true;
-                mapped[u] = noneSlot;
-                continue;
+                throw new InvalidDataException(
+                    "[StaticMesh] " + ownerId + ": Unity submesh " + u
+                    + " has null material (cannot align to UE2 Materials[])");
             }
             string baseName = L2TwoSidedMaterials.BaseName(mat.name);
             int ueSlot = FindNextUnusedUe2SlotByName(ueMaterialNames, baseName, used);
-            if (ueSlot < 0)
-            {
-                // FBX import can duplicate a material on several submeshes while UE2 lists one slot.
-                ueSlot = FindFirstUe2SlotByName(ueMaterialNames, baseName);
-            }
             if (ueSlot < 0)
             {
                 throw new InvalidDataException(
@@ -86,6 +78,69 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
             mapped[u] = ueSlot;
         }
         return mapped;
+    }
+
+    /// <summary>
+    /// UE2 may keep <c>Material=None</c> slots with 0 triangles; Unity FBX import drops them while
+    /// retail props keep the full Materials[] size. Map Unity submesh <c>i</c> to the <c>i</c>th
+    /// non-empty UE2 slot when counts match after removing only empty names (not named empty slots).
+    /// </summary>
+    internal static bool TryMapBySkippingEmptyUe2Slots(
+        IReadOnlyList<string> ueMaterialNames,
+        int unitySubMeshCount,
+        int[] mapped)
+    {
+        if (ueMaterialNames == null || mapped == null || mapped.Length != unitySubMeshCount)
+            return false;
+
+        int empty = 0;
+        for (int i = 0; i < ueMaterialNames.Count; i++)
+        {
+            if (string.IsNullOrEmpty(ueMaterialNames[i]))
+                empty++;
+        }
+
+        if (ueMaterialNames.Count - empty != unitySubMeshCount)
+            return false;
+
+        int u = 0;
+        for (int i = 0; i < ueMaterialNames.Count; i++)
+        {
+            if (string.IsNullOrEmpty(ueMaterialNames[i]))
+                continue;
+            mapped[u++] = i;
+        }
+
+        return u == unitySubMeshCount;
+    }
+
+    internal static bool MappingMatchesMaterialNames(
+        IReadOnlyList<string> ueMaterialNames,
+        Material[] unityMaterials,
+        int[] mapped)
+    {
+        if (ueMaterialNames == null || unityMaterials == null || mapped == null)
+            return false;
+        if (unityMaterials.Length != mapped.Length)
+            return false;
+
+        for (int u = 0; u < mapped.Length; u++)
+        {
+            int ueSlot = mapped[u];
+            if (ueSlot < 0 || ueSlot >= ueMaterialNames.Count)
+                return false;
+            string ueName = ueMaterialNames[ueSlot];
+            if (string.IsNullOrEmpty(ueName))
+                return false;
+            Material mat = unityMaterials[u];
+            if (mat == null)
+                return false;
+            string baseName = L2TwoSidedMaterials.BaseName(mat.name);
+            if (!string.Equals(baseName, ueName, StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+
+        return true;
     }
 
     static List<int> TryBuildDedupedSlotOrder(IReadOnlyList<string> ueMaterialNames)
@@ -108,25 +163,6 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
         return deduped;
     }
 
-    static int FindFirstUe2SlotByName(IReadOnlyList<string> ueMaterialNames, string baseName)
-    {
-        for (int j = 0; j < ueMaterialNames.Count; j++)
-        {
-            string slotName = ueMaterialNames[j];
-            if (string.IsNullOrEmpty(baseName))
-            {
-                if (string.IsNullOrEmpty(slotName))
-                    return j;
-                continue;
-            }
-            if (string.IsNullOrEmpty(slotName))
-                continue;
-            if (string.Equals(slotName, baseName, StringComparison.OrdinalIgnoreCase))
-                return j;
-        }
-        return -1;
-    }
-
     static int FindNextUnusedUe2SlotByName(
         IReadOnlyList<string> ueMaterialNames,
         string baseName,
@@ -137,12 +173,6 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
             if (used[j])
                 continue;
             string slotName = ueMaterialNames[j];
-            if (string.IsNullOrEmpty(baseName))
-            {
-                if (string.IsNullOrEmpty(slotName))
-                    return j;
-                continue;
-            }
             if (string.IsNullOrEmpty(slotName))
                 continue;
             if (string.Equals(slotName, baseName, StringComparison.OrdinalIgnoreCase))

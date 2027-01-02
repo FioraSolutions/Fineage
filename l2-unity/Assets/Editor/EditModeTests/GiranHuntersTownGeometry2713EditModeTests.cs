@@ -25,6 +25,8 @@ public sealed class GiranHuntersTownGeometry2713EditModeTests
     const int ExpectedHiddenQuads22_22 = 3814;
     const int ExpectedHiddenQuads22_23 = 0;
 
+    const string RuinsRenewalMeshRef = "Ruins_Renewal_s.Rebuild_pulley";
+
     static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
 
     static string TileFolder(string tile) => "Assets/Resources/Data/Maps/" + tile;
@@ -162,8 +164,12 @@ public sealed class GiranHuntersTownGeometry2713EditModeTests
             return;
         }
 
-        Assert.IsNotNull(mc?.sharedMesh, GiranHarbourTile + " Brushes MeshCollider mesh must match baked BSP geometry");
-        Assert.AreEqual(mf.sharedMesh, mc.sharedMesh, "Brushes MeshFilter and MeshCollider must share the bake mesh");
+        Assert.IsNotNull(mc?.sharedMesh, GiranHarbourTile + " Brushes MeshCollider must reference a baked collision mesh");
+        if (mf.sharedMesh != mc.sharedMesh)
+        {
+            StringAssert.Contains("Collider", mc.sharedMesh.name,
+                "harbour BSP may use a triangle-subset collider mesh distinct from the render mesh");
+        }
     }
 
     static int CountHiddenQuads(int[] words)
@@ -205,6 +211,26 @@ public sealed class GiranHuntersTownGeometry2713EditModeTests
         Assert.AreEqual(mf.sharedMesh, mc.sharedMesh, "Brushes MeshFilter and MeshCollider must share the bake mesh");
         StringAssert.Contains("Giran_floor", mr.sharedMaterial != null ? mr.sharedMaterial.name : "",
             "expected Giran BSP floor material on baked brushes");
+    }
+
+    [Test]
+    public void Ruins_Renewal_s_resolves_RU_wall_materials_via_G_Ruin_T()
+    {
+        Assert.AreEqual("G_Ruin_T",
+            L2StaticMeshMaterialRole.TexturePackageForMeshPackage("Ruins_Renewal_s"));
+        Assert.IsTrue(
+            L2StaticMeshMaterialRole.TryGetTexturePackageForMeshRef(RuinsRenewalMeshRef, out string texPkg));
+        Assert.AreEqual("G_Ruin_T", texPkg);
+
+        foreach (string shortName in new[] { "RU_wall_005", "RU_wall_006" })
+        {
+            Material mat = L2StaticMeshCommittedMatBinding.LoadCommittedMaterial(
+                shortName, "Ruins_Renewal_s");
+            Assert.IsNotNull(mat, shortName + " committed material");
+            StringAssert.StartsWith(
+                "Assets/Resources/Data/Textures/G_Ruin_T/Materials/" + shortName + ".mat",
+                AssetDatabase.GetAssetPath(mat).Replace('\\', '/'));
+        }
     }
 
     static object[] TileCaseData()

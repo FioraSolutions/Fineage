@@ -12,6 +12,7 @@ public static class L2StaticMeshMaterialRole
 {
     public const string IndexRelative = "Data/Meta/Materials/staticmesh-material-shader-role.tsv";
     public const string CommittedMatIndexRelative = "Data/Meta/Materials/staticmesh-material-committed-mat.tsv";
+    public const string MeshTexturePackageIndexRelative = "Data/Meta/Materials/staticmesh-mesh-texture-package.tsv";
 
     public const string RoleStaticMesh = "static_mesh";
     public const string RoleTreeLeaf = "tree_leaf";
@@ -29,6 +30,7 @@ public static class L2StaticMeshMaterialRole
     static Dictionary<string, string> _uniqueRoleByName;
     static Dictionary<string, string> _uniquePackageByName;
     static Dictionary<string, string> _committedMatByRoleKey;
+    static Dictionary<string, string> _meshToTexturePackage;
     static bool _loaded;
 
     public static bool TryGetRole(string package, string materialName, out string role)
@@ -139,6 +141,10 @@ public static class L2StaticMeshMaterialRole
     {
         if (string.IsNullOrEmpty(meshPkgFolder))
             return meshPkgFolder;
+        EnsureLoaded();
+        if (_meshToTexturePackage != null
+            && _meshToTexturePackage.TryGetValue(meshPkgFolder.ToLowerInvariant(), out string mapped))
+            return mapped;
         string derived;
         if (meshPkgFolder.EndsWith("_S", StringComparison.OrdinalIgnoreCase))
             derived = meshPkgFolder.Substring(0, meshPkgFolder.Length - 2) + "_t";
@@ -173,6 +179,7 @@ public static class L2StaticMeshMaterialRole
         _uniqueRoleByName = new Dictionary<string, string>(StringComparer.Ordinal);
         _uniquePackageByName = new Dictionary<string, string>(StringComparer.Ordinal);
         _committedMatByRoleKey = new Dictionary<string, string>(StringComparer.Ordinal);
+        _meshToTexturePackage = new Dictionary<string, string>(StringComparer.Ordinal);
         string path = Path.Combine(Application.streamingAssetsPath, IndexRelative);
         if (!File.Exists(path))
             throw new FileNotFoundException("[StaticMeshMaterialRole] index missing", path);
@@ -229,6 +236,32 @@ public static class L2StaticMeshMaterialRole
             }
             _committedMatByRoleKey.Add(rowKey, cells[2].Replace('\\', '/'));
         }
+
+        string meshTexPath = Path.Combine(Application.streamingAssetsPath, MeshTexturePackageIndexRelative);
+        if (File.Exists(meshTexPath))
+        {
+            string[] meshTexLines = File.ReadAllLines(meshTexPath);
+            for (int i = 0; i < meshTexLines.Length; i++)
+            {
+                string line = meshTexLines[i];
+                if (string.IsNullOrEmpty(line)
+                    || (i == 0 && line.StartsWith("mesh_package\t", StringComparison.Ordinal)))
+                    continue;
+                string[] cells = line.Split('\t');
+                if (cells.Length != 2 || cells[0].Length == 0 || cells[1].Length == 0)
+                {
+                    throw new InvalidDataException("[StaticMeshMaterialRole] " + meshTexPath + ":" + (i + 1)
+                        + " unparseable");
+                }
+                string meshKey = cells[0].ToLowerInvariant();
+                if (_meshToTexturePackage.ContainsKey(meshKey))
+                {
+                    throw new InvalidDataException("[StaticMeshMaterialRole] duplicate mesh-texture row " + cells[0]
+                        + " in " + MeshTexturePackageIndexRelative);
+                }
+                _meshToTexturePackage.Add(meshKey, cells[1]);
+            }
+        }
     }
 
     public static bool TryGetCommittedMatAssetPath(string package, string shaderMaterialName, out string matPath)
@@ -269,6 +302,7 @@ public static class L2StaticMeshMaterialRole
         _uniqueRoleByName = null;
         _uniquePackageByName = null;
         _committedMatByRoleKey = null;
+        _meshToTexturePackage = null;
         EnsureLoaded();
     }
 

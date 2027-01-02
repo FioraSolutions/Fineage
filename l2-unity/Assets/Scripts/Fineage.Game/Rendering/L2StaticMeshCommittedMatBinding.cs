@@ -277,8 +277,11 @@ public static class L2StaticMeshCommittedMatBinding
             if (string.IsNullOrEmpty(meshTexPkg)
                 || !L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(meshTexPkg, shortName, out matPath))
             {
+                string texPkgHint = string.IsNullOrEmpty(meshPackageFolder)
+                    ? null
+                    : L2StaticMeshMaterialRole.TexturePackageForMeshPackage(meshPackageFolder);
                 string resolvedPkg = null;
-                if (!TryResolveWorldTexturePackage(shortName, meshPackageFolder, out resolvedPkg)
+                if (!TryResolveWorldTexturePackage(shortName, texPkgHint, out resolvedPkg)
                     && !L2StaticMeshMaterialRole.TryGetUniquePackage(shortName, out resolvedPkg))
                 {
                     Debug.LogError(
