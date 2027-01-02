@@ -79,10 +79,15 @@ public static class L2TileStaticMeshAssetPreflight
             || string.IsNullOrEmpty(folderFile[0]) || string.IsNullOrEmpty(folderFile[1]))
             return false;
 
-        string folder = Path.Combine(Application.dataPath, "Resources/Data/StaticMeshes", folderFile[0]);
         string meshName = folderFile[1];
-        return File.Exists(Path.Combine(folder, meshName + ".fbx"))
-            || File.Exists(Path.Combine(folder, "Prefab", meshName + ".prefab"));
+        string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+        string fbxRel = "Assets/Resources/Data/StaticMeshes/" + folderFile[0] + "/" + meshName + ".fbx";
+        L2AssetPathCase.Resolve(projectRoot, fbxRel, out bool fbxExists);
+        if (fbxExists)
+            return true;
+        string prefabRel = "Assets/Resources/Data/StaticMeshes/" + folderFile[0] + "/Prefab/" + meshName + ".prefab";
+        L2AssetPathCase.Resolve(projectRoot, prefabRel, out bool prefabExists);
+        return prefabExists;
     }
 }
 #endif
