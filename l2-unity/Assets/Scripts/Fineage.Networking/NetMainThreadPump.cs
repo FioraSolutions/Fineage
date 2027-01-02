@@ -277,6 +277,9 @@ public sealed class NetMainThreadPump
 
         lock (_coalesceSync)
         {
+            if (work.Opcode == NetOpcode.PositionCorrection)
+                BumpBarrierForPreserve(work);
+
             BarrierSnapshot barrierAtPost = ReadBarrierSnapshotForKey(key);
             NetPacketApplyPolicy.TryUnpackCoalesceKey(key, out ushort opcode, out ulong entityId);
             bool movementGroup = NetPacketApplyPolicy.IsMovementGroupOpcode(opcode);
@@ -292,6 +295,8 @@ public sealed class NetMainThreadPump
                 NetPacketApplyPolicy.CoalesceStrategy strategy = NetPacketApplyPolicy.GetCoalesceStrategy(work.Opcode);
                 if (strategy == NetPacketApplyPolicy.CoalesceStrategy.LatestWins)
                 {
+                    TryMergeLatestWinsMoveState(prior, work, opcode);
+
                     ReleaseSupersededCoalesceAnchor(prior.Anchor, work.MergeAnchor);
                     prior.Apply = work.Apply;
                     prior.Opcode = work.Opcode;
@@ -322,6 +327,24 @@ public sealed class NetMainThreadPump
                 _movementTailByEntity[entityId] = slot;
             _applyOrder.Enqueue(ApplyOrderItem.Coalesce(slot));
         }
+    }
+
+    static void TryMergeLatestWinsMoveState(CoalesceSlot prior, NetQueuedWork work, ushort opcode)
+    {
+        if (opcode != NetOpcode.MoveState || work.MergeAnchor == null)
+            return;
+        if (prior.Anchor?.Body is not MoveStateMsg priorMove || work.CoalesceBody is not MoveStateMsg incomingMove)
+            return;
+        if (priorMove.EntityGeneration != incomingMove.EntityGeneration)
+            return;
+        // In-place wire stop (origin == dest) or separate StopMove opcode — do not stretch chase origin.
+        if (MovementWireStop.IsInPlaceMoveState(incomingMove) || MovementWireStop.IsInPlaceMoveState(priorMove))
+            return;
+
+        incomingMove.OriginX = priorMove.OriginX;
+        incomingMove.OriginY = priorMove.OriginY;
+        incomingMove.OriginZ = priorMove.OriginZ;
+        work.MergeAnchor.Body = incomingMove;
     }
 
     bool IsMovementTail(ulong entityId, CoalesceSlot prior) =>

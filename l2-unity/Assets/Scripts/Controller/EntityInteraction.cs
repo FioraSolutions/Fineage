@@ -85,6 +85,8 @@ public static class EntityInteraction
             return false;
         if (entity is PlayerEntity || entity is UserEntity || entity is ItemEntity)
             return false;
+        if (entity.Identity != null && NetDoorSession.IsLiveDoorObject(entity.Identity.Id))
+            return false;
         if (!(entity is NetworkEntity))
             return false;
         return !IsAttackable(entity);

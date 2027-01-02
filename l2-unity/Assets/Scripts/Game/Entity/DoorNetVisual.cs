@@ -11,6 +11,10 @@ public sealed class DoorNetVisual : MonoBehaviour
 
     readonly List<Collider> _colliders = new List<Collider>();
     Transform _meshRoot;
+    bool _pendingMeshBind;
+
+    /// <summary>EditMode: counts <c>SetTrigger</c> calls on open/close transitions (not HP-only updates).</summary>
+    internal int VisualTriggerCount { get; private set; }
 
     public int DoorId => _doorId;
     public int ObjectId => _objectId;
@@ -23,17 +27,23 @@ public sealed class DoorNetVisual : MonoBehaviour
 
     public void BindByDoorId(int doorId)
     {
+        if (TryBindByDoorId(doorId))
+            _pendingMeshBind = true;
+    }
+
+    bool TryBindByDoorId(int doorId)
+    {
         if (doorId <= 0)
         {
             FineageLog.Error(FineageLogCategory.Net, $"DoorNetVisual: objectId={_objectId} has invalid doorId");
-            return;
+            return false;
         }
 
         _doorId = doorId;
         if (!DoorCatalog.TryGetName(doorId, out string doorName))
         {
             FineageLog.Error(FineageLogCategory.Net, $"DoorNetVisual: missing doors.json row for doorId={doorId}");
-            return;
+            return false;
         }
 
         Transform found = FindStaticDoorRoot(doorName);
@@ -42,24 +52,33 @@ public sealed class DoorNetVisual : MonoBehaviour
             FineageLog.Error(
                 FineageLogCategory.Net,
                 $"DoorNetVisual: scene mesh not found for door '{doorName}' (id={doorId})");
-            return;
+            return false;
         }
 
         _meshRoot = found;
         _colliders.Clear();
         found.GetComponentsInChildren(true, _colliders);
-        ApplyOpenState(_open, animate: false);
+        return true;
     }
 
     public void ApplyStatus(bool open, int curHp, int maxHp, bool attackable)
     {
         if (_doorId > 0 && _meshRoot == null)
-            BindByDoorId(_doorId);
+        {
+            if (TryBindByDoorId(_doorId))
+                _pendingMeshBind = true;
+        }
 
-        if (open != _open)
-            ApplyOpenState(open, animate: true);
-        else
-            _open = open;
+        bool meshJustBound = _pendingMeshBind;
+        _pendingMeshBind = false;
+
+        bool stateChange = open != _open;
+        _open = open;
+
+        ApplyColliders(open);
+
+        if (_meshRoot != null && (meshJustBound || stateChange))
+            ApplyVisual(open, animate: stateChange && !meshJustBound);
 
         var entity = GetComponent<MonsterEntity>();
         if (entity != null && entity.Status != null && maxHp > 0)
@@ -71,25 +90,30 @@ public sealed class DoorNetVisual : MonoBehaviour
         NetNpcSession.RememberNpc(_objectId, "", attackable);
     }
 
-    void ApplyOpenState(bool open, bool animate)
+    void ApplyColliders(bool open)
     {
-        _open = open;
         for (int i = 0; i < _colliders.Count; i++)
         {
             Collider col = _colliders[i];
             if (col != null)
                 col.enabled = !open;
         }
+    }
 
+    void ApplyVisual(bool open, bool animate)
+    {
         if (_meshRoot == null)
             return;
 
         Animator anim = _meshRoot.GetComponentInChildren<Animator>(true);
-        if (anim != null)
+        if (anim == null)
+            return;
+
+        anim.SetBool("open", open);
+        if (animate)
         {
-            anim.SetBool("open", open);
-            if (animate)
-                anim.SetTrigger(open ? "Open" : "Close");
+            VisualTriggerCount++;
+            anim.SetTrigger(open ? "Open" : "Close");
         }
     }
 

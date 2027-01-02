@@ -907,18 +907,24 @@ public static class L2EffectSkillLaunchTable
             return EffectAttachmentPoint.TargetOverHead;
         }
 
+        // Retail b_spawn_on_target=0 must win over the _ta impact default (SkillVisualCatalog parity).
+        bool explicitSpawnOnCaster = row != null && row.HasOnTarget && !row.OnTarget;
+
         // _ta without a projectile collider: sit on the skill target (self-cast = caster).
         // WorldHitPoint is only valid after an actual hit event.
-        if (IsImpactSuffix(suffix) && spawnTiming != CompositePartSpawnTiming.OnAnimationShoot)
+        if (!explicitSpawnOnCaster)
         {
-            return spawnTiming == CompositePartSpawnTiming.OnHitCollider
-                ? EffectAttachmentPoint.WorldHitPoint
-                : EffectAttachmentPoint.TargetCenter;
-        }
+            if (IsImpactSuffix(suffix) && spawnTiming != CompositePartSpawnTiming.OnAnimationShoot)
+            {
+                return spawnTiming == CompositePartSpawnTiming.OnHitCollider
+                    ? EffectAttachmentPoint.WorldHitPoint
+                    : EffectAttachmentPoint.TargetCenter;
+            }
 
-        if (IsImpactSuffix(suffix) && spawnTiming == CompositePartSpawnTiming.OnAnimationShoot)
-        {
-            return EffectAttachmentPoint.TargetCenter;
+            if (IsImpactSuffix(suffix) && spawnTiming == CompositePartSpawnTiming.OnAnimationShoot)
+            {
+                return EffectAttachmentPoint.TargetCenter;
+            }
         }
 
         bool onTarget = ResolveEffectiveOnTarget(row, phase);
@@ -995,6 +1001,17 @@ public static class L2EffectSkillLaunchTable
         }
 
         return spawnTiming != CompositePartSpawnTiming.OnHitCollider;
+    }
+
+    /// <summary>
+    /// Parse committed skill-effects.tsv without cache or placement overlay (EditMode contract checks).
+    /// Generator reads only the on-disk TSV; placement sync happens in
+    /// <c>tools/interlude-extract/build_vfx_anchor_catalog.py</c>.
+    /// </summary>
+    public static List<LaunchRow> ParseRowsFromDisk(string assetPath = null)
+    {
+        string path = GetFullPath(assetPath ?? ResolveTablePath());
+        return ParseTsv(File.ReadAllLines(path));
     }
 
     private static List<LaunchRow> ParseTsv(string[] lines)

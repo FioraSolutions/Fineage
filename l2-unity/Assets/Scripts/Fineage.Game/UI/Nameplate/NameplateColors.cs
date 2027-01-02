@@ -17,15 +17,11 @@ public static class NameplateColors
 
     public static readonly Color PurpleFlag = new Color(0.78f, 0.45f, 1f, 1f);
 
-    const byte KarmaGradientRed = 255;
-    const byte KarmaGradientLowGreenBlue = 96;
-    const byte KarmaGradientHighGreenBlue = 0;
-    const float KarmaGradientMaxKarma = 1000f;
-
     /// <summary>
-    /// Nikita's chosen karma gradient <c>(255, 96, 96) -&gt; (255, 0, 0)</c>, not proven to match
-    /// the original <c>Engine.dll</c> formula. <c>karma &lt;= 0</c> is not PK; otherwise
-    /// <c>t = Clamp01(karma / 1000)</c> and GB channels lerp from 96 down to 0.
+    /// Interlude <c>DetailStatusWnd.uc</c> (status window) criminal-rate name tint: wire <c>karma</c> as
+    /// <c>CriminalRate</c>, clamp to 255, then <c>CrimRate = Clamp(CrimRate, 100 + CrimRate/16, 255)</c>
+    /// (integer division), RGB <c>(255, 255 - CrimRate, 255 - CrimRate)</c>.
+    /// Not independently confirmed against <c>Engine.dll</c> overhead nameplate rendering.
     /// </summary>
     public static bool TryResolveKarmaRgb(int karma, out byte r, out byte g, out byte b)
     {
@@ -37,11 +33,15 @@ public static class NameplateColors
             return false;
         }
 
-        float t = Mathf.Clamp01(karma / KarmaGradientMaxKarma);
-        byte gb = (byte)Mathf.RoundToInt(Mathf.Lerp(KarmaGradientLowGreenBlue, KarmaGradientHighGreenBlue, t));
-        r = KarmaGradientRed;
-        g = gb;
-        b = gb;
+        int crimRate = karma;
+        if (crimRate > 255)
+            crimRate = 255;
+        int crimFloor = 100 + crimRate / 16;
+        crimRate = Mathf.Clamp(crimRate, crimFloor, 255);
+
+        r = 255;
+        g = (byte)(255 - crimRate);
+        b = (byte)(255 - crimRate);
         return true;
     }
 
