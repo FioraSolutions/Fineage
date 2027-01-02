@@ -68,6 +68,7 @@ internal sealed class DeltaPatcher
         }
 
         TryCleanupEmptyDirs(installDirectory, installDirectory);
+        await InstallManifestStore.WriteAsync(installDirectory, manifestBytes, cancellationToken);
 
         void Report() => onProgress?.Invoke(new UpdateProgressReport(
             filesChecked,
