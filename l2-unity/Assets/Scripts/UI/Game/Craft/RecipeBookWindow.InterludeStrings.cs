@@ -4,6 +4,7 @@ using UnityEngine.UIElements;
 public partial class RecipeBookWindow
 {
     static bool _recipeLocaleHookInstalled;
+    TooltipManipulator _recipeTrashTooltip;
 
     public const int SysstringRecipeBookTitle = 649;
 
@@ -20,12 +21,39 @@ public partial class RecipeBookWindow
         });
     }
 
-    void OnLocaleChangedForRecipeBook() => ApplyRecipeBookTitle();
+    void OnLocaleChangedForRecipeBook()
+    {
+        ApplyRecipeBookTitle();
+        ApplyRecipeBookTrashTooltip();
+    }
 
     public void ApplyRecipeBookChrome()
     {
         EnsureRecipeBookLocaleHook();
         ApplyRecipeBookTitle();
+        ApplyRecipeBookTrashTooltip();
+    }
+
+    public void RegisterRecipeBookTrashTooltip(TooltipManipulator tooltip)
+    {
+        _recipeTrashTooltip = tooltip;
+        EnsureRecipeBookLocaleHook();
+        ApplyRecipeBookTrashTooltip();
+    }
+
+    void ApplyRecipeBookTrashTooltip()
+    {
+        string trash = L10n.Get(InventoryWindowCatalog.UiKeyTrashTooltip);
+        if (string.IsNullOrEmpty(trash) || trash == InventoryWindowCatalog.UiKeyTrashTooltip)
+        {
+            Debug.LogError(
+                "[RecipeBookWindow] missing UI localization key \""
+                + InventoryWindowCatalog.UiKeyTrashTooltip
+                + "\" for TrashBtn tooltip.");
+            trash = string.Empty;
+        }
+
+        _recipeTrashTooltip?.SetText(trash);
     }
 
     public static string ResolveRecipeBookTitle()

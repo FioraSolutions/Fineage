@@ -12,5 +12,8 @@ public static class SkillLearnWindowCatalog
     public const float WindowWidthPx = 290f;
     public const float WindowHeightPx = 400f;
 
-    public const string DefaultTitle = "Learn the skill";
+    public const int SysstringWindowTitle = 477;
+    public const int SysstringSp = 92;
+
+    public const string UiKeySkillsSection = "ui.window.skills";
 }

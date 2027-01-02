@@ -85,6 +85,7 @@ public partial class ChatWindow : L2Window
         HudNotificationButtons.Ensure().DockAboveChat(_windowEle);
 
         CreateTabs();
+        ApplyChatWindowStaticLabels();
 
         L2InterludeHudSkinPipeline.ValidateTextures(
             InterludeHudWindowCatalog.ChatWnd,

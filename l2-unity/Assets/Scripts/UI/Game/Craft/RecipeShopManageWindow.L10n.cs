@@ -1,3 +1,4 @@
+using UnityEngine;
 using UnityEngine.UIElements;
 
 public sealed partial class RecipeShopManageWindow
@@ -22,6 +23,18 @@ public sealed partial class RecipeShopManageWindow
     {
         ApplyRecipeShopManageChrome();
         ShowListWindow.ApplyShowListStaticLabels(_windowEle);
+    }
+
+    public static string ResolveRecipeShopDefaultMessage()
+    {
+        string text = L10n.Get("ui.recipe_shop.manufacture");
+        if (string.IsNullOrEmpty(text) || text == "ui.recipe_shop.manufacture")
+        {
+            Debug.LogError("[RecipeShopManageWindow] missing UI key \"ui.recipe_shop.manufacture\" for shop message default.");
+            return string.Empty;
+        }
+
+        return text;
     }
 
     public void ApplyRecipeShopManageChrome()

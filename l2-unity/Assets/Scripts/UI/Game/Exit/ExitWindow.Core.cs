@@ -43,6 +43,7 @@ public partial class ExitWindow : L2PopupWindow
     protected override void InitWindow(VisualElement root)
     {
         base.InitWindow(root);
-        ExitWindowChrome.Apply(this, _windowEle);
+        ExitWindowChrome.Apply(this, _windowEle, L10n.Get(ExitWindowCatalog.UiKeyPlayReportTitle));
+        ApplyExitWindowChrome();
     }
 }

@@ -10,5 +10,9 @@ public static class ClanAskJoinWindowCatalog
     public const float WindowWidthPx = 300f;
     public const float WindowHeightPx = 180f;
 
-    public const string DefaultTitle = "Clan Invitation";
+    public const int SysMsgInvitation = 67;
+    public const int SysstringButtonYes = 184;
+    public const int SysstringButtonNo = 185;
+
+    public const string UiKeyTitle = "ui.clan.ask_join.title";
 }
