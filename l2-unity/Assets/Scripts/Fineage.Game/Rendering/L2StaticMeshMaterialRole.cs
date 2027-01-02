@@ -272,6 +272,66 @@ public static class L2StaticMeshMaterialRole
         return _committedMatByRoleKey.TryGetValue(Key(package, shaderMaterialName), out matPath);
     }
 
+    /// <summary>
+    /// Retail StaticMesh props use <c>Texture'Skins.&lt;name&gt;'</c>; resolve committed mats by short name when the
+    /// pseudo-package is not indexed, preferring rows under the mesh package's StaticMeshes folder.
+    /// </summary>
+    public static bool TryGetCommittedMatAssetPathForSkinsShortName(
+        string shaderMaterialName,
+        string meshPackageFolder,
+        out string matPath)
+    {
+        matPath = null;
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(shaderMaterialName))
+            return false;
+
+        string nameKey = shaderMaterialName.ToLowerInvariant();
+        string preferStaticPrefix = string.IsNullOrEmpty(meshPackageFolder)
+            ? null
+            : ("Assets/Resources/Data/StaticMeshes/" + meshPackageFolder + "/").ToLowerInvariant();
+        string meshTexPkg = string.IsNullOrEmpty(meshPackageFolder)
+            ? null
+            : TexturePackageForMeshPackage(meshPackageFolder);
+        string fallback = null;
+
+        foreach (KeyValuePair<string, string> row in _committedMatByRoleKey)
+        {
+            int tab = row.Key.IndexOf('\t');
+            if (tab < 0)
+                continue;
+            string rowName = row.Key.Substring(tab + 1);
+            if (!string.Equals(rowName, nameKey, StringComparison.Ordinal))
+                continue;
+
+            string path = row.Value;
+            if (preferStaticPrefix != null
+                && path.Replace('\\', '/').ToLowerInvariant().StartsWith(preferStaticPrefix, StringComparison.Ordinal))
+            {
+                matPath = path;
+                return true;
+            }
+
+            if (!string.IsNullOrEmpty(meshTexPkg))
+            {
+                string rowPkg = row.Key.Substring(0, tab);
+                if (string.Equals(rowPkg, meshTexPkg, StringComparison.OrdinalIgnoreCase))
+                {
+                    matPath = path;
+                    return true;
+                }
+            }
+
+            if (fallback == null)
+                fallback = path;
+        }
+
+        if (fallback == null)
+            return false;
+        matPath = fallback;
+        return true;
+    }
+
     /// <summary>Assets/Resources/.../*.mat path for a shader-role row (exact mapping from extraction index).</summary>
     public static string RequireCommittedMatAssetPath(string package, string shaderMaterialName)
     {

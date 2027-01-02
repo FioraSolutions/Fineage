@@ -282,6 +282,13 @@ public static class L2StaticMeshCommittedMatBinding
         // Retail StaticMesh props use Texture'Skins.<name>'; Skins is not a texture package index key.
         bool skinsMaterialAlias = hasExplicitPackage
             && explicitPackage.Equals("Skins", StringComparison.OrdinalIgnoreCase);
+        if (skinsMaterialAlias
+            && L2StaticMeshMaterialRole.TryGetCommittedMatAssetPathForSkinsShortName(
+                shortName, meshPackageFolder, out string skinsMatPath))
+        {
+            return UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(skinsMatPath);
+        }
+
         string package = skinsMaterialAlias ? null : explicitPackage;
         if (string.IsNullOrEmpty(package) && !string.IsNullOrEmpty(meshPackageFolder))
             package = L2StaticMeshMaterialRole.TexturePackageForMeshPackage(meshPackageFolder);
@@ -290,6 +297,13 @@ public static class L2StaticMeshCommittedMatBinding
             return null;
         if (string.IsNullOrEmpty(package))
             return null;
+        if (skinsMaterialAlias
+            && L2StaticMeshMaterialRole.TryGetCommittedMatAssetPathForSkinsShortName(
+                shortName, meshPackageFolder, out string skinsMatPath))
+        {
+            return UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(skinsMatPath);
+        }
+
         if (!L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(package, shortName, out string matPath))
         {
             if (hasExplicitPackage && !skinsMaterialAlias)
