@@ -54,36 +54,42 @@ Shader "L2/Effects/EnchantAura"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float3 env        : TEXCOORD0;
-                float  fogCoord   : TEXCOORD1;
+                float3 normalWS   : TEXCOORD0;
+                float3 positionWS : TEXCOORD1;
+                float  fogCoord   : TEXCOORD2;
             };
+
+            // Captured retail path: L2/World/ActorEnvAdd L2_CameraEnvUv (incident = normalize(positionVS)).
+            float3 EnchantAuraCameraEnv(float3 positionWS, float3 normalWS)
+            {
+                float3 p = TransformWorldToView(positionWS);
+                float3 n = normalize(TransformWorldToViewDir(normalWS));
+                float3 r = reflect(normalize(p), n);
+                r.z = -r.z; // Unity view space to D3D view space
+                return float3(r.z, r.y, -r.x); // TexRotator fixed pitch -90 (captured D3D path)
+            }
 
             // Shell is unlit (unproven: lighting unproven).
             Varyings vert(Attributes IN)
             {
                 Varyings OUT;
                 float3 positionWS = TransformObjectToWorld(IN.positionOS.xyz);
-                float3 normalWS   = TransformObjectToWorldNormal(IN.normalOS);
-                OUT.positionCS    = TransformWorldToHClip(positionWS);
-
-                // Camera-space reflection, per vertex (TCS_CameraEnvMapCoords)
-                float3 p = TransformWorldToView(positionWS);
-                float3 n = normalize(mul((float3x3)UNITY_MATRIX_V, normalWS));
-                float3 r = reflect(normalize(p), n);
-                r.z = -r.z;                        // Unity view space to D3D view space
-                OUT.env = float3(r.z, r.y, -r.x);  // TexRotator, fixed pitch -90 (unproven: rotation sign unproven)
-
+                OUT.positionWS = positionWS;
+                OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
+                OUT.positionCS = TransformWorldToHClip(positionWS);
                 OUT.fogCoord = ComputeFogFactor(OUT.positionCS.z);
                 return OUT;
             }
 
             half4 frag(Varyings IN) : SV_Target
             {
+                // TCS_CameraEnvMapCoords: per-pixel (low-poly rangesample was faceting at corners).
+                float3 env = EnchantAuraCameraEnv(IN.positionWS, normalize(IN.normalWS));
                 // FadeColor x cubemap (CO_Multiply), FC_Linear (unproven: 1 vs 2 period unproven)
                 float period = max(_FadePeriod, 1e-4);
                 float a = 1.0 - abs(2.0 * frac(_Time.y / period) - 1.0);
                 half3 fade = lerp(_Color1.rgb, _Color2.rgb, (half)a);
-                half3 s = SAMPLE_TEXTURECUBE(_Cube, sampler_Cube, IN.env).rgb * fade;
+                half3 s = SAMPLE_TEXTURECUBE(_Cube, sampler_Cube, env).rgb * fade;
                 return half4(saturate(s), 1.0);
             }
             ENDHLSL
