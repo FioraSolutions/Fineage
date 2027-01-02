@@ -59,7 +59,27 @@ public static class QuestTargetService
     }
 
     /// <summary>QuestAPI.SetQuestTargetInfo; null = "off".</summary>
-    public static void SetJournalTarget(QuestTarget? target) => _journal = target;
+    public static void SetJournalTarget(QuestTarget? target)
+    {
+        _journal = target;
+        // Retail journal target (chkNpcPosBox + expanded step) replaces tutorial/script RadarControl markers.
+        if (target.HasValue && (target.Value.ShowInRadar || target.Value.ShowArrow))
+            _radar.Clear();
+    }
+
+    /// <summary>
+    /// Drop server RadarControl entries for quests no longer active and anonymous tutorial pins once a real quest is on the list.
+    /// </summary>
+    public static void PurgeServerRadarForInactiveQuests()
+    {
+        if (_radar.Count == 0)
+            return;
+
+        bool hasActiveJournalQuest = QuestJournalState.Active.Count > 0;
+        _radar.RemoveAll(t =>
+            (t.QuestId > 0 && !QuestJournalState.IsActive(t.QuestId))
+            || (t.QuestId <= 0 && hasActiveJournalQuest));
+    }
 
     /// <summary>RadarControl: show adds the point (once), hide deletes it; hide at (0,0,0) deletes every server target.</summary>
     public static void ApplyRadarControl(QuestDirectionNetMsg msg)
@@ -133,9 +153,14 @@ public static class QuestTargetService
         return false;
     }
 
-    /// <summary>First target for the map pin / map "target location" button: arrow target, else first radar target.</summary>
+    /// <summary>First target for the map pin / map "target location" button: journal radar, else arrow target, else first radar target.</summary>
     public static bool TryPrimary(out QuestTarget target)
     {
+        if (_journal.HasValue && _journal.Value.ShowInRadar)
+        {
+            target = _journal.Value;
+            return true;
+        }
         if (TryArrowTarget(out target))
             return true;
         if (_journal.HasValue)
