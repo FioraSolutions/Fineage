@@ -563,6 +563,9 @@ public sealed class SkillVisualCatalog
         for (int i = 0; i < rows.Count; i++)
         {
             UskAction row = rows[i];
+            if (string.Equals(source, SourceH5Placement, StringComparison.Ordinal) && IsNonParticleH5Emitter(row))
+                continue;
+
             string phaseError;
             if (!TryMapPhase(row, projectile, out CompositePartSpawnTiming timing, out SkillVisualPartKind kind, out phaseError))
             {
@@ -695,6 +698,19 @@ public sealed class SkillVisualCatalog
             return false;
 
         return flyingTime > 0f || row.FlyingTime > 0f || row.Speed > 0f;
+    }
+
+    /// <summary>
+    /// H5 L2EffectEmitter rows with no EffectClass: <c>EtcEffect</c> (pawn light / etc.) or <c>bChangeHand</c> (weapon swap)
+    /// are not LineageEffect particle prefabs; the native client handles them outside the effect package.
+    /// </summary>
+    static bool IsNonParticleH5Emitter(UskAction row)
+    {
+        if (row == null || !string.IsNullOrEmpty(row.EffectClass))
+            return false;
+        if (row.EtcEffect != 0)
+            return true;
+        return row.BChangeHand;
     }
 
     static bool TryMapPhase(
@@ -1438,6 +1454,7 @@ public sealed class SkillVisualCatalog
             "b_on_multi_target", "b_relative_to_cylinder", "offset_x", "offset_y", "offset_z", "scale_size",
             "spawn_delay", "b_absolute", "effect_super", "serialized_props"
         };
+        string[] optionalNames = { "etc_effect", "etc_effect_info", "b_change_hand" };
         var col = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         bool header = false;
         for (int i = 0; i < lines.Length; i++)
@@ -1459,6 +1476,13 @@ public sealed class SkillVisualCatalog
                     }
 
                     col[names[n]] = at;
+                }
+
+                for (int n = 0; n < optionalNames.Length; n++)
+                {
+                    int at = IndexOf(cols, optionalNames[n]);
+                    if (at >= 0)
+                        col[optionalNames[n]] = at;
                 }
 
                 continue;
@@ -1498,7 +1522,10 @@ public sealed class SkillVisualCatalog
                 Delay = ParseFloat(cols, col["spawn_delay"]),
                 Absolute = ParseBool(cols, col["b_absolute"]),
                 DrawScale = ParseFloat(cols, col["scale_size"]),
-                EffectSuper = Col(cols, col["effect_super"])
+                EffectSuper = Col(cols, col["effect_super"]),
+                EtcEffect = col.TryGetValue("etc_effect", out int etcCol) ? ParseInt(cols, etcCol) : 0,
+                EtcEffectInfo = col.TryGetValue("etc_effect_info", out int infoCol) ? ParseInt(cols, infoCol) : 0,
+                BChangeHand = col.TryGetValue("b_change_hand", out int handCol) && ParseBool(cols, handCol)
             };
             if (effect.Length > 0 && row.EffectSuper.Length == 0)
             {
@@ -1533,6 +1560,18 @@ public sealed class SkillVisualCatalog
         @"ScaleSize\s*=\s*(-?\d+(?:\.\d+)?)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    static readonly Regex H5EtcEffectRegex = new Regex(
+        @"(?:^|;)EtcEffect\s*=\s*(\d+)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    static readonly Regex H5EtcEffectInfoRegex = new Regex(
+        @"(?:^|;)EtcEffectInfo\s*=\s*(\d+)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    static readonly Regex H5ChangeHandRegex = new Regex(
+        @"(?:^|;)bChangeHand\s*=\s*1(?:;|$)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     /// <summary>
     /// LineageSkillEffect.u emitter properties that appear only in the H5 serialized_props column
     /// (RelativeRotation, ScaleSize when not duplicated in structured columns).
@@ -1560,6 +1599,23 @@ public sealed class SkillVisualCatalog
                 row.DrawScale = ParseInvariantFloat(scale.Groups[1].Value);
             }
         }
+
+        if (row.EtcEffect == 0)
+        {
+            Match etc = H5EtcEffectRegex.Match(serializedProps);
+            if (etc.Success)
+                row.EtcEffect = int.Parse(etc.Groups[1].Value, CultureInfo.InvariantCulture);
+        }
+
+        if (row.EtcEffectInfo == 0)
+        {
+            Match info = H5EtcEffectInfoRegex.Match(serializedProps);
+            if (info.Success)
+                row.EtcEffectInfo = int.Parse(info.Groups[1].Value, CultureInfo.InvariantCulture);
+        }
+
+        if (!row.BChangeHand)
+            row.BChangeHand = H5ChangeHandRegex.IsMatch(serializedProps);
     }
 
     static float ParseInvariantFloat(string text)
@@ -1690,6 +1746,12 @@ public sealed class SkillVisualCatalog
         public float AccSpeed;
         /// <summary>Superclass of EffectClass (H5 placement rows only); empty for IL skill.usk rows.</summary>
         public string EffectSuper;
+        /// <summary>H5 L2EffectEmitter.EtcEffect when set without EffectClass (non-particle).</summary>
+        public int EtcEffect;
+        /// <summary>H5 L2EffectEmitter.EtcEffectInfo companion to <see cref="EtcEffect"/>.</summary>
+        public int EtcEffectInfo;
+        /// <summary>H5 L2EffectEmitter.bChangeHand (weapon hand swap, not a particle prefab).</summary>
+        public bool BChangeHand;
     }
 }
 

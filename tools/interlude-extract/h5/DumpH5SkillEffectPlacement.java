@@ -80,7 +80,7 @@ public class DumpH5SkillEffectPlacement {
     w.println(String.join("\t", "class", "skill_id", "flying_time", "phase", "action_index", "emitter_export",
         "effect_class", "attach_on", "attach_bone_name", "b_spawn_on_target", "b_on_multi_target",
         "b_relative_to_cylinder", "offset_x", "offset_y", "offset_z", "scale_size", "spawn_delay", "b_absolute",
-        "effect_super", "serialized_props"));
+        "etc_effect", "etc_effect_info", "b_change_hand", "effect_super", "serialized_props"));
     int emitters = 0;
     for (UObjectExport c : classes) {
       String sid = "", ft = "";
@@ -121,13 +121,14 @@ public class DumpH5SkillEffectPlacement {
               sval(ar, byName, "EffectClass"), sval(ar, byName, "AttachOn"), sval(ar, byName, "AttachBoneName"),
               sval(ar, byName, "bSpawnOnTarget"), sval(ar, byName, "bOnMultiTarget"), sval(ar, byName, "bRelativeToCylinder"),
               ox, oy, oz, sval(ar, byName, "ScaleSize"), sval(ar, byName, "SpawnDelay"), sval(ar, byName, "bAbsolute"),
+              sval(ar, byName, "EtcEffect"), sval(ar, byName, "EtcEffectInfo"), sval(ar, byName, "bChangeHand"),
               effect.isEmpty() ? "" : supers.getOrDefault(effect.toLowerCase(), ""), ser.toString()));
           any = true;
           emitters++;
           k++;
         }
       }
-      if (!any) w.println(String.join("\t", c.getObjectName(), sid, ft, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""));
+      if (!any) w.println(String.join("\t", c.getObjectName(), sid, ft, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""));
     }
     w.close();
     System.err.println("classes=" + classes.size() + " emitters=" + emitters);
