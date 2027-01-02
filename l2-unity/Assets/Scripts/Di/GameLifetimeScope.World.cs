@@ -50,7 +50,7 @@ public sealed partial class GameLifetimeScope
         RegisterIfFound<NetworkTransformShare>(builder);
         RegisterIfFound<GravityNpc>(builder);
         RegisterIfFound<FNManagerLight>(builder);
-        RegisterIfFound<PathFinderController>(builder);
+        RegisterLateBound<PathFinderController>(builder);
         RegisterIfFound<PathFinderFactory>(builder);
         RegisterIfFound<Geodata>(builder);
         RegisterIfFound<GeodataImporterFactory>(builder);
