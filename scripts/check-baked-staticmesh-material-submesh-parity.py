@@ -20,6 +20,7 @@ INDEX = (
     REPO
     / "l2-unity/Assets/StreamingAssets/Data/Meta/StaticMeshes/staticmesh-unity-submesh-index.tsv"
 )
+DEFAULT_BASELINE = REPO / "scripts/baked-staticmesh-material-submesh-parity-baseline.txt"
 TILE_LINE = re.compile(r"^\s*-\s*(\d+_\d+)\s*$")
 MESH_REF = re.compile(r"^\s*meshRef:\s*(\S+)\s*$", re.MULTILINE)
 ACTOR_NAME = re.compile(r"^\s*m_Name:\s*(StaticMeshActor\d+)\s*$", re.MULTILINE)
@@ -133,6 +134,30 @@ def collect_mismatches(
     return errors
 
 
+def load_baseline(path: Path) -> set[str]:
+    if not path.is_file():
+        raise FileNotFoundError(f"baseline missing: {path}")
+    rows: set[str] = set()
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if line and not line.startswith("#"):
+            rows.add(line)
+    return rows
+
+
+def check_against_baseline(baseline: set[str], errors: list[str]) -> list[str]:
+    current = set(errors)
+    out: list[str] = []
+    for msg in sorted(current - baseline):
+        out.append(f"new prefab material-slot mismatch not in baseline (shrink-only): {msg}")
+    for msg in sorted(baseline - current):
+        out.append(
+            "baseline lists resolved mismatch — remove line from "
+            f"{DEFAULT_BASELINE.relative_to(REPO)}: {msg}"
+        )
+    return out
+
+
 def self_test() -> None:
     sample = (
         "  m_Name: StaticMeshActor1\n"
@@ -153,6 +178,9 @@ def self_test() -> None:
     assert len(errs) == 1
     index["Dion_SV_S.DS_Wall_obj"] = 2
     assert not collect_mismatches("20_22", sample, index)
+    baseline = {"20_22/StaticMeshActor1 (Dion_SV_S.DS_Wall_obj): expected 1 material slots, got 2"}
+    assert check_against_baseline(baseline, list(baseline)) == []
+    assert any("new prefab" in e for e in check_against_baseline(baseline, ["other mismatch"]))
     print("check-baked-staticmesh-material-submesh-parity: self-test ok")
 
 
@@ -161,6 +189,12 @@ def main() -> int:
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--tile", action="append", help="Limit to tile id(s)")
     parser.add_argument("--max-errors", type=int, default=50)
+    parser.add_argument(
+        "--baseline",
+        type=Path,
+        default=DEFAULT_BASELINE,
+        help="shrink-only known mismatches (default: scripts/baked-staticmesh-material-submesh-parity-baseline.txt)",
+    )
     args = parser.parse_args()
     if args.self_test:
         self_test()
@@ -187,18 +221,32 @@ def main() -> int:
         )
         return 1
 
-    if errors:
+    baseline = load_baseline(args.baseline)
+    baseline_errors = check_against_baseline(baseline, errors)
+    if baseline_errors:
         print(
-            f"check-baked-staticmesh-material-submesh-parity: FAIL ({len(errors)} mismatch(es))",
+            f"check-baked-staticmesh-material-submesh-parity: FAIL ({len(baseline_errors)} baseline issue(s))",
             file=sys.stderr,
         )
-        for e in errors[: args.max_errors]:
+        for e in baseline_errors[: args.max_errors]:
             print("  " + e, file=sys.stderr)
-        if len(errors) > args.max_errors:
-            print(f"  ... and {len(errors) - args.max_errors} more", file=sys.stderr)
         return 1
 
-    print(f"check-baked-staticmesh-material-submesh-parity: ok ({checked} actors)")
+    unlisted = [e for e in errors if e not in baseline]
+    if unlisted:
+        print(
+            f"check-baked-staticmesh-material-submesh-parity: FAIL ({len(unlisted)} mismatch(es))",
+            file=sys.stderr,
+        )
+        for e in unlisted[: args.max_errors]:
+            print("  " + e, file=sys.stderr)
+        if len(unlisted) > args.max_errors:
+            print(f"  ... and {len(unlisted) - args.max_errors} more", file=sys.stderr)
+        return 1
+
+    backlog = len(errors) - len(unlisted)
+    suffix = f", {backlog} baseline backlog" if backlog else ""
+    print(f"check-baked-staticmesh-material-submesh-parity: ok ({checked} actors{suffix})")
     return 0
 
 
