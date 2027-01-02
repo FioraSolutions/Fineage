@@ -3,16 +3,74 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-/// <summary>Refs #3021 — hero glow blade axis rejects stale sword markers in favor of mesh geometry.</summary>
+/// <summary>Refs #3021 — Infinity hero glow trusts rebaked Sword_Tip / Sword_Base (no runtime mesh.vertices).</summary>
 public sealed class WeaponHeroBladeAxes3021EditModeTests
 {
-    const float BladeMeshMeters = 0.85f;
     const float StaleMarkerSpanMeters = 0.0105f;
+
+    static readonly (int itemId, string prefabResource, Vector3 expectedLengthAxis)[] InfinityHeroBladeAxes =
+    {
+        (6611, "Data/Animations/LineageWeapons/the_sword_of_hero_m00_wp", Vector3.right),
+        (6612, "Data/Animations/LineageWeapons/the_two_handed_sword_of_hero_m00_wp", Vector3.right),
+        (6613, "Data/Animations/LineageWeapons/the_axe_of_hero_m00_wp", Vector3.right),
+        (6614, "Data/Animations/LineageWeapons/the_mace_of_hero_m00_wp", Vector3.right),
+        (6615, "Data/Animations/LineageWeapons/the_hammer_of_hero_m00_wp", Vector3.right),
+        (6616, "Data/Animations/LineageWeapons/the_staff_of_hero_m00_wp", Vector3.right),
+        (6617, "Data/Animations/LineageWeapons/the_dagger_of_hero_m00_wp", Vector3.right),
+        (6618, "Data/Animations/LineageWeapons/the_fist_of_hero_m00_wp", Vector3.up),
+        (6619, "Data/Animations/LineageWeapons/the_bow_of_hero_m00_wp", Vector3.right),
+        (6620, "Data/Animations/LineageWeapons/the_dualsword_of_hero_m00_wp", Vector3.right),
+        (6621, "Data/Animations/LineageWeapons/the_pole_of_hero_m00_wp", Vector3.right),
+    };
+
+    [Test]
+    public void Infinity_hero_prefabs_length_axis_matches_rebaked_markers_per_item(
+        [ValueSource(nameof(InfinityHeroBladeAxes))] (int itemId, string prefabResource, Vector3 expectedLengthAxis) hero)
+    {
+        GameObject prefab = Resources.Load<GameObject>(hero.prefabResource);
+        Assert.IsNotNull(prefab, "prefab " + hero.prefabResource);
+
+        GameObject weapon = Object.Instantiate(prefab);
+        try
+        {
+            Assert.IsTrue(
+                WeaponHeroEffect.TryGetWeaponBladeAxes(weapon.transform, out Vector3 lengthAxis, out _, out _),
+                "itemId=" + hero.itemId);
+
+            float dot = Vector3.Dot(lengthAxis.normalized, hero.expectedLengthAxis.normalized);
+            Assert.Greater(dot, 0.98f,
+                "itemId=" + hero.itemId + " lengthAxis=" + lengthAxis + " expected=" + hero.expectedLengthAxis);
+        }
+        finally
+        {
+            Object.DestroyImmediate(weapon);
+        }
+    }
+
+    [Test]
+    public void Rebaked_infinity_sword_prefab_trusts_markers_without_stale_fallback_error()
+    {
+        const string resource = "Data/Animations/LineageWeapons/the_sword_of_hero_m00_wp";
+        GameObject prefab = Resources.Load<GameObject>(resource);
+        Assert.IsNotNull(prefab);
+
+        GameObject weapon = Object.Instantiate(prefab);
+        try
+        {
+            Assert.IsTrue(
+                WeaponHeroEffect.TryGetWeaponBladeAxes(weapon.transform, out Vector3 lengthAxis, out _, out _));
+            Assert.Greater(lengthAxis.x, 0.98f, "+X blade from rebaked markers");
+        }
+        finally
+        {
+            Object.DestroyImmediate(weapon);
+        }
+    }
 
     [Test]
     public void Stale_markers_use_mesh_dominant_axis_for_blade_length_direction()
     {
-        GameObject weapon = CreateBowLikeVisual(BladeMeshMeters, StaleMarkerSpanMeters);
+        GameObject weapon = CreateBowLikeVisual(0.85f, StaleMarkerSpanMeters);
         try
         {
             LogAssert.Expect(
@@ -25,48 +83,10 @@ public sealed class WeaponHeroBladeAxes3021EditModeTests
                     weapon.transform,
                     out Vector3 lengthAxis,
                     out _,
-                    out _),
-                "blade axes");
+                    out _));
 
-            // Mesh is elongated on Z (bow-like import); stale markers lie on a tiny X segment.
-            Assert.Greater(Mathf.Abs(lengthAxis.z), 0.95f, "length axis should follow mesh dominant axis, not markers");
-            Assert.Less(Mathf.Abs(lengthAxis.x), 0.2f, "stale X markers must not define bow length axis");
-        }
-        finally
-        {
-            Object.DestroyImmediate(weapon);
-        }
-    }
-
-    [Test]
-    public void Infinity_bow_prefab_anchor_aligns_effect_x_to_mesh_length_not_marker_x()
-    {
-        const int itemId = 6619;
-        GameObject prefab = Resources.Load<GameObject>("Data/Animations/LineageWeapons/the_bow_of_hero_m00_wp");
-        Assert.IsNotNull(prefab);
-
-        GameObject weapon = Object.Instantiate(prefab);
-        try
-        {
-            LogAssert.Expect(
-                LogType.Error,
-                new Regex(
-                    "\\[WeaponHeroEffect\\].*Sword_Base/Sword_Tip.*using mesh geometry for hero glow axis"));
-
-            Assert.IsTrue(TryLoadHeroHandEffect(itemId, out WeaponHeroHandEffect handEffect));
-
-            var view = weapon.AddComponent<ItemWeaponHeroGlowView>();
-            view.Apply(handEffect, itemId);
-
-            Transform anchor = weapon.transform.Find(ItemWeaponHeroGlowView.AnchorName);
-            Assert.IsNotNull(anchor);
-            Assert.IsTrue(
-                WeaponHeroEffect.TryGetWeaponBladeAxes(weapon.transform, out Vector3 lengthAxis, out _, out _));
-
-            Vector3 anchorBladeX = anchor.rotation * Vector3.right;
-            Vector3 expected = (weapon.transform.rotation * lengthAxis).normalized;
-            float axisDot = Vector3.Dot(anchorBladeX.normalized, expected);
-            Assert.Greater(axisDot, 0.98f, "Infinity Bow hero glow +X must align to mesh blade axis");
+            Assert.Greater(Mathf.Abs(lengthAxis.z), 0.95f);
+            Assert.Less(Mathf.Abs(lengthAxis.x), 0.2f);
         }
         finally
         {
@@ -94,27 +114,5 @@ public sealed class WeaponHeroBladeAxes3021EditModeTests
         tip.transform.localPosition = new Vector3(half, 0f, 0f);
 
         return root;
-    }
-
-    static bool TryLoadHeroHandEffect(int itemId, out WeaponHeroHandEffect handEffect)
-    {
-        handEffect = WeaponHeroHandEffect.None;
-        string path = System.IO.Path.Combine(
-            Application.streamingAssetsPath,
-            "Data/Meta/Weapongrp_interlude.txt");
-        if (!System.IO.File.Exists(path))
-            return false;
-
-        foreach (string line in System.IO.File.ReadLines(path))
-        {
-            if (line.StartsWith("tag\t"))
-                continue;
-            string[] cols = line.Split('\t');
-            if (cols.Length > 1 && cols[1] == itemId.ToString() &&
-                WeaponHeroEffect.TryParseInterludeRow(cols, out _, out handEffect, out _))
-                return handEffect.Present;
-        }
-
-        return false;
     }
 }

@@ -229,6 +229,7 @@ public sealed class BeastWeaponCharge3053EditModeTests
         {
             ArmBeastSoulshotAlias(summon, summon.transform.position + Vector3.up);
             EntityActionSkill.TryApplyWeaponCharge(summon, BeastChargeFromNet(2008, SummonId));
+            const int magicSkillId = 1177;
             WeaponChargePresentation.TestSpiritMagicConsumeEffectId = 0;
             WeaponChargePresentation.PlaySpiritshotConsumeOnMagicRelease(summon, magicSkillId, 1);
             Assert.AreEqual(2008, WeaponChargePresentation.TestSpiritMagicConsumeEffectId);
