@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 /// <summary>
 /// DontDestroyOnLoad full-screen cover for char-select → world entry. Survives Menu/Game scene toggles.
-/// Uses Interlude <c>LoadingWnd.BackTex</c> artwork instead of a flat black screen (#2764).
+/// Uses Interlude <c>LoadingWnd.BackTex</c> artwork (#2764). In-world teleports use <see cref="TeleportFadeOverlay"/>.
 /// </summary>
 public static class WorldTransitionOverlay
 {
