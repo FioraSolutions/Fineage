@@ -63,18 +63,39 @@ public sealed class PriestOfDawnBook3546EditModeTests
     public void Priest_of_dawn_NormalizeWeaponSuffix_falls_back_to_hand_for_equipped_sword_stance()
     {
         AnimTweenTable table = AnimTweenTable.Instance;
-        Assume.That(table != null);
+        Assert.IsNotNull(table);
         table.Initialize();
 
-        string normalized = NpcAnimationClipBinder.NormalizeWeaponSuffixForMesh(
+        string waitStance = NpcAnimationClipBinder.ResolveWeaponSuffixForLocomotionSlot(
             "priest_of_dawn_m00",
             PriestMeshAnim,
             "1hs",
-            table);
+            table,
+            "wait");
 
-        Assert.AreEqual("hand", normalized);
-        Assert.IsTrue(table.HasLocomotionForWeapon(PriestMeshAnim, "hand"));
-        Assert.IsFalse(table.HasLocomotionForWeapon(PriestMeshAnim, "1hs"));
+        Assert.AreEqual("hand", waitStance);
+        Assert.IsTrue(table.HasIdleLocomotionForWeapon(PriestMeshAnim, "hand"));
+        Assert.IsFalse(table.HasIdleLocomotionForWeapon(PriestMeshAnim, "1hs"));
+    }
+
+    [Test]
+    public void TraderB_mdwarf_keeps_1hs_atk01_while_idle_wait_falls_back_to_hand()
+    {
+        const string meshAnim = "e_traderB_MDwarf_anim";
+        AnimTweenTable table = AnimTweenTable.Instance;
+        Assert.IsNotNull(table);
+        table.Initialize();
+
+        Assert.IsTrue(table.HasLocomotionForWeapon(meshAnim, "1hs"));
+        Assert.IsFalse(table.HasIdleLocomotionForWeapon(meshAnim, "1hs"));
+        Assert.IsTrue(table.HasIdleLocomotionForWeapon(meshAnim, "hand"));
+
+        Assert.AreEqual(
+            "hand",
+            NpcAnimationClipBinder.ResolveWeaponSuffixForLocomotionSlot(null, meshAnim, "1hs", table, "wait"));
+        Assert.AreEqual(
+            "1hs",
+            NpcAnimationClipBinder.ResolveWeaponSuffixForLocomotionSlot(null, meshAnim, "1hs", table, "atk01"));
     }
 
     [Test]
