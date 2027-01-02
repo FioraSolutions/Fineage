@@ -26,12 +26,19 @@ UNITY = REPO / "l2-unity"
 TEX = UNITY / "Assets/Resources/Data/Textures"
 SM = UNITY / "Assets/Resources/Data/StaticMeshes"
 UI_LOGIN = UNITY / "Assets/Resources/Data/UI/Assets/Login"
+UI_LOADING = UNITY / "Assets/Resources/Data/UI/Loading"
 
 # (src subdir, dest dir, meta template file, names or None for all)
 TEXTURE_MAPS = [
     ("l2_skies", TEX / "l2_skies", TEX / "l2_skies/moon.png.meta", None),
     ("Lobby_terrain_t", TEX / "lobby_terrain_t", TEX / "lobby_terrain_t/H_M_04.png.meta", ["H_M_05"]),
     ("L2Font", UI_LOGIN, UI_LOGIN / "start_logo-EU.png.meta", ["start_logo-k", "start_minilogo-k"]),
+    (
+        "L2Font",
+        UI_LOADING,
+        UI_LOGIN / "start_logo-EU.png.meta",
+        ["loading02-k", "loading03-k", "loading04-k"],
+    ),
 ]
 
 # umodel-exported UE2 material chains (.props.txt) -> Textures/<pkg>/<Group>/.

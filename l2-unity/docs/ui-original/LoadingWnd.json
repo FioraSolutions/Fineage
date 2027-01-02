@@ -1,0 +1,125 @@
+{
+  "source": {
+    "file": "system/interface.xdat",
+    "chronicle": "Interlude (ct0)",
+    "schema": "acmi/xdat_editor_schema ct0",
+    "xdatBytes": 513285,
+    "windowCount": 139,
+    "window": "LoadingWnd",
+    "output": "LoadingWnd.json"
+  },
+  "wndDefPos": null,
+  "controls": [
+    {
+      "name": "LoadingWnd",
+      "type": "Window",
+      "parent": null,
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "sizePercentWidth": 1.0,
+      "sizePercentHeight": 1.0,
+      "sizeAbsoluteValues": false,
+      "anchorParentPoint": "TOP_LEFT",
+      "anchorThisPoint": "TOP_LEFT",
+      "relativeTo": null,
+      "extendsName": null,
+      "logicalParentName": null,
+      "script": "LoadingWnd",
+      "state": "LoadingState",
+      "backTex": null,
+      "windowParent": null,
+      "title": -9999,
+      "titleText": null
+    },
+    {
+      "name": "BackTex",
+      "type": "Texture",
+      "parent": "LoadingWnd",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "sizePercentWidth": 1.0,
+      "sizePercentHeight": 1.0,
+      "sizeAbsoluteValues": false,
+      "anchorParentPoint": "TOP_LEFT",
+      "anchorThisPoint": "TOP_LEFT",
+      "relativeTo": null,
+      "extendsName": null,
+      "logicalParentName": "LoadingWnd",
+      "textures": {
+        "file": "L2Font.loading02-k",
+        "uv": {
+          "u": 0.0,
+          "v": 0.0,
+          "uSize": 1024.0,
+          "vSize": 768.0,
+          "texType": "Stretch",
+          "layer": "Normal",
+          "alpha": -9999,
+          "isAnimTex": -1
+        }
+      }
+    }
+  ],
+  "raw": {
+    "name": "LoadingWnd",
+    "extendsName": "undefined",
+    "alwaysOnTop": -1,
+    "alwaysOnBack": -1,
+    "parentName": "",
+    "preOrder": "undefined",
+    "postOrder": "undefined",
+    "unk7": 1,
+    "size": {
+      "absoluteValues": false,
+      "percentWidth": 1.0,
+      "percentHeight": 1.0,
+      "width": 0,
+      "height": 0
+    },
+    "anchor": {
+      "thisPoint": "TOP_LEFT",
+      "parentPoint": "TOP_LEFT",
+      "x": 0,
+      "y": 0,
+      "relativeTo": ""
+    },
+    "script": "LoadingWnd",
+    "state": "LoadingState",
+    "children": [
+      {
+        "name": "BackTex",
+        "extendsName": "undefined",
+        "size": {
+          "absoluteValues": false,
+          "percentWidth": 1.0,
+          "percentHeight": 1.0,
+          "width": 0,
+          "height": 0
+        },
+        "anchor": {
+          "thisPoint": "TOP_LEFT",
+          "parentPoint": "TOP_LEFT",
+          "x": 0,
+          "y": 0,
+          "relativeTo": ""
+        },
+        "type": "Texture",
+        "textures": {
+          "file": "L2Font.loading02-k",
+          "u": 0.0,
+          "v": 0.0,
+          "uSize": 1024.0,
+          "vSize": 768.0,
+          "texType": "Stretch",
+          "layer": "Normal",
+          "alpha": -9999,
+          "isAnimTex": -1
+        }
+      }
+    ]
+  }
+}
