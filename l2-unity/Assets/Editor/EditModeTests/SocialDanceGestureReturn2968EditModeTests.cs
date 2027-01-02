@@ -94,12 +94,13 @@ public sealed class SocialDanceGestureReturn2968EditModeTests
     }
 
     [Test]
-    public void PlaySocial_routes_BaseAnimationController_through_PlayGesture()
+    public void PlaySocial_routes_through_IAnimationManager_PlayGesture()
     {
         string path = Application.dataPath
             + "/Scripts/Controller/EntityAction/EntityActionVisual.Visual.Helpers.cs";
         string source = System.IO.File.ReadAllText(path);
-        StringAssert.Contains("motionBody.PlayGesture(socialState)", source);
+        StringAssert.Contains("animations.PlayGesture(objectId, socialState)", source);
+        StringAssert.DoesNotContain("motionBody.PlayGesture(socialState)", source);
     }
 
     [Test]
