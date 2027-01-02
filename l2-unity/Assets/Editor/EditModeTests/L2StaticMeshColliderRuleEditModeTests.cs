@@ -171,6 +171,9 @@ public sealed class L2StaticMeshColliderRuleEditModeTests
                 new L2Ue2StaticMeshCollisionSlot("m2", false),
             });
 
+        UnityEngine.TestTools.LogAssert.Expect(
+            LogType.Error,
+            "[StaticMeshCollider] Actor1 (Pkg.NonSolidMesh): UE2 actor requires MoveAndClick collision but no StaticMesh material slot has EnableCollision=true");
         var res = L2StaticMeshColliderBake.EvaluateActorRule(solid, mesh, null, "Pkg.NonSolidMesh", "Actor1", MakeIndex(entry));
         Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.NoCollider, res.Kind);
         Assert.IsNull(res.Mesh);
@@ -341,33 +344,50 @@ public sealed class L2StaticMeshColliderRuleEditModeTests
             hasCollisionModel: true);
 
     [Test]
-    public void PreWrite_validation_refuses_colliding_mesh_with_collision_model()
+    public void PreWrite_validation_requires_committed_collision_model_blob()
     {
         var flags = MakeFlags(true, true, true, true, true);
         var index = MakeIndex(MakeCollisionModelEntry("Pkg.MeshCm"));
-        var ex = Assert.Throws<NotSupportedException>(() =>
+        var ex = Assert.Throws<InvalidDataException>(() =>
             L2StaticMeshColliderBake.ValidateTileActorFlagsBeforeWrite("tile", "ActorCm", "Pkg.MeshCm", flags, index));
-        StringAssert.Contains("CollisionModel not supported yet", ex.Message);
+        StringAssert.Contains("missing collision model blob", ex.Message);
 
-        // A non-colliding actor with the same mesh is not affected.
         var off = MakeFlags(false, true, true, true, true);
         Assert.DoesNotThrow(() =>
             L2StaticMeshColliderBake.ValidateTileActorFlagsBeforeWrite("tile", "ActorCmOff", "Pkg.MeshCm", off, index));
     }
 
     [Test]
-    public void ResolveColliderMesh_refuses_mesh_with_collision_model()
+    public void ResolveColliderMesh_loads_committed_collision_model_for_orc_pagrio_stone()
     {
-        Mesh mesh = MakeThreeSubmeshMesh();
-        var ex = Assert.Throws<NotSupportedException>(() =>
-            L2StaticMeshColliderBake.ResolveColliderMesh(mesh, null, "ActorCm", MakeCollisionModelEntry("Pkg.MeshCm")));
-        StringAssert.Contains("CollisionModel not supported yet", ex.Message);
+        const string meshRef = "rion_orc_village_s.Orc_Pagrio_StoneImage";
+        Mesh render = MakeThreeSubmeshMesh();
+        var entry = MakeCollisionModelEntry(meshRef);
+        var result = L2StaticMeshColliderBake.ResolveColliderMesh(render, null, "StaticMeshActor141", entry);
+        Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.CollisionModel, result.Kind);
+        Assert.IsNotNull(result.Mesh);
+        Assert.Greater(result.Mesh.vertexCount, 0);
+        Assert.Greater(result.Mesh.triangles.Length, 0);
+        _cleanup.Add(result.Mesh);
 
         var flags = MakeFlags(true, true, true, true, true);
-        var ex2 = Assert.Throws<NotSupportedException>(() =>
-            L2StaticMeshColliderBake.EvaluateActorRule(flags, mesh, null, "Pkg.MeshCm", "ActorCm",
-                MakeIndex(MakeCollisionModelEntry("Pkg.MeshCm"))));
-        StringAssert.Contains("CollisionModel not supported yet", ex2.Message);
+        var evaluated = L2StaticMeshColliderBake.EvaluateActorRule(
+            flags, render, null, meshRef, "18_14/StaticMeshActor141", L2Ue2StaticMeshCollisionIndex.Default);
+        Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.CollisionModel, evaluated.Kind);
+        Assert.AreEqual(L2StaticMeshColliderBake.StaticMeshLayerName, evaluated.LayerName);
+    }
+
+    [Test]
+    public void PreWrite_validation_passes_for_orc_pagrio_stone_on_18_14_mesh_ref()
+    {
+        var flags = MakeFlags(true, true, true, true, true);
+        Assert.DoesNotThrow(() =>
+            L2StaticMeshColliderBake.ValidateTileActorFlagsBeforeWrite(
+                "18_14",
+                "StaticMeshActor141",
+                "rion_orc_village_s.Orc_Pagrio_StoneImage",
+                flags,
+                L2Ue2StaticMeshCollisionIndex.Default));
     }
 
     [Test]

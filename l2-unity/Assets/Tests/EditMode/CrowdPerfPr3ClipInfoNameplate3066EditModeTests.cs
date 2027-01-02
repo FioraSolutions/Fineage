@@ -86,9 +86,9 @@ public sealed class CrowdPerfPr3ClipInfoNameplate3066EditModeTests
     [Test]
     public void Occlusion_probe_window_rotates_with_frame()
     {
-        Assert.AreEqual(0, L2NameplateOcclusionRefresh.SelectProbeWindowStart(100, MaxProbes: 32));
+        Assert.AreEqual(0, L2NameplateOcclusionRefresh.SelectProbeWindowStart(100, maxProbes: 32));
         L2NameplateOcclusionRefresh.NoteCameraFrame(camera: null, frameCount: 17);
-        Assert.AreEqual(17, L2NameplateOcclusionRefresh.SelectProbeWindowStart(100, MaxProbes: 32));
+        Assert.AreEqual(17, L2NameplateOcclusionRefresh.SelectProbeWindowStart(100, maxProbes: 32));
     }
 
     [Test]
