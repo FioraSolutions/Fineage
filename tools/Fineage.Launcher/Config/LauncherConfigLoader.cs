@@ -19,9 +19,28 @@ internal static class LauncherConfigLoader
             return new LauncherConfig();
         }
 
-        await using var stream = File.OpenRead(path);
-        return await JsonSerializer.DeserializeAsync<LauncherConfig>(stream, JsonOptions, cancellationToken)
-               ?? new LauncherConfig();
+        var json = await File.ReadAllTextAsync(path, cancellationToken);
+        var config = JsonSerializer.Deserialize<LauncherConfig>(json, JsonOptions)
+                     ?? new LauncherConfig();
+
+        if (LauncherConfigMigrator.MigrateShippedDefaults(config))
+        {
+            await SaveAsync(path, config, cancellationToken);
+        }
+
+        return config;
+    }
+
+    public static async Task SaveAsync(string path, LauncherConfig config, CancellationToken cancellationToken)
+    {
+        var directory = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        await using var stream = File.Create(path);
+        await JsonSerializer.SerializeAsync(stream, config, JsonOptions, cancellationToken);
     }
 
     public static string ResolveConfigPath(string? explicitPath)

@@ -250,8 +250,8 @@ def self_test() -> int:
         assert notes["prerelease"] is False
         assert notes["releaseTag"] == "playtest-0.1.0"
         assert notes["host"] == "play.test"
-        assert notes["loginHost"] == "login.fineage.evpoint.by"
-        assert notes["gameHost"] == "game.fineage.evpoint.by"
+        assert notes["loginHost"] == LOGIN_HOST
+        assert notes["gameHost"] == GAME_HOST
         assert notes["loginPort"] == 2106
         assert notes["gamePort"] == 7777
         assert notes["landingUrl"] == "https://play.test"
@@ -262,7 +262,7 @@ def self_test() -> int:
         assert "Shared playtest" not in changelog
         assert "Landing:" not in changelog
         assert "play.test" not in changelog
-        assert "login.fineage.evpoint.by" not in changelog
+        assert LOGIN_HOST not in changelog
 
         subprocess.check_call(["git", "tag", "v0.2.0"], cwd=repo)
         readme.write_text("hi2\n", encoding="utf-8")

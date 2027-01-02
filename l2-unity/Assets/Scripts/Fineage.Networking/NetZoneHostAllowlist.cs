@@ -94,6 +94,12 @@ public sealed class NetZoneHostAllowlist
         var hosts = new List<string>();
         if (!string.IsNullOrWhiteSpace(configuredZoneHost))
             hosts.Add(configuredZoneHost.Trim());
+        string[] legacy = PlaytestEndpoint.LegacyRemoteZoneHosts;
+        for (int i = 0; i < legacy.Length; i++)
+        {
+            if (!string.IsNullOrWhiteSpace(legacy[i]))
+                hosts.Add(legacy[i].Trim());
+        }
         AddCommaSeparated(hosts, extraAllowedHosts);
         AddCommaSeparated(hosts, Environment.GetEnvironmentVariable(EnvVariable));
         return FromHosts(hosts);

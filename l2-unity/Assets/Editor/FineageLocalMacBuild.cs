@@ -133,7 +133,8 @@ public static class FineageLocalMacBuild
         return "Fineage dev macOS client — pick the backend at launch\n"
             + "\n"
             + "  ./launch.sh         remote playtest (default)\n"
-            + "                      login.fineage.evpoint.by:2106 / game.fineage.evpoint.by:7777\n"
+            + "                      " + PlaytestEndpoint.DefaultLoginHost + ":" + PlaytestEndpoint.DefaultLoginPort
+            + " / " + PlaytestEndpoint.DefaultGameHost + ":" + PlaytestEndpoint.DefaultGamePort + "\n"
             + "  ./launch-local.sh   local Fineage-Backend\n"
             + "                      127.0.0.1:9106 / zone 127.0.0.1:9777\n"
             + "\n"

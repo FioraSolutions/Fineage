@@ -10,12 +10,15 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-PUBLIC_HOST = "fineage.evpoint.by"
-LOGIN_HOST = "login.fineage.evpoint.by"
-GAME_HOST = "game.fineage.evpoint.by"
+PUBLIC_HOST = "fineage.world"
+LOGIN_HOST = "login.fineage.world"
+GAME_HOST = "game.fineage.world"
+API_HOST = "api.fineage.world"
+DL_HOST = "dl.fineage.world"
 LOGIN_PORT = 2106
 GAME_PORT = 7777
-LANDING_URL = "https://fineage.evpoint.by"
+LANDING_URL = "https://fineage.world"
+DL_BASE_URL = f"https://{DL_HOST}"
 # Local Fineage-Backend sockets. Never bake these into a playtest zip.
 LOCAL_LOGIN_PORT = 9106
 LOCAL_GAME_PORT = 9777
