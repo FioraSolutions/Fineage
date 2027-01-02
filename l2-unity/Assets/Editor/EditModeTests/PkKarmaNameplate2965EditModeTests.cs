@@ -3,7 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
-/// #2965: PK overhead name tint uses Nikita's chosen karma gradient (255, 96, 96) -&gt; (255, 0, 0).
+/// #2965: PK overhead name tint matches Interlude DetailStatusWnd criminal-rate RGB.
 /// </summary>
 public sealed class PkKarmaNameplate2965EditModeTests
 {
@@ -52,37 +52,43 @@ public sealed class PkKarmaNameplate2965EditModeTests
     }
 
     [Test]
-    public void Karma1_nikitaGradient_lowEnd()
+    public void Karma1_matchesDetailStatusWnd_clampFloor()
     {
-        AssertKarmaRgb(1, 255, 96, 96);
+        AssertKarmaRgb(1, 255, 155, 155);
     }
 
     [Test]
-    public void Karma200_nikitaGradient()
+    public void Karma100_matchesDetailStatusWnd_belowCrimRate()
     {
-        AssertKarmaRgb(200, 255, 77, 77);
+        AssertKarmaRgb(100, 255, 149, 149);
     }
 
     [Test]
-    public void Karma500_nikitaGradient()
+    public void Karma200_matchesDetailStatusWnd()
     {
-        AssertKarmaRgb(500, 255, 48, 48);
+        AssertKarmaRgb(200, 255, 55, 55);
     }
 
     [Test]
-    public void Karma1000_nikitaGradient_highEnd()
+    public void Karma240_matchesDetailStatusWnd()
+    {
+        AssertKarmaRgb(240, 255, 15, 15);
+    }
+
+    [Test]
+    public void Karma255_matchesDetailStatusWnd_pureRed()
+    {
+        AssertKarmaRgb(255, 255, 0, 0);
+    }
+
+    [Test]
+    public void Karma1000_matchesDetailStatusWnd_cap255()
     {
         AssertKarmaRgb(1000, 255, 0, 0);
     }
 
     [Test]
-    public void Karma5000_nikitaGradient_saturatedAtMax()
-    {
-        AssertKarmaRgb(5000, 255, 0, 0);
-    }
-
-    [Test]
-    public void Karma10000_nikitaGradient_saturatedAtMax()
+    public void Karma10000_matchesDetailStatusWnd_cap255()
     {
         AssertKarmaRgb(10000, 255, 0, 0);
     }
@@ -90,42 +96,42 @@ public sealed class PkKarmaNameplate2965EditModeTests
     [Test]
     public void LobbyNameColor_matchesWorld_forPkKarma()
     {
-        const int karma = 500;
+        const int karma = 240;
         Color world = NameplateColors.Resolve(DefaultWhite, karma, NameplateColors.PvpFlagOff, 0d);
         Color lobby = ResolveLobbyNameColor(karma);
         Assert.AreEqual(world, lobby);
-        AssertKarmaRgb(karma, 255, 48, 48);
+        AssertKarmaRgb(karma, 255, 15, 15);
     }
 
     [Test]
     public void Karma_overridesPvpFlag_notPurple()
     {
-        const int karma = 500;
+        const int karma = 240;
         Color c = NameplateColors.Resolve(DefaultWhite, karma, NameplateColors.PvpFlagSolid, 0d);
         Assert.AreNotEqual(NameplateColors.PurpleFlag, c);
-        AssertKarmaRgb(karma, 255, 48, 48);
+        AssertKarmaRgb(karma, 255, 15, 15);
     }
 
     [Test]
     public void Resolve_updatesImmediately_whenKarmaChanges()
     {
         Color before = NameplateColors.Resolve(DefaultWhite, 0, NameplateColors.PvpFlagOff, 0d);
-        Color after = NameplateColors.Resolve(DefaultWhite, 500, NameplateColors.PvpFlagOff, 0d);
+        Color after = NameplateColors.Resolve(DefaultWhite, 200, NameplateColors.PvpFlagOff, 0d);
         Assert.AreEqual(DefaultWhite, before);
         Assert.AreNotEqual(before, after);
-        AssertKarmaRgb(500, 255, 48, 48);
+        AssertKarmaRgb(200, 255, 55, 55);
     }
 
     [Test]
     public void ScreenBatchPack_preservesKarmaRgbBytes()
     {
         Assert.NotNull(ScreenBatchPackColor, "L2NameplateScreenBatch.PackColor");
-        Color32 c = (Color32)NameplateColors.Resolve(DefaultWhite, 1000, NameplateColors.PvpFlagOff, 0d);
+        Color32 c = (Color32)NameplateColors.Resolve(DefaultWhite, 255, NameplateColors.PvpFlagOff, 0d);
         uint packed = (uint)ScreenBatchPackColor.Invoke(null, new object[] { c });
         Assert.AreEqual(c.r, (byte)(packed & 255u));
         Assert.AreEqual(c.g, (byte)((packed >> 8) & 255u));
         Assert.AreEqual(c.b, (byte)((packed >> 16) & 255u));
         Assert.AreEqual(c.a, (byte)((packed >> 24) & 255u));
-        AssertKarmaRgb(1000, 255, 0, 0);
+        AssertKarmaRgb(255, 255, 0, 0);
     }
 }

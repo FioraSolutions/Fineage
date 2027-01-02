@@ -17,6 +17,9 @@ public static class AnimatorBoolSet
     public static bool HasFloat(Animator animator, string name) =>
         Has(animator, name, AnimatorControllerParameterType.Float);
 
+    public static bool HasInt(Animator animator, string name) =>
+        Has(animator, name, AnimatorControllerParameterType.Int);
+
     public static bool HasTrigger(Animator animator, string name) =>
         Has(animator, name, AnimatorControllerParameterType.Trigger);
 
