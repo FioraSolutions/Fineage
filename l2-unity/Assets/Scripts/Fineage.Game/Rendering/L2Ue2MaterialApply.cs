@@ -180,12 +180,26 @@ public static class L2Ue2MaterialApply
         SetSt(material, "_CombineMap", eval.CombineUv, time);
     }
 
+    /// <summary>
+    /// UE2 props-own .utx folder for index lookups. <paramref name="materialContext"/> is usually the
+    /// shader stem, but brush bake and chain evaluation pass <c>package.shader</c>; nested imports such
+    /// as <c>Texture'Shine.azit_A_flag003'</c> live under <c>azit_a_t</c>, not a <c>Shine</c> folder.
+    /// </summary>
+    static string PropsOwnUtxFromMaterialContext(string materialContext)
+    {
+        if (string.IsNullOrEmpty(materialContext))
+            return materialContext;
+        string fromQualified = L2Ue2MaterialChain.PackageName(materialContext);
+        return !string.IsNullOrEmpty(fromQualified) ? fromQualified : materialContext;
+    }
+
     public static string PickTexturePath(IReadOnlyList<string> names, IReadOnlyList<string> packages, IReadOnlyList<string> paths, string reference, List<string> errors, string material)
     {
         if (string.IsNullOrEmpty(reference) || names == null)
             return null;
         string package = L2Ue2MaterialChain.PackageName(reference);
         string shortName = L2Ue2MaterialChain.ShortName(reference);
+        string propsOwnUtx = PropsOwnUtxFromMaterialContext(material);
         // Dedup by path: ue2-texture-index.tsv often lists the same asset twice.
         var uniquePaths = new List<string>();
         var uniquePackages = new List<string>();
@@ -259,13 +273,13 @@ public static class L2Ue2MaterialApply
             // Nested UE2 import package (e.g. Texture'aden.nationalC_cross2' inside aden_memorial_t.utx):
             // the texture object lives in the props-own .utx, not a separate aden.utx on disk.
             if (packagedPaths.Count == 0
-                && !string.IsNullOrEmpty(material)
-                && !string.Equals(package, material, StringComparison.OrdinalIgnoreCase))
+                && !string.IsNullOrEmpty(propsOwnUtx)
+                && !string.Equals(package, propsOwnUtx, StringComparison.OrdinalIgnoreCase))
             {
                 var ownUtxPaths = new List<string>();
                 for (int i = 0; i < uniquePaths.Count; i++)
                 {
-                    if (!string.Equals(uniquePackages[i], material, StringComparison.OrdinalIgnoreCase))
+                    if (!string.Equals(uniquePackages[i], propsOwnUtx, StringComparison.OrdinalIgnoreCase))
                         continue;
                     ownUtxPaths.Add(uniquePaths[i]);
                 }
@@ -281,12 +295,12 @@ public static class L2Ue2MaterialApply
         if (uniquePaths.Count == 1)
             return uniquePaths[0];
         // Bare Texture'Name' references resolve inside the material's own .utx (retail: props-own package).
-        if (uniquePaths.Count > 1 && !string.IsNullOrEmpty(material))
+        if (uniquePaths.Count > 1 && !string.IsNullOrEmpty(propsOwnUtx))
         {
             var scoped = new List<string>();
             for (int i = 0; i < uniquePaths.Count; i++)
             {
-                if (!string.Equals(uniquePackages[i], material, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(uniquePackages[i], propsOwnUtx, StringComparison.OrdinalIgnoreCase))
                     continue;
                 scoped.Add(uniquePaths[i]);
             }

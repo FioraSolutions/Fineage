@@ -303,6 +303,44 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
+    public void Shine_outer_import_resolves_in_props_own_utx_when_material_context_is_qualified()
+    {
+        // Two packages share the short name; dev compared material context to the full
+        // package.shader string and would error ambiguous (not the single-match shortcut).
+        var names = new List<string> { "azit_A_flag003", "azit_A_flag003" };
+        var packages = new List<string> { "other_pkg", "azit_a_t" };
+        var paths = new List<string>
+        {
+            "Data/Textures/other_pkg/azit_A_flag003",
+            "Data/Textures/azit_a_t/azit_A_flag003",
+        };
+        var errors = new List<string>();
+        const string materialContext = "azit_a_t.z_flag003";
+        string picked = L2Ue2MaterialApply.PickTexturePath(
+            names, packages, paths, "Shine.azit_A_flag003", errors, materialContext);
+        Assert.AreEqual("Data/Textures/azit_a_t/azit_A_flag003", picked, string.Join("; ", errors));
+        Assert.AreEqual(0, errors.Count);
+    }
+
+    [Test]
+    public void Bare_shine_texture_short_name_resolves_in_props_own_utx_when_material_context_is_qualified()
+    {
+        var names = new List<string> { "eva_1", "eva_1" };
+        var packages = new List<string> { "other_pkg", "innadrile_eva_watergarden_t" };
+        var paths = new List<string>
+        {
+            "Data/Textures/other_pkg/eva_1",
+            "Data/Textures/innadrile_eva_watergarden_t/eva_1",
+        };
+        var errors = new List<string>();
+        const string materialContext = "innadrile_eva_watergarden_t.eva_1_m";
+        string picked = L2Ue2MaterialApply.PickTexturePath(
+            names, packages, paths, "eva_1", errors, materialContext);
+        Assert.AreEqual("Data/Textures/innadrile_eva_watergarden_t/eva_1", picked, string.Join("; ", errors));
+        Assert.AreEqual(0, errors.Count);
+    }
+
+    [Test]
     public void Combiner_multiply_errors_when_material2_is_none()
     {
         var props = Props(
