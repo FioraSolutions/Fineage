@@ -1,0 +1,33 @@
+Materials[5] =
+{
+    Materials[0] =
+    {
+        Material = Texture'Schtgart_sg_coordstone'
+        EnableCollision = true
+    }
+    Materials[1] =
+    {
+        Material = Texture'Schtgart_SG_firewood'
+        EnableCollision = true
+    }
+    Materials[2] =
+    {
+        Material = Texture'Schtgart_SG_firewood01'
+        EnableCollision = true
+    }
+    Materials[3] =
+    {
+        Material = Shader'schtgart_sg_firemask_s'
+        EnableCollision = true
+    }
+    Materials[4] =
+    {
+        Material = Texture'Schtgart_SG_fireashes'
+        EnableCollision = true
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0
