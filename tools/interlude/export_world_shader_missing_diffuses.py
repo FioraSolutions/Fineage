@@ -97,6 +97,8 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
     print(f"export_world_shader_missing_diffuses: {total_wrote}/{total_want} PNGs under {args.out}")
+    if not args.dry_run and total_wrote < total_want:
+        return 1
     return 0
 
 

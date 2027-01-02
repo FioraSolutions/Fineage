@@ -65,9 +65,10 @@ public static class L2StaticMeshActorMaterialSlots
             }
 
             string[] ueSlotNames = BuildUe2SlotNamesFromPropsRefs(refs);
+            Material[] alignMats = MaterialsForSubmeshAlignment(mats, meshFbxPath, submeshCount, meshRef);
             int[] submeshToUeSlot = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
                 ueSlotNames,
-                mats,
+                alignMats,
                 submeshCount,
                 meshRef);
 
@@ -316,6 +317,86 @@ public static class L2StaticMeshActorMaterialSlots
         if (nonNull == 1 && refs.Count > 1)
             return new List<string> { lone };
         return refs;
+    }
+
+    static Material[] MaterialsForSubmeshAlignment(
+        Material[] rendererMats,
+        string meshFbxPath,
+        int submeshCount,
+        string meshRef)
+    {
+        if (!NeedsImportMaterialsForAlignment(rendererMats, submeshCount))
+            return rendererMats;
+        return LoadFbxImportMaterials(meshFbxPath, submeshCount, meshRef);
+    }
+
+    static bool NeedsImportMaterialsForAlignment(Material[] rendererMats, int submeshCount)
+    {
+        if (rendererMats == null || rendererMats.Length != submeshCount)
+            return true;
+        for (int i = 0; i < submeshCount; i++)
+        {
+            if (L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(rendererMats[i]))
+                return true;
+        }
+        return false;
+    }
+
+    static Material[] LoadFbxImportMaterials(string meshFbxPath, int submeshCount, string meshRef)
+    {
+        if (string.IsNullOrEmpty(meshFbxPath) || submeshCount <= 0)
+        {
+            throw new InvalidDataException("[StaticMesh] " + meshRef
+                + ": cannot use FBX import materials for submesh alignment (mesh path "
+                + (meshFbxPath ?? "(null)") + ", submeshCount " + submeshCount + ")");
+        }
+
+        string path = meshFbxPath.Replace('\\', '/');
+        GameObject fbxRoot = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (fbxRoot == null)
+        {
+            throw new InvalidDataException("[StaticMesh] " + meshRef
+                + ": FBX asset not found at " + path + " (needed for import material names)");
+        }
+
+        MeshRenderer mr = null;
+        MeshFilter[] meshFilters = fbxRoot.GetComponentsInChildren<MeshFilter>(true);
+        for (int f = 0; f < meshFilters.Length; f++)
+        {
+            MeshFilter mf = meshFilters[f];
+            if (mf.sharedMesh == null || mf.sharedMesh.subMeshCount != submeshCount)
+                continue;
+            mr = mf.GetComponent<MeshRenderer>();
+            if (mr != null)
+                break;
+        }
+
+        if (mr == null)
+        {
+            throw new InvalidDataException("[StaticMesh] " + meshRef
+                + ": FBX " + path + " has no MeshRenderer on a MeshFilter with subMeshCount "
+                + submeshCount);
+        }
+
+        Material[] importMats = mr.sharedMaterials;
+        if (importMats == null || importMats.Length != submeshCount)
+        {
+            throw new InvalidDataException("[StaticMesh] " + meshRef
+                + ": FBX " + path + " renderer '" + mr.gameObject.name
+                + "' has " + (importMats?.Length ?? 0) + " import materials, expected "
+                + submeshCount);
+        }
+
+        for (int i = 0; i < importMats.Length; i++)
+        {
+            if (importMats[i] == null)
+            {
+                throw new InvalidDataException("[StaticMesh] " + meshRef
+                    + ": FBX " + path + " import material slot " + i + " is null");
+            }
+        }
+
+        return importMats;
     }
 
     static Material ResolveMaterial(string uePath, string meshPackageFolder, string meshRef, int slot)

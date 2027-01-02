@@ -45,4 +45,6 @@ for pkg_dir in "$OUT"/*/; do
   python3 "$REPO/scripts/rebake-world-shader-material-albedo.py" --package "$pkg"
 done
 
-echo "== Done. Run scripts/check-shader-mask-side-albedo.py"
+python3 "$REPO/tools/interlude/import_world_shader_diffuse_textures.py" --check
+python3 "$REPO/scripts/check-shader-mask-side-albedo.py"
+echo "== Done."

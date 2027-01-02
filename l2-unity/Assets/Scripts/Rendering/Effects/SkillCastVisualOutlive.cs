@@ -48,9 +48,13 @@ public sealed class SkillCastVisualOutlive : MonoBehaviour
         SkillCastVisualOutlive[] snapshot = live.ToArray();
         for (int i = 0; i < snapshot.Length; i++)
         {
-            snapshot[i]?.StopAndDestroy();
+            SkillCastVisualOutlive tracker = snapshot[i];
+            if (tracker == null)
+                continue;
+            tracker.StopAndDestroy();
         }
 
+        live.Clear();
         LiveByCasterObjectId.Remove(casterObjectId);
     }
 
@@ -110,19 +114,26 @@ public sealed class SkillCastVisualOutlive : MonoBehaviour
 
     void StopAndDestroy()
     {
+        if (this == null)
+            return;
+
+        Unregister(this);
         ParticleEmitterV2.StopAll(transform);
         DestroyOutliveRoot();
     }
 
     void DestroyOutliveRoot()
     {
+        if (this == null)
+            return;
+
+        GameObject root = gameObject;
+        if (root == null)
+            return;
+
         if (Application.isPlaying)
-        {
-            Destroy(gameObject);
-        }
+            Destroy(root);
         else
-        {
-            DestroyImmediate(gameObject);
-        }
+            DestroyImmediate(root);
     }
 }
