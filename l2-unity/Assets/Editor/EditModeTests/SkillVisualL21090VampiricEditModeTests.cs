@@ -418,7 +418,7 @@ public sealed class SkillVisualL21090VampiricEditModeTests
         }
 
         Assert.NotNull(ca);
-        Assert.AreEqual(EffectAttachmentPoint.CasterCenter, ca.spawnAttachmentPoint);
+        Assert.AreEqual(EffectAttachmentPoint.CasterTrail, ca.spawnAttachmentPoint);
         Assert.IsInstanceOf<StationaryPart>(ca);
     }
 

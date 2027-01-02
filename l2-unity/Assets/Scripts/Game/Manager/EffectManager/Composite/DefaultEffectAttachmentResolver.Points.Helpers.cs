@@ -215,4 +215,115 @@ public partial class DefaultEffectAttachmentResolver
 
         return false;
     }
+
+    private bool ResolveCasterTrail(
+        EffectResolveContext context,
+        out Transform resolvedTransform,
+        out Vector3 worldPosition)
+    {
+        resolvedTransform = null;
+        worldPosition = Vector3.zero;
+        if (context == null)
+        {
+            return false;
+        }
+
+        Entity entity = context.CasterEntity;
+        Transform fallbackRoot = context.CasterTransform;
+        if (TryResolveTrailSocket(entity, fallbackRoot, leftHand: false, out resolvedTransform, out worldPosition))
+        {
+            return true;
+        }
+
+        return ResolveTargetCenter(entity, fallbackRoot, out resolvedTransform, out worldPosition);
+    }
+
+    private bool ResolveTargetTrail(
+        EffectResolveContext context,
+        out Transform resolvedTransform,
+        out Vector3 worldPosition)
+    {
+        resolvedTransform = null;
+        worldPosition = Vector3.zero;
+        if (context == null)
+        {
+            return false;
+        }
+
+        Entity entity = context.TargetEntity;
+        Transform fallbackRoot = context.TargetTransform;
+        if (TryResolveTrailSocket(entity, fallbackRoot, leftHand: false, out resolvedTransform, out worldPosition))
+        {
+            return true;
+        }
+
+        return ResolveTargetCenter(entity, fallbackRoot, out resolvedTransform, out worldPosition);
+    }
+
+    /// <summary>
+    /// Retail <c>EAM_Trail</c> blade anchor: <c>Weapon_R_Bone</c> / equipped weapon / hand, not capsule center.
+    /// </summary>
+    private bool TryResolveTrailSocket(
+        Entity entity,
+        Transform fallbackRoot,
+        bool leftHand,
+        out Transform resolvedTransform,
+        out Vector3 worldPosition)
+    {
+        resolvedTransform = null;
+        worldPosition = Vector3.zero;
+
+        Gear gear = entity != null ? entity.Gear : null;
+        if (gear != null)
+        {
+            string trailBoneName = WeaponSkeletonSocketMap.GetBoneName(
+                leftHand ? WeaponAttachSocket.LeftHand : WeaponAttachSocket.RightHand);
+            Transform trailBone = gear.FindRecursiveBone(trailBoneName);
+            if (trailBone != null)
+            {
+                resolvedTransform = trailBone;
+                worldPosition = trailBone.position;
+                return true;
+            }
+        }
+
+        if (ResolveWeapon(entity, fallbackRoot, leftHand, allowRootFallback: false, out resolvedTransform, out worldPosition))
+        {
+            return true;
+        }
+
+        if (gear != null && HasEquippedWeapon(gear, leftHand))
+        {
+            Debug.LogError(
+                "[SkillVisual] EAM_Trail attach_on=9 field=trail_socket: entity=" +
+                (entity != null ? entity.name : "<null>") +
+                " missing Weapon_R_Bone and weapon hand bone while a weapon is equipped");
+        }
+
+        return false;
+    }
+
+    static bool HasTrailWeaponBone(Entity entity)
+    {
+        Gear gear = entity != null ? entity.Gear : null;
+        if (gear == null)
+            return false;
+        return gear.FindRecursiveBone(
+            WeaponSkeletonSocketMap.GetBoneName(WeaponAttachSocket.RightHand)) != null;
+    }
+
+    static bool HasEquippedWeapon(Gear gear, bool leftHand)
+    {
+        if (gear == null)
+        {
+            return false;
+        }
+
+        if (leftHand)
+        {
+            return gear.EquippedLeftHandWeapon != null || gear.EquippedLeftHandShield != null;
+        }
+
+        return gear.EquippedRightHandWeapon != null;
+    }
 }

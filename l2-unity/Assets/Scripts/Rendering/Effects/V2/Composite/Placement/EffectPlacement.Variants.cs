@@ -137,6 +137,40 @@ public sealed class CasterPositionPlacement : EffectPlacement
 }
 
 [System.Serializable]
+public sealed class CasterTrailPlacement : EffectPlacement
+{
+    public override bool TryResolve(
+        IEffectAttachmentResolver resolver,
+        EffectResolveContext context,
+        out Transform followTransform,
+        out Vector3 worldPosition)
+    {
+        return resolver.Resolve(
+            EffectAttachmentPoint.CasterTrail,
+            context,
+            out followTransform,
+            out worldPosition);
+    }
+}
+
+[System.Serializable]
+public sealed class TargetTrailPlacement : EffectPlacement
+{
+    public override bool TryResolve(
+        IEffectAttachmentResolver resolver,
+        EffectResolveContext context,
+        out Transform followTransform,
+        out Vector3 worldPosition)
+    {
+        return resolver.Resolve(
+            EffectAttachmentPoint.TargetTrail,
+            context,
+            out followTransform,
+            out worldPosition);
+    }
+}
+
+[System.Serializable]
 public sealed class BonePlacement : EffectPlacement
 {
     public string boneName;

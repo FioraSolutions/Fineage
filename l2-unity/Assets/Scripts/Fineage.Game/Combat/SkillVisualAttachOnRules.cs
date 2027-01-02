@@ -12,7 +12,7 @@ public static class SkillVisualAttachOnRules
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     /// <summary>
-    /// Trail attach (attach_on=9) on the caster when <paramref name="onTarget"/> is false.
+    /// Trail attach (attach_on=9 / <c>AM_TRAIL</c>) on the caster when <paramref name="onTarget"/> is false.
     /// Matches <c>L2EffectSkillLaunchTable.ResolveAttachment</c> for PHYS_Trail placement.
     /// </summary>
     public static EffectAttachmentPoint ResolveAttachOnNineTrail(
@@ -21,14 +21,14 @@ public static class SkillVisualAttachOnRules
     {
         string suffix = EffectClassSuffix(effectClass);
         if (IsShotPhase(phase) && string.Equals(suffix, "_cs", StringComparison.OrdinalIgnoreCase))
-            return EffectAttachmentPoint.CasterCenter;
+            return EffectAttachmentPoint.CasterTrail;
 
         if (IsShotPhase(phase) || IsExplosionPhase(phase))
-            return EffectAttachmentPoint.TargetCenter;
+            return EffectAttachmentPoint.TargetTrail;
 
         return string.Equals(suffix, "_ca", StringComparison.Ordinal)
             ? EffectAttachmentPoint.CasterRoot
-            : EffectAttachmentPoint.CasterCenter;
+            : EffectAttachmentPoint.CasterTrail;
     }
 
     /// <summary>Generator launch phases (CastingAction) → catalog phases (casting).</summary>

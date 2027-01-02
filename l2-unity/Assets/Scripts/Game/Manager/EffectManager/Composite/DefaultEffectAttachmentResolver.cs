@@ -50,6 +50,10 @@ public partial class DefaultEffectAttachmentResolver : IEffectAttachmentResolver
                 return ResolveTargetOverHead(context.TargetEntity, context.TargetTransform, out resolvedTransform, out worldPosition);
             case EffectAttachmentPoint.CasterCenter:
                 return ResolveTargetCenter(context.CasterEntity, context.CasterTransform, out resolvedTransform, out worldPosition);
+            case EffectAttachmentPoint.CasterTrail:
+                return ResolveCasterTrail(context, out resolvedTransform, out worldPosition);
+            case EffectAttachmentPoint.TargetTrail:
+                return ResolveTargetTrail(context, out resolvedTransform, out worldPosition);
             case EffectAttachmentPoint.WorldHitPoint:
             {
                 // Never fall back to the caster — that paints impact FX on the mage.
