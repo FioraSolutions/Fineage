@@ -22,6 +22,8 @@ public sealed class SkillHitPresentationKindEditModeTests
     const int NpcSonicBlaster = 4573;
     const int NpcStrike = 4032;
     const int StriderSiegeAssault = 325;
+    const int SonicRage = 345;
+    const int RagingForce = 346;
     const int SwordSymphony = 98;
     const int ItemHurricane = 3168;
 
@@ -163,6 +165,23 @@ public sealed class SkillHitPresentationKindEditModeTests
         _fx.ResetRecorder();
         _fx.Hits.ApplySkillHitRows(monster, NpcStrike, 1, _fx.DamageRows());
         _fx.AssertWeaponRows(1);
+    }
+
+    [Test]
+    public void T7b_Sonic_Rage_and_Raging_Force_physical_projectiles_spell_rows()
+    {
+        foreach (int skillId in new[] { SonicRage, RagingForce })
+        {
+            MagicSkillUseDto use = _fx.PlayerUse(skillId, "MFighter");
+            SkillDeliveryPlan delivery = _fx.TimelineOf(use, creature: false).Delivery;
+            Assert.AreEqual(SkillDeliveryShape.Projectile, delivery.Shape, "skillId=" + skillId);
+            Assert.IsTrue(SkillHitPresentationResolver.HasAuthoredProjectileFlight(skillId, 1));
+            Assert.AreEqual(SkillHitPresentation.Spell, _fx.Resolve(use), "skillId=" + skillId);
+
+            _fx.ResetRecorder();
+            _fx.Hits.DeliverSkillCastRows(_fx.Caster, skillId, 1, _fx.DamageRows(), delivery);
+            _fx.AssertSpellRowsOnly(1);
+        }
     }
 
     [Test]
@@ -337,7 +356,11 @@ public sealed class SkillHitPresentationKindEditModeTests
                 SkillHitPresentation fromResolver = SkillHitPresentationResolver.Resolve(_fx.Caster, row.skillId, use.SkillLvl, out _);
                 // is_magic 3 (songs/dances): plan kind is Physical, hit presentation is Spell by design.
                 bool song = use.SkillGrp.IsMagic == 3;
-                SkillHitPresentation expected = song ? SkillHitPresentation.Spell : fromKind;
+                bool physicalProjectile = use.SkillGrp.IsMagic == 0
+                    && SkillHitPresentationResolver.HasAuthoredProjectileFlight(row.skillId, use.SkillLvl);
+                SkillHitPresentation expected = song || physicalProjectile
+                    ? SkillHitPresentation.Spell
+                    : fromKind;
                 Assert.AreEqual(expected, fromResolver,
                     "skillId=" + row.skillId + " level=" + use.SkillLvl + " is_magic=" + use.SkillGrp.IsMagic);
                 if (song)
