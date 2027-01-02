@@ -262,4 +262,17 @@ public sealed class WorldGroundingEditModeTests
         float counterTop = floor + 1.05f;
         Assert.AreEqual(floor, WorldGrounding.PickHeight(server, new List<float> { floor, counterTop }), 0.001f);
     }
+
+    [Test]
+    public void Dion_plaza_geodata_under_thin_stone_cap_steps_to_walk_deck_not_lower_brush()
+    {
+        // Town of Dion plaza playtest tile (20_22, ~-3132 UU): packet/geodata Y can sit a few UU below
+        // the walkable stone cap while the nearest probe hit is the brush/terrain under the platform (#3547).
+        float server = -3132f * L2WorldUnits.UuToUnity;
+        float lowerBrush = server - 0.10f;
+        float stoneCap = server + 0.20f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { lowerBrush, stoneCap });
+        Assert.AreEqual(stoneCap, picked, 0.001f,
+            "Sub-epsilon geodata under a thin plaza deck must step onto the stone walk mesh, not stay on brush below");
+    }
 }
