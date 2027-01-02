@@ -26,5 +26,26 @@ class DionCommittedMatAlbedo(unittest.TestCase):
         self.assertEqual([], cma.find_mismatches())
 
 
+class WorldCommittedMatAlbedo(unittest.TestCase):
+    def test_iter_all_world_material_mats_covers_committed_tsv(self):
+        rows = cma.iter_committed_mat_rows()
+        indexed = {(p, n) for p, n, _ in cma.iter_all_world_material_mats()}
+        missing = 0
+        for pkg, name, mat in rows:
+            if mat.is_file() and (pkg, name) not in indexed:
+                missing += 1
+        self.assertEqual(0, missing, f"{missing} committed rows not in world iterator")
+
+    def test_mat_base_map_treats_fileid_zero_as_unbound(self):
+        mat = cma.SM_ROOT / "Giran_Village_S" / "Materials" / "Giran_wall13.mat"
+        if not mat.is_file():
+            self.skipTest("giran fork mat absent")
+        self.assertIsNone(cma.mat_base_map_guid(mat))
+
+    def test_no_stale_world_albedo_bindings(self):
+        repairable = [m for m in cma.find_world_albedo_mismatches() if not m.skip_repair]
+        self.assertEqual([], repairable)
+
+
 if __name__ == "__main__":
     unittest.main()

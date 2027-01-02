@@ -1,11 +1,12 @@
 """Committed world .mat files must bind _BaseMap/_MainTex to the diffuse PNG's current .meta guid.
 
-After texture PNG reimports, stale serialized guids resolve to nothing and meshes render solid grey (#3542, #3555).
+After texture PNG reimports, stale serialized guids resolve to nothing and meshes render solid grey (#3542, #3555, #2713).
 """
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -20,8 +21,12 @@ DIFFUSE_TEXTURE_RE = re.compile(
     r"^Diffuse\s*=\s*Texture'([^']+)'", re.MULTILINE | re.IGNORECASE
 )
 MAT_TEX_GUID_RE = re.compile(
-    r"- _(?:BaseMap|MainTex):\s*\n\s*m_Texture: \{fileID: \d+, guid: ([0-9a-f]{32}), type: 3\}",
+    r"- _(?:BaseMap|MainTex):\s*\n\s*m_Texture: \{fileID: (\d+), guid: ([0-9a-f]{32}), type: 3\}",
     re.MULTILINE | re.IGNORECASE,
+)
+MAT_UNBOUND_BASE_RE = re.compile(
+    r"- _BaseMap:\s*\n\s*m_Texture: \{fileID: 0\}",
+    re.MULTILINE,
 )
 TEX_SLOT_PATCH_RE = re.compile(
     r"(- _(?:BaseMap|MainTex):\s*\n\s*m_Texture: )\{fileID: [^}]+\}",
@@ -36,6 +41,8 @@ TEXTURE_TO_MESH_PACKAGE: dict[str, str] = {
 
 DION_TEXTURE_PACKAGES = frozenset(TEXTURE_TO_MESH_PACKAGE.keys())
 
+_FORK_STEM_SUFFIXES = ("_2sm", "_2SM")
+
 
 @dataclass(frozen=True)
 class AlbedoGuidMismatch:
@@ -45,6 +52,7 @@ class AlbedoGuidMismatch:
     mat_guid: str | None
     png_guid: str | None
     png_path: Path | None
+    skip_repair: bool = False
 
 
 def png_guid(png: Path) -> str | None:
@@ -55,19 +63,40 @@ def png_guid(png: Path) -> str | None:
     return m.group(1).lower() if m else None
 
 
+def _png_index_for_package(pkg_dir: Path) -> dict[str, Path]:
+    if not pkg_dir.is_dir():
+        return {}
+    return {p.name.lower(): p for p in pkg_dir.glob("*.png")}
+
+
+@lru_cache(maxsize=256)
+def _package_png_index(package: str) -> dict[str, Path]:
+    return _png_index_for_package(TEX_ROOT / package)
+
+
 def diffuse_png_for_material(package: str, material_name: str) -> Path | None:
     pkg_dir = TEX_ROOT / package
     if not pkg_dir.is_dir():
         return None
-    direct = pkg_dir / f"{material_name}.png"
-    if direct.is_file():
+    by_name = _package_png_index(package)
+    direct = by_name.get(f"{material_name}.png")
+    if direct is not None:
         return direct
+    for suffix in _FORK_STEM_SUFFIXES:
+        if material_name.endswith(suffix):
+            stem = material_name[: -len(suffix)]
+            hit = by_name.get(f"{stem}.png")
+            if hit is not None:
+                return hit
     props = pkg_dir / "Shader" / f"{material_name}.props.txt"
     if props.is_file():
         body = props.read_text(encoding="utf-8", errors="replace")
         ref = DIFFUSE_TEXTURE_RE.search(body)
         if ref:
             stem = ref.group(1).rsplit(".", 1)[-1]
+            hit = by_name.get(f"{stem}.png")
+            if hit is not None:
+                return hit
             candidate = pkg_dir / f"{stem}.png"
             if candidate.is_file():
                 return candidate
@@ -77,7 +106,13 @@ def diffuse_png_for_material(package: str, material_name: str) -> Path | None:
 def mat_base_map_guid(mat_path: Path) -> str | None:
     text = mat_path.read_text(encoding="utf-8", errors="replace")
     m = MAT_TEX_GUID_RE.search(text)
-    return m.group(1).lower() if m else None
+    if m:
+        if m.group(1) == "0":
+            return None
+        return m.group(2).lower()
+    if MAT_UNBOUND_BASE_RE.search(text):
+        return None
+    return None
 
 
 def iter_committed_mat_rows(packages: frozenset[str] | None = None) -> list[tuple[str, str, Path]]:
@@ -91,6 +126,29 @@ def iter_committed_mat_rows(packages: frozenset[str] | None = None) -> list[tupl
         mat_path = (REPO / "l2-unity" / asset.strip().replace("\\", "/")).resolve()
         rows.append((pkg, name, mat_path))
     return rows
+
+
+@lru_cache(maxsize=1)
+def committed_mat_path_index() -> dict[Path, tuple[str, str]]:
+    """Absolute .mat path -> (texture_package, shader_material_name)."""
+    out: dict[Path, tuple[str, str]] = {}
+    for pkg, name, mat_path in iter_committed_mat_rows():
+        if mat_path.is_file():
+            out[mat_path.resolve()] = (pkg, name)
+    return out
+
+
+@lru_cache(maxsize=1)
+def texture_meta_guid_index() -> frozenset[str]:
+    guids: set[str] = set()
+    for meta in TEX_ROOT.rglob("*.meta"):
+        text = meta.read_text(encoding="utf-8", errors="replace")
+        if "TextureImporter" not in text and "textureType:" not in text:
+            continue
+        m = META_GUID_RE.search(text)
+        if m:
+            guids.add(m.group(1).lower())
+    return frozenset(guids)
 
 
 def static_mesh_fork_mat(texture_package: str, material_name: str) -> Path | None:
@@ -129,6 +187,60 @@ def iter_dion_town_world_mats() -> list[Path]:
     return sorted(out)
 
 
+def iter_all_world_material_mats() -> list[tuple[str, str, Path]]:
+    """(texture_package, material_name, mat_path) for every in-repo world material slot we can validate."""
+    seen_slots: set[tuple[str, str]] = set()
+    seen_paths: set[Path] = set()
+    out: list[tuple[str, str, Path]] = []
+    path_index = committed_mat_path_index()
+
+    def add(pkg: str, name: str, mat_path: Path, *, slot_only: bool = False) -> None:
+        p = mat_path.resolve()
+        if not p.is_file():
+            return
+        slot = (pkg, name)
+        if slot in seen_slots:
+            return
+        if not slot_only and p in seen_paths:
+            return
+        seen_slots.add(slot)
+        seen_paths.add(p)
+        out.append((pkg, name, p))
+
+    for pkg, name, mat_path in iter_committed_mat_rows():
+        add(pkg, name, mat_path, slot_only=True)
+
+    if TEX_ROOT.is_dir():
+        for mat_dir in TEX_ROOT.glob("*/Materials"):
+            if not mat_dir.is_dir():
+                continue
+            package = mat_dir.parent.name
+            for mat in mat_dir.glob("*.mat"):
+                add(package, mat.stem, mat)
+
+    if SM_ROOT.is_dir():
+        for mat_dir in SM_ROOT.glob("*/Materials"):
+            if not mat_dir.is_dir():
+                continue
+            for mat in mat_dir.glob("*.mat"):
+                p = mat.resolve()
+                if p in seen_paths:
+                    continue
+                keyed = path_index.get(p)
+                if keyed is not None:
+                    add(keyed[0], keyed[1], mat)
+                    continue
+                mesh_pkg = mat_dir.parent.name
+                texture_pkg = next(
+                    (t for t, m in TEXTURE_TO_MESH_PACKAGE.items() if m == mesh_pkg),
+                    None,
+                )
+                if texture_pkg is not None:
+                    add(texture_pkg, mat.stem, mat)
+
+    return out
+
+
 def package_and_name_for_mat(mat_path: Path) -> tuple[str, str] | None:
     rel = mat_path.resolve().relative_to(REPO / "l2-unity" / "Assets" / "Resources" / "Data")
     parts = rel.as_posix().split("/")
@@ -144,12 +256,44 @@ def package_and_name_for_mat(mat_path: Path) -> tuple[str, str] | None:
             None,
         )
         if texture_pkg is None:
-            return None
+            keyed = committed_mat_path_index().get(mat_path.resolve())
+            return keyed
         return texture_pkg, stem
     return None
 
 
+def should_skip_repair(mat_guid: str | None, want: str) -> bool:
+    """Do not rebind when the serialized guid still resolves to a live in-repo texture."""
+    if mat_guid is None or mat_guid == want:
+        return False
+    return mat_guid in texture_meta_guid_index()
+
+
+def mismatch_for_mat(
+    package: str, material_name: str, mat_path: Path
+) -> AlbedoGuidMismatch | None:
+    png = diffuse_png_for_material(package, material_name)
+    if png is None:
+        return None
+    want = png_guid(png)
+    if want is None:
+        return None
+    have = mat_base_map_guid(mat_path)
+    if have == want:
+        return None
+    return AlbedoGuidMismatch(
+        mat_path,
+        package,
+        material_name,
+        have,
+        want,
+        png,
+        skip_repair=should_skip_repair(have, want),
+    )
+
+
 def find_mismatches(mats: list[Path] | None = None) -> list[AlbedoGuidMismatch]:
+    """Default: Dion town world mats (legacy callers / #3542 guard)."""
     if mats is None:
         mats = iter_dion_town_world_mats()
     mismatches: list[AlbedoGuidMismatch] = []
@@ -157,16 +301,18 @@ def find_mismatches(mats: list[Path] | None = None) -> list[AlbedoGuidMismatch]:
         key = package_and_name_for_mat(mat)
         if key is None:
             continue
-        package, name = key
-        png = diffuse_png_for_material(package, name)
-        if png is None:
-            continue
-        want = png_guid(png)
-        have = mat_base_map_guid(mat)
-        if want is None:
-            continue
-        if have != want:
-            mismatches.append(AlbedoGuidMismatch(mat, package, name, have, want, png))
+        row = mismatch_for_mat(key[0], key[1], mat)
+        if row is not None:
+            mismatches.append(row)
+    return mismatches
+
+
+def find_world_albedo_mismatches() -> list[AlbedoGuidMismatch]:
+    mismatches: list[AlbedoGuidMismatch] = []
+    for package, name, mat in iter_all_world_material_mats():
+        row = mismatch_for_mat(package, name, mat)
+        if row is not None:
+            mismatches.append(row)
     return mismatches
 
 
