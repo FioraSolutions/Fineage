@@ -63,7 +63,7 @@ public sealed class WeaponHeroGlowOrientationEditModeTests
                     continue;
                 }
 
-                if (!WeaponHeroEffect.TryGetWeaponBladeAxes(weapon.transform, out Vector3 lengthAxis, out Vector3 widthAxis, out Vector3 thicknessAxis))
+                if (!WeaponHeroEffect.TryGetWeaponBladeAxes(weapon.transform, itemId, out Vector3 lengthAxis, out Vector3 widthAxis, out Vector3 thicknessAxis))
                 {
                     failures.Add("itemId=" + itemId + " blade axes unavailable");
                     continue;
@@ -78,6 +78,7 @@ public sealed class WeaponHeroGlowOrientationEditModeTests
                 WeaponHeroEffect.TryComputeAnchorLocalPose(
                     handEffect.Attach,
                     weapon.transform,
+                    itemId,
                     out Vector3 expectedPos,
                     out Quaternion expectedRot,
                     out Vector3 expectedScale);
@@ -142,7 +143,7 @@ public sealed class WeaponHeroGlowOrientationEditModeTests
         Transform anchor = weapon.transform.Find(ItemWeaponHeroGlowView.AnchorName);
         Assert.IsNotNull(anchor);
         Assert.True(
-            WeaponHeroEffect.TryGetWeaponBladeAxes(weapon.transform, out Vector3 lengthAxis, out _, out _),
+            WeaponHeroEffect.TryGetWeaponBladeAxes(weapon.transform, itemId, out Vector3 lengthAxis, out _, out _),
             "bow blade axes");
 
         Vector3 anchorBladeXWorld = anchor.rotation * Vector3.right;

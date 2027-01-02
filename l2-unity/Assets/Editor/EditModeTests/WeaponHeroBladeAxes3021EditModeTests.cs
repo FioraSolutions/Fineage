@@ -68,9 +68,10 @@ public sealed class WeaponHeroBladeAxes3021EditModeTests
     }
 
     [Test]
-    public void Stale_markers_use_mesh_dominant_axis_for_blade_length_direction()
+    public void Stale_markers_on_Infinity_bow_resolve_to_mesh_plus_x_with_item_hint()
     {
         GameObject weapon = CreateBowLikeVisual(0.85f, StaleMarkerSpanMeters);
+        weapon.name = "weapon_6619";
         try
         {
             LogAssert.Expect(
@@ -81,17 +82,61 @@ public sealed class WeaponHeroBladeAxes3021EditModeTests
             Assert.IsTrue(
                 WeaponHeroEffect.TryGetWeaponBladeAxes(
                     weapon.transform,
+                    6619,
                     out Vector3 lengthAxis,
                     out _,
                     out _));
 
-            Assert.Greater(Mathf.Abs(lengthAxis.z), 0.95f);
-            Assert.Less(Mathf.Abs(lengthAxis.x), 0.2f);
+            Assert.Greater(lengthAxis.x, 0.95f);
+            Assert.Less(Mathf.Abs(lengthAxis.z), 0.2f);
         }
         finally
         {
             Object.DestroyImmediate(weapon);
         }
+    }
+
+    [Test]
+    public void Misscaled_socket_span_keeps_correct_axis_direction_for_dualsword_item()
+    {
+        GameObject weapon = CreateMisscaledSocketSwordVisual(meshSpanMeters: 0.8115f, markerSpanMeters: 0.0082f);
+        weapon.name = "weapon_6620";
+        try
+        {
+            LogAssert.Expect(
+                LogType.Error,
+                new Regex(
+                    "\\[WeaponHeroEffect\\].*Sword_Base/Sword_Tip.*using mesh geometry for hero glow axis"));
+
+            Assert.IsTrue(
+                WeaponHeroEffect.TryGetWeaponBladeAxes(weapon.transform, 6620, out Vector3 lengthAxis, out _, out _));
+            Assert.Greater(lengthAxis.x, 0.98f);
+        }
+        finally
+        {
+            Object.DestroyImmediate(weapon);
+        }
+    }
+
+    static GameObject CreateMisscaledSocketSwordVisual(float meshSpanMeters, float markerSpanMeters)
+    {
+        GameObject root = new GameObject("dualsword_axis_test");
+        GameObject meshGo = new GameObject("mesh");
+        meshGo.transform.SetParent(root.transform, false);
+
+        MeshFilter mf = meshGo.AddComponent<MeshFilter>();
+        Mesh mesh = new Mesh();
+        mesh.bounds = new Bounds(Vector3.zero, new Vector3(meshSpanMeters, 0.2f, 0.05f));
+        mf.sharedMesh = mesh;
+
+        float half = markerSpanMeters * 0.5f;
+        GameObject tip = new GameObject(WeaponSwordMarkerBake.SwordTipName);
+        GameObject bladeBase = new GameObject(WeaponSwordMarkerBake.SwordBaseName);
+        tip.transform.SetParent(root.transform, false);
+        bladeBase.transform.SetParent(root.transform, false);
+        bladeBase.transform.localPosition = new Vector3(-half, 0f, 0f);
+        tip.transform.localPosition = new Vector3(half, 0f, 0f);
+        return root;
     }
 
     static GameObject CreateBowLikeVisual(float meshLongAxisMeters, float markerSpanMeters)

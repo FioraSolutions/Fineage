@@ -175,16 +175,6 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         return marker.transform;
     }
 
-    /// <summary>Infinity hero rebakes: fixed marker axes even when mesh bounds use another dominant axis.</summary>
-    static readonly HashSet<string> HeroMarkerForcePositiveX = new HashSet<string>
-    {
-        "the_bow_of_hero_m00_wp",
-    };
-
-    static readonly HashSet<string> HeroMarkerForcePositiveY = new HashSet<string>
-    {
-        "the_fist_of_hero_m00_wp",
-    };
 
     static bool TryPlaceSwordMarkers(
         string meshName,
@@ -240,7 +230,7 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         maxLocal = default;
         span = 0f;
 
-        if (HeroMarkerForcePositiveY.Contains(meshName))
+        if (WeaponHeroInfinityStems.ForcesPositiveYLength(meshName))
         {
             minLocal = new Vector3(meshBounds.center.x, meshBounds.min.y, meshBounds.center.z);
             maxLocal = new Vector3(meshBounds.center.x, meshBounds.max.y, meshBounds.center.z);
@@ -248,7 +238,7 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             return span > 1e-6f;
         }
 
-        if (HeroMarkerForcePositiveX.Contains(meshName))
+        if (WeaponHeroInfinityStems.ForcesPositiveXLength(meshName))
         {
             minLocal = new Vector3(meshBounds.min.x, meshBounds.center.y, meshBounds.center.z);
             maxLocal = new Vector3(meshBounds.max.x, meshBounds.center.y, meshBounds.center.z);
@@ -283,7 +273,7 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         if (tip == null || bladeBase == null)
             return;
 
-        if (HeroMarkerForcePositiveY.Contains(meshName))
+        if (WeaponHeroInfinityStems.ForcesPositiveYLength(meshName))
         {
             tip.localPosition = new Vector3(meshBounds.center.x, meshBounds.max.y, meshBounds.center.z);
             bladeBase.localPosition = new Vector3(meshBounds.center.x, meshBounds.min.y, meshBounds.center.z);
@@ -291,7 +281,7 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             return;
         }
 
-        if (HeroMarkerForcePositiveX.Contains(meshName))
+        if (WeaponHeroInfinityStems.ForcesPositiveXLength(meshName))
         {
             tip.localPosition = new Vector3(meshBounds.max.x, meshBounds.center.y, meshBounds.center.z);
             bladeBase.localPosition = new Vector3(meshBounds.min.x, meshBounds.center.y, meshBounds.center.z);

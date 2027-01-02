@@ -45,6 +45,17 @@ public static partial class WeaponHeroEffect
         out Quaternion localRotation,
         out Vector3 localScale)
     {
+        return TryComputeAnchorLocalPose(attach, weaponRoot, itemIdHint: 0, out localPosition, out localRotation, out localScale);
+    }
+
+    public static bool TryComputeAnchorLocalPose(
+        WeaponHeroAttach attach,
+        Transform weaponRoot,
+        int itemIdHint,
+        out Vector3 localPosition,
+        out Quaternion localRotation,
+        out Vector3 localScale)
+    {
         localPosition = Vector3.zero;
         localRotation = Quaternion.identity;
         localScale = Vector3.one;
@@ -54,6 +65,7 @@ public static partial class WeaponHeroEffect
 
         if (!TryGetWeaponBladeAxes(
                 weaponRoot,
+                itemIdHint,
                 out Vector3 lengthAxis,
                 out Vector3 widthAxis,
                 out Vector3 thicknessAxis))
@@ -87,11 +99,23 @@ public static partial class WeaponHeroEffect
     /// </summary>
     public static bool TryGetWeaponBladeAxes(Transform weaponRoot, out Vector3 lengthAxis, out Vector3 widthAxis, out Vector3 thicknessAxis)
     {
+        return TryGetWeaponBladeAxes(weaponRoot, itemIdHint: 0, out lengthAxis, out widthAxis, out thicknessAxis);
+    }
+
+    public static bool TryGetWeaponBladeAxes(
+        Transform weaponRoot,
+        int itemIdHint,
+        out Vector3 lengthAxis,
+        out Vector3 widthAxis,
+        out Vector3 thicknessAxis)
+    {
         lengthAxis = Vector3.right;
         widthAxis = Vector3.up;
         thicknessAxis = Vector3.forward;
         if (weaponRoot == null)
             return false;
+
+        WeaponHeroInfinityStems.TryResolveStem(weaponRoot, itemIdHint, out string meshStem);
 
         Vector3 along = Vector3.zero;
         Transform tipMarker = FindChildRecursive(weaponRoot, "Sword_Tip");
@@ -102,7 +126,7 @@ public static partial class WeaponHeroEffect
             Vector3 tipInRoot = weaponRoot.InverseTransformPoint(tipMarker.position);
             along = tipInRoot - baseInRoot;
             float markerSpan = along.magnitude;
-            if (TryGetDominantMeshSpanInRoot(weaponRoot, out float meshSpan))
+            if (TryGetDominantMeshSpanInRoot(weaponRoot, meshStem, out float meshSpan))
             {
                 float relErr = Mathf.Abs(markerSpan - meshSpan) / Mathf.Max(meshSpan, 1e-6f);
                 bool markersTrustworthy = markerSpan > 1e-6f
@@ -111,14 +135,27 @@ public static partial class WeaponHeroEffect
                 if (!markersTrustworthy && meshSpan > 1e-6f)
                 {
                     LogStaleMarkersOnce(weaponRoot, markerSpan, meshSpan, relErr);
-                    along = Vector3.zero;
+                    // Mis-imported sockets keep correct axis direction at ~1/100 span (#3021).
+                    if (markerSpan > 1e-6f &&
+                        TryComputeAlongFromMeshDominantAxis(weaponRoot, meshStem, out Vector3 meshAlong))
+                    {
+                        Vector3 markerDir = along / markerSpan;
+                        Vector3 meshDir = meshAlong.normalized;
+                        if (Vector3.Dot(markerDir, meshDir) < 0f)
+                            markerDir = -markerDir;
+                        along = markerDir;
+                    }
+                    else
+                    {
+                        along = Vector3.zero;
+                    }
                 }
             }
         }
 
         if (along.sqrMagnitude < 1e-10f)
         {
-            if (!TryComputeAlongFromMeshDominantAxis(weaponRoot, out along))
+            if (!TryComputeAlongFromMeshDominantAxis(weaponRoot, meshStem, out along))
                 return false;
         }
 
@@ -132,12 +169,12 @@ public static partial class WeaponHeroEffect
         return true;
     }
 
-    static bool TryGetDominantMeshSpanInRoot(Transform weaponRoot, out float span)
+    static bool TryGetDominantMeshSpanInRoot(Transform weaponRoot, string meshStem, out float span)
     {
         span = 0f;
         if (!TryGetWeaponMeshBounds(weaponRoot, out Transform meshXf, out Bounds localBounds))
             return false;
-        if (!TryBladeMinMaxLocal(localBounds, out Vector3 minLocal, out Vector3 maxLocal))
+        if (!TryBladeBoundsEndsLocal(localBounds, meshStem, out Vector3 minLocal, out Vector3 maxLocal))
             return false;
 
         Vector3 endA = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
@@ -146,19 +183,38 @@ public static partial class WeaponHeroEffect
         return span > 1e-6f;
     }
 
-    static bool TryComputeAlongFromMeshDominantAxis(Transform weaponRoot, out Vector3 along)
+    static bool TryComputeAlongFromMeshDominantAxis(Transform weaponRoot, string meshStem, out Vector3 along)
     {
         along = Vector3.zero;
         if (!TryGetWeaponMeshBounds(weaponRoot, out Transform meshXf, out Bounds localBounds))
             return false;
-        if (!TryBladeMinMaxLocal(localBounds, out Vector3 minLocal, out Vector3 maxLocal))
+        if (!TryBladeBoundsEndsLocal(localBounds, meshStem, out Vector3 minLocal, out Vector3 maxLocal))
             return false;
 
-        Vector3 endA = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
-        Vector3 endB = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(maxLocal));
-        // Blade tip extends farther from the hand grip (origin) than the pommel does.
-        along = endA.sqrMagnitude > endB.sqrMagnitude ? (endA - endB) : (endB - endA);
+        Vector3 endMin = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
+        Vector3 endMax = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(maxLocal));
+        // Base → tip along retail bounds min→max (matches rebaked Sword_Base→Sword_Tip), not grip-distance heuristics.
+        along = endMax - endMin;
         return along.sqrMagnitude >= 1e-10f;
+    }
+
+    static bool TryBladeBoundsEndsLocal(Bounds meshBounds, string meshStem, out Vector3 minLocal, out Vector3 maxLocal)
+    {
+        if (WeaponHeroInfinityStems.ForcesPositiveYLength(meshStem))
+        {
+            minLocal = new Vector3(meshBounds.center.x, meshBounds.min.y, meshBounds.center.z);
+            maxLocal = new Vector3(meshBounds.center.x, meshBounds.max.y, meshBounds.center.z);
+            return maxLocal.y - minLocal.y > 1e-6f;
+        }
+
+        if (WeaponHeroInfinityStems.ForcesPositiveXLength(meshStem))
+        {
+            minLocal = new Vector3(meshBounds.min.x, meshBounds.center.y, meshBounds.center.z);
+            maxLocal = new Vector3(meshBounds.max.x, meshBounds.center.y, meshBounds.center.z);
+            return maxLocal.x - minLocal.x > 1e-6f;
+        }
+
+        return TryBladeMinMaxLocal(meshBounds, out minLocal, out maxLocal);
     }
 
     static void LogStaleMarkersOnce(Transform weaponRoot, float markerSpan, float meshSpan, float relErrPercent)
