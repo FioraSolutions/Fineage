@@ -20,10 +20,6 @@
             <ui:Toggle label="ui.login.remember" name="RememberToggle" focusable="false" class="il-login-remember il-native-checkbox l10n">
                 <ui:VisualElement name="RememberBox" picking-mode="Ignore" class="il-login-remember-box il-native-checkbox-box" />
             </ui:Toggle>
-            <ui:VisualElement name="LanguageRow" picking-mode="Ignore" class="il-login-language">
-                <ui:Label name="LanguageCaption" text="ui.login.language" picking-mode="Ignore" class="il-login-label il-native-field-label l10n" />
-                <ui:VisualElement name="LanguageComboSlot" picking-mode="Position" class="il-login-language-combo" />
-            </ui:VisualElement>
             <ui:VisualElement name="LoginButtons" picking-mode="Ignore" class="il-login-buttons">
                 <ui:Button text="ui.login.log_in" name="LoginButton" focusable="false" class="l2-button il-native-btn l10n">
                     <ui:Label text="ui.login.log_in" name="ButtonLabel" picking-mode="Ignore" class="button-label il-native-btn-label l10n" />
