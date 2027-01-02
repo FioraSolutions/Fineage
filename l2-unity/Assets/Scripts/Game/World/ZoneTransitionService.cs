@@ -38,12 +38,23 @@ public sealed class ZoneTransitionService : MonoBehaviour
         _nextSample = 0f;
     }
 
-    void Awake() => ZoneTransitionPacketServices.Bind(service: this);
+    void Awake()
+    {
+        ZoneTransitionPacketServices.Bind(service: this);
+        FineageLocalization.LanguageChanged += OnLocaleChangedForZoneTitle;
+    }
 
     void OnDestroy()
     {
+        FineageLocalization.LanguageChanged -= OnLocaleChangedForZoneTitle;
         if (ZoneTransitionPacketServices.Service == this)
             ZoneTransitionPacketServices.Bind(service: null);
+    }
+
+    void OnLocaleChangedForZoneTitle()
+    {
+        InterludeZoneNameTable.ReloadForLocaleChange();
+        _table = InterludeZoneNameTable.Shared;
     }
 
     void Update()

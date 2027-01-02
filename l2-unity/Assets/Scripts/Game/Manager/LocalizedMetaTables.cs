@@ -39,6 +39,16 @@ public static class LocalizedMetaTables
             var npcNames = TablePacketServices.NpcNames;
             if (npcNames != null)
                 npcNames.ReloadForLocaleChange();
+
+            var questNames = TablePacketServices.QuestNames;
+            if (questNames != null)
+                questNames.ReloadForLocaleChange();
+
+            var actionNames = TablePacketServices.ActionNames;
+            if (actionNames != null)
+                actionNames.Initialize();
+
+            InterludeZoneNameTable.ReloadForLocaleChange();
         }
         catch (System.Exception ex)
         {

@@ -40,6 +40,26 @@ public static class LocalizedTablePathResolver
         return relative == null ? null : Path.Combine(Application.streamingAssetsPath, relative);
     }
 
+    /// <summary>
+    /// Retail parallel locale table next to the English file (e.g. <c>Questname-e_interlude.txt</c> →
+    /// <c>Questname-r_interlude.txt</c>). Used when sparse <c>Data/Meta/&lt;locale&gt;/</c> overlays are absent.
+    /// </summary>
+    public static string TryResolveRetailLocaleParallelAbsolute(string englishRelativePath, string localeTag)
+    {
+        if (PlayerLocale.IsDefault(localeTag))
+            return null;
+
+        string fileName = Path.GetFileName(englishRelativePath);
+        if (!TryMapEnglishFileToRetailParallelName(localeTag, fileName, out string parallelFileName))
+            return null;
+
+        string folder = Path.GetDirectoryName(englishRelativePath);
+        if (string.IsNullOrEmpty(folder))
+            folder = MetaFolderRelative;
+        string absolute = Path.Combine(Application.streamingAssetsPath, folder, parallelFileName);
+        return File.Exists(absolute) ? absolute : null;
+    }
+
     /// <summary>Active player language tag normalized for meta tables.</summary>
     public static string ActiveLocaleTag() => PlayerLanguage.Tag;
 
@@ -61,6 +81,56 @@ public static class LocalizedTablePathResolver
             return true;
         }
 
+        if (string.Equals(englishFileName, "Questname-e_interlude.txt", StringComparison.Ordinal))
+        {
+            overlayFileName = "Questname_interlude.txt";
+            return true;
+        }
+
+        if (string.Equals(englishFileName, "ActionName-Interlude-eu.txt", StringComparison.Ordinal))
+        {
+            overlayFileName = "ActionName-Interlude.txt";
+            return true;
+        }
+
         return false;
     }
+
+    internal static bool TryMapEnglishFileToRetailParallelName(
+        string localeTag,
+        string englishFileName,
+        out string parallelFileName)
+    {
+        parallelFileName = null;
+        if (string.IsNullOrEmpty(englishFileName) || PlayerLocale.IsDefault(localeTag))
+            return false;
+
+        const string eUnderscore = "-e_";
+        int marker = englishFileName.IndexOf(eUnderscore, StringComparison.Ordinal);
+        if (marker >= 0)
+        {
+            string retailTag = RetailDatLanguageSuffix(localeTag);
+            parallelFileName = englishFileName.Substring(0, marker)
+                + "-"
+                + retailTag
+                + "_"
+                + englishFileName.Substring(marker + eUnderscore.Length);
+            return true;
+        }
+
+        if (englishFileName.EndsWith("-eu.txt", StringComparison.Ordinal))
+        {
+            parallelFileName = englishFileName.Substring(0, englishFileName.Length - "-eu.txt".Length)
+                + "-"
+                + RetailDatLanguageSuffix(localeTag)
+                + ".txt";
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Interlude retail dat suffix for player locale (e.g. <c>ru</c> → <c>r</c> in <c>Questname-r_*.txt</c>).</summary>
+    static string RetailDatLanguageSuffix(string localeTag) =>
+        localeTag == "ru" ? "r" : localeTag;
 }
