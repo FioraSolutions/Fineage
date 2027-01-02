@@ -35,7 +35,11 @@ Materials[18] =
         Material = Texture'Old_War_T.Old_War_woodpan_02'
         EnableCollision = true
     }
-    Materials[7] = { Material=None, EnableCollision=true }
+    Materials[7] =
+    {
+        Material = None'None'
+        EnableCollision = true
+    }
     Materials[8] =
     {
         Material = Texture'Old_War_T.Old_War_wood02'

@@ -1,25 +1,24 @@
-Materials[3] =
+Materials[4] =
 {
     Materials[0] =
     {
-        EnableCollisionforShadow = false
-        Material = Texture'speaking1F_t.Wall.pillar11'
+        Material = Texture'speaking1F_t.pillar11'
         EnableCollision = true
-        
     }
     Materials[1] =
     {
-        EnableCollisionforShadow = false
-        Material = Texture'speaking1F_t.Wall.arch08'
+        Material = Texture'speaking1F_t.arch08'
         EnableCollision = true
-        
     }
     Materials[2] =
     {
-        EnableCollisionforShadow = false
-        Material = Texture'speaking1F_t.Wall.wall04'
+        Material = Texture'speaking1F_t.wall04'
         EnableCollision = true
-        
+    }
+    Materials[3] =
+    {
+        Material = Texture'speaking1F_t.arch08'
+        EnableCollision = true
     }
 }
 UseSimpleLineCollision = false

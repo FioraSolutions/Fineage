@@ -15,7 +15,11 @@ Materials[9] =
         Material = Texture'gludio_ant_t.ant_tunnel_003'
         EnableCollision = true
     }
-    Materials[3] = { Material=None, EnableCollision=true }
+    Materials[3] =
+    {
+        Material = None'None'
+        EnableCollision = true
+    }
     Materials[4] =
     {
         Material = Texture'gludio_ant_t.ant_tunnel_005'
@@ -31,7 +35,11 @@ Materials[9] =
         Material = Shader'gludio_ant_t.ant_tunnel_009_shader'
         EnableCollision = true
     }
-    Materials[7] = { Material=None, EnableCollision=true }
+    Materials[7] =
+    {
+        Material = None'None'
+        EnableCollision = true
+    }
     Materials[8] =
     {
         Material = Shader'gludio_ant_t.ant_tunnel_012_shader'

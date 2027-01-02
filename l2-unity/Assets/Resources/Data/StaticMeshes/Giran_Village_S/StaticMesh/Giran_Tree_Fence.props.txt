@@ -2,15 +2,19 @@ Materials[3] =
 {
     Materials[0] =
     {
-        Material = Texture'Giran_stair'
+        Material = Texture'Giran_Village_T.Giran_stair'
         EnableCollision = true
     }
     Materials[1] =
     {
-        Material = Texture'Giran_deco05'
+        Material = Texture'Giran_Village_T.Giran_deco05'
         EnableCollision = true
     }
-    Materials[2] = { Material=Texture'GI_S2', EnableCollision=true }
+    Materials[2] =
+    {
+        Material = Texture'T_Giran.GI_S2'
+        EnableCollision = true
+    }
 }
 UseSimpleLineCollision = false
 UseSimpleBoxCollision = false

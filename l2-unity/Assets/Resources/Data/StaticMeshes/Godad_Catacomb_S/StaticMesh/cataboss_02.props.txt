@@ -30,7 +30,11 @@ Materials[15] =
         Material = Texture'Godad_Catacomb_T.cataking_deco_g004'
         EnableCollision = true
     }
-    Materials[6] = { Material=None, EnableCollision=true }
+    Materials[6] =
+    {
+        Material = None'None'
+        EnableCollision = true
+    }
     Materials[7] =
     {
         Material = Texture'Godad_Catacomb_T.cataking_wall005'

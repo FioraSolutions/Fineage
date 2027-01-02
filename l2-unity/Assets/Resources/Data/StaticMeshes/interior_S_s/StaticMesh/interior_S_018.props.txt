@@ -1,0 +1,23 @@
+Materials[3] =
+{
+    Materials[0] =
+    {
+        Material = Shader'interior_S_t.deco01'
+        EnableCollision = true
+    }
+    Materials[1] =
+    {
+        Material = Texture'interior_S_t.interior_S_wall02'
+        EnableCollision = true
+    }
+    Materials[2] =
+    {
+        Material = Texture'interior_S_t.interior_S_wall021'
+        EnableCollision = true
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0
