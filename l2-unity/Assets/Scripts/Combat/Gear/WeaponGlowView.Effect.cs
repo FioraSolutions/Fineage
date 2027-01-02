@@ -7,8 +7,6 @@ public sealed partial class WeaponGlowView
     static readonly HashSet<int> LoggedZeroScaleWeaponIds = new HashSet<int>();
     static readonly HashSet<string> LoggedMissingEffectPaths = new HashSet<string>();
 
-    int _liveEnchantLevel = -1;
-
     partial void ApplyEffect(ResolvedWeaponGlow state)
     {
         if (!state.ShowEffect)
@@ -39,10 +37,7 @@ public sealed partial class WeaponGlowView
             bool wasHidden = !_effectAnchor.activeSelf || !_liveEffect.gameObject.activeSelf;
             _effectAnchor.SetActive(true);
             _liveEffect.gameObject.SetActive(true);
-            if (_liveEnchantLevel != state.EnchantLevel)
-                RebindLiveEffectAuthoring(_liveEffect.gameObject);
             ApplyEnchantEffectDrawOrder(_liveEffect.gameObject);
-            _liveEnchantLevel = state.EnchantLevel;
             if (wasHidden)
                 _liveEffect.Play();
             return;
@@ -87,16 +82,6 @@ public sealed partial class WeaponGlowView
 
         _liveEffect = instance;
         _liveEffectName = state.EffectName;
-        _liveEnchantLevel = state.EnchantLevel;
-    }
-
-    static void RebindLiveEffectAuthoring(GameObject effectRoot)
-    {
-        if (effectRoot == null)
-            return;
-        ParticleGroupV2[] groups = effectRoot.GetComponentsInChildren<ParticleGroupV2>(true);
-        for (int i = 0; i < groups.Length; i++)
-            groups[i]?.RebindAuthoringEmission();
     }
 
     /// <summary>

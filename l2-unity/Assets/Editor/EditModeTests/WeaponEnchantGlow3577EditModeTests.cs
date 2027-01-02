@@ -64,6 +64,7 @@ public sealed class WeaponEnchantGlow3577EditModeTests
         float b7 = RenderShellLuma(cam, 7);
         float b16 = RenderShellLuma(cam, 16);
 
+        Assert.Greater(b4, 0f, "+4 shell must still render visibly at table Opacity");
         Assert.Greater(b7, b4, "+7 shell must be brighter than +4 at table Opacity");
         Assert.Greater(b16, b7, "+16 shell must be brighter than +7 at table Opacity");
     }

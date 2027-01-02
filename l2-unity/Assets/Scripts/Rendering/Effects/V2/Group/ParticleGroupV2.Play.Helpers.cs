@@ -50,16 +50,6 @@ public partial class ParticleGroupV2
         _emissionWindow = Mathf.Max(0.01f, ResolveAuthoredEmissionDurationSeconds());
     }
 
-    /// <summary>
-    /// Re-captures serialized UC emission fields into the live stream (e.g. weapon enchant level changed).
-    /// </summary>
-    public void RebindAuthoringEmission()
-    {
-        if (_runtime == null)
-            return;
-        _runtime.Bind(CaptureAuthoring());
-    }
-
     public void SetStreamVisible(bool visible)
     {
         _streamVisible = visible;
