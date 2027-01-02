@@ -83,7 +83,7 @@ public static class FineageWireConfig
         ZoneHostAllowlist = NetZoneHostAllowlist.CreateLocalAllowlist(ZoneHost);
     }
 
-    /// <summary>Public playtest login TCP (e.g. login.fineage.evpoint.by:2106). Not loopback or localhost.</summary>
+    /// <summary>Public playtest login TCP (e.g. login.fineage.world:2106). Not loopback or localhost.</summary>
     public static bool IsPublicLoginHost(string host)
     {
         if (string.IsNullOrWhiteSpace(host))

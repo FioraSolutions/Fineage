@@ -19,7 +19,7 @@ manifest. Keeping them apart means the download URLs can move (R2, a CDN, a
 mirror) without touching the release notes a player reads.
 
 Usage:
-    host-client-assets.py --base-url https://dl.fineage.evpoint.by \\
+    host-client-assets.py --base-url https://dl.fineage.world \\
         --tag playtest-0.1.16 --version 0.1.16 --commit <sha> \\
         --output manifest/release.json Fineage-Windows-x64.zip Fineage-macOS.zip
 """

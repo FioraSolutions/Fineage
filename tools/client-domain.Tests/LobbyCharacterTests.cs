@@ -83,10 +83,10 @@ public class LobbyCharacterTests
     }
 
     [Fact]
-    public void Public_login_host_is_evpoint_not_loopback()
+    public void Public_login_host_is_fineage_world_not_loopback()
     {
         Assert.True(FineageWireConfig.IsPublicLoginHost(PlaytestEndpoint.DefaultLoginHost));
-        Assert.Equal("login.fineage.evpoint.by", PlaytestEndpoint.DefaultLoginHost);
+        Assert.Equal("login.fineage.world", PlaytestEndpoint.DefaultLoginHost);
         Assert.Equal(2106, PlaytestEndpoint.DefaultLoginPort);
         Assert.False(FineageWireConfig.IsPublicLoginHost("127.0.0.1"));
         Assert.False(FineageWireConfig.IsPublicLoginHost("localhost"));

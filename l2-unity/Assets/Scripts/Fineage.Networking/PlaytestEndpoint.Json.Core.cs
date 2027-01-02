@@ -55,7 +55,7 @@ public sealed partial class PlaytestEndpoint
         {
             AssignPort(value, out fields.GamePort, out fields.GamePortSet);
         }
-        else if (key == "netTlsSpkiPins")
+        else if (key == "netTlsSpkiPins" || key == "fineageNetTlsSpkiPins")
         {
             fields.NetTlsSpkiPins = value;
             fields.NetTlsSpkiPinsSet = true;

@@ -7,7 +7,7 @@ using UnityEngine;
 
 /// <summary>
 /// StandaloneOSX player for the public RP.
-/// Hosts stay the committed playtest endpoints (login/game/api on evpoint.by).
+/// Hosts stay the committed playtest endpoints (login/game/api on fineage.world).
 /// </summary>
 public static class FineagePublicMacBuild
 {
@@ -70,9 +70,9 @@ public static class FineagePublicMacBuild
     {
         return "Fineage public RP macOS client (dev)\n"
             + "\n"
-            + "Login TCP  login.fineage.evpoint.by:2106\n"
-            + "Game TCP   game.fineage.evpoint.by:7777\n"
-            + "API        api-fineage.evpoint.by\n"
+            + "Login TCP  login.fineage.world:2106\n"
+            + "Game TCP   game.fineage.world:7777\n"
+            + "API        api.fineage.world\n"
             + "\n"
             + "This player does not dial localhost.\n"
             + "Double-click Fineage.app.\n";

@@ -9,7 +9,7 @@ using UnityEngine;
 
 /// <summary>
 /// Android APK for the public RP.
-/// Hosts stay the committed playtest endpoints (login/game/api on evpoint.by).
+/// Hosts stay the committed playtest endpoints (login/game/api on fineage.world).
 /// Drop <c>.fineage-build-public-android</c> in the Unity project root to start a build
 /// from an already-open editor.
 /// </summary>
@@ -157,9 +157,9 @@ public static class FineagePublicAndroidBuild
     {
         return "Fineage public RP Android client (dev)\n"
             + "\n"
-            + "Login TCP  login.fineage.evpoint.by:2106\n"
-            + "Game TCP   game.fineage.evpoint.by:7777\n"
-            + "API        api-fineage.evpoint.by\n"
+            + "Login TCP  login.fineage.world:2106\n"
+            + "Game TCP   game.fineage.world:7777\n"
+            + "API        api.fineage.world\n"
             + "\n"
             + "This player does not dial localhost.\n"
             + "Install Fineage.apk (arm64). Package by.evpoint.fineage.\n"

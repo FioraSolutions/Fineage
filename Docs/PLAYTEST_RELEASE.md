@@ -4,9 +4,9 @@ Windows, macOS, and Linux players for the one shared public dev server. The clie
 
 | Name | Host | Port |
 | --- | --- | --- |
-| Landing (HTTP) | `fineage.evpoint.by` | 443 |
-| Login (TCP) | `login.fineage.evpoint.by` | 2106 |
-| Game (TCP) | `game.fineage.evpoint.by` | 7777 |
+| Landing (HTTP) | `fineage.world` | 443 |
+| Login (TCP) | `login.fineage.world` | 2106 |
+| Game (TCP) | `game.fineage.world` | 7777 |
 
 `FINEAGE_PUBLIC_HOST` is the landing name. It does not replace the login or game hosts. Secrets and `workflow_dispatch` inputs override any of the three.
 
@@ -14,25 +14,25 @@ PR CI (`.github/workflows/build-and-test.yml`) does not run Unity. The release w
 
 ## Where the client connects
 
-Login is the serialized `_serverIp` / `_serverPort` on `LoginClient` in `l2-unity/Assets/Resources/Prefab/Networking.prefab` (`login.fineage.evpoint.by:2106`). The game address is whatever the login server puts in ServerList (`ServerSelectWindow` copies that IP and port onto `GameClient`). `AsynchronousClient` then dials TCP.
+Login is the serialized `_serverIp` / `_serverPort` on `LoginClient` in `l2-unity/Assets/Resources/Prefab/Networking.prefab` (`login.fineage.world:2106`). The game address is whatever the login server puts in ServerList (`ServerSelectWindow` copies that IP and port onto `GameClient`). `AsynchronousClient` then dials TCP.
 
 `PlaytestEndpointRuntime` runs at the start of `Connect()`:
 
-- Login dials `login.fineage.evpoint.by:2106` unless `loginHost` / `FINEAGE_LOGIN_HOST` overrides it.
-- Game host replaces the ServerList address (`game.fineage.evpoint.by`), so a LAN IP in the server list does not win.
+- Login dials `login.fineage.world:2106` unless `loginHost` / `FINEAGE_LOGIN_HOST` overrides it.
+- Game host replaces the ServerList address (`game.fineage.world`), so a LAN IP in the server list does not win.
 - Game port is **7777** unless `gamePort` / `FINEAGE_GAME_PORT` overrides it.
 
-`FineageWireConfig.ZoneHost` is the resolved game host after ServerList (typically `game.fineage.evpoint.by`).
+`FineageWireConfig.ZoneHost` is the resolved game host after ServerList (typically `game.fineage.world`).
 
-The socket accepts a DNS name, not only a dotted IP. IPv4 is preferred. The client opens a normal TCP connection to the login host on 2106 and the game host on 7777. `fineage.evpoint.by` is HTTP for the landing page and is not a game socket. Each TCP name has to resolve and accept TCP on that port. A tunnel route that only answers through `cloudflared access tcp` is not a socket this client can dial.
+The socket accepts a DNS name, not only a dotted IP. IPv4 is preferred. The client opens a normal TCP connection to the login host on 2106 and the game host on 7777. `fineage.world` is HTTP for the landing page and is not a game socket. Each TCP name has to resolve and accept TCP on that port. A tunnel route that only answers through `cloudflared access tcp` is not a socket this client can dial.
 
 ## Config file
 
 ```json
 {
-  "host": "fineage.evpoint.by",
-  "loginHost": "login.fineage.evpoint.by",
-  "gameHost": "game.fineage.evpoint.by",
+  "host": "fineage.world",
+  "loginHost": "login.fineage.world",
+  "gameHost": "game.fineage.world",
   "loginPort": 2106,
   "gamePort": 7777
 }
@@ -50,7 +50,7 @@ The socket accepts a DNS name, not only a dotted IP. IPv4 is preferred. The clie
 Highest priority first. An empty field does not clear a lower layer.
 
 1. Command line: `-fineageHost` / `--fineage-host` (landing only), `-fineageLoginHost`, `-fineageGameHost`, `-fineageLoginPort`, `-fineageGamePort` (space or `=`).
-2. `fineage-endpoint.json` in Unity's `persistentDataPath` (survives updates). For company `DefaultCompany` and product `Fineage`:
+2. `fineage-endpoint.json` in Unity's `persistentDataPath` (survives updates). On startup, entries that still match the prior shipped public defaults are dropped or rewritten so a domain change does not pin players to the old hosts; custom overrides are kept. For company `DefaultCompany` and product `Fineage`:
    - Windows: `%USERPROFILE%\AppData\LocalLow\DefaultCompany\Fineage\fineage-endpoint.json`
    - macOS: `~/Library/Application Support/DefaultCompany/Fineage/fineage-endpoint.json`
    - Linux: `~/.config/unity3d/DefaultCompany/Fineage/fineage-endpoint.json`
@@ -100,18 +100,18 @@ GitHub Release assets stop at 2 GiB, and the client sits close to it: `0.1.15` f
 | Piece | Value |
 | --- | --- |
 | Bucket | `fineage-client` (R2, EEUR) |
-| Public base | `https://dl.fineage.evpoint.by` |
-| Manifest | `https://dl.fineage.evpoint.by/latest.json` |
-| Zip for a tag | `https://dl.fineage.evpoint.by/<tag>/Fineage-<platform>.zip` |
+| Public base | `https://dl.fineage.world` |
+| Manifest | `https://dl.fineage.world/latest.json` |
+| Zip for a tag | `https://dl.fineage.world/<tag>/Fineage-<platform>.zip` |
 
-`dl.fineage.evpoint.by` is an R2 custom domain, so bytes go R2 → Cloudflare edge → player and never through the home server. The `*.evpoint.by` universal certificate covers one level only, so this host has its own certificate; that is expected, not a misconfiguration.
+`dl.fineage.world` is the public HTTPS base for client zips and `latest.json`.
 
 Publishing writes the zips first and the manifest that names them last. A manifest published first would send players to a 404 for the length of the upload, and `latest.json` is served `no-store` because a cached copy would keep pointing at the previous release after a new one is live.
 
 The landing page picks its source with one variable, so nothing about the GitHub path changes:
 
 ```text
-FINEAGE_RELEASE_API_URL=https://dl.fineage.evpoint.by/latest.json
+FINEAGE_RELEASE_API_URL=https://dl.fineage.world/latest.json
 ```
 
 Unset, it reads `api.github.com`. When it points elsewhere the landing worker accepts asset URLs on any https host (`allowAnyHttps` in `shared/release.ts`), which is what lets the zips live on our own domain.
@@ -128,7 +128,7 @@ Needed before the publish step runs. Without them the step is skipped, not faile
 | Secret | `R2_SECRET_ACCESS_KEY` | R2 API token secret |
 | Variable | `R2_BUCKET` | `fineage-client` |
 | Variable | `R2_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` |
-| Variable | `R2_BASE_URL` | `https://dl.fineage.evpoint.by` |
+| Variable | `R2_BASE_URL` | `https://dl.fineage.world` |
 
 The token is created in the Cloudflare dashboard (R2 → Manage API tokens) with **Object Read & Write**, scoped to `fineage-client` only. It cannot be created through the API by an OAuth connection, so that one step is manual.
 
@@ -159,9 +159,9 @@ Playtest host secrets are optional. Unset means the Cloudflare defaults above. L
 
 | Secret | Override for |
 | --- | --- |
-| `FINEAGE_PUBLIC_HOST` | Landing host. Default `fineage.evpoint.by`. Does not change login or game. |
-| `FINEAGE_LOGIN_HOST` | Login TCP host. Default `login.fineage.evpoint.by`. |
-| `FINEAGE_GAME_HOST` | Game TCP host. Default `game.fineage.evpoint.by`. |
+| `FINEAGE_PUBLIC_HOST` | Landing host. Default `fineage.world`. Does not change login or game. |
+| `FINEAGE_LOGIN_HOST` | Login TCP host. Default `login.fineage.world`. |
+| `FINEAGE_GAME_HOST` | Game TCP host. Default `game.fineage.world`. |
 | `FINEAGE_LOGIN_PORT` | Login port. Default 2106. |
 | `FINEAGE_GAME_PORT` | Game port. Default 7777. |
 
@@ -197,17 +197,17 @@ GET https://api.github.com/repos/FioraSolutions/Fineage/releases/latest
 With it set (the current production setup) it reads our own manifest instead. Both answer in the same shape, so the page renders either one:
 
 ```http
-GET https://dl.fineage.evpoint.by/latest.json
+GET https://dl.fineage.world/latest.json
 ```
 
 Playtest tags look like `playtest-<version>`. Download, from GitHub or from the bucket depending on which source is configured:
 
 ```text
 https://github.com/FioraSolutions/Fineage/releases/download/<tag>/<file>
-https://dl.fineage.evpoint.by/<tag>/<file>
+https://dl.fineage.world/<tag>/<file>
 ```
 
-The landing page is `https://fineage.evpoint.by`. It links the zips from whichever source is configured, and never proxies the game TCP ports.
+The landing page is `https://fineage.world`. It links the zips from whichever source is configured, and never proxies the game TCP ports.
 
 `version.json` fields: `version`, `unityVersion`, `commit`, `ref`, `releaseTag`, `prerelease`, `host`, `landingUrl`, `loginHost`, `gameHost`, `loginPort`, `gamePort`, `gamePortMeaning` (`override` when the client forces the game port, which the default 7777 does), `assets[]` (`id`, `file`).
 

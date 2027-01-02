@@ -113,6 +113,62 @@ public class PlaytestEndpointTests
     }
 
     [Fact]
+    public void MigrateLegacyShippedEndpointJson_StripsPriorDefaults_KeepsCustomOverrides()
+    {
+        const string legacyDefaults = """
+            {
+              "host": "fineage.evpoint.by",
+              "loginHost": "login.fineage.evpoint.by",
+              "gameHost": "game.fineage.evpoint.by",
+              "loginPort": 2106,
+              "gamePort": 7777
+            }
+            """;
+
+        Assert.True(PlaytestEndpoint.TryMigrateLegacyShippedEndpointJson(legacyDefaults, out string migrated));
+        Assert.Equal("{}", migrated);
+
+        const string mixed = """{"loginHost":"login.fineage.evpoint.by","gameHost":"custom.zone.example"}""";
+        Assert.True(PlaytestEndpoint.TryMigrateLegacyShippedEndpointJson(mixed, out migrated));
+        Assert.Contains("custom.zone.example", migrated, StringComparison.Ordinal);
+        Assert.DoesNotContain("evpoint", migrated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PersistentLayer_WithOnlyPriorDefaults_DoesNotOverrideStreaming()
+    {
+        Assert.True(PlaytestEndpoint.TryMigrateLegacyShippedEndpointJson(
+            """
+                {
+                  "host": "fineage.evpoint.by",
+                  "loginHost": "login.fineage.evpoint.by",
+                  "gameHost": "game.fineage.evpoint.by",
+                  "loginPort": 2106,
+                  "gamePort": 7777
+                }
+                """,
+            out string cleared));
+
+        PlaytestEndpoint endpoint = PlaytestEndpoint.Resolve(new PlaytestEndpointInput
+        {
+            StreamingJson = File.ReadAllText(Path.Combine(RepoRoot(), "l2-unity/Assets/StreamingAssets/fineage-endpoint.json")),
+            PersistentJson = cleared,
+        });
+
+        Assert.Equal(PlaytestEndpoint.DefaultLoginHost, endpoint.LoginHost);
+        Assert.Equal(PlaytestEndpoint.DefaultGameHost, endpoint.GameHost);
+    }
+
+    [Fact]
+    public void RemoteZoneAllowlist_IncludesLegacyGameHostDuringCutover()
+    {
+        NetZoneHostAllowlist allowlist =
+            NetZoneHostAllowlist.CreateRemoteAllowlist(PlaytestEndpoint.DefaultGameHost);
+        Assert.True(allowlist.IsAllowed(PlaytestEndpoint.PriorDefaultGameHost));
+        Assert.True(allowlist.IsAllowed(PlaytestEndpoint.DefaultGameHost));
+    }
+
+    [Fact]
     public void CommittedTemplates_MatchCloudflareDefaults()
     {
         string root = RepoRoot();

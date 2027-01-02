@@ -3,7 +3,7 @@ using System;
 /// <summary>Which Fineage-Backend a run dials.</summary>
 public enum FineageBackend
 {
-    /// <summary>The shared remote playtest (login/game on evpoint.by). The default.</summary>
+    /// <summary>The shared remote playtest (login/game on fineage.world). The default.</summary>
     Remote,
 
     /// <summary>Fineage-Backend on this machine (login 9106 / zone 9777). Opt-in.</summary>

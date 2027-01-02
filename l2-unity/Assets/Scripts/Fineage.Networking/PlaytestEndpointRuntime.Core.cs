@@ -36,12 +36,42 @@ public static partial class PlaytestEndpointRuntime
     {
         try
         {
-            return ReadFile(Path.Combine(Application.persistentDataPath, FileName));
+            string path = Path.Combine(Application.persistentDataPath, FileName);
+            string raw = ReadFile(path);
+            if (raw == null)
+                return null;
+
+            if (PlaytestEndpoint.TryMigrateLegacyShippedEndpointJson(raw, out string migrated))
+            {
+                TryRewritePersistentEndpoint(path, migrated);
+                return migrated;
+            }
+
+            return raw;
         }
         catch (Exception ex)
         {
             Debug.LogWarning("Playtest user endpoint was not read: " + ex.Message);
             return null;
+        }
+    }
+
+    static void TryRewritePersistentEndpoint(string path, string json)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(json) || json == "{}")
+            {
+                if (File.Exists(path))
+                    File.Delete(path);
+                return;
+            }
+
+            File.WriteAllText(path, json);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning("Playtest user endpoint migration was not saved: " + ex.Message);
         }
     }
 }
