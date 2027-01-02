@@ -437,11 +437,10 @@ public sealed class L2EffectGeneratorWindow : EditorWindow
             }
 
             L2EffectGeneratorFolderBuilder.BuildResult result =
-                L2EffectGeneratorFolderBuilder.CreateFromFolder(
+                L2EffectGeneratorFolderBuilder.CreateLeafPrefabsFromFolder(
                     folder,
                     Path.GetFileName(folder),
-                    0,
-                    false);
+                    0);
             for (int li = 0; li < result.LogLines.Count; li++)
             {
                 Debug.Log("[L2EffectGenerator] " + result.LogLines[li]);

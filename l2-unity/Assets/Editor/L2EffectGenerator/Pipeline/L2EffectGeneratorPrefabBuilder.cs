@@ -213,8 +213,18 @@ public static class L2EffectGeneratorPrefabBuilder
                 out List<UcEmitterDefinition> emitters,
                 out string parseError))
         {
-            errorMessage = planned.Label + ": " + parseError;
-            return false;
+            if (planned.IsProjectile &&
+                parseError != null &&
+                parseError.IndexOf("No emitter blocks", StringComparison.Ordinal) >= 0)
+            {
+                emitters = new List<UcEmitterDefinition>();
+                logLines.Add(planned.Label + ": emitterless projectile (no particle emitters in UC)");
+            }
+            else
+            {
+                errorMessage = planned.Label + ": " + parseError;
+                return false;
+            }
         }
 
         for (int skipIndex = emitters.Count - 1; skipIndex >= 0; skipIndex--)
