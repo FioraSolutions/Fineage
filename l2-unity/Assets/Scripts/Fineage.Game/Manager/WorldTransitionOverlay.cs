@@ -14,6 +14,7 @@ public static class WorldTransitionOverlay
     static GameObject _root;
     static Camera _camera;
     static UIDocument _uiDocument;
+    static VisualElement _tree;
     static VisualElement _curtain;
     static Label _loadingLabel;
     static bool _loadingLocaleHookInstalled;
@@ -32,6 +33,8 @@ public static class WorldTransitionOverlay
             _camera.enabled = true;
         if (_uiDocument != null)
             _uiDocument.sortingOrder = (int)UiSortOrder;
+        if (_tree != null)
+            _tree.style.display = DisplayStyle.Flex;
         if (_curtain != null)
             _curtain.style.display = DisplayStyle.Flex;
     }
@@ -46,6 +49,8 @@ public static class WorldTransitionOverlay
             _uiDocument.sortingOrder = 0;
         if (_curtain != null)
             _curtain.style.display = DisplayStyle.None;
+        if (_tree != null)
+            _tree.style.display = DisplayStyle.None;
     }
 
     /// <summary>EditMode tests: tear down overlay instances between fixtures.</summary>
@@ -57,6 +62,7 @@ public static class WorldTransitionOverlay
         _root = null;
         _camera = null;
         _uiDocument = null;
+        _tree = null;
         _curtain = null;
         _loadingLabel = null;
         _loadingLocaleHookInstalled = false;
@@ -137,6 +143,7 @@ public static class WorldTransitionOverlay
             }
 
             TemplateContainer tree = overlayUxml.Instantiate();
+            tree.pickingMode = PickingMode.Ignore;
             tree.style.position = Position.Absolute;
             tree.style.left = 0f;
             tree.style.right = 0f;
@@ -162,7 +169,9 @@ public static class WorldTransitionOverlay
                     + " from retail systextures/L2Font.utx — see tools/interlude-extract/place_login_assets.py)");
             }
 
+            tree.style.display = DisplayStyle.None;
             curtain.style.display = DisplayStyle.None;
+            uiDocument.rootVisualElement.pickingMode = PickingMode.Ignore;
             uiDocument.rootVisualElement.Add(tree);
 
             _loadingLabel = tree.Q<Label>("LoadingLabel");
@@ -171,6 +180,7 @@ public static class WorldTransitionOverlay
             _root = root;
             _camera = camera;
             _uiDocument = uiDocument;
+            _tree = tree;
             _curtain = curtain;
         }
         catch
@@ -180,6 +190,7 @@ public static class WorldTransitionOverlay
             _root = null;
             _camera = null;
             _uiDocument = null;
+            _tree = null;
             _curtain = null;
             throw;
         }
@@ -191,6 +202,7 @@ public static class WorldTransitionOverlay
         _root = null;
         _camera = null;
         _uiDocument = null;
+        _tree = null;
         _curtain = null;
     }
 }
