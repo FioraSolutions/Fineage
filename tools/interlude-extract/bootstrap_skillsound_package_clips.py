@@ -14,49 +14,16 @@ from __future__ import annotations
 import csv
 import shutil
 import sys
-import uuid
 from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+_EXTRACT = Path(__file__).resolve().parent
+if str(_EXTRACT) not in sys.path:
+    sys.path.insert(0, str(_EXTRACT))
+from skill_sound_meta import ensure_folder_meta, write_audio_meta  # noqa: E402
 CATALOG = ROOT / "l2-unity" / "docs" / "interlude-ref" / "sounds" / "sound-catalog.tsv"
 FLAT = ROOT / "l2-unity" / "Assets" / "Resources" / "Data" / "Sounds" / "SkillSound"
-
-AUDIO_META = """fileFormatVersion: 2
-guid: {guid}
-AudioImporter:
-  externalObjects: {{}}
-  serializedVersion: 8
-  defaultSettings:
-    serializedVersion: 2
-    loadType: 0
-    sampleRateSetting: 0
-    sampleRateOverride: 44100
-    compressionFormat: 1
-    quality: 1.0
-    conversionMode: 0
-    preloadAudioData: 0
-  platformSettingOverrides: {{}}
-  forceToMono: 0
-  normalize: 1
-  loadInBackground: 0
-  ambisonic: 0
-  3D: 1
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
-"""
-
-FOLDER_META = """fileFormatVersion: 2
-guid: {guid}
-folderAsset: yes
-DefaultImporter:
-  externalObjects: {{}}
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
-"""
-
 
 def is_skill_package(package: str) -> bool:
     low = (package or "").lower()
@@ -94,20 +61,6 @@ def margin_winner(name: str, ogg_size: int, recs: list[dict]) -> tuple[str | Non
     if len(winners) != 1:
         return None, max_m
     return winners[0], max_m
-
-
-def ensure_folder_meta(dirpath: Path) -> None:
-    dirpath.mkdir(parents=True, exist_ok=True)
-    meta = dirpath.with_name(dirpath.name + ".meta")
-    if not meta.exists():
-        meta.write_text(FOLDER_META.format(guid=uuid.uuid4().hex), encoding="utf-8")
-
-
-def write_audio_meta(audio: Path) -> None:
-    meta = Path(str(audio) + ".meta")
-    if meta.exists():
-        return
-    meta.write_text(AUDIO_META.format(guid=uuid.uuid4().hex), encoding="utf-8")
 
 
 def main() -> int:
