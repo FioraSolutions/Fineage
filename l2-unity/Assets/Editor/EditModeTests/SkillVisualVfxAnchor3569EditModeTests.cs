@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Text.Json;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -584,9 +584,20 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
         public static Phase2EditModeExpectedCounts Load(string path)
         {
             string json = File.ReadAllText(path);
-            return JsonSerializer.Deserialize<Phase2EditModeExpectedCounts>(
-                json,
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            return new Phase2EditModeExpectedCounts
+            {
+                SkippedMissingPlacementGroups = ReadJsonInt(json, "skipped_missing_placement_groups"),
+                ExtraLaunchOnlyGroupsMax = ReadJsonInt(json, "extra_launch_only_groups_max"),
+                SkippedCatalogNoPlacementGroup = ReadJsonInt(json, "skipped_catalog_no_placement_group"),
+            };
+        }
+
+        static int ReadJsonInt(string json, string key)
+        {
+            Match m = Regex.Match(json, "\"" + Regex.Escape(key) + "\"\\s*:\\s*(\\d+)");
+            if (!m.Success)
+                throw new InvalidDataException("phase2-editmode-expected-counts.json missing " + key);
+            return int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
         }
     }
 

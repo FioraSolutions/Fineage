@@ -31,6 +31,33 @@ public sealed class Issue3541Dion20_22CityWallMaterialSlotsEditModeTests
     };
 
     [Test]
+    public void AssignMissingSlots_on_DS_Wall_obj_fbx_fills_renderer_slot_count_to_submeshes()
+    {
+        GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>(FbxPath);
+        Assert.IsNotNull(fbx);
+        GameObject instance = Object.Instantiate(fbx);
+        try
+        {
+            MeshFilter mf = instance.GetComponentInChildren<MeshFilter>();
+            MeshRenderer mr = instance.GetComponentInChildren<MeshRenderer>();
+            Assert.IsNotNull(mf);
+            Assert.IsNotNull(mr);
+            int subMeshCount = mf.sharedMesh.subMeshCount;
+            L2StaticMeshActorMaterialSlots.AssignMissingSlots(instance, FbxPath, MeshRef);
+            Material[] mats = mr.sharedMaterials;
+            Assert.AreEqual(subMeshCount, mats.Length);
+            for (int i = 0; i < ExpectedUeSlots.Length && i < mats.Length; i++)
+            {
+                Assert.IsNotNull(mats[i], "slot " + i + " must bind committed material for " + ExpectedUeSlots[i]);
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(instance);
+        }
+    }
+
+    [Test]
     public void Dion_20_22_DS_Wall_obj_fbx_has_three_retail_submeshes()
     {
         var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(FbxPath);
