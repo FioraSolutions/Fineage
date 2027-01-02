@@ -437,10 +437,11 @@ def mesh_folder_for_texture_package(pkg_l: str) -> str | None:
 def build_shader_slot_mesh_preferences(
     slots: list[dict[str, str]],
 ) -> dict[tuple[str, str], list[str]]:
-    """Mesh packages that bind a Shader, most-used first (resolves fork .mat ambiguity)."""
+    """Mesh packages that bind a Shader/Texture, most-used first (resolves fork .mat ambiguity)."""
     counts: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
     for row in slots:
-        if row["material_class"] != "Shader":
+        mc = row["material_class"]
+        if mc not in ("Shader", "Texture"):
             continue
         pkg, name, _ = shader_package_and_name(row["material_path"], row["mesh"])
         key = (pkg.lower(), name.lower())
