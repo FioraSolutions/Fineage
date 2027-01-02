@@ -303,6 +303,19 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
+    public void Shine_outer_import_resolves_in_props_own_utx_when_material_context_is_qualified()
+    {
+        var names = new List<string> { "azit_A_flag003" };
+        var packages = new List<string> { "azit_a_t" };
+        var paths = new List<string> { "Data/Textures/azit_a_t/azit_A_flag003" };
+        var errors = new List<string>();
+        string picked = L2Ue2MaterialApply.PickTexturePath(
+            names, packages, paths, "Shine.azit_A_flag003", errors, "azit_a_t.z_flag003");
+        Assert.AreEqual("Data/Textures/azit_a_t/azit_A_flag003", picked, string.Join("; ", errors));
+        Assert.AreEqual(0, errors.Count);
+    }
+
+    [Test]
     public void Combiner_multiply_errors_when_material2_is_none()
     {
         var props = Props(
