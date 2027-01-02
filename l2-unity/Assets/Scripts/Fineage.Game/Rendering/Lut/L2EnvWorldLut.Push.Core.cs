@@ -30,7 +30,9 @@ public static partial class L2EnvWorldLut
         Color color = haze;
         if (fog.HasColor)
             color = new Color(fog.R / 255f, fog.G / 255f, fog.B / 255f, 1f);
-        L2ZoneRenderTable.DistanceFogGlobals(fog, uuToUnity, out float endMeters, out float scale, out bool enable);
+        float fogViewScale = VisibilityTerrainRegistry.FogDistanceScale;
+        InterludeWorldViewDistance.ScaleZoneFogGlobals(
+            fog, uuToUnity, fogViewScale, out float endMeters, out float scale, out bool enable);
         Shader.SetGlobalColor(FogColorId, color);
         Shader.SetGlobalFloat(FogEnableId, enable ? 1f : 0f);
         if (!enable)
