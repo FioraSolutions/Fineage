@@ -278,6 +278,16 @@ public static class L2EffectGeneratorMaterialConfigurator
             spinPitch = remapPitch;
             spinRoll = remapRoll;
         }
+        else if (L2EffectGeneratorAssetOverrides.TryGetElfSwordMeshUprightSpinRemap(
+                     emitter,
+                     out remapYaw,
+                     out remapPitch,
+                     out remapRoll))
+        {
+            spinYaw = remapYaw;
+            spinPitch = remapPitch;
+            spinRoll = remapRoll;
+        }
 
         SetVector(material, "_StartSpinYawRangeUc", RangeVector(
             spinYaw.Min, spinYaw.Max));

@@ -85,7 +85,7 @@ public static class CastEmitterPlaybackWindow
         for (int i = 0; i < groups.Length; i++)
         {
             ParticleGroupV2 group = groups[i];
-            if (group == null || group.IsHostOwnedEmission || group.HasFixedDuration)
+            if (group == null || group.IsHostOwnedEmission)
             {
                 continue;
             }
