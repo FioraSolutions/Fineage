@@ -179,7 +179,7 @@ public static partial class NetNpcWindows
         return products;
     }
 
-    static int Type2FromItemId(int itemId)
+    public static int Type2FromItemId(int itemId)
     {
         if (itemId == 57)
             return (int)EnumType2.TYPE2_MONEY;

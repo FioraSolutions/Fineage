@@ -51,6 +51,8 @@ public partial class DealerWindow
             switch (productType)
             {
                 case ProductType.BUY:
+                    if (TryCommitPrivateStoreBuyCart(cart))
+                        break;
                     if (cart.Count == 0)
                     {
                         Debug.LogWarning("[Shop] Success with empty cart listId=" + listId);
