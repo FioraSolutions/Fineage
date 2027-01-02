@@ -22,7 +22,7 @@ public sealed class ParticleRespawnPhaseEditModeTests
             ParticleGroupV2 group = FindNamed(instance, "MeshEmitter12");
             AddSecondSlot(group);
             SetFloat(group, "_startDelay", 0f);
-            SetInt(group, "_countPerSecond", 1);
+            SetFloat(group, "_countPerSecond", 1f);
             SetInt(group, "_maxCount", 2);
             SetBool(group, "_isBurstSpawning", false);
             SetBool(group, "_respawnDeadParticles", true);

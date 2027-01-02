@@ -26,7 +26,7 @@ public static class L2EffectUcEmissionDuration
     public static EmitterTiming FromParticleGroupV2(
         float startDelay,
         int maxCount,
-        int countPerSecond,
+        float countPerSecond,
         bool automaticInitialSpawning,
         bool respawnDeadParticles,
         float bakedDurationSeconds)
@@ -36,8 +36,8 @@ public static class L2EffectUcEmissionDuration
             LifetimeSeconds = Mathf.Max(0f, bakedDurationSeconds - startDelay),
             InitialDelaySeconds = startDelay,
             MaxParticles = maxCount,
-            InitialParticlesPerSecond = countPerSecond,
-            HasInitialParticlesPerSecond = countPerSecond > 0,
+            InitialParticlesPerSecond = countPerSecond > 0f ? Mathf.RoundToInt(countPerSecond) : 0,
+            HasInitialParticlesPerSecond = countPerSecond > 0f,
             AutomaticInitialSpawning = automaticInitialSpawning,
             RespawnDeadParticles = respawnDeadParticles,
         };
