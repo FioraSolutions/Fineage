@@ -320,7 +320,7 @@ public sealed partial class NetLobbyFlow
         ServerSelectWindow window = LoginPacketServices.ServerSelect;
         if (window == null)
             return;
-        window.SetCharSelectEntryLock(true, "Loading characters…");
+        window.SetCharSelectEntryLock(true);
     }
 
     static void ShowServerSelectEmpty(string message)

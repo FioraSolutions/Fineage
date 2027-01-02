@@ -10,10 +10,14 @@ public partial class ServerSelectWindow
     {
         _charSelectEntryLock = locked;
         SetNetConfirmEnabled(!locked && IsSelectedServerSelectableForNet());
+        EnsureCharSelectLocaleHook();
         if (locked)
         {
-            if (!string.IsNullOrEmpty(statusMessage))
-                ShowNetStatusMessage(statusMessage);
+            string message = string.IsNullOrEmpty(statusMessage)
+                ? L10n.Get(LobbyCharSelectEntryPresentation.LoadingCharactersKey)
+                : statusMessage;
+            if (!string.IsNullOrEmpty(message))
+                ShowNetStatusMessage(message);
         }
         else
         {

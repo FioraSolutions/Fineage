@@ -30,10 +30,10 @@ public partial class QuantityInput : L2PopupWindow
         _userInput.RegisterValueChangedCallback(evt => OnValueChanged(evt));
         _userInput.RegisterCallback<ClickEvent>((evt) => OnClick(evt, inputBg));
 
+        ApplyCalculatorChrome();
+
         OnCenterScreen(root);
         yield return new WaitForEndOfFrame();
-
-        
     }
 
     private void RegisterAllNumbers()

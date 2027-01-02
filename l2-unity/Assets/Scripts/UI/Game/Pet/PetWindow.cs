@@ -85,6 +85,7 @@ public partial class PetWindow : L2PopupWindow
         BindPlate(_petPlate, PetLayout, true);
         BindPlate(_servitorPlate, ServitorLayout, false);
         BindPetInventoryGrid(_petPlate);
+        EnsurePetLocaleHook();
 
         _windowEle.AddManipulator(new DragManipulator(_windowEle, _windowEle));
         HideWindow();
@@ -189,13 +190,11 @@ public partial class PetWindow : L2PopupWindow
         if (plate == null)
             return;
 
-        foreach (var head in DetailHeads)
-            SetText(plate, head.control, Sys(head.sysstring));
+        ApplyPlateStaticLabels(plate, pet);
 
         string[] tabs = pet
             ? new[] { "PetWnd_Status", "PetWnd_Action", "PetWnd_Inventory" }
             : new[] { "SummonedWnd_Status", "SummonedWnd_Action" };
-        int[] tabStrings = { 491, 492, 493 };
         for (int i = 0; i < tabs.Length; i++)
         {
             string target = tabs[i];
@@ -205,7 +204,6 @@ public partial class PetWindow : L2PopupWindow
                 Debug.LogError("[PetWnd] " + layout + ".TabCtrl_" + target + " missing after layout.");
                 continue;
             }
-            tab.text = Sys(tabStrings[i]);
             tab.AddManipulator(new ButtonClickSoundManipulator(tab));
             tab.clicked += () => SelectTab(plate, layout, target);
         }
@@ -215,7 +213,6 @@ public partial class PetWindow : L2PopupWindow
             var nameBtn = plate.Q<Button>("btnName");
             if (nameBtn != null)
             {
-                nameBtn.text = Sys(497);
                 // PetWnd.uc OnShowNameBtn: shown only while the server allows naming (event 1020). The Fineage wire
                 // carries no such flag yet, so the button stays hidden instead of offering a rename that may be refused.
                 nameBtn.style.display = DisplayStyle.None;

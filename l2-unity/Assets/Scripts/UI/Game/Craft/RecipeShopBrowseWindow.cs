@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using Fineage.Net.Contract;
 
-public sealed class RecipeShopBrowseWindow : L2PopupWindow
+public sealed partial class RecipeShopBrowseWindow : L2PopupWindow
 {
     static RecipeShopBrowseWindow _instance;
     ICreatorTradeTab _creatorWindow;
@@ -41,7 +41,8 @@ public sealed class RecipeShopBrowseWindow : L2PopupWindow
     protected override IEnumerator BuildWindow(VisualElement root)
     {
         InitWindow(root);
-        RecipeBookWindowChrome.Apply(this, _windowEle, "Manufacture");
+        RecipeBookWindowChrome.Apply(this, _windowEle, L10n.Get(HtmlWindowCatalog.ManufactureBrowseTitleKey));
+        ApplyBrowseChrome();
 
         _creatorWindow.InitTradeTabs(new[] { "ALL" });
         _creatorWindow.CreateTradeTabs(GetElementById("InventoryTabView"), SlotType.Recipe, true);
