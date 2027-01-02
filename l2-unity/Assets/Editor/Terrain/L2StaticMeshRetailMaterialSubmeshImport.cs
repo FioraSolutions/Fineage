@@ -54,11 +54,10 @@ public sealed class L2StaticMeshRetailMaterialSubmeshImport : AssetPostprocessor
         foreach (Match m in MaterialSlotRe.Matches(propsText))
         {
             string chunk = m.Value;
-            if (chunk.IndexOf("Texture'", StringComparison.Ordinal) >= 0
-                || chunk.IndexOf("Shader'", StringComparison.Ordinal) >= 0
-                || chunk.IndexOf("FinalBlend'", StringComparison.Ordinal) >= 0
-                || chunk.IndexOf("Combiner'", StringComparison.Ordinal) >= 0)
-                named++;
+            if (chunk.IndexOf("Material = None", StringComparison.OrdinalIgnoreCase) >= 0
+                || chunk.IndexOf("Material=None", StringComparison.OrdinalIgnoreCase) >= 0)
+                continue;
+            named++;
         }
         return named;
     }
@@ -102,13 +101,28 @@ public sealed class L2StaticMeshRetailMaterialSubmeshImport : AssetPostprocessor
         if (renderer != null)
         {
             Material[] importMats = renderer.sharedMaterials;
-            if (importMats == null || importMats.Length != retailSlotCount)
+            if (importMats == null)
             {
-                Material[] resized = new Material[retailSlotCount];
-                int oldLen = importMats?.Length ?? 0;
+                throw new InvalidDataException(
+                    "[StaticMesh] " + contextPath + " mesh '" + mesh.name
+                    + "': no import materials while expanding to " + retailSlotCount + " retail slots");
+            }
+
+            if (importMats.Length > retailSlotCount)
+            {
+                throw new InvalidDataException(
+                    "[StaticMesh] " + contextPath + " mesh '" + mesh.name
+                    + "': import material count " + importMats.Length
+                    + " > retail Materials[] count " + retailSlotCount
+                    + " after submesh expansion");
+            }
+
+            if (importMats.Length < retailSlotCount)
+            {
+                var expanded = new Material[retailSlotCount];
                 for (int i = 0; i < retailSlotCount; i++)
-                    resized[i] = oldLen > 0 ? importMats[Mathf.Min(i, oldLen - 1)] : null;
-                renderer.sharedMaterials = resized;
+                    expanded[i] = i < importMats.Length ? importMats[i] : null;
+                renderer.sharedMaterials = expanded;
             }
         }
 

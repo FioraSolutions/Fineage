@@ -183,6 +183,19 @@ public sealed class Issue3065NullMaterialSubmeshAlignEditModeTests
     }
 
     [Test]
+    public void MapUnity_material_N_does_not_steal_named_ue2_slot_at_same_index()
+    {
+        string[] ue = { "di_gatewall1", "di_s_inwall", "di_s_wall09" };
+        Material[] unity = MatsNamed("di_gatewall1", "material_1", "di_s_wall09");
+        Assert.IsFalse(
+            L2Ue2StaticMeshUnitySubmeshAlign.IsFbxMaterialIndexSlotCompatible(ue, "material_1", 1),
+            "material_1 must not bind when UE slot 1 is di_s_inwall");
+        int[] map = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
+            ue, unity, unity.Length, "unit.wall_collision");
+        Assert.AreEqual(new[] { 0, 1, 2 }, map);
+    }
+
+    [Test]
     public void MapUnity_null_import_material_throws_instead_of_generic_null_slot()
     {
         string[] ue = { "only_a", "" };
@@ -254,14 +267,10 @@ public sealed class Issue3065NullMaterialSubmeshAlignEditModeTests
         Assert.IsNotNull(mr, fbxPath);
         Material[] importMats = mr.sharedMaterials;
         Assert.IsNotNull(importMats);
-        Assert.Greater(importMats.Length, 0, fbxPath);
-        if (importMats.Length != submeshCount)
-        {
-            var resized = new Material[submeshCount];
-            for (int i = 0; i < submeshCount; i++)
-                resized[i] = importMats[Mathf.Min(i, importMats.Length - 1)];
-            importMats = resized;
-        }
+        Assert.AreEqual(
+            submeshCount,
+            importMats.Length,
+            fbxPath + " FBX import material count must match subMeshCount for alignment tests");
 
         return importMats;
     }

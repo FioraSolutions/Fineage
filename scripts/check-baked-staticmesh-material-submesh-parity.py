@@ -145,7 +145,9 @@ def load_baseline(path: Path) -> set[str]:
     return rows
 
 
-def check_against_baseline(baseline: set[str], errors: list[str]) -> list[str]:
+def check_against_baseline(
+    baseline: set[str], errors: list[str], baseline_path: Path
+) -> list[str]:
     current = set(errors)
     out: list[str] = []
     for msg in sorted(current - baseline):
@@ -153,7 +155,7 @@ def check_against_baseline(baseline: set[str], errors: list[str]) -> list[str]:
     for msg in sorted(baseline - current):
         out.append(
             "baseline lists resolved mismatch — remove line from "
-            f"{DEFAULT_BASELINE.relative_to(REPO)}: {msg}"
+            f"{baseline_path.relative_to(REPO)}: {msg}"
         )
     return out
 
@@ -179,8 +181,12 @@ def self_test() -> None:
     index["Dion_SV_S.DS_Wall_obj"] = 2
     assert not collect_mismatches("20_22", sample, index)
     baseline = {"20_22/StaticMeshActor1 (Dion_SV_S.DS_Wall_obj): expected 1 material slots, got 2"}
-    assert check_against_baseline(baseline, list(baseline)) == []
-    assert any("new prefab" in e for e in check_against_baseline(baseline, ["other mismatch"]))
+    baseline_path = DEFAULT_BASELINE
+    assert check_against_baseline(baseline, list(baseline), baseline_path) == []
+    assert any(
+        "new prefab" in e
+        for e in check_against_baseline(baseline, ["other mismatch"], baseline_path)
+    )
     print("check-baked-staticmesh-material-submesh-parity: self-test ok")
 
 
@@ -222,7 +228,7 @@ def main() -> int:
         return 1
 
     baseline = load_baseline(args.baseline)
-    baseline_errors = check_against_baseline(baseline, errors)
+    baseline_errors = check_against_baseline(baseline, errors, args.baseline)
     if baseline_errors:
         print(
             f"check-baked-staticmesh-material-submesh-parity: FAIL ({len(baseline_errors)} baseline issue(s))",

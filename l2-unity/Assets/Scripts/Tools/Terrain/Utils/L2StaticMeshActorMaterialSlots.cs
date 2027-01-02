@@ -65,6 +65,16 @@ public static class L2StaticMeshActorMaterialSlots
             }
             else if (mats.Length > submeshCount)
             {
+                for (int i = submeshCount; i < mats.Length; i++)
+                {
+                    if (mats[i] != null)
+                    {
+                        throw new InvalidDataException("[StaticMesh] " + meshRef + " renderer "
+                            + mr.gameObject.name + " has " + mats.Length + " materials but mesh subMeshCount is "
+                            + submeshCount + "; extra slot " + i + " is non-null (would be dropped)");
+                    }
+                }
+
                 var trimmed = new Material[submeshCount];
                 Array.Copy(mats, trimmed, submeshCount);
                 mats = trimmed;
@@ -406,10 +416,9 @@ public static class L2StaticMeshActorMaterialSlots
         }
         if (importMats.Length != submeshCount)
         {
-            var resized = new Material[submeshCount];
-            for (int i = 0; i < submeshCount; i++)
-                resized[i] = importMats[Mathf.Min(i, importMats.Length - 1)];
-            importMats = resized;
+            throw new InvalidDataException("[StaticMesh] " + meshRef
+                + ": FBX " + path + " renderer '" + mr.gameObject.name + "' import material count "
+                + importMats.Length + " != mesh subMeshCount " + submeshCount);
         }
 
         for (int i = 0; i < importMats.Length; i++)
