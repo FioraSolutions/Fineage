@@ -61,6 +61,9 @@ public partial class InventoryTab
         _selectedSlot = selected;
     }
 
+    /// <summary>Selected slot index for dealer panel transfer buttons (ShopWnd/WarehouseWnd Up/Down).</summary>
+    public int SelectedSlotIndex => _selectedSlot;
+
     public void SetFilterCategories(List<ItemCategory> filteredCategories)
     {
         _filteredCategories = filteredCategories;

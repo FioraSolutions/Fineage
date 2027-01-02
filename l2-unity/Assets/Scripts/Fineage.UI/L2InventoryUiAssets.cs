@@ -8,4 +8,5 @@ public static class L2InventoryUiAssets
     public const string TabHeader = "Data/UI/_Elements/Game/Inventory/InventoryTabHeader";
     public const string Slot = "Data/UI/_Elements/Template/Slot";
     public const string InventoryBagSlot = "Data/UI/_Elements/Game/Inventory/InventoryBagSlot";
+    public const string DealerItemSlot = "Data/UI/_Elements/Game/Merchant/DealerItemSlot";
 }

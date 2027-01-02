@@ -10,6 +10,11 @@ public static class DealerWindowCatalog
     public const float WindowWidth = 256f;
     public const float WindowHeight = 401f;
 
+    /// <summary>Interlude titled windows: xdat controls use window Y; interior lives below the 20px title bar.</summary>
+    public const float InteriorTopInset = 20f;
+
+    public static float WindowYToInterior(float windowY) => windowY - InteriorTopInset;
+
     public const float FooterWeightLeft = 28f;
     public const float FooterWeightTop = 331f;
     public const float FooterWeightWidth = 70f;

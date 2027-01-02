@@ -11508,15 +11508,28 @@
 }
 
 .il-native-dealer-scroll-top {
-    top: 48px;
+    top: 28px;
     height: 139px;
     max-height: 139px;
 }
 
 .il-native-dealer-scroll-bottom {
-    top: 215px;
+    top: 195px;
     height: 104px;
     max-height: 104px;
+}
+
+.il-native-dealer-scroll.l2-scroll-view .unity-scroll-view__content-and-vertical-scroll-container {
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.il-native-dealer-scroll.l2-scroll-view .unity-scroller {
+    width: 14px;
+    margin-right: 2px;
+    margin-left: 2px;
+    flex-grow: 0;
+    flex-shrink: 0;
 }
 
 .il-native-dealer-slot-host {
@@ -11531,7 +11544,7 @@
 }
 
 /* ShopWnd ItemWindow: 32×32 icons, gapX=5, gapY=3, 6 columns in 239px (docs/ui-original/ShopWnd.json). */
-.il-native-dealer-slot-host .il-native-inventory-bag-slot {
+.il-native-dealer-slot-host .il-native-dealer-item-slot {
     width: 32px;
     min-width: 32px;
     max-width: 32px;
@@ -11545,9 +11558,10 @@
     overflow: hidden;
     flex-grow: 0;
     flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0);
 }
 
-.il-native-dealer-slot-host .il-native-inventory-bag-slot-bg {
+.il-native-dealer-slot-host .il-native-dealer-item-slot-bg {
     margin: 0;
     width: 32px;
     height: 32px;
@@ -11555,13 +11569,53 @@
     max-width: 32px;
     min-height: 32px;
     max-height: 32px;
+    background-image: resource('Data/UI/Assets/Inventory/ItemWindow_DF_SlotBox_Default');
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-dealer-transfer-btn {
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    min-width: 15px;
+    max-width: 15px;
+    min-height: 15px;
+    max-height: 15px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-dealer-up-btn {
+    left: 112px;
+    top: 174px;
+}
+
+.il-native-dealer-up-btn #ButtonBg {
+    width: 15px;
+    height: 15px;
+    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarUpBtn');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-dealer-down-btn {
+    left: 130px;
+    top: 174px;
+}
+
+.il-native-dealer-down-btn #ButtonBg {
+    width: 15px;
+    height: 15px;
+    background-image: resource('Data/UI/Trade/Interlude/Trade_Interlude_DownButton');
     -unity-background-scale-mode: stretch-to-fill;
 }
 
 .il-native-dealer-footer {
     position: absolute;
     left: 0;
-    top: 328px;
+    top: 308px;
     width: 256px;
     height: 40px;
     flex-direction: row;
@@ -11725,7 +11779,7 @@
 .il-native-dealer-footer-buttons {
     position: absolute;
     left: 51px;
-    top: 372px;
+    top: 352px;
     width: 156px;
     height: 23px;
     flex-direction: row;
@@ -11758,7 +11812,7 @@
 .il-native-dealer-check-bulk {
     position: absolute;
     left: 11px;
-    top: 350px;
+    top: 330px;
     width: 100px;
     height: 23px;
     flex-direction: row;
@@ -11777,7 +11831,7 @@
 .il-native-dealer-bottom-count {
     position: absolute;
     right: 10px;
-    top: 198px;
+    top: 178px;
     width: 100px;
     height: 19px;
     font-size: 9px;

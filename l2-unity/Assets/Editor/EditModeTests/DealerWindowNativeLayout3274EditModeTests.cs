@@ -22,14 +22,14 @@ public sealed class DealerWindowNativeLayout3274EditModeTests
         TemplateContainer tree = BuildLaidOutDealerTree(out VisualElement sellHost, out VisualElement root);
         try
         {
-            VisualTreeAsset slotTemplate = Resources.Load<VisualTreeAsset>(L2InventoryUiAssets.InventoryBagSlot);
+            VisualTreeAsset slotTemplate = Resources.Load<VisualTreeAsset>(L2InventoryUiAssets.DealerItemSlot);
             Assert.IsNotNull(slotTemplate);
             for (int i = 0; i < 12; i++)
                 L2SlotGridLayout.InstantiateSlot(slotTemplate, sellHost);
 
             ForceLayout(tree);
 
-            List<VisualElement> slots = sellHost.Query(className: "il-native-inventory-bag-slot").ToList();
+            List<VisualElement> slots = sellHost.Query(className: "il-native-dealer-item-slot").ToList();
             Assert.AreEqual(12, slots.Count);
             foreach (VisualElement slot in slots)
             {
