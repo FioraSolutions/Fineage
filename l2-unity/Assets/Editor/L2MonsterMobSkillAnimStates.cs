@@ -15,7 +15,6 @@ public static class L2MonsterMobSkillAnimStates
 {
     const string Root = "Assets/Resources/Data/Animations/";
     const string BaseControllerPath = Root + "Animator/_Template/Monster_Basic.controller";
-    const string SpAtk01ClipPath = Root + "Animator/_Template/Monster_Basic.controller";
 
     public static void RunCli()
     {

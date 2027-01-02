@@ -124,14 +124,30 @@ public sealed class MobMagicSkillCastPr2EditModeTests
     [Test]
     public void Magic_cast_applies_matkspd_to_network_controller()
     {
+        var controllerAsset = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(MonsterControllerPath);
+        Assert.NotNull(controllerAsset, MonsterControllerPath);
+
         var go = new GameObject("matk");
+        var animator = go.AddComponent<Animator>();
+        animator.runtimeAnimatorController = controllerAsset;
         var nac = go.AddComponent<NetworkAnimationController>();
+        nac.Initialize();
+
         var entity = go.AddComponent<MonsterEntity>();
         entity.Stats = new PlayerStats { MAtkSpd = 400 };
         var field = typeof(Entity).GetField(
             "_networkAnimationReceive", BindingFlags.Instance | BindingFlags.NonPublic);
         field.SetValue(entity, nac);
-        entity.UpdateNpcMAtkSpd(400);
+
+        const float spAtk01ClipLength = 1000f;
+        const int mAtkSpd = 400;
+        float converted = StatsConverterPacketServices.Converter.ConvertStat(Stat.MAGIC_ATTACK_SPEED, mAtkSpd);
+        float expectedMatkParam = spAtk01ClipLength / converted;
+
+        entity.UpdateNpcMAtkSpd(mAtkSpd);
+        Assert.AreEqual(expectedMatkParam, nac.GetFloat("matkspd"), 1e-4f,
+            "UpdateNpcMAtkSpd must drive Monster_Basic matkspd on the network animation controller");
+
         Object.DestroyImmediate(go);
     }
 }

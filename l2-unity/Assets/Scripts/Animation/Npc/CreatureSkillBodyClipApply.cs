@@ -31,7 +31,8 @@ public static class CreatureSkillBodyClipApply
         if (source == null)
             return false;
 
-        AnimatorOverrideController cacheTemplate = ResolveLocomotionCacheTemplate(entity, source);
+        NetworkAnimationController nac = entity.GetComponent<NetworkAnimationController>();
+        AnimatorOverrideController cacheTemplate = ResolveLocomotionCacheTemplate(source, nac);
         if (cacheTemplate == null)
             return false;
 
@@ -66,27 +67,33 @@ public static class CreatureSkillBodyClipApply
         AnimatorOverrideController built = AnimatorOverrideControllerRuntime.BuildMobSkillBodyOverride(
             locomotion, template, clip);
 
-        NetworkAnimationController nac = entity.GetComponent<NetworkAnimationController>();
         if (nac != null)
             nac.SwapOverrideController(built);
         else
+        {
+            if (animator.runtimeAnimatorController is AnimatorOverrideController previous
+                && AnimatorOverrideControllerRuntime.IsMarkedDisposable(previous))
+                AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(previous);
             animator.runtimeAnimatorController = built;
+        }
 
         return true;
     }
 
-    static AnimatorOverrideController ResolveLocomotionCacheTemplate(Entity entity, AnimatorOverrideController current)
+    static AnimatorOverrideController ResolveLocomotionCacheTemplate(
+        AnimatorOverrideController current,
+        NetworkAnimationController nac)
     {
         if (current == null)
             return null;
-        if (!AnimatorOverrideControllerRuntime.IsMobSkillRuntimeController(current))
+        if (!AnimatorOverrideControllerRuntime.IsMobSkillRuntimeController(current)
+            && !AnimatorOverrideControllerRuntime.IsMarkedDisposable(current))
             return current;
 
-        NetworkAnimationController nac = entity.GetComponent<NetworkAnimationController>();
         if (nac != null && nac.TryGetNpcLocomotionTemplateSource(out AnimatorOverrideController template))
             return template;
 
-        return current;
+        return null;
     }
 
     static bool TryGetBoundSkillClip(
