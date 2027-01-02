@@ -116,7 +116,8 @@ class PropsLayoutGuardTests(unittest.TestCase):
             self.assertGreaterEqual(len(stale), 1, errors)
             for pkg_name, flat_rel, grouped_rel in (
                 ("FX_E_T", "Shader/de_fire_glow_shader.props.txt", "Shader/Flameset/de_fire_glow_shader.props.txt"),
-                ("FX_E_T", "Shader/darkfallwater01_sh.props.txt", "Shader/VariableWaterSet/darkfallwater01_sh.props.txt"),
+                ("FX_E_T", "Shader/darkfallwater01_sh.props.txt", "Shader/fallwater/darkfallwater01_sh.props.txt"),
+                ("FX_E_T", "Shader/waterfall001_shader.props.txt", "Shader/WaterSurfaceShaderSet/waterfall001_shader.props.txt"),
             ):
                 flat = tmp / "Textures" / pkg_name / flat_rel
                 grouped = tmp / "Textures" / pkg_name / grouped_rel

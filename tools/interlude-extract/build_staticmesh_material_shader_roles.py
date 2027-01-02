@@ -504,6 +504,9 @@ def accumulate_roles() -> tuple[dict[tuple[str, str], str], list[tuple[str, str,
             file=sys.stderr,
         )
     for key, role in sys_texture_actor_roles().items():
+        if key in roles and roles[key] == RoleStaticMesh:
+            # Shader also bound on StaticMesh material slots (e.g. LineageEffects quest guides).
+            continue
         if key in roles and roles[key] != RoleActor:
             raise SystemExit(f"SysTextures {key[0]}.{key[1]} conflicts with role {roles[key]}")
         roles[key] = RoleActor

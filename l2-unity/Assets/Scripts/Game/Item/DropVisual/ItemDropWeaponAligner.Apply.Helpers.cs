@@ -35,29 +35,5 @@ public sealed partial class ItemDropWeaponAligner
                name.IndexOf("_Base", System.StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
-    static float LongestMeshAxis(GameObject go)
-    {
-        float longest = 0f;
-        MeshFilter[] filters = go.GetComponentsInChildren<MeshFilter>(true);
-        for (int i = 0; i < filters.Length; i++)
-        {
-            Mesh mesh = filters[i].sharedMesh;
-            if (mesh == null)
-                continue;
-            Vector3 size = Vector3.Scale(mesh.bounds.size, filters[i].transform.lossyScale);
-            longest = Mathf.Max(longest, size.x, size.y, size.z);
-        }
-
-        SkinnedMeshRenderer[] skins = go.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-        for (int i = 0; i < skins.Length; i++)
-        {
-            Mesh mesh = skins[i].sharedMesh;
-            if (mesh == null)
-                continue;
-            Vector3 size = Vector3.Scale(mesh.bounds.size, skins[i].transform.lossyScale);
-            longest = Mathf.Max(longest, size.x, size.y, size.z);
-        }
-
-        return longest;
-    }
+    static float LongestMeshAxis(GameObject go) => WeaponSwordMarkerBake.LongestMeshWorldAxis(go);
 }

@@ -137,6 +137,101 @@ public static class WeaponSwordMarkerBake
         return true;
     }
 
+    /// <summary>
+    /// Runtime drop/visual blade length: <c>Sword_Tip</c>/<c>Sword_Base</c> world span when it matches
+    /// <see cref="LongestMeshWorldAxis"/> within <see cref="SpanRelativeTolerance"/>; otherwise mesh axis (Refs #2011).
+    /// </summary>
+    public static bool TryResolveBladeWorldSpan(GameObject visual, out float span, out string source)
+    {
+        span = 0f;
+        source = "none";
+        if (visual == null)
+        {
+            return false;
+        }
+
+        float meshAxis = LongestMeshWorldAxis(visual);
+        Transform root = visual.transform;
+        Transform tip = FindNamed(root, SwordTipName);
+        Transform bladeBase = FindNamed(root, SwordBaseName);
+        if (tip != null && bladeBase != null && tip != bladeBase)
+        {
+            float markerSpan = Vector3.Distance(bladeBase.position, tip.position);
+            if (meshAxis > 1e-6f)
+            {
+                float relErr = Mathf.Abs(markerSpan - meshAxis) / meshAxis;
+                if (relErr <= SpanRelativeTolerance && markerSpan > 1e-6f)
+                {
+                    span = markerSpan;
+                    source = SwordBaseName + "->" + SwordTipName;
+                    return true;
+                }
+
+                if (markerSpan > 1e-6f)
+                {
+                    Debug.LogError(
+                        "[WeaponSwordMarkerBake] " + SwordBaseName + "/" + SwordTipName +
+                        " span " + markerSpan.ToString("F4") + "m disagrees with mesh longest axis " +
+                        meshAxis.ToString("F4") + "m by " + (relErr * 100f).ToString("F1") +
+                        "% (max " + (SpanRelativeTolerance * 100f).ToString("F1") +
+                        "%) on '" + visual.name + "'; using mesh axis for drop scale.");
+                }
+            }
+            else if (markerSpan > 1e-6f)
+            {
+                span = markerSpan;
+                source = SwordBaseName + "->" + SwordTipName;
+                return true;
+            }
+        }
+
+        if (meshAxis > 1e-6f)
+        {
+            span = meshAxis;
+            source = "meshAxis";
+            return true;
+        }
+
+        return false;
+    }
+
+    public static float LongestMeshWorldAxis(GameObject go)
+    {
+        if (go == null)
+        {
+            return 0f;
+        }
+
+        float longest = 0f;
+        MeshFilter[] filters = go.GetComponentsInChildren<MeshFilter>(true);
+        for (int i = 0; i < filters.Length; i++)
+        {
+            Mesh mesh = filters[i].sharedMesh;
+            if (mesh == null)
+            {
+                continue;
+            }
+
+            Vector3 size = Vector3.Scale(mesh.bounds.size, filters[i].transform.lossyScale);
+            longest = Mathf.Max(longest, size.x, size.y, size.z);
+        }
+
+        SkinnedMeshRenderer[] skins = go.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        for (int i = 0; i < skins.Length; i++)
+        {
+            Mesh mesh = skins[i].sharedMesh;
+            if (mesh == null)
+            {
+                continue;
+            }
+
+            Vector3 size = Vector3.Scale(mesh.bounds.size, skins[i].transform.lossyScale);
+            longest = Mathf.Max(longest, size.x, size.y, size.z);
+        }
+
+        return longest;
+    }
+
     public static Transform FindNamed(Transform root, string name)
     {
         if (root == null)
