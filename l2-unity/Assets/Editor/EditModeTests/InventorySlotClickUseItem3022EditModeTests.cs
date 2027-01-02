@@ -211,6 +211,32 @@ public sealed class InventorySlotClickUseItem3022EditModeTests
     }
 
     [Test]
+    public void Warehouse_deposit_panel_PriceSell_with_real_objectId_double_click_does_not_UseItem()
+    {
+        InventorySlot slot = CreateSlot(SlotType.PriceSell, 2, attachToPanel: true);
+        slot.AssignProduct(new Product(0, TestBagObjectId, 1, 4, 0, 0, 0, 0, 90012));
+
+        DoubleLeftClick(slot.SlotElement);
+
+        Assert.AreEqual(0, CountUseItemCommands(),
+            "WH deposit inventory panel is PriceSell; double-click must transfer only");
+        Assert.AreEqual(1, _dealer.DoubleClickCount);
+    }
+
+    [Test]
+    public void Warehouse_withdraw_cart_PriceBuy_with_real_objectId_double_click_does_not_UseItem()
+    {
+        InventorySlot slot = CreateSlot(SlotType.PriceBuy, 0, attachToPanel: true);
+        slot.AssignProduct(new Product(0, TestBagObjectId + 1, 1, 4, 0, 0, 0, 0, 90013));
+
+        DoubleLeftClick(slot.SlotElement);
+
+        Assert.AreEqual(0, CountUseItemCommands(),
+            "WH withdraw cart is PriceBuy; double-click must transfer only");
+        Assert.AreEqual(1, _dealer.DoubleClickCount);
+    }
+
+    [Test]
     public void SkillBar_slot_double_click_does_not_UseItem()
     {
         InventorySlot slot = CreateSlot(SlotType.SkillBar, 2, attachToPanel: true);
