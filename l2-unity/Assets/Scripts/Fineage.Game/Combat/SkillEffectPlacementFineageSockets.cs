@@ -176,10 +176,4 @@ public static class SkillEffectPlacementFineageSockets
 
     static string Col(string[] cols, int index) =>
         index >= 0 && index < cols.Length ? cols[index].Trim() : string.Empty;
-
-    internal static void EditorResetForTests()
-    {
-        _byRow = null;
-        _loadAttempted = false;
-    }
 }
