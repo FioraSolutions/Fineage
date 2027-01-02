@@ -23,6 +23,9 @@ public sealed class TileBindSinglePathEditModeTests
             text.Contains("L2Ue2MaterialRuntime.RebuildHierarchyAll(go)"),
             Owner + " must call L2Ue2MaterialRuntime.RebuildHierarchyAll when binding StaticMeshes "
             + "(#2842 flat tree crowns on stale baked URP Lit forks)");
+        Assert.IsTrue(
+            text.Contains("L2StaticMeshRenderFlagsSystem.BindTile(tile, go)"),
+            Owner + " must bind StaticMesh render flags from staticmesh-actor-render.tsv (#1688)");
     }
 
     [Test]
