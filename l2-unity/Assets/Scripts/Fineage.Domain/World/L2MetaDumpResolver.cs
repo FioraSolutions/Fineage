@@ -371,10 +371,10 @@ public static class L2MetaDumpResolver
         {
             string line;
             L2MetaDumpActor current = null;
-            bool hasRotation;
-            bool hasSwayRotationOrig;
-            int rotationYaw;
-            int swayYaw;
+            bool hasRotation = false;
+            bool hasSwayRotationOrig = false;
+            int rotationYaw = 0;
+            int swayYaw = 0;
             int lineNumber = 0;
             while ((line = reader.ReadLine()) != null)
             {

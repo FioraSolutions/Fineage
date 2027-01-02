@@ -45,15 +45,39 @@ public partial class L2MetaDataUtils
 		textureName = textureName.Replace("Height.", string.Empty);*/
         textureName = textureName.Replace("'", string.Empty);
 
-        string[] result = textureName.Split('.');
-
-        if (result.Length == 2) {
-            return result;
-        } else if (result.Length > 2) {
-            return new string[2] { result[0], result[2] };
+        if (TrySplitPackageAssetRef(textureName, out string package, out string asset)) {
+            return new string[2] { package, asset };
         }
 
-        return result;
+        return textureName.Split('.');
+    }
+
+    /// <summary>
+    /// Splits <c>Package.mesh</c>, <c>Package.group.mesh</c>, and <c>Package..leading_dot_mesh</c>.
+    /// Grouped static meshes use three segments; a leading-dot mesh name produces an empty middle segment.
+    /// </summary>
+    public static bool TrySplitPackageAssetRef(string refText, out string package, out string asset) {
+        package = null;
+        asset = null;
+        if (string.IsNullOrEmpty(refText))
+            return false;
+        string[] parts = refText.Split('.');
+        if (parts.Length < 2 || string.IsNullOrEmpty(parts[0]))
+            return false;
+        package = parts[0];
+        if (parts.Length == 2) {
+            asset = parts[1];
+            return !string.IsNullOrEmpty(asset);
+        }
+        if (parts.Length > 2 && string.IsNullOrEmpty(parts[1])) {
+            asset = string.Join(".", parts, 1, parts.Length - 1);
+            return asset.Length > 0;
+        }
+        if (parts.Length > 2) {
+            asset = parts[parts.Length - 1];
+            return asset.Length > 0;
+        }
+        return false;
     }
 }
 #endif

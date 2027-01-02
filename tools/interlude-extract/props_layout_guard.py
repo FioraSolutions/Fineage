@@ -81,8 +81,12 @@ def canonical_props_text(owner_package: str, text: str) -> tuple[str | None, str
 
 def props_texts_materially_equal(owner_package: str, left: str, right: str) -> tuple[bool, str | None]:
     """True when two props bodies differ only by in-package reference qualification."""
-    left_canon, left_err = canonical_props_text(owner_package, left)
-    right_canon, right_err = canonical_props_text(owner_package, right)
+    from props_umodel_loss import overlay_umodel_none_loss  # noqa: WPS433
+
+    left_merged = overlay_umodel_none_loss(left, right)
+    right_merged = overlay_umodel_none_loss(right, left)
+    left_canon, left_err = canonical_props_text(owner_package, left_merged)
+    right_canon, right_err = canonical_props_text(owner_package, right_merged)
     if left_err or right_err:
         bits = []
         if left_err:

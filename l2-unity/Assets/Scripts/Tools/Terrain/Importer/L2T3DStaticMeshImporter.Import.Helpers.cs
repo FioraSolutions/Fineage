@@ -37,9 +37,10 @@ public partial class L2T3DStaticMeshImporter
 
         foreach (L2StaticMesh mesh in staticMeshes) {
             if (mesh.staticMesh == null || mesh.staticMesh.Length == 0) continue;
-            string[] parts = mesh.staticMesh.Split('.');
-            string folder = parts[0];
-            string file = parts[parts.Length - 1];
+            if (!L2MetaDataUtils.TrySplitPackageAssetRef(mesh.staticMesh, out string folder, out string file)) {
+                Debug.LogError("[StaticMesh] invalid static mesh ref '" + mesh.staticMesh + "'");
+                continue;
+            }
 
             string exportPackageDir = ResolveExportPackageDirectory(dataFolder, folder);
             string staticMeshPath = Path.Combine(exportPackageDir, file + ".fbx");
