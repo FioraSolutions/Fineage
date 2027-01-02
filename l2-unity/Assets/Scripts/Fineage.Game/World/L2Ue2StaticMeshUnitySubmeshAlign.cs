@@ -57,12 +57,28 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
             Material mat = unityMaterials[u];
             if (mat == null)
             {
-                throw new InvalidDataException(
-                    "[StaticMesh] " + ownerId + ": Unity submesh " + u
-                    + " has null material (cannot align to UE2 Materials[])");
+                int noneSlot = FindNextUnusedUe2SlotByName(ueMaterialNames, string.Empty, used);
+                if (noneSlot < 0)
+                    noneSlot = FindFirstUnusedUe2Slot(used);
+                if (noneSlot < 0 && u < ueMaterialNames.Count && !used[u])
+                    noneSlot = u;
+                if (noneSlot < 0)
+                {
+                    throw new InvalidDataException(
+                        "[StaticMesh] " + ownerId + ": Unity submesh " + u
+                        + " has null material (cannot align to UE2 Materials[])");
+                }
+                used[noneSlot] = true;
+                mapped[u] = noneSlot;
+                continue;
             }
             string baseName = L2TwoSidedMaterials.BaseName(mat.name);
             int ueSlot = FindNextUnusedUe2SlotByName(ueMaterialNames, baseName, used);
+            if (ueSlot < 0)
+            {
+                // FBX import can duplicate a material on several submeshes while UE2 lists one slot.
+                ueSlot = FindFirstUe2SlotByName(ueMaterialNames, baseName);
+            }
             if (ueSlot < 0)
             {
                 throw new InvalidDataException(
@@ -96,6 +112,35 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
         return deduped;
     }
 
+    static int FindFirstUnusedUe2Slot(bool[] used)
+    {
+        for (int j = 0; j < used.Length; j++)
+        {
+            if (!used[j])
+                return j;
+        }
+        return -1;
+    }
+
+    static int FindFirstUe2SlotByName(IReadOnlyList<string> ueMaterialNames, string baseName)
+    {
+        for (int j = 0; j < ueMaterialNames.Count; j++)
+        {
+            string slotName = ueMaterialNames[j];
+            if (string.IsNullOrEmpty(baseName))
+            {
+                if (string.IsNullOrEmpty(slotName))
+                    return j;
+                continue;
+            }
+            if (string.IsNullOrEmpty(slotName))
+                continue;
+            if (string.Equals(slotName, baseName, StringComparison.OrdinalIgnoreCase))
+                return j;
+        }
+        return -1;
+    }
+
     static int FindNextUnusedUe2SlotByName(
         IReadOnlyList<string> ueMaterialNames,
         string baseName,
@@ -106,6 +151,12 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
             if (used[j])
                 continue;
             string slotName = ueMaterialNames[j];
+            if (string.IsNullOrEmpty(baseName))
+            {
+                if (string.IsNullOrEmpty(slotName))
+                    return j;
+                continue;
+            }
             if (string.IsNullOrEmpty(slotName))
                 continue;
             if (string.Equals(slotName, baseName, StringComparison.OrdinalIgnoreCase))

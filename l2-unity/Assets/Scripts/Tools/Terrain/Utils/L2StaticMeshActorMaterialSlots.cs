@@ -64,6 +64,7 @@ public static class L2StaticMeshActorMaterialSlots
                 mats = expanded;
             }
 
+            BootstrapMaterialsForAlignment(meshPkg, refs, mats, submeshCount);
             string[] ueSlotNames = BuildUe2SlotNamesFromPropsRefs(refs);
             int[] submeshToUeSlot = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
                 ueSlotNames,
@@ -100,11 +101,7 @@ public static class L2StaticMeshActorMaterialSlots
 
                 if (propsUeRef == null)
                 {
-                    if (mats[i] == null)
-                    {
-                        throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + i
-                            + " props Material=None but renderer has no material (mesh " + meshFbxPath + ")");
-                    }
+                    // Retail StaticMesh props use Material=None for unused UE2 material indices.
                     continue;
                 }
 
@@ -297,6 +294,29 @@ public static class L2StaticMeshActorMaterialSlots
         for (int u = 0; u < unitySubmeshCount; u++)
             perSubmesh.Add(propsRefs[map[u]]);
         return perSubmesh;
+    }
+
+    static void BootstrapMaterialsForAlignment(
+        string meshPackageFolder,
+        List<string> propsRefs,
+        Material[] unityMaterials,
+        int unitySubmeshCount)
+    {
+        if (propsRefs == null || unityMaterials == null || unitySubmeshCount <= 0)
+            return;
+        for (int i = 0; i < unityMaterials.Length; i++)
+        {
+            if (unityMaterials[i] != null && !L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(unityMaterials[i]))
+                return;
+        }
+        for (int u = 0; u < unitySubmeshCount && u < unityMaterials.Length; u++)
+        {
+            if (u >= propsRefs.Count || string.IsNullOrEmpty(propsRefs[u]))
+                continue;
+            Material committed = L2StaticMeshCommittedMatBinding.LoadCommittedMaterial(propsRefs[u], meshPackageFolder);
+            if (committed != null)
+                unityMaterials[u] = committed;
+        }
     }
 
     public static List<string> NormalizeMaterialRefsForMesh(List<string> refs)

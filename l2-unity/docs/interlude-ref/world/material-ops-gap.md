@@ -14,13 +14,12 @@ The runtime logs `[Ue2Material] material <name> op <class> '<object>' missing pr
 
 | Op | Object | References |
 |---|---|---:|
-| `TexEnvMap` | `adena_sp` | 4 |
-| `TexPanner` | `godard_church_fire_pan` | 2 |
+| `TexEnvMap` | `adena_sp` | 9 |
 | `Combiner` | `WaterCComb2` | 1 |
 | `Combiner` | `WaterCComb3` | 1 |
 | `Combiner` | `WaterCcomb` | 1 |
 
-Missing objects: **5**. References by op (including ones that resolve): Combiner 25, FinalBlend 1, TexEnvMap 21, TexOscillator 6, TexPanner 84.
+Missing objects: **4**. References by op (including ones that resolve): Combiner 25, FinalBlend 1, TexEnvMap 27, TexOscillator 8, TexPanner 85.
 
 TexScaler and FinalBlend are part of the same evaluator. Committed world props do not
 reference them yet; a chain that does is executed when its props are present.

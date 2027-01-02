@@ -33,9 +33,13 @@ class TownTileGeometryGuardTests(unittest.TestCase):
         self.assertGreaterEqual(n, 1800)
 
     def test_empty_brushes_stub_detected(self) -> None:
-        brushes = self.guard.MAPS / "22_22/Brushes.prefab"
-        self.assertTrue(brushes.is_file())
-        self.assertFalse(self.guard.brushes_prefab_baked(brushes))
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = Path(tmp) / "Brushes.prefab"
+            stub.write_text(
+                "--- !u!33 &1\nMeshFilter:\n  m_Mesh: {fileID: 0}\n" + (" " * 2000),
+                encoding="utf-8",
+            )
+            self.assertFalse(self.guard.brushes_prefab_baked(stub))
 
     def test_baseline_pending_section(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

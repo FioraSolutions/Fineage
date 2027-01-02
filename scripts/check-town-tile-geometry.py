@@ -27,6 +27,10 @@ MANIFEST = REPO / "l2-unity/Assets/Resources/Settings/TileStreamingManifest.asse
 DEFAULT_BASELINE = REPO / "scripts/town-tile-geometry-baseline.txt"
 
 MESH_FILTER = re.compile(r"^--- !u!33 &\d+\nMeshFilter:", re.MULTILINE)
+MESH_FILTER_MESH = re.compile(
+    r"^--- !u!33 &\d+\nMeshFilter:.*?^\s*m_Mesh: \{fileID: (\d+)",
+    re.MULTILINE | re.DOTALL,
+)
 BRUSH_ACTOR = re.compile(r"Begin Actor Class=Brush\b")
 
 # Official center + harbor / field tiles named in #2713 and play-first Giran surround.
@@ -137,9 +141,10 @@ def brushes_prefab_baked(prefab: Path) -> bool:
     text = prefab.read_text(encoding="utf-8", errors="replace")
     if "m_VertexCount:" in text:
         return True
-    if "MeshFilter:" not in text:
+    mesh_refs = MESH_FILTER_MESH.findall(text)
+    if not mesh_refs:
         return False
-    return "m_Mesh: {fileID: 0}" not in text
+    return all(ref != "0" for ref in mesh_refs)
 
 
 def mat_path_for_bsp_texture(texture_ref: str) -> Path | None:
