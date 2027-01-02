@@ -47,7 +47,7 @@ public static class SkillTimelinePlanResolver
         return new SkillTimelinePlan(executionPlan.SkillId, executionPlan.Level, release, delivery, timeout, executionPlan);
     }
 
-    static bool PlanBooksAnimationContact(SkillExecutionPlan executionPlan)
+    public static bool PlanBooksAnimationContact(SkillExecutionPlan executionPlan)
     {
         for (int i = 0; i < executionPlan.Phases.Count; i++)
         {

@@ -72,7 +72,10 @@ public partial class SkillExecutor : MonoBehaviour
             return null;
         }
 
-        entity.ApplyCastTiming(plan.SkillId, plan.Timing);
+        entity.ApplyCastTiming(
+            plan.SkillId,
+            plan.Timing,
+            SkillTimelinePlanResolver.PlanBooksAnimationContact(plan));
         // Session Start (in OnCastPlanned) runs ISkillVisualDirector after MagicCastData reflects this plan timing.
         ulong castGeneration = SkillCastPipelinePacketServices.Pipeline.OnCastPlanned(entity, magic, plan);
         // Everything after the session started is covered: an exception or a run that never reports its end must not
