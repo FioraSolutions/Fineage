@@ -307,7 +307,22 @@ public static class L2StaticMeshColliderBake
 
         Mesh.MeshData meshData = dataArray[0];
         int subMeshCount = meshData.subMeshCount;
-        bool[] submeshEnabled = ResolveSubmeshEnableFlags(resolveEntry, materials, subMeshCount, ownerId);
+        Material[] alignMaterials = materials;
+        if (materials != null && materials.Length == subMeshCount)
+        {
+            alignMaterials = (Material[])materials.Clone();
+            var ueShortNames = new string[resolveEntry.Slots.Count];
+            for (int i = 0; i < resolveEntry.Slots.Count; i++)
+                ueShortNames[i] = resolveEntry.Slots[i].MaterialName ?? string.Empty;
+            L2StaticMeshUe2SubmeshMaterialBootstrap.BootstrapPlaceholderMaterials(
+                ownerId + " (" + resolveEntry.FullRef + ")",
+                resolveEntry.Package,
+                ueShortNames,
+                alignMaterials,
+                subMeshCount);
+        }
+
+        bool[] submeshEnabled = ResolveSubmeshEnableFlags(resolveEntry, alignMaterials, subMeshCount, ownerId);
 
         var solidTriangles = new List<int>(renderMesh.triangles.Length);
         bool anySolid = false;

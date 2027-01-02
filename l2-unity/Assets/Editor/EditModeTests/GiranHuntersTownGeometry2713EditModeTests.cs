@@ -19,7 +19,11 @@ public sealed class GiranHuntersTownGeometry2713EditModeTests
     };
 
     const string GiranCenterTile = "22_22";
+    const string GiranHarbourTile = "22_23";
     const string HuntersCenterTile = "23_20";
+    const int RetailQuadSide = 256;
+    const int ExpectedHiddenQuads22_22 = 3814;
+    const int ExpectedHiddenQuads22_23 = 0;
 
     static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
 
@@ -121,6 +125,63 @@ public sealed class GiranHuntersTownGeometry2713EditModeTests
     }
 
     [Test]
+    public void Giran_22_23_TerrainInfo0_QuadVisibility_matches_retail_harbour_sheet()
+    {
+        L2TerrainInfo meta = L2TerrainInfoParser.ParseTerrainInfo0Geometry(GiranHarbourTile);
+        Assert.IsNotNull(meta.quadVisibilityBitmap, GiranHarbourTile + " TerrainInfo0 QuadVisibilityBitmap");
+        Assert.AreEqual(L2TerrainInfoParser.QuadVisibilityWordCount, meta.quadVisibilityBitmap.Length);
+
+        int hidden = CountHiddenQuads(meta.quadVisibilityBitmap);
+        Assert.AreEqual(ExpectedHiddenQuads22_23, hidden,
+            GiranHarbourTile + " retail harbour terrain has no QuadVisibility holes (full 2048-word bitmap)");
+    }
+
+    [Test]
+    public void Giran_22_22_TerrainInfo0_QuadVisibility_matches_retail_town_sheet()
+    {
+        L2TerrainInfo meta = L2TerrainInfoParser.ParseTerrainInfo0Geometry(GiranCenterTile);
+        Assert.IsNotNull(meta.quadVisibilityBitmap);
+        int hidden = CountHiddenQuads(meta.quadVisibilityBitmap);
+        Assert.AreEqual(ExpectedHiddenQuads22_22, hidden,
+            GiranCenterTile + " retail Giran town hidden-quad count; update guard if official dump changes");
+    }
+
+    [Test]
+    public void Giran_22_23_Brushes_prefab_ships_baked_mesh_with_collider_when_present()
+    {
+        string prefabPath = TileFolder(GiranHarbourTile) + "/Brushes.prefab";
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        Assert.IsNotNull(prefab, prefabPath);
+
+        var mf = prefab.GetComponentInChildren<MeshFilter>(true);
+        var mc = prefab.GetComponentInChildren<MeshCollider>(true);
+        if (mf == null || mf.sharedMesh == null)
+        {
+            Assert.Inconclusive(
+                GiranHarbourTile + " Brushes.prefab is still the pre-rebake stub; run Mac BuildBrushes after BSP mat import");
+            return;
+        }
+
+        Assert.IsNotNull(mc?.sharedMesh, GiranHarbourTile + " Brushes MeshCollider mesh must match baked BSP geometry");
+        Assert.AreEqual(mf.sharedMesh, mc.sharedMesh, "Brushes MeshFilter and MeshCollider must share the bake mesh");
+    }
+
+    static int CountHiddenQuads(int[] words)
+    {
+        int hidden = 0;
+        for (int qz = 0; qz < RetailQuadSide; qz++)
+        {
+            for (int qx = 0; qx < RetailQuadSide; qx++)
+            {
+                if (!L2TerrainInfoParser.IsUnityQuadVisible(words, qx, qz))
+                    hidden++;
+            }
+        }
+
+        return hidden;
+    }
+
+    [Test]
     public void Giran_22_22_Brushes_prefab_ships_baked_mesh_when_present()
     {
         string prefabPath = TileFolder(GiranCenterTile) + "/Brushes.prefab";
@@ -141,6 +202,7 @@ public sealed class GiranHuntersTownGeometry2713EditModeTests
         var mc = prefab.GetComponentInChildren<MeshCollider>(true);
         Assert.IsNotNull(mr, "Giran Brushes MeshRenderer");
         Assert.IsNotNull(mc?.sharedMesh, "Giran Brushes MeshCollider mesh");
+        Assert.AreEqual(mf.sharedMesh, mc.sharedMesh, "Brushes MeshFilter and MeshCollider must share the bake mesh");
         StringAssert.Contains("Giran_floor", mr.sharedMaterial != null ? mr.sharedMaterial.name : "",
             "expected Giran BSP floor material on baked brushes");
     }

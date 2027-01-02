@@ -270,7 +270,32 @@ public static class L2StaticMeshCommittedMatBinding
         if (string.IsNullOrEmpty(package))
             return null;
         if (!L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(package, shortName, out string matPath))
-            return null;
+        {
+            string meshTexPkg = string.IsNullOrEmpty(meshPackageFolder)
+                ? null
+                : L2StaticMeshMaterialRole.TexturePackageForMeshPackage(meshPackageFolder);
+            if (string.IsNullOrEmpty(meshTexPkg)
+                || !L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(meshTexPkg, shortName, out matPath))
+            {
+                string resolvedPkg = null;
+                if (!TryResolveWorldTexturePackage(shortName, meshPackageFolder, out resolvedPkg)
+                    && !L2StaticMeshMaterialRole.TryGetUniquePackage(shortName, out resolvedPkg))
+                {
+                    Debug.LogError(
+                        "[StaticMesh] committed material '" + shortName + "' in UE package '" + package
+                        + "' did not resolve (meshPkg=" + (meshPackageFolder ?? "") + ")");
+                    return null;
+                }
+
+                if (!L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(resolvedPkg, shortName, out matPath))
+                {
+                    Debug.LogError(
+                        "[StaticMesh] committed material missing for " + resolvedPkg + "." + shortName);
+                    return null;
+                }
+            }
+        }
+
         return UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(matPath);
     }
 

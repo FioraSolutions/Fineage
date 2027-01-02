@@ -59,14 +59,10 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
             {
                 int noneSlot = FindNextUnusedUe2SlotByName(ueMaterialNames, string.Empty, used);
                 if (noneSlot < 0)
-                    noneSlot = FindFirstUnusedUe2Slot(used);
-                if (noneSlot < 0 && u < ueMaterialNames.Count && !used[u])
-                    noneSlot = u;
-                if (noneSlot < 0)
                 {
                     throw new InvalidDataException(
                         "[StaticMesh] " + ownerId + ": Unity submesh " + u
-                        + " has null material (cannot align to UE2 Materials[])");
+                        + " has null material but no unused UE2 Material=None slot");
                 }
                 used[noneSlot] = true;
                 mapped[u] = noneSlot;
@@ -110,16 +106,6 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
             deduped.Add(i);
         }
         return deduped;
-    }
-
-    static int FindFirstUnusedUe2Slot(bool[] used)
-    {
-        for (int j = 0; j < used.Length; j++)
-        {
-            if (!used[j])
-                return j;
-        }
-        return -1;
     }
 
     static int FindFirstUe2SlotByName(IReadOnlyList<string> ueMaterialNames, string baseName)

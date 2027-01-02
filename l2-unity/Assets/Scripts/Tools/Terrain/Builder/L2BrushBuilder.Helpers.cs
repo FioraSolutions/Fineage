@@ -190,6 +190,11 @@ public partial class L2BrushBuilder
             // follow the stored asset, not the transient object the in-place write copied from.
             if (ReferenceEquals(colliderMesh, transientMesh))
                 colliderMesh = mesh;
+            else
+            {
+                string colliderPath = tileAssetFolder + "/Brushes_Collider_Mesh.asset";
+                colliderMesh = L2BakedAssetWriter.WriteInPlace(colliderMesh, colliderPath);
+            }
         }
 
         var go = new GameObject("BSP");

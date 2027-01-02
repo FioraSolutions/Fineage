@@ -41,6 +41,16 @@ class TownTileGeometryGuardTests(unittest.TestCase):
             )
             self.assertFalse(self.guard.brushes_prefab_baked(stub))
 
+    def test_brushes_with_filter_only_no_collider_mesh_is_not_baked(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = Path(tmp) / "Brushes.prefab"
+            stub.write_text(
+                "--- !u!33 &1\nMeshFilter:\n  m_Mesh: {fileID: 100}\n"
+                "--- !u!64 &2\nMeshCollider:\n  m_Mesh: {fileID: 0}\n" + (" " * 2000),
+                encoding="utf-8",
+            )
+            self.assertFalse(self.guard.brushes_prefab_baked(stub))
+
     def test_baseline_pending_section(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "baseline.txt"
