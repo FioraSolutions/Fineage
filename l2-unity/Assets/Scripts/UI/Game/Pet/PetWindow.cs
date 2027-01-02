@@ -162,6 +162,9 @@ public partial class PetWindow : L2PopupWindow
             minimize.AddManipulator(new ButtonClickSoundManipulator(minimize));
             minimize.clicked += MinimizeControlWindow;
         }
+
+        VisualElement titleBar = plate.Q(InterludeWindowTitleChrome.TitleBarName);
+        titleBar?.BringToFront();
     }
 
     void DismissControlWindow()
