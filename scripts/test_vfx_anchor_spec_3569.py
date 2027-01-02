@@ -79,7 +79,8 @@ class VfxAnchorSpec3569Tests(unittest.TestCase):
         self.assertTrue(md.is_file(), "run build_vfx_anchor_catalog.py")
         body = md.read_text(encoding="utf-8")
         self.assertIn("Single mechanism", body)
-        self.assertIn("Total explicit attach sync rows", body)
+        self.assertIn("Total launch rows with any column or resolved-anchor delta", body)
+        self.assertIn("phase2-attach-sync-baseline.sha", body)
         self.assertNotIn("skill-effect-placement-launch-index", body)
 
     def test_fineage_launch_attach_mismatch_count_is_zero(self) -> None:

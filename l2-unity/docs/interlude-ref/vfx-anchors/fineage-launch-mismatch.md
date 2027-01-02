@@ -8,7 +8,7 @@ Compared target: `Assets/Editor/L2EffectGenerator/Data/skill-effects.tsv` (gener
 - Placement groups (skill+phase+effect): **488**
 - Launch table groups: **661**
 - Placement keys missing from launch table: **7**
-- Launch keys not in placement (H5/manual/legacy): **180**
+- Launch keys not in placement TSV (H5/manual + Interlude skills without skill.usk row): **180**
 - Attach enum mismatches: **0**
 - Bone mismatches: **0**
 - on_target mismatches: **0**
