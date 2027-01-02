@@ -33,6 +33,9 @@ from typing import Iterator, Sequence
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MAPS_ROOT = os.path.join(REPO_ROOT, "l2-unity", "Assets", "Resources", "Data", "Maps")
+MESH_SWAY_TABLE = os.path.join(
+    REPO_ROOT, "l2-unity", "Assets", "StreamingAssets", "Data", "Meta", "World", "ue2-staticmesh-sway.tsv"
+)
 
 T3D_SUFFIX = ".t3d"
 LEGACY_JSON = "StaticMeshActor.json"
@@ -76,6 +79,10 @@ class Actor:
     # Rotation= / SwayRotationOrig= as written; (0, 0, 0) when the dump omits both.
     rotation: tuple[int, int, int] = (0, 0, 0)
     sway_rotation: tuple[int, int, int] | None = None
+    has_rotation: bool = False
+    has_sway_rotation: bool = False
+    # Yaw in UE rotator units after #2095 bake-field selection (set when parsing a t3d).
+    resolved_yaw: int | None = None
     # Actor Skins(i)= overrides from the map t3d (sparse slot index → UE material path).
     skin_overrides: tuple[tuple[int, str], ...] = ()
 
@@ -84,14 +91,24 @@ class Actor:
         """Canonical ``package.mesh``, lowercased: the package folder plus the leaf."""
         return canonical_mesh(self.mesh_ref)
 
-    @property
-    def pose(self) -> tuple[int, int, int]:
-        """The rotator the bake poses the actor with: SwayRotationOrig, else Rotation."""
-        return self.sway_rotation if self.sway_rotation is not None else self.rotation
+    def bake_pose(self, mesh_sways: dict[str, bool]) -> tuple[int, int, int]:
+        """Bake rotator in UE units: bSwayObject ? SwayRotationOrig : Rotation (#2095)."""
+        return resolve_bake_rotator(
+            mesh_sways.get(self.mesh_ref.lower(), False),
+            self.rotation,
+            self.sway_rotation,
+            self.has_rotation,
+            self.has_sway_rotation,
+        )
+
+    def bake_yaw(self, mesh_sways: dict[str, bool]) -> int:
+        return self.bake_pose(mesh_sways)[1] % ROTATOR_UNITS
 
     @property
     def yaw(self) -> int:
-        return self.pose[1] % ROTATOR_UNITS
+        if self.resolved_yaw is not None:
+            return self.resolved_yaw % ROTATOR_UNITS
+        return self.bake_yaw(load_mesh_sway_flags())
 
     @property
     def placement(self) -> str:
@@ -149,8 +166,47 @@ def _rot(line: str) -> tuple[int, int, int]:
     return (int(values.get("Pitch", 0)), int(values.get("Yaw", 0)), int(values.get("Roll", 0)))
 
 
-def parse_t3d_actors(path: str) -> list[Actor]:
+def load_mesh_sway_flags(path: str = MESH_SWAY_TABLE) -> dict[str, bool]:
+    """Lowercased ``package.mesh`` → ``bSwayObject`` from ``ue2-staticmesh-sway.tsv``."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "staticmesh_sway_actors",
+        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "staticmesh_sway_actors.py"),
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    table = module.load_mesh_table(path)
+    return {key: row[2] for key, row in table.items()}
+
+
+def resolve_bake_rotator(
+    mesh_sways: bool,
+    rotation: tuple[int, int, int],
+    sway_rotation: tuple[int, int, int] | None,
+    has_rotation: bool,
+    has_sway_rotation: bool,
+) -> tuple[int, int, int]:
+    """``bSwayObject ? SwayRotationOrig : Rotation`` with legacy single-field fallback (#2095)."""
+    sway = sway_rotation or (0, 0, 0)
+    if mesh_sways:
+        if has_sway_rotation:
+            return sway
+        if has_rotation:
+            return rotation
+    else:
+        if has_rotation:
+            return rotation
+        if has_sway_rotation:
+            return sway
+    return rotation
+
+
+def parse_t3d_actors(path: str, mesh_sways: dict[str, bool] | None = None) -> list[Actor]:
     """Static mesh actors of a full level dump, in file order."""
+    if mesh_sways is None:
+        mesh_sways = load_mesh_sway_flags()
     actors: list[Actor] = []
     with open(path, encoding="utf-8", errors="replace") as handle:
         lines = [line.strip() for line in handle]
@@ -167,6 +223,8 @@ def parse_t3d_actors(path: str) -> list[Actor]:
         location = (0.0, 0.0, 0.0)
         rotation = (0, 0, 0)
         sway: tuple[int, int, int] | None = None
+        has_rotation = False
+        has_sway_rotation = False
         skins: dict[int, str] = {}
         index += 1
         while index < len(lines) and "End Actor" not in lines[index]:
@@ -177,8 +235,10 @@ def parse_t3d_actors(path: str) -> list[Actor]:
                 mesh = None
             elif entry.startswith("SwayRotationOrig="):
                 sway = _rot(entry)
+                has_sway_rotation = True
             elif entry.startswith("Rotation="):
                 rotation = _rot(entry)
+                has_rotation = True
             elif entry.startswith("Location="):
                 vector = dict(_VEC.findall(entry))
                 location = tuple(float(vector.get(axis, 0)) for axis in "XYZ")  # type: ignore[assignment]
@@ -190,8 +250,27 @@ def parse_t3d_actors(path: str) -> list[Actor]:
 
         if mesh:
             skin_tuple = tuple(sorted(skins.items()))
+            bake = resolve_bake_rotator(
+                mesh_sways.get(mesh.lower(), False),
+                rotation,
+                sway,
+                has_rotation,
+                has_sway_rotation,
+            )
             actors.append(
-                Actor(name, mesh, location[0], location[1], location[2], rotation, sway, skin_tuple)
+                Actor(
+                    name,
+                    mesh,
+                    location[0],
+                    location[1],
+                    location[2],
+                    rotation,
+                    sway,
+                    has_rotation,
+                    has_sway_rotation,
+                    bake[1],
+                    skin_tuple,
+                )
             )
         index += 1
 
@@ -329,15 +408,15 @@ def same_placement(left: Actor, right: Actor) -> bool:
     """Same mesh, location within tolerance, and the same yaw.
 
     Only yaw is compared: the bake poses an actor with ``SwayRotationOrig`` when
-    the dump has it and ``Rotation`` otherwise (the t3d reader's precedence), so
-    two dumps agree when their poses agree. Pitch and roll are not compared for
-    the same reason a rotator may have round-tripped through degrees.
+    its mesh has ``bSwayObject`` and ``Rotation`` otherwise (#2095), so two dumps
+    agree when their poses agree. Pitch and roll are not compared for the same
+    reason a rotator may have round-tripped through degrees.
     """
     if left.mesh.lower() != right.mesh.lower():
         return False
     if max(abs(a - b) for a, b in zip((left.x, left.y, left.z), (right.x, right.y, right.z))) > MATCH_TOLERANCE_UU:
         return False
-    return yaw_close(left.pose[1], right.pose[1])
+    return yaw_close(left.yaw, right.yaw)
 
 
 def describe_actor_diff(left: Sequence[Actor], right: Sequence[Actor]) -> str | None:

@@ -27,6 +27,7 @@ public static class L2StaticMeshMaterialRole
 
     static Dictionary<string, string> _byKey;
     static Dictionary<string, string> _uniqueRoleByName;
+    static Dictionary<string, string> _uniquePackageByName;
     static Dictionary<string, string> _committedMatByRoleKey;
     static bool _loaded;
 
@@ -53,6 +54,23 @@ public static class L2StaticMeshMaterialRole
         if (!_uniqueRoleByName.TryGetValue(nameKey, out string found) || found == null)
             return false;
         role = found;
+        return true;
+    }
+
+    /// <summary>
+    /// Texture package for a material short name when every role row with that name shares one package
+    /// (bare UTexture slots mirrored under StaticMeshes package Materials folders).
+    /// </summary>
+    public static bool TryGetUniquePackage(string materialName, out string package)
+    {
+        package = null;
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(materialName))
+            return false;
+        string nameKey = materialName.ToLowerInvariant();
+        if (!_uniquePackageByName.TryGetValue(nameKey, out string found) || found == null)
+            return false;
+        package = found;
         return true;
     }
 
@@ -94,6 +112,7 @@ public static class L2StaticMeshMaterialRole
         _loaded = true;
         _byKey = new Dictionary<string, string>(StringComparer.Ordinal);
         _uniqueRoleByName = new Dictionary<string, string>(StringComparer.Ordinal);
+        _uniquePackageByName = new Dictionary<string, string>(StringComparer.Ordinal);
         _committedMatByRoleKey = new Dictionary<string, string>(StringComparer.Ordinal);
         string path = Path.Combine(Application.streamingAssetsPath, IndexRelative);
         if (!File.Exists(path))
@@ -122,6 +141,11 @@ public static class L2StaticMeshMaterialRole
                 _uniqueRoleByName[shortKey] = cells[2];
             else if (existingRole != null && !string.Equals(existingRole, cells[2], StringComparison.Ordinal))
                 _uniqueRoleByName[shortKey] = null;
+            if (!_uniquePackageByName.TryGetValue(shortKey, out string existingPkg))
+                _uniquePackageByName[shortKey] = cells[0];
+            else if (existingPkg != null
+                     && !string.Equals(existingPkg, cells[0], StringComparison.OrdinalIgnoreCase))
+                _uniquePackageByName[shortKey] = null;
         }
 
         string committedPath = Path.Combine(Application.streamingAssetsPath, CommittedMatIndexRelative);

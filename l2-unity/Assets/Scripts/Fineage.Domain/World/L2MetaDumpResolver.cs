@@ -23,6 +23,10 @@ public sealed class L2MetaDumpActor
 {
     /// <summary>Canonical <c>package.mesh</c>, lowercased (a 3-segment group ref keeps package + leaf).</summary>
     public string Mesh;
+
+    /// <summary>StaticMesh reference exactly as the t3d writes it (for <c>ue2-staticmesh-sway.tsv</c> lookup).</summary>
+    public string MeshReference;
+
     public float X;
     public float Y;
     public float Z;
@@ -186,7 +190,12 @@ public static class L2MetaDumpResolver
     {
         L2MetaDump dump = Locate(metaFolder, tileId);
         if (dump.T3dPath != null)
-            dump.Actors.AddRange(ReadT3dActors(dump.T3dPath));
+        {
+            string meshSwayPath = L2MetaDumpActorRotation.MeshSwayTablePathFromMetaFolder(metaFolder);
+            var meshSways = L2MetaDumpActorRotation.LoadMeshSwayFlags(meshSwayPath, null);
+            dump.Actors.AddRange(ReadT3dActors(dump.T3dPath, meshSways));
+        }
+
         return dump;
     }
 
@@ -295,9 +304,9 @@ public static class L2MetaDumpResolver
     /// Same placement: same mesh (canonical <c>package.mesh</c>, case-insensitive), location within
     /// <see cref="L2MetaDump.MatchToleranceUu"/>, and the same yaw.
     ///
-    /// Only yaw is compared: the bake poses an actor with <c>SwayRotationOrig</c> when the dump has
-    /// it and <c>Rotation</c> otherwise (the t3d reader's precedence), so the two files agree when
-    /// their poses agree. Pitch and roll are not compared for the same reason a rotator may have
+    /// Only yaw is compared: the bake poses an actor with <c>SwayRotationOrig</c> when its mesh has
+    /// <c>bSwayObject</c> and <c>Rotation</c> otherwise (#2095), so the two dumps agree when their
+    /// poses agree. Pitch and roll are not compared for the same reason a rotator may have
     /// round-tripped through degrees - and neither is compared to another actor's.
     /// </summary>
     public static bool SamePlacement(L2MetaDumpActor a, L2MetaDumpActor b)
@@ -343,6 +352,17 @@ public static class L2MetaDumpResolver
     /// <summary>Static mesh actors of a full level dump, in file order.</summary>
     public static List<L2MetaDumpActor> ReadT3dActors(string t3dPath)
     {
+        string metaFolder = Path.GetDirectoryName(t3dPath);
+        string meshSwayPath = L2MetaDumpActorRotation.MeshSwayTablePathFromMetaFolder(metaFolder);
+        var meshSways = L2MetaDumpActorRotation.LoadMeshSwayFlags(meshSwayPath, null);
+        return ReadT3dActors(t3dPath, meshSways);
+    }
+
+    /// <summary>Static mesh actors of a full level dump, in file order.</summary>
+    public static List<L2MetaDumpActor> ReadT3dActors(
+        string t3dPath,
+        IReadOnlyDictionary<string, bool> meshSways)
+    {
         if (!File.Exists(t3dPath))
             throw new FileNotFoundException("tile t3d is missing: " + t3dPath, t3dPath);
 
@@ -351,8 +371,10 @@ public static class L2MetaDumpResolver
         {
             string line;
             L2MetaDumpActor current = null;
-            bool sawSway = false;
-            int yaw = 0;
+            bool hasRotation;
+            bool hasSwayRotationOrig;
+            int rotationYaw;
+            int swayYaw;
             int lineNumber = 0;
             while ((line = reader.ReadLine()) != null)
             {
@@ -365,8 +387,10 @@ public static class L2MetaDumpResolver
                     {
                         Name = trimmed.Substring("Begin Actor Class=StaticMeshActor Name=".Length).Trim(),
                     };
-                    sawSway = false;
-                    yaw = 0;
+                    hasRotation = false;
+                    hasSwayRotationOrig = false;
+                    rotationYaw = 0;
+                    swayYaw = 0;
                     continue;
                 }
 
@@ -375,7 +399,17 @@ public static class L2MetaDumpResolver
 
                 if (trimmed.StartsWith("End Actor", StringComparison.Ordinal))
                 {
-                    current.Yaw = yaw;
+                    L2MetaDumpActorRotation.TryGetMeshSways(
+                        meshSways,
+                        current.MeshReference,
+                        null,
+                        out bool meshSwaysObject);
+                    current.Yaw = L2MetaDumpActorRotation.ResolveBakeYaw(
+                        meshSwaysObject,
+                        hasRotation,
+                        rotationYaw,
+                        hasSwayRotationOrig,
+                        swayYaw);
                     if (!string.IsNullOrEmpty(current.Mesh))
                         actors.Add(current);
                     current = null;
@@ -384,7 +418,9 @@ public static class L2MetaDumpResolver
 
                 if (trimmed.StartsWith("StaticMesh=", StringComparison.Ordinal))
                 {
-                    current.Mesh = ParseStaticMeshProperty(trimmed, t3dPath, lineNumber);
+                    string reference = ParseStaticMeshReference(trimmed, t3dPath, lineNumber);
+                    current.MeshReference = reference;
+                    current.Mesh = reference != null ? CanonicalMesh(reference) : null;
                 }
                 else if (trimmed.StartsWith("Location=", StringComparison.Ordinal))
                 {
@@ -392,12 +428,13 @@ public static class L2MetaDumpResolver
                 }
                 else if (trimmed.StartsWith("SwayRotationOrig=", StringComparison.Ordinal))
                 {
-                    yaw = ReadYaw(trimmed);
-                    sawSway = true;
+                    swayYaw = ReadYaw(trimmed);
+                    hasSwayRotationOrig = true;
                 }
-                else if (!sawSway && trimmed.StartsWith("Rotation=", StringComparison.Ordinal))
+                else if (trimmed.StartsWith("Rotation=", StringComparison.Ordinal))
                 {
-                    yaw = ReadYaw(trimmed);
+                    rotationYaw = ReadYaw(trimmed);
+                    hasRotation = true;
                 }
             }
 
@@ -412,13 +449,13 @@ public static class L2MetaDumpResolver
         return actors;
     }
 
-    static string ParseStaticMeshProperty(string line, string path, int lineNumber)
+    static string ParseStaticMeshReference(string line, string path, int lineNumber)
     {
         const string prefix = "StaticMesh=StaticMesh'";
         if (line == "StaticMesh=None")
             return null;
         if (line.StartsWith(prefix, StringComparison.Ordinal) && line.EndsWith("'", StringComparison.Ordinal))
-            return CanonicalMesh(line.Substring(prefix.Length, line.Length - prefix.Length - 1));
+            return line.Substring(prefix.Length, line.Length - prefix.Length - 1);
 
         throw new InvalidDataException(
             path + ":" + lineNumber + ": unparsed StaticMesh line: " + line);

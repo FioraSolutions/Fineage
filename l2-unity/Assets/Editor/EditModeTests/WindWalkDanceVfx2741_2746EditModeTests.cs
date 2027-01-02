@@ -148,9 +148,9 @@ public sealed class WindWalkDanceVfx2741_2746EditModeTests
 
     static MagicSkillUseDto BuildMagic(int skillId)
     {
-        var use = new MagicSkillUseDto();
-        use.InitFromNet(1, 2, skillId, 1, 1200, 2200, 0, 0, 0, 0, 0, 0, 0);
-        return use;
+        MagicSkillUseDto dto = new MagicSkillUseDto();
+        dto.InitFromNet(7001, 0, skillId, 1, 80, 80, 0, 0, 0, 0, 0, 0, 0);
+        return dto;
     }
 
     static void RegisterHandle(
