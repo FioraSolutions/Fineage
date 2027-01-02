@@ -129,7 +129,8 @@ public partial class DealerWindow
             return "[text systemmsg " + id + "]";
         }
 
-        string text = table.Get(id);
+        SystemMessageDat row = table.GetSystemMessage(id);
+        string text = row != null ? row.Message : null;
         if (string.IsNullOrEmpty(text) || text.StartsWith("[text ", System.StringComparison.Ordinal))
         {
             Debug.LogError("[PrivateStore] missing system message id=" + id);
@@ -171,7 +172,7 @@ public partial class DealerWindow
         {
             ProductType.PrivateStoreManageSell => DealerWindowCatalog.SysstringPrivateStoreSellMode,
             ProductType.PrivateStoreManageBuy => DealerWindowCatalog.SysstringPrivateStoreBuyMode,
-            ProductType.PrivateStorePurchase when packaged > 0 => DealerWindowCatalog.SysstringPackageSale,
+            ProductType.PrivateStorePurchase when packaged => DealerWindowCatalog.SysstringPackageSale,
             ProductType.PrivateStorePurchase => DealerWindowCatalog.SysstringPrivateStoreSellMode,
             ProductType.PrivateStoreSellTo => DealerWindowCatalog.SysstringPrivateStoreBuyMode,
             _ => 0,
