@@ -47,7 +47,7 @@ public partial class PlayerEntity : Entity
 
     public string GetEquippedWeaponName()
     {
-        PlayerGear gear = _gear as PlayerGear;
-        return gear != null ? gear.GetNameWeapon() : "";
+        PlayerGear gear = (PlayerGear)_gear;
+        return gear.GetNameWeapon();
     }
 }
