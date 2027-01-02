@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Committed *_mask / *_side world Shader materials must have diffuse PNGs and bound albedo.
+"""Committed world Shader materials (*_mask / *_side and OB_Masked static_mesh) need diffuse PNGs and albedo.
 
 Fails when props name a diffuse texture that is missing from disk, from ue2-texture-index.tsv,
 or when the committed .mat has no _BaseMap/_MainTex while the PNG exists (rebake regression).
@@ -15,7 +15,7 @@ sys.path.insert(0, str(REPO / "scripts" / "lib"))
 from shader_world_diffuse import (  # noqa: E402
     diffuse_short_name,
     diffuse_texture_reference,
-    iter_world_shader_mask_side_props,
+    iter_world_shader_albedo_rebake_props,
 )
 
 TEX_ROOT = REPO / "l2-unity/Assets/Resources/Data/Textures"
@@ -80,7 +80,7 @@ def check() -> list[str]:
     errors: list[str] = []
     index = load_index()
     roles = load_roles()
-    for props_path in iter_world_shader_mask_side_props(TEX_ROOT):
+    for props_path in iter_world_shader_albedo_rebake_props(TEX_ROOT, ROLE_TSV):
         package = props_path.parts[props_path.parts.index("Textures") + 1]
         shader_stem = props_path.name[: -len(".props.txt")]
         role = roles.get((package.lower(), shader_stem.lower()))

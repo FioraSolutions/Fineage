@@ -11,6 +11,8 @@ from shader_world_diffuse import (  # noqa: E402
     diffuse_short_name,
     diffuse_texture_reference,
     is_mask_or_side_shader_stem,
+    is_ob_masked_shader_props,
+    iter_world_ob_masked_static_mesh_shader_props,
 )
 
 
@@ -24,6 +26,27 @@ class ShaderWorldDiffuseTests(unittest.TestCase):
         self.assertTrue(is_mask_or_side_shader_stem("hope_gray09_mask"))
         self.assertTrue(is_mask_or_side_shader_stem("hope_gray08_side"))
         self.assertFalse(is_mask_or_side_shader_stem("tree_gray18"))
+
+    def test_ob_masked_static_mesh_includes_dion_finial_shaders(self):
+        repo = Path(__file__).resolve().parents[1]
+        tex_root = repo / "l2-unity/Assets/Resources/Data/Textures"
+        role_tsv = (
+            repo
+            / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-shader-role.tsv"
+        )
+        stems = {
+            p.name[: -len(".props.txt")].lower()
+            for p in iter_world_ob_masked_static_mesh_shader_props(tex_root, role_tsv)
+        }
+        self.assertIn("di_deco04_2sm", stems)
+        self.assertIn("di_deco06_2sm", stems)
+        props = (
+            tex_root
+            / "dion_northvillage_t"
+            / "Shader"
+            / "di_deco06_2sm.props.txt"
+        ).read_text(encoding="utf-8")
+        self.assertTrue(is_ob_masked_shader_props(props))
 
 
 if __name__ == "__main__":
