@@ -64,8 +64,6 @@ public static class WeaponAttachApplicator
         {
             t.localPosition = Vector3.zero;
             t.localRotation = Quaternion.identity;
-            if (WeaponMeshGripResolve.TryGetGripLocalOffset(t, out Vector3 gripLocal))
-                t.localPosition = -gripLocal;
         }
 
         NormalizeWeaponWorldScale(t, weaponScale);

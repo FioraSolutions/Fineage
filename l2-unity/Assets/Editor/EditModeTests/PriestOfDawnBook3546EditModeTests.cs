@@ -1,11 +1,11 @@
-using System.IO;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
 /// <summary>
 /// Refs #3546 — Priest of Dawn (<c>weapon_5802</c> / <c>dawnn_book_m00_wp</c>) book must sit on
-/// <c>Sword Bone</c> in the retail <c>Wait_Hand</c> pose, not float offset from the wrist.
+/// <c>Sword Bone</c> in the retail <c>Wait_Hand</c> pose. UE2 identity-at-socket: weapon root on the
+/// bone; mesh grip/hull may extend from the root — assert hull near the socket, not a global bounds shift.
 /// </summary>
 public sealed class PriestOfDawnBook3546EditModeTests
 {
@@ -17,10 +17,10 @@ public sealed class PriestOfDawnBook3546EditModeTests
         "Assets/Resources/Data/Animations/LineageWeapons/dawnn_book_m00_wp.prefab";
     const string PriestMeshAnim = "priest_of_dawn_anim";
 
-    const float MaxGripToSocketMeters = 0.025f;
+    const float MaxGripHullToSocketMeters = 0.04f;
 
     [Test]
-    public void Dawn_book_on_priest_of_dawn_Sword_Bone_wait_hand_grip_is_at_socket()
+    public void Dawn_book_on_priest_of_dawn_Sword_Bone_wait_hand_mesh_hull_near_socket_at_identity_attach()
     {
         var priestPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PriestPrefabPath);
         var bookPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(DawnBookPrefabPath);
@@ -41,10 +41,16 @@ public sealed class PriestOfDawnBook3546EditModeTests
             var mount = new WeaponAttachMount(WeaponAttachSocket.RightHand, "LineageWeapons.dawnn_book_m00_wp");
             WeaponAttachApplicator.Apply(book, swordBone, mount);
 
+            Assert.AreEqual(Vector3.zero, book.transform.localPosition, "UE2 grip = weapon root at socket");
+            Assert.AreEqual(Quaternion.identity, book.transform.localRotation);
+
+            Renderer renderer = book.GetComponentInChildren<Renderer>();
+            Assert.IsNotNull(renderer, "dawn book must have a mesh renderer");
+            Vector3 gripHull = renderer.bounds.ClosestPoint(swordBone.position);
             Assert.LessOrEqual(
-                Vector3.Distance(swordBone.position, book.transform.position),
-                MaxGripToSocketMeters,
-                "weapon root (UE grip) should coincide with Sword Bone after mesh grip alignment");
+                Vector3.Distance(swordBone.position, gripHull),
+                MaxGripHullToSocketMeters,
+                "book mesh hull nearest the hand socket should sit on Sword Bone (identity mount)");
         }
         finally
         {
@@ -72,13 +78,43 @@ public sealed class PriestOfDawnBook3546EditModeTests
     }
 
     [Test]
-    public void Dawn_book_prefab_grip_offset_is_material_on_imported_mesh()
+    public void Identity_weapon_attach_keeps_local_position_at_origin_for_sword_bow_and_staff()
     {
-        var bookPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(DawnBookPrefabPath);
-        Assert.IsNotNull(bookPrefab);
-        Assert.IsTrue(
-            WeaponMeshGripResolve.TryGetGripLocalOffset(bookPrefab.transform, out Vector3 grip),
-            "imported dawn book mesh should have a measurable grip offset from the prefab root");
-        Assert.Greater(grip.magnitude, 0.01f, "grip offset should be centimeter-scale or larger when vertices are off-root");
+        string[] prefabPaths =
+        {
+            "Assets/Resources/Data/Animations/LineageWeapons/duskk_sword_m00_wp.prefab",
+            "Assets/Resources/Data/Animations/LineageWeapons/long_bow_m00_wp.prefab",
+            "Assets/Resources/Data/Animations/LineageWeapons/staff_of_mana_m00_wp.prefab",
+        };
+
+        var socket = new GameObject("WeaponAttachSocket_Test").transform;
+        try
+        {
+            for (int i = 0; i < prefabPaths.Length; i++)
+            {
+                string path = prefabPaths[i];
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.IsNotNull(prefab, path);
+
+                GameObject instance = Object.Instantiate(prefab);
+                try
+                {
+                    string modelKey = "LineageWeapons." + prefab.name;
+                    var mount = new WeaponAttachMount(WeaponAttachSocket.RightHand, modelKey);
+                    WeaponAttachApplicator.Apply(instance, socket, mount);
+
+                    Assert.AreEqual(Vector3.zero, instance.transform.localPosition, path);
+                    Assert.AreEqual(Quaternion.identity, instance.transform.localRotation);
+                }
+                finally
+                {
+                    Object.DestroyImmediate(instance);
+                }
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(socket.gameObject);
+        }
     }
 }
