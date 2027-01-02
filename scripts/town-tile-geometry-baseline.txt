@@ -1,0 +1,8 @@
+# Shrink-only backlog for Refs #2713 town geometry (Giran / Hunters Village).
+# section:pending_bsp_brush_bake — shipped tiles whose Meta .t3d still declares BSP brushes
+#   but Brushes.prefab is the empty stub (BuildBrushes blocked on missing retail textures).
+# Remove a line only after Brushes_Mesh.asset + stamp ship for that tile.
+# New lines are forbidden.
+# section:pending_bsp_brush_bake
+22_22
+22_23
