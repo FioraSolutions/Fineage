@@ -28,6 +28,7 @@ public partial class MovementData
     private readonly float _locomotionCheckAt;
     private readonly Vector3 _locomotionCheckStart;
     private bool _locomotionChecked;
+    CharInfoWalkGroundProbe _charInfoWalkGroundProbe;
 
     const float LocomotionCheckDelay = 0.4f;
     const float LocomotionCheckRadius = 50f;
@@ -62,6 +63,7 @@ public partial class MovementData
         new System.Collections.Generic.Dictionary<int, float>();
 
     readonly L2PawnYaw _pawnYaw;
+    readonly List<AnimatorClipInfo> _animatorClipScratch = new List<AnimatorClipInfo>(4);
 
     public MovementData(Entity mEntity , MovementTarget movementTarget, L2PawnYaw pawnYaw)
     {

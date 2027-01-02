@@ -88,6 +88,14 @@ public partial class ParticleGroupV2
             return authored + life;
         }
 
+        if (_hasFixedDuration)
+        {
+            float delay = Mathf.Max(0f, _startDelay);
+            return delay
+                   + ResolveAuthoredEmissionDurationSeconds()
+                   + ReadAuthoredParticleLifeSeconds();
+        }
+
         L2EffectUcEmissionDuration.EmitterTiming timing = BuildEmitterTiming();
         float emission = CastEmitterPlaybackWindow.ResolveEmitterPresentationSeconds(
             serverHitSeconds,

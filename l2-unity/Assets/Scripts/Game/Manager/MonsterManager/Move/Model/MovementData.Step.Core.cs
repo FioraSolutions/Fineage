@@ -70,7 +70,7 @@ public partial class MovementData
         // processLanded / ToFloor settle the pawn onto the floor under it. We
         // reproduce that split: XY move first, then gravity + a downward capsule
         // probe to snap Y. Without this CharInfo players float / spawn underground.
-        stepped = ApplyCharInfoGravityAndGround(stepped, Time.deltaTime, out _);
+        stepped = ApplyCharInfoGravityAndGround(stepped, Time.deltaTime, out _, locomotionActive: moved);
 
         LookAlong(t, look);
 

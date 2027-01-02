@@ -3,6 +3,8 @@ using UnityEngine;
 
 public sealed partial class NameplateEntryStore
 {
+    public bool HasEntry(int id) => _entries.ContainsKey(id);
+
     public void Remove(int id, NameplatePixelSnap snap)
     {
         if (_entries.Remove(id))
@@ -10,6 +12,7 @@ public sealed partial class NameplateEntryStore
             _removeObjId = id;
             snap?.Clear(id);
             L2OverheadAnchor.Invalidate(id);
+            L2NameplateOcclusionRefresh.ClearEntity(id);
         }
     }
 

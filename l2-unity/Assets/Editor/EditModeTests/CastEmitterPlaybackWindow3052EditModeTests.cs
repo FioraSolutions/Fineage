@@ -159,6 +159,20 @@ public sealed class CastEmitterPlaybackWindow3052EditModeTests
     }
 
     [Test]
+    public void Max_cast_presentation_includes_fixed_duration_emitter_authored_timeline()
+    {
+        const string SongEarthPrefab =
+            "Assets/Resources/Data/Effects/viz_264/ph_song_of_earth_ta/ph_song_of_earth_ta.prefab";
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SongEarthPrefab);
+        Assert.IsNotNull(prefab);
+        float serverHit = 2.5f;
+        float presentation = CastEmitterPlaybackWindow.MaxCastPresentationSeconds(serverHit, prefab.transform);
+        Assert.Greater(presentation, serverHit + 1f,
+            "Song cast VFX must outlive short server hit through fixed-duration sword/ring emitters");
+        Assert.GreaterOrEqual(presentation, 11f);
+    }
+
+    [Test]
     public void Fixed_duration_emitter_skips_cast_bound_window_on_stationary_part()
     {
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AuraBurnCaPrefab);

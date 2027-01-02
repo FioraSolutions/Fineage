@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -6,6 +7,8 @@ using UnityEngine;
 /// </summary>
 public static class PickupGestureAnimationClassification
 {
+    static readonly List<AnimatorClipInfo> ClipScratchCurrent = new List<AnimatorClipInfo>(4);
+    static readonly List<AnimatorClipInfo> ClipScratchNext = new List<AnimatorClipInfo>(4);
     public static bool IsKnownAnimatorStateName(string stateName)
     {
         if (string.IsNullOrEmpty(stateName))
@@ -46,7 +49,8 @@ public static class PickupGestureAnimationClassification
         if (IsAnimatorStateInfo(current))
             return true;
 
-        if (ClipInfosContainPickup(animator.GetCurrentAnimatorClipInfo(layer)))
+        AnimatorLayerClipInfoScratch.FillCurrent(animator, layer, ClipScratchCurrent);
+        if (ClipInfosContainPickup(ClipScratchCurrent))
             return true;
 
         if (!animator.IsInTransition(layer))
@@ -56,14 +60,15 @@ public static class PickupGestureAnimationClassification
         if (IsAnimatorStateInfo(next))
             return true;
 
-        return ClipInfosContainPickup(animator.GetNextAnimatorClipInfo(layer));
+        AnimatorLayerClipInfoScratch.FillNext(animator, layer, ClipScratchNext);
+        return ClipInfosContainPickup(ClipScratchNext);
     }
 
-    static bool ClipInfosContainPickup(AnimatorClipInfo[] clips)
+    static bool ClipInfosContainPickup(IReadOnlyList<AnimatorClipInfo> clips)
     {
         if (clips == null)
             return false;
-        for (int i = 0; i < clips.Length; i++)
+        for (int i = 0; i < clips.Count; i++)
         {
             AnimationClip clip = clips[i].clip;
             if (clip != null && IsClipName(clip.name))

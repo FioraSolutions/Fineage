@@ -40,6 +40,7 @@ public sealed class NetMainThreadPump
     readonly ConcurrentQueue<string> _deferredErrors = new ConcurrentQueue<string>();
 
     readonly object _coalesceSync = new object();
+    readonly List<ulong> _barrierEntityScratch = new List<ulong>(8);
     readonly Dictionary<ulong, long> _entityBarrierEpoch = new Dictionary<ulong, long>();
     readonly Dictionary<ulong, long> _entityDespawnBarrierEpoch = new Dictionary<ulong, long>();
     readonly Dictionary<ulong, CoalesceSlot> _movementTailByEntity = new Dictionary<ulong, CoalesceSlot>();
@@ -223,17 +224,17 @@ public sealed class NetMainThreadPump
 
     void BumpBarrierForPreserve(NetQueuedWork work)
     {
-        var entityIds = new List<ulong>(4);
-        NetPacketApplyPolicy.CollectBarrierEntityIds(work.Opcode, work.CoalesceBody, entityIds);
-        if (entityIds.Count == 0)
+        _barrierEntityScratch.Clear();
+        NetPacketApplyPolicy.CollectBarrierEntityIds(work.Opcode, work.CoalesceBody, _barrierEntityScratch);
+        if (_barrierEntityScratch.Count == 0)
         {
             _globalBarrierEpoch++;
             return;
         }
 
-        for (int i = 0; i < entityIds.Count; i++)
+        for (int i = 0; i < _barrierEntityScratch.Count; i++)
         {
-            ulong entityId = entityIds[i];
+            ulong entityId = _barrierEntityScratch[i];
             _entityBarrierEpoch.TryGetValue(entityId, out long prior);
             _entityBarrierEpoch[entityId] = prior + 1;
         }
@@ -249,17 +250,17 @@ public sealed class NetMainThreadPump
 
     void BumpDespawnBarrierForPreserve(NetQueuedWork work)
     {
-        var entityIds = new List<ulong>(4);
-        NetPacketApplyPolicy.CollectBarrierEntityIds(work.Opcode, work.CoalesceBody, entityIds);
-        if (entityIds.Count == 0)
+        _barrierEntityScratch.Clear();
+        NetPacketApplyPolicy.CollectBarrierEntityIds(work.Opcode, work.CoalesceBody, _barrierEntityScratch);
+        if (_barrierEntityScratch.Count == 0)
         {
             _globalDespawnBarrierEpoch++;
             return;
         }
 
-        for (int i = 0; i < entityIds.Count; i++)
+        for (int i = 0; i < _barrierEntityScratch.Count; i++)
         {
-            ulong entityId = entityIds[i];
+            ulong entityId = _barrierEntityScratch[i];
             _entityDespawnBarrierEpoch.TryGetValue(entityId, out long prior);
             _entityDespawnBarrierEpoch[entityId] = prior + 1;
         }

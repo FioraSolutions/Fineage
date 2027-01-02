@@ -33,6 +33,8 @@ public static class L2StaticMeshColliderBake
         FullRenderMesh,
         /// <summary>Some submeshes have EnableCollision=true; use <see cref="L2StaticMeshColliderMeshResult.Mesh"/> on layer StaticMesh.</summary>
         SolidSubset,
+        /// <summary>UE2 authored CollisionModel (child UModel Polys), not render mesh triangles.</summary>
+        CollisionModel,
     }
 
     public readonly struct L2StaticMeshColliderMeshResult
@@ -140,11 +142,7 @@ public static class L2StaticMeshColliderBake
         }
 
         if (entry.HasCollisionModel)
-        {
-            throw new NotSupportedException(
-                "[StaticMeshCollider] pre-write validation failed for " + ownerId + " (" + entry.FullRef
-                + "): CollisionModel not supported yet");
-        }
+            L2StaticMeshCollisionModelMesh.RequireBlob(entry.FullRef);
     }
 
     /// <summary>
@@ -157,7 +155,7 @@ public static class L2StaticMeshColliderBake
     ///   move == false &amp;&amp; click == false    -&gt; NoCollider, layer Default
     ///   missing mesh collision index row  -&gt; error
     ///   UseSimple*Collision == true       -&gt; error: not supported yet
-    ///   hasCollisionModel == true         -&gt; error: not supported yet
+    ///   hasCollisionModel == true         -&gt; CollisionModel mesh from committed .l2cm blob
     ///   no slot with EnableCollision=true -&gt; NoCollider, layer Default
     ///   all slots true                    -&gt; FullRenderMesh, layer StaticMesh
     ///   some slots true                   -&gt; SolidSubset (those submeshes only), layer StaticMesh
@@ -266,8 +264,17 @@ public static class L2StaticMeshColliderBake
 
         if (resolveEntry.HasCollisionModel)
         {
-            throw new NotSupportedException(
-                "[StaticMeshCollider] " + ownerId + " (" + resolveEntry.FullRef + "): CollisionModel not supported yet");
+            if (!L2StaticMeshCollisionModelMesh.TryLoad(resolveEntry.FullRef, out Mesh collisionModelMesh))
+            {
+                throw new InvalidDataException(
+                    "[StaticMeshCollider] " + ownerId + " (" + resolveEntry.FullRef
+                    + "): missing committed CollisionModel mesh blob");
+            }
+            return new L2StaticMeshColliderMeshResult(
+                ColliderMeshKind.CollisionModel,
+                collisionModelMesh,
+                StaticMeshLayerName,
+                L2StaticMeshColliderTraceRole.MoveAndClick);
         }
 
         if (resolveEntry.Slots == null || resolveEntry.Slots.Count == 0)

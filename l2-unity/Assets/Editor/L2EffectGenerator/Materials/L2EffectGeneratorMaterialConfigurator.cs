@@ -98,6 +98,7 @@ public static class L2EffectGeneratorMaterialConfigurator
             : null;
         ApplySecondTexture(material, secondTexture);
         ApplyMeshSlotShading(material, emitter, meshSlotIndex);
+        ApplyMeshEnvShading(material, emitter);
         // After slot shading: it resets _IgnoreMainTexAlpha on every mesh.
         ApplyHeBrightenUnbakedOpacity(material, emitter, effectClassName);
         // Last: skill tint (Prominence) then mesh-name black-atlas additive (must win).
@@ -273,6 +274,16 @@ public static class L2EffectGeneratorMaterialConfigurator
                 out UcRange remapYaw,
                 out UcRange remapPitch,
                 out UcRange remapRoll))
+        {
+            spinYaw = remapYaw;
+            spinPitch = remapPitch;
+            spinRoll = remapRoll;
+        }
+        else if (L2EffectGeneratorAssetOverrides.TryGetElfSwordMeshUprightSpinRemap(
+                     emitter,
+                     out remapYaw,
+                     out remapPitch,
+                     out remapRoll))
         {
             spinYaw = remapYaw;
             spinPitch = remapPitch;
@@ -621,6 +632,104 @@ public static class L2EffectGeneratorMaterialConfigurator
         {
             SetFloat(material, "_Cull", (float)CullMode.Off);
         }
+    }
+
+    static void ApplyMeshEnvShading(Material material, UcEmitterDefinition emitter)
+    {
+        if (material == null || emitter == null || !IsMeshEmitter(emitter.ClassName) ||
+            string.IsNullOrWhiteSpace(emitter.StaticMeshReference))
+        {
+            return;
+        }
+
+        SetFloat(material, "_HasEnv", 0f);
+        SetFloat(material, "_HasSelfIllumEnv", 0f);
+        SetFloat(material, "_ModulateSpecular2X", 0f);
+        SetFloat(material, "_EnvMapType", -1f);
+        SetFloat(material, "_SelfIllumEnvMapType", -1f);
+
+        L2EffectMeshPackageBinding binding =
+            L2EffectGeneratorViewerImport.EnsureMeshPackageBinding(emitter.StaticMeshReference);
+        if (!binding.HasSpecularEnv && !binding.HasSelfIllumEnv)
+        {
+            return;
+        }
+
+        if (binding.HasSpecularEnv)
+        {
+            Texture2D env = ResolveMeshEnvTexture(binding.SpecularEnvTextureName);
+            if (env == null)
+            {
+                Debug.LogError(
+                    "[L2EffectGenerator] mesh env texture missing for " +
+                    emitter.StaticMeshReference + ": " + binding.SpecularEnvTextureName);
+            }
+            else
+            {
+                SetTexture(material, "_EnvMap", env);
+                SetFloat(material, "_HasEnv", 1f);
+                SetFloat(material, "_EnvMapType", binding.SpecularEnvMapType);
+                SetFloat(material, "_ModulateSpecular2X", binding.ModulateSpecular2X ? 1f : 0f);
+            }
+        }
+
+        if (binding.HasSelfIllumEnv)
+        {
+            string emitName = binding.SelfIllumEnvTextureName;
+            if (binding.HasSpecularEnv &&
+                string.Equals(emitName, binding.SpecularEnvTextureName, StringComparison.OrdinalIgnoreCase))
+            {
+                SetFloat(material, "_HasSelfIllumEnv", 1f);
+                SetFloat(material, "_SelfIllumEnvMapType", binding.SelfIllumEnvMapType);
+            }
+            else
+            {
+                Texture2D emitEnv = ResolveMeshEnvTexture(emitName);
+                if (emitEnv == null)
+                {
+                    Debug.LogError(
+                        "[L2EffectGenerator] mesh self-illum env texture missing for " +
+                        emitter.StaticMeshReference + ": " + emitName);
+                }
+                else
+                {
+                    SetTexture(material, "_SelfIllumEnvMap", emitEnv);
+                    SetFloat(material, "_HasSelfIllumEnv", 1f);
+                    SetFloat(material, "_SelfIllumEnvMapType", binding.SelfIllumEnvMapType);
+                }
+            }
+        }
+    }
+
+    static Texture2D ResolveMeshEnvTexture(string shortName)
+    {
+        if (string.IsNullOrEmpty(shortName))
+        {
+            return null;
+        }
+
+        Texture2D texture = L2EffectImportUtil.LoadImportedTexture(shortName);
+        if (texture != null)
+        {
+            return texture;
+        }
+
+        string[] candidates =
+        {
+            "Assets/Resources/Data/SysTextures/GoldCubes/" + shortName + ".png",
+            "Assets/Resources/Data/SysTextures/LineageEffectsTextures/" + shortName + ".png",
+            L2EffectPackageRoots.TextureDestFolder + "/" + shortName + ".png",
+        };
+        for (int i = 0; i < candidates.Length; i++)
+        {
+            texture = AssetDatabase.LoadAssetAtPath<Texture2D>(candidates[i]);
+            if (texture != null)
+            {
+                return texture;
+            }
+        }
+
+        return L2EffectGeneratorViewerImport.TryImportTexture(shortName);
     }
 
     static void ApplyMeshSlotShading(

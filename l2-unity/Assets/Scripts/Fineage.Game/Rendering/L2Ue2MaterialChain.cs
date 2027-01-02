@@ -80,6 +80,8 @@ public static class L2Ue2MaterialChain
         public float DetailScale = 1f;
         public string EnvTexture;
         public int EnvMapType = -1;
+        public string SelfIllumEnvTexture;
+        public int SelfIllumEnvMapType = -1;
         public int CombineOp = -1;
         public int AlphaOp = -1;
         public string CombineTexture;
@@ -502,8 +504,17 @@ public static class L2Ue2MaterialChain
                 eval.SpecularityMaskTexture = slot.Texture;
                 break;
             case SlotKind.SelfIllum:
-                eval.SelfIlluminationTexture = slot.Texture;
-                eval.SelfIllumUv = slot.Uv;
+                if (slot.IsEnv)
+                {
+                    eval.SelfIllumEnvTexture = slot.Texture;
+                    eval.SelfIllumEnvMapType = slot.EnvType;
+                    eval.SelfIllumUv = slot.Uv;
+                }
+                else
+                {
+                    eval.SelfIlluminationTexture = slot.Texture;
+                    eval.SelfIllumUv = slot.Uv;
+                }
                 break;
             case SlotKind.SelfIllumMask:
                 eval.SelfIlluminationMaskTexture = slot.Texture;

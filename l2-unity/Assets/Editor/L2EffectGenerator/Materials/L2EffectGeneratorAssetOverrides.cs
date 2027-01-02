@@ -69,6 +69,18 @@ public static class L2EffectGeneratorAssetOverrides
         };
 
     /// <summary>
+    /// LineageEffectsStaticmeshes sword_mesh00: blade long axis is local +Z in Unity;
+    /// +90° MeshSpin pitch (0.25 URu) stands it upright for Song/Dance cast VFX.
+    /// </summary>
+    const float ElfSwordMeshUprightPitchUru = 0.25f;
+
+    static readonly HashSet<string> ElfSwordUprightMeshes =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "sword_mesh00",
+        };
+
+    /// <summary>
     /// attach_on=9 CastingAction _ca defaults to CasterRoot (feet) for ground
     /// swirls (wind_strike). Prominence charge sprites sit at hands/chest.
     /// </summary>
@@ -767,6 +779,30 @@ public static class L2EffectGeneratorAssetOverrides
     }
 
     /// <summary>
+    /// Song/Dance symbol sword: mesh import leaves the blade in the XZ plane; fixed
+    /// +90° pitch (URu) matches retail upright orientation without per-effect hacks.
+    /// </summary>
+    public static bool TryGetElfSwordMeshUprightSpinRemap(
+        UcEmitterDefinition emitter,
+        out UcRange yaw,
+        out UcRange pitch,
+        out UcRange roll)
+    {
+        yaw = default;
+        pitch = default;
+        roll = default;
+        if (emitter == null || !IsElfSwordUprightMesh(emitter))
+        {
+            return false;
+        }
+
+        yaw = emitter.StartSpinRange.X;
+        pitch = new UcRange(ElfSwordMeshUprightPitchUru, ElfSwordMeshUprightPitchUru);
+        roll = emitter.StartSpinRange.Z;
+        return true;
+    }
+
+    /// <summary>
     /// Black-atlas impact/fire meshes: PTDS_Brighten (One/InvSrcColor) darkens
     /// atlas cells into solid cards. Force additive One/One (live shot_N_atk
     /// ShockWave mats). Gated by mesh name, not skill class.
@@ -784,6 +820,11 @@ public static class L2EffectGeneratorAssetOverrides
     static bool IsImpactDiscSpinMesh(UcEmitterDefinition emitter)
     {
         return ImpactDiscSpinMeshes.Contains(NormalizeMeshObjectName(emitter.StaticMeshReference));
+    }
+
+    static bool IsElfSwordUprightMesh(UcEmitterDefinition emitter)
+    {
+        return ElfSwordUprightMeshes.Contains(NormalizeMeshObjectName(emitter.StaticMeshReference));
     }
 
     static string NormalizeMeshObjectName(string staticMeshReference)

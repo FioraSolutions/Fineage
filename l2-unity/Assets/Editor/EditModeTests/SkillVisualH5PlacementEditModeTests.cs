@@ -86,6 +86,28 @@ public sealed class SkillVisualH5PlacementEditModeTests
         Assert.AreEqual(EffectAttachmentPoint.TargetCenter, r.Actions[1].Attachment);
     }
 
+    [Test]
+    public void Mob_skill_5124_union_target_maps_like_shot_on_target_without_projectile()
+    {
+        SkillVisualResolution r = Load().Resolve(5124, 1, MobSkillUnresolvedVfx3050EditModeTests.HasPrefab);
+        Assert.AreEqual(SkillVisualStatus.Ready, r.Status);
+        Assert.AreEqual(SkillVisualCatalog.SourceH5Placement, r.Source);
+        Assert.AreEqual("l2_5124_skill", r.VisualKey);
+        Assert.AreEqual(1, r.Actions.Count);
+        AssertAction(
+            r.Actions[0],
+            "union_target",
+            "su_acumen_ta",
+            9,
+            true,
+            true,
+            true,
+            0f,
+            CompositePartSpawnTiming.OnAnimationShoot,
+            SkillVisualPartKind.Impact);
+        Assert.AreEqual(EffectAttachmentPoint.TargetCenter, r.Actions[0].Attachment);
+    }
+
     static void AssertFlyingStorm(int skillId, string fly, string explosionSecond, bool secondMulti)
     {
         SkillVisualResolution r = Load().Resolve(skillId, 1, Present);
