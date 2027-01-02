@@ -43,7 +43,7 @@ public static class OfficialAmbientSoundUnits
     {
         if (ambientRandom <= 0)
             return true;
-        return Random.Range(1, 101) <= ambientRandom;
+        return UnityEngine.Random.Range(1, 101) <= ambientRandom;
     }
 
     /// <summary>Outer cutoff of an authored SoundRadius, in Unity meters.</summary>

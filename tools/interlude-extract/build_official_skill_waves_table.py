@@ -18,8 +18,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "l2-unity" / "docs" / "interlude-ref" / "sounds" / "sound-catalog.tsv"
+SOUNDS_RES = ROOT / "l2-unity" / "Assets" / "Resources" / "Data" / "Sounds"
 STREAM = ROOT / "l2-unity" / "Assets" / "StreamingAssets" / "Data" / "Meta" / "Sounds" / "official-waves.tsv"
 DOCS = ROOT / "l2-unity" / "docs" / "interlude-ref" / "sounds" / "official-waves.tsv"
+
+# Official skillsoundgrp tokens that typo the uax wave name; map to the catalog stem only.
+DAT_SKILL_SOUND_ALIASES: list[tuple[str, str, str, str]] = [
+    ("skillsound4", "fiend_archer", "doublewind_explotion", "doublewind_explosion"),
+    ("skillsound2", "antaras", "antaras_creak", "antaras_crack"),
+]
 
 SKILL_PREFIXES = ("skillsound", "SkillSound")
 
@@ -43,6 +50,46 @@ def resources_path_for(package: str, group: str, name: str, colliding: bool) -> 
     else:
         rel = Path("SkillSound") / stem
     return "Data/Sounds/" + rel.as_posix()
+
+
+def resource_file_exists(resources_path: str) -> bool:
+    if not resources_path.startswith("Data/Sounds/"):
+        return False
+    rel = resources_path[len("Data/Sounds/") :]
+    base = SOUNDS_RES / rel
+    if base.is_file():
+        return True
+    for ext in (".wav", ".ogg"):
+        if base.with_suffix(ext).is_file():
+            return True
+    return False
+
+
+def alias_skill_rows(skill_table: list[dict]) -> list[dict]:
+    by_pkg_name = {(r["package"].lower(), r["name"].lower()): r for r in skill_table}
+    extras: list[dict] = []
+    for package, group, alias, canonical in DAT_SKILL_SOUND_ALIASES:
+        key = (package.lower(), canonical.lower())
+        canonical_row = by_pkg_name.get(key)
+        if canonical_row is None:
+            print(
+                f"alias missing canonical package={package} name={canonical} (for {alias})",
+                file=sys.stderr,
+            )
+            continue
+        path = canonical_row["resources_path"]
+        if not resource_file_exists(path):
+            print(f"alias skip missing asset path={path} alias={alias}", file=sys.stderr)
+            continue
+        extras.append(
+            {
+                "package": package,
+                "group": group,
+                "name": alias,
+                "resources_path": path,
+            }
+        )
+    return extras
 
 
 def main() -> int:
@@ -72,20 +119,30 @@ def main() -> int:
             colliding.add(name)
 
     skill_table: list[dict] = []
+    skipped_missing = 0
     for rec in rows:
         if not is_skill_package(rec["package"]):
             continue
         name = rec["name"]
         group = rec.get("group") or ""
         package = rec["package"]
+        path = resources_path_for(package, group, name, name in colliding)
+        if not resource_file_exists(path):
+            skipped_missing += 1
+            print(
+                f"skip skill row missing asset package={package} name={name} path={path}",
+                file=sys.stderr,
+            )
+            continue
         skill_table.append(
             {
                 "package": package,
                 "group": group,
                 "name": name,
-                "resources_path": resources_path_for(package, group, name, name in colliding),
+                "resources_path": path,
             }
         )
+    skill_table.extend(alias_skill_rows(skill_table))
 
     if not STREAM.is_file():
         print(f"missing existing official-waves: {STREAM}", file=sys.stderr)
@@ -117,8 +174,8 @@ def main() -> int:
                 w.writerow(row)
 
     print(
-        f"skill_rows={len(skill_table)} colliding_names={len(colliding)} "
-        f"total_official_waves={len(merged)}"
+        f"skill_rows={len(skill_table)} skipped_missing_assets={skipped_missing} "
+        f"colliding_names={len(colliding)} total_official_waves={len(merged)}"
     )
     # Aqua Swirl / Ice Bolt alias check (Interlude C6 skillsound.uax).
     for name in ("aqua_swirl_cast", "aqua_swirl_shot"):
