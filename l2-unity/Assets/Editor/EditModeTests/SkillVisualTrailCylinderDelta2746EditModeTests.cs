@@ -113,7 +113,7 @@ public sealed class SkillVisualTrailCylinderDelta2746EditModeTests
     }
 
     [Test]
-    public void Target_trail_with_weapon_bone_resolves_cylinder_delta_for_shot_phase()
+    public void Shot_ta_relative_cylinder_uses_target_center_anchor_not_weapon_trail_socket()
     {
         PlayerEntity target = PlayerWithTrailBone(1.0f);
         try
@@ -121,7 +121,7 @@ public sealed class SkillVisualTrailCylinderDelta2746EditModeTests
             var action = new SkillVisualAction
             {
                 AttachOn = 9,
-                Attachment = EffectAttachmentPoint.TargetTrail,
+                Attachment = EffectAttachmentPoint.TargetCenter,
                 RelativeToCylinder = true,
                 OffsetZ = -1f,
                 Phase = "shot",
@@ -130,10 +130,11 @@ public sealed class SkillVisualTrailCylinderDelta2746EditModeTests
 
             Assert.IsTrue(
                 DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(
-                    target, target.transform, EffectAttachmentPoint.TargetTrail, out Vector3 delta));
+                    target, target.transform, EffectAttachmentPoint.TargetCenter, out Vector3 delta));
+            Assert.AreEqual(0f, delta.sqrMagnitude, 0.001f, "_ta shot anchors on cylinder center");
             Assert.IsTrue(
-                SkillVisualPlayback.TryResolveOffset(action, target, 1177, out _));
-            Assert.Less(delta.y, 0f, "target trail socket above cylinder center yields negative Y delta");
+                SkillVisualPlayback.TryResolveOffset(action, target, 1177, out Vector3 offset));
+            Assert.Less(offset.y, 0f, "feet offset from center");
         }
         finally
         {

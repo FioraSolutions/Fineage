@@ -137,5 +137,11 @@ public sealed class SkillVisualEamTrail2142EditModeTests
         Assert.AreEqual(
             EffectAttachmentPoint.TargetTrail,
             SkillVisualAttachOnRules.ResolveAttachOnNineTrail("shot", "el_wind_strike_pr"));
+        Assert.AreEqual(
+            EffectAttachmentPoint.TargetCenter,
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("shot", "wh_shield_ta", onTarget: true));
+        Assert.AreEqual(
+            EffectAttachmentPoint.CasterCenter,
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("shot", "wh_shield_ta", onTarget: false));
     }
 }

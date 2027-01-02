@@ -17,11 +17,20 @@ public static class SkillVisualAttachOnRules
     /// </summary>
     public static EffectAttachmentPoint ResolveAttachOnNineTrail(
         string phase,
-        string effectClass)
+        string effectClass,
+        bool onTarget = true)
     {
         string suffix = EffectClassSuffix(effectClass);
         if (IsShotPhase(phase) && string.Equals(suffix, "_cs", StringComparison.OrdinalIgnoreCase))
             return EffectAttachmentPoint.CasterTrail;
+
+        // Shot/explosion _ta (PHYS_Trailer ground rings / buff application): retail anchors on the pawn
+        // cylinder center, not the EAM_Trail weapon ribbon socket (#2142 / Refs #3536).
+        if ((IsShotPhase(phase) || IsExplosionPhase(phase)) &&
+            string.Equals(suffix, "_ta", StringComparison.OrdinalIgnoreCase))
+        {
+            return onTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
+        }
 
         if (IsShotPhase(phase) || IsExplosionPhase(phase))
             return EffectAttachmentPoint.TargetTrail;

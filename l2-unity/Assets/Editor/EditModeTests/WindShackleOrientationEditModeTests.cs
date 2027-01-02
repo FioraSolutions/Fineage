@@ -116,7 +116,7 @@ public sealed class WindShackleOrientationEditModeTests
         Assert.AreEqual(0f, cast.OffsetY, 1e-4f, "casting offset y");
         Assert.AreEqual(-1f, cast.OffsetZ, 1e-4f, "casting offset z (cylinder units)");
 
-        Assert.AreEqual(EffectAttachmentPoint.TargetTrail, shot.Attachment, "shot attachment");
+        Assert.AreEqual(EffectAttachmentPoint.TargetCenter, shot.Attachment, "shot _ta ring at target cylinder center");
         Assert.AreEqual(0f, shot.OffsetX, 1e-4f, "shot offset x");
         Assert.AreEqual(0f, shot.OffsetY, 1e-4f, "shot offset y");
         Assert.AreEqual(0f, shot.OffsetZ, 1e-4f, "shot offset z");
