@@ -70,9 +70,11 @@ public partial class InputManager : MonoBehaviour
         {
             MoveInput = _moveAction.ReadValue<Vector2>();
             Jump = _jumpAction.WasPerformedThisFrame();
+            JumpHeld = _jumpAction.IsPressed();
             Attack = _attackAction.WasPerformedThisFrame();
             NextTarget = _nextTargetAction.WasPerformedThisFrame();
             Sit = _sitAction.WasPerformedThisFrame();
+            SitHeld = _sitAction.IsPressed();
 
             OpenCharacerStatus = _characterStatusAction.WasPerformedThisFrame();
             OpenInventory = _inventoryAction.WasPerformedThisFrame()

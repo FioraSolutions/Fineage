@@ -28,10 +28,17 @@ public partial class PlayerController : MonoBehaviour
         if (!_isMove)
             return;
 
-        Vector3 characterPosition = VectorUtils.To2D(transform.position);
-        Vector3 targetPosition = VectorUtils.To2D(_movementTarget.GetTarget());
+        bool wyvernFly = PlayerWyvernFlightMovement.IsLocalWyvernFlightActive();
+        Vector3 characterPosition = wyvernFly ? transform.position : VectorUtils.To2D(transform.position);
+        Vector3 targetPosition = wyvernFly
+            ? _movementTarget.GetTarget()
+            : VectorUtils.To2D(_movementTarget.GetTarget());
 
-        if (_movementTarget.NeedsApproach(characterPosition, targetPosition))
+        bool needsApproach = wyvernFly
+            ? _movementTarget.NeedsApproachFly(characterPosition, targetPosition)
+            : _movementTarget.NeedsApproach(characterPosition, targetPosition);
+
+        if (needsApproach)
         {
             _moveTimer += deltaTime;
             SwitchWalkToRun();
@@ -49,7 +56,15 @@ public partial class PlayerController : MonoBehaviour
             if (toTargetDist > 0.0001f && toTargetDist < stepLength)
                 velocity = toTarget / deltaTime;
 
-            velocity.y = ApplyGravity(deltaTime);
+            if (wyvernFly)
+            {
+                velocity = PlayerWyvernFlightMovement.BlendVerticalApproach(
+                    velocity, characterPosition, targetPosition, speed, deltaTime);
+            }
+            else
+            {
+                velocity.y = ApplyGravity(deltaTime);
+            }
 
             // Interlude LineagePawn (APawn): physWalking + calcVelocity set planar
             // velocity toward the destination each tick; physicsRotation (with
@@ -61,7 +76,7 @@ public partial class PlayerController : MonoBehaviour
             _controller.Move(velocity * deltaTime);
 
             PlayerEntity local = DomainPacketServices.LocalPlayer;
-            if (_controller.isGrounded && local != null)
+            if (!wyvernFly && _controller.isGrounded && local != null)
                 PawnGroundingAuthority.NoteWalkRootIfOnSolidGround(local, transform.position);
 
             _isFirst = false;

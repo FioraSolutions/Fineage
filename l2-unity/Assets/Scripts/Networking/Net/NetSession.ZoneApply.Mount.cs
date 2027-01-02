@@ -23,17 +23,7 @@ public sealed partial class NetSession
             if (entity == null)
                 return;
 
-            StriderRideService ride = AnimationPacketServices.StriderRide;
-            if (ride == null)
-            {
-                FineageLog.Error(FineageLogCategory.Net, "ApplyRide: StriderRideService is not bound.");
-                return;
-            }
-
-            if (msg.Action == RideMountAction)
-                ride.TryMount(entity);
-            else if (msg.Action == RideDismountAction)
-                ride.Dismount(entity);
+            MountVisualSync.ApplyRidePacket(entity, msg.Action, msg.MountKind);
         });
     }
 
@@ -43,12 +33,22 @@ public sealed partial class NetSession
             return;
 
         QueueApplyIncomingPacketServices.Queue(() =>
+        {
             ActionAvailabilityPacketServices.Availability.ApplyPlayerActionState(
                 msg.PetOut,
                 msg.MountablePet,
                 msg.Mounted,
                 msg.CanRide,
                 msg.MountKind,
-                msg.PetControlObjectId));
+                msg.PetControlObjectId);
+
+            PlayerEntity local = DomainPacketServices.LocalPlayer;
+            if (local == null)
+                return;
+            if (msg.Mounted)
+                MountVisualSync.ApplyMountKind(local, msg.MountKind);
+            else
+                MountVisualSync.ApplyMountKind(local, InterludeMountKind.None);
+        });
     }
 }

@@ -12,6 +12,8 @@ public sealed partial class StriderRideService : ILateTickable
         if (!_seats.TryGetValue(id, out seat))
             return;
         _seats.Remove(id);
+        ApplyMountFlightMode(seat, enable: false);
+        PlayerMountRideAnim.ReleaseRidingBodyClip(seat.Rider);
         SnapBodyToGroundPose(seat);
         RestoreChildren(seat);
         for (int i = 0; i < seat.HiddenPets.Count; i++)

@@ -49,7 +49,10 @@ public sealed partial class WorldDomainSink : IWorldDomainSink
         _world.UserInfoUpdateCharacter(userInfo);
         PlayerEntity local = DomainPacketServices.LocalPlayer;
         if (local != null)
+        {
             _world.UpdateUserInfo(local, userInfo);
+            MountVisualSync.ApplyMountKind(local, userInfo.MountType);
+        }
     }
 
     public void FlushKnownlist()

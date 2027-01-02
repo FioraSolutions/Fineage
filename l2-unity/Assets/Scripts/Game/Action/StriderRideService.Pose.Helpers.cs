@@ -28,19 +28,29 @@ public sealed partial class StriderRideService
         return world / parent;
     }
 
-    static GameObject LoadStrider()
+    static GameObject LoadMountPrefab(byte mountKind)
     {
-        GameObject[] loaded = Resources.LoadAll<GameObject>(PrefabFolder);
+        string folder = InterludeMountKind.IsFlyingMount(mountKind) ? WyvernPrefabFolder : StriderPrefabFolder;
+        string stem = InterludeMountKind.IsFlyingMount(mountKind) ? "wyvern_m00" : "strider_m00";
+        GameObject[] loaded = Resources.LoadAll<GameObject>(folder);
         GameObject best = null;
         for (int i = 0; i < loaded.Length; i++)
         {
             GameObject go = loaded[i];
-            if (go == null || go.name != "strider_m00")
+            if (go == null || go.name != stem)
                 continue;
-            if (go.GetComponent<Animator>() != null)
+            if (go.GetComponentInChildren<Animator>() != null)
                 return go;
             best = go;
         }
+
+        if (best == null)
+        {
+            Debug.LogError(
+                "[StriderRideService] Missing mount prefab stem='" + stem
+                + "' under Resources/" + folder + " mountKind=" + mountKind + ".");
+        }
+
         return best;
     }
 

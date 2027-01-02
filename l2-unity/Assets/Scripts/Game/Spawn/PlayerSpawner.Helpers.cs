@@ -161,5 +161,7 @@ public sealed partial class PlayerSpawner
             go.AddComponent<NpcCursorManager>();
         if (go.GetComponent<PlayerTeleport>() == null)
             go.AddComponent<PlayerTeleport>();
+        if (go.GetComponent<WyvernFlightVerticalControl>() == null)
+            go.AddComponent<WyvernFlightVerticalControl>();
     }
 }
