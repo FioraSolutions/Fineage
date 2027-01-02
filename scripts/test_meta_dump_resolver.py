@@ -18,15 +18,18 @@ sys.path.insert(0, os.path.join(HERE, "lib"))
 import meta_dump_resolver as resolver  # noqa: E402
 
 
-def _block(name, mesh, x, y, z, yaw=0):
-    return (
+def _block(name, mesh, x, y, z, yaw=0, sway_yaw=None):
+    body = (
         "    Begin Actor Class=StaticMeshActor Name=%s\n"
         "        StaticMesh=StaticMesh'%s'\n"
         "        Location=(X=%s,Y=%s,Z=%s)\n"
         "        Rotation=(Yaw=%d)\n"
-        "        DrawScale=1.000000\n"
-        "    End Actor\n" % (name, mesh, x, y, z, yaw)
+        % (name, mesh, x, y, z, yaw)
     )
+    if sway_yaw is not None:
+        body += "        SwayRotationOrig=(Yaw=%d)\n" % sway_yaw
+    body += "        DrawScale=1.000000\n    End Actor\n"
+    return body
 
 
 def _t3d(*blocks):
@@ -160,6 +163,45 @@ class MetaDumpResolver(unittest.TestCase):
 
             self.assertEqual(len(dump.actors), len(parsed), tile + " actor count")
             self.assertEqual([a.name for a in dump.actors], [a.name for a in parsed], tile + " actor order")
+
+    def test_bake_yaw_uses_sway_field_only_when_mesh_sways(self):
+        mesh_sways = {
+            "field_deco_s.aden_grass.aden_gardengrass002": True,
+            "field_deco_orc_s.orc_rock06": False,
+        }
+        t3d = _t3d(
+            _block("SwayActor", "field_deco_S.Aden_grass.Aden_gardengrass002", 0, 0, 0, 100, 5000),
+            _block("RockActor", "Field_Deco_Orc_S.Orc_Rock06", 1, 0, 0, 1024, 17408),
+        )
+        tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".t3d", delete=False, encoding="utf-8")
+        try:
+            tmp.write(t3d)
+            tmp.close()
+            actors = resolver.parse_t3d_actors(tmp.name, mesh_sways)
+            by_name = {a.name: a for a in actors}
+            self.assertEqual(5000, by_name["SwayActor"].yaw)
+            self.assertEqual(1024, by_name["RockActor"].yaw)
+        finally:
+            os.unlink(tmp.name)
+
+    def test_legacy_t3d_with_only_sway_rotation_uses_it_for_non_sway_meshes(self):
+        mesh_sways = {"field_deco_orc_s.orc_rock06": False}
+        block = (
+            "    Begin Actor Class=StaticMeshActor Name=LegacyRock\n"
+            "        StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock06'\n"
+            "        Location=(X=0,Y=0,Z=0)\n"
+            "        SwayRotationOrig=(Yaw=1024)\n"
+            "        DrawScale=1.000000\n"
+            "    End Actor\n"
+        )
+        tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".t3d", delete=False, encoding="utf-8")
+        try:
+            tmp.write(_t3d(block))
+            tmp.close()
+            actors = resolver.parse_t3d_actors(tmp.name, mesh_sways)
+            self.assertEqual(1024, actors[0].yaw)
+        finally:
+            os.unlink(tmp.name)
 
     def test_resolver_matches_an_independent_block_scan_of_every_t3d(self):
         # Independent of resolver.parse_t3d_actors: split the file on actor blocks with a regex
