@@ -44,6 +44,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     void Awake()
     {
         _profile = CrowdLodProfileCatalog.LoadActive();
+        PawnCrowdVisualCacheInvalidation.Bind(PawnCrowdTierVisualCache.NotifyHierarchyChanged);
         VisibilityPacketServices.Bind(this);
         VisibilityTierRegistry.Bind(GetTier, ShouldShowNameplate, () => _histogramLine);
         WorldHearRangeGate.Bind(AudioWorldGate.IsWithinHearRange);
@@ -59,6 +60,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             VisibilityTierRegistry.Clear();
             WorldHearRangeGate.Clear();
             VisibilityTerrainRegistry.Clear();
+            PawnCrowdVisualCacheInvalidation.Clear();
         }
     }
 
@@ -98,7 +100,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         if (!_indexById.TryGetValue(entityId, out int removeIndex))
             return;
 
-        PawnCrowdDrawVisibility.ReleaseCrowdDrawOverrides(_entries[removeIndex].Root);
+        ReleaseCrowdDrawForRoot(_entries[removeIndex].Root);
 
         int lastIndex = _entries.Count - 1;
         if (removeIndex != lastIndex)
@@ -395,8 +397,28 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             return;
         if (_profile == null)
             _profile = CrowdLodProfileCatalog.LoadActive();
-        CrowdTierVisualPolicy.Apply(root, tier, _profile, IsDyingWithoutHeldPose(root));
-        ApplyCulledDraw(root, tier);
+        PawnCrowdTierVisualCache cache = PawnCrowdTierVisualCache.GetOrCreate(root);
+        if (cache == null)
+        {
+            CrowdTierVisualPolicy.Apply(root, tier, _profile, IsDyingWithoutHeldPose(root));
+            ApplyCulledDraw(root, tier);
+            return;
+        }
+
+        cache.ApplyIfDirty(tier, _profile, IsDyingWithoutHeldPose(root));
+    }
+
+    static void ReleaseCrowdDrawForRoot(Transform root)
+    {
+        if (root == null)
+            return;
+        if (root.TryGetComponent(out PawnCrowdTierVisualCache cache))
+        {
+            cache.ReleaseForRosterRemoval();
+            return;
+        }
+
+        PawnCrowdDrawVisibility.ReleaseCrowdDrawOverrides(root);
     }
 
     // A dead pawn plays its death clip to the held last frame (MonsterStateDeath sets DeathPoseHeld); until then its
