@@ -157,19 +157,22 @@
 /* HUD windows that draw gauges through InterludeWindowLayout (target / party / pet). StatusWnd is native UXML (.il-native-gauge-text). */
 .target-window .il-hud-gauge-bar-label,
 .party-window .il-hud-gauge-bar-label,
-.pet-status-window .il-hud-gauge-bar-label {
+.pet-status-window .il-hud-gauge-bar-label,
+.il-native-pet-status-window .il-hud-gauge-bar-label {
     color: rgb(220, 220, 220);
 }
 
 /* Layout-built NameCtrl (PetStatusWnd.PetName, PartyWnd.PlayerName): same retail HUD face as party-window labels. */
 .pet-status-window .il-hud-name,
+.il-native-pet-status-window .il-hud-name,
 .party-window .il-hud-name {
     color: rgb(220, 220, 220);
     text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.95);
 }
 
 /* PetStatusWnd.StatusIcon tray: 16px faces (PetStatusWnd.uc Info.Size = 16), not the 24px buffer slot class. */
-.pet-status-window .pet-status-icon {
+.pet-status-window .pet-status-icon,
+.il-native-pet-status-window .pet-status-icon {
     width: 16px;
     height: 16px;
     min-width: 16px;
@@ -238,7 +241,8 @@
     flex-grow: 1;
 }
 
-.chat-window .chat-content {
+.chat-window .chat-content,
+.il-native-chat-message-label {
     padding: 1px 4px 1px 4px;
     margin: 0;
     min-width: 0;
@@ -2571,6 +2575,7 @@
 }
 
 .il-native-skill-list-content .skills-tab-root,
+.il-native-skill-list-content .il-native-skill-list-tab-root,
 .il-native-skill-list-content .skills-box-row {
     width: 100%;
     max-width: 100%;
@@ -2578,8 +2583,11 @@
 }
 
 .il-native-skill-list-content .skills-tab-root,
+.il-native-skill-list-content .il-native-skill-list-tab-root,
 .il-native-skill-list-content .skills-tab-root > .unity-group-box,
+.il-native-skill-list-content .il-native-skill-list-tab-root > .unity-group-box,
 .il-native-skill-list-content .skills-tab-root > .unity-visual-element,
+.il-native-skill-list-content .il-native-skill-list-tab-root > .unity-visual-element,
 .il-native-skill-list-content .skills-tab-chrome .unity-group-box,
 .il-native-skill-list-content .skills-tab-chrome .unity-visual-element {
     margin: 0;
@@ -3280,14 +3288,16 @@
     background-color: rgba(0, 0, 0, 0);
 }
 
-.skillbar-horizontal {
+.skillbar-horizontal,
+.il-native-skillbar-horizontal {
     flex-direction: row;
     width: 504px;
     min-width: 504px;
     height: 46px;
 }
 
-.skillbar-vertical {
+.skillbar-vertical,
+.il-native-skillbar-vertical {
     flex-direction: column;
     width: 46px;
     height: 504px;
@@ -10081,7 +10091,8 @@
 }
 
 /* PetWnd host: keep title chrome above xdat plates so close/minimize stay hittable. */
-.pet-window .il-native-interlude-title-bar {
+.pet-window .il-native-interlude-title-bar,
+.il-native-pet-window .il-native-interlude-title-bar {
     position: absolute;
     left: 0;
     top: 0;
@@ -23400,4 +23411,94 @@
 .il-native-sysmsg-dialog-btn {
     height: 20px;
     background-color: rgba(188, 188, 188, 0);
+}
+
+/* #3011 Batch 17: final deferred Game/**/*.uxml — il-native-* anchors for chat row,
+   xdat layout hosts, pet HUD, skill list tab bodies, shortcut bars, trade/enchant shells. */
+
+.il-native-chat-message-label {
+    flex-grow: 0;
+    flex-shrink: 1;
+}
+
+.il-native-item-enchant-window {
+    position: relative;
+    width: 256px;
+    min-width: 256px;
+    height: 401px;
+    min-height: 401px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-trade-window {
+    position: relative;
+    width: 256px;
+    min-width: 256px;
+    height: 471px;
+    min-height: 471px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-join-party-window,
+.il-native-trade-request-window {
+    margin: 0;
+    padding: 0;
+    width: 0;
+    height: 0;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-minimap-window {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-minimap-map-host {
+    position: relative;
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-pet-status-window,
+.il-native-pet-window {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.il-native-skill-list-tab-root {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.il-native-skill-list-tab-active,
+.il-native-skill-list-tab-passive {
+    width: 100%;
+}
+
+.il-native-skillbar-horizontal,
+.il-native-skillbar-vertical {
+    position: relative;
+    flex-grow: 0;
+    flex-shrink: 0;
+    overflow: hidden;
+    background-color: rgba(0, 0, 0, 0);
 }

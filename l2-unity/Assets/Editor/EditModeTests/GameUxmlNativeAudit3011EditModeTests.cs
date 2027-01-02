@@ -11,24 +11,9 @@ public sealed class GameUxmlNativeAudit3011EditModeTests
     const string GameUxmlRoot = "Assets/Resources/Data/UI/_Elements/Game";
 
     /// <summary>
-    /// Windows not yet on il-native-* in UXML (layout shells, xdat-only hosts, or follow-up batches).
-    /// Update when migrating; the test fails if a new unmigrated file appears outside this set.
+    /// Windows not yet on il-native-* in UXML. Empty after batch 17 (#3011 close-out).
     /// </summary>
-    static readonly HashSet<string> DeferredWithoutIlNativePrefix = new(System.StringComparer.Ordinal)
-    {
-        "Assets/Resources/Data/UI/_Elements/Game/Chat/MessageLabelTemplate.uxml",
-        "Assets/Resources/Data/UI/_Elements/Game/ItemEnchant/EnchantWindow.uxml",
-        "Assets/Resources/Data/UI/_Elements/Game/JoinPartyWindow.uxml",
-        "Assets/Resources/Data/UI/_Elements/Game/Map/MapWindow.uxml",
-        "Assets/Resources/Data/UI/_Elements/Game/PetStatusWindow.uxml",
-        "Assets/Resources/Data/UI/_Elements/Game/PetWindow.uxml",
-        "Assets/Resources/Data/UI/_Elements/Game/SkillLearn/TabActive.uxml",
-        "Assets/Resources/Data/UI/_Elements/Game/SkillLearn/TabPassive.uxml",
-        "Assets/Resources/Data/UI/_Elements/Game/Skillbar/SkillBarHorizontal.uxml",
-        "Assets/Resources/Data/UI/_Elements/Game/Skillbar/SkillBarVertical.uxml",
-        "Assets/Resources/Data/UI/_Elements/Game/TradeRequestWindow.uxml",
-        "Assets/Resources/Data/UI/_Elements/Game/TradeWindow.uxml",
-    };
+    static readonly HashSet<string> DeferredWithoutIlNativePrefix = new(System.StringComparer.Ordinal);
 
     static string[] AllGameUxmlPaths() =>
         Directory.GetFiles(GameUxmlRoot, "*.uxml", SearchOption.AllDirectories)

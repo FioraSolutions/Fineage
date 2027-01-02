@@ -1,8 +1,9 @@
 <engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
     <!--
         Hosts the Interlude ItemEnchantWnd (256x401, itemenchant_back, txtTitle, ItemWnd 6x9, btnOK, btnCancel).
         All plate, label, grid and button geometry is placed by InterludeWindowLayout from docs/ui-original/ItemEnchantWnd.json.
         Nothing is authored here: a second tree would fight the xdat placement (two layouts, one window).
     -->
-    <engine:VisualElement name="ItemEnchantWnd" picking-mode="Position" />
+    <engine:VisualElement name="ItemEnchantWnd" class="il-native-item-enchant-window" picking-mode="Position" />
 </engine:UXML>
