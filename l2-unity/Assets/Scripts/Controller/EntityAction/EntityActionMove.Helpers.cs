@@ -99,7 +99,7 @@ public sealed partial class EntityActionMove : IEntityActionProcess
 
         entity.AttackTarget = pawn.transform;
         entity.ActionSlot.Target = pawn;
-        L2PawnRange.TrySnapUserToPacket(entity, dto.ObjPos, "MoveToPawn origin");
+        L2PawnRange.TrySnapUserToPacket(entity, dto.ObjPos, "MoveToPawn origin", pawn);
 
         float stopDistance = dto.Distance > 0.01f ? dto.Distance : 0.1f;
         entity.ActionSlot.PawnDist = stopDistance;

@@ -17,7 +17,8 @@ public sealed partial class EntityActionMove : IEntityActionProcess
 
         if (payload is CharMoveToLocationDto moveDto)
         {
-            L2PawnRange.TrySnapUserToPacket(entity, moveDto.OldPosition, "MoveTo origin");
+            Entity approach = EntityPawnLookup.ResolvePawn(entity, moveDto.NewPosition);
+            L2PawnRange.TrySnapUserToPacket(entity, moveDto.OldPosition, "MoveTo origin", approach);
             StartMoveToPoint(entity, moveDto.NewPosition);
             return;
         }

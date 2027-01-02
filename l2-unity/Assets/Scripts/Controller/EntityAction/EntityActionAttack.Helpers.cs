@@ -7,10 +7,9 @@ public sealed partial class EntityActionAttack : IEntityActionProcess
         if (entity == null || entity.IsDead())
             return;
 
-        EntityActionVisual.CancelMove(entity);
-
         if (payload is ReviveDto)
         {
+            EntityActionVisual.CancelMove(entity);
             EntityActionVisual.PlayRevive(entity);
             return;
         }
@@ -37,11 +36,15 @@ public sealed partial class EntityActionAttack : IEntityActionProcess
                 return;
             }
 
+            bool keepMove = EntityActionVisual.UsesCreatureAnim(entity);
+            if (!keepMove)
+                EntityActionVisual.CancelMove(entity);
+
             entity.InCombat = true;
             entity.AttackTarget = target.transform;
             entity.ActionSlot.Target = target;
             // CharInfoMoveBudgetLog.Compare(entity, "ATK", target, attack.AttackerPos, true);
-            L2PawnRange.TrySnapUserToPacket(entity, attack.AttackerPos, "Attack pos");
+            L2PawnRange.TrySnapUserToPacket(entity, attack.AttackerPos, "Attack pos", target);
             CombatPacketServices.EnsureFacing().TurnOnce(entity.Identity.Id, entity.transform, target.transform);
             // EntityActionCombatLog.Watch(entity);
             // EntityActionCombatLog.LogCiPawn(entity,
