@@ -65,9 +65,10 @@ public static class L2StaticMeshActorMaterialSlots
             }
 
             string[] ueSlotNames = BuildUe2SlotNamesFromPropsRefs(refs);
+            Material[] alignMats = MaterialsForSubmeshAlignment(mats, meshFbxPath, submeshCount);
             int[] submeshToUeSlot = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
                 ueSlotNames,
-                mats,
+                alignMats,
                 submeshCount,
                 meshRef);
 
@@ -316,6 +317,48 @@ public static class L2StaticMeshActorMaterialSlots
         if (nonNull == 1 && refs.Count > 1)
             return new List<string> { lone };
         return refs;
+    }
+
+    static Material[] MaterialsForSubmeshAlignment(Material[] rendererMats, string meshFbxPath, int submeshCount)
+    {
+        if (!NeedsImportMaterialsForAlignment(rendererMats, submeshCount))
+            return rendererMats;
+        Material[] importMats = LoadFbxImportMaterials(meshFbxPath, submeshCount);
+        return importMats ?? rendererMats;
+    }
+
+    static bool NeedsImportMaterialsForAlignment(Material[] rendererMats, int submeshCount)
+    {
+        if (rendererMats == null || rendererMats.Length != submeshCount)
+            return true;
+        for (int i = 0; i < submeshCount; i++)
+        {
+            if (L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(rendererMats[i]))
+                return true;
+        }
+        return false;
+    }
+
+    static Material[] LoadFbxImportMaterials(string meshFbxPath, int submeshCount)
+    {
+        if (string.IsNullOrEmpty(meshFbxPath) || submeshCount <= 0)
+            return null;
+        string path = meshFbxPath.Replace('\\', '/');
+        GameObject fbxRoot = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (fbxRoot == null)
+            return null;
+        MeshRenderer mr = fbxRoot.GetComponentInChildren<MeshRenderer>(true);
+        if (mr == null)
+            return null;
+        Material[] importMats = mr.sharedMaterials;
+        if (importMats == null || importMats.Length != submeshCount)
+            return null;
+        for (int i = 0; i < importMats.Length; i++)
+        {
+            if (importMats[i] == null)
+                return null;
+        }
+        return importMats;
     }
 
     static Material ResolveMaterial(string uePath, string meshPackageFolder, string meshRef, int slot)

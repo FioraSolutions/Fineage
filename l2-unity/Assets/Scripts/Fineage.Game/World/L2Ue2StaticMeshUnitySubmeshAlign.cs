@@ -43,6 +43,9 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
             return mapped;
         }
 
+        if (TryMapBySkippingEmptyUe2Slots(ueMaterialNames, unitySubMeshCount, mapped))
+            return mapped;
+
         if (unityMaterials == null || unityMaterials.Length != unitySubMeshCount)
         {
             throw new InvalidDataException(
@@ -74,6 +77,40 @@ public static class L2Ue2StaticMeshUnitySubmeshAlign
             mapped[u] = ueSlot;
         }
         return mapped;
+    }
+
+    /// <summary>
+    /// UE2 may keep <c>Material=None</c> slots with 0 triangles; Unity FBX import drops them while
+    /// retail props keep the full Materials[] size. Map Unity submesh <c>i</c> to the <c>i</c>th
+    /// non-empty UE2 slot when counts match after removing only empty names (not named empty slots).
+    /// </summary>
+    internal static bool TryMapBySkippingEmptyUe2Slots(
+        IReadOnlyList<string> ueMaterialNames,
+        int unitySubMeshCount,
+        int[] mapped)
+    {
+        if (ueMaterialNames == null || mapped == null || mapped.Length != unitySubMeshCount)
+            return false;
+
+        int empty = 0;
+        for (int i = 0; i < ueMaterialNames.Count; i++)
+        {
+            if (string.IsNullOrEmpty(ueMaterialNames[i]))
+                empty++;
+        }
+
+        if (ueMaterialNames.Count - empty != unitySubMeshCount)
+            return false;
+
+        int u = 0;
+        for (int i = 0; i < ueMaterialNames.Count; i++)
+        {
+            if (string.IsNullOrEmpty(ueMaterialNames[i]))
+                continue;
+            mapped[u++] = i;
+        }
+
+        return u == unitySubMeshCount;
     }
 
     static List<int> TryBuildDedupedSlotOrder(IReadOnlyList<string> ueMaterialNames)
