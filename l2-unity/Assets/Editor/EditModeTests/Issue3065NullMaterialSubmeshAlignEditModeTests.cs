@@ -20,6 +20,9 @@ public sealed class Issue3065NullMaterialSubmeshAlignEditModeTests
     const string OrcFbx = "Assets/Resources/Data/StaticMeshes/Quest_worldcamp_S/Worldcamp_orc03.fbx";
     const string OrcMeshRef = "Quest_worldcamp_S.camp_orc.Worldcamp_orc03";
 
+    const string OrcSymbolFbx = "Assets/Resources/Data/StaticMeshes/orcguild_obj_s/Orcguild_simbol001.fbx";
+    const string OrcSymbolMeshRef = "orcguild_obj_s.Orcguild_simbol001";
+
     const string WallDecoAlignFixture =
         "Assets/Editor/EditModeTests/Fixtures/wall_deco_09_submesh_align.tsv";
 
@@ -39,6 +42,39 @@ public sealed class Issue3065NullMaterialSubmeshAlignEditModeTests
     public void AssignMissingSlots_succeeds_for_Worldcamp_orc03_with_null_renderer_slots()
     {
         RunAssignMissingSlotsWithClearedRenderer(OrcFbx, OrcMeshRef);
+    }
+
+    [Test]
+    public void AssignMissingSlots_succeeds_for_Orcguild_simbol001_none_slot_with_retail_triangles()
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(OrcSymbolFbx);
+        Assert.IsNotNull(prefab, OrcSymbolFbx);
+        GameObject instance = UnityEngine.Object.Instantiate(prefab);
+        try
+        {
+            var mf = instance.GetComponentInChildren<MeshFilter>();
+            var mr = instance.GetComponentInChildren<MeshRenderer>();
+            Assert.IsNotNull(mf);
+            Assert.IsNotNull(mr);
+            const int noneUnitySlot = 9;
+            const int noneUe2Slot = 9;
+            Assert.Greater(mf.sharedMesh.GetIndexCount(noneUnitySlot), 0);
+            Material[] importMats = mr.sharedMaterials;
+            Assert.IsTrue(
+                L2StaticMeshCommittedMatBinding.IsUe2NoneMaterialSlotImporterFork(
+                    importMats[noneUnitySlot], noneUe2Slot));
+
+            mr.sharedMaterials = new Material[importMats.Length];
+            L2StaticMeshActorMaterialSlots.AssignMissingSlots(instance, OrcSymbolFbx, OrcSymbolMeshRef);
+            Assert.IsNotNull(mr.sharedMaterials[noneUnitySlot]);
+            Assert.IsTrue(
+                L2StaticMeshCommittedMatBinding.IsUe2NoneMaterialSlotImporterFork(
+                    mr.sharedMaterials[noneUnitySlot], noneUe2Slot));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(instance);
+        }
     }
 
     [Test]

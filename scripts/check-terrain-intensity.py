@@ -15,11 +15,16 @@ the only source; this guard keeps it honest without the client present:
 
 The per-slice sha256 in the manifest is what `extract_terrain_intensity.py` prints
 from the original package; `--check` in that script re-derives it on the Mac.
+
+Partial map folders may exist without ``*_Intensity.bytes`` while terrain intensity
+bake is pending; those tiles are listed only in the shrink-only
+``scripts/terrain-intensity-pending-baseline.txt``.
 """
 from __future__ import annotations
 
 import gzip
 import hashlib
+import re
 import struct
 import sys
 from pathlib import Path
@@ -27,6 +32,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MAPS = ROOT / "l2-unity/Assets/Resources/Data/Maps"
 MANIFEST = ROOT / "l2-unity/docs/interlude-ref/world/terrain-intensity.tsv"
+PENDING_INTENSITY = ROOT / "scripts/terrain-intensity-pending-baseline.txt"
+MAP_TILE_ID = re.compile(r"^\d{2}_\d{2}$")
 GRID = 257
 CELL_UU = 128.0
 PLANE = GRID * GRID
@@ -35,18 +42,61 @@ TILE_SIZE_UU = 32768.0
 ORIGIN_OFFSET_UU = 16384.0
 
 
-def shipped_tiles() -> list[str]:
-    out = []
+def load_pending_baseline() -> set[str]:
+    if not PENDING_INTENSITY.is_file():
+        raise FileNotFoundError(f"baseline missing: {PENDING_INTENSITY}")
+    out: set[str] = set()
+    for raw in PENDING_INTENSITY.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        if not MAP_TILE_ID.match(line):
+            raise ValueError(f"baseline line is not a map tile id: {line!r}")
+        out.add(line)
+    return out
+
+
+def map_tile_dirs() -> list[str]:
+    out: list[str] = []
     for d in sorted(MAPS.iterdir()):
         name = d.name
-        if (d.is_dir() and len(name) == 5 and name[2] == "_"
-                and name[0:2].isdigit() and name[3:5].isdigit()):
+        if d.is_dir() and MAP_TILE_ID.match(name):
             out.append(name)
     return out
 
 
+def intensity_path(tile: str) -> Path:
+    return MAPS / tile / f"{tile}_Intensity.bytes"
+
+
+def check_pending_baseline(baseline: set[str]) -> list[str]:
+    errors: list[str] = []
+    missing_by_tile: set[str] = set()
+    for tile in map_tile_dirs():
+        if not intensity_path(tile).is_file():
+            missing_by_tile.add(tile)
+    orphans = sorted(missing_by_tile - baseline)
+    if orphans:
+        errors.append(
+            "map tile folder(s) missing terrain intensity grid and not in shrink-only baseline "
+            f"{PENDING_INTENSITY.relative_to(ROOT)}: "
+            + ", ".join(orphans[:12])
+            + (" ..." if len(orphans) > 12 else "")
+        )
+    for tile in sorted(baseline - missing_by_tile):
+        errors.append(
+            f"baseline lists {tile} as pending intensity but {tile}_Intensity.bytes exists — "
+            f"remove its line from {PENDING_INTENSITY.relative_to(ROOT)}"
+        )
+    return errors
+
+
+def shipped_tiles_with_intensity() -> list[str]:
+    return sorted(tile for tile in map_tile_dirs() if intensity_path(tile).is_file())
+
+
 def read_grid(tile: str) -> tuple[float, float, list[float], list[bytes], int]:
-    path = MAPS / tile / f"{tile}_Intensity.bytes"
+    path = intensity_path(tile)
     if not path.exists():
         raise SystemExit(f"ERROR {tile}: {path.name} missing; every shipped tile needs its grid")
     raw = path.read_bytes()
@@ -72,7 +122,7 @@ def read_grid(tile: str) -> tuple[float, float, list[float], list[bytes], int]:
     for s in range(count):
         hours.append(struct.unpack_from("<f", raw, cursor)[0])
         cursor += 4
-        payloads.append(raw[cursor:cursor + PLANE])
+        payloads.append(raw[cursor : cursor + PLANE])
         cursor += PLANE
     for s, hours_value in enumerate(hours):
         want = 1.5 + 3.0 * s
@@ -82,9 +132,16 @@ def read_grid(tile: str) -> tuple[float, float, list[float], list[bytes], int]:
 
 
 def main() -> int:
-    tiles = shipped_tiles()
+    baseline = load_pending_baseline()
+    pending_errors = check_pending_baseline(baseline)
+    if pending_errors:
+        for line in pending_errors:
+            print(line, file=sys.stderr)
+        return 1
+
+    tiles = shipped_tiles_with_intensity()
     if not tiles:
-        raise SystemExit(f"ERROR no tile folders under {MAPS}")
+        raise SystemExit(f"ERROR no tiles with intensity grids under {MAPS}")
 
     origins: dict[tuple[float, float], str] = {}
     rows = []
@@ -94,28 +151,42 @@ def main() -> int:
             if abs(value % TILE_SIZE_UU) > 1e-3:
                 raise SystemExit(
                     f"ERROR {tile}: origin {axis}={value} is not a tile corner "
-                    f"(Location - {ORIGIN_OFFSET_UU:g} lands on the {TILE_SIZE_UU:g} UU grid)")
+                    f"(Location - {ORIGIN_OFFSET_UU:g} lands on the {TILE_SIZE_UU:g} UU grid)"
+                )
         key = (origin_x, origin_y)
         if key in origins:
             raise SystemExit(f"ERROR {tile}: origin {key} already used by {origins[key]}")
         origins[key] = tile
 
-        rows.append("\t".join([
-            tile,
-            str(GRID),
-            f"{CELL_UU:g}",
-            f"{origin_x:g}",
-            f"{origin_y:g}",
-            str(len(hours)),
-            ";".join(f"{h:g}" for h in hours),
-            str(gz_bytes),
-            ";".join(hashlib.sha256(p).hexdigest() for p in payloads),
-        ]))
+        rows.append(
+            "\t".join(
+                [
+                    tile,
+                    str(GRID),
+                    f"{CELL_UU:g}",
+                    f"{origin_x:g}",
+                    f"{origin_y:g}",
+                    str(len(hours)),
+                    ";".join(f"{h:g}" for h in hours),
+                    str(gz_bytes),
+                    ";".join(hashlib.sha256(p).hexdigest() for p in payloads),
+                ]
+            )
+        )
 
-    header = "\t".join([
-        "tile", "grid", "cell_uu", "origin_x_uu", "origin_y_uu",
-        "slice_count", "slice_hours", "bytes_gzip", "slice_sha256",
-    ])
+    header = "\t".join(
+        [
+            "tile",
+            "grid",
+            "cell_uu",
+            "origin_x_uu",
+            "origin_y_uu",
+            "slice_count",
+            "slice_hours",
+            "bytes_gzip",
+            "slice_sha256",
+        ]
+    )
     expected = header + "\n" + "\n".join(rows) + "\n"
     if not MANIFEST.exists():
         raise SystemExit(f"ERROR manifest missing at {MANIFEST}")
@@ -123,9 +194,13 @@ def main() -> int:
     if actual != expected:
         raise SystemExit(
             f"ERROR {MANIFEST.relative_to(ROOT)} does not match the shipped grids; "
-            "re-run tools/interlude-extract/extract_terrain_intensity.py")
+            "re-run tools/interlude-extract/extract_terrain_intensity.py"
+        )
 
-    print(f"[terrain-intensity] {len(tiles)} tiles: grid, origin and manifest match")
+    print(
+        f"[terrain-intensity] {len(tiles)} tiles with grids "
+        f"({len(baseline)} pending in baseline): grid, origin and manifest match"
+    )
     return 0
 
 

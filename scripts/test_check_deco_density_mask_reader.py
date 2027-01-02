@@ -2,7 +2,9 @@
 """Unit tests for #2016 deco density mask reader guard."""
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import sys
 import tempfile
 import unittest
@@ -52,7 +54,8 @@ class DecoDensityMaskReaderGuardTests(unittest.TestCase):
                 guard.DOMAIN_DECO = domain
                 guard.READER = domain / "L2DecoMapReader.cs"
                 guard.BAKE_CORE = domain / "L2DecoArchiveBakeCore.cs"
-                self.assertEqual(1, guard.main())
+                with contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(1, guard.main())
             finally:
                 guard.REPO = old_repo
                 guard.DOMAIN_DECO = old_domain

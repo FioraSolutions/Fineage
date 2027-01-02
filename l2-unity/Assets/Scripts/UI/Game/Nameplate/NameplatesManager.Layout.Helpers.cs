@@ -130,6 +130,7 @@ public partial class NameplatesManager : MonoBehaviour, INameplateRoster
         if (_paintList.Count > 0)
         {
             _textDrawer.Draw(cam, _paintList, _pixelSnap);
+            _crestDrawer?.Draw(cam, _paintList, cam.pixelHeight);
             _castBarDrawer?.Draw(cam, _paintList);
             _questMarkDrawer?.Draw(cam, _paintList);
             _bubbleDrawer.Draw(cam, _paintList);

@@ -49,6 +49,22 @@ public static class L2StaticMeshCommittedMatBinding
         mat == null || IsUrpLitImporterPlaceholder(mat);
 
     /// <summary>
+    /// Retail UE2 <c>Material=None</c> sections still have render triangles; umodel/Blender export names
+    /// those PSK slots <c>material_{slotIndex}</c> and Unity keeps a URP Lit fork under StaticMeshes.
+    /// </summary>
+    public static bool IsUe2NoneMaterialSlotImporterFork(Material mat, int ue2SlotIndex)
+    {
+        if (mat == null || ue2SlotIndex < 0)
+            return false;
+        if (!IsStaticMeshesPackageUrpLitFork(mat))
+            return false;
+        string stem = L2TwoSidedMaterials.BaseName(mat.name);
+        if (string.IsNullOrEmpty(stem))
+            return false;
+        return string.Equals(stem, "material_" + ue2SlotIndex, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// <c>Assets/Resources/...</c> committed mat path from
     /// <see cref="L2StaticMeshMaterialRole.CommittedMatIndexRelative"/> to a
     /// <see cref="Resources.Load{T}"/> path (no extension).

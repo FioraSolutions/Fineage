@@ -219,7 +219,10 @@ python3 scripts/check-dion-nv-wood-material-package.py
 python3 scripts/check-world-bare-texture-alpha-cutout.py --self-test
 python3 scripts/check-world-bare-texture-alpha-cutout.py
 python3 -m unittest -q scripts/test_shader_world_diffuse.py
+python3 -m unittest -q scripts/test_rebake_world_shader_material_albedo.py tools/interlude/test_export_world_shader_missing_diffuses.py
+python3 -m unittest -q tools/interlude/test_export_audit_texture_gaps.py tools/interlude/test_import_audit_texture_gaps.py
 python3 scripts/check-shader-mask-side-albedo.py --self-test
+python3 scripts/check-shader-mask-side-albedo.py
 python3 scripts/check-uu-scale-single-definition.py
 python3 scripts/check-terrain-intensity.py
 python3 scripts/check-terrain-data-layout.py
@@ -230,7 +233,7 @@ python3 scripts/check-major-town-tile-integrity.py --check
 python3 scripts/check-town-tile-geometry.py --self-test
 python3 -m unittest -q scripts/test_check_town_tile_geometry.py
 python3 scripts/check-town-tile-geometry.py --check
-python3 -m unittest -q scripts/test_audit_world_tiles.py
+python3 -m unittest -q scripts/test_audit_world_tiles.py scripts/test_audit_material_texture_gaps.py
 python3 scripts/audit_world_tiles.py --check
 
 backend_contract="${FINEAGE_BACKEND_CONTRACT:-}"

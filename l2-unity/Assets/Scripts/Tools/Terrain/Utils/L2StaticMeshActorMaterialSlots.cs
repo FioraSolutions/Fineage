@@ -103,12 +103,16 @@ public static class L2StaticMeshActorMaterialSlots
 
                 if (propsUeRef == null)
                 {
-                    // Retail StaticMesh props use Material=None for unused UE2 material indices (0 triangles).
+                    // Unused None padding is 0 triangles (#2726). Retail may also keep None on slots
+                    // that still have geometry (umodel PSK material_N); those keep the importer fork.
                     if (sharedMesh != null
                         && i < sharedMesh.subMeshCount
                         && sharedMesh.GetIndexCount(i) > 0
                         && L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(mats[i]))
                     {
+                        if (L2StaticMeshCommittedMatBinding.IsUe2NoneMaterialSlotImporterFork(
+                                mats[i], submeshToUeSlot[i]))
+                            continue;
                         throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + i
                             + " has " + sharedMesh.GetIndexCount(i) + " indices but UE2 Materials[] is None"
                             + " (mesh " + meshFbxPath + ", props " + propsPath + ")");

@@ -325,14 +325,21 @@ def _terrain_meta_findings(tile: str, shipped: set[str]) -> list[Finding]:
     terrain_prefab = root / "UnityTerrain" / f"{tile}.prefab"
     tile_prefab = root / f"{tile}.prefab"
     static_prefab = root / "StaticMeshes.prefab"
-    t3d = root / "Meta" / f"{tile}.t3d"
     terrain_info = root / "Meta" / "TerrainInfo0.txt"
+    try:
+        resolved = meta_dump_resolver.resolve(tile, str(MAPS))
+    except meta_dump_resolver.MetaDumpConflict:
+        findings.append(Finding("terrain_meta", tile, "meta placement dump conflict"))
+        resolved = None
+    t3d_present = bool(
+        resolved and resolved.dump_path and Path(resolved.dump_path).is_file()
+    )
 
     baked_surface = terrain_prefab.is_file() or tile_prefab.is_file()
     has_sma_tree = static_prefab.is_file() and static_prefab.stat().st_size > 200
 
     if baked_surface or has_sma_tree:
-        if not t3d.is_file():
+        if not t3d_present:
             findings.append(Finding("terrain_meta", tile, "missing Meta t3d"))
         if terrain_prefab.is_file() and not terrain_info.is_file():
             findings.append(Finding("terrain_meta", tile, "missing Meta/TerrainInfo0.txt"))
@@ -342,7 +349,7 @@ def _terrain_meta_findings(tile: str, shipped: set[str]) -> list[Finding]:
 
     if has_sma_tree:
         filters = len(MESH_FILTER.findall(static_prefab.read_text(encoding="utf-8", errors="replace")))
-        if filters > 0 and not t3d.is_file():
+        if filters > 0 and not t3d_present:
             findings.append(Finding("terrain_meta", tile, "StaticMeshes.prefab without Meta t3d"))
 
     return findings

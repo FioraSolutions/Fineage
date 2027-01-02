@@ -34,14 +34,18 @@ TEX_SLOT_RE = re.compile(
     r"(- _(?:BaseMap|MainTex):\s*\n\s*m_Texture: )\{fileID: [^}]+\}",
     re.MULTILINE,
 )
-MATERIAL_NAME_RE = re.compile(
-    r"(^--- !u!21 &\d+\r?\nMaterial:.*?^\s*m_Name:\s*).*$",
+MATERIAL_BLOCK_NAME_RE = re.compile(
+    r"(^--- !u!21 &\d+\r?\nMaterial:.*?\n  m_Name:[ \t]*)[^\n]*",
     re.MULTILINE | re.DOTALL,
 )
 
 
 def patch_material_name(text: str, shader_stem: str) -> str:
-    return MATERIAL_NAME_RE.sub(rf"\g<1>{shader_stem}", text, count=1)
+    def repl(m: re.Match[str]) -> str:
+        prefix = m.group(1).rstrip(" \t")
+        return f"{prefix} {shader_stem}"
+
+    return MATERIAL_BLOCK_NAME_RE.sub(repl, text, count=1)
 
 
 def meta_guid(png: Path) -> str | None:
@@ -166,17 +170,30 @@ def patch_mat(mat_path: Path, shader_stem: str, tex_guid: str, two_sided: bool) 
     return True
 
 
+def parse_package_filter(argv: list[str]) -> str | None:
+    for i, arg in enumerate(argv):
+        if arg == "--package" and i + 1 < len(argv):
+            return argv[i + 1]
+    return None
+
+
 def main() -> int:
     dry = "--dry-run" in sys.argv
     cutout_only = "--cutout-only" in sys.argv
+    only_package = parse_package_filter(sys.argv)
     patched = skipped = 0
     for props_path in iter_world_shader_albedo_rebake_props(TEX_ROOT, ROLE_TSV):
         package = props_path.parts[props_path.parts.index("Textures") + 1]
+        if only_package is not None and package.lower() != only_package.lower():
+            continue
         shader_stem = props_path.name[: -len(".props.txt")]
         body = props_path.read_text(encoding="utf-8", errors="replace")
-        ref = diffuse_texture_reference(body)
+        ref = diffuse_texture_reference(body, shader_package=package, textures_root=TEX_ROOT)
         if not ref:
-            continue
+            raise SystemExit(
+                f"ERROR {package}.{shader_stem}: Shader props have no resolvable Diffuse "
+                f"({props_path.relative_to(REPO)})"
+            )
         diffuse_stem = diffuse_short_name(ref)
         png = TEX_ROOT / package / f"{diffuse_stem}.png"
         two_sided = bool(re.search(r"^TwoSided\s*=\s*true", body, re.M | re.I))

@@ -8,4 +8,8 @@
 # check runs.
 #
 # Install locally with: python3 -m pip install -r tools/ui-extract/requirements.txt
+#
+# numpy: `scripts/strip_anim_editor_curves.py` / `tools/anim-keyreduce` (pr-sanity +
+# build-and-test via scripts/ci-client-guards.sh).
 Pillow>=10.0
+numpy>=1.26

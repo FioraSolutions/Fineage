@@ -28,7 +28,10 @@ public partial class TargetWindow
         bool isMobLike = nextKind == TargetKind.Mob || nextKind == TargetKind.Npc || nextKind == TargetKind.Summon;
 
         if (isCharacter)
+        {
             _pledgeClanId = targetData.Identity.ClanId;
+            BindPledgeCrestIds(targetData);
+        }
 
         bool paintedMobPropertyIcons = false;
         if (isMobLike)
@@ -47,7 +50,10 @@ public partial class TargetWindow
         ApplyLayout(layout);
 
         if (layout.ShowPledge)
+        {
             RefreshPledgeLabels();
+            RefreshPledgeCrests();
+        }
 
         if (layout.ShowMobEffectIcons)
             BindEffects(targetData);

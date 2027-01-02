@@ -102,19 +102,6 @@ public partial class ClanWindow
         ZoneCommands.Send(new ClanInviteRequestCommand(target, SelectedPledgeType()));
     }
 
-    void OnClickEditCrest(ClickEvent evt)
-    {
-        if (!NetClanBook.Shared.IsLeader(SelfObjectId()))
-        {
-            ClanUiRequests.RejectLocal(nameof(PledgeCommandKind.SetCrest), "Only the clan leader can change the crest.");
-            return;
-        }
-
-        ClanUiRequests.RejectLocal(
-            nameof(PledgeCommandKind.SetCrest),
-            "Crest file upload UI is not implemented; use RequestSetPledgeCrest from the patched client.");
-    }
-
     void OnClickNotice(ClickEvent evt)
     {
         string notice = NetClanBook.Shared.Notice;
