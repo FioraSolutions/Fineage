@@ -56,7 +56,7 @@ public static class L2StaticMeshCommittedMatBinding
     {
         if (mat == null || ue2SlotIndex < 0)
             return false;
-        if (!IsStaticMeshesPackageUrpLitFork(mat))
+        if (!ShouldReplaceSlotMaterial(mat))
             return false;
         if (!TryGetShaderMaterialName(mat, null, out string stem))
             return false;
