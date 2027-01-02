@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
@@ -10,6 +11,8 @@ public sealed class MobMagicSkillCastPr2EditModeTests
     const int BabyBuffaloSkill = 5186;
     const string MonsterControllerPath =
         "Assets/Resources/Data/Animations/Animator/_Template/Monster_Basic.controller";
+    const string BabyBuffaloOverridePath =
+        "Assets/Resources/Data/Animations/Animator/Monster/baby_buffalo.overrideController";
 
     [OneTimeSetUp]
     public void LoadTables()
@@ -39,6 +42,83 @@ public sealed class MobMagicSkillCastPr2EditModeTests
         AnimationClip clip = InterludeAnimationClipResolver.TryLoadCreatureSkillSequence(
             meshStem, meshStem, meshAnim, "spatk02", null);
         Assert.IsNotNull(clip, "baby_buffalo shipped spatk02 must resolve");
+    }
+
+    [Test]
+    public void Mob_skill_body_clips_clone_per_cast_without_mutating_shared_locomotion_cache()
+    {
+        AnimatorOverrideController source = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(BabyBuffaloOverridePath);
+        Assert.NotNull(source, BabyBuffaloOverridePath);
+        AnimatorOverrideController spawnTemplate = Object.Instantiate(source);
+
+        const string meshStem = "baby_buffalo_m00";
+        string meshAnim = InterludeAnimationClipResolver.ResolveCreatureMeshAnimation(meshStem, null);
+        AnimationClip spatk02 = InterludeAnimationClipResolver.TryLoadCreatureSkillSequence(
+            meshStem, meshStem, meshAnim, "spatk02", null);
+        AnimationClip spatk03 = InterludeAnimationClipResolver.TryLoadCreatureSkillSequence(
+            meshStem, meshStem, meshAnim, "spatk03", null);
+        Assert.NotNull(spatk02, "spatk02 clip");
+        Assert.NotNull(spatk03, "spatk03 clip");
+        Assert.AreNotSame(spatk02, spatk03);
+
+        AnimatorOverrideController locomotion = AnimatorOverrideControllerRuntime.GetOrBuildNpcLocomotionOverride(
+            spawnTemplate,
+            meshStem,
+            null,
+            draft => NpcAnimationClipBinder.PopulateLocomotionOverrides(draft, meshStem, null, spawnTemplate));
+
+        AnimationClip templateSpatk02 = CreatureSkillBodyClipResolver.TemplateClipForState(spawnTemplate, "spatk02");
+        AnimationClip templateSpatk03 = CreatureSkillBodyClipResolver.TemplateClipForState(spawnTemplate, "spatk03");
+        Assert.NotNull(templateSpatk02);
+        Assert.NotNull(templateSpatk03);
+
+        Assert.IsFalse(
+            TryOverrideValue(locomotion, templateSpatk02, out AnimationClip locomotionSpatk02)
+            && locomotionSpatk02 == spatk02,
+            "shared locomotion cache must not store a mob-skill clip on spatk02");
+
+        AnimatorOverrideController skillSpatk02 = AnimatorOverrideControllerRuntime.BuildMobSkillBodyOverride(
+            locomotion, templateSpatk02, spatk02);
+        AnimatorOverrideController skillSpatk03 = AnimatorOverrideControllerRuntime.BuildMobSkillBodyOverride(
+            locomotion, templateSpatk03, spatk03);
+
+        Assert.AreNotSame(locomotion, skillSpatk02);
+        Assert.AreNotSame(locomotion, skillSpatk03);
+        Assert.IsTrue(TryOverrideValue(skillSpatk02, templateSpatk02, out AnimationClip bound02) && bound02 == spatk02);
+        Assert.IsTrue(TryOverrideValue(skillSpatk03, templateSpatk03, out AnimationClip bound03) && bound03 == spatk03);
+
+        AnimatorOverrideController skillAOnSlot = AnimatorOverrideControllerRuntime.BuildMobSkillBodyOverride(
+            locomotion, templateSpatk02, spatk02);
+        AnimatorOverrideController skillBOnSlot = AnimatorOverrideControllerRuntime.BuildMobSkillBodyOverride(
+            locomotion, templateSpatk02, spatk03);
+
+        Assert.IsTrue(TryOverrideValue(skillAOnSlot, templateSpatk02, out AnimationClip clipA) && clipA == spatk02);
+        Assert.IsTrue(TryOverrideValue(skillBOnSlot, templateSpatk02, out AnimationClip clipB) && clipB == spatk03);
+        Assert.AreNotSame(clipA, clipB);
+
+        Object.DestroyImmediate(skillSpatk02);
+        Object.DestroyImmediate(skillSpatk03);
+        Object.DestroyImmediate(skillAOnSlot);
+        Object.DestroyImmediate(skillBOnSlot);
+        Object.DestroyImmediate(spawnTemplate);
+    }
+
+    static bool TryOverrideValue(AnimatorOverrideController controller, AnimationClip key, out AnimationClip value)
+    {
+        value = null;
+        if (controller == null || key == null)
+            return false;
+        var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>(controller.overridesCount);
+        controller.GetOverrides(pairs);
+        for (int i = 0; i < pairs.Count; i++)
+        {
+            if (pairs[i].Key != key)
+                continue;
+            value = pairs[i].Value;
+            return value != null;
+        }
+
+        return false;
     }
 
     [Test]

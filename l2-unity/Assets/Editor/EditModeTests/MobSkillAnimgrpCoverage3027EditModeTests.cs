@@ -36,7 +36,10 @@ public sealed class MobSkillAnimgrpCoverage3027EditModeTests
     [Test]
     public void Every_mobskillanimgrp_body_row_resolves_or_is_listed_as_missing_retail_clip()
     {
+        bool previousIgnore = LogAssert.ignoreFailingMessages;
         LogAssert.ignoreFailingMessages = true;
+        try
+        {
         InterludeAnimationClipResolver.ResetMissingLogForTests();
 
         var gapLines = new List<string>();
@@ -168,7 +171,11 @@ public sealed class MobSkillAnimgrpCoverage3027EditModeTests
         TestContext.WriteLine(
             "MobSkillAnimgrp coverage: mapped=" + mapped + "/" + withSeq + " (" + pct.ToString("F1") + "%)"
             + " proven_retail_absent=" + provenAbsentActual.Count);
-        LogAssert.ignoreFailingMessages = false;
+        }
+        finally
+        {
+            LogAssert.ignoreFailingMessages = previousIgnore;
+        }
     }
 
     static Dictionary<long, string> AllMobSkillSequences()

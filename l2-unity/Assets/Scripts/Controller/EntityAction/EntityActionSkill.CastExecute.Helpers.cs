@@ -124,8 +124,9 @@ public partial class EntityActionSkill
             else
             {
                 bodyPlayback = new CreatureSequencePlayback(creature.Identity, creature.Animator, creature.Animations);
-                CreatureSkillBodyClipApply.TryPrepare(entity, sequence, out _);
-                if (TryResolveCreatureAnimatorState(bodyPlayback, sequence, out _))
+                bool clipPrepared = CreatureSkillBodyClipApply.TryPrepare(entity, sequence, out _);
+                bool stateResolved = TryResolveCreatureAnimatorState(bodyPlayback, sequence, out string resolvedState);
+                if (clipPrepared && stateResolved)
                 {
                     playBody = true;
                     EntityActionVisual.CancelMove(entity);
@@ -134,7 +135,9 @@ public partial class EntityActionSkill
                 {
                     LogCreatureBodySequenceUnavailable(
                         entity, npcId, magic.SkillId, sequence,
-                        "animator=" + creature.Animator.name);
+                        "clipPrepared=" + clipPrepared + " stateResolved=" + stateResolved
+                        + " animator=" + creature.Animator.name
+                        + (stateResolved ? "" : " state=" + (resolvedState ?? "null")));
                 }
             }
         }
@@ -144,11 +147,11 @@ public partial class EntityActionSkill
         if (plan == null)
             return; // ended Broken (logged with id + path)
 
-        if (playBody)
+        if (playBody
+            && MobSkillAnimgrpSequenceCatalog.TryAnimatorStateName(sequence, out string playState))
         {
-            MobSkillAnimgrpSequenceCatalog.TryAnimatorStateName(sequence, out string playState);
             ApplyCreatureMagicCastBodySpeed(creature.Entity, sequence);
-            bodyPlayback.Animations.PlayCreatureAnimation(bodyPlayback.Identity.Id, playState ?? sequence);
+            bodyPlayback.Animations.PlayCreatureAnimation(bodyPlayback.Identity.Id, playState);
         }
     }
 

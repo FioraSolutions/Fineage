@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -26,14 +27,15 @@ public static class CreatureSkillBodyClipApply
             || clip == null)
             return false;
 
-        if (AnimationDataCache.GetOverrideClip(animator, clip.name) == clip)
-            return true;
-
         AnimatorOverrideController source = animator.runtimeAnimatorController as AnimatorOverrideController;
         if (source == null)
             return false;
 
-        AnimationClip template = CreatureSkillBodyClipResolver.TemplateClipForState(source, animatorStateName);
+        AnimatorOverrideController cacheTemplate = ResolveLocomotionCacheTemplate(entity, source);
+        if (cacheTemplate == null)
+            return false;
+
+        AnimationClip template = CreatureSkillBodyClipResolver.TemplateClipForState(cacheTemplate, animatorStateName);
         if (template == null)
         {
             Debug.LogError(
@@ -43,22 +45,26 @@ public static class CreatureSkillBodyClipApply
             return false;
         }
 
-        AnimatorOverrideController built = AnimatorOverrideControllerRuntime.GetOrBuildNpcLocomotionOverride(
-            source,
-            CreatureSkillBodyClipResolver.MeshStem(entity),
-            WeaponSuffix(entity),
-            draft =>
-            {
-                NpcAnimationClipBinder.PopulateLocomotionOverrides(
-                    draft,
-                    CreatureSkillBodyClipResolver.MeshStem(entity),
-                    WeaponSuffix(entity),
-                    source);
-                draft[template] = clip;
-            });
+        if (TryGetBoundSkillClip(source, template, out AnimationClip bound) && bound == clip)
+            return true;
 
-        if (built == null)
+        string meshStem = CreatureSkillBodyClipResolver.MeshStem(entity);
+        string weaponSuffix = WeaponSuffix(entity);
+        if (string.IsNullOrEmpty(meshStem))
             return false;
+
+        AnimatorOverrideController locomotion = AnimatorOverrideControllerRuntime.GetOrBuildNpcLocomotionOverride(
+            cacheTemplate,
+            meshStem,
+            weaponSuffix,
+            draft => NpcAnimationClipBinder.PopulateLocomotionOverrides(
+                draft, meshStem, weaponSuffix, cacheTemplate));
+
+        if (locomotion == null)
+            return false;
+
+        AnimatorOverrideController built = AnimatorOverrideControllerRuntime.BuildMobSkillBodyOverride(
+            locomotion, template, clip);
 
         NetworkAnimationController nac = entity.GetComponent<NetworkAnimationController>();
         if (nac != null)
@@ -67,6 +73,42 @@ public static class CreatureSkillBodyClipApply
             animator.runtimeAnimatorController = built;
 
         return true;
+    }
+
+    static AnimatorOverrideController ResolveLocomotionCacheTemplate(Entity entity, AnimatorOverrideController current)
+    {
+        if (current == null)
+            return null;
+        if (!AnimatorOverrideControllerRuntime.IsMobSkillRuntimeController(current))
+            return current;
+
+        NetworkAnimationController nac = entity.GetComponent<NetworkAnimationController>();
+        if (nac != null && nac.TryGetNpcLocomotionTemplateSource(out AnimatorOverrideController template))
+            return template;
+
+        return current;
+    }
+
+    static bool TryGetBoundSkillClip(
+        AnimatorOverrideController controller,
+        AnimationClip templateSlot,
+        out AnimationClip clip)
+    {
+        clip = null;
+        if (controller == null || templateSlot == null)
+            return false;
+
+        var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(controller.overridesCount);
+        controller.GetOverrides(overrides);
+        for (int i = 0; i < overrides.Count; i++)
+        {
+            if (overrides[i].Key != templateSlot)
+                continue;
+            clip = overrides[i].Value;
+            return clip != null;
+        }
+
+        return false;
     }
 
     static string WeaponSuffix(Entity entity)
