@@ -103,6 +103,32 @@ public sealed class SkillVisualEamTrail2142EditModeTests
     }
 
     [Test]
+    public void Caster_trail_cylinder_center_delta_succeeds_when_weapon_r_bone_present()
+    {
+        var go = new GameObject("trail-cylinder");
+        var pawn = go.AddComponent<PlayerEntity>();
+        pawn.Identity = new EntityIdentity { Id = 43, EntityType = EntityType.Player, PlayerClass = 0 };
+        pawn.Appearance = new PlayerAppearance { Sex = 0, CollisionHeight = 23f, CollisionRadius = 9f };
+        go.AddComponent<CharacterController>();
+        PlayerPawnCollisionApply.BindCharacterController(go, pawn.Appearance);
+        var gearGo = new GameObject("gear");
+        gearGo.transform.SetParent(go.transform, false);
+        var gear = gearGo.AddComponent<PlayerGear>();
+        gear.Initialize(43, CharacterRaceAnimation.MMagic);
+        var weaponBone = new GameObject("Weapon_R_Bone").transform;
+        weaponBone.SetParent(gearGo.transform, false);
+        weaponBone.localPosition = new Vector3(0f, 1.1f, 0f);
+        typeof(Gear).GetField("_rightHandBone", InstanceNonPublic)?.SetValue(gear, weaponBone);
+        typeof(Entity).GetField("_gear", InstanceNonPublic)?.SetValue(pawn, gear);
+
+        Assert.IsTrue(
+            DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(
+                pawn, go.transform, EffectAttachmentPoint.CasterTrail, out _), "#3480 returned false here");
+
+        UnityEngine.Object.DestroyImmediate(go);
+    }
+
+    [Test]
     public void ResolveAttachOnNineTrail_maps_trail_semantics_without_center_enum()
     {
         Assert.AreEqual(
