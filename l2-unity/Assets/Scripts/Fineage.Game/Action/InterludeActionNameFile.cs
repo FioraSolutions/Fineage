@@ -153,6 +153,8 @@ public static class InterludeActionNameFile
                 continue;
             if (!byId.TryGetValue(overlay.Id, out Row target) || target == null)
                 continue;
+            if (!string.IsNullOrEmpty(overlay.Cmd))
+                target.Cmd = overlay.Cmd;
             if (!string.IsNullOrEmpty(overlay.Name))
                 target.Name = overlay.Name;
             if (!string.IsNullOrEmpty(overlay.Desc))
