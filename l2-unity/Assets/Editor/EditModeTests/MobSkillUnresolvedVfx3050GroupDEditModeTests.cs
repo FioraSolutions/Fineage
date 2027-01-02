@@ -18,7 +18,7 @@ public sealed class MobSkillUnresolvedVfx3050GroupDEditModeTests
 
     static readonly int[] StillAllowlistedGroupD =
     {
-        4049, 4228, 5006,
+        5006,
     };
 
     [TestCaseSource(nameof(GroupDReadyCases))]

@@ -197,9 +197,13 @@ Mob skills that only had such rows (for example cubic drain 4050–4055 sharing
 particle actions at level 1. Skill 4165 keeps its `el_ice_dagger_ta` explosion
 after the casting `EtcEffect=4` row is skipped.
 
-Still missing after group D (group E / residual allowlist): 4049 (`m_u000_d`),
-4228 (`NSpear_sp` plus empty shot), 5006 (casting emitter with no serialized
-fields in the dump).
+Group **E** (Mac rebake): LineageEffect leaf classes under
+`Assets/Resources/Data/Effects/imported-missing/` via `write_lineageeffect_uc.py`
+and `L2EffectGeneratorWindow.GenerateListedFoldersCli` (`CreateLeafPrefabsFromFolder`).
+40 mob skills left the allowlist; `4049` / `4228` also became Ready (`m_u000_d`,
+`NSpear_sp`). Still allowlisted: `4584` / `4656` / `4776` (effect class names in
+H5 placement but no export in Interlude `lineageeffect.u`), plus group B `4766` /
+`4771`, group D `5006`, group F `4144` / `4159`.
 
 Skills **4144** and **4159** reference `l2_4614_skill` and `l2_4159_skill` in
 the step-3 table, but those classes are not exported in this client's
