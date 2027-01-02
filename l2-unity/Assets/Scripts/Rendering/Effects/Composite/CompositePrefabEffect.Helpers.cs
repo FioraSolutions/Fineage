@@ -10,7 +10,9 @@ public partial class CompositePrefabEffect : TimedCompositeEffectBase
     {
         WireRenderingPacketServices();
         base.Setup(settings, castData, owner);
-        _visualOwnership = CompositeEffectVisualOwnership.SkillCastPipeline;
+        _visualOwnership = WeaponShotTable.IsStandaloneWeaponShotCompositeTemplate(this)
+            ? CompositeEffectVisualOwnership.StandaloneWeaponShot
+            : CompositeEffectVisualOwnership.SkillCastPipeline;
         InitializeTimedComposite(settings, castData);
         _context = CompositeEffectUtilities.BuildContext(owner, castData);
         _spawnedPartInstances.Clear();

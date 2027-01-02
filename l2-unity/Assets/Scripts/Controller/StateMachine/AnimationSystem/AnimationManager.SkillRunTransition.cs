@@ -6,8 +6,14 @@ public partial class AnimationManager
     public string ResolveSkillRunStanceState(int objectId)
     {
         Entity entity = GetEntity(objectId);
-        bool atkWait = entity is PlayerEntity player && player.isAutoAttack;
-        string logical = atkWait ? AnimationNames.ATK_WAIT.ToString() : AnimationNames.WAIT.ToString();
+        if (entity != null && EntityActionVisual.UsesCreatureAnim(entity) && entity is not UserEntity)
+        {
+            bool atkWait = entity.InCombat;
+            return atkWait ? MonsterAnim.AtkWait : MonsterAnim.Wait;
+        }
+
+        bool playerAtkWait = entity is PlayerEntity player && player.isAutoAttack;
+        string logical = playerAtkWait ? AnimationNames.ATK_WAIT.ToString() : AnimationNames.WAIT.ToString();
         return GetFinalNameAnim(objectId, logical);
     }
 
@@ -41,11 +47,18 @@ public partial class AnimationManager
 
         float duration = SkillRunBlend.ResolveStanceExitSeconds(plan.SkillId, stance, controller);
         BaseAnimationController body = controller as BaseAnimationController;
-        if (body != null && body.IsMotionGraphBound && body.IsCastClipActive)
+        bool creatureSmb = IsCreatureController(objectId);
+        if (body != null && !creatureSmb && body.IsMotionGraphBound && body.IsCastClipActive)
         {
             body.CrossFadeInFixedTime(stance, duration);
             body.BlendOutCastClip(duration);
             SetRecentName(objectId, stance);
+            return;
+        }
+
+        if (creatureSmb)
+        {
+            PlayCreatureAnimation(objectId, stance, duration);
             return;
         }
 

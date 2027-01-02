@@ -41,6 +41,38 @@ public sealed partial class WeaponShotTable
             else if (key.Equals("SpiritPrefab", StringComparison.OrdinalIgnoreCase))
                 _spiritPrefabPaths[section] = value;
         }
+
+        _weaponShotPrefabIds.Clear();
+        foreach (KeyValuePair<string, string> pair in _prefabPaths)
+            RememberWeaponShotResourcePath(pair.Value);
+        foreach (KeyValuePair<string, string> pair in _spiritPrefabPaths)
+            RememberWeaponShotResourcePath(pair.Value);
+        RememberWeaponShotResourcePath("Data/Effects/imported-missing/it_soul_shot_d_ca/it_soul_shot_d_ca_composite");
+        RememberWeaponShotResourcePath("Data/Effects/imported-missing/it_spirit_shot_d_ca/it_spirit_shot_d_ca_composite");
+    }
+
+    void RememberWeaponShotResourcePath(string resourcePath)
+    {
+        if (string.IsNullOrEmpty(resourcePath))
+            return;
+        BaseEffect prefab = Resources.Load<BaseEffect>(resourcePath);
+        if (prefab == null)
+            return;
+        _weaponShotPrefabIds.Add(prefab.GetInstanceID());
+    }
+
+    /// <summary>
+    /// Soulshot / spiritshot composites (including beast it_* shots) are not skill-cast roots — they must not require
+    /// <see cref="SkillCastVisualTag"/> when played through skill visuals or <see cref="EffectManager.PlayEffect"/>.
+    /// </summary>
+    public static bool IsStandaloneWeaponShotCompositeTemplate(BaseEffect effect)
+    {
+        if (effect == null)
+            return false;
+        WeaponShotTable table = TablePacketServices.WeaponShots;
+        if (table == null)
+            table = Instance;
+        return table != null && table._weaponShotPrefabIds.Contains(effect.GetInstanceID());
     }
 
     static string ResolveSection(Gear gear)

@@ -16,6 +16,9 @@ public sealed partial class WeaponShotTable
     readonly Dictionary<string, BaseEffect> _loaded =
         new Dictionary<string, BaseEffect>(StringComparer.OrdinalIgnoreCase);
 
+    readonly HashSet<int> _weaponShotPrefabIds =
+        new HashSet<int>();
+
     [System.Obsolete("Use TablePacketServices.WeaponShots instead")]
         public static WeaponShotTable Instance
     {

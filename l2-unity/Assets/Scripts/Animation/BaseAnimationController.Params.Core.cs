@@ -91,6 +91,8 @@ public partial class BaseAnimationController
 
     void DriveInt(string paramName, int value)
     {
+        if (!AnimatorBoolSet.HasInt(_animator, paramName))
+            return;
         if (paramName == AnimatorUtils.OBJECT_ID)
             _objectId = value;
         _animator.SetInteger(paramName, value);

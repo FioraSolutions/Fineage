@@ -34,6 +34,9 @@ public static class MonsterCrossFade
             return true;
         }
 
+        if (!HasState(controller, stateName))
+            return false;
+
         if (MonsterAnim.IsOneShot(family))
         {
             controller.CrossFadeRestartInFixedTime(stateName, duration);
@@ -55,8 +58,33 @@ public static class MonsterCrossFade
         if (controller == null || string.IsNullOrEmpty(stateName))
             return false;
 
+        if (!HasState(controller, stateName))
+            return false;
+
         float duration = fixedDuration ?? LocomotionCrossFadeSettings.ResolveDuration(stateName, controller);
         controller.CrossFadeInFixedTime(stateName, duration);
         return true;
+    }
+
+    static bool HasState(IAnimationController controller, string stateName)
+    {
+        Animator animator = controller.GetAnimator();
+        if (animator == null || string.IsNullOrEmpty(stateName))
+            return false;
+        if (!animator.isActiveAndEnabled || animator.runtimeAnimatorController == null)
+            return false;
+
+        int hash = Animator.StringToHash(stateName);
+        if (animator.HasState(0, hash))
+            return true;
+
+        Debug.LogError(
+            "[Animation] creature animator missing state=["
+            + stateName
+            + "] controller="
+            + (animator.runtimeAnimatorController != null ? animator.runtimeAnimatorController.name : "null")
+            + " go="
+            + animator.gameObject.name);
+        return false;
     }
 }
