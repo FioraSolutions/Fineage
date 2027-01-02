@@ -56,7 +56,7 @@ public static class NetPrivateStoreProducts
             if (row == null || row.Equipped)
                 continue;
 
-            int type2 = ItemsType.ParceCategory(row.Category);
+            int type2 = Type2FromItemId(row.ItemId);
             products.Add(new Product(
                 0,
                 row.ObjectId,
