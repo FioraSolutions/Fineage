@@ -54,6 +54,9 @@ public partial class EntityActionVisual
             AnimPlayback.RestoreAnimatorSpeed(nac);
         }
 
-        TryPlayCreatureAnim(entity, AnimationNames.DEAD.ToString());
+        string deathState = entity.Identity != null && entity.Identity.InWater
+            ? PlayerSwimAnim.SwimDeath
+            : AnimationNames.DEAD.ToString();
+        TryPlayCreatureAnim(entity, deathState);
     }
 }

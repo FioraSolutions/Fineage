@@ -82,16 +82,6 @@ namespace Fineage.Net.Contract
         public int UpgradeRatio { get; set; } = 1;
     }
 
-    /// <summary>Client → zone: answer a gate open/close confirmation (system messages 1140 / 1141).</summary>
-    public sealed class DoorGateAnswerNetMsg
-    {
-        /// <summary>Yes — open or close the gate.</summary>
-        public const int Yes = 1;
-        /// <summary>No / cancel.</summary>
-        public const int No = 0;
-        public int Response { get; set; }
-    }
-
     /// <summary>Castle lord / chamberlain actions (<see cref="CastleCommandNetMsg.Kind"/>).</summary>
     public static class CastleCommandKind
     {

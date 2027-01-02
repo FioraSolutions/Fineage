@@ -73,6 +73,7 @@ public static class NetPacketApplyPolicy
         RegisterBarrierEntity<DoorStatusNetMsg>(NetOpcode.DoorStatus, m => (ulong)(uint)m.ObjectId);
 
         RegisterDiscardable(NetOpcode.PlaySound);
+        RegisterCoalesceLatest(NetOpcode.SetupGauge, _ => 0L);
     }
 
     public static Disposition GetDisposition(ushort opcode) => ByOpcode[opcode];

@@ -33,10 +33,13 @@ public static class MovementGaitApply
         }
     }
 
-    public static void Apply(Entity entity, bool running, float runSpeed = 0f, float walkSpeed = 0f)
+    public static void Apply(Entity entity, bool running, float runSpeed = 0f, float walkSpeed = 0f, bool? inWater = null)
     {
         if (entity == null || entity.IsDead())
             return;
+
+        if (inWater.HasValue)
+            PawnInWaterAuthority.ApplyInWater(entity, inWater.Value);
 
         if (entity.Identity != null)
             entity.Identity.IsRunning = running;

@@ -69,6 +69,24 @@ public class NetWireContractTests
     }
 
     [Fact]
+    public void SetupGauge_round_trips_color_and_millisecond_pair()
+    {
+        byte[] payload = NetCodec.EncodeSetupGauge(new SetupGaugeNetMsg
+        {
+            Color = SetupGaugeColor.Cyan,
+            CurrentMs = 12000,
+            MaxMs = 60000,
+        });
+
+        Assert.Equal(12, payload.Length);
+
+        SetupGaugeNetMsg decoded = NetCodec.DecodeSetupGauge(payload);
+        Assert.Equal(SetupGaugeColor.Cyan, decoded.Color);
+        Assert.Equal(12000, decoded.CurrentMs);
+        Assert.Equal(60000, decoded.MaxMs);
+    }
+
+    [Fact]
     public void ChangeMoveType_carries_effective_speeds_and_water_flag()
     {
         byte[] payload = NetCodec.EncodeChangeMoveType(new ChangeMoveTypeNetMsg
@@ -426,6 +444,7 @@ public class NetWireContractTests
         Assert.Equal(0x035D, NetOpcode.EtcStatusUpdate);
         Assert.Equal(0x03E1, NetOpcode.ClientSetTime);
         Assert.Equal(0x0400, NetOpcode.DoorGateAnswer);
+        Assert.Equal(0x0402, NetOpcode.SetupGauge);
 
         // Lobby 0x02xx
         Assert.Equal(0x0207, NetOpcode.SelectCharacter);

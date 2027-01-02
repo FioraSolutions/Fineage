@@ -89,6 +89,6 @@ public static partial class NetShortCutReceiver
             return;
         }
 
-        MovementGaitApply.Apply(entity, msg.Running, msg.RunSpeed, msg.WalkSpeed);
+        MovementGaitApply.Apply(entity, msg.Running, msg.RunSpeed, msg.WalkSpeed, msg.InWater);
     }
 }

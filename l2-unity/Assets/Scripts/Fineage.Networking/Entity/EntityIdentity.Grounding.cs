@@ -5,6 +5,9 @@ public partial class EntityIdentity
     /// <summary>Mobius NpcInfo insideZone: 0 normal, 1 water, 2 flying.</summary>
     public byte InsideZone { get; set; }
 
+    /// <summary>Mobius ChangeMoveType: swim gait speeds and swim locomotion clips.</summary>
+    public bool InWater { get; set; }
+
     /// <summary>Mobius NpcInfo trailing isFlying flag.</summary>
     public bool ServerReportsFlying { get; set; }
 

@@ -64,7 +64,7 @@ public sealed partial class NetCommandSender
         if (!TryGetZone(out NetTransport zone))
             return Task.CompletedTask;
         return zone.SendAsync(
-            NetOpcode.EvaluateRequest,
+            NetOpcode.RequestEvaluate,
             NetCodec.EncodeEvaluateRequest(new EvaluateRequestNetMsg { TargetObjectId = targetObjectId }),
             _nextSeq());
     }

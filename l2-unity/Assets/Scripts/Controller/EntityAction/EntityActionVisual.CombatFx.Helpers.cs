@@ -54,8 +54,11 @@ public partial class EntityActionVisual
         if (entity is UserEntity user)
             user.ClearAttackVisual();
 
+        string deathState = entity.Identity.InWater
+            ? PlayerSwimAnim.SwimDeath
+            : PlayerDeathAnim.Death;
         ControllerPacketServices.Animations.PlayExactAnimatorState(
-            entity.Identity.Id, PlayerDeathAnim.Death, alreadyCorpse);
+            entity.Identity.Id, deathState, alreadyCorpse);
     }
 
     /// <summary>

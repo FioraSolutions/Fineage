@@ -324,7 +324,7 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
     {
         WorldClock clock = WorldClockPacketServices.Clock;
         bool night = clock != null && clock.IsNightTime();
-        return OfficialAmbientSoundUnits.IsTypeActive(type, night, isUnderwater: false);
+        return OfficialAmbientSoundUnits.IsTypeActive(type, night, LocalPlayerEnvironmentState.IsLocalUnderwater);
     }
 
     void LogOnce(string key, string message)

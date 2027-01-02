@@ -32,7 +32,7 @@ public sealed class InterludeC6RecommendationsEditModeTests
         byte[] wire = NetCodec.EncodeEvaluateRequest(msg);
         EvaluateRequestNetMsg decoded = NetCodec.DecodeEvaluateRequest(wire);
         Assert.AreEqual(target, decoded.TargetObjectId);
-        Assert.AreEqual(NetOpcode.EvaluateRequest, 0x0401);
+        Assert.AreEqual(NetOpcode.RequestEvaluate, 0x0401);
         Assert.AreEqual(NetOpcode.DoorGateAnswer, 0x0400);
     }
 
