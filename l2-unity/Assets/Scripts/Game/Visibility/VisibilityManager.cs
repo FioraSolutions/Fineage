@@ -39,6 +39,8 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     CrowdDetailTier[] _tierScratch;
     CrowdDetailTier[] _beforeCapScratch;
     CrowdDetailTier[] _beforeFrustumScratch;
+    CrowdDetailTier[] _previousTierScratch;
+    VisibilityCullReason[] _previousReasonScratch;
     VisibilityCullReason[] _reasonScratch;
 
     void Awake()
@@ -229,10 +231,41 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             JobHandle handle = job.Schedule(count, 64);
             handle.Complete();
 
+            CrowdDetailTier[] previousTierScratch = _previousTierScratch;
+            VisibilityCullReason[] previousReasonScratch = _previousReasonScratch;
+            for (int i = 0; i < count; i++)
+            {
+                int id = entityIds[i];
+                previousTierScratch[i] = _tierById.TryGetValue(id, out CrowdDetailTier prevTier)
+                    ? prevTier
+                    : CrowdDetailTier.T1Near;
+                previousReasonScratch[i] = _cullReasonById.TryGetValue(id, out VisibilityCullReason prevReason)
+                    ? prevReason
+                    : VisibilityCullReason.None;
+            }
+
             VisibilityCullReason[] reasonScratch = _reasonScratch;
             for (int i = 0; i < count; i++)
             {
                 tierScratch[i] = (CrowdDetailTier)tiers[i];
+                reasonScratch[i] = VisibilityCullReason.None;
+                if (tierScratch[i] == CrowdDetailTier.TCulled)
+                    reasonScratch[i] = VisibilityCullReason.Distance;
+            }
+
+            VisibilityDecisionPolicy.ApplyPawnDrawDistanceHysteresis(
+                distSq,
+                tierScratch,
+                previousTierScratch,
+                previousReasonScratch,
+                count,
+                tier1Sq,
+                tier2Sq,
+                tier3Sq,
+                pawnDrawSq);
+
+            for (int i = 0; i < count; i++)
+            {
                 reasonScratch[i] = VisibilityCullReason.None;
                 if (tierScratch[i] == CrowdDetailTier.TCulled)
                     reasonScratch[i] = VisibilityCullReason.Distance;
@@ -246,6 +279,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
                 entityIds,
                 distSq,
                 tierScratch,
+                previousTierScratch,
                 count,
                 InterludeVisibilityOptions.RenderCharacterCount,
                 localPlayerIndex: -1);
@@ -331,6 +365,8 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             _tierScratch = new CrowdDetailTier[count];
             _beforeCapScratch = new CrowdDetailTier[count];
             _beforeFrustumScratch = new CrowdDetailTier[count];
+            _previousTierScratch = new CrowdDetailTier[count];
+            _previousReasonScratch = new VisibilityCullReason[count];
             _reasonScratch = new VisibilityCullReason[count];
         }
     }
