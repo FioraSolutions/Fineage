@@ -33,7 +33,7 @@ public partial class MonsterStateDeath : MonsterStateBase
             return;
         if (!animator.GetBool(parameterName))
             return;
-        Animations(animator).StopMonsterCurrentAnimation(
+        Animations(animator)?.StopMonsterCurrentAnimation(
                 AnimatorUtils.GetObjectId(animator), parameterName);
     }
 }

@@ -83,7 +83,7 @@ public partial class ToolTipSimple
             buffTimeLeft,
             ResolveSysString,
             TablePacketServices.SkillNames,
-            SecondsSuffix);
+            BuffRemainingTimeFormatter.ResolveSecondsSuffix());
         _buffTooltipTemplate = template;
         _buffHoverSkillId = instance.SkillID;
     }

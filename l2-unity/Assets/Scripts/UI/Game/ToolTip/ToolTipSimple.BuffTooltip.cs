@@ -87,7 +87,7 @@ public partial class ToolTipSimple
                     _buffTooltipTemplate,
                     remain,
                     ResolveSysString,
-                    SecondsSuffix);
+                    BuffRemainingTimeFormatter.ResolveSecondsSuffix());
             }
 
             if (_contentInside != null && _contentInside.worldBound.height > 0f)
@@ -104,8 +104,6 @@ public partial class ToolTipSimple
             return "[" + id + "]";
         return table.Get(id);
     }
-
-    private static string SecondsSuffix => "s";
 
     private void PositionBuffTooltip(VisualElement anchor)
     {
