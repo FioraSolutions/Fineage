@@ -45,6 +45,34 @@ public sealed class CharacterInfoWindowNativeUxml3011EditModeTests
             Assert.IsNotNull(root.Q<Button>($"MainWndTab{i}"), "tab " + i);
     }
 
+    /// <summary>All five MainWnd tab bodies: Status panel + four host roots for embedded UXML/code views.</summary>
+    [Test]
+    public void Native_CharacterInfo_five_tab_panels_use_native_hosts()
+    {
+        VisualElement root = LoadMainWnd();
+        Assert.IsTrue(root.Q("DetailStatusWnd").ClassListContains("il-native-charinfo-detail"));
+        Assert.IsTrue(root.Q("SkillsHost").ClassListContains("il-native-charinfo-panel-host"));
+        Assert.IsTrue(root.Q("ActionsHost").ClassListContains("il-native-charinfo-panel-host"));
+        Assert.IsTrue(root.Q("ClanHost").ClassListContains("il-native-charinfo-panel-host"));
+        Assert.IsTrue(root.Q("QuestHost").ClassListContains("il-native-charinfo-panel-host"));
+    }
+
+    [Test]
+    public void Native_CharacterInfo_embedded_tab_uxml_uses_il_native_window_classes()
+    {
+        string skillList = File.ReadAllText("Assets/Resources/Data/UI/_Elements/Game/SkillLearn/SkillListWindow.uxml");
+        StringAssert.Contains("il-native-skill-list-window", skillList);
+        StringAssert.Contains("il-native-skill-list-content", skillList);
+
+        string actionWnd = File.ReadAllText("Assets/Resources/Data/UI/_Elements/Game/ActionWindow.uxml");
+        StringAssert.Contains(ActionWindowCatalog.NativeWindowClass, actionWnd);
+        StringAssert.Contains(ActionWindowCatalog.ContentClass, actionWnd);
+
+        string uss = File.ReadAllText(StyleSheetAssetPath);
+        StringAssert.Contains(".il-native-character-info-window #SkillsHost > .il-native-skill-list-content", uss);
+        StringAssert.Contains(".il-native-character-info-window #ActionsHost > .il-native-action-content", uss);
+    }
+
     [Test]
     public void Native_CharacterInfo_gauges_use_percent_fill_hosts()
     {
