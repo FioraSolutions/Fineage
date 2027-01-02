@@ -11,6 +11,7 @@ public partial class SystemMessageWindow : L2PopupWindow
     public void ShowWindowDialogDropdownYesOrNot(string headerText , List<string> list)
     {
         ReplaceWindow(_windowTemplateDropdown);
+        ApplySystemMessageChrome();
 
         UnityEngine.UIElements.Label headerName = _windowEle.Q<UnityEngine.UIElements.Label>("labelText");
         DropdownField dropdown = _windowEle.Q<DropdownField>("comboBox");

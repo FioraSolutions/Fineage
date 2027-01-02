@@ -9,6 +9,7 @@ public static class InterludeHudWindowTitleL10n
         ["TradeWnd"] = "ui.window.trade",
         ["InventoryWnd"] = "ui.window.inventory",
         ["SystemMenuWnd"] = "ui.sysmenu.title",
+        [MapWindowCatalog.LayoutName] = MapWindowCatalog.UiKeyWindowTitle,
     };
 
     public static bool TryGetKey(string layoutName, out string key) =>

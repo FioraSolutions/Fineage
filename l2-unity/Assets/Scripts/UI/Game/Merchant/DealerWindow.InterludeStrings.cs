@@ -27,9 +27,19 @@ public partial class DealerWindow
 
     void OnLocaleChangedForDealer()
     {
-        if (_titleSysstringId <= 0 || _windowEle == null || _windowEle.panel == null)
+        if (_windowEle == null || _windowEle.panel == null)
             return;
-        ApplyWindowTitleSysstring(_titleSysstringId);
+
+        if (IsManageStoreSetup(_productType))
+        {
+            ApplyPanelHeadersForProductType();
+            ApplyConstLabelsForProductType();
+            ApplyPrivateStoreManageChromeVisibility();
+            return;
+        }
+
+        if (_titleSysstringId > 0)
+            ApplyWindowTitleSysstring(_titleSysstringId);
         ApplyPanelHeadersForProductType();
         ApplyConstLabelsForProductType();
         ApplyOkCancelLabels();

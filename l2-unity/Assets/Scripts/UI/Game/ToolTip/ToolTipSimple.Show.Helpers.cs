@@ -33,6 +33,7 @@ public partial class ToolTipSimple : L2PopupWindow, IToolTips
         if (_selectShow != null && _showToolTip != null)
             _showToolTip.Hide(_selectShow);
         _selectShow = null;
+        _visibleTemplate = null;
     }
 
     private IEnumerator StartNewPosition(VisualElement ve)

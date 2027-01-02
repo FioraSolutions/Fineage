@@ -11,5 +11,6 @@ public partial class ShowListWindow : L2PopupWindow
     {
         base.InitWindow(root);
         ShowListWindowChrome.Apply(this, _windowEle);
+        ApplyShowListChrome();
     }
 }

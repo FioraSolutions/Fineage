@@ -157,6 +157,7 @@ public partial class MapWindow : L2PopupWindow
         BringChromeAboveMap("texShadowBottom");
 
         SubscribeGameTimeClock();
+        ApplyMapChrome();
 
         yield return new WaitForEndOfFrame();
     }

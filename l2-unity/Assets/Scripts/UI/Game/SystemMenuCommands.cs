@@ -9,7 +9,7 @@ public static class SystemMenuCommands
                 break;
             case SystemMenuItemId.Macro:
                 InterludeSystemMenuNotImplemented.Log("btnMacro", InterludeSystemMenuNotImplemented.MacroDetail);
-                NetChatFeed.NoteSystem("Macro window is not available in this client build yet.");
+                NetChatFeed.NoteSystem(L10n.Get("ui.sysmenu.macro_unavailable"));
                 break;
             case SystemMenuItemId.Help:
                 InterludeSystemMenuNotImplemented.Log("btnHelpHtml", InterludeSystemMenuNotImplemented.HelpDetail);
@@ -35,7 +35,7 @@ public static class SystemMenuCommands
     public static void OnMacroHotkey()
     {
         InterludeSystemMenuNotImplemented.Log("btnMacro", InterludeSystemMenuNotImplemented.MacroDetail);
-        NetChatFeed.NoteSystem("Macro window is not available in this client build yet.");
+        NetChatFeed.NoteSystem(L10n.Get("ui.sysmenu.macro_unavailable"));
     }
 
     public static void OnCommunityHotkey()

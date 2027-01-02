@@ -44,7 +44,7 @@ public partial class SeedInfoWindow : L2PopupWindow
         _creatorWindow.EventSwitchTabByIndexOfTab += OnSwitchTab;
         AddContent0Footer(_creatorWindow , _footerContainer);
 
-
+        ApplySeedInfoChrome();
 
         OnCenterScreen(_root);
 

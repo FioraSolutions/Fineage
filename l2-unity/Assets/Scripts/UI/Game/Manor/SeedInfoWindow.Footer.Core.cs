@@ -21,10 +21,7 @@ public partial class SeedInfoWindow
         if (footerContainer != null)
         {
             if(_buttonSeeds == null)
-            {
                 _buttonSeeds = (Button)ToolTipsUtils.CloneOne(_buttonTemplate);
-                _buttonSeeds.Q<Label>("ButtonLabel").text = "Buy seeds";
-            }
 
 
             UnRegisterAllButtons();
@@ -42,7 +39,6 @@ public partial class SeedInfoWindow
             if(_buttonHarvst == null)
             {
                 _buttonHarvst = (Button)ToolTipsUtils.CloneOne(_buttonTemplate);
-                _buttonHarvst.Q<Label>("ButtonLabel").text = "Sale of harvest";
             }
             UnRegisterAllButtons();
 
