@@ -3,14 +3,9 @@ using UnityEngine;
 
 public sealed partial class L2PawnRange
 {
-    public static float AdjustSkipMetersStatic() => VectorUtils.ConvertL2UuToMeters(AdjustSkipUu);
-
-    public static float ChaseVisualMaxDriftMetersStatic() =>
-        VectorUtils.ConvertL2UuToMeters(ChaseVisualMaxDriftUu);
-
     public float AdjustSkipMeters()
     {
-        return AdjustSkipMetersStatic();
+        return VectorUtils.ConvertL2UuToMeters(AdjustSkipUu);
     }
 
     public bool IsBow(Entity entity) => CombatStyleEntity.IsRanged(entity);

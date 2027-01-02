@@ -277,6 +277,9 @@ public sealed class NetMainThreadPump
 
         lock (_coalesceSync)
         {
+            if (work.Opcode == NetOpcode.PositionCorrection)
+                BumpBarrierForPreserve(work);
+
             BarrierSnapshot barrierAtPost = ReadBarrierSnapshotForKey(key);
             NetPacketApplyPolicy.TryUnpackCoalesceKey(key, out ushort opcode, out ulong entityId);
             bool movementGroup = NetPacketApplyPolicy.IsMovementGroupOpcode(opcode);
@@ -292,13 +295,7 @@ public sealed class NetMainThreadPump
                 NetPacketApplyPolicy.CoalesceStrategy strategy = NetPacketApplyPolicy.GetCoalesceStrategy(work.Opcode);
                 if (strategy == NetPacketApplyPolicy.CoalesceStrategy.LatestWins)
                 {
-                    if (opcode == NetOpcode.MoveState
-                        && prior.Anchor?.Body is MoveStateMsg priorMove
-                        && work.CoalesceBody is MoveStateMsg incomingMove)
-                    {
-                        MoveStateMsg merged = NetPacketCoalesceMerge.MergeMoveState(priorMove, incomingMove);
-                        work.MergeAnchor.Body = merged;
-                    }
+                    TryMergeLatestWinsMoveState(prior, work, opcode);
 
                     ReleaseSupersededCoalesceAnchor(prior.Anchor, work.MergeAnchor);
                     prior.Apply = work.Apply;
@@ -330,6 +327,18 @@ public sealed class NetMainThreadPump
                 _movementTailByEntity[entityId] = slot;
             _applyOrder.Enqueue(ApplyOrderItem.Coalesce(slot));
         }
+    }
+
+    static void TryMergeLatestWinsMoveState(CoalesceSlot prior, NetQueuedWork work, ushort opcode)
+    {
+        if (opcode != NetOpcode.MoveState || work.MergeAnchor == null)
+            return;
+        if (prior.Anchor?.Body is not MoveStateMsg priorMove || work.CoalesceBody is not MoveStateMsg incomingMove)
+            return;
+        if (priorMove.EntityGeneration != incomingMove.EntityGeneration)
+            return;
+
+        work.MergeAnchor.Body = NetPacketCoalesceMerge.MergeMoveState(priorMove, incomingMove);
     }
 
     bool IsMovementTail(ulong entityId, CoalesceSlot prior) =>

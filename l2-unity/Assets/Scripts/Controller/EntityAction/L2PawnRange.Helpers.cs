@@ -34,44 +34,12 @@ public sealed partial class L2PawnRange
         mover.ActionSlot.CollisionPawn = null;
     }
 
-    /// <summary>
-    /// Non-local pawns only (<see cref="PlayerEntity"/> returns early). Chase preservation applies to
-    /// world creatures interpolating toward a wire cell, not to remote player pawns.
-    /// </summary>
-    public static bool ShouldPreserveChaseVisual(Entity entity, Vector3 wirePos, float legMeters = -1f)
-    {
-        if (entity == null || entity is PlayerEntity || entity is UserEntity)
-            return false;
-        if (!EntityActionVisual.UsesCreatureAnim(entity))
-            return false;
-
-        float drift = VectorUtils.Distance2D(entity.transform.position, wirePos);
-        if (drift <= AdjustSkipMetersStatic())
-            return false;
-        if (drift > ChaseVisualMaxDriftMetersStatic())
-            return false;
-        if (legMeters >= 0f && legMeters < ChaseVisualMinLegMeters)
-            return false;
-        return true;
-    }
-
-    public static bool TrySnapUserToPacket(Entity entity, Vector3 packetPos, string reason) =>
-        TrySnapUserToPacket(entity, packetPos, reason, preserveVisualWhenFar: false);
-
-    /// <param name="preserveVisualWhenFar">
-    /// When true, keep horizontal pose for chasing world creatures and reconcile Y under the current XZ
-    /// via walk-mesh grounding (not the distant wire cell height).
-    /// </param>
-    public static bool TrySnapUserToPacket(
-        Entity entity,
-        Vector3 packetPos,
-        string reason,
-        bool preserveVisualWhenFar)
+    public static bool TrySnapUserToPacket(Entity entity, Vector3 packetPos, string reason)
     {
         if (entity == null || entity is PlayerEntity)
             return false;
 
-        float skipM = AdjustSkipMetersStatic();
+        float skipM = VectorUtils.ConvertL2UuToMeters(AdjustSkipUu);
         float d = VectorUtils.Distance2D(entity.transform.position, packetPos);
         bool farMoved = d > skipM;
 
@@ -85,7 +53,7 @@ public sealed partial class L2PawnRange
         PawnGroundingAuthority.MaybeLogWireGroundMismatch(
             entity.Identity, packetPos, resolved.Root, resolved.WalkableFound);
         entity.Identity.SetServerPosition(resolved.ReplicatedServer);
-        if (resolved.WalkableFound && (!farMoved || !preserveVisualWhenFar))
+        if (resolved.WalkableFound)
             entity.Identity.Position = resolved.Root;
 
         float transformDrift = Mathf.Abs(entity.transform.position.y - resolved.Root.y);
@@ -93,20 +61,12 @@ public sealed partial class L2PawnRange
         if (!farMoved && transformDrift <= 0.05f && wireHeightDrift <= 0.05f)
             return false;
 
-        if (!farMoved || preserveVisualWhenFar)
+        if (!farMoved)
         {
             Vector3 yOnly = entity.transform.position;
-            Vector3 at = entity.transform.position;
-            PawnGroundingAuthority.GroundResolveResult localGround =
-                PawnGroundingAuthority.ResolveWalkRoot(
-                    entity.Identity,
-                    at,
-                    at.y,
-                    entity);
-            if (localGround.WalkableFound)
-                yOnly.y = localGround.Root.y;
+            yOnly.y = resolved.Root.y;
             EntitySpawnShared.ApplyGroundedTransform(entity.gameObject, yOnly, entity.transform.rotation);
-            return transformDrift > 0.05f || wireHeightDrift > 0.05f;
+            return true;
         }
 
         EntitySpawnShared.ApplyGroundedTransform(entity.gameObject, resolved.Root, entity.transform.rotation);

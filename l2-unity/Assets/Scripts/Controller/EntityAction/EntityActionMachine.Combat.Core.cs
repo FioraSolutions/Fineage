@@ -28,7 +28,6 @@ public sealed partial class EntityActionMachine
             entity.AttackTarget = null;
             if (entity.ActionSlot != null)
                 entity.ActionSlot.Target = null;
-            EntityActionAttack.ClearDeferredRemoteMelee(entity);
             EntityActionVisual.CancelMove(entity);
             if (!alreadyCorpse && EntityActionPendingDeath.ShouldDefer(entity))
             {
@@ -61,7 +60,6 @@ public sealed partial class EntityActionMachine
         entity.InCombat = true;
         entity.AttackTarget = null;
         entity.ActionSlot.Target = null;
-        EntityActionAttack.ClearDeferredRemoteMelee(entity);
         L2PawnRange.ClearIgnoredPawn(entity);
         EntityActionVisual.CancelMove(entity);
 
