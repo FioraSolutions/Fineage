@@ -41,6 +41,8 @@ public partial class UserInfoDto
         NetClanBook.Shared.SetLocalClanPrivileges(clanPrivileges);
         int recomLeft = reader.ReadSh();
         int recomHave = reader.ReadSh();
+        _info.Stats.RecomLeft = recomLeft;
+        _info.Stats.RecomHave = recomHave;
         int mountNpcId = reader.ReadI();
         MountNpcId = mountNpcId;
         int inventoryLimit = reader.ReadSh();

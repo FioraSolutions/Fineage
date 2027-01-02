@@ -231,6 +231,13 @@ public sealed partial class FineageZoneTransport
             return true;
         }
 
+        RequestEvaluateCommand netRequestEvaluate = command as RequestEvaluateCommand;
+        if (netRequestEvaluate != null)
+        {
+            Session.SendEvaluateRequest(netRequestEvaluate.TargetObjectId);
+            return true;
+        }
+
         AnswerTradeRequestCommand netAnswerTrade = command as AnswerTradeRequestCommand;
         if (netAnswerTrade != null)
         {

@@ -118,7 +118,9 @@ namespace Fineage.Net.Contract
         public const ushort TradeOfferUpdate = 0x0341;
         public const ushort TradeConfirmState = 0x0342;
         public const ushort TradeFinished = 0x0343;
-        // 0x0344..0x034F reserved (clan WIP)
+        /// <summary>Client → zone: Mobius <c>RequestEvaluate</c> (retail wire <c>0xB9</c>). Body: int32 target object id.</summary>
+        public const ushort EvaluateRequest = 0x034B;
+        // 0x034C..0x034F reserved (clan WIP)
         /// <summary>Client → zone: Mobius ValidatePosition heartbeat (L2 XYZ + heading).</summary>
         public const ushort ValidatePosition = 0x0350;
         /// <summary>Client → zone: Mobius RequestActionUse (0 = sit/stand, 1 = walk/run, 12–14 = social).</summary>

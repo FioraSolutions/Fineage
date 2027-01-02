@@ -51,6 +51,7 @@ namespace Fineage.Net.Contract
             w.WriteInt32(m.Rhand);
             w.WriteInt32(m.Lhand);
             w.WriteInt32(m.MAtkSpd);
+            w.WriteByte(m.RecomHave);
         });
 
         public static EntitySpawnMsg DecodeEntitySpawn(ReadOnlySpan<byte> p)
@@ -133,6 +134,8 @@ namespace Fineage.Net.Contract
             msg.Rhand = r.ReadInt32();
             msg.Lhand = r.ReadInt32();
             msg.MAtkSpd = r.ReadInt32();
+            if (r.Remaining > 0)
+                msg.RecomHave = r.ReadByte();
             return msg;
         }
 
@@ -206,6 +209,8 @@ namespace Fineage.Net.Contract
             w.WriteInt32(m.ClassIndex);
             w.WriteInt32Array(m.Cubics ?? Array.Empty<int>());
             w.WriteByte(m.Team);
+            w.WriteInt32(m.RecomLeft);
+            w.WriteInt32(m.RecomHave);
         });
 
         public static UserInfoNetMsg DecodeUserInfo(ReadOnlySpan<byte> p)
@@ -294,6 +299,12 @@ namespace Fineage.Net.Contract
                 m.Cubics = r.ReadInt32Array();
             if (r.Remaining >= 1)
                 m.Team = r.ReadByte();
+            if (r.Remaining >= 8)
+            {
+                m.RecomLeft = r.ReadInt32();
+                m.RecomHave = r.ReadInt32();
+                m.RecommendationsPresent = true;
+            }
             return m;
         }
 
