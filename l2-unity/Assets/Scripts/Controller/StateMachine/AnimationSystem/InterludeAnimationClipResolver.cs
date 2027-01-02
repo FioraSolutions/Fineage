@@ -334,4 +334,105 @@ public static class InterludeAnimationClipResolver
             mesh = mesh.Substring(slash + 1);
         return ResolveCreatureMeshAnimation(mesh, null);
     }
+
+    /// <summary>Loads a MobSkillAnimgrp <paramref name="mobSkillSeqName"/> clip for a creature mesh (AnimTween + resource take).</summary>
+    public static AnimationClip TryLoadCreatureSkillSequence(
+        string folderStem,
+        string clipFileStem,
+        string meshAnim,
+        string mobSkillSeqName,
+        string weaponSuffix)
+    {
+        if (string.IsNullOrEmpty(folderStem) || string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(mobSkillSeqName))
+            return null;
+        if (string.IsNullOrEmpty(clipFileStem))
+            clipFileStem = folderStem;
+
+        if (!MobSkillAnimgrpSequenceCatalog.TryAnimTweenQuery(mobSkillSeqName, out string query))
+            return null;
+
+        AnimTweenTable table = TablePacketServices.AnimTweens;
+        string effectiveWeapon = NpcAnimationClipBinder.NormalizeWeaponSuffixForMesh(meshAnim, weaponSuffix, table);
+        string animTweenSequence = null;
+        if (table != null && table.TryResolveExactSequence(meshAnim, query, out animTweenSequence))
+        {
+            // plain row
+        }
+        else if (table != null && !string.IsNullOrEmpty(effectiveWeapon))
+        {
+            string weaponQuery = query + "_" + effectiveWeapon;
+            if (!table.TryResolveExactSequence(meshAnim, weaponQuery, out animTweenSequence))
+                table.TryResolveExactSequence(meshAnim, query, out animTweenSequence);
+        }
+
+        if (string.IsNullOrEmpty(animTweenSequence))
+        {
+            LogMissing(
+                "animtween-skill|" + meshAnim + "|" + query,
+                "AnimTween skill sequence meshAnim=" + meshAnim + " mobSkillSeq=[" + mobSkillSeqName + "] query=" + query,
+                null);
+            return null;
+        }
+
+        return LoadCreatureSequenceClip(folderStem, clipFileStem, meshAnim, animTweenSequence);
+    }
+
+    static AnimationClip LoadCreatureSequenceClip(
+        string folderStem, string clipFileStem, string meshAnim, string animTweenSequence)
+    {
+        string take;
+        bool hasTake = InterludeAnimResourceTakeTable.TryGetResourcesTakeNameForMesh(
+            clipFileStem, meshAnim, animTweenSequence, out take);
+        if (!hasTake && !string.Equals(folderStem, clipFileStem, StringComparison.OrdinalIgnoreCase))
+        {
+            hasTake = InterludeAnimResourceTakeTable.TryGetResourcesTakeNameForMesh(
+                folderStem, meshAnim, animTweenSequence, out take);
+        }
+
+        if (!hasTake)
+        {
+            LogMissing(
+                "catalog-skill|" + clipFileStem + "|" + animTweenSequence,
+                "InterludeAnimResourceTake skill row missing mesh=" + clipFileStem
+                + " sequence=" + animTweenSequence
+                + " meshAnim=" + meshAnim,
+                InterludeAnimResourceTakeTable.CatalogPath);
+            return null;
+        }
+
+        var expectedPaths = new List<string>(CreaturePackages.Length * 4);
+        for (int p = 0; p < CreaturePackages.Length; p++)
+        {
+            string folder = "Data/Animations/" + CreaturePackages[p] + "/" + folderStem + "/";
+            AnimationClip clip = LoadExact(AddExpectedPath(expectedPaths, folder, clipFileStem, take));
+            if (clip != null)
+                return clip;
+            if (!string.Equals(clipFileStem, folderStem, StringComparison.OrdinalIgnoreCase))
+            {
+                clip = LoadExact(AddExpectedPath(expectedPaths, folder, folderStem, take));
+                if (clip != null)
+                    return clip;
+            }
+
+            folder = "Data/Animations/" + CreaturePackages[p] + "/" + folderStem + "/Model/";
+            clip = LoadExact(AddExpectedPath(expectedPaths, folder, clipFileStem, take));
+            if (clip != null)
+                return clip;
+            if (!string.Equals(clipFileStem, folderStem, StringComparison.OrdinalIgnoreCase))
+            {
+                clip = LoadExact(AddExpectedPath(expectedPaths, folder, folderStem, take));
+                if (clip != null)
+                    return clip;
+            }
+        }
+
+        LogMissing(
+            "resources-skill|" + clipFileStem + "|" + animTweenSequence,
+            "creature skill animTween=" + animTweenSequence
+            + " folderStem=" + folderStem
+            + " clipStem=" + clipFileStem
+            + " meshAnim=" + meshAnim,
+            string.Join("; ", expectedPaths));
+        return null;
+    }
 }
