@@ -29,6 +29,10 @@ RES = REPO / "l2-unity/Assets/Resources"
 INDEX = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-props-index.tsv"
 ROOTS = (("Textures", "Data/Textures"), ("SysTextures", "Data/SysTextures"), ("StaticMeshes", "Data/StaticMeshes"))
 SUFFIX = ".props.txt"
+_EXTRACT = REPO / "tools" / "interlude-extract"
+if str(_EXTRACT) not in sys.path:
+    sys.path.insert(0, str(_EXTRACT))
+from props_layout_guard import prune_all_flat_duplicates_under  # noqa: E402
 
 
 def rows() -> list[str]:
@@ -66,6 +70,9 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="exit 1 when the index differs from the tree; write nothing")
     args = ap.parse_args(argv)
+    pruned = prune_all_flat_duplicates_under(RES / "Data")
+    if pruned and not args.check:
+        print(f"pruned {pruned} flat props duplicate(s) before indexing")
     text = "package\tname\tkind\tgroup\troot\tresourcePath\n" + "\n".join(rows()) + "\n"
     if args.check:
         current = INDEX.read_text(encoding="utf-8") if INDEX.is_file() else ""

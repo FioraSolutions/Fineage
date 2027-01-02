@@ -212,6 +212,7 @@ public static class L2Ue2MaterialChain
     static readonly HashSet<string> RotatorProps = new HashSet<string>(StringComparer.Ordinal)
     {
         "Material", "Rotation", "TexRotationType", "ConstantRotation",
+        "UOffset", "VOffset", "OscillationRate", "OscillationAmplitude", "OscillationPhase",
     };
 
     /// <summary>
@@ -697,14 +698,16 @@ public static class L2Ue2MaterialChain
     }
 
     /// <summary>
-    /// Camera-space <see cref="TexEnvMap"/> slots (e.g. statue specular cubemaps) use
-    /// <c>TCS_CameraEnvMapCoords</c> + <c>TCN_3DCoords</c> — executed via <see cref="ResolveEnv"/>.
+    /// <see cref="TexEnvMap"/> env slots use 3D coords: camera-space
+    /// (<c>TCS_CameraEnvMapCoords</c>) or world-space (<c>TCS_WorldEnvMapCoords</c>), both executed
+    /// via <see cref="ResolveEnv"/> with <c>TCN_3DCoords</c>.
     /// </summary>
     static bool IsExecutedTexCoordSource(string op, string sourceName)
     {
         if (sourceName == "TCS_NoChange")
             return true;
-        return op == "TexEnvMap" && sourceName == "TCS_CameraEnvMapCoords";
+        return op == "TexEnvMap"
+               && (sourceName == "TCS_CameraEnvMapCoords" || sourceName == "TCS_WorldEnvMapCoords");
     }
 
     static bool IsExecutedTexCoordCount(string op, string countName)

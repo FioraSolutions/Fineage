@@ -48,6 +48,11 @@ SUFFIX = ".props.txt"
 NON_MATERIAL_CLASSES = frozenset({"Texture"})
 MESH_CLASS = "StaticMesh"
 
+_EXTRACT = Path(__file__).resolve().parent
+if str(_EXTRACT) not in sys.path:
+    sys.path.insert(0, str(_EXTRACT))
+from props_layout_guard import flat_export_has_grouped_committed, prune_flat_duplicate_if_grouped  # noqa: E402
+
 
 def _rel(path: Path) -> str:
     try:
@@ -199,6 +204,14 @@ def main(argv: list[str] | None = None) -> int:
                 errors.append(target)
                 continue
             dest, _root = target
+            corpus_pkg = dest.parent
+            prefix = RES / ROOTS[_root]
+            while corpus_pkg.parent != prefix:
+                corpus_pkg = corpus_pkg.parent
+            if flat_export_has_grouped_committed(corpus_pkg, rel):
+                if not args.check:
+                    prune_flat_duplicate_if_grouped(corpus_pkg, rel)
+                continue
             first = claimed.setdefault(dest, src)
             if first != src:
                 errors.append(f"CLASH {_rel(dest)}: both {first} and {src} map here")
