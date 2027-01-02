@@ -18,6 +18,9 @@ public sealed class Issue2725DionNvOpaqueMaterialsEditModeTests
 
     static readonly string[] DionNvBuildingMaterialStems =
     {
+        "di_wood",
+        "di_wood02",
+        "di_wood01c",
         "di_door03",
         "di_wall12",
         "di_wall11",

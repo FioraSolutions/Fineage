@@ -320,7 +320,8 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
         HashSet<int> appliedThisPass,
         ref bool dirty)
     {
-        if (L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(source)
+        if ((L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(source)
+                || L2StaticMeshCommittedMatBinding.ShouldBindCommittedWorldMaterial(source, propsPackage, name))
             && L2StaticMeshCommittedMatBinding.TryLoadCommittedWorldMaterial(propsPackage, name, out Material committed))
             source = committed;
         int sourceId = source.GetInstanceID();

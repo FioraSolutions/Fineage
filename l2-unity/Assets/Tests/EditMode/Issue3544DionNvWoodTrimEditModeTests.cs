@@ -39,7 +39,7 @@ public sealed class Issue3544DionNvWoodTrimEditModeTests
     }
 
     [Test]
-    public void Ambiguous_di_wood_resolves_with_mesh_package_hint()
+    public void Di_wood_resolves_to_dion_northvillage_t_with_nv_mesh_hint()
     {
         Assert.IsTrue(
             L2StaticMeshCommittedMatBinding.TryResolveWorldTexturePackage(
@@ -52,6 +52,73 @@ public sealed class Issue3544DionNvWoodTrimEditModeTests
         StringAssert.StartsWith(
             "Assets/Resources/Data/Textures/dion_northvillage_t/Materials/di_wood.mat",
             matPath);
+    }
+
+    [Test]
+    public void Di_wood_resolves_to_dion_v_tx_with_village_tex_package_hint()
+    {
+        const string dionVTx = "dion_v_tx";
+        Assert.IsTrue(
+            L2StaticMeshCommittedMatBinding.TryResolveWorldTexturePackage(
+                "di_wood",
+                dionVTx,
+                out string propsPackage));
+        Assert.AreEqual(dionVTx, propsPackage);
+        Assert.IsTrue(
+            L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(propsPackage, "di_wood", out string matPath));
+        StringAssert.StartsWith("Assets/Resources/Data/Textures/dion_v_tx/Materials/di_wood.mat", matPath);
+    }
+
+    [Test]
+    public void Ambiguous_di_wood_without_package_hint_logs_error()
+    {
+        LogAssert.Expect(
+            LogType.Error,
+            "[StaticMesh] ambiguous world material di_wood: short name exists in multiple texture packages"
+            + "; pass meshRef texture package hint (e.g. Dion_NorthVillage_S → dion_northvillage_t).");
+        Assert.IsFalse(
+            L2StaticMeshCommittedMatBinding.TryResolveWorldTexturePackage("di_wood", null, out _));
+        Assert.IsTrue(L2StaticMeshMaterialRole.IsAmbiguousPackageShortName("di_wood"));
+    }
+
+    [Test]
+    public void Urp_lit_placeholder_uses_asset_path_only_not_custom_material_names()
+    {
+        string forkPath = "Assets/Resources/Data/StaticMeshes/Dion_V_SX/Materials/di_wood.mat";
+        Material fork = AssetDatabase.LoadAssetAtPath<Material>(forkPath);
+        Assert.IsNotNull(fork);
+        Assert.IsTrue(L2StaticMeshCommittedMatBinding.IsUrpLitImporterPlaceholder(fork));
+        Assert.IsTrue(L2StaticMeshCommittedMatBinding.IsStaticMeshesPackageUrpLitFork(fork));
+
+        string committedPath = $"Assets/Resources/Data/Textures/{Package}/Materials/di_wood.mat";
+        Material committed = AssetDatabase.LoadAssetAtPath<Material>(committedPath);
+        Assert.IsNotNull(committed);
+        Assert.IsFalse(L2StaticMeshCommittedMatBinding.IsUrpLitImporterPlaceholder(committed));
+
+        string syncedFork = $"Assets/Resources/Data/StaticMeshes/{MeshFolder}/Materials/di_wood02.mat";
+        Material mod2xFork = AssetDatabase.LoadAssetAtPath<Material>(syncedFork);
+        Assert.IsNotNull(mod2xFork);
+        Assert.IsFalse(L2StaticMeshCommittedMatBinding.IsUrpLitImporterPlaceholder(mod2xFork));
+    }
+
+    [Test]
+    public void Di_wood_fork_meta_guid_is_new_on_branch()
+    {
+        string metaPath = $"Assets/Resources/Data/StaticMeshes/{MeshFolder}/Materials/di_wood.mat.meta";
+        Assert.IsTrue(File.Exists(Path.Combine(Application.dataPath, "..", metaPath)));
+        string yaml = File.ReadAllText(Path.Combine(Application.dataPath, "..", metaPath));
+        StringAssert.Contains("guid: c80f06ed07b6403eb5169b152da532a6", yaml);
+        string assetsRoot = Path.Combine(Application.dataPath);
+        int duplicateGuidMetaCount = 0;
+        foreach (string hit in Directory.GetFiles(assetsRoot, "*.meta", SearchOption.AllDirectories))
+        {
+            string rel = hit.Replace('\\', '/');
+            if (rel.EndsWith("/" + metaPath.Replace("Assets/", ""), StringComparison.Ordinal))
+                continue;
+            if (File.ReadAllText(hit).Contains("c80f06ed07b6403eb5169b152da532a6"))
+                duplicateGuidMetaCount++;
+        }
+        Assert.AreEqual(0, duplicateGuidMetaCount, "di_wood.mat.meta GUID must not be reused on another asset");
     }
 
     [Test]

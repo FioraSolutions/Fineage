@@ -74,6 +74,19 @@ public static class L2StaticMeshMaterialRole
         return true;
     }
 
+    /// <summary>
+    /// <paramref name="materialName"/> appears under more than one texture package in
+    /// <see cref="IndexRelative"/> (e.g. <c>di_wood</c> in <c>dion_northvillage_t</c> and <c>dion_v_tx</c>).
+    /// </summary>
+    public static bool IsAmbiguousPackageShortName(string materialName)
+    {
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(materialName))
+            return false;
+        string nameKey = materialName.ToLowerInvariant();
+        return _uniquePackageByName.TryGetValue(nameKey, out string found) && found == null;
+    }
+
     public static string Require(string package, string materialName, string context)
     {
         EnsureLoaded();
@@ -103,11 +116,8 @@ public static class L2StaticMeshMaterialRole
     }
 
     /// <summary>
-    /// Maps a static mesh package folder (e.g. <c>Dion_SV_S</c>) to its texture package
-    /// (<c>dion_sv_t</c>) using committed <c>Resources/Data/Textures/</c> folder names.
-    /// </summary>
-    /// <summary>
     /// Texture package for a placed static mesh actor (e.g. <c>Dion_NorthVillage_S.Dion_NV_H02</c> → <c>dion_northvillage_t</c>).
+    /// Uses <see cref="TexturePackageForMeshPackage"/> against the mesh ref's package folder.
     /// </summary>
     public static bool TryGetTexturePackageForMeshRef(string meshRef, out string texturePackage)
     {
@@ -121,6 +131,10 @@ public static class L2StaticMeshMaterialRole
         return !string.IsNullOrEmpty(texturePackage);
     }
 
+    /// <summary>
+    /// Maps a static mesh package folder (e.g. <c>Dion_SV_S</c>) to its texture package
+    /// (<c>dion_sv_t</c>) using committed <c>Resources/Data/Textures/</c> folder names.
+    /// </summary>
     public static string TexturePackageForMeshPackage(string meshPkgFolder)
     {
         if (string.IsNullOrEmpty(meshPkgFolder))
@@ -253,6 +267,7 @@ public static class L2StaticMeshMaterialRole
         _loaded = false;
         _byKey = null;
         _uniqueRoleByName = null;
+        _uniquePackageByName = null;
         _committedMatByRoleKey = null;
         EnsureLoaded();
     }

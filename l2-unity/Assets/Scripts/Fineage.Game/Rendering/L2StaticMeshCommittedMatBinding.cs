@@ -23,15 +23,15 @@ public static class L2StaticMeshCommittedMatBinding
             return false;
         if (!string.Equals(mat.shader.name, UrpLitShaderName, StringComparison.Ordinal))
             return false;
+        return IsUrpLitImporterPlaceholderAtPath(GetMaterialAssetPathOrEmpty(mat), mat, onlyStaticMeshesFork: true);
+    }
+
+    static string GetMaterialAssetPathOrEmpty(Material mat)
+    {
 #if UNITY_EDITOR
-        string path = UnityEditor.AssetDatabase.GetAssetPath(mat);
-        if (string.IsNullOrEmpty(path))
-            return false;
-        path = path.Replace('\\', '/');
-        return path.IndexOf("/Data/StaticMeshes/", StringComparison.Ordinal) >= 0
-            && path.IndexOf("/Materials/", StringComparison.Ordinal) >= 0;
+        return mat == null ? string.Empty : AssetDatabase.GetAssetPath(mat) ?? string.Empty;
 #else
-        return false;
+        return string.Empty;
 #endif
     }
 
@@ -91,23 +91,28 @@ public static class L2StaticMeshCommittedMatBinding
             return false;
         if (!string.Equals(mat.shader.name, UrpLitShaderName, StringComparison.Ordinal))
             return false;
-#if !UNITY_EDITOR
-        // Player: importer forks keep the UE2 stem as material.name on stock URP Lit.
-        return !string.Equals(mat.name, UrpLitShaderName, StringComparison.Ordinal);
-#else
-        string path = AssetDatabase.GetAssetPath(mat);
+        return IsUrpLitImporterPlaceholderAtPath(GetMaterialAssetPathOrEmpty(mat), mat, onlyStaticMeshesFork: false);
+    }
+
+    /// <summary>
+    /// Shared path rule for FBX URP Lit forks under <c>StaticMeshes/*/Materials</c> and uncommitted
+    /// texture-package imports that still carry Unity's default <see cref="UrpLitShaderName"/> object name.
+    /// </summary>
+    static bool IsUrpLitImporterPlaceholderAtPath(string path, Material mat, bool onlyStaticMeshesFork)
+    {
         if (string.IsNullOrEmpty(path))
             return false;
         path = path.Replace('\\', '/');
-        if (path.IndexOf("/Data/StaticMeshes/", StringComparison.Ordinal) >= 0
-            && path.IndexOf("/Materials/", StringComparison.Ordinal) >= 0)
+        bool staticMeshFork = path.IndexOf("/Data/StaticMeshes/", StringComparison.Ordinal) >= 0
+            && path.IndexOf("/Materials/", StringComparison.Ordinal) >= 0;
+        if (onlyStaticMeshesFork)
+            return staticMeshFork;
+        if (staticMeshFork)
             return true;
-        if (path.IndexOf("/Data/Textures/", StringComparison.Ordinal) >= 0
+        return path.IndexOf("/Data/Textures/", StringComparison.Ordinal) >= 0
             && path.IndexOf("/Materials/", StringComparison.Ordinal) >= 0
-            && string.Equals(mat.name, UrpLitShaderName, StringComparison.Ordinal))
-            return true;
-        return false;
-#endif
+            && mat != null
+            && string.Equals(mat.name, UrpLitShaderName, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -127,7 +132,31 @@ public static class L2StaticMeshCommittedMatBinding
         }
         if (L2StaticMeshMaterialRole.TryGetUniquePackage(materialName, out propsPackage))
             return true;
+        if (L2StaticMeshMaterialRole.IsAmbiguousPackageShortName(materialName))
+        {
+            Debug.LogError(
+                "[StaticMesh] ambiguous world material " + materialName
+                + ": short name exists in multiple texture packages"
+                + (string.IsNullOrEmpty(meshTexturePackageHint)
+                    ? "; pass meshRef texture package hint (e.g. Dion_NorthVillage_S → dion_northvillage_t)."
+                    : "; mesh package hint " + meshTexturePackageHint + " has no role row for this material."));
+        }
         return false;
+    }
+
+    /// <summary>
+    /// Player builds: swap stock URP Lit for committed world materials when package + stem resolved.
+    /// </summary>
+    public static bool ShouldBindCommittedWorldMaterial(
+        Material source,
+        string propsPackage,
+        string shaderMaterialName)
+    {
+        if (source == null || source.shader == null || string.IsNullOrEmpty(shaderMaterialName))
+            return false;
+        if (!string.Equals(source.shader.name, UrpLitShaderName, StringComparison.Ordinal))
+            return false;
+        return L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(propsPackage, shaderMaterialName, out _);
     }
 
     /// <summary>UE2 shader/texture basename for props lookup and chain evaluation.</summary>
