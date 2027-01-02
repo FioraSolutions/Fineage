@@ -600,6 +600,8 @@ public static class InterludeWindowLayout
                 elements[i] = element;
                 if (InterludePartyPlayerNameLayout.IsPartyPlayerName(window.name, control))
                     InterludePartyPlayerNameLayout.ApplyPlayerNamePlateRect(resolved, parentIndex, ref size);
+                else if (InterludeSummonStatusNameLayout.IsSummonPetName(window.name, control))
+                    InterludeSummonStatusNameLayout.ApplyPetNamePlateRect(resolved, parentIndex, ref size);
 
                 ApplyRect(window.name, control, element, size);
                 BindTexturesOnce(window.name, control, element);
@@ -618,6 +620,8 @@ public static class InterludeWindowLayout
             // inset from the root paints it on the root. Never both — that would double the strip.
             if (!PaintInsetBodyRails(window, resolved, elements))
                 PaintRootGutterRail(host, window);
+
+            BringLayoutHudNameLabelsToFront(contentHost);
 
             UnclipShotCaptions(host, window.name);
         }
@@ -879,6 +883,22 @@ public static class InterludeWindowLayout
     /// order. Hierarchy order is child order in UI Toolkit, so this is what decides that the plate
     /// is drawn under the window content instead of over it.
     /// </summary>
+    /// <summary>
+    /// NameCtrl captions use the retail HUD face and must stay above plate chrome and the painted left
+    /// frame rail (#3006); both are inserted at the back of the child list during layout.
+    /// </summary>
+    static void BringLayoutHudNameLabelsToFront(VisualElement contentHost)
+    {
+        if (contentHost == null)
+            return;
+
+        if (contentHost is Label hudName && hudName.ClassListContains(InterludeHudNameStyle.ClassName))
+            hudName.BringToFront();
+
+        for (int i = 0; i < contentHost.childCount; i++)
+            BringLayoutHudNameLabelsToFront(contentHost[i]);
+    }
+
     static void SendBackdropsBehindContent(VisualElement contentHost)
     {
         if (contentHost == null)

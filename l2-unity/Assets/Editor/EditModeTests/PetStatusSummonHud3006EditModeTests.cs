@@ -116,13 +116,12 @@ public sealed class PetStatusSummonHud3006EditModeTests
         Label playerName = row.Q<Label>("PlayerName");
         Assert.IsNotNull(playerName);
 
-        // PartyWnd.json: PlayerName x=8 but ClassIcon at x=4 width 11 covers x=4..15 — retail uses left=18 (PartyMemberListWindow.NameLeft).
         Assert.IsTrue(InterludeWindowLayout.TryControlRect("PartyWnd", "PartyStatusWnd0/ClassIcon", out float iconX, out _, out float iconW, out _));
         Assert.AreEqual(4f, iconX, 0.01f);
         Assert.AreEqual(11f, iconW, 0.01f);
 
-        playerName.style.left = PartyNameLeft;
-        Assert.AreEqual(PartyNameLeft, playerName.style.left.value.value, 0.01f);
+        Assert.AreEqual(PartyNameLeft, playerName.style.left.value.value, 0.01f,
+            "layout pass must place PlayerName after the class icon band");
         Assert.IsTrue(playerName.ClassListContains(InterludeHudNameStyle.ClassName));
     }
 
