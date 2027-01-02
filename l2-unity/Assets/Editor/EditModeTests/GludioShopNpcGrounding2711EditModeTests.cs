@@ -123,6 +123,22 @@ public sealed class GludioShopNpcGrounding2711EditModeTests
             float retailFloorY = unity.y;
             Assert.AreEqual(retailFloorY, resolved.y, 0.08f,
                 npcId + " " + name + " must stay on shop floor at server Z, not counter mesh");
+
+            float highestWalkable = float.NegativeInfinity;
+            for (int i = 0; i < walkableYs.Count; i++)
+            {
+                if (walkableYs[i] > highestWalkable)
+                    highestWalkable = walkableYs[i];
+            }
+
+            Assert.Greater(
+                highestWalkable,
+                retailFloorY + 0.4f,
+                name + " probe must see an elevated walkable (counter) above the shop floor");
+            Assert.Greater(
+                Mathf.Abs(resolved.y - highestWalkable),
+                0.4f,
+                npcId + " " + name + " must not snap to the highest walkable (counter top)");
         }
     }
 
