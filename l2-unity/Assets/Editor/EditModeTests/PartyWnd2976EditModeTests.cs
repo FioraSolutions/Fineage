@@ -21,7 +21,11 @@ public sealed class PartyWnd2976EditModeTests
         2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17,
     };
 
+    /// <summary>Interlude debuffs with committed <c>icon.skillNNNN</c> textures (skillgrp debuff column set).</summary>
+    static readonly int[] VerifiedPartyDebuffSkillIds = { 1170, 1201 };
+
     const float NormalTrayIconStepPx = 18f;
+    const float PlateWidthPx = 164f;
 
     IPanel _panel;
     PanelSettings _panelSettings;
@@ -63,6 +67,47 @@ public sealed class PartyWnd2976EditModeTests
         Assert.IsNotNull(root);
         Assert.IsTrue(root.ClassListContains("il-native-party-window"));
         Assert.IsTrue(root.ClassListContains("party-window"));
+    }
+
+    [Test]
+    public void Native_PartyWindowCompact_uxml_loads_il_native_compact_host()
+    {
+        VisualTreeAsset uxml = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/PartyWindowCompact");
+        Assert.IsNotNull(uxml);
+        VisualElement root = uxml.Instantiate().Q("PartyWndCompact");
+        Assert.IsNotNull(root);
+        Assert.IsTrue(root.ClassListContains("il-native-party-window-compact"));
+        Assert.IsTrue(root.ClassListContains("party-window-compact"));
+    }
+
+    [Test]
+    public void Layout_PlayerName_is_in_front_of_class_icon_on_the_plate()
+    {
+        var host = new VisualElement();
+        host.AddToClassList("party-window");
+        Assert.IsTrue(InterludeWindowLayout.Apply(host, "PartyWnd"));
+
+        VisualElement row = host.Q("PartyStatusWnd0");
+        Label name = row.Q<Label>("PlayerName");
+        VisualElement classIcon = row.Q("ClassIcon");
+        Assert.IsNotNull(name);
+        Assert.IsNotNull(classIcon);
+        Assert.Greater(row.IndexOf(name), row.IndexOf(classIcon), "HUD name must paint above the class icon");
+    }
+
+    [Test]
+    public void Layout_PlayerName_width_respects_icon_inset_and_right_margin()
+    {
+        var host = new VisualElement();
+        Assert.IsTrue(InterludeWindowLayout.Apply(host, "PartyWnd"));
+        VisualElement row = host.Q("PartyStatusWnd0");
+        row.style.width = PlateWidthPx;
+        Label name = row.Q<Label>("PlayerName");
+        float expectedWidth =
+            PlateWidthPx
+            - InterludePartyPlayerNameLayout.PlayerNameLeftPx
+            - InterludePartyPlayerNameLayout.PlayerNameRightInsetPx;
+        Assert.AreEqual(expectedWidth, name.style.width.value.value, 0.01f);
     }
 
     [Test]
@@ -131,6 +176,67 @@ public sealed class PartyWnd2976EditModeTests
         if (hpFill <= 0f || float.IsNaN(hpFill))
             hpFill = fill.style.width.value.value;
         Assert.AreEqual(0f, hpFill, 0.51f);
+    }
+
+    [Test]
+    public void Live_member_plate_cp_hp_mp_bars_match_ratios()
+    {
+        BuildLiveWindow();
+        var list = MakeList(1, leaderObjectId: 4001);
+        list.Members[0].CurCp = 20;
+        list.Members[0].MaxCp = 40;
+        list.Members[0].CurHp = 150;
+        list.Members[0].MaxHp = 200;
+        list.Members[0].CurMp = 25;
+        list.Members[0].MaxMp = 100;
+        Refresh(list);
+
+        VisualElement row = Row(0);
+        AssertBarFillRatio(row, "barCP__fill", "barCP", 0.5f);
+        AssertBarFillRatio(row, "barHP__fill", "barHP", 0.75f);
+        AssertBarFillRatio(row, "barMP__fill", "barMP", 0.25f);
+    }
+
+    [Test]
+    public void Live_bind_reapplies_retail_hud_name_style_on_member_rows()
+    {
+        BuildLiveWindow();
+        Refresh(MakeList(1, leaderObjectId: 4100));
+        Label name = Row(0).Q<Label>("PlayerName");
+        Assert.IsTrue(name.ClassListContains(InterludeHudNameStyle.ClassName));
+        Assert.IsTrue(InterludeHudNameStyle.IsRetailLightText(name.style.color.value));
+        Assert.AreEqual(WhiteSpace.NoWrap, name.style.whiteSpace.value);
+    }
+
+    [Test]
+    public void Live_debuff_tray_mode_shows_debuff_icons()
+    {
+        EditModeSkillgrp.Bind();
+        for (int i = 0; i < VerifiedPartyDebuffSkillIds.Length; i++)
+        {
+            int skillId = VerifiedPartyDebuffSkillIds[i];
+            Skillgrp row = TablePacketServices.SkillGrps.GetSkill(skillId, 1);
+            Assert.IsNotNull(row, "precondition: skillgrp row for debuff skill " + skillId);
+            Assert.AreNotEqual(0, row.Debuff, "skill " + skillId + " must be a debuff for StatusIconDebuff");
+            Assert.IsTrue(
+                Resources.Load<Texture2D>("Data/SysTextures/Icon/skill" + skillId) != null,
+                "precondition: committed icon texture for skill " + skillId);
+        }
+
+        BuildLiveWindow();
+        Refresh(MakeList(2, leaderObjectId: 1000));
+        SetBuffMode(2);
+
+        var effects = new List<EffectHolder>(VerifiedPartyDebuffSkillIds.Length);
+        for (int i = 0; i < VerifiedPartyDebuffSkillIds.Length; i++)
+            effects.Add(new EffectHolder(VerifiedPartyDebuffSkillIds[i], 0, 60));
+
+        _window.ApplyMemberSpelled(1001, effects);
+
+        VisualElement tray = Row(1).Q("StatusIconDebuff");
+        Assert.AreEqual(DisplayStyle.Flex, tray.style.display.value);
+        Assert.AreEqual(VerifiedPartyDebuffSkillIds.Length, tray.childCount);
+        Assert.AreEqual(DisplayStyle.None, Row(1).Q("StatusIconBuff").style.display.value);
     }
 
     [Test]
@@ -332,5 +438,24 @@ public sealed class PartyWnd2976EditModeTests
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         panel.GetType().GetMethod("ApplyStyles", flags)?.Invoke(panel, null);
         panel.GetType().GetMethod("ValidateLayout", flags)?.Invoke(panel, null);
+    }
+
+    static void AssertBarFillRatio(VisualElement row, string fillName, string trackName, float expectedRatio)
+    {
+        VisualElement fill = row.Q(fillName);
+        VisualElement track = row.Q(trackName);
+        Assert.IsNotNull(fill);
+        Assert.IsNotNull(track);
+
+        float trackWidth = track.resolvedStyle.width;
+        if (trackWidth <= 0f || float.IsNaN(trackWidth))
+            trackWidth = track.style.width.value.value;
+
+        float fillWidth = fill.resolvedStyle.width;
+        if (fillWidth <= 0f || float.IsNaN(fillWidth))
+            fillWidth = fill.style.width.value.value;
+
+        Assert.Greater(trackWidth, 0f, trackName + " track width");
+        Assert.AreEqual(expectedRatio, fillWidth / trackWidth, 0.06f, fillName + " fill ratio");
     }
 }

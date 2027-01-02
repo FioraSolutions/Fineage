@@ -390,8 +390,7 @@ public partial class PartyMemberListWindow : L2Window
         if (row.Name != null)
         {
             row.Name.pickingMode = PickingMode.Ignore;
-            row.Name.style.unityTextAlign = TextAnchor.MiddleLeft;
-            row.Name.style.whiteSpace = WhiteSpace.NoWrap;
+            InterludeHudNameStyle.Apply(row.Name);
         }
 
         SetVisible(row.ClassIcon, false);
