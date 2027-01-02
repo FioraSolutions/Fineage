@@ -159,7 +159,7 @@ def _uses_type_name(fragment: str, name: str) -> bool:
     return bool(
         re.search(
             rf"(?:\btypeof\({re.escape(name)}\)|AddComponent<{re.escape(name)}>|"
-            rf"\bis\s+{re.escape(name)}\b|{re.escape(name)}\.|{re.escape(name)}\()",
+            rf"\bis\s+{re.escape(name)}\b|\b{re.escape(name)}\.|\b{re.escape(name)}\()",
             fragment,
         )
     )
