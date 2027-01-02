@@ -150,7 +150,7 @@ public sealed class SkillVisualEamTrail2142EditModeTests
                 SkillVisualAttachOnRules.RetailOverheadAggroPuffClass,
                 onTarget: true));
         Assert.AreEqual(
-            EffectAttachmentPoint.TargetCenter,
+            EffectAttachmentPoint.TargetTrail,
             SkillVisualAttachOnRules.ResolveAttachOnNineTrail("casting", "ph_song_of_earth_ta", onTarget: true));
         Assert.AreEqual(
             EffectAttachmentPoint.TargetTrail,
@@ -164,13 +164,18 @@ public sealed class SkillVisualEamTrail2142EditModeTests
     }
 
     [Test]
-    public void Song_of_earth_casting_ta_maps_to_target_center_not_weapon_trail()
+    public void Song_of_earth_casting_ta_maps_to_target_trail_same_as_phenomenon_dance_rows()
     {
         SkillVisualResolution r = LoadCatalog().Resolve(264, 1, Present);
         SkillVisualAction ta = Find(r, "ph_song_of_earth_ta");
         Assert.AreEqual(9, ta.AttachOn);
         Assert.IsTrue(ta.OnTarget);
-        Assert.AreEqual(EffectAttachmentPoint.TargetCenter, ta.Attachment);
-        Assert.AreNotEqual(EffectAttachmentPoint.CasterTrail, ta.Attachment);
+        Assert.AreEqual(EffectAttachmentPoint.TargetTrail, ta.Attachment);
+
+        SkillVisualResolution dance = LoadCatalog().Resolve(271, 1, Present);
+        SkillVisualAction danceTa = Find(dance, "ph_dance_of_warrior_ta");
+        Assert.AreEqual(ta.Attachment, danceTa.Attachment);
+        Assert.AreEqual(ta.OnTarget, danceTa.OnTarget);
+        Assert.AreEqual(ta.OffsetZ, danceTa.OffsetZ, 0.001f);
     }
 }

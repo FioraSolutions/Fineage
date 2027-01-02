@@ -5,10 +5,10 @@ client resolver (SkillVisualCatalog + SkillVisualPlayback) as of this change.
 
 **Refs #3569 / #2746:** `attach_on=9` PHYS_Trailer `_ta` on shot/explosion/union_target
 maps to cylinder center on caster or skill target (buff rings). Casting/channeling
-`ph_song_*` / potion `_ta` rows stay on cylinder center; casting `ph_dance_*` phenomenon
-dances keep EAM_Trail on the attach pawn (`TargetTrail` / `CasterTrail` per
-`bSpawnOnTarget`). Generator launch table uses the same `SkillVisualAttachOnRules`
-path as runtime.
+`_ta` rows use EAM_Trail (`TargetTrail` / `CasterTrail` per `b_spawn_on_target`);
+`ph_song_*` and `ph_dance_*` casting rows are byte-identical in placement (attach 9,
+offset (0,0,-1), b_relative_to_cylinder=1). Generator launch table uses the same
+`SkillVisualAttachOnRules` path as runtime.
 Field names are the original Unreal properties, not invented aliases.
 
 - SkillVisualEffect entries with actions: 238

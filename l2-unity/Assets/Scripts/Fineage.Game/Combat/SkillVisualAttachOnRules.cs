@@ -31,16 +31,14 @@ public static class SkillVisualAttachOnRules
             return EffectAttachmentPoint.CasterTrail;
 
         // _ta (PHYS_Trailer): shot/explosion/union_target buff rings use cylinder center (#3536 / #3569).
-        // Casting/channeling phenomenon dances (ph_dance_*) keep EAM_Trail on the attach pawn weapon ribbon
-        // (red sword overhead during BD dance); songs/potions stay on cylinder center (#2746).
+        // Casting/channeling rows with attach_on=9 trail (skill-effect-placement) share the same fields for
+        // ph_song_* and ph_dance_*; both use EAM_Trail on the attach pawn, not cylinder center (#2746 / #3572).
         if (string.Equals(suffix, "_ta", StringComparison.OrdinalIgnoreCase))
         {
             if (IsShotLikeImpactPhase(phase))
                 return onTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
-
-            if (IsCastBoundPhase(phase) && UsesPhenomenonDanceWeaponTrail(effectClass))
+            if (IsCastBoundPhase(phase))
                 return onTarget ? EffectAttachmentPoint.TargetTrail : EffectAttachmentPoint.CasterTrail;
-
             return onTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
         }
 
@@ -156,11 +154,6 @@ public static class SkillVisualAttachOnRules
         IsShotPhase(phase) ||
         IsExplosionPhase(phase) ||
         string.Equals(phase, "union_target", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>Interlude phenomenon dance cast VFX (skill.usk ph_dance_*_ta, AttachOn trail).</summary>
-    internal static bool UsesPhenomenonDanceWeaponTrail(string effectClass) =>
-        !string.IsNullOrEmpty(effectClass) &&
-        effectClass.StartsWith("ph_dance_", StringComparison.OrdinalIgnoreCase);
 
     static bool TryParseUeRotatorComponent(string text, out float value)
     {

@@ -14,7 +14,7 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
 
     static readonly (int SkillId, string EffectClass, EffectAttachmentPoint Expected)[] AttachNineTaSamples =
     {
-        (264, "ph_song_of_earth_ta", EffectAttachmentPoint.TargetCenter),
+        (264, "ph_song_of_earth_ta", EffectAttachmentPoint.TargetTrail),
         (1040, "wh_shield_ta", EffectAttachmentPoint.TargetCenter),
         (3, "p_u002_a", EffectAttachmentPoint.TargetOverHead),
         (1177, "el_wind_strike_ca", EffectAttachmentPoint.CasterTrail),
@@ -56,7 +56,7 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
     }
 
     [Test]
-    public void Placement_table_attach_nine_ta_rows_never_map_to_trail_sockets()
+    public void Shot_like_attach_nine_ta_rows_never_map_to_trail_sockets()
     {
         PlacementTable table = PlacementTable.Load(DocsPath(PlacementRelative));
         SkillVisualCatalog catalog = LoadInterludeCatalog();
@@ -67,6 +67,8 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
                 continue;
             if (!row.EffectClass.EndsWith("_ta", StringComparison.OrdinalIgnoreCase))
                 continue;
+            if (!IsShotLikePlacementPhase(row.Phase))
+                continue;
 
             SkillVisualResolution resolution = catalog.Resolve(row.SkillId, 1, _ => true);
             if (resolution.Status != SkillVisualStatus.Ready)
@@ -76,9 +78,8 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
             if (action == null)
                 continue;
 
-            if ((action.Attachment == EffectAttachmentPoint.CasterTrail ||
-                 action.Attachment == EffectAttachmentPoint.TargetTrail) &&
-                !SkillVisualAttachOnRules.UsesPhenomenonDanceWeaponTrail(row.EffectClass))
+            if (action.Attachment == EffectAttachmentPoint.CasterTrail ||
+                action.Attachment == EffectAttachmentPoint.TargetTrail)
             {
                 violations.Add(
                     "skill=" + row.SkillId.ToString(CultureInfo.InvariantCulture) +
@@ -148,13 +149,13 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
     [Test]
     public void Generator_and_runtime_attach_nine_trail_agree_on_launch_phases()
     {
-        foreach ((string launchPhase, string effectClass, bool onTarget, bool allowTrail) in new[]
+        foreach ((string launchPhase, string effectClass, bool onTarget, EffectAttachmentPoint expected) in new[]
                  {
-                     ("ShotAction", "el_wind_strike_pr", true, false),
-                     ("CastingAction", "ph_song_of_earth_ta", true, false),
-                     ("CastingAction", "ph_dance_of_warrior_ta", true, true),
-                     ("ExplosionAction", "el_wind_strike_ta", true, false),
-                     ("ShotAction", "wh_shield_ta", false, false),
+                     ("ShotAction", "el_wind_strike_pr", true, EffectAttachmentPoint.TargetTrail),
+                     ("CastingAction", "ph_song_of_earth_ta", true, EffectAttachmentPoint.TargetTrail),
+                     ("CastingAction", "ph_dance_of_warrior_ta", true, EffectAttachmentPoint.TargetTrail),
+                     ("ExplosionAction", "el_wind_strike_ta", true, EffectAttachmentPoint.TargetCenter),
+                     ("ShotAction", "wh_shield_ta", false, EffectAttachmentPoint.CasterCenter),
                  })
         {
             string runtimePhase = SkillVisualAttachOnRules.NormalizeLaunchPhase(launchPhase);
@@ -162,16 +163,14 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
                 runtimePhase,
                 effectClass,
                 onTarget);
-            if (allowTrail)
-            {
-                Assert.AreEqual(EffectAttachmentPoint.TargetTrail, point, launchPhase + " " + effectClass);
-                continue;
-            }
-
-            Assert.AreNotEqual(EffectAttachmentPoint.CasterTrail, point, launchPhase + " " + effectClass);
-            Assert.AreNotEqual(EffectAttachmentPoint.TargetTrail, point, launchPhase + " " + effectClass);
+            Assert.AreEqual(expected, point, launchPhase + " " + effectClass);
         }
     }
+
+    static bool IsShotLikePlacementPhase(string phase) =>
+        string.Equals(phase, "shot", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(phase, "explosion", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(phase, "union_target", StringComparison.OrdinalIgnoreCase);
 
     static SkillVisualAction FindAction(SkillVisualResolution r, string effectClass)
     {
