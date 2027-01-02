@@ -418,7 +418,7 @@ public static class L2EffectGeneratorMaterialConfigurator
     {
         SetFloat(material, "_SpawnMode", 3f);
         SetFloat(material, "_MotionMode", ResolveMotionMode(emitter));
-        SetFloat(material, "_OrientationMode", ResolveOrientationMode(emitter.UseDirectionAs));
+        SetFloat(material, "_OrientationMode", ResolveSpriteOrientationMode(emitter));
         SetFloat(material, "_PtvdMode", ResolvePtvdMode(emitter.GetVelocityDirectionFrom));
         SetFloat(material, "_SizeMode", emitter.UniformSize ? 0f : 1f);
         SetFloat(material, "_SpinMode", emitter.SpinParticles ? 1f : 0f);
@@ -460,7 +460,7 @@ public static class L2EffectGeneratorMaterialConfigurator
             SetFloat(material, "_StaticSubdivision", 2f);
         }
 
-        float orientation = ResolveOrientationMode(emitter.UseDirectionAs);
+        float orientation = ResolveSpriteOrientationMode(emitter);
         if (orientation > 1.5f && orientation < 2.5f)
         {
             Vector3 ue = emitter.HasProjectionNormal
@@ -1274,6 +1274,30 @@ public static class L2EffectGeneratorMaterialConfigurator
                 key.RelativeValue.y,
                 key.RelativeValue.z));
         }
+    }
+
+    static float ResolveSpriteOrientationMode(UcEmitterDefinition emitter)
+    {
+        float mode = ResolveOrientationMode(emitter.UseDirectionAs);
+        if (mode >= 0.5f)
+            return mode;
+
+        if (TryGetHorizontalPolarPhiRing(emitter))
+            return 2f;
+
+        return 0f;
+    }
+
+    /// <summary>
+    /// UE <c>StartLocationPolarRange.Y</c> locked to 90° spawns on the horizontal plane; sprites lie in that plane (PTDU_Normal).
+    /// </summary>
+    static bool TryGetHorizontalPolarPhiRing(UcEmitterDefinition emitter)
+    {
+        if (!L2EffectStartLocationShapeUtil.StartLocationPolarRangeIsNonempty(emitter))
+            return false;
+
+        UcRange phi = emitter.StartLocationPolarRange.Y;
+        return Mathf.Abs(phi.Min - 90f) < 0.05f && Mathf.Abs(phi.Max - 90f) < 0.05f;
     }
 
     static float ResolveOrientationMode(string useDirectionAs)

@@ -47,8 +47,9 @@ public sealed class MenuAndSystemMenuNativeUiEditModeTests
         Assert.IsNotNull(titleBar.Q<Button>(InterludeWindowTitleChrome.CloseButtonName), "Close-Window-Button");
         Assert.IsNotNull(titleBar.Q<Button>(InterludeWindowTitleChrome.MinimizeButtonName), "Minimize-Window-Button");
         Assert.IsNull(windowEle.Q("CloseButton"), "Legacy CloseButton must not exist");
+        FineageLocalization.EnsureLoaded();
         Assert.AreEqual(
-            SystemMenuCatalog.WindowTitle,
+            L10n.Get(SystemMenuCatalog.WindowTitleKey),
             titleBar.Q<Label>(InterludeWindowTitleChrome.TitleLabelName).text);
 
         // Show window, then close via HideWindow (X): NOT minimized.
