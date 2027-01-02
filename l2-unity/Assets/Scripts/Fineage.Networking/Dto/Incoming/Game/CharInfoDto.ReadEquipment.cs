@@ -37,9 +37,9 @@ public partial class CharInfoDto
 
         Identity.Title = reader.ReadOtherS();
         Identity.ClanId = reader.ReadI();
+        Identity.ClanCrestId = reader.ReadI();
         reader.ReadI();
-        reader.ReadI();
-        reader.ReadI();
+        Identity.AllyCrestId = reader.ReadI();
         reader.ReadI();
 
         reader.ReadB();

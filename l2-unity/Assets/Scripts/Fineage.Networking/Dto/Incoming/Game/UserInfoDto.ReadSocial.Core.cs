@@ -14,9 +14,9 @@ public partial class UserInfoDto
         _info.Identity.Title = reader.ReadOtherS();
         //_info.Identity.Title = "My title";
         _info.Identity.ClanId = reader.ReadI();
-        int clanCrestId = reader.ReadI();
-        int allyId = reader.ReadI();
-        int allyCrestId = reader.ReadI();
+        _info.Identity.ClanCrestId = reader.ReadI();
+        reader.ReadI();
+        _info.Identity.AllyCrestId = reader.ReadI();
         // 0x40 leader rights
         // siege flags: attacker - 0x180 sword over name, defender - 0x80 shield, 0xC0 crown (|leader), 0x1C0 flag (|leader)
         int relation = reader.ReadI();
@@ -38,6 +38,7 @@ public partial class UserInfoDto
         int isInvisible = reader.ReadI();
         byte isInsideZone = reader.ReadB();
         int clanPrivileges = reader.ReadI();
+        NetClanBook.Shared.SetLocalClanPrivileges(clanPrivileges);
         int recomLeft = reader.ReadSh();
         int recomHave = reader.ReadSh();
         int mountNpcId = reader.ReadI();

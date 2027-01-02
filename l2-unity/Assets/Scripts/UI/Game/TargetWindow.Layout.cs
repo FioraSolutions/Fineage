@@ -103,8 +103,12 @@ public partial class TargetWindow
     void ClearPledgeAlliancePresentation()
     {
         _pledgeSignature = null;
+        _pledgeClanCrestId = 0;
+        _pledgeAllyCrestId = 0;
         ClearLabelIfPresent("txtPledgeName");
         ClearLabelIfPresent("txtPledgeAllianceName");
+        ApplyCrestElement("texPledgeCrest", false, 0, 0);
+        ApplyCrestElement("texPledgeAllianceCrest", false, 0, 0);
     }
 
     void ClearLabelIfPresent(string name)

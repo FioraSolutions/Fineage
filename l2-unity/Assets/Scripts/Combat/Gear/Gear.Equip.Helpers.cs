@@ -25,7 +25,7 @@ public partial class Gear
 
         bool rightHand = mode != WeaponAttachEquipMode.LeftHand;
         WeaponAttachMount mount = EnrichFistMount(profile.Mounts[0], grp, rightHand);
-        SetTypeFromMount(mount, refreshAllBone, WeaponWorldScale, _raceId, grp, weaponItemId);
+        SetTypeFromMount(mount, refreshAllBone, WeaponWorldScale, _raceId, grp, weaponItemId, ResolveOwnerClanCrestId());
         go.SetActive(true);
     }
 
@@ -46,13 +46,13 @@ public partial class Gear
             if (rightGo != null)
             {
                 AbstractMeshManager.ApplyWeaponMount(
-                    rightGo, rightMount, refreshAllBone, WeaponWorldScale, _raceId, grp, weaponItemId);
+                    rightGo, rightMount, refreshAllBone, WeaponWorldScale, _raceId, grp, weaponItemId, ResolveOwnerClanCrestId());
                 rightGo.SetActive(true);
             }
             if (leftGo != null)
             {
                 AbstractMeshManager.ApplyWeaponMount(
-                    leftGo, leftMount, refreshAllBone, WeaponWorldScale, _raceId, grp, weaponItemId);
+                    leftGo, leftMount, refreshAllBone, WeaponWorldScale, _raceId, grp, weaponItemId, ResolveOwnerClanCrestId());
                 leftGo.SetActive(true);
             }
             return;
@@ -61,7 +61,7 @@ public partial class Gear
         if (rightGo != null && profile.Mounts.Count > 0)
         {
             AbstractMeshManager.ApplyWeaponMount(
-                rightGo, profile.Mounts[0], refreshAllBone, WeaponWorldScale, _raceId, grp, weaponItemId);
+                rightGo, profile.Mounts[0], refreshAllBone, WeaponWorldScale, _raceId, grp, weaponItemId, ResolveOwnerClanCrestId());
             rightGo.SetActive(true);
         }
     }

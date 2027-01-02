@@ -23,6 +23,11 @@ public partial class NameplatesManager : MonoBehaviour, INameplateRoster
         _textDrawer.SnapDiscardSubpixelFrac = _snapDiscardSubpixelFrac;
         _bubbleDrawer.Enabled = _drawBubbles;
         _groundDropLabelDrawer?.ConfigurePaths(_atlasResourcePath, _csvResourcePath, _pixelScale);
+        if (_crestDrawer != null)
+        {
+            _crestDrawer.PixelScale = _pixelScale;
+            _crestDrawer.SnapAnchorToPixels = _snapAnchorToPixels;
+        }
     }
 
     private void EnsureResources()
@@ -35,6 +40,7 @@ public partial class NameplatesManager : MonoBehaviour, INameplateRoster
         _bubbleDrawer.EnsureResources();
         _castBarDrawer?.EnsureResources();
         _questMarkDrawer?.EnsureResources();
+        _crestDrawer?.EnsureResources();
         _groundDropLabelDrawer?.EnsureResources();
     }
 

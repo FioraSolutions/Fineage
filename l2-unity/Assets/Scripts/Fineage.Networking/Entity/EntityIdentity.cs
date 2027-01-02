@@ -29,6 +29,8 @@ public partial class EntityIdentity
 
     private float _origHeading;
     private int _clanId;
+    private int _clanCrestId;
+    private int _allyCrestId;
 
     [SerializeField] private bool _owned = false;
     private bool _isHideHpBar = false;
@@ -44,6 +46,8 @@ public partial class EntityIdentity
     public int Id { get => _id; set => _id = value; }
 
     public int ClanId { get => _clanId; set => _clanId = value; }
+    public int ClanCrestId { get => _clanCrestId; set => _clanCrestId = value; }
+    public int AllyCrestId { get => _allyCrestId; set => _allyCrestId = value; }
     public int NpcId { get => _npcId; set => _npcId = value; }
     public string NpcClass { get => _npcClass; set => _npcClass = value; }
     public string Name { get => _name; set => _name = value; }

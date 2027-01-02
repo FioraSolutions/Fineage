@@ -362,8 +362,11 @@ public sealed partial class NetZoneDispatch
                 _ = (VehicleStartedNetMsg)packet.Body;
                 break;
             case NetOpcode.CrestData:
-                _ = (CrestDataNetMsg)packet.Body;
+            {
+                var crest = (CrestDataNetMsg)packet.Body;
+                QueueApplyIncomingPacketServices.Queue(() => CrestPacketServices.ApplyCrestData(crest));
                 break;
+            }
             case NetOpcode.RelationChanged:
                 _session.ApplyRelationChanged((RelationChangedNetMsg)packet.Body);
                 break;

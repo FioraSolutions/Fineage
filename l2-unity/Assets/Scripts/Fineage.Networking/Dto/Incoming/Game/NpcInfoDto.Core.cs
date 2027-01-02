@@ -88,8 +88,11 @@ public partial class NpcInfoDto : IWireDto
         Appearance.AbnormalVisualEffectMask = unchecked((uint)abnormalVisualEffects);
         int clanId = reader.ReadI();
         int clanCrest = reader.ReadI();
-        int allyId = reader.ReadI();
+        reader.ReadI();
         int allyCrest = reader.ReadI();
+        Identity.ClanId = clanId;
+        Identity.ClanCrestId = clanCrest;
+        Identity.AllyCrestId = allyCrest;
         byte insideZone = reader.ReadB(); //(_npc.isInsideZone(ZoneId.WATER) ? 1 : _npc.isFlying() ? 2 : 0); // C2
         Identity.InsideZone = insideZone;
         byte teamId = reader.ReadB();

@@ -72,6 +72,7 @@ public sealed partial class NetClanBook
         DissolvingExpiryUnixMs = 0;
         CharPenaltyExpiryUnixMs = 0;
         _members = Array.Empty<NetPledgeMember>();
+        LocalClanPrivileges = 0;
         ClearExtended();
     }
 }
