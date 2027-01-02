@@ -15,6 +15,7 @@ public static class ShopPanelTransfer
                 return ShopTransferMode.NpcMerchantBuy;
             case ProductType.PrivateStoreSellTo:
             case ProductType.PrivateStoreManageBuy:
+            case ProductType.PrivateStoreManageSell:
                 return ShopTransferMode.PlayerBagCommit;
             default:
                 return FromModifySellFlag(isModifySell);

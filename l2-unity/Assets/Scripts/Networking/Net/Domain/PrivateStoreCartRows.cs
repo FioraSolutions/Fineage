@@ -42,6 +42,9 @@ public static class PrivateStoreCartRows
     public static PrivateStoreSellRowNet[] ToSellToRows(IReadOnlyList<Product> cart) =>
         ToPurchaseRows(cart);
 
+    public static PrivateStoreSellRowNet[] ToManageSellRows(IReadOnlyList<Product> cart) =>
+        ToPurchaseRows(cart);
+
     public static PrivateStoreBuyRowNet[] ToManageBuyRows(IReadOnlyList<Product> cart)
     {
         if (cart == null || cart.Count == 0)

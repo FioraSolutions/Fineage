@@ -2,16 +2,24 @@ using System.Collections.Generic;
 using UnityEngine;
 using static L2Slot;
 
-/// <summary>Private-store browse commit (#3007) and manage-buy price entry (#3008).</summary>
+/// <summary>Private-store browse commit (#3007) and manage buy/sell price entry.</summary>
 public partial class DealerWindow
 {
     const int SysstringPrivateShopTitle = 498;
     const int DialogIdPrivateStorePrice = 9333;
+    const int DialogIdPrivateStoreSellPrice = 9334;
+    const int SystemMsgSellPricePrompt = 322;
+    const int SysstringBuyPricePrompt = 569;
 
-    Product _pendingManageBuySource;
-    int _pendingManageBuyCount;
-    int _pendingManageBuyPosition;
-    List<Product> _pendingManageBuyServerList;
+    Product _pendingManageStoreSource;
+    int _pendingManageStoreCount;
+    int _pendingManageStorePosition;
+    List<Product> _pendingManageStoreServerList;
+    ProductType _pendingManageStoreProductType;
+
+    static bool IsManageStoreSetup(ProductType productType) =>
+        productType == ProductType.PrivateStoreManageBuy
+        || productType == ProductType.PrivateStoreManageSell;
 
     /// <summary>Browse another player's sell store (buy from list).</summary>
     public void BeginPrivateStoreBuyBrowse(int storeObjectId, List<Product> goods, int buyerAdena)
@@ -23,9 +31,9 @@ public partial class DealerWindow
         UpdateDataForm(buyerAdena, percent, _currentDataWeight, _maxWeight);
     }
 
-    void MaybePromptManageBuyPrice(SlotType type, List<Product> listServer, int position, int selectCount)
+    void MaybePromptManageStorePrice(SlotType type, List<Product> listServer, int position, int selectCount)
     {
-        if (_productType != ProductType.PrivateStoreManageBuy || type != SlotType.PriceSell)
+        if (!IsManageStoreSetup(_productType) || type != SlotType.PriceSell)
             return;
 
         if (!IsIndexValid(listServer, position))
@@ -33,54 +41,82 @@ public partial class DealerWindow
         Product source = listServer[position];
         if (source == null)
         {
-            Debug.LogError("[PrivateStore] manage-buy price prompt source=null position=" + position);
+            Debug.LogError(
+                "[PrivateStore] manage-store price prompt source=null position="
+                + position
+                + " productType="
+                + _productType);
             return;
         }
 
-        _pendingManageBuySource = source;
-        _pendingManageBuyCount = selectCount;
-        _pendingManageBuyPosition = position;
-        _pendingManageBuyServerList = listServer;
+        _pendingManageStoreSource = source;
+        _pendingManageStoreCount = selectCount;
+        _pendingManageStorePosition = position;
+        _pendingManageStoreServerList = listServer;
+        _pendingManageStoreProductType = _productType;
 
         DialogBoxWindow dialog = DialogBoxPacketServices.Ensure();
-        string message = DealerWindow.TryGetSysstring(569, out string text)
-            ? text
-            : "Enter the purchase price.";
+        int dialogId = _productType == ProductType.PrivateStoreManageSell
+            ? DialogIdPrivateStoreSellPrice
+            : DialogIdPrivateStorePrice;
+        string message = ManageStorePricePrompt(_productType);
         bool shown = dialog.ShowNumberPad(
-            DialogIdPrivateStorePrice,
+            dialogId,
             2_000_000_000,
             message,
-            OnManageBuyPriceChosen,
-            OnManageBuyPriceCanceled);
+            OnManageStorePriceChosen,
+            OnManageStorePriceCanceled);
         if (!shown)
-            Debug.LogError("[PrivateStore] manage-buy price dialog refused (DialogBox in use).");
+            Debug.LogError("[PrivateStore] manage-store price dialog refused (DialogBox in use).");
     }
 
-    void OnManageBuyPriceCanceled(int id)
+    static string ManageStorePricePrompt(ProductType productType)
     {
-        _pendingManageBuySource = null;
-        _pendingManageBuyServerList = null;
+        if (productType == ProductType.PrivateStoreManageSell)
+        {
+            string msg = InterludeSystemMsgFormat.Format(SystemMsgSellPricePrompt, "", "");
+            if (!string.IsNullOrEmpty(msg) && !msg.StartsWith("[text ", System.StringComparison.Ordinal))
+                return msg;
+            return "Please decide on the sales price.";
+        }
+
+        return DealerWindow.TryGetSysstring(SysstringBuyPricePrompt, out string text)
+            ? text
+            : "Enter the purchase price.";
     }
 
-    void OnManageBuyPriceChosen(int id, int price)
+    void OnManageStorePriceCanceled(int id)
+    {
+        _pendingManageStoreSource = null;
+        _pendingManageStoreServerList = null;
+    }
+
+    void OnManageStorePriceChosen(int id, int price)
     {
         if (price <= 0)
         {
-            Debug.LogError("[PrivateStore] manage-buy price must be > 0 (got " + price + ")");
+            Debug.LogError("[PrivateStore] manage-store price must be > 0 (got " + price + ")");
             return;
         }
 
-        Product source = _pendingManageBuySource;
-        List<Product> listServer = _pendingManageBuyServerList;
-        int position = _pendingManageBuyPosition;
-        int selectCount = _pendingManageBuyCount;
-        _pendingManageBuySource = null;
-        _pendingManageBuyServerList = null;
+        Product source = _pendingManageStoreSource;
+        List<Product> listServer = _pendingManageStoreServerList;
+        int position = _pendingManageStorePosition;
+        int selectCount = _pendingManageStoreCount;
+        ProductType productType = _pendingManageStoreProductType;
+        _pendingManageStoreSource = null;
+        _pendingManageStoreServerList = null;
 
         if (source == null || listServer == null)
         {
-            Debug.LogError("[PrivateStore] manage-buy price callback missing pending source.");
+            Debug.LogError("[PrivateStore] manage-store price callback missing pending source.");
             return;
+        }
+
+        if (productType == ProductType.PrivateStoreManageSell && source.ObjId <= 0)
+        {
+            Debug.LogError(
+                "[PrivateStore] manage-sell cart line itemId=" + source.ItemId + " missing inventoryObjectId");
         }
 
         Product cartLine = source.Clone();

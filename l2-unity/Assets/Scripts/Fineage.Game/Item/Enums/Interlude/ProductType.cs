@@ -13,5 +13,7 @@ public enum ProductType
     PrivateStoreSellTo,
     /// <summary>Open a personal buy store; cart commits <c>SetPrivateStoreBuy</c>.</summary>
     PrivateStoreManageBuy,
+    /// <summary>Open a personal sell store; cart commits <c>SetPrivateStoreSell</c>.</summary>
+    PrivateStoreManageSell,
     NONE
 }
