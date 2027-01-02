@@ -57,40 +57,66 @@ public static class L2Ue2PlainTextureFlags
     static string Key(string package, string texture) =>
         (package ?? "").Trim().ToLowerInvariant() + "\0" + (texture ?? "").Trim().ToLowerInvariant();
 
+    static string Stem(string textureName) =>
+        L2ActorMaterialSetup.NormalizePropsKey(textureName);
+
+    public static bool TryHasTableRow(string package, string textureName)
+    {
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(textureName))
+            return false;
+        return _byKey.ContainsKey(Key(package, Stem(textureName)));
+    }
+
     public static bool TryGetTwoSided(string package, string textureName, out bool twoSided)
     {
         EnsureLoaded();
         twoSided = false;
         if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(textureName))
             return false;
-        string stem = L2ActorMaterialSetup.NormalizePropsKey(textureName);
-        return _byKey.TryGetValue(Key(package, stem), out Row row) && (twoSided = row.TwoSided);
+        return _byKey.TryGetValue(Key(package, Stem(textureName)), out Row row) && (twoSided = row.TwoSided);
     }
 
     /// <summary>
-    /// Retail plain <c>UTexture</c> cutout: <c>bMasked</c> (1-bit alpha) or <c>bAlphaTexture</c> (alpha channel),
-    /// plus npcgrp <see cref="L2ActorMaterialSetup.IsOriginalMaskedTexture"/> names without a package row.
+    /// Retail plain <c>UTexture.bMasked</c> (hard alpha-test cutout). Never conflated with
+    /// <see cref="TryGetBareAlphaBlend"/> (<c>bAlphaTexture</c> smooth alpha on bare slots).
     /// </summary>
-    public static bool TryGetAlphaCutout(string package, string textureName, out bool alphaCutout)
+    public static bool TryGetMaskedCutout(string package, string textureName, out bool maskedCutout)
     {
         EnsureLoaded();
-        alphaCutout = false;
+        maskedCutout = false;
         if (string.IsNullOrEmpty(textureName))
             return false;
-        string stem = L2ActorMaterialSetup.NormalizePropsKey(textureName);
-        if (!string.IsNullOrEmpty(package)
-            && _byKey.TryGetValue(Key(package, stem), out Row row)
-            && (row.Masked || row.AlphaTexture))
+        string stem = Stem(textureName);
+        if (!string.IsNullOrEmpty(package) && _byKey.TryGetValue(Key(package, stem), out Row row))
         {
-            alphaCutout = true;
-            return true;
+            maskedCutout = row.Masked;
+            return row.Masked;
         }
+        if (!string.IsNullOrEmpty(package) && TryHasTableRow(package, textureName))
+            return false;
         if (L2ActorMaterialSetup.IsOriginalMaskedTexture(stem))
         {
-            alphaCutout = true;
+            maskedCutout = true;
             return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// Retail <c>bAlphaTexture</c> on a bare static-mesh <c>UTexture</c>: alpha-blended opacity
+    /// (same SrcAlpha / InvSrcAlpha path as OB_Normal + Opacity Shader), not <see cref="TryGetMaskedCutout"/>.
+    /// </summary>
+    public static bool TryGetBareAlphaBlend(string package, string textureName, out bool alphaBlend)
+    {
+        EnsureLoaded();
+        alphaBlend = false;
+        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(textureName))
+            return false;
+        if (!_byKey.TryGetValue(Key(package, Stem(textureName)), out Row row))
+            return false;
+        alphaBlend = row.AlphaTexture && !row.Masked;
+        return alphaBlend;
     }
 
     /// <summary>Parse npcgrp-style refs: LineageMonstersTex.fox_t00.</summary>

@@ -1,16 +1,25 @@
 #!/usr/bin/env python3
-"""Committed static_mesh bare textures with retail bMasked/bAlphaTexture must serialize alpha cutout."""
+"""Committed static_mesh bare textures with retail bMasked must serialize alpha cutout."""
 from __future__ import annotations
 
+import json
 import re
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FLAGS_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-world-texture-flags.tsv"
-ROLE_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-shader-role.tsv"
-COMMITTED_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-committed-mat.tsv"
-MASKED_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-texture-masked.tsv"
+if str(ROOT / "scripts" / "lib") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts" / "lib"))
+
+from world_texture_surface import (  # noqa: E402
+    load_committed_rows,
+    load_flag_rows,
+    load_static_mesh_roles,
+    masked_cutout_keys,
+)
+
+UTX_DUMP_DIR = ROOT / "l2-unity/docs/interlude-ref/packages/run8-utx-dumps"
 
 URP_LIT = "933532a4fcc9baf4fa0491de14d08ed7"
 STATIC_MESH = "6461d5134e88a394a853599c274eba57"
@@ -22,40 +31,24 @@ CUTOFF_RE = re.compile(r"^\s*-\s*_Cutoff:\s*([0-9.eE+-]+)", re.MULTILINE)
 QUEUE_RE = re.compile(r"^\s*m_CustomRenderQueue:\s*(-?\d+)", re.MULTILINE)
 
 
-def load_cutout_keys() -> set[tuple[str, str]]:
-    keys: set[tuple[str, str]] = set()
-    if FLAGS_TSV.is_file():
-        for line in FLAGS_TSV.read_text(encoding="utf-8").splitlines()[1:]:
-            if not line.strip():
-                continue
-            pkg, tex, bm, ba, _two = line.split("\t")
-            if bm == "1" or ba == "1":
-                keys.add((pkg.lower(), tex.lower()))
-    if MASKED_TSV.is_file():
-        for line in MASKED_TSV.read_text(encoding="utf-8").splitlines()[1:]:
-            if not line.strip():
-                continue
-            pkg, tex = line.split("\t", 1)
-            keys.add((pkg.lower(), tex.strip().lower()))
-    return keys
-
-
-def load_static_mesh_roles() -> set[tuple[str, str]]:
-    roles: set[tuple[str, str]] = set()
-    for line in ROLE_TSV.read_text(encoding="utf-8").splitlines()[1:]:
-        if not line.strip():
-            continue
-        pkg, name, role = line.split("\t", 2)
-        if role.strip() == "static_mesh":
-            roles.add((pkg.lower(), name.lower()))
-    return roles
+def validate_utx_dumps() -> None:
+    if not UTX_DUMP_DIR.is_dir():
+        return
+    for path in sorted(UTX_DUMP_DIR.glob("*.json")):
+        try:
+            json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"corrupt utx dump JSON {path}: {exc}")
 
 
 def check_mat(rel: str, text: str) -> list[str]:
     errs: list[str] = []
     sm = SHADER_RE.search(text)
-    if not sm or sm.group(1) not in (URP_LIT, STATIC_MESH):
+    if not sm:
+        errs.append(f"{rel}: missing shader guid")
         return errs
+    if sm.group(1) not in (URP_LIT, STATIC_MESH):
+        return [f"{rel}: skipped non-Modulate2X/Lit shader guid {sm.group(1)}"]
     am = ALPHA_CLIP_RE.search(text)
     if not am or float(am.group(1)) < 0.5:
         errs.append(f"{rel}: _AlphaClip must be 1")
@@ -88,24 +81,39 @@ def main() -> int:
         print("check-world-bare-texture-alpha-cutout: self-test ok")
         return 0
 
-    cutout_keys = load_cutout_keys()
+    validate_utx_dumps()
+    cutout_keys = masked_cutout_keys()
     static_mesh = load_static_mesh_roles()
     errors: list[str] = []
+    skipped_shader: list[str] = []
+    per_pkg: dict[str, int] = defaultdict(int)
     checked = 0
-    for line in COMMITTED_TSV.read_text(encoding="utf-8").splitlines()[1:]:
-        if not line.strip():
-            continue
-        pkg, name, asset = line.split("\t", 2)
-        key = (pkg.lower(), name.lower())
+    for pkg, name, mat_path in load_committed_rows():
+        key = (pkg, name)
         if key not in cutout_keys or key not in static_mesh:
             continue
-        rel = asset.strip().replace("\\", "/")
-        path = ROOT / "l2-unity" / rel
-        if not path.is_file():
+        rel = str(mat_path.relative_to(ROOT / "l2-unity"))
+        per_pkg[pkg] += 1
+        if not mat_path.is_file():
             errors.append(f"{rel}: missing committed mat")
             continue
+        text = mat_path.read_text(encoding="utf-8")
+        mat_errs = check_mat(rel, text)
+        if len(mat_errs) == 1 and "skipped non-Modulate2X" in mat_errs[0]:
+            skipped_shader.append(mat_errs[0])
+            continue
         checked += 1
-        errors.extend(check_mat(rel, path.read_text(encoding="utf-8")))
+        errors.extend(mat_errs)
+
+    print("check-world-bare-texture-alpha-cutout per-package checked (bMasked static_mesh):")
+    for pkg in sorted(per_pkg):
+        print(f"  {pkg}: {per_pkg[pkg]}")
+    if skipped_shader:
+        print(f"skipped {len(skipped_shader)} materials (non URP Lit / StaticMeshModulate2X), e.g.:")
+        for line in skipped_shader[:8]:
+            print(" ", line)
+        if len(skipped_shader) > 8:
+            print(f"  ... and {len(skipped_shader) - 8} more")
 
     if errors:
         print(f"check-world-bare-texture-alpha-cutout: {len(errors)} problem(s)", file=sys.stderr)
@@ -114,7 +122,7 @@ def main() -> int:
         if len(errors) > 40:
             print(f"... and {len(errors) - 40} more", file=sys.stderr)
         return 1
-    print(f"check-world-bare-texture-alpha-cutout: ok ({checked} bare static_mesh cutout mats)")
+    print(f"check-world-bare-texture-alpha-cutout: ok ({checked} bare static_mesh bMasked mats)")
     return 0
 
 

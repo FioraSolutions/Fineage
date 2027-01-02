@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply URP Lit / StaticMeshModulate2X alpha cutout to committed world materials for retail bMasked/bAlphaTexture."""
+"""Apply alpha cutout to committed world materials for retail bMasked (not bAlphaTexture-only)."""
 from __future__ import annotations
 
 import re
@@ -7,13 +7,17 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MASKED_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-texture-masked.tsv"
-FLAGS_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-world-texture-flags.tsv"
-COMMITTED_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-committed-mat.tsv"
-ROLE_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-shader-role.tsv"
-PROPS_ROOT = ROOT / "l2-unity/Assets/Resources/Data/Textures"
-MESH_MAT_ROOT = ROOT / "l2-unity/Assets/Resources/Data/StaticMeshes"
+if str(ROOT / "scripts" / "lib") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts" / "lib"))
 
+from world_texture_surface import (  # noqa: E402
+    load_committed_rows,
+    load_flag_rows,
+    load_static_mesh_roles,
+    masked_cutout_keys,
+)
+
+PROPS_ROOT = ROOT / "l2-unity/Assets/Resources/Data/Textures"
 URP_LIT = "933532a4fcc9baf4fa0491de14d08ed7"
 STATIC_MESH = "6461d5134e88a394a853599c274eba57"
 CUTOFF = "0.49803922"
@@ -34,33 +38,6 @@ TAGMAP_OPAQUE_RE = re.compile(
 SHADER_RE = re.compile(r"m_Shader: \{fileID: \d+, guid: ([0-9a-f]{32}), type: 3\}")
 
 
-def load_masked_names() -> set[str]:
-    names: set[str] = set()
-    for line in MASKED_TSV.read_text(encoding="utf-8").splitlines()[1:]:
-        if not line.strip():
-            continue
-        _pkg, tex = line.split("\t", 1)
-        names.add(tex.strip())
-    return names
-
-
-def load_surface_cutout_flags() -> tuple[set[tuple[str, str]], dict[tuple[str, str], bool]]:
-    cutout: set[tuple[str, str]] = set()
-    two_sided: dict[tuple[str, str], bool] = {}
-    if not FLAGS_TSV.is_file():
-        return cutout, two_sided
-    for line in FLAGS_TSV.read_text(encoding="utf-8").splitlines()[1:]:
-        if not line.strip():
-            continue
-        pkg, tex, bm, ba, two = line.split("\t")
-        key = (pkg.lower(), tex.lower())
-        if bm == "1" or ba == "1":
-            cutout.add(key)
-        if two == "1":
-            two_sided[key] = True
-    return cutout, two_sided
-
-
 def ob_masked_shader_stems() -> set[str]:
     out: set[str] = set()
     for path in PROPS_ROOT.rglob("Shader/*.props.txt"):
@@ -72,59 +49,25 @@ def ob_masked_shader_stems() -> set[str]:
     return out
 
 
-def load_texture_package_by_name() -> dict[str, str]:
-    out: dict[str, str] = {}
-    for line in ROLE_TSV.read_text(encoding="utf-8").splitlines()[1:]:
-        if not line.strip():
-            continue
-        pkg, name, _role = line.split("\t", 2)
-        key = name.lower()
-        if key in out and out[key] != pkg.lower():
-            continue
-        out[key] = pkg.lower()
-    return out
-
-
-def committed_mat_paths_for_names(names: set[str]) -> list[Path]:
-    paths: list[Path] = []
-    want = {n.lower() for n in names}
-    for line in COMMITTED_TSV.read_text(encoding="utf-8").splitlines()[1:]:
-        if not line.strip():
-            continue
-        _pkg, name, asset = line.split("\t", 2)
-        if name.lower() not in want:
-            continue
-        p = ROOT / "l2-unity" / asset.strip().replace("\\", "/")
-        if p.is_file():
-            paths.append(p)
-    return paths
-
-
-def mirror_static_mesh_mats(names: set[str]) -> list[Path]:
-    out: list[Path] = []
-    for mesh_pkg in MESH_MAT_ROOT.iterdir():
-        if not mesh_pkg.is_dir():
-            continue
-        mat_dir = mesh_pkg / "Materials"
-        if not mat_dir.is_dir():
-            continue
-        for name in names:
-            p = mat_dir / f"{name}.mat"
-            if p.is_file():
-                out.append(p)
-    return out
-
-
-def package_from_mat_path(path: Path) -> str | None:
-    rel = path.relative_to(ROOT / "l2-unity")
-    parts = rel.parts
-    # Assets/Resources/Data/Textures/<pkg>/Materials/<mat>
-    if len(parts) >= 6 and parts[3] == "Textures":
-        return parts[4].lower()
-    # Assets/Resources/Data/StaticMeshes/<pkg>/Materials/<mat>
-    if len(parts) >= 6 and parts[3] == "StaticMeshes":
-        return parts[4].lower()
-    return None
+def revert_alpha_texture_only_cutout(text: str) -> str:
+    """Strip mistaken cutout from bAlphaTexture-only bare materials."""
+    sm = SHADER_RE.search(text)
+    if not sm or sm.group(1) not in (URP_LIT, STATIC_MESH):
+        return text
+    text = ALPHA_CLIP_RE.sub(r"\g<1>0", text, count=1)
+    text = QUEUE_RE.sub(r"\g<1>-1", text, count=1)
+    text = text.replace("  - _ALPHATEST_ON\n", "")
+    text = text.replace("  m_ValidKeywords:\n  - _ALPHATEST_ON", "  m_ValidKeywords: []")
+    if "RenderType: TransparentCutout" in text:
+        text = re.sub(
+            r"  stringTagMap:\n    RenderType: TransparentCutout",
+            "  stringTagMap:\n    RenderType: Opaque",
+            text,
+            count=1,
+        )
+    elif TAGMAP_EMPTY_RE.search(text):
+        text = TAGMAP_EMPTY_RE.sub("  stringTagMap:\n    RenderType: Opaque", text, count=1)
+    return text
 
 
 def patch_cutout(text: str, two_sided: bool = False) -> str:
@@ -166,33 +109,58 @@ def patch_cutout(text: str, two_sided: bool = False) -> str:
     return text
 
 
+def iter_mat_paths(cutout_keys: set[tuple[str, str]], ob_masked: set[str]) -> list[tuple[str, str, Path]]:
+    static_mesh = load_static_mesh_roles()
+    flags = load_flag_rows()
+    ob_lower = {n.lower() for n in ob_masked}
+    paths: list[tuple[str, str, Path]] = []
+    seen: set[Path] = set()
+
+    for pkg, name, mat_path in load_committed_rows():
+        key = (pkg, name)
+        if key not in static_mesh or not mat_path.is_file():
+            continue
+        bm, ba, _ = flags.get(key, (False, False, False))
+        if not (key in cutout_keys or name in ob_lower or (ba and not bm)):
+            continue
+        resolved = mat_path.resolve()
+        if resolved in seen:
+            continue
+        seen.add(resolved)
+        paths.append((pkg, name, resolved))
+    return paths
+
+
 def main() -> int:
     dry = "--dry-run" in sys.argv
-    masked = load_masked_names()
-    shaders = ob_masked_shader_stems()
-    surface_cutout, surface_two = load_surface_cutout_flags()
-    texture_pkg_by_name = load_texture_package_by_name()
-    names = masked | shaders | {tex for _pkg, tex in surface_cutout}
-    paths = committed_mat_paths_for_names(names)
-    paths.extend(mirror_static_mesh_mats(names))
-    seen: set[Path] = set()
-    patched = skipped = 0
-    for path in paths:
-        path = path.resolve()
-        if path in seen:
-            continue
-        seen.add(path)
-        stem = path.stem.lower()
-        tex_pkg = texture_pkg_by_name.get(stem) or package_from_mat_path(path)
-        is_masked_name = stem in {n.lower() for n in masked}
-        is_shader = stem in {n.lower() for n in shaders}
-        is_surface = tex_pkg is not None and (tex_pkg, stem) in surface_cutout
-        if not (is_masked_name or is_shader or is_surface):
-            skipped += 1
-            continue
+    flags = load_flag_rows()
+    cutout_keys = masked_cutout_keys(flags)
+    ob_masked = ob_masked_shader_stems()
+    paths = iter_mat_paths(cutout_keys, ob_masked)
+    patched = skipped = reverted = 0
+    for tex_pkg, name, path in paths:
+        key = (tex_pkg, name)
+        bm, ba, two = flags.get(key, (False, False, False))
+        is_ob_shader = name in {n.lower() for n in ob_masked}
+        is_masked_cutout = key in cutout_keys or is_ob_shader
         text = path.read_text(encoding="utf-8")
         sm = SHADER_RE.search(text)
-        if not sm or sm.group(1) not in (URP_LIT, STATIC_MESH):
+        if not sm:
+            skipped += 1
+            continue
+        if sm.group(1) not in (URP_LIT, STATIC_MESH):
+            skipped += 1
+            continue
+        if ba and not bm and not is_ob_shader:
+            new_text = revert_alpha_texture_only_cutout(text)
+            if new_text != text:
+                reverted += 1
+                if not dry:
+                    path.write_text(new_text, encoding="utf-8")
+            else:
+                skipped += 1
+            continue
+        if not is_masked_cutout:
             skipped += 1
             continue
         am = ALPHA_CLIP_RE.search(text)
@@ -206,9 +174,6 @@ def main() -> int:
         ):
             skipped += 1
             continue
-        two = False
-        if tex_pkg and (tex_pkg, stem) in surface_two:
-            two = True
         new_text = patch_cutout(text, two_sided=two)
         if new_text == text:
             skipped += 1
@@ -219,7 +184,7 @@ def main() -> int:
             path.write_text(new_text, encoding="utf-8")
         patched += 1
     print(
-        f"apply-world-bmasked-cutout-materials: patched={patched} skipped={skipped}"
+        f"apply-world-bmasked-cutout-materials: patched={patched} reverted_ba_only={reverted} skipped={skipped}"
         + (" (dry-run)" if dry else "")
     )
     return 0

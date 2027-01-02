@@ -255,11 +255,22 @@ public static class L2Ue2MaterialChain
     public static Eval BareCommittedWorldTexture(string package, string materialName)
     {
         Eval eval = BareTexture(materialName);
-        if (L2Ue2PlainTextureFlags.TryGetAlphaCutout(package, materialName, out bool cutout) && cutout)
+        if (L2Ue2PlainTextureFlags.TryGetMaskedCutout(package, materialName, out bool cutout) && cutout)
         {
             eval.AlphaTest = true;
             eval.HasAlphaRef = true;
             eval.AlphaRef = 127;
+        }
+        else if (L2Ue2PlainTextureFlags.TryGetBareAlphaBlend(package, materialName, out bool alphaBlend) && alphaBlend)
+        {
+            string stem = L2ActorMaterialSetup.NormalizePropsKey(materialName);
+            string qual = package + "." + stem;
+            eval.DiffuseTexture = qual;
+            eval.OpacityTexture = qual;
+            eval.OutputBlending = "OB_Normal";
+            eval.SrcBlend = 5;
+            eval.DstBlend = 10;
+            eval.ZWrite = true;
         }
         if (L2Ue2PlainTextureFlags.TryGetTwoSided(package, materialName, out bool twoSided) && twoSided)
             eval.TwoSided = true;
