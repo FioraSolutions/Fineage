@@ -1,30 +1,37 @@
 #!/usr/bin/env python3
-"""Guard tree sway against the invented shader crown displacement coming back.
+"""Guard retail tree materials against shader crown sway and stale imports (#2004).
 
-The original client sways a StaticMesh by turning the whole actor (FWind::Sway, gated by
-UStaticMesh.bSwayObject), implemented once in L2StaticMeshSwaySystem. #2000/#2007 added a
-shader-side crown displacement (authored 2.5 degree lean, Frequency read as cycles per minute).
-That code is gone: the tree shaders must not carry L2_TreeSwayWorld or the wind/amplitude
-knobs, and no C# may push those inputs. Every shipped speaking_tree_t material must stay
-on the L2/World/Tree* family, and the leaf render state still comes from the material props.
+Sway motion is actor-level (L2StaticMeshSwaySystem + ue2-staticmesh-sway.tsv). Tree shaders
+must not displace vertices. Every material used on a swaying mesh slot must stay on the
+L2/World/Tree* family with serialized _SwaySpeed matching retail Frequency (bark = 1.0).
 """
 from __future__ import annotations
 
-import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+LIB = ROOT / "scripts" / "lib"
+if str(LIB) not in sys.path:
+    sys.path.insert(0, str(LIB))
+
+import tree_sway_materials as tsm  # noqa: E402
+
 WORLD = ROOT / "l2-unity/Assets/Resources/Data/Shaders/World"
 COMMON = WORLD / "L2TreeCommon.hlsl"
 LEAF = WORLD / "L2TreeLeafModulate2X.shader"
 BARK = WORLD / "L2TreeModulate2X.shader"
-TREE_MATERIALS = ROOT / "l2-unity/Assets/Resources/Data/Textures/speaking_tree_t/Materials"
 
 SCRIPTS = ROOT / "l2-unity/Assets/Scripts"
 EDITOR = ROOT / "l2-unity/Assets/Editor"
-# Invented #2000/#2007 shader-side sway. Must not live in the tree shaders or be fed from C#.
-FORBIDDEN = ["L2_TreeSwayWorld", "_L2WindDirection", "_L2WindVector", "_SwayAmplitude", "_SwaySpeed"]
+# Shader-side crown displacement and C# wind uniforms must not return.
+FORBIDDEN_SHADER = ["L2_TreeSwayWorld", "_L2WindDirection", "_L2WindVector", "_SwayAmplitude"]
+FORBIDDEN_CSHARP = FORBIDDEN_SHADER + ["_SwaySpeed"]
+CSHARP_ALLOW = {
+    "L2StaticMeshSwayMaterialMetadata.cs",
+    "TreeWindSwayEditModeTests.cs",
+    "TreeSwayMaterialCoverageEditModeTests.cs",
+}
 
 
 def fail(messages: list[str]) -> int:
@@ -37,9 +44,11 @@ def check_shaders_have_no_crown_sway() -> list[str]:
     problems = []
     for path in (COMMON, LEAF, BARK):
         text = path.read_text(encoding="utf-8", errors="replace")
-        for token in FORBIDDEN:
+        for token in FORBIDDEN_SHADER:
             if token in text:
-                problems.append(path.name + " still carries the invented shader sway (" + token + ")")
+                problems.append(path.name + " still carries invented shader sway (" + token + ")")
+        if "L2_TreeSwayWorld" in text:
+            problems.append(path.name + " must not displace vertices")
     return problems
 
 
@@ -47,13 +56,17 @@ def check_no_csharp_feeds_shader_sway() -> list[str]:
     problems = []
     for root in (SCRIPTS, EDITOR):
         for path in sorted(root.rglob("*.cs")):
-            if path.name == "TreeWindSwayEditModeTests.cs":
+            if path.name in CSHARP_ALLOW:
                 continue
             text = path.read_text(encoding="utf-8", errors="replace")
-            for token in FORBIDDEN:
+            for token in FORBIDDEN_CSHARP:
                 if token in text:
-                    problems.append(str(path.relative_to(ROOT)) + " feeds the invented shader sway (" + token
-                                    + "); trees sway through L2StaticMeshSwaySystem only")
+                    problems.append(
+                        str(path.relative_to(ROOT))
+                        + " feeds invented shader sway ("
+                        + token
+                        + "); trees sway through L2StaticMeshSwaySystem only"
+                    )
     return problems
 
 
@@ -68,9 +81,6 @@ def check_leaf_state() -> list[str]:
         problems.append(COMMON.name + " must make AlphaFunc GREATER strict (alpha == ref is discarded)")
     if text.count("L2_TreeLeafCutoutAlpha(") < 3:
         problems.append(LEAF.name + " forward, DepthOnly and DepthNormalsOnly must all use L2_TreeLeafCutoutAlpha")
-    # #2010: the original leaf shader is AlphaTest + ZWrite=true, and TreatAsTwoSided
-    # lights the backface. A hard-coded `ZWrite Off` (or a missing normal flip) renders
-    # the crown as flat cardboard, so guard the mechanism instead of the old constant.
     if "ZWrite [_ZWrite]" not in text:
         problems.append(LEAF.name + " must take ZWrite from the material, not a constant")
     if "_L2TreatAsTwoSided" not in text:
@@ -80,21 +90,30 @@ def check_leaf_state() -> list[str]:
     return problems
 
 
-def check_materials() -> list[str]:
-    problems = []
-    if not TREE_MATERIALS.is_dir():
-        return [str(TREE_MATERIALS) + " is missing"]
-    for mat in sorted(TREE_MATERIALS.glob("*.mat")):
-        text = mat.read_text(encoding="utf-8", errors="replace")
-        rel = mat.relative_to(ROOT)
-        shader = re.search(r"m_Shader: \{fileID: \d+, guid: (\w+)", text)
-        if not shader:
-            problems.append(str(rel) + " has no shader reference")
+def check_sway_materials() -> list[str]:
+    problems: list[str] = []
+    try:
+        expectations = tsm.load_slot_expectations(require_mat_on_disk=True)
+    except SystemExit as ex:
+        return [str(ex)]
+    checked = 0
+    for _key, exp in sorted(expectations.items()):
+        mat_path = exp.mat_path
+        if mat_path is None or not mat_path.is_file():
             continue
-        is_leaf = "leaf" in mat.stem.lower()
-        want_guid = "c4d8a2e17b5f4c93a6e0d1f284b7590a" if is_leaf else "a9c3e7b14f8d42c0b6e15a94d2c78f01"
-        if shader.group(1) != want_guid:
-            problems.append(str(rel) + " left the L2/World/Tree* family")
+        checked += 1
+        rel = mat_path.relative_to(ROOT)
+        want_guid = tsm.shader_guid_for_family(exp.family)
+        got_guid = tsm.read_mat_shader_guid(mat_path)
+        if got_guid != want_guid:
+            problems.append(f"{rel} shader guid {got_guid} expected {want_guid} ({exp.family})")
+        got_speed = tsm.read_mat_sway_speed(mat_path)
+        if got_speed is None:
+            problems.append(f"{rel} missing serialized _SwaySpeed (want {exp.sway_speed})")
+        elif abs(got_speed - exp.sway_speed) > 1e-3:
+            problems.append(f"{rel} _SwaySpeed {got_speed} != retail {exp.sway_speed}")
+    if checked == 0:
+        problems.append("no sway materials resolved from slots + ue2-staticmesh-sway.tsv")
     return problems
 
 
@@ -103,11 +122,15 @@ def main(argv: list[str]) -> int:
     problems += check_shaders_have_no_crown_sway()
     problems += check_no_csharp_feeds_shader_sway()
     problems += check_leaf_state()
-    problems += check_materials()
+    problems += check_sway_materials()
     if problems:
         return fail(problems)
-    print("tree-wind-sway: no shader crown sway; "
-          + str(len(list(TREE_MATERIALS.glob("*.mat")))) + " tree materials on the family")
+    expectations = tsm.load_slot_expectations()
+    print(
+        "tree-wind-sway: no shader crown sway; "
+        + str(len(expectations))
+        + " sway materials on L2/World/Tree* with retail _SwaySpeed"
+    )
     return 0
 
 

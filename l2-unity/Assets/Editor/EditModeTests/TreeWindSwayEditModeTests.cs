@@ -39,9 +39,14 @@ public sealed class TreeWindSwayEditModeTests
             string source = File.ReadAllText(ShaderPath(file));
             StringAssert.DoesNotContain("L2_TreeSwayWorld", source, file + " must not displace vertices; the actor turns");
             StringAssert.DoesNotContain("_SwayAmplitude", source, file);
-            StringAssert.DoesNotContain("_SwaySpeed", source, file);
             StringAssert.DoesNotContain("_L2WindDirection", source, file);
             StringAssert.DoesNotContain("_L2WindVector", source, file);
+            if (source.Contains("_SwaySpeed", StringComparison.Ordinal))
+            {
+                StringAssert.Contains("[HideInInspector] _SwaySpeed", source,
+                    file + " may declare retail _SwaySpeed on the material only, not in HLSL");
+                StringAssert.DoesNotContain("L2_TreeSwayWorld", source, file);
+            }
         }
     }
 

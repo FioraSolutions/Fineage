@@ -161,6 +161,7 @@ python3 scripts/check-shader-depth-passes.py
 python3 scripts/check-tree-wind-sway.py
 python3 scripts/staticmesh_sway_actors.py
 python3 scripts/test_staticmesh_sway.py
+python3 scripts/test_tree_sway_materials.py
 python3 scripts/test_meta_dump_resolver.py
 python3 -m unittest -q scripts/test_sma_collision_flags.py
 python3 scripts/check-meta-dump-resolver-usage.py --self-test
