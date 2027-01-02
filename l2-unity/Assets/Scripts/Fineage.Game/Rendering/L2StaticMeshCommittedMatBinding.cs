@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 #if UNITY_EDITOR
@@ -14,6 +15,15 @@ public static class L2StaticMeshCommittedMatBinding
 {
     const string UrpLitShaderName = "Universal Render Pipeline/Lit";
 
+    static readonly HashSet<string> LoggedAmbiguousWorldTexturePackages =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetAmbiguousWorldTexturePackageLog()
+    {
+        LoggedAmbiguousWorldTexturePackages.Clear();
+    }
+
     /// <summary>
     /// FBX importer forks under <c>Assets/Resources/Data/StaticMeshes/*/Materials/</c> using stock URP Lit.
     /// </summary>
@@ -23,15 +33,15 @@ public static class L2StaticMeshCommittedMatBinding
             return false;
         if (!string.Equals(mat.shader.name, UrpLitShaderName, StringComparison.Ordinal))
             return false;
+        return IsUrpLitImporterPlaceholderAtPath(GetMaterialAssetPathOrEmpty(mat), mat, onlyStaticMeshesFork: true);
+    }
+
+    static string GetMaterialAssetPathOrEmpty(Material mat)
+    {
 #if UNITY_EDITOR
-        string path = UnityEditor.AssetDatabase.GetAssetPath(mat);
-        if (string.IsNullOrEmpty(path))
-            return false;
-        path = path.Replace('\\', '/');
-        return path.IndexOf("/Data/StaticMeshes/", StringComparison.Ordinal) >= 0
-            && path.IndexOf("/Materials/", StringComparison.Ordinal) >= 0;
+        return mat == null ? string.Empty : AssetDatabase.GetAssetPath(mat) ?? string.Empty;
 #else
-        return false;
+        return string.Empty;
 #endif
     }
 
@@ -91,20 +101,85 @@ public static class L2StaticMeshCommittedMatBinding
             return false;
         if (!string.Equals(mat.shader.name, UrpLitShaderName, StringComparison.Ordinal))
             return false;
-#if UNITY_EDITOR
-        string path = AssetDatabase.GetAssetPath(mat);
+        return IsUrpLitImporterPlaceholderAtPath(GetMaterialAssetPathOrEmpty(mat), mat, onlyStaticMeshesFork: false);
+    }
+
+    /// <summary>
+    /// Shared path rule for FBX URP Lit forks under <c>StaticMeshes/*/Materials</c> and uncommitted
+    /// texture-package imports that still carry Unity's default <see cref="UrpLitShaderName"/> object name.
+    /// </summary>
+    static bool IsUrpLitImporterPlaceholderAtPath(string path, Material mat, bool onlyStaticMeshesFork)
+    {
         if (string.IsNullOrEmpty(path))
             return false;
         path = path.Replace('\\', '/');
-        if (path.IndexOf("/Data/StaticMeshes/", StringComparison.Ordinal) >= 0
-            && path.IndexOf("/Materials/", StringComparison.Ordinal) >= 0)
+        bool staticMeshFork = path.IndexOf("/Data/StaticMeshes/", StringComparison.Ordinal) >= 0
+            && path.IndexOf("/Materials/", StringComparison.Ordinal) >= 0;
+        if (onlyStaticMeshesFork)
+            return staticMeshFork;
+        if (staticMeshFork)
             return true;
-        if (path.IndexOf("/Data/Textures/", StringComparison.Ordinal) >= 0
+        return path.IndexOf("/Data/Textures/", StringComparison.Ordinal) >= 0
             && path.IndexOf("/Materials/", StringComparison.Ordinal) >= 0
-            && string.Equals(mat.name, UrpLitShaderName, StringComparison.Ordinal))
+            && mat != null
+            && string.Equals(mat.name, UrpLitShaderName, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Resolves the UE2 texture package for a bare world material, preferring the mesh actor's package when the
+    /// short name is ambiguous across packages (e.g. <c>di_wood</c> in both <c>dion_northvillage_t</c> and <c>dion_v_tx</c>).
+    /// </summary>
+    public static bool TryResolveWorldTexturePackage(string materialName, string meshTexturePackageHint, out string propsPackage)
+    {
+        propsPackage = null;
+        if (string.IsNullOrEmpty(materialName))
+            return false;
+        if (!string.IsNullOrEmpty(meshTexturePackageHint)
+            && L2StaticMeshMaterialRole.TryGetRole(meshTexturePackageHint, materialName, out _))
+        {
+            propsPackage = meshTexturePackageHint;
             return true;
-#endif
+        }
+        if (L2StaticMeshMaterialRole.TryGetUniquePackage(materialName, out propsPackage))
+            return true;
         return false;
+    }
+
+    /// <summary>
+    /// After <see cref="TryResolveWorldTexturePackage"/> and any texture-index fallback both fail,
+    /// logs at most once per ambiguous short name (e.g. <c>di_wood</c>).
+    /// </summary>
+    public static void LogAmbiguousWorldTexturePackageIfUnresolved(
+        string materialName,
+        string meshTexturePackageHint)
+    {
+        if (string.IsNullOrEmpty(materialName))
+            return;
+        if (!L2StaticMeshMaterialRole.IsAmbiguousPackageShortName(materialName))
+            return;
+        if (!LoggedAmbiguousWorldTexturePackages.Add(materialName))
+            return;
+        Debug.LogError(
+            "[StaticMesh] ambiguous world material " + materialName
+            + ": short name exists in multiple texture packages"
+            + (string.IsNullOrEmpty(meshTexturePackageHint)
+                ? "; pass meshRef texture package hint (e.g. Dion_NorthVillage_S → dion_northvillage_t)."
+                : "; mesh package hint " + meshTexturePackageHint + " has no role row for this material."));
+    }
+
+    /// <summary>
+    /// Player builds: swap stock URP Lit for committed world materials when package + stem resolved.
+    /// </summary>
+    public static bool ShouldBindCommittedWorldMaterial(
+        Material source,
+        string propsPackage,
+        string shaderMaterialName)
+    {
+        if (source == null || source.shader == null || string.IsNullOrEmpty(shaderMaterialName))
+            return false;
+        if (!string.Equals(source.shader.name, UrpLitShaderName, StringComparison.Ordinal))
+            return false;
+        return L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(propsPackage, shaderMaterialName, out _);
     }
 
     /// <summary>UE2 shader/texture basename for props lookup and chain evaluation.</summary>

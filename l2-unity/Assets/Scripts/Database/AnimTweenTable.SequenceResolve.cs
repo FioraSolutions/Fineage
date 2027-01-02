@@ -177,6 +177,31 @@ public sealed partial class AnimTweenTable
         return false;
     }
 
+    /// <summary>
+    /// True when the mesh has wait / walk / run / atkwait rows for this weapon stance (excludes atk01).
+    /// </summary>
+    public bool HasIdleLocomotionForWeapon(string meshAnim, string weaponSuffix)
+    {
+        if (string.IsNullOrEmpty(meshAnim) || !_sequencesByMesh.TryGetValue(meshAnim, out List<string> list))
+            return false;
+        string weapon = string.IsNullOrEmpty(weaponSuffix) ? null : NormalizeKey(weaponSuffix);
+        for (int i = 0; i < list.Count; i++)
+        {
+            string slot = SlotOf(list[i]);
+            if (slot == null)
+                continue;
+            string slotKey = NormalizeKey(slot);
+            if (slotKey != "wait" && slotKey != "walk" && slotKey != "run" && slotKey != "atkwait")
+                continue;
+            if (WeaponMatches(list[i], weapon))
+                return true;
+            if (weapon == null && WeaponMatches(list[i], "hand"))
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>Weapon suffixes (lowercase, sorted) the mesh has locomotion rows for, e.g. 1hs, bow, pole.</summary>
     public string[] LocomotionWeaponSuffixes(string meshAnim)
     {

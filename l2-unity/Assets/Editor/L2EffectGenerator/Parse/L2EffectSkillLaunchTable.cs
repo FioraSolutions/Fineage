@@ -57,6 +57,49 @@ public static class L2EffectSkillLaunchTable
         return DefaultAssetPath;
     }
 
+    /// <summary>EditMode: rows from the loaded launch table (empty when load fails).</summary>
+    public static IReadOnlyList<LaunchRow> LoadedRows
+    {
+        get
+        {
+            TryLoad(out _);
+            return _rows ?? (IReadOnlyList<LaunchRow>)Array.Empty<LaunchRow>();
+        }
+    }
+
+    /// <summary>EditMode: generator spawn attach for a launch row (same path as <see cref="CreateV2Part"/>).</summary>
+    public static EffectAttachmentPoint ResolveGeneratorSpawnAttachment(LaunchRow row)
+    {
+        if (row == null)
+        {
+            throw new ArgumentNullException(nameof(row));
+        }
+
+        string className = LaunchRowShortEffectClass(row.EffectClass);
+        string suffix = SkillVisualAttachOnRules.EffectClassSuffix(className);
+        var planned = new L2EffectGeneratorFolderBuilder.PlannedFolder
+        {
+            ClassName = className,
+            FolderName = className,
+            Suffix = suffix,
+        };
+        CompositePart part = CreateV2Part(planned, row, hasProjectileCompanion: false);
+        return part.spawnAttachmentPoint;
+    }
+
+    static string LaunchRowShortEffectClass(string effectClass)
+    {
+        if (string.IsNullOrEmpty(effectClass))
+        {
+            return string.Empty;
+        }
+
+        int dot = effectClass.LastIndexOf('.');
+        return dot >= 0 && dot < effectClass.Length - 1
+            ? effectClass.Substring(dot + 1)
+            : effectClass;
+    }
+
     public static bool TryLoad(out string errorMessage)
     {
         errorMessage = null;
@@ -896,7 +939,7 @@ public static class L2EffectSkillLaunchTable
             case 9:
                 return SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
                     SkillVisualAttachOnRules.NormalizeLaunchPhase(phase),
-                    row != null ? row.EffectClass : string.Empty,
+                    row != null ? LaunchRowShortEffectClass(row.EffectClass) : string.Empty,
                     ResolveEffectiveOnTarget(row, phase),
                     row != null ? row.SkillId : 0);
             default:

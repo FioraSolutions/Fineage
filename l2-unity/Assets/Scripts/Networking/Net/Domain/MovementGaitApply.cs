@@ -9,16 +9,28 @@ public static class MovementGaitApply
 {
     /// <summary>
     /// Zone spawn applies <see cref="PawnMoveSpeed"/> to real speeds first; Unity m/s may be filled later at mesh init.
-    /// Before locomotion, mirror any missing Unity speeds from the wire real speeds.
+    /// Before locomotion (or after NpcInfo refresh), mirror wire real speeds into Unity m/s whenever they diverge
+    /// (pooled checkout stale speed, move-multiplier buff/debuff on <see cref="Stats.RunRealSpeed"/> only).
     /// </summary>
     public static void EnsureUnityLocomotionSpeedsFromReal(Entity entity)
     {
         if (entity == null || entity.Stats == null)
             return;
-        if (entity.Stats.UnitySpeedRun < 0.001f && entity.Stats.RunRealSpeed > 0.001f)
-            entity.UpdateRunSpeed(entity.Stats.RunRealSpeed);
-        if (entity.Stats.UnitySpeedWalking < 0.001f && entity.Stats.WalkRealSpeed > 0.001f)
-            entity.UpdateWalkSpeed(entity.Stats.WalkRealSpeed);
+
+        Stats stats = entity.Stats;
+        if (stats.RunRealSpeed > 0.001f)
+        {
+            float wantRun = StatsConverterPacketServices.Converter.ConvertStat(Stat.SPEED, stats.RunRealSpeed);
+            if (Mathf.Abs(stats.UnitySpeedRun - wantRun) > 0.001f)
+                entity.UpdateRunSpeed(stats.RunRealSpeed);
+        }
+
+        if (stats.WalkRealSpeed > 0.001f)
+        {
+            float wantWalk = StatsConverterPacketServices.Converter.ConvertStat(Stat.SPEED, stats.WalkRealSpeed);
+            if (Mathf.Abs(stats.UnitySpeedWalking - wantWalk) > 0.001f)
+                entity.UpdateWalkSpeed(stats.WalkRealSpeed);
+        }
     }
 
     public static void Apply(Entity entity, bool running, float runSpeed = 0f, float walkSpeed = 0f)

@@ -144,11 +144,8 @@ public sealed class SkillVisualEamTrail2142EditModeTests
             EffectAttachmentPoint.CasterCenter,
             SkillVisualAttachOnRules.ResolveAttachOnNineTrail("shot", "wh_shield_ta", onTarget: false));
         Assert.AreEqual(
-            EffectAttachmentPoint.TargetOverHead,
-            SkillVisualAttachOnRules.ResolveAttachOnNineTrail(
-                "shot",
-                SkillVisualAttachOnRules.RetailOverheadAggroPuffClass,
-                onTarget: true));
+            EffectAttachmentPoint.TargetTrail,
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("shot", "p_u002_a", onTarget: true));
         Assert.AreEqual(
             EffectAttachmentPoint.TargetCenter,
             SkillVisualAttachOnRules.ResolveAttachOnNineTrail(

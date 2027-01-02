@@ -68,14 +68,15 @@ public readonly struct EnchantEffectModulationResult
 public static class EnchantEffectModulation
 {
     // Unproven: local Engine.dll is Themida-encrypted so runtime readers of Opacity and Num
-    // cannot be disassembled statically. Both fields are stored verbatim on EnchantEffectRow,
-    // and this method intentionally returns authored (1.0) scales until proven otherwise.
+    // cannot be disassembled statically. Pre-FIN-482 ItemEnchantGlowView applied Opacity to the
+    // mesh aura material; Num is stored verbatim on EnchantEffectRow. Weapon c_u prefabs keep
+    // authored UC emission until a proven Num consumer is identified.
     public static EnchantEffectModulationResult Resolve(EnchantEffectRow row)
     {
         return new EnchantEffectModulationResult(
             row.Color1,
             row.Color2,
-            1f,
+            Mathf.Clamp01(row.Opacity),
             1f);
     }
 }

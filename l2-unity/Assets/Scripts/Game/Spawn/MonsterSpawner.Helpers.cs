@@ -12,6 +12,7 @@ public sealed partial class MonsterSpawner
         monster.UpdateNpcRunningSpd(npcInfo.Stats.RunRealSpeed);
         monster.UpdateNpcWalkSpd(npcInfo.Stats.WalkRealSpeed);
         monster.Running = npcInfo.Identity.IsRunning;
+        MovementGaitApply.EnsureUnityLocomotionSpeedsFromReal(monster);
         if (npcInfo.Appearance != null)
         {
             if (monster.Appearance == null)

@@ -158,6 +158,12 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
         if (mats == null)
             return;
         bool dirty = false;
+        string meshTexturePackage = null;
+        if (L2StaticMeshMaterialRole.TryGetTexturePackageForMeshRef(
+                L2StaticMeshActorRef.GetMeshRef(renderer.gameObject),
+                out string hinted))
+            meshTexturePackage = hinted;
+
         for (int m = 0; m < mats.Length; m++)
         {
             Material current = mats[m];
@@ -172,10 +178,10 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                 continue;
             L2Ue2MaterialChain.Eval eval;
             string propsPackage;
-            if (!TryGetPackageChain(source, name, out propsPackage,
+            if (!TryGetPackageChain(source, name, meshTexturePackage, out propsPackage,
                     out IReadOnlyDictionary<string, string> chainProps))
             {
-                if (TryResolveBareWorldEval(name, out propsPackage, out eval))
+                if (TryResolveBareWorldEval(name, meshTexturePackage, out propsPackage, out eval))
                 {
                     if (TryUpgradeEvalOnSlot(
                             source, current, name, propsPackage, eval, mats, m,
@@ -247,7 +253,11 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
         return string.Equals(shaderName, "Universal Render Pipeline/Lit", StringComparison.Ordinal);
     }
 
-    bool TryResolveBareWorldEval(string materialName, out string propsPackage, out L2Ue2MaterialChain.Eval eval)
+    bool TryResolveBareWorldEval(
+        string materialName,
+        string meshTexturePackageHint,
+        out string propsPackage,
+        out L2Ue2MaterialChain.Eval eval)
     {
         propsPackage = null;
         eval = null;
@@ -255,9 +265,13 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
             return false;
         if (L2TwoSidedMaterials.TryGetPropsIndexPackage(null, materialName, out propsPackage))
             return false;
-        if (!L2StaticMeshMaterialRole.TryGetUniquePackage(materialName, out propsPackage)
+        if (!L2StaticMeshCommittedMatBinding.TryResolveWorldTexturePackage(materialName, meshTexturePackageHint, out propsPackage)
             && !TryGetUniqueIndexPackage(materialName, out propsPackage))
+        {
+            L2StaticMeshCommittedMatBinding.LogAmbiguousWorldTexturePackageIfUnresolved(
+                materialName, meshTexturePackageHint);
             return false;
+        }
         if (!L2StaticMeshMaterialRole.TryGetRole(propsPackage, materialName, out string role)
             || role == L2StaticMeshMaterialRole.RoleActor)
             return false;
@@ -310,7 +324,8 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
         HashSet<int> appliedThisPass,
         ref bool dirty)
     {
-        if (L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(source)
+        if ((L2StaticMeshCommittedMatBinding.ShouldReplaceSlotMaterial(source)
+                || L2StaticMeshCommittedMatBinding.ShouldBindCommittedWorldMaterial(source, propsPackage, name))
             && L2StaticMeshCommittedMatBinding.TryLoadCommittedWorldMaterial(propsPackage, name, out Material committed))
             source = committed;
         int sourceId = source.GetInstanceID();
@@ -340,6 +355,7 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
     bool TryGetPackageChain(
         Material source,
         string materialName,
+        string meshTexturePackageHint,
         out string propsPackage,
         out IReadOnlyDictionary<string, string> chainProps)
     {
@@ -348,7 +364,14 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
         if (source == null || string.IsNullOrEmpty(materialName))
             return false;
         if (!L2TwoSidedMaterials.TryGetPropsIndexPackage(source, materialName, out propsPackage))
+        {
+            if (L2StaticMeshCommittedMatBinding.TryResolveWorldTexturePackage(materialName, meshTexturePackageHint, out propsPackage))
+            {
+                if (L2TwoSidedMaterials.TryGetPackageChainProps(propsPackage, materialName, out chainProps))
+                    return true;
+            }
             return false;
+        }
         string missKey = ChainMissKey(propsPackage, materialName);
         if (_chainMiss.Contains(missKey))
             return false;
