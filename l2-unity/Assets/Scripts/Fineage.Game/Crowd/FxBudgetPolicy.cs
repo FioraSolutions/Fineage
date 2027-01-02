@@ -12,6 +12,6 @@ public static class FxBudgetPolicy
 
         CrowdLodProfile profile = CrowdLodProfileCatalog.LoadActive();
         using (FineagePerfProfiling.FxBudget.Auto())
-            return FxBudgetRegistry.TryAcquire(tier, profile);
+            return FxBudgetRegistry.HasCapacity(tier, profile);
     }
 }

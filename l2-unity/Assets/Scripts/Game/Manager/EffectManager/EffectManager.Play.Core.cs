@@ -69,7 +69,16 @@ public partial class EffectManager
 #endif
         using (MagicSkillUseTrace.Measure("effect.play"))
             instance.Play();
-        TrackFxBudget(instance.gameObject, target, castData);
+        if (!TrackFxBudget(instance.gameObject, target, castData))
+        {
+            Debug.LogError(
+                "[EffectManager] charge/effect id=" + id + " lost T2/T3 FX budget after play objectId=" +
+                ResolveCasterEntityId(target));
+            EffectSettings settings = entry.Settings;
+            FineageObjectDestroy.Destroy(instance.gameObject, settings != null
+                ? settings.defaultLifeTime + settings.hideTime
+                : 4f);
+        }
         CompositeEffectV2 v2 = instance as CompositeEffectV2;
         ShotOrbDebug.Log(
             "[ShotOrb] EffectManager.Play done id=" + id +
