@@ -14,8 +14,10 @@ from asset_import_policy import (  # noqa: E402
     _parse_platform_blocks,
     _replace_platform_settings,
     apply_texture_meta,
+    prior_audio_meta_guid,
     read_texture_meta_values,
     texture_meta_matches,
+    write_audio_meta_preserving_guid,
 )
 
 
@@ -145,11 +147,34 @@ def test_duplicate_platform_block_reads_the_first_one() -> None:
     assert not texture_meta_matches(leading, expectation)
 
 
+def test_audio_extension_change_preserves_meta_guid(tmp_root: Path | None = None) -> None:
+    import tempfile
+
+    root = tmp_root or Path(tempfile.mkdtemp())
+    clip = root / "agility_cast.ogg"
+    clip.write_bytes(b"ogg")
+    ogg_meta = clip.with_suffix(".ogg.meta")
+    ogg_meta.write_text(
+        "fileFormatVersion: 2\n"
+        "guid: aa11bb22cc33dd44ee55ff6677889900\n"
+        "AudioImporter:\n  forceToMono: 0\n",
+        encoding="utf-8",
+    )
+    wav = root / "agility_cast.wav"
+    wav.write_bytes(b"wav")
+    template = "fileFormatVersion: 2\nguid: {guid}\nAudioImporter:\n"
+    write_audio_meta_preserving_guid(wav, default_template=template)
+    assert prior_audio_meta_guid(wav) == "aa11bb22cc33dd44ee55ff6677889900"
+    wav_meta = wav.with_suffix(".wav.meta")
+    assert wav_meta.read_text(encoding="utf-8").startswith("fileFormatVersion: 2\nguid: aa11bb22cc33dd44ee55ff6677889900")
+
+
 def main() -> int:
     test_alpha_ref_zero_never_preserves_mip_coverage()
     test_duplicate_platform_block_reads_the_first_one()
     test_empty_platform_settings_list_replaced()
     test_ios_alias_matches_iphone_rule()
+    test_audio_extension_change_preserves_meta_guid()
     print("asset_import_policy meta tests OK")
     return 0
 

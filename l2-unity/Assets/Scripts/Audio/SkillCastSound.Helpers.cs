@@ -398,11 +398,37 @@ public static partial class SkillCastSound
     {
         string path;
         string error;
+        bool hasPackage = !string.IsNullOrEmpty(cue.Package);
         if (TryResolveEffectClip(cue.Package, cue.Name, cue.Clip, out path, out error))
         {
             AudioClip official = InterludeSfx.Load(path);
             if (official != null)
                 return official;
+            if (hasPackage)
+            {
+                Debug.LogError(
+                    "[SkillCastSound] missing clip at official path=" + path +
+                    " package=" + cue.Package +
+                    " name=" + (cue.Name ?? cue.Clip ?? "") +
+                    " token=" + (cue.Token ?? ""));
+                return null;
+            }
+        }
+        else if (hasPackage)
+        {
+            if (!string.IsNullOrEmpty(cue.Clip))
+            {
+                AudioClip stemClip = Load(SfxRoot, cue.Clip);
+                if (stemClip == null)
+                    stemClip = Load(SfxRoot, cue.Clip.ToLowerInvariant());
+                if (stemClip != null)
+                    return stemClip;
+            }
+
+            if (string.IsNullOrEmpty(error))
+                error = OfficialWaveTable.FormatMissingWaveError(cue.Package, cue.Name ?? cue.Clip, "skillsoundgrp cue");
+            Debug.LogError("[SkillCastSound] " + error);
+            return null;
         }
 
         if (string.IsNullOrEmpty(cue.Clip))
@@ -422,6 +448,18 @@ public static partial class SkillCastSound
         if (!TryGetRow(skillId, level, out SkillSoundRow row) || !row.CastCue.HasClip)
             return false;
         return LoadCueClip(row.CastCue) == null;
+    }
+
+    /// <summary>EditMode: same clip path as runtime <see cref="LoadCueClip"/> for skillsoundgrp DTO fields.</summary>
+    internal static AudioClip EditModeLoadGrpCueClip(string package, string name, string clip, string token = null)
+    {
+        return LoadCueClip(new SkillSoundCue
+        {
+            Package = package ?? string.Empty,
+            Name = name ?? string.Empty,
+            Clip = clip ?? string.Empty,
+            Token = token ?? string.Empty,
+        });
     }
 
     public static bool TryResolveEffectClip(

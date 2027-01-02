@@ -7,6 +7,7 @@ import json
 import re
 import struct
 import subprocess
+import uuid
 import zlib
 from dataclasses import dataclass
 from pathlib import Path
@@ -410,6 +411,54 @@ def resolve_texture_rule(asset_path: str, rules: dict[str, Any], source_path: Pa
                 continue
         return rule
     return None
+
+
+_META_GUID_RE = re.compile(r"^guid: ([0-9a-f]{32})\s*$", re.MULTILINE)
+_AUDIO_GUID_SIBLING_EXTENSIONS = (".wav", ".ogg")
+
+
+def read_unity_meta_guid(meta_path: Path) -> str | None:
+    if not meta_path.is_file():
+        return None
+    match = _META_GUID_RE.search(meta_path.read_text(encoding="utf-8"))
+    return match.group(1) if match else None
+
+
+def set_unity_meta_guid(meta_text: str, guid: str) -> str:
+    if not _META_GUID_RE.search(meta_text):
+        raise ValueError("meta text has no guid line")
+    return _META_GUID_RE.sub(f"guid: {guid}", meta_text, count=1)
+
+
+def prior_audio_meta_guid(audio_path: Path) -> str | None:
+    """GUID from another audio extension at the same Resources asset path."""
+    for ext in _AUDIO_GUID_SIBLING_EXTENSIONS:
+        sibling = audio_path.with_suffix(ext)
+        if sibling == audio_path:
+            continue
+        guid = read_unity_meta_guid(sibling.with_suffix(sibling.suffix + ".meta"))
+        if guid:
+            return guid
+    return None
+
+
+def write_audio_meta_preserving_guid(audio_path: Path, *, default_template: str) -> None:
+    """Create ``audio_path.meta`` without minting a new GUID when the extension changed."""
+    meta_path = audio_path.with_suffix(audio_path.suffix + ".meta")
+    if meta_path.is_file():
+        return
+    prior = prior_audio_meta_guid(audio_path)
+    if prior:
+        for ext in _AUDIO_GUID_SIBLING_EXTENSIONS:
+            sibling = audio_path.with_suffix(ext)
+            sibling_meta = sibling.with_suffix(sibling.suffix + ".meta")
+            if sibling_meta.is_file() and read_unity_meta_guid(sibling_meta) == prior:
+                meta_path.write_text(
+                    set_unity_meta_guid(sibling_meta.read_text(encoding="utf-8"), prior),
+                    encoding="utf-8",
+                )
+                return
+    meta_path.write_text(default_template.format(guid=uuid.uuid4().hex), encoding="utf-8")
 
 
 def resolve_audio_rule(asset_path: str, rules: dict[str, Any]) -> dict[str, Any]:
