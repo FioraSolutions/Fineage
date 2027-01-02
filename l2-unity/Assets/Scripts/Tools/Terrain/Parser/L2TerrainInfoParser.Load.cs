@@ -61,7 +61,7 @@ public partial class L2TerrainInfoParser
 
     /// <summary>
     /// Heightmap placement fields only (TerrainMap, scale, location, sector counter). Skips UV/deco
-    /// parsing so batch verification can run on tiles with missing diffuse textures (e.g. 19_17).
+    /// parsing so mesh-only rebakes avoid loading diffuse textures and deco meshes.
     /// </summary>
     public static L2TerrainInfo ParseTerrainInfo0Geometry(string mapID)
     {

@@ -102,27 +102,28 @@ public class L2TerrainLayerUvEditModeTests
     }
 
     [Test]
+    public void Themepark_19_17_layer_1_diffuse_is_on_disk()
+    {
+        const string refText = "Texture=T_themepark.17_16BG";
+        string path = TextureUtils.GetTexturePath(refText);
+        Assert.IsFalse(string.IsNullOrEmpty(path));
+        Assert.IsTrue(File.Exists(Path.GetFullPath(Path.Combine(Application.dataPath, "..", path))), path);
+
+        List<LayerRow> layers = ReadLayers("19_17");
+        LayerRow themepark = Find(layers, "T_themepark.17_16BG");
+        Assert.AreEqual(1, themepark.Index);
+        Assert.AreEqual(256f, themepark.RepeatU, 1e-3f);
+        Assert.AreEqual(256f, themepark.RepeatV, 1e-3f);
+    }
+
+    [Test]
     public void Every_shipped_terrain_mat_uses_the_official_repeat()
     {
-        // One tile cannot be read from the repo, and the strict loader is right to refuse it. Assert the
-        // exact failure here instead of skipping the tile or weakening the loader:
-        //   19_17  names T_themepark.17_16BG, a diffuse no client .utx carries (#2057).
-        // The l2_lobby layer 21 mask Lobby_terrain_t.H_M_05 is committed now (#2062), so the lobby goes
-        // through the loop below like every other tile; a mask that goes missing again fails there with
-        // the strict loader's message (tile, slot, ref, path). 19_17 throws on a layer before its
-        // DecoLayers lines are reached, so its deco gaps (#2016) never get logged and are not expected.
-        var missingDiffuse = Assert.Throws<System.InvalidOperationException>(() => ReadLayers("19_17"));
-        StringAssert.Contains("T_themepark", missingDiffuse.Message);
-        StringAssert.Contains("17_16BG", missingDiffuse.Message);
-        StringAssert.Contains("19_17", missingDiffuse.Message);
-
         string maps = Path.Combine(Application.dataPath, "Resources/Data/Maps");
         int tiles = 0;
         foreach (string info in Directory.GetFiles(maps, "TerrainInfo0.txt", SearchOption.AllDirectories))
         {
             string tile = new DirectoryInfo(Path.GetDirectoryName(info)).Parent.Name;
-            if (tile == "19_17")
-                continue; // asserted above; not rebuildable until #2057 is fixed
             TerrainDecoGapExpectations.ExpectMissingDecoMeshes(tile);
             List<LayerRow> layers = ReadLayers(tile);
             Assert.LessOrEqual(layers.Count, L2TerrainLayerUv.ShaderLayerCap, tile);

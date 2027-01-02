@@ -40,7 +40,6 @@ public partial class TerrainConverter
         writeTerrainMaterial = false;
 
         try {
-            // Geometry-only metadata: mesh-only rebake must not load UV layers (19_17 themepark diffuse is absent).
             L2TerrainInfo terrainInfo = L2TerrainInfoParser.ParseTerrainInfo0Geometry(mapName);
             if (terrainInfo == null)
                 return false;
