@@ -91,10 +91,10 @@ public static class NpcAnimationClipBinder
         string clipHint = ClipNameHintForMeshStem(meshStem, overrides, template);
         string meshAnim = InterludeAnimationClipResolver.ResolveCreatureMeshAnimation(meshStem, clipHint);
         AnimTweenTable table = TablePacketServices.AnimTweens;
-        string effectiveWeapon = NormalizeWeaponSuffixForMesh(meshStem, meshAnim, weaponSuffix, table);
+        string waitStance = ResolveWeaponSuffixForLocomotionSlot(meshStem, meshAnim, weaponSuffix, table, "wait");
         bool hasKnownWeaponStance = table != null
             && table.HasMeshAnimation(meshAnim)
-            && table.HasLocomotionForWeapon(meshAnim, effectiveWeapon);
+            && table.HasLocomotionForWeapon(meshAnim, waitStance);
 
         for (int i = 0; i < overrides.Count; i++)
         {
@@ -111,9 +111,10 @@ public static class NpcAnimationClipBinder
 
             // Stationary Interlude town NPCs (e.g. e_trader_MOrc: wait_Hand only) legitimately have no walk/run/atk01/atkwait
             // rows in AnimTween. Skip absent optional slots when the mesh & stance exist in AnimTween; wait remains mandatory.
+            string stanceForSlot = ResolveWeaponSuffixForLocomotionSlot(meshStem, meshAnim, weaponSuffix, table, slot);
             if (hasKnownWeaponStance
                 && slot != "wait"
-                && !table.TryResolveLocomotionSequence(meshAnim, slot, effectiveWeapon, out _))
+                && !table.TryResolveLocomotionSequence(meshAnim, slot, stanceForSlot, out _))
                 continue;
 
             string slotClipStem = ResolveClipFileStem(
@@ -125,7 +126,7 @@ public static class NpcAnimationClipBinder
                 slotClipStem,
                 meshAnim,
                 slot,
-                effectiveWeapon);
+                stanceForSlot);
             if (resolved != null)
                 oc[original] = resolved;
         }
@@ -260,6 +261,35 @@ public static class NpcAnimationClipBinder
         }
 
         return weaponSuffix;
+    }
+
+    /// <summary>
+    /// Per AnimTween slot: idle rows (wait/walk/run/atkwait) may fall back to <c>hand</c> when the equipped
+    /// stance has no idle rows; <c>atk01</c> keeps the normalized combat stance so attack-only rows (e.g.
+    /// <c>Atk01_1HS</c> without <c>wait_1HS</c>) are not dropped (#3546).
+    /// </summary>
+    public static string ResolveWeaponSuffixForLocomotionSlot(
+        string meshStem,
+        string meshAnim,
+        string weaponSuffix,
+        AnimTweenTable table,
+        string slotFamily)
+    {
+        if (table == null || string.IsNullOrEmpty(meshAnim))
+            return weaponSuffix;
+
+        string normalized = NormalizeWeaponSuffixForMesh(meshStem, meshAnim, weaponSuffix, table);
+        if (string.Equals(slotFamily, "atk01", StringComparison.OrdinalIgnoreCase))
+            return normalized;
+
+        if (!string.IsNullOrEmpty(normalized) && table.HasIdleLocomotionForWeapon(meshAnim, normalized))
+            return normalized;
+
+        if (!string.IsNullOrEmpty(weaponSuffix)
+            && table.HasIdleLocomotionForWeapon(meshAnim, "hand"))
+            return "hand";
+
+        return normalized;
     }
 
     static string WeaponSuffix(Entity entity)

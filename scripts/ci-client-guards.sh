@@ -14,6 +14,7 @@ python3 scripts/strip_anim_editor_curves.py check
 # used to land red on dev (#2106 did).
 python3 scripts/check-effect-prefab-index.py
 python3 -m unittest -q scripts/test_mob_unresolved_vfx_3050_baseline.py
+python3 -m unittest -q scripts/test_vfx_anchor_spec_3569.py
 python3 -m unittest -q scripts/test_check_effect_start_location_shape.py
 python3 scripts/check-effect-start-location-shape.py --strict
 python3 scripts/check-runtime-effect-prefab-table-only.py
@@ -52,6 +53,9 @@ python3 scripts/strip_noninterlude_npcgrp_packages.py --check > /dev/null
 python3 scripts/strip_unimported_npcgrp_packages.py --check > /dev/null
 python3 scripts/gen-npc-quest-list.py --check
 python3 scripts/check-single-psk-importer.py
+python3 -m unittest -q scripts/test_export_part_rig_metadata.py
+python3 scripts/check-part-rig-metadata-accessory-coverage.py
+python3 scripts/compare_fbx_bh_part_rig_metadata.py
 
 python3 scripts/check-release-secrets.py --self-test
 python3 scripts/bake-playtest-endpoint.py --self-test
@@ -184,6 +188,8 @@ python3 scripts/check-tree-bark-material-albedo.py
 python3 -m unittest -q scripts/test_tree_bark_material_albedo.py
 python3 scripts/check-dion-town-material-albedo.py --self-test
 python3 scripts/check-dion-town-material-albedo.py
+python3 scripts/check-world-material-albedo.py --self-test
+python3 scripts/check-world-material-albedo.py
 python3 -m unittest -q scripts/test_committed_mat_albedo_guids.py
 python3 scripts/test_meta_dump_resolver.py
 python3 -m unittest -q scripts/test_sma_collision_flags.py
@@ -204,6 +210,10 @@ python3 scripts/check-tile-staticmesh-parity.py --check
 python3 scripts/check-water-materials.py
 python3 scripts/check-world-material-modulate2x.py --self-test
 python3 scripts/check-world-material-modulate2x.py
+python3 scripts/check-dion-nv-wood-material-package.py --self-test
+python3 scripts/check-dion-nv-wood-material-package.py
+python3 scripts/check-world-bare-texture-alpha-cutout.py --self-test
+python3 scripts/check-world-bare-texture-alpha-cutout.py
 python3 -m unittest -q scripts/test_shader_world_diffuse.py
 python3 scripts/check-shader-mask-side-albedo.py --self-test
 python3 scripts/check-uu-scale-single-definition.py

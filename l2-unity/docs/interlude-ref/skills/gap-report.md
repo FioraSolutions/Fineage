@@ -3,10 +3,9 @@
 Built from the lossless skill.usk / lineageeffect.u dump and compared to the
 client resolver (SkillVisualCatalog + SkillVisualPlayback) as of this change.
 
-**Refs #3569:** `attach_on=9` PHYS_Trailer `_ta` suffix now maps to cylinder center
-on caster or skill target on every phase (casting songs, union_target, shot buff rings),
-not only shot/explosion; generator launch table uses the same `SkillVisualAttachOnRules`
-path as runtime.
+**Refs #3569 / #2746:** `attach_on=9` PHYS_Trailer `_ta` on shot/explosion/union_target
+
+**#2746 / #3572:** Shot/explosion/union_target `_ta` maps to cylinder center (buff rings). Casting/channeling `_ta` defaults to cylinder center (#3572); committed `skill-effect-placement-socket-overrides.tsv` lists BD `ph_dance_*_ta` that keep `weapon_trail` → `EAM_Trail`. Unknown override values fail at load/resolve. Generator launch table uses the same `SkillVisualAttachOnRules` path as runtime.
 Field names are the original Unreal properties, not invented aliases.
 
 - SkillVisualEffect entries with actions: 238

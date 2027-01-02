@@ -304,7 +304,7 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
                 }
                 else if (HasTextureIndexRow(pkg, materialName))
                 {
-                    eval = L2Ue2MaterialChain.BareCommittedWorldTexture(materialName);
+                    eval = L2Ue2MaterialChain.BareCommittedWorldTexture(pkg, materialName);
                 }
                 else
                 {

@@ -18,7 +18,7 @@ public sealed class MobAggroAttackEffectAnchor3528EditModeTests
             NpcgrpAttackEffectPresentationRules.TryParseLineageEffectClass(
                 "LineageEffect.p_u002_a",
                 out string shortClass));
-        Assert.AreEqual(SkillVisualAttachOnRules.RetailOverheadAggroPuffClass, shortClass);
+        Assert.AreEqual("p_u002_a", shortClass);
     }
 
     [Test]
@@ -32,6 +32,43 @@ public sealed class MobAggroAttackEffectAnchor3528EditModeTests
     {
         AssertOverheadAboveCenter(collisionHeightUu: 9f);
         AssertOverheadAboveCenter(collisionHeightUu: 52f);
+    }
+
+    [Test]
+    public void TryPlayOnEnterCombat_reuses_shared_aggro_lifetime_settings()
+    {
+        EffectParticle[] before = Resources.FindObjectsOfTypeAll<EffectParticle>();
+        int beforeCount = before.Length;
+
+        var root = new GameObject("mob-aggro-lifetime");
+        try
+        {
+            MonsterEntity mob = root.AddComponent<MonsterEntity>();
+            mob.Identity = new EntityIdentity { Id = 0 };
+            mob.Appearance = new Appearance { CollisionHeight = 25f / L2WorldUnits.UuPerMeter };
+            var grp = new Npcgrp { AttackEffect = "LineageEffect.p_u002_a" };
+            mob.NpcData = new NpcData(new NpcName { Name = "gremlin" }, grp);
+
+            NpcAttackEffectPresentation.TryPlayOnEnterCombat(mob);
+            Assert.AreEqual(1, root.transform.childCount, "aggro puff instance");
+
+            foreach (Transform child in root.transform)
+                Object.DestroyImmediate(child.gameObject);
+
+            NpcAttackEffectPresentation.TryPlayOnEnterCombat(mob);
+            Assert.AreEqual(1, root.transform.childCount);
+
+            EffectParticle[] after = Resources.FindObjectsOfTypeAll<EffectParticle>();
+            Assert.AreEqual(
+                beforeCount + 1,
+                after.Length,
+                "two aggro plays must allocate one shared EffectParticle lifetime settings object");
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+            L2OverheadAnchor.ClearAll();
+        }
     }
 
     static void AssertOverheadAboveCenter(float collisionHeightUu)

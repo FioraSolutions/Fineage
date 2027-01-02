@@ -1,0 +1,30 @@
+{
+  "issue": 3569,
+  "interlude_sources": {
+    "skill_visual": "Animations/skill.usk (SkillVisualEffect / SkillAction_LocateEffect)",
+    "effect_defaults": "system/lineageeffect.u",
+    "engine_script": "system/Engine.u (SkillAction_LocateEffect.uc, AnimNotify_Effect.uc)",
+    "anim_notifies": "animations/*.ukx MeshAnimation sequences + AnimNotify_Effect exports",
+    "npc_persistent": "system/npcgrp.dat -> dats/npcgrp.tsv",
+    "il_empty_desc_h5": "skill-effects-h5-placement.tsv (H5 evidence for Engine.dll fallbacks)"
+  },
+  "outputs": {
+    "spec": "vfx-anchors/SPEC_INTERLUDE_C6.md",
+    "skill_placement": "skills/skill-effect-placement.tsv",
+    "anim_notify_sequences": "vfx-anchors/anim-notify-effect-sequences.tsv",
+    "anim_notify_objects": "vfx-anchors/anim-notify-effect-objects.tsv",
+    "npc_persistent": "vfx-anchors/npc-grp-persistent-effects.tsv",
+    "il_h5_fallback": "vfx-anchors/il-empty-desc-h5-placement.tsv",
+    "skill_resolution": "vfx-anchors/skill-visual-resolution-lv1.tsv",
+    "fineage_mismatch": "vfx-anchors/fineage-launch-mismatch.md"
+  },
+  "stats": {
+    "skill_placement_rows": 522,
+    "anim_notify_objects": 223,
+    "anim_notify_sequence_bindings": 223,
+    "npc_persistent_rows": 6511,
+    "il_empty_desc_h5_rows": 500,
+    "skill_resolution_lv1_rows": 2623,
+    "streaming_placement_matches_docs": true
+  }
+}

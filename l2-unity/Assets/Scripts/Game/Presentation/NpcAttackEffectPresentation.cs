@@ -8,6 +8,7 @@ using UnityEngine;
 public static class NpcAttackEffectPresentation
 {
     static readonly HashSet<string> _missingPrefabLogged = new HashSet<string>();
+    static EffectParticle _sharedAggroLifetimeSettings;
 
     public static void TryPlayOnEnterCombat(Entity entity)
     {
@@ -49,11 +50,20 @@ public static class NpcAttackEffectPresentation
         instance.gameObject.name = "NpcAttackEffect_" + effectClass;
         instance.gameObject.SetActive(true);
         instance.BindLifetimeToAuthoredStreams();
-        EffectParticle settings = ScriptableObject.CreateInstance<EffectParticle>();
-        settings.defaultLifeTime = 2f;
-        settings.hideTime = 0.5f;
-        instance.Setup(settings, null, parent);
+        instance.Setup(SharedAggroLifetimeSettings(), null, parent);
         instance.Play();
+    }
+
+    static EffectParticle SharedAggroLifetimeSettings()
+    {
+        if (_sharedAggroLifetimeSettings == null)
+        {
+            _sharedAggroLifetimeSettings = ScriptableObject.CreateInstance<EffectParticle>();
+            _sharedAggroLifetimeSettings.defaultLifeTime = 2f;
+            _sharedAggroLifetimeSettings.hideTime = 0.5f;
+        }
+
+        return _sharedAggroLifetimeSettings;
     }
 
     static bool TryResolveAttackEffectClass(Entity entity, out string effectClass)

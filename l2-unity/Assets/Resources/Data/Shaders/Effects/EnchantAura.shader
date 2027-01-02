@@ -6,6 +6,7 @@ Shader "L2/Effects/EnchantAura"
         _Color1 ("Fade Color 1", Color) = (0.117647, 0.117647, 0.156863, 1)
         _Color2 ("Fade Color 2", Color) = (0.078431, 0.078431, 0.117647, 1)
         _FadePeriod ("Fade Period", Float) = 1.0
+        _Opacity ("Env.int Opacity", Float) = 1.0
     }
 
     SubShader
@@ -43,6 +44,7 @@ Shader "L2/Effects/EnchantAura"
                 half4 _Color1;
                 half4 _Color2;
                 float _FadePeriod;
+                half _Opacity;
             CBUFFER_END
 
             struct Attributes
@@ -90,6 +92,10 @@ Shader "L2/Effects/EnchantAura"
                 float a = 1.0 - abs(2.0 * frac(_Time.y / period) - 1.0);
                 half3 fade = lerp(_Color1.rgb, _Color2.rgb, (half)a);
                 half3 s = SAMPLE_TEXTURECUBE(_Cube, sampler_Cube, env).rgb * fade;
+                s *= _Opacity;
+                // Skip depth/color on invisible hull fragments so low Env.int Opacity does not occlude nearby geometry.
+                half lum = max(s.r, max(s.g, s.b));
+                clip(lum - (half)0.004);
                 return half4(saturate(s), 1.0);
             }
             ENDHLSL

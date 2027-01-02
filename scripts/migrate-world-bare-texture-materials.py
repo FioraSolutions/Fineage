@@ -179,7 +179,7 @@ def main() -> int:
             continue
         shader_guid = ROLE_TO_SHADER[role]
         bm, ba, b2 = tex_flags.get(key, (False, False, False))
-        new_body = opaque_static_mesh_material(mat_path.stem, shader_guid, tex_guid, alpha_cutout=(bm or ba), two_sided=b2)
+        new_body = opaque_static_mesh_material(mat_path.stem, shader_guid, tex_guid, alpha_cutout=bm, two_sided=b2)
         if dry:
             print("would migrate", mat_path.relative_to(ROOT), "->", role)
         else:

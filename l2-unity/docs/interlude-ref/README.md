@@ -184,6 +184,8 @@ python3 tools/interlude-extract/build_skill_effect_placement.py
 | `skills/skill-effect-sounds.tsv` | Every skill visual / effect sound (skillsoundgrp + LineageEffect SpawnSound) |
 | `skills/skill-effect-sounds.json` | Same sound rows, including volume, radius, loop and whether Fineage plays them |
 | `skills/gap-report.md` | Original fields and sounds the client does not yet use, with skill counts |
+| `vfx-anchors/SPEC_INTERLUDE_C6.md` | Authoritative C6 anchor spec (#3569): enums, defaults, anim-notify + npcgrp tables, H5 fallback evidence |
+| `vfx-anchors/manifest.json` | Index of derived anchor tables and regeneration stats |
 
 ### Placement columns
 

@@ -6,6 +6,7 @@ Outputs a compact JSON file loaded by Fineage's PartRigMetadata catalog (schemaV
   - Explicit attachmentTarget (None | Head | Pelvis | RightHand | LeftHand | ExplicitSocket) + attachParentBone
   - rootWeightedToHead: true for _f/_ah/_bh parts whose .psk RAWWEIGHTS are >95% on Bip01
   - attachPos / attachRot (inv(bodyAttachBoneBind) * chainRootBind) for independent chains
+  - LineageAccessory headgear / hat meshes (`*_m###_a`, no Bip01* bones) → IndependentAttachedSkeleton on Bip01_head
   - Full .uc transform metadata: origin [x, y, z], rotOrigin [pitch, yaw, roll], meshScale [x, y, z]
   - rebases: per-bone bind-space deltas for posed-ref-skeleton parts whose vertices remain in
     canonical body space (e.g. MDarkElf_m000_u), computed against the race's canonical m001_u skeleton.
@@ -15,8 +16,11 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import struct
+import subprocess
+import tempfile
 from pathlib import Path
 
 SCHEMA_VERSION = 2
@@ -210,9 +214,19 @@ def is_identity_pq(pos, rot, pos_eps=1e-4, ang_eps=1e-3):
     )
 
 
-def resolve_independent_attachment(mesh_name: str, canon_bones: dict):
+def is_lineage_accessory_source(path: Path) -> bool:
+    parts = {p.lower() for p in path.parts}
+    return "lineageaccessory" in parts
+
+
+def resolve_independent_attachment(
+    mesh_name: str,
+    canon_bones: dict,
+    *,
+    lineage_accessory: bool = False,
+):
     lower = mesh_name.lower()
-    if lower.endswith("_bh"):
+    if lower.endswith("_bh") or (lineage_accessory and re.search(r"_m\d{3}_a$", lower)):
         target = "Head"
         parent_bone = "Bip01_head"
         key = "bip01_head"
@@ -230,10 +244,93 @@ def resolve_independent_attachment(mesh_name: str, canon_bones: dict):
     return target, parent_bone, canon_bones[key]
 
 
+def strip_lineage_accessory_parts(parts: list[dict], seen_meshes: set[str]) -> int:
+    """Remove existing LineageAccessory *_m###_a rows so FBX regeneration can replace them."""
+    accessory_re = re.compile(r"_m\d{3}_a$", re.I)
+    kept: list[dict] = []
+    removed = 0
+    for entry in parts:
+        mesh = entry.get("mesh", "")
+        if accessory_re.search(mesh):
+            seen_meshes.discard(mesh.lower())
+            removed += 1
+            continue
+        kept.append(entry)
+    parts[:] = kept
+    return removed
+
+
+def append_accessory_fbx_entries(
+    repo: Path,
+    accessory_models_dir: Path,
+    parts: list[dict],
+    seen_meshes: set[str],
+    counts: dict[str, int],
+) -> None:
+    """Append LineageAccessory independent rigs from committed Unity FBX when PSK exports are absent."""
+    try:
+        accessory_models_dir.resolve().relative_to(
+            (repo / "l2-unity/Assets/Resources/Data/Animations/LineageAccessory").resolve()
+        )
+    except ValueError as exc:
+        raise ValueError(
+            f"--accessory-fbx-dir must live under LineageAccessory/, got {accessory_models_dir}"
+        ) from exc
+    if not accessory_models_dir.is_dir():
+        raise FileNotFoundError(f"accessory FBX directory not found: {accessory_models_dir}")
+
+    removed = strip_lineage_accessory_parts(parts, seen_meshes)
+    if removed:
+        print(f"Replaced {removed} existing LineageAccessory *_a metadata rows before FBX append")
+
+    script = Path(__file__).with_name("blender_fbx_independent_attach.py")
+    blender_bin = os.environ.get("BLENDER_BIN", "blender")
+
+    with tempfile.TemporaryDirectory(prefix="part-rig-fbx-") as tmp:
+        out_path = Path(tmp) / "accessory_parts.json"
+        cmd = [
+            blender_bin,
+            "-b",
+            "-P",
+            str(script),
+            "--",
+            str(repo),
+            str(accessory_models_dir),
+            str(out_path),
+        ]
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+        if proc.returncode != 0 or not out_path.is_file():
+            raise SystemExit(
+                "blender_fbx_independent_attach failed:\n" + proc.stdout + proc.stderr
+            )
+        batch = json.loads(out_path.read_text(encoding="utf-8"))
+        added = 0
+        for entry in batch:
+            key = entry["mesh"].lower()
+            if key in seen_meshes:
+                continue
+            seen_meshes.add(key)
+            parts.append(entry)
+            counts["IndependentAttachedSkeleton"] += 1
+            added += 1
+        print(f"Appended {added} accessory FBX entries from {accessory_models_dir}")
+
+
 def main() -> None:
     repo = Path(__file__).resolve().parents[2]
     ap = argparse.ArgumentParser()
-    ap.add_argument("--uc-dir", type=Path, default=Path("/tmp/fin145_diag/uc"))
+    ap.add_argument(
+        "--uc-dir",
+        type=Path,
+        action="append",
+        help="UModel export root containing */SkeletalMesh/*.psk (repeat for race + LineageAccessory exports)",
+    )
+    ap.add_argument(
+        "--accessory-fbx-dir",
+        type=Path,
+        default=None,
+        help="Imported LineageAccessory/Models FBX folder when PSK exports are unavailable (uses Blender bind poses)",
+    )
     ap.add_argument(
         "--out",
         type=Path,
@@ -241,9 +338,24 @@ def main() -> None:
     )
     args = ap.parse_args()
 
-    psk_files = sorted(args.uc_dir.glob("*/SkeletalMesh/*.psk"))
-    if not psk_files:
-        raise SystemExit(f"No .psk files found under {args.uc_dir}")
+    uc_dirs = args.uc_dir or [Path("/tmp/fin145_diag/uc")]
+    psk_files: list[Path] = []
+    for uc in uc_dirs:
+        if not uc.is_dir():
+            print(f"WARN: skip missing --uc-dir {uc}")
+            continue
+        psk_files.extend(sorted(uc.glob("*/SkeletalMesh/*.psk")))
+    psk_files = sorted(set(psk_files))
+
+    default_accessory = (
+        repo / "l2-unity/Assets/Resources/Data/Animations/LineageAccessory/Models"
+    )
+    accessory_fbx_dir = args.accessory_fbx_dir
+    if accessory_fbx_dir is None and not psk_files and default_accessory.is_dir():
+        accessory_fbx_dir = default_accessory
+
+    if not psk_files and accessory_fbx_dir is None:
+        raise SystemExit("No .psk under --uc-dir and no --accessory-fbx-dir; nothing to scan")
 
     # Pass 1: canonical body skeleton per race (m001_u avoids MDarkElf_m000_u posed ref-skeleton)
     canonical_by_race = {}
@@ -266,9 +378,29 @@ def main() -> None:
         }
         canonical_bbox_by_race[race] = (min(v[2] for v in pts), max(v[2] for v in pts))
 
-    parts = []
+    parts: list[dict] = []
     seen_meshes: set[str] = set()
     counts = {"SharedBodySkeleton": 0, "IndependentAttachedSkeleton": 0, "rootWeightedToHead": 0, "bindRebase": 0}
+    preserved_canonical_sources: dict[str, str] | None = None
+
+    if not psk_files and args.out.is_file():
+        prior = json.loads(args.out.read_text(encoding="utf-8"))
+        if prior.get("schemaVersion") != SCHEMA_VERSION:
+            raise SystemExit(f"refusing to merge: existing schemaVersion={prior.get('schemaVersion')}")
+        parts = list(prior.get("parts") or [])
+        seen_meshes = {e["mesh"].lower() for e in parts if e.get("mesh")}
+        preserved_canonical_sources = prior.get("canonicalSources") or None
+        for e in parts:
+            rc = e.get("rigClass")
+            if rc == "IndependentAttachedSkeleton":
+                counts["IndependentAttachedSkeleton"] += 1
+            elif rc == "SharedBodySkeleton":
+                counts["SharedBodySkeleton"] += 1
+            if e.get("rootWeightedToHead"):
+                counts["rootWeightedToHead"] += 1
+            if e.get("rebases"):
+                counts["bindRebase"] += 1
+        print(f"Preserved {len(parts)} entries from existing {args.out}")
 
     for p in psk_files:
         name = p.stem
@@ -310,8 +442,11 @@ def main() -> None:
             "rebases": [],
         }
 
+        lineage_acc = is_lineage_accessory_source(p)
         if not has_bip:
-            target, parent_bone, body_attach = resolve_independent_attachment(name, canon["bones"])
+            target, parent_bone, body_attach = resolve_independent_attachment(
+                name, canon["bones"], lineage_accessory=lineage_acc
+            )
             rel_p, rel_q = mul_pq(inv_pq(body_attach), W[0])
             up, uq = psk_delta_to_unity(rel_p, rel_q)
             entry["attachmentTarget"] = target
@@ -353,17 +488,30 @@ def main() -> None:
                     if entry["rebases"]:
                         counts["bindRebase"] += 1
 
+        include_lineage_a = lineage_acc and re.search(r"_m\d{3}_a$", name, re.I)
         if (
             entry["rigClass"] != "SharedBodySkeleton"
             or entry["rootWeightedToHead"]
             or entry["rebases"]
             or re.search(r"(_f|_ah|_bh)$", name, re.I)
+            or include_lineage_a
         ):
             parts.append(entry)
 
+    if accessory_fbx_dir is not None:
+        append_accessory_fbx_entries(repo, accessory_fbx_dir, parts, seen_meshes, counts)
+
+    canonical_sources = (
+        preserved_canonical_sources
+        if preserved_canonical_sources and not canonical_by_race
+        else {r: c["source"] for r, c in sorted(canonical_by_race.items())}
+    )
+    if not canonical_sources:
+        raise SystemExit("no canonicalSources (need PSK scan or existing output to merge)")
+
     payload = {
         "schemaVersion": SCHEMA_VERSION,
-        "canonicalSources": {r: c["source"] for r, c in sorted(canonical_by_race.items())},
+        "canonicalSources": canonical_sources,
         "parts": parts,
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
