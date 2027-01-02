@@ -79,14 +79,28 @@ public sealed class PartRigMetadata3523EditModeTests
             }
             Assert.IsFalse(hasBip, "accessory mesh must not bind to Bip01* source bones");
 
+            Assert.IsTrue(
+                PartRigMetadata.TryGetPart("MFighter_pledge_cap2_m001_a", out PartRigEntry meta),
+                "metadata must be loaded for pledge cap");
+
             Transform chainRoot = smr.rootBone;
             Assert.IsNotNull(chainRoot);
             Assert.AreSame(head, chainRoot.parent, "independent accessory root proxy must parent under Bip01_head");
+            AssertVector3Near(meta.AttachPosition, chainRoot.localPosition, 1e-3f, "chain root localPosition vs metadata attachPos");
+            Assert.Less(Quaternion.Angle(meta.AttachRotation, chainRoot.localRotation), 0.15f, "chain root localRotation vs metadata attachRot");
         }
         finally
         {
             Object.DestroyImmediate(rigRoot);
         }
+    }
+
+    static void AssertVector3Near(Vector3 expected, Vector3 actual, float tol, string label)
+    {
+        Assert.LessOrEqual(
+            Vector3.Distance(expected, actual),
+            tol,
+            label + ": expected " + expected.ToString("F4") + " got " + actual.ToString("F4"));
     }
 
     static Transform FindBone(Transform root, string name)

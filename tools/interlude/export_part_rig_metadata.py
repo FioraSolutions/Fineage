@@ -214,9 +214,19 @@ def is_identity_pq(pos, rot, pos_eps=1e-4, ang_eps=1e-3):
     )
 
 
-def resolve_independent_attachment(mesh_name: str, canon_bones: dict):
+def is_lineage_accessory_source(path: Path) -> bool:
+    parts = {p.lower() for p in path.parts}
+    return "lineageaccessory" in parts
+
+
+def resolve_independent_attachment(
+    mesh_name: str,
+    canon_bones: dict,
+    *,
+    lineage_accessory: bool = False,
+):
     lower = mesh_name.lower()
-    if lower.endswith("_bh") or re.search(r"_m\d{3}_a$", lower):
+    if lower.endswith("_bh") or (lineage_accessory and re.search(r"_m\d{3}_a$", lower)):
         target = "Head"
         parent_bone = "Bip01_head"
         key = "bip01_head"
@@ -234,6 +244,22 @@ def resolve_independent_attachment(mesh_name: str, canon_bones: dict):
     return target, parent_bone, canon_bones[key]
 
 
+def strip_lineage_accessory_parts(parts: list[dict], seen_meshes: set[str]) -> int:
+    """Remove existing LineageAccessory *_m###_a rows so FBX regeneration can replace them."""
+    accessory_re = re.compile(r"_m\d{3}_a$", re.I)
+    kept: list[dict] = []
+    removed = 0
+    for entry in parts:
+        mesh = entry.get("mesh", "")
+        if accessory_re.search(mesh):
+            seen_meshes.discard(mesh.lower())
+            removed += 1
+            continue
+        kept.append(entry)
+    parts[:] = kept
+    return removed
+
+
 def append_accessory_fbx_entries(
     repo: Path,
     accessory_models_dir: Path,
@@ -241,9 +267,21 @@ def append_accessory_fbx_entries(
     seen_meshes: set[str],
     counts: dict[str, int],
 ) -> None:
-    """Append LineageAccessory (and similar) independent rigs from committed Unity FBX when PSK exports are absent."""
+    """Append LineageAccessory independent rigs from committed Unity FBX when PSK exports are absent."""
+    try:
+        accessory_models_dir.resolve().relative_to(
+            (repo / "l2-unity/Assets/Resources/Data/Animations/LineageAccessory").resolve()
+        )
+    except ValueError as exc:
+        raise ValueError(
+            f"--accessory-fbx-dir must live under LineageAccessory/, got {accessory_models_dir}"
+        ) from exc
     if not accessory_models_dir.is_dir():
         raise FileNotFoundError(f"accessory FBX directory not found: {accessory_models_dir}")
+
+    removed = strip_lineage_accessory_parts(parts, seen_meshes)
+    if removed:
+        print(f"Replaced {removed} existing LineageAccessory *_a metadata rows before FBX append")
 
     script = Path(__file__).with_name("blender_fbx_independent_attach.py")
     blender_bin = os.environ.get("BLENDER_BIN", "blender")
@@ -404,8 +442,11 @@ def main() -> None:
             "rebases": [],
         }
 
+        lineage_acc = is_lineage_accessory_source(p)
         if not has_bip:
-            target, parent_bone, body_attach = resolve_independent_attachment(name, canon["bones"])
+            target, parent_bone, body_attach = resolve_independent_attachment(
+                name, canon["bones"], lineage_accessory=lineage_acc
+            )
             rel_p, rel_q = mul_pq(inv_pq(body_attach), W[0])
             up, uq = psk_delta_to_unity(rel_p, rel_q)
             entry["attachmentTarget"] = target
@@ -447,11 +488,13 @@ def main() -> None:
                     if entry["rebases"]:
                         counts["bindRebase"] += 1
 
+        include_lineage_a = lineage_acc and re.search(r"_m\d{3}_a$", name, re.I)
         if (
             entry["rigClass"] != "SharedBodySkeleton"
             or entry["rootWeightedToHead"]
             or entry["rebases"]
-            or re.search(r"(_f|_ah|_bh|_m\d{3}_a)$", name, re.I)
+            or re.search(r"(_f|_ah|_bh)$", name, re.I)
+            or include_lineage_a
         ):
             parts.append(entry)
 

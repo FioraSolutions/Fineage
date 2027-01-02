@@ -24,10 +24,14 @@ class ResolveIndependentAttachmentTests(unittest.TestCase):
         self.assertEqual(target, "Head")
         self.assertEqual(bone, "Bip01_head")
 
-    def test_accessory_a_suffix_maps_to_head(self):
-        target, bone, _ = gen.resolve_independent_attachment("MFighter_pledge_cap2_m001_a", self.canon)
+    def test_accessory_a_suffix_maps_to_head_only_for_lineage_accessory(self):
+        target, bone, _ = gen.resolve_independent_attachment(
+            "MFighter_pledge_cap2_m001_a", self.canon, lineage_accessory=True
+        )
         self.assertEqual(target, "Head")
         self.assertEqual(bone, "Bip01_head")
+        with self.assertRaises(ValueError):
+            gen.resolve_independent_attachment("MFighter_pledge_cap2_m001_a", self.canon, lineage_accessory=False)
 
     def test_l_ad_maps_to_pelvis(self):
         target, bone, _ = gen.resolve_independent_attachment("FElf_m011_l_ad00", self.canon)

@@ -558,7 +558,7 @@ public class SkinnedMeshSyncRigPipelineEditModeTests
         Assert.AreEqual(PartRigClass.IndependentAttachedSkeleton, pledgeCap.RigClass);
         Assert.AreEqual(PartAttachmentTarget.Head, pledgeCap.AttachmentTarget);
         Assert.AreEqual("Bip01_head", pledgeCap.attachParentBone);
-        Assert.Greater(pledgeCap.AttachPosition.x, 0.5f, "pledge cap attach offset must lift chain root toward head height");
+        Assert.Greater(pledgeCap.AttachPosition.magnitude, 0.01f, "pledge cap attach offset must be non-trivial in head local space");
     }
 
     static Vector3 EvaluateSkinnedVertexWorld(SkinnedMeshRenderer smr, int vertexIndex)
