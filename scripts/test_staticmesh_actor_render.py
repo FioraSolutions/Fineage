@@ -19,6 +19,7 @@ class StaticMeshActorRenderTests(unittest.TestCase):
             "L2CurrentLod=2\n"
             "RangeForIgnoredRange=20000\n"
             "bIgnoredRange=True\n"
+            "StaticMeshInstance=StaticMeshInstance'myLevel.StaticMeshInstance1'\n"
             "End Actor\n"
         )
         import tempfile
@@ -37,6 +38,7 @@ class StaticMeshActorRenderTests(unittest.TestCase):
             self.assertEqual(2, actor.l2_current_lod)
             self.assertEqual(20000.0, actor.range_for_ignored_range)
             self.assertTrue(actor.b_ignored_range)
+            self.assertTrue(actor.has_static_mesh_instance)
         finally:
             os.unlink(path)
 

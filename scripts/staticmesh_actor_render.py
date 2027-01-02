@@ -29,7 +29,7 @@ OUT = os.path.join(UNITY, "StreamingAssets", "Data", "Meta", "World", "staticmes
 
 HEADER = (
     "tile\tactor\tbUnlit\tbShadowCast\tbStaticLighting\tbIgnoredRange\t"
-    "L2LodViewDuration\tL2CurrentLod\tRangeForIgnoredRange"
+    "L2LodViewDuration\tL2CurrentLod\tRangeForIgnoredRange\thasStaticMeshInstance"
 )
 
 
@@ -93,9 +93,21 @@ def build_rows(tiles: list[str]) -> list[str]:
             continue
         for actor in dump.actors:
             unlit, shadow, static_lit, ignored, lod_dur, lod_cur, ignored_range = actor_flags(actor)
+            instance = "1" if actor.has_static_mesh_instance else "0"
             rows.append(
                 "\t".join(
-                    (tile, actor.name, str(unlit), str(shadow), str(static_lit), str(ignored), lod_dur, lod_cur, ignored_range)
+                    (
+                        tile,
+                        actor.name,
+                        str(unlit),
+                        str(shadow),
+                        str(static_lit),
+                        str(ignored),
+                        lod_dur,
+                        lod_cur,
+                        ignored_range,
+                        instance,
+                    )
                 )
             )
     return rows

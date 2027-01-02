@@ -34,16 +34,15 @@ public static class L2StaticMeshRenderFlagsApply
             renderer.receiveGI = ReceiveGI.Lightmaps;
         }
 
-        if (!flags.bUnlit)
-            return;
-
-        // Instance materials so unlit actors do not mutate shared world assets.
+        // Instance materials so per-actor flags do not mutate shared world assets.
         Material[] materials = renderer.materials;
+        bool wantVertexLight = flags.hasStaticMeshInstance && !flags.bUnlit;
         for (int m = 0; m < materials.Length; m++)
         {
             Material mat = materials[m];
-            if (mat != null && mat.HasProperty(UseVertexLightId))
-                mat.SetFloat(UseVertexLightId, 0f);
+            if (mat == null || !mat.HasProperty(UseVertexLightId))
+                continue;
+            mat.SetFloat(UseVertexLightId, wantVertexLight ? 1f : 0f);
         }
     }
 }
