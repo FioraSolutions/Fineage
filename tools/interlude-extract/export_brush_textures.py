@@ -48,6 +48,7 @@ from brush_face_class import (
 
 REPO = Path(__file__).resolve().parents[2]
 EXPORT_JAVA = REPO / "tools" / "interlude" / "ExportNamedTextures.java"
+DESCRIBE_JAVA = REPO / "tools" / "interlude" / "DescribeExports.java"
 TEX_ASSETS = REPO / "l2-unity" / "Assets" / "Resources" / "Data" / "Textures"
 DUMP_SCRIPT = REPO / "tools" / "interlude-extract" / "export_client_packages.sh"
 
@@ -99,13 +100,13 @@ def find_utx(client: Path, package: str) -> Path | None:
 
 def describe_package(jar: Path, utx: Path) -> list[tuple[str, str, str]]:
     proc = subprocess.run(
-        ["java", "-cp", str(jar), str(EXPORT_JAVA), str(utx), "-", "--describe"],
+        ["java", "-cp", str(jar), str(DESCRIBE_JAVA), str(utx)],
         text=True,
         capture_output=True,
     )
     if proc.returncode != 0:
         raise SystemExit(
-            f"ExportNamedTextures --describe failed for {utx.name} (exit {proc.returncode})\n"
+            f"DescribeExports failed for {utx.name} (exit {proc.returncode})\n"
             + proc.stdout + proc.stderr
         )
     rows: list[tuple[str, str, str]] = []

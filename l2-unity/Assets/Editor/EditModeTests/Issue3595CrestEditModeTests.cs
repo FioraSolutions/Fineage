@@ -90,6 +90,7 @@ public sealed class Issue3595CrestEditModeTests
             };
             var camGo = new GameObject("crest-test-cam");
             var cam = camGo.AddComponent<Camera>();
+            cam.pixelHeight = 768;
             drawer.Draw(cam, paint, 768f);
             UnityEngine.Object.DestroyImmediate(camGo);
             Assert.GreaterOrEqual(map.Count, 2, "each clan crest texture needs its own batch");

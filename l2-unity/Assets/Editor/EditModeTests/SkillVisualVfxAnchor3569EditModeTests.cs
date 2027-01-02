@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Text.Json;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -574,7 +575,6 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
     static string LaunchRowOnTargetRaw(L2EffectSkillLaunchTable.LaunchRow row) =>
         row.HasOnTarget ? (row.OnTarget ? "1" : "0") : string.Empty;
 
-    [Serializable]
     sealed class Phase2EditModeExpectedCounts
     {
         public int SkippedMissingPlacementGroups { get; set; }
@@ -584,7 +584,9 @@ public sealed class SkillVisualVfxAnchor3569EditModeTests
         public static Phase2EditModeExpectedCounts Load(string path)
         {
             string json = File.ReadAllText(path);
-            return JsonUtility.FromJson<Phase2EditModeExpectedCounts>(json);
+            return JsonSerializer.Deserialize<Phase2EditModeExpectedCounts>(
+                json,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         }
     }
 

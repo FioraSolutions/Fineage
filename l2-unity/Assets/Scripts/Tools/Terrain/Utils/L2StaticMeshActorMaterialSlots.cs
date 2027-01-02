@@ -138,10 +138,6 @@ public static class L2StaticMeshActorMaterialSlots
                             if (L2StaticMeshCommittedMatBinding.IsUe2NoneMaterialSlotImporterFork(
                                     mats[i], submeshToUeSlot[i]))
                                 continue;
-                            if (L2StaticMeshCommittedMatBinding.TryGetShaderMaterialName(
-                                    mats[i], null, out string noneForkStem)
-                                && noneForkStem.StartsWith("material_", StringComparison.OrdinalIgnoreCase))
-                                continue;
                             throw new InvalidDataException("[StaticMesh] " + meshRef + " slot " + i
                                 + " has " + sharedMesh.GetIndexCount(i) + " indices but UE2 Materials[] is None"
                                 + " (mesh " + meshFbxPath + ", props " + propsPath + ")");
