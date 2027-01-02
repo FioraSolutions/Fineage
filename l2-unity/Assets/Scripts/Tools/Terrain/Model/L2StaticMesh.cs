@@ -29,5 +29,6 @@ public class L2StaticMesh {
     /// <summary>Per-slot UE material path from actor <c>Skins(i)=</c> in the map t3d (sparse index → path).</summary>
     public System.Collections.Generic.Dictionary<int, string> skinOverrides;
     public L2StaticMeshActorCollisionDefaults collision = L2StaticMeshActorCollisionDefaults.StaticMeshActorDefaults();
+    public L2StaticMeshActorRenderDefaults render = L2StaticMeshActorRenderDefaults.StaticMeshActorDefaults();
 }
 #endif

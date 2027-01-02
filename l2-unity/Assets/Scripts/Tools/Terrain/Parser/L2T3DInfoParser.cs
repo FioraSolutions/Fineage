@@ -180,6 +180,8 @@ public partial class L2T3DInfoParser {
                                 mesh.skinOverrides = new Dictionary<int, string>();
                             mesh.skinOverrides[skinIndex] = skinPath;
                         }
+
+                        L2StaticMeshActorRenderDefaults.TryApplyT3dLine(ref mesh.render, line);
                     }
                     if (!sawStaticMesh) {
                         mesh.staticMesh = null;

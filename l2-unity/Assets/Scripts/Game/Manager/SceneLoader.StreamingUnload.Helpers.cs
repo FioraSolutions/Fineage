@@ -18,6 +18,7 @@ public partial class SceneLoader
         if (MapTilePrefabInstantiatePolicy.MatchesPartName(part, MapTilePrefabInstantiatePolicy.StaticMeshesPartName))
         {
             L2StaticMeshSwaySystem.BindTile(tile, go);
+            L2StaticMeshRenderFlagsSystem.BindTile(tile, go);
             L2StaticMeshBillboardSystem.BindTile(go);
             // Baked StaticMeshes still ship FBX URP Lit forks until tile rebake (#2842); upgrade leaf
             // chains after bind so streamed Elven Village / Mother Tree crowns are not flat cardboard.

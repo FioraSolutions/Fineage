@@ -31,6 +31,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Iterator, Sequence
 
+from sma_render_flags import parse_t3d_bool_value
+
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MAPS_ROOT = os.path.join(REPO_ROOT, "l2-unity", "Assets", "Resources", "Data", "Maps")
 MESH_SWAY_TABLE = os.path.join(
@@ -85,6 +87,13 @@ class Actor:
     resolved_yaw: int | None = None
     # Actor Skins(i)= overrides from the map t3d (sparse slot index → UE material path).
     skin_overrides: tuple[tuple[int, str], ...] = ()
+    # UE2 display / Lineage LOD (#1688). Omitted t3d lines use sma_render_flags.CLASS_DEFAULTS.
+    b_unlit: bool | None = None
+    b_shadow_cast: bool | None = None
+    b_static_lighting: bool | None = None
+    b_ignored_range: bool | None = None
+    l2_lod_view_duration: float | None = None
+    l2_current_lod: int | None = None
 
     @property
     def mesh(self) -> str:
@@ -226,6 +235,12 @@ def parse_t3d_actors(path: str, mesh_sways: dict[str, bool] | None = None) -> li
         has_rotation = False
         has_sway_rotation = False
         skins: dict[int, str] = {}
+        b_unlit = None
+        b_shadow_cast = None
+        b_static_lighting = None
+        b_ignored_range = None
+        l2_lod_view_duration = None
+        l2_current_lod = None
         index += 1
         while index < len(lines) and "End Actor" not in lines[index]:
             entry = lines[index]
@@ -242,6 +257,18 @@ def parse_t3d_actors(path: str, mesh_sways: dict[str, bool] | None = None) -> li
             elif entry.startswith("Location="):
                 vector = dict(_VEC.findall(entry))
                 location = tuple(float(vector.get(axis, 0)) for axis in "XYZ")  # type: ignore[assignment]
+            elif entry.startswith("bUnlit="):
+                b_unlit = parse_t3d_bool_value(entry.split("=", 1)[1])
+            elif entry.startswith("bShadowCast="):
+                b_shadow_cast = parse_t3d_bool_value(entry.split("=", 1)[1])
+            elif entry.startswith("bStaticLighting="):
+                b_static_lighting = parse_t3d_bool_value(entry.split("=", 1)[1])
+            elif entry.startswith("bIgnoredRange="):
+                b_ignored_range = parse_t3d_bool_value(entry.split("=", 1)[1])
+            elif entry.startswith("L2LodViewDuration="):
+                l2_lod_view_duration = float(entry.split("=", 1)[1])
+            elif entry.startswith("L2CurrentLod="):
+                l2_current_lod = int(float(entry.split("=", 1)[1]))
             else:
                 skin_match = _SKIN.match(entry)
                 if skin_match:
@@ -270,6 +297,12 @@ def parse_t3d_actors(path: str, mesh_sways: dict[str, bool] | None = None) -> li
                     has_sway_rotation,
                     bake[1],
                     skin_tuple,
+                    b_unlit,
+                    b_shadow_cast,
+                    b_static_lighting,
+                    b_ignored_range,
+                    l2_lod_view_duration,
+                    l2_current_lod,
                 )
             )
         index += 1
