@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -25,7 +26,9 @@ public sealed class MobSkillUnresolvedVfx3050GroupFEditModeTests
         Assert.AreEqual(SkillVisualCatalog.SourceDesc, resolution.Source);
         Assert.AreEqual(Skill4144InterludeVisualKey, resolution.VisualKey);
         Assert.AreEqual(Skill4144ReferencedVisualId, resolution.ReferencedSkillId);
-        Assert.Greater(resolution.Actions.Count, 0);
+        var effectClasses = resolution.Actions.Select(a => a.EffectClass).ToList();
+        CollectionAssert.Contains(effectClasses, "el_flame_strike_ra");
+        CollectionAssert.Contains(effectClasses, "el_flame_strike_ta");
     }
 
     [TestCaseSource(nameof(GroupFUnresolvedCases))]

@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -10,8 +12,13 @@ ROOT = Path(__file__).resolve().parents[1]
 ALLOWLIST = ROOT / "l2-unity/docs/interlude-ref/skills/mob-unresolved-vfx-allowlist.tsv"
 H5_PLACEMENT = ROOT / "l2-unity/docs/interlude-ref/skill-effects-h5-placement.tsv"
 LINEAGEEFFECT_CLASSES = ROOT / "l2-unity/docs/interlude-ref/scripts/lineageeffect.classes.txt"
-SKILLGRP = ROOT / "l2-unity/docs/interlude-ref/dats/skillgrp.tsv"
+SKILLGRP_TSV = ROOT / "l2-unity/docs/interlude-ref/dats/skillgrp.tsv"
 SKILL_EFFECT_PLACEMENT = ROOT / "l2-unity/docs/interlude-ref/skills/skill-effect-placement.tsv"
+SUPPLEMENT = ROOT / "l2-unity/docs/interlude-ref/dats/skillgrp-supplement.txt"
+GEN_SUPPLEMENT = ROOT / "scripts/gen_skillgrp_supplement.py"
+VISUAL_EFFECT_LV1 = re.compile(
+    r"skill_id=(\d+)\s+skill_level=1\b.*?skill_visual_effect=\[(\d+)\]", re.DOTALL
+)
 VISUAL_TABLE = (
     ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/SkillVisual/skill-visual-table.txt"
 )
@@ -100,9 +107,9 @@ def load_lineageeffect_class_stems() -> set[str]:
 
 
 def skillgrp_desc_lv1(skill_id: int) -> str:
-    header = SKILLGRP.read_text(encoding="utf-8").splitlines()[0].split("\t")
+    header = SKILLGRP_TSV.read_text(encoding="utf-8").splitlines()[0].split("\t")
     col = {name: i for i, name in enumerate(header)}
-    for line in SKILLGRP.read_text(encoding="utf-8").splitlines()[1:]:
+    for line in SKILLGRP_TSV.read_text(encoding="utf-8").splitlines()[1:]:
         if not line.strip():
             continue
         cols = line.split("\t")
@@ -112,6 +119,16 @@ def skillgrp_desc_lv1(skill_id: int) -> str:
             continue
         return cols[col["desc"]].strip()
     return ""
+
+
+def skill_visual_effect_ref_lv1(skill_id: int) -> int | None:
+    for line in SUPPLEMENT.read_text(encoding="utf-8").splitlines():
+        m = VISUAL_EFFECT_LV1.search(line)
+        if not m:
+            continue
+        if int(m.group(1)) == skill_id:
+            return int(m.group(2))
+    return None
 
 
 def has_skill_usk_visual(visual_key: str) -> bool:
@@ -147,11 +164,39 @@ class MobUnresolvedVfx3050BaselineTests(unittest.TestCase):
         self.assertEqual("casting", row["phase"])
         self.assertTrue(is_degenerate_h5_emitter_row(row))
 
-    def test_skill_4144_interlude_retail_chain_skill_visual_effect_to_skill_mm_4143(self) -> None:
+    def test_skill_4144_interlude_retail_chain(self) -> None:
+        """4144→4614 from Interlude skillgrp supplement; 4614→skill.mm.4143 from skillgrp.tsv; not H5."""
+        self.assertEqual("", skillgrp_desc_lv1(4144), "skillgrp.tsv desc must be empty for 4144 L1")
+        self.assertEqual(SKILL_4144_REF_VISUAL, skill_visual_effect_ref_lv1(4144))
+        self.assertTrue(GEN_SUPPLEMENT.is_file())
         ref_desc = skillgrp_desc_lv1(SKILL_4144_REF_VISUAL)
         self.assertEqual(SKILL_4144_IL_VISUAL, ref_desc)
         self.assertTrue(has_skill_usk_visual(SKILL_4144_IL_VISUAL))
         self.assertNotIn(4144, load_allowlist_skill_ids())
+
+    def test_interlude_reference_fallback_audit_across_skill_visual_table(self) -> None:
+        proc = subprocess.run(
+            ["python3", str(ROOT / "scripts/diff_interlude_reference_fallback_3050.py")],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(0, proc.returncode, proc.stderr or proc.stdout)
+        gate_lines = [ln for ln in proc.stdout.splitlines() if "\tbefore=" in ln]
+        self.assertEqual(
+            0,
+            len(gate_lines),
+            "Ready-only gate must not change outcomes vs loose gate on current data:\n" + proc.stdout,
+        )
+        ready_line = next(
+            ln for ln in proc.stdout.splitlines() if ln.startswith("missing_h5_class_interlude_ref_ready_skills:")
+        )
+        self.assertEqual(
+            "missing_h5_class_interlude_ref_ready_skills: 4144",
+            ready_line.strip(),
+            proc.stdout,
+        )
 
     def test_group_E_allowlist_effect_classes_absent_from_interlude_lineageeffect_u(self) -> None:
         il_stems = load_lineageeffect_class_stems()

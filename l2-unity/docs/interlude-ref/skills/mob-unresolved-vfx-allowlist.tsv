@@ -1,5 +1,5 @@
-# Frozen baseline for Fineage #3050: mob skill_id>=4000, binding=unresolved, skill_visual_effect=[None], level 1.
-# 4 skills (3 group-E Missing, 1 group-F Unresolved). Shrink-only: remove a row when that skill becomes Ready at all checked levels.
+# Frozen baseline for Fineage #3050: mob skill_id>=4000, binding=unresolved, level 1 — shrink-only (remove when Ready at all checked levels).
+# Listed skills are not Ready at L1 (Missing / Unresolved), not necessarily skill_visual_effect=[None].
 
 skill_id	level	name	group	source_note	reason
 4159	1	none	F	H5 LineageSkillEffect.u via skill-visual-table step-3 (binding unresolved); not a single Interlude skill.usk visual	H5 class in table source missing from skill-effects-h5-placement.txt; Resolve Unresolved fail-soft (table source desc=4159 -> l2_4159_skill)

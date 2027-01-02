@@ -31,6 +31,8 @@ public sealed class SkillVisualCatalog
     /// <summary>NSkillProjectile preshot stem; versioned import folders use <c>s_u003_d_v&lt;visualId&gt;_composite</c> in effect-prefabs.txt (#3050 group B).</summary>
     public const string NSkillProjectileBareAssetKey = "s_u003_d";
 
+    readonly HashSet<long> _referenceIdConflictLogged = new HashSet<long>();
+
     // Unreal object names are case-insensitive. The group token in skillgrp
     // (ph, wh, oa) is not the usk outer name (phenomenon, White, at); the
     // SkillVisualEffect object name is the last path segment and is unique.
@@ -259,13 +261,7 @@ public sealed class SkillVisualCatalog
         if (!TryReferencedVisualSkillId(source, out refId, out conflict))
         {
             if (conflict)
-            {
-                Debug.LogError(
-                    "[SkillVisual] skill=" + h5Result.SkillId.ToString(CultureInfo.InvariantCulture) +
-                    " level=" + h5Result.Level.ToString(CultureInfo.InvariantCulture) +
-                    ": unresolved table row source '" + source +
-                    "' names different reference ids in desc=<id> and l2_<id>_skill; Interlude skill.usk fallback not used");
-            }
+                LogReferenceIdConflictOnce(h5Result.SkillId, h5Result.Level, source, "Interlude skill.usk fallback not used");
 
             return h5Result;
         }
@@ -274,21 +270,35 @@ public sealed class SkillVisualCatalog
             return h5Result;
 
         SkillVisualResolution refVisual;
-        if (TryResolveInterludeReferenceUsk(h5Result.SkillId, h5Result.Level, refId, source, hasAsset, out refVisual))
+        if (TryResolveInterludeReferenceUsk(h5Result.SkillId, h5Result.Level, refId, hasAsset, out refVisual))
             return refVisual;
 
         return h5Result;
     }
 
+    void LogReferenceIdConflictOnce(int skillId, int level, string source, string suffix)
+    {
+        long key = ((long)skillId << 32) | (uint)level;
+        if (!_referenceIdConflictLogged.Add(key))
+            return;
+
+        Debug.LogError(
+            "[SkillVisual] skill=" + skillId.ToString(CultureInfo.InvariantCulture) +
+            " level=" + level.ToString(CultureInfo.InvariantCulture) +
+            ": unresolved table row source '" + source +
+            "' names different reference ids in desc=<id> and l2_<id>_skill; " + suffix);
+    }
+
     /// <summary>
-    /// When an unresolved table row points at skillgrp <c>desc=&lt;refId&gt;</c> (retail <c>skill_visual_effect</c> indirection),
-    /// reuse the referenced skill's Interlude <c>skillgrp.desc</c> skill.usk visual (e.g. mob 4144 → 4614 → <c>skill.mm.4143</c>).
+    /// When an unresolved table row points at <c>desc=&lt;refId&gt;</c> (retail
+    /// <c>skill_visual_effect</c> / H5-map reference id), reuse the referenced skill's Interlude
+    /// <c>skillgrp.desc</c> skill.usk visual when that path is <see cref="SkillVisualStatus.Ready"/>; otherwise try a
+    /// single skill.usk visual on <paramref name="refId"/>.
     /// </summary>
     bool TryResolveInterludeReferenceUsk(
         int skillId,
         int level,
         int refId,
-        string source,
         Func<string, bool> hasAsset,
         out SkillVisualResolution result)
     {
@@ -311,15 +321,19 @@ public sealed class SkillVisualCatalog
             string className;
             if (TryMatchDesc(refDesc, out className, out rows))
             {
-                result = new SkillVisualResolution
+                var descCandidate = new SkillVisualResolution
                 {
                     SkillId = skillId,
                     Level = level,
                     Status = SkillVisualStatus.None
                 };
-                FillFromActions(result, SourceDesc, className, rows, hasAsset);
-                result.ReferencedSkillId = refId;
-                return true;
+                FillFromActions(descCandidate, SourceDesc, className, rows, hasAsset);
+                descCandidate.ReferencedSkillId = refId;
+                if (descCandidate.Status == SkillVisualStatus.Ready)
+                {
+                    result = descCandidate;
+                    return true;
+                }
             }
         }
 
@@ -328,15 +342,21 @@ public sealed class SkillVisualCatalog
         if (!TrySingleUskSkill(refId, out refRows, out refNames))
             return false;
 
-        result = new SkillVisualResolution
+        var uskCandidate = new SkillVisualResolution
         {
             SkillId = skillId,
             Level = level,
             Status = SkillVisualStatus.None
         };
-        FillFromActions(result, SourceUsk, refRows[0].ClassName, refRows, hasAsset);
-        result.ReferencedSkillId = refId;
-        return true;
+        FillFromActions(uskCandidate, SourceUsk, refRows[0].ClassName, refRows, hasAsset);
+        uskCandidate.ReferencedSkillId = refId;
+        if (uskCandidate.Status == SkillVisualStatus.Ready)
+        {
+            result = uskCandidate;
+            return true;
+        }
+
+        return false;
     }
 
     bool TryResolveInterludeReferenceUskFromTableSource(
@@ -351,18 +371,13 @@ public sealed class SkillVisualCatalog
         if (!TryReferencedVisualSkillId(source, out refId, out conflict))
         {
             if (conflict)
-            {
-                Debug.LogError(
-                    "[SkillVisual] skill=" + request.SkillId.ToString(CultureInfo.InvariantCulture) +
-                    " level=" + request.Level.ToString(CultureInfo.InvariantCulture) +
-                    ": unresolved table row source '" + source +
-                    "' names different reference ids in desc=<id> and l2_<id>_skill; Interlude skillgrp.desc fallback not used");
-            }
+                LogReferenceIdConflictOnce(
+                    request.SkillId, request.Level, source, "Interlude skillgrp.desc fallback not used");
 
             return false;
         }
 
-        return TryResolveInterludeReferenceUsk(request.SkillId, request.Level, refId, source, hasAsset, out result);
+        return TryResolveInterludeReferenceUsk(request.SkillId, request.Level, refId, hasAsset, out result);
     }
 
     /// <summary>
