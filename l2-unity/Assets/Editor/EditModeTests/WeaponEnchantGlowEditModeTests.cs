@@ -64,9 +64,14 @@ public sealed class WeaponEnchantGlowEditModeTests
         Assert.AreEqual(fb.Opacity, lv21.Opacity);
         Assert.AreEqual(fb.Num, lv21.Num);
 
-        EnchantEffectModulationResult mod = EnchantEffectModulation.Resolve(lv4);
-        Assert.AreEqual(1f, mod.ShellOpacityScale);
-        Assert.AreEqual(1f, mod.EffectCountScale);
+        EnchantEffectModulationResult mod4 = EnchantEffectModulation.Resolve(lv4);
+        Assert.AreEqual(lv4.Opacity, mod4.ShellOpacityScale, 1e-4f);
+        Assert.AreEqual(lv4.Num, mod4.EffectCountScale, 1e-4f);
+
+        Assert.IsTrue(EnchantEffectTable.TryGetRow(7, out EnchantEffectRow lv7));
+        EnchantEffectModulationResult mod7 = EnchantEffectModulation.Resolve(lv7);
+        Assert.AreEqual(0.4f, mod7.ShellOpacityScale, 1e-4f);
+        Assert.AreEqual(0.3f, mod7.EffectCountScale, 1e-4f);
     }
 
     // Test 3: Thresholds on id 2500 (dark_legions_edge): +3 nothing, +4/+6 shell only, +7 shell + c_u004.

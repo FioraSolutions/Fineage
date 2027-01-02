@@ -20,6 +20,7 @@ public sealed partial class WeaponGlowView
     static readonly int Color1PropId = Shader.PropertyToID("_Color1");
     static readonly int Color2PropId = Shader.PropertyToID("_Color2");
     static readonly int FadePeriodPropId = Shader.PropertyToID("_FadePeriod");
+    static readonly int OpacityPropId = Shader.PropertyToID("_Opacity");
 
     // LineageEffectsTextures Aura001_Cube face order: +X, -X, +Y, -Y, +Z, -Z
     static readonly string[] AuraFaceNames =
@@ -175,6 +176,7 @@ public sealed partial class WeaponGlowView
         mat.SetColor(Color1PropId, modulation.Color1);
         mat.SetColor(Color2PropId, modulation.Color2);
         mat.SetFloat(FadePeriodPropId, 1.0f);
+        mat.SetFloat(OpacityPropId, modulation.ShellOpacityScale);
 
         SharedMaterialsByLevel[key] = mat;
         return mat;

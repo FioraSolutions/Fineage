@@ -27,7 +27,12 @@ public sealed class WeaponEnchantCu3181EditModeTests
         string shaderPath = "Assets/Resources/Data/Shaders/Effects/EnchantAura.shader";
         string text = File.ReadAllText(shaderPath);
         StringAssert.Contains("Blend One One", text);
+        StringAssert.Contains("Name \"EnchantAuraDepth\"", text);
+        StringAssert.Contains("ColorMask 0", text);
         StringAssert.Contains("ZWrite On", text);
+        StringAssert.Contains("Name \"EnchantAura\"", text);
+        StringAssert.Contains("ZWrite Off", text);
+        StringAssert.Contains("_Opacity", text);
         StringAssert.Contains("Cull Off", text);
         StringAssert.DoesNotContain("Cull Back", text);
 

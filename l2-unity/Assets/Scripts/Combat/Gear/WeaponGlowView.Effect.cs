@@ -37,6 +37,7 @@ public sealed partial class WeaponGlowView
             bool wasHidden = !_effectAnchor.activeSelf || !_liveEffect.gameObject.activeSelf;
             _effectAnchor.SetActive(true);
             _liveEffect.gameObject.SetActive(true);
+            ApplyEnchantEffectModulation(_liveEffect.gameObject, state.Modulation);
             ApplyEnchantEffectDrawOrder(_liveEffect.gameObject);
             if (wasHidden)
                 _liveEffect.Play();
@@ -76,6 +77,7 @@ public sealed partial class WeaponGlowView
         _effectAnchor.SetActive(true);
         instance.gameObject.SetActive(true);
         instance.BindLifetimeToHost();
+        ApplyEnchantEffectModulation(instance.gameObject, state.Modulation);
         instance.Setup(null, null, _effectAnchor.transform);
         ApplyEnchantEffectDrawOrder(instance.gameObject);
         instance.Play();
@@ -87,6 +89,22 @@ public sealed partial class WeaponGlowView
     /// <summary>
     /// Raised render queue for weapon-attached c_u instances only (baked prefabs stay at default Transparent).
     /// </summary>
+    /// <summary>
+    /// Applies <c>Env.int</c> [EnchantEffect] <c>Num</c> to weapon-attached c_u emission after instantiate.
+    /// </summary>
+    public static void ApplyEnchantEffectModulation(GameObject effectRoot, EnchantEffectModulationResult modulation)
+    {
+        if (effectRoot == null)
+            return;
+
+        ParticleGroupV2[] groups = effectRoot.GetComponentsInChildren<ParticleGroupV2>(true);
+        for (int i = 0; i < groups.Length; i++)
+        {
+            if (groups[i] != null)
+                groups[i].ApplyWeaponEnchantNumScale(modulation.EffectCountScale);
+        }
+    }
+
     public static void ApplyEnchantEffectDrawOrder(GameObject effectRoot)
     {
         if (effectRoot == null)

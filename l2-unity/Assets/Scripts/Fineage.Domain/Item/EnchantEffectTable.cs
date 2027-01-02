@@ -67,16 +67,19 @@ public readonly struct EnchantEffectModulationResult
 /// </summary>
 public static class EnchantEffectModulation
 {
-    // Unproven: local Engine.dll is Themida-encrypted so runtime readers of Opacity and Num
-    // cannot be disassembled statically. Both fields are stored verbatim on EnchantEffectRow,
-    // and this method intentionally returns authored (1.0) scales until proven otherwise.
+    /// <summary>
+    /// Retail Interlude <c>Env.int</c> [EnchantEffect] maps <c>Opacity</c> to the rangesample aura and
+    /// <c>Num</c> to the weapon-attached <c>LineageEffect.c_u*</c> emission budget (rates/counts).
+    /// </summary>
     public static EnchantEffectModulationResult Resolve(EnchantEffectRow row)
     {
+        float shellOpacity = Mathf.Clamp01(row.Opacity);
+        float effectNum = row.Num < 0f ? 0f : row.Num;
         return new EnchantEffectModulationResult(
             row.Color1,
             row.Color2,
-            1f,
-            1f);
+            shellOpacity,
+            effectNum);
     }
 }
 
