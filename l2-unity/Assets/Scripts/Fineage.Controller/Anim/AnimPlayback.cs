@@ -121,8 +121,9 @@ public static class AnimPlayback
     }
 
     /// <summary>Authored PicItem length (no time-stretch). Used for gait resume wait.</summary>
-    public static float PickupPlaySeconds(float clipLength)
-    {
-        return clipLength > 0.01f ? clipLength : PickupFallbackSeconds;
-    }
+    public static float PickupPlaySeconds(float clipLength) => PickupAuthoredSeconds(clipLength);
+
+    /// <summary>Authored PicItem wall-clock seconds for the picker (clip length, not <see cref="PickupFallbackSeconds"/> when known).</summary>
+    public static float PickupAuthoredSeconds(float unityClipLength) =>
+        unityClipLength > 0.01f ? unityClipLength : PickupFallbackSeconds;
 }

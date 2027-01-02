@@ -89,6 +89,12 @@ public sealed partial class NetZoneDispatch
             case NetOpcode.MoveState:
                 _session.ApplyMoveState((MoveStateMsg)packet.Body);
                 break;
+            case NetOpcode.StopMove:
+                if (packet.Body is MoveStateMsg stopAtCell)
+                    _session.ApplyServerWireStop(stopAtCell);
+                else
+                    Debug.LogError("[Net] inbound StopMove without MoveState payload — cannot halt locomotion.");
+                break;
             case NetOpcode.ChangeMoveType:
                 NetShortCutReceiver.ApplyChangeMoveType((ChangeMoveTypeNetMsg)packet.Body);
                 break;

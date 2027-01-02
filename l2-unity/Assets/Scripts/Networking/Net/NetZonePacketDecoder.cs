@@ -23,6 +23,7 @@ public static partial class NetZonePacketDecoder
             NetOpcode.ShortCutDelete => NetCodec.DecodeShortCutDel(payload),
             NetOpcode.EtcStatusUpdate => NetCodec.DecodeEtcStatusUpdate(payload),
             NetOpcode.MoveState => NetCodec.DecodeMoveState(payload),
+            NetOpcode.StopMove => DecodeInboundStopMove(payload),
             NetOpcode.ChangeMoveType => NetCodec.DecodeChangeMoveType(payload),
             NetOpcode.ChangeWaitType => NetCodec.DecodeChangeWaitType(payload),
             NetOpcode.SocialAction => NetCodec.DecodeSocialAction(payload),
@@ -159,4 +160,8 @@ public static partial class NetZonePacketDecoder
         NetCodec.DecodeActionFailed(payload);
         return null;
     }
+
+    /// <summary>Zone → client stop shares the <see cref="MoveStateMsg"/> layout when non-empty; client → zone is empty.</summary>
+    static object DecodeInboundStopMove(ReadOnlySpan<byte> payload) =>
+        payload.Length >= 8 ? NetCodec.DecodeMoveState(payload) : NetCodec.DecodeStopMove(payload);
 }
