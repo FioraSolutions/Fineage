@@ -13,57 +13,6 @@ public sealed class MoveStateCoalesce3179EditModeTests
     const BindingFlags Inst = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 
     [Test]
-    public void MergeMoveState_two_packets_keeps_first_origin_last_destination()
-    {
-        var first = new MoveStateMsg
-        {
-            EntityValue = Entity,
-            EntityGeneration = GenA,
-            OriginX = 100,
-            OriginY = 10,
-            OriginZ = 20,
-            DestX = 110,
-            Running = false,
-        };
-        var last = new MoveStateMsg
-        {
-            EntityValue = Entity,
-            EntityGeneration = GenA,
-            OriginX = 200,
-            OriginY = 30,
-            OriginZ = 40,
-            DestX = 300,
-            DestY = 50,
-            DestZ = 60,
-            Running = true,
-        };
-
-        MoveStateMsg merged = NetPacketCoalesceMerge.MergeMoveState(first, last);
-
-        Assert.AreEqual(GenA, merged.EntityGeneration);
-        Assert.AreEqual(100, merged.OriginX);
-        Assert.AreEqual(10, merged.OriginY);
-        Assert.AreEqual(20, merged.OriginZ);
-        Assert.AreEqual(300, merged.DestX);
-        Assert.AreEqual(50, merged.DestY);
-        Assert.AreEqual(60, merged.DestZ);
-        Assert.IsTrue(merged.Running);
-    }
-
-    [Test]
-    public void MergeMoveState_different_entity_generation_does_not_share_origin()
-    {
-        var first = new MoveStateMsg { EntityValue = Entity, EntityGeneration = GenA, OriginX = 1, DestX = 2 };
-        var last = new MoveStateMsg { EntityValue = Entity, EntityGeneration = GenB, OriginX = 9, DestX = 8 };
-
-        MoveStateMsg merged = NetPacketCoalesceMerge.MergeMoveState(first, last);
-
-        Assert.AreEqual(9, merged.OriginX);
-        Assert.AreEqual(8, merged.DestX);
-        Assert.AreEqual(GenB, merged.EntityGeneration);
-    }
-
-    [Test]
     public void Pump_two_consecutive_MoveState_coalesces_to_first_origin_last_dest()
     {
         MoveStateMsg seen = null;
@@ -165,6 +114,81 @@ public sealed class MoveStateCoalesce3179EditModeTests
     }
 
     [Test]
+    public void Pump_run_then_in_place_stop_does_not_inherit_chase_origin()
+    {
+        MoveStateMsg seen = null;
+        var pump = new NetMainThreadPump();
+        const int stopCell = 500;
+        var run = new ZoneApplyPacket
+        {
+            Opcode = NetOpcode.MoveState,
+            Body = new MoveStateMsg
+            {
+                EntityValue = Entity,
+                EntityGeneration = GenA,
+                OriginX = 10,
+                DestX = 200,
+            },
+        };
+        var stop = new ZoneApplyPacket
+        {
+            Opcode = NetOpcode.MoveState,
+            Body = new MoveStateMsg
+            {
+                EntityValue = Entity,
+                EntityGeneration = GenA,
+                OriginX = stopCell,
+                OriginY = 0,
+                OriginZ = 0,
+                DestX = stopCell,
+                DestY = 0,
+                DestZ = 0,
+            },
+        };
+
+        pump.Post(() => { }, NetOpcode.MoveState, run.Body, run);
+        pump.Post(() => seen = (MoveStateMsg)stop.Body, NetOpcode.MoveState, stop.Body, stop);
+
+        Assert.AreEqual(1, pump.GetCoalescedCount(NetOpcode.MoveState));
+        pump.DrainFrame();
+
+        Assert.NotNull(seen);
+        Assert.IsTrue(MovementWireStop.IsInPlaceMoveState(seen));
+        Assert.AreEqual(stopCell, seen.OriginX);
+        Assert.AreEqual(stopCell, seen.DestX);
+        Assert.AreNotEqual(10, seen.OriginX, "stop must not keep the first chase origin");
+    }
+
+    [Test]
+    public void Pump_PositionCorrection_barrier_on_one_entity_does_not_block_other_entity_coalesce()
+    {
+        const ulong entityA = Entity;
+        const ulong entityB = 31_791;
+        var pump = new NetMainThreadPump();
+        MoveStateMsg seenB = null;
+
+        var moveA1 = MoveAnchorFor(entityA, 1, 10);
+        var moveB1 = MoveAnchorFor(entityB, 2, 20);
+        var moveB2 = MoveAnchorFor(entityB, 3, 30);
+        var correctionA = new ZoneApplyPacket
+        {
+            Opcode = NetOpcode.PositionCorrection,
+            Body = new PositionCorrectionMsg { EntityValue = entityA, EntityGeneration = GenA, X = 5 },
+        };
+
+        pump.Post(() => { }, NetOpcode.MoveState, moveA1.Body, moveA1);
+        pump.Post(() => { }, NetOpcode.MoveState, moveB1.Body, moveB1);
+        pump.Post(() => { }, NetOpcode.PositionCorrection, correctionA.Body, correctionA);
+        pump.Post(() => seenB = (MoveStateMsg)moveB2.Body, NetOpcode.MoveState, moveB2.Body, moveB2);
+
+        Assert.AreEqual(1, pump.GetCoalescedCount(NetOpcode.MoveState));
+        pump.DrainFrame();
+
+        Assert.AreEqual(2, seenB.OriginX);
+        Assert.AreEqual(30, seenB.DestX);
+    }
+
+    [Test]
     public void NetSession_OnZonePacket_coalesced_MoveState_applies_once_with_merged_wire()
     {
         var harness = new NetSessionMoveHarness();
@@ -183,8 +207,8 @@ public sealed class MoveStateCoalesce3179EditModeTests
             Assert.NotNull(dto);
             Vector3 originL2 = VectorUtils.ConvertPosUnityToL2j(dto.OldPosition);
             Vector3 destL2 = VectorUtils.ConvertPosUnityToL2j(dto.NewPosition);
-            Assert.AreEqual(10, (int)originL2.x);
-            Assert.AreEqual(300, (int)destL2.x);
+            Assert.AreEqual(10f, originL2.x, 0.5f);
+            Assert.AreEqual(300f, destL2.x, 0.5f);
         }
         finally
         {
@@ -192,14 +216,17 @@ public sealed class MoveStateCoalesce3179EditModeTests
         }
     }
 
-    static ZoneApplyPacket MoveAnchor(int originX, int midDestX, int lastDestX, uint gen = GenA)
+    static ZoneApplyPacket MoveAnchor(int originX, int midDestX, int lastDestX, uint gen = GenA) =>
+        MoveAnchorFor(Entity, originX, lastDestX, gen);
+
+    static ZoneApplyPacket MoveAnchorFor(ulong entity, int originX, int lastDestX, uint gen = GenA)
     {
         return new ZoneApplyPacket
         {
             Opcode = NetOpcode.MoveState,
             Body = new MoveStateMsg
             {
-                EntityValue = Entity,
+                EntityValue = entity,
                 EntityGeneration = gen,
                 OriginX = originX,
                 DestX = lastDestX,

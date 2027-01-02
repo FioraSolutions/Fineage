@@ -13,50 +13,11 @@ public static class NetPacketCoalesceMerge
 
         return opcode switch
         {
-            NetOpcode.MoveState => MergeMoveState((MoveStateMsg)accumulated, (MoveStateMsg)incoming),
             NetOpcode.StatusUpdate => MergeStatusUpdate((StatusUpdateNetMsg)accumulated, (StatusUpdateNetMsg)incoming),
             NetOpcode.PartyMemberPosition => MergePartyMemberPosition(
                 (PartyMemberPositionNetMsg)accumulated,
                 (PartyMemberPositionNetMsg)incoming),
             _ => incoming,
-        };
-    }
-
-    /// <summary>
-    /// Coalesced chase ticks: first packet's origin, last packet's destination (refs #3179).
-    /// Clones <paramref name="last"/> so future <see cref="MoveStateMsg"/> fields cannot be dropped silently.
-    /// </summary>
-    public static MoveStateMsg MergeMoveState(MoveStateMsg first, MoveStateMsg last)
-    {
-        if (last == null)
-            return CloneMoveState(first);
-        if (first == null)
-            return CloneMoveState(last);
-        if (first.EntityGeneration != last.EntityGeneration)
-            return CloneMoveState(last);
-
-        MoveStateMsg merged = CloneMoveState(last);
-        merged.OriginX = first.OriginX;
-        merged.OriginY = first.OriginY;
-        merged.OriginZ = first.OriginZ;
-        return merged;
-    }
-
-    internal static MoveStateMsg CloneMoveState(MoveStateMsg src)
-    {
-        if (src == null)
-            return null;
-        return new MoveStateMsg
-        {
-            EntityValue = src.EntityValue,
-            EntityGeneration = src.EntityGeneration,
-            OriginX = src.OriginX,
-            OriginY = src.OriginY,
-            OriginZ = src.OriginZ,
-            DestX = src.DestX,
-            DestY = src.DestY,
-            DestZ = src.DestZ,
-            Running = src.Running,
         };
     }
 

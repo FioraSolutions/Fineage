@@ -337,8 +337,14 @@ public sealed class NetMainThreadPump
             return;
         if (priorMove.EntityGeneration != incomingMove.EntityGeneration)
             return;
+        // In-place wire stop (origin == dest) or separate StopMove opcode — do not stretch chase origin.
+        if (MovementWireStop.IsInPlaceMoveState(incomingMove) || MovementWireStop.IsInPlaceMoveState(priorMove))
+            return;
 
-        work.MergeAnchor.Body = NetPacketCoalesceMerge.MergeMoveState(priorMove, incomingMove);
+        incomingMove.OriginX = priorMove.OriginX;
+        incomingMove.OriginY = priorMove.OriginY;
+        incomingMove.OriginZ = priorMove.OriginZ;
+        work.MergeAnchor.Body = incomingMove;
     }
 
     bool IsMovementTail(ulong entityId, CoalesceSlot prior) =>
