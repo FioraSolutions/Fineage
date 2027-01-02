@@ -53,6 +53,7 @@ public partial class Gear
         }
 
         _lastShieldHandType = type;
+        AfterHandEquipmentChanged();
         InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 
@@ -109,6 +110,7 @@ public partial class Gear
         }
 
         _lastRightHandType = type;
+        AfterHandEquipmentChanged();
         InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 
@@ -240,6 +242,7 @@ public partial class Gear
 
         _lastRightHandType = type;
         //_lastShieldHandType = type;
+        AfterHandEquipmentChanged();
         InvalidateAnimNotifyRendererCacheAfterGearChange();
     }
 }
