@@ -102,6 +102,36 @@ public static class L2StaticMeshMaterialRole
         return null;
     }
 
+    /// <summary>
+    /// Maps a static mesh package folder (e.g. <c>Dion_SV_S</c>) to its texture package
+    /// (<c>dion_sv_t</c>) using committed <c>Resources/Data/Textures/</c> folder names.
+    /// </summary>
+    public static string TexturePackageForMeshPackage(string meshPkgFolder)
+    {
+        if (string.IsNullOrEmpty(meshPkgFolder))
+            return meshPkgFolder;
+        string derived;
+        if (meshPkgFolder.EndsWith("_S", StringComparison.OrdinalIgnoreCase))
+            derived = meshPkgFolder.Substring(0, meshPkgFolder.Length - 2) + "_t";
+        else if (meshPkgFolder.EndsWith("_US", StringComparison.OrdinalIgnoreCase))
+            derived = meshPkgFolder.Substring(0, meshPkgFolder.Length - 3) + "_tx";
+        else
+            derived = meshPkgFolder;
+#if UNITY_EDITOR
+        string root = Path.Combine(Application.dataPath, "Resources", "Data", "Textures");
+        if (Directory.Exists(root))
+        {
+            foreach (string dir in Directory.GetDirectories(root))
+            {
+                string name = Path.GetFileName(dir);
+                if (string.Equals(name, derived, StringComparison.OrdinalIgnoreCase))
+                    return name;
+            }
+        }
+#endif
+        return derived;
+    }
+
     static string Key(string package, string materialName) =>
         package.ToLowerInvariant() + "\t" + materialName.ToLowerInvariant();
 
