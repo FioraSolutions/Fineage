@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 #if UNITY_EDITOR
@@ -13,6 +14,15 @@ using UnityEditor;
 public static class L2StaticMeshCommittedMatBinding
 {
     const string UrpLitShaderName = "Universal Render Pipeline/Lit";
+
+    static readonly HashSet<string> LoggedAmbiguousWorldTexturePackages =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetAmbiguousWorldTexturePackageLog()
+    {
+        LoggedAmbiguousWorldTexturePackages.Clear();
+    }
 
     /// <summary>
     /// FBX importer forks under <c>Assets/Resources/Data/StaticMeshes/*/Materials/</c> using stock URP Lit.
@@ -132,16 +142,29 @@ public static class L2StaticMeshCommittedMatBinding
         }
         if (L2StaticMeshMaterialRole.TryGetUniquePackage(materialName, out propsPackage))
             return true;
-        if (L2StaticMeshMaterialRole.IsAmbiguousPackageShortName(materialName))
-        {
-            Debug.LogError(
-                "[StaticMesh] ambiguous world material " + materialName
-                + ": short name exists in multiple texture packages"
-                + (string.IsNullOrEmpty(meshTexturePackageHint)
-                    ? "; pass meshRef texture package hint (e.g. Dion_NorthVillage_S → dion_northvillage_t)."
-                    : "; mesh package hint " + meshTexturePackageHint + " has no role row for this material."));
-        }
         return false;
+    }
+
+    /// <summary>
+    /// After <see cref="TryResolveWorldTexturePackage"/> and any texture-index fallback both fail,
+    /// logs at most once per ambiguous short name (e.g. <c>di_wood</c>).
+    /// </summary>
+    public static void LogAmbiguousWorldTexturePackageIfUnresolved(
+        string materialName,
+        string meshTexturePackageHint)
+    {
+        if (string.IsNullOrEmpty(materialName))
+            return;
+        if (!L2StaticMeshMaterialRole.IsAmbiguousPackageShortName(materialName))
+            return;
+        if (!LoggedAmbiguousWorldTexturePackages.Add(materialName))
+            return;
+        Debug.LogError(
+            "[StaticMesh] ambiguous world material " + materialName
+            + ": short name exists in multiple texture packages"
+            + (string.IsNullOrEmpty(meshTexturePackageHint)
+                ? "; pass meshRef texture package hint (e.g. Dion_NorthVillage_S → dion_northvillage_t)."
+                : "; mesh package hint " + meshTexturePackageHint + " has no role row for this material."));
     }
 
     /// <summary>

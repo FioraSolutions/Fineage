@@ -360,6 +360,8 @@ public static class L2StaticMeshActorMaterialSlots
         if (!string.IsNullOrEmpty(meshPackageFolder))
         {
             string meshMatRoot = "Assets/Resources/Data/StaticMeshes/" + meshPackageFolder;
+            if (AssetDatabase.IsValidFolder(meshMatRoot))
+            {
             foreach (string guid in AssetDatabase.FindAssets(shortName + " t:Material", new[] { meshMatRoot }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid).Replace('\\', '/');
@@ -368,6 +370,7 @@ public static class L2StaticMeshActorMaterialSlots
                 Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
                 if (m != null)
                     return m;
+            }
             }
         }
 

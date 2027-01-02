@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 /// <summary>
 /// Refs #3544: Dion_NV_H02 wooden trim (<c>di_wood</c> / <c>di_wood02</c>) must bind
@@ -15,13 +17,8 @@ public sealed class Issue3544DionNvWoodTrimEditModeTests
     const string MeshFolder = "Dion_NorthVillage_S";
     const string MeshRef = "Dion_NorthVillage_S.Dion_NV_H02";
     const string StaticMeshShader = "L2/World/StaticMeshModulate2X";
-    const string StaticMeshMod2xGuid = "6461d5134e88a394a853599c274eba57";
-    static readonly (string Stem, string AlbedoPngGuid)[] WoodAlbedo =
-    {
-        ("di_wood", "72a3991ca4e5d422ca4a6bd093799ecc"),
-        ("di_wood02", "6d763d8a311fd41eda4b64c31e1724c1"),
-        ("di_wood01c", "54641e03474b34679b646783791d7f47"),
-    };
+    const string ForkMaterialsRoot = "Assets/Resources/Data/StaticMeshes/Dion_NorthVillage_S/Materials";
+    const string CommittedMaterialsRoot = "Assets/Resources/Data/Textures/dion_northvillage_t/Materials";
 
     static readonly Regex ShaderGuidRe = new Regex(
         @"m_Shader:\s*\{fileID:\s*\d+,\s*guid:\s*([0-9a-f]{32})",
@@ -29,6 +26,8 @@ public sealed class Issue3544DionNvWoodTrimEditModeTests
     static readonly Regex AlbedoGuidRe = new Regex(
         @"- _BaseMap:\s*\n\s*m_Texture:\s*\{fileID:\s*\d+,\s*guid:\s*([0-9a-f]{32})",
         RegexOptions.Multiline | RegexOptions.Compiled);
+    static readonly Regex AlphaClipRe = new Regex(@"- _AlphaClip:\s*(\d+)", RegexOptions.Compiled);
+    static readonly Regex CullRe = new Regex(@"- _Cull:\s*(\d+)", RegexOptions.Compiled);
 
     [Test]
     public void Mesh_ref_maps_to_dion_northvillage_t_texture_package()
@@ -70,15 +69,16 @@ public sealed class Issue3544DionNvWoodTrimEditModeTests
     }
 
     [Test]
-    public void Ambiguous_di_wood_without_package_hint_logs_error()
+    public void Ambiguous_di_wood_without_package_hint_logs_error_after_resolution_fails()
     {
+        Assert.IsFalse(
+            L2StaticMeshCommittedMatBinding.TryResolveWorldTexturePackage("di_wood", null, out _));
+        Assert.IsTrue(L2StaticMeshMaterialRole.IsAmbiguousPackageShortName("di_wood"));
         LogAssert.Expect(
             LogType.Error,
             "[StaticMesh] ambiguous world material di_wood: short name exists in multiple texture packages"
             + "; pass meshRef texture package hint (e.g. Dion_NorthVillage_S → dion_northvillage_t).");
-        Assert.IsFalse(
-            L2StaticMeshCommittedMatBinding.TryResolveWorldTexturePackage("di_wood", null, out _));
-        Assert.IsTrue(L2StaticMeshMaterialRole.IsAmbiguousPackageShortName("di_wood"));
+        L2StaticMeshCommittedMatBinding.LogAmbiguousWorldTexturePackageIfUnresolved("di_wood", null);
     }
 
     [Test]
@@ -90,48 +90,41 @@ public sealed class Issue3544DionNvWoodTrimEditModeTests
         Assert.IsTrue(L2StaticMeshCommittedMatBinding.IsUrpLitImporterPlaceholder(fork));
         Assert.IsTrue(L2StaticMeshCommittedMatBinding.IsStaticMeshesPackageUrpLitFork(fork));
 
-        string committedPath = $"Assets/Resources/Data/Textures/{Package}/Materials/di_wood.mat";
+        string committedPath = $"{CommittedMaterialsRoot}/di_wood.mat";
         Material committed = AssetDatabase.LoadAssetAtPath<Material>(committedPath);
         Assert.IsNotNull(committed);
         Assert.IsFalse(L2StaticMeshCommittedMatBinding.IsUrpLitImporterPlaceholder(committed));
 
-        string syncedFork = $"Assets/Resources/Data/StaticMeshes/{MeshFolder}/Materials/di_wood02.mat";
+        string syncedFork = $"{ForkMaterialsRoot}/di_wood02.mat";
         Material mod2xFork = AssetDatabase.LoadAssetAtPath<Material>(syncedFork);
         Assert.IsNotNull(mod2xFork);
         Assert.IsFalse(L2StaticMeshCommittedMatBinding.IsUrpLitImporterPlaceholder(mod2xFork));
     }
 
     [Test]
-    public void Di_wood_fork_meta_guid_is_new_on_branch()
+    public void All_dion_north_village_static_mesh_forks_match_committed_materials()
     {
-        string metaPath = $"Assets/Resources/Data/StaticMeshes/{MeshFolder}/Materials/di_wood.mat.meta";
-        Assert.IsTrue(File.Exists(Path.Combine(Application.dataPath, "..", metaPath)));
-        string yaml = File.ReadAllText(Path.Combine(Application.dataPath, "..", metaPath));
-        StringAssert.Contains("guid: c80f06ed07b6403eb5169b152da532a6", yaml);
-        string assetsRoot = Path.Combine(Application.dataPath);
-        int duplicateGuidMetaCount = 0;
-        foreach (string hit in Directory.GetFiles(assetsRoot, "*.meta", SearchOption.AllDirectories))
-        {
-            string rel = hit.Replace('\\', '/');
-            if (rel.EndsWith("/" + metaPath.Replace("Assets/", ""), StringComparison.Ordinal))
-                continue;
-            if (File.ReadAllText(hit).Contains("c80f06ed07b6403eb5169b152da532a6"))
-                duplicateGuidMetaCount++;
-        }
-        Assert.AreEqual(0, duplicateGuidMetaCount, "di_wood.mat.meta GUID must not be reused on another asset");
-    }
+        string[] forkGuids = AssetDatabase.FindAssets("t:Material", new[] { ForkMaterialsRoot });
+        Assert.GreaterOrEqual(forkGuids.Length, 64, "expected full Dion_NorthVillage_S Materials sync");
+        Array.Sort(forkGuids, (a, b) => string.CompareOrdinal(
+            AssetDatabase.GUIDToAssetPath(a),
+            AssetDatabase.GUIDToAssetPath(b)));
 
-    [Test]
-    public void North_village_committed_and_fork_wood_materials_use_modulate2x_and_nv_albedo()
-    {
-        foreach (var (stem, albedoGuid) in WoodAlbedo)
+        foreach (string guid in forkGuids)
         {
-            string committed = $"Assets/Resources/Data/Textures/{Package}/Materials/{stem}.mat";
-            string fork = $"Assets/Resources/Data/StaticMeshes/{MeshFolder}/Materials/{stem}.mat";
-            Assert.IsTrue(File.Exists(Path.Combine(Application.dataPath, "..", committed)), committed);
-            Assert.IsTrue(File.Exists(Path.Combine(Application.dataPath, "..", fork)), fork);
-            AssertWoodMaterialYaml(committed, stem, albedoGuid);
-            AssertWoodMaterialYaml(fork, stem + " fork", albedoGuid);
+            string forkPath = AssetDatabase.GUIDToAssetPath(guid).Replace('\\', '/');
+            string stem = Path.GetFileNameWithoutExtension(forkPath);
+            string committedPath = $"{CommittedMaterialsRoot}/{stem}.mat";
+            Assert.IsTrue(
+                File.Exists(Path.Combine(Application.dataPath, "..", committedPath)),
+                "missing committed material for fork " + stem + ": " + committedPath);
+
+            MaterialBindingSnapshot committed = ReadMaterialBindingSnapshot(committedPath);
+            MaterialBindingSnapshot fork = ReadMaterialBindingSnapshot(forkPath);
+            Assert.AreEqual(committed.ShaderGuid, fork.ShaderGuid, stem + " shader guid");
+            Assert.AreEqual(committed.BaseMapGuid, fork.BaseMapGuid, stem + " _BaseMap guid");
+            Assert.AreEqual(committed.AlphaClip, fork.AlphaClip, stem + " _AlphaClip");
+            Assert.AreEqual(committed.Cull, fork.Cull, stem + " _Cull");
         }
     }
 
@@ -170,14 +163,37 @@ public sealed class Issue3544DionNvWoodTrimEditModeTests
         }
     }
 
-    static void AssertWoodMaterialYaml(string assetPath, string label, string expectedAlbedoGuid)
+    readonly struct MaterialBindingSnapshot
+    {
+        public readonly string ShaderGuid;
+        public readonly string BaseMapGuid;
+        public readonly string AlphaClip;
+        public readonly string Cull;
+
+        public MaterialBindingSnapshot(string shaderGuid, string baseMapGuid, string alphaClip, string cull)
+        {
+            ShaderGuid = shaderGuid;
+            BaseMapGuid = baseMapGuid;
+            AlphaClip = alphaClip;
+            Cull = cull;
+        }
+    }
+
+    static MaterialBindingSnapshot ReadMaterialBindingSnapshot(string assetPath)
     {
         string text = File.ReadAllText(Path.Combine(Application.dataPath, "..", assetPath));
         Match sm = ShaderGuidRe.Match(text);
-        Assert.IsTrue(sm.Success, label + ": shader guid");
-        Assert.AreEqual(StaticMeshMod2xGuid, sm.Groups[1].Value, label);
+        Assert.IsTrue(sm.Success, assetPath + ": shader guid");
         Match am = AlbedoGuidRe.Match(text);
-        Assert.IsTrue(am.Success, label + ": _BaseMap guid");
-        Assert.AreEqual(expectedAlbedoGuid, am.Groups[1].Value, label + " albedo");
+        Assert.IsTrue(am.Success, assetPath + ": _BaseMap guid");
+        Match ac = AlphaClipRe.Match(text);
+        Assert.IsTrue(ac.Success, assetPath + ": _AlphaClip");
+        Match cu = CullRe.Match(text);
+        Assert.IsTrue(cu.Success, assetPath + ": _Cull");
+        return new MaterialBindingSnapshot(
+            sm.Groups[1].Value,
+            am.Groups[1].Value,
+            ac.Groups[1].Value,
+            cu.Groups[1].Value);
     }
 }

@@ -267,7 +267,11 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
             return false;
         if (!L2StaticMeshCommittedMatBinding.TryResolveWorldTexturePackage(materialName, meshTexturePackageHint, out propsPackage)
             && !TryGetUniqueIndexPackage(materialName, out propsPackage))
+        {
+            L2StaticMeshCommittedMatBinding.LogAmbiguousWorldTexturePackageIfUnresolved(
+                materialName, meshTexturePackageHint);
             return false;
+        }
         if (!L2StaticMeshMaterialRole.TryGetRole(propsPackage, materialName, out string role)
             || role == L2StaticMeshMaterialRole.RoleActor)
             return false;
