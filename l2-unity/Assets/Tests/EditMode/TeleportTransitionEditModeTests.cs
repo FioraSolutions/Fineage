@@ -74,19 +74,15 @@ public sealed class TeleportTransitionEditModeTests
     }
 
     [Test]
-    public void Session_catalog_gap_stays_on_hold_past_max_wait()
+    public void Session_catalog_gap_destination_ready_begins_fade_in_without_indefinite_hold()
     {
         var session = new TeleportTransitionSession();
         session.Begin(Vector3.zero, destinationTilesReady: false, planarDistanceL2Uu: 90000f);
         session.Advance(TeleportTransitionSession.FadeOutSeconds, destinationReady: false);
         session.MarkSnapped();
-        session.Advance(
-            TeleportTransitionSession.MaxWaitReadySeconds + 2f,
-            destinationReady: false,
-            catalogGapBlocksTimeout: true);
-        Assert.AreEqual(TeleportTransitionPhase.Hold, session.Phase);
-        Assert.AreEqual(1f, session.OverlayAlpha, 1e-3f);
-        Assert.IsFalse(session.ShouldBeginFadeIn(destinationReady: false, catalogGapBlocksTimeout: true));
+        session.Advance(0.05f, destinationReady: true);
+        Assert.AreEqual(TeleportTransitionPhase.FadeIn, session.Phase);
+        Assert.Less(session.OverlayAlpha, 1f);
     }
 
     [Test]
@@ -176,7 +172,7 @@ public sealed class TeleportTransitionEditModeTests
     }
 
     [Test]
-    public void Destination_readiness_blocks_on_in_client_tile_missing_from_streaming_catalog()
+    public void Destination_readiness_treats_in_client_tile_missing_from_streaming_catalog_as_ready()
     {
         const string tile = "19_20";
         Assume.That(TileStreamingManifest.Contains(tile), Is.False);
@@ -191,7 +187,7 @@ public sealed class TeleportTransitionEditModeTests
             (_, list) => list.AddRange(wanted),
             _ => false,
             _ => MapTilePrefabTileLoadState.Phase.Idle);
-        Assert.IsFalse(ready);
+        Assert.IsTrue(ready);
     }
 
     [Test]

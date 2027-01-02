@@ -38,7 +38,7 @@ public static class MapTileStreamingAvailability
             if (MapTileCatalogGap.IsPendingInterludeShipTile(tile))
             {
                 MapTileCatalogGap.LogShipTileMissingFromStreamingCatalogOnce(tile);
-                return false;
+                return true;
             }
 
             return true;
