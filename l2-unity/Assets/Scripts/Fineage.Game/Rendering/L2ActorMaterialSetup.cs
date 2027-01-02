@@ -215,7 +215,7 @@ public static partial class L2ActorMaterialSetup
             return false;
         if (mat.shader == null || mat.shader.name.IndexOf("ActorModulate2X", StringComparison.Ordinal) < 0)
             return true;
-        return !mat.IsKeywordEnabled("_ALPHATEST_ON") || mat.GetFloat("_AlphaClip") < 0.5f;
+        return !L2Ue2MaterialApply.MaterialHasCommittedAlphaTest(mat);
     }
 
     public static void LogOpaqueAlphaMismatch(Material mat, string meshContext)

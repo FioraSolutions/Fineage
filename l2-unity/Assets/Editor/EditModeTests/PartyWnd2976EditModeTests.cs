@@ -219,7 +219,7 @@ public sealed class PartyWnd2976EditModeTests
             Assert.IsNotNull(row, "precondition: skillgrp row for debuff skill " + skillId);
             Assert.AreNotEqual(0, row.Debuff, "skill " + skillId + " must be a debuff for StatusIconDebuff");
             Assert.IsTrue(
-                Resources.Load<Texture2D>("Data/SysTextures/Icon/skill" + skillId) != null,
+                ItemIconIndex.TryLoadTexture("skill" + skillId, out _, out _),
                 "precondition: committed icon texture for skill " + skillId);
         }
 
@@ -252,7 +252,7 @@ public sealed class PartyWnd2976EditModeTests
             Assert.IsNotNull(row, "precondition: skillgrp row for buff skill " + skillId);
             Assert.AreEqual(0, row.Debuff, "skill " + skillId + " must be a buff for StatusIconBuff");
             Assert.IsTrue(
-                Resources.Load<Texture2D>("Data/SysTextures/Icon/skill" + skillId) != null,
+                ItemIconIndex.TryLoadTexture("skill" + skillId, out _, out _),
                 "precondition: committed icon texture for skill " + skillId);
         }
 

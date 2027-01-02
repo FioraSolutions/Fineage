@@ -62,6 +62,27 @@ public static class ItemIconIndex
     /// Resolves a reference to a Resources path. False with a reason when the client cannot serve
     /// the name: it is missing, or two files hold it and differ only by case.
     /// </summary>
+    /// <summary>Loads a texture after <see cref="TryGetResourcePath"/>; the one Resources.Load entry for icons.</summary>
+    public static bool TryLoadTexture(string reference, out Texture2D texture, out string error)
+    {
+        if (!TryGetResourcePath(reference, out string resourcePath, out error))
+        {
+            texture = null;
+            return false;
+        }
+
+        texture = Resources.Load<Texture2D>(resourcePath);
+        if (texture != null)
+        {
+            error = null;
+            return true;
+        }
+
+        error = "Resources.Load returned null for Resources/" + resourcePath;
+        texture = null;
+        return false;
+    }
+
     public static bool TryGetResourcePath(string reference, out string resourcePath, out string error)
     {
         EnsureLoaded();

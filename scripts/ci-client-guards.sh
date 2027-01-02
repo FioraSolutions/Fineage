@@ -102,6 +102,10 @@ python3 scripts/check-ue2-material-single-path.py --self-test
 python3 scripts/check-ue2-material-single-path.py
 python3 scripts/check-render-state-writers.py --self-test
 python3 scripts/check-render-state-writers.py
+python3 scripts/check-alpha-clip-probes.py --self-test
+python3 scripts/check-alpha-clip-probes.py
+python3 scripts/check-icon-folder-single-path.py --self-test
+python3 scripts/check-icon-folder-single-path.py
 python3 scripts/check-texture-alpha-import.py
 python3 -m unittest -q scripts/test_l2_alpha_test_reference_index.py
 python3 scripts/check-alpha-cutout-mip-reference.py

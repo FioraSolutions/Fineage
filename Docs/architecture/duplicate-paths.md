@@ -58,28 +58,26 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 |---|---|
 | **What** | Deciding whether a surface is two-sided and whether it alpha-clips |
 | **Path A** | `L2TwoSidedMaterials` + `L2Ue2ShaderProps` (`CullFor`, props eval) |
-| **Path B** | `L2ActorMaterialSetup` inline checks (`IsKeywordEnabled("_ALPHATEST_ON")`, `GetFloat("_AlphaClip")`) |
-| **Path C** | `LoginForestPresenter`, `L2ActorLightCapture` — their own `HasProperty("_AlphaClip")` probes |
+| **Path B (removed)** | Inline `GetFloat("_AlphaClip")` + `IsKeywordEnabled("_ALPHATEST_ON")` in `L2ActorMaterialSetup`, `L2InterludeMaterialBinder`, `L2ActorLightCapture` |
+| **Path C (removed)** | `LoginForestPresenter` once probed materials inline; lobby now drives cutout only through `L2Ue2MaterialRuntime.RebuildAll` |
 | **Who calls** | Runtime setup, world bake, lobby |
-| **Keep** | One `L2Ue2PropsEval` view (already the props struct) queried by all three |
-| **Plan** | Replace the inline probes with the eval object; delete `L2ActorMaterialSetup`'s private keyword test |
-| **Guard** | EditMode test that no `GetFloat("_AlphaClip")` exists outside the eval type |
-| **Status** | `open` |
+| **Keep** | Props chain: `L2TwoSidedMaterials` / `L2Ue2ShaderProps.Analyze`. **Committed** Unity material cutout: `L2Ue2MaterialApply.MaterialHasCommittedAlphaTest` (toggle + keyword written together in `Apply`) |
+| **Guard** | `scripts/check-alpha-clip-probes.py` (in `ci-client-guards.sh`): `GetFloat("_AlphaClip")` outside `L2Ue2MaterialApply` and EditMode tests fails. `DuplicatePaths2042EditModeTests` pins the helper |
+| **Status** | `resolved` for committed-material probes; props two-sided routing was already single-path via `L2TwoSidedMaterials` |
 
 ## 4. Item icons
 
 | | |
 |---|---|
 | **What** | Turning an icon name into a texture |
-| **Path A** | `ItemIconIndex` — `Data/SysTextures/Icon` + `_icon-index` manifest, returns a reason on miss |
-| **Path B** | `ItemDropMaterialService.Load.Helpers` — `Data/SysTextures/Icon/<name>`, then the `"<name> 1"` variant |
-| **Path C** | `InterludeActionIcons` — its own `Data/SysTextures/Icon/` prefix for action icons |
-| **Path D** | `L2HtmlRenderer.ParseAttrs` — parses `icon.` names straight into a Resources path |
-| **Who calls** | UI slots (A), drop visuals (B), action bar (C), HTML windows (D) |
-| **Keep** | `ItemIconIndex` for items; action icons are a **different** original set (`icon.actionNNN`) and stay a separate declared table, not a second filesystem probe |
-| **Plan** | B and D go through the index; C keeps its table but resolves through the same index layer so the `" 1"` fallback exists once, not per caller |
-| **Guard** | test that `Data/SysTextures/Icon/` is only spelled in `ItemIconIndex` |
-| **Status** | `open` |
+| **Path A** | `ItemIconIndex` (under `Fineage.Game/Item/`) — `Data/SysTextures/Icon` + `_icon-index` manifest, `TryGetResourcePath` / `TryLoadTexture`, returns a reason on miss |
+| **Path B (removed)** | `ItemDropMaterialService.Load.Helpers` built `Data/SysTextures/Icon/<bareName>` and loaded without the manifest |
+| **Path C (removed)** | `InterludeActionIcons` probed `Data/SysTextures/Icon/<stem>` beside the ActionWnd `button_img` folder |
+| **Who calls** | UI slots (`ItemIconResolver` / `IconManager`), drop visuals, action bar (`InterludeActionIcons` still uses its catalog for stems; sys-icon hits go through `ItemIconIndex`) |
+| **Keep** | `ItemIconIndex` is the only place that spells the folder constant and the only `Resources.Load` entry for icons. Action icons remain a separate catalog (`icon.actionNNN` stems); they are not item tables |
+| **Guard** | `scripts/check-icon-folder-single-path.py` (in `ci-client-guards.sh`). `ItemIconResolverEditModeTests` + `DuplicatePaths2042EditModeTests` |
+| **Open** | UXML/USS `resource('Data/SysTextures/Icon/…')` in static layout (not runtime C# probes). Trailing ` N` duplicate PNGs (§5) |
+| **Status** | `resolved` for C# runtime resolution |
 
 ## 5. Duplicated asset files by a trailing ` N` suffix
 

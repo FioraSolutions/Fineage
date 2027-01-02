@@ -473,6 +473,21 @@ public static class L2Ue2MaterialApply
         return shader.name == GrassShaderName;
     }
 
+    /// <summary>
+    /// True when a material&apos;s committed Unity state is alpha-tested cutout: the
+    /// <c>_ALPHATEST_ON</c> keyword and <c>_AlphaClip</c> toggle written together by
+    /// <see cref="Apply"/>. Runtime and editor code must probe cutout through this helper,
+    /// not inline <c>GetFloat(&quot;_AlphaClip&quot;)</c> (duplicate-paths §3, #2042).
+    /// </summary>
+    public static bool MaterialHasCommittedAlphaTest(Material material)
+    {
+        if (material == null)
+            return false;
+        return material.IsKeywordEnabled("_ALPHATEST_ON")
+            && material.HasProperty("_AlphaClip")
+            && material.GetFloat("_AlphaClip") > 0.5f;
+    }
+
     /// <summary>The 0..1 clip threshold the bound shader actually tests, or false if it has none.</summary>
     public static bool TryGetAlphaClipThreshold(Material material, out float threshold)
     {

@@ -21,7 +21,7 @@ public static partial class L2ActorLightCapture
         Texture env = material.HasProperty("_EnvMap") ? material.GetTexture("_EnvMap") : null;
         float cutoff = material.HasProperty("_Cutoff") ? material.GetFloat("_Cutoff") : -1f;
         float cull = material.HasProperty("_Cull") ? material.GetFloat("_Cull") : -1f;
-        float alphaClip = material.HasProperty("_AlphaClip") ? material.GetFloat("_AlphaClip") : -1f;
+        bool cutout = L2Ue2MaterialApply.MaterialHasCommittedAlphaTest(material);
         bool keyword = material.IsKeywordEnabled("_ALPHATEST_ON");
         string baseName = baseMap != null ? baseMap.name : "";
         string specName = spec != null ? spec.name : "";
@@ -37,8 +37,7 @@ public static partial class L2ActorLightCapture
             textures = true;
 
         bool flags = envSlot
-            && keyword
-            && alphaClip > 0.5f
+            && cutout
             && Mathf.Abs(cull) < 0.01f
             && Mathf.Abs(cutoff - ExpectedCutoff) < 0.002f;
         bool ok = envSlot && textures && flags;
@@ -49,7 +48,7 @@ public static partial class L2ActorLightCapture
             " keyword=" + (keyword ? "1" : "0") +
             " cutoff=" + Num(cutoff) +
             " cull=" + Num(cull) +
-            " alphaClip=" + Num(alphaClip) +
+            " alphaClip=" + (cutout ? "1" : "0") +
             " queue=" + material.renderQueue +
             " base=" + baseName +
             " spec=" + specName +

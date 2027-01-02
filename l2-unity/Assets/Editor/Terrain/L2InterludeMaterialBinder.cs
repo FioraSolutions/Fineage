@@ -276,8 +276,7 @@ public static class L2InterludeMaterialBinder
                 && sh != "L2/World/StaticMeshModulate2X"
                 && sh != L2Ue2MaterialChain.ChainShaderName)
                 continue;
-            if (m.HasProperty("_AlphaClip") && m.GetFloat("_AlphaClip") > 0.5f
-                && m.IsKeywordEnabled("_ALPHATEST_ON"))
+            if (L2Ue2MaterialApply.MaterialHasCommittedAlphaTest(m))
                 continue;
             L2Ue2MaterialChain.Eval chain = L2Ue2MaterialChain.BareCommittedWorldTexture(m.name);
             if (L2TwoSidedMaterials.TryResolve(m, out bool twoSided))
