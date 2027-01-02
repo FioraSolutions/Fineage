@@ -119,6 +119,13 @@ public sealed partial class FineageZoneTransport
             return true;
         }
 
+        DoorGateAnswerCommand netDoorGateAnswer = command as DoorGateAnswerCommand;
+        if (netDoorGateAnswer != null)
+        {
+            Session.SendDoorGateAnswer(netDoorGateAnswer.Response);
+            return true;
+        }
+
         if (command is RequestWithdrawalPartyCommand)
         {
             Session.SendPartyLeaveRequest();

@@ -1,3 +1,4 @@
+using System.IO;
 using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
@@ -49,5 +50,19 @@ public sealed class DoorEntityInteraction3596EditModeTests
         Assert.IsFalse(
             EntityInteraction.ShouldTalkOnClick(monster, forceAttack: false),
             "live door entity must not send NpcTalk on click");
+
+        Assert.IsTrue(
+            EntityInteraction.ShouldSendDoorInteractOnClick(monster, forceAttack: false),
+            "live door entity must send AttackRequest interact on second click");
+    }
+
+    [Test]
+    public void ClickAction_routes_live_door_interact_through_attack_request()
+    {
+        string src = File.ReadAllText(Path.Combine(
+            Application.dataPath,
+            "Scripts/Networking/Net/Domain/FineageZoneTransport.Commands.World.cs"));
+        Assert.That(src, Does.Contain("EntityInteraction.ShouldSendDoorInteractOnClick"));
+        Assert.That(src, Does.Contain("Session.SendAttackRequest(netAction.ObjectId, false)"));
     }
 }

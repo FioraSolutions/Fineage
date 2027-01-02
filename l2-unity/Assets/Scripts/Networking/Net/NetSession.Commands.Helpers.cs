@@ -77,6 +77,9 @@ public sealed partial class NetSession
     public Task SendWeddingEngageAnswer(int response) =>
         _commandSender.SendWeddingEngageAnswerAsync(response);
 
+    public Task SendDoorGateAnswer(int response) =>
+        _commandSender.SendDoorGateAnswerAsync(response);
+
     public Task SendPartyLeaveRequest() =>
         _commandSender.SendPartyLeaveRequestAsync();
 

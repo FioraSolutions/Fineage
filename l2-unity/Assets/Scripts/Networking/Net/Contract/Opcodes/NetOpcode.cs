@@ -499,7 +499,7 @@ namespace Fineage.Net.Contract
         public const ushort RequestTutorialQuestionMark = 0x03FE;
         /// <summary>Client → zone: Mobius <c>RequestTutorialClientEvent</c> (retail <c>0x7E</c>): an enabled client event fired.</summary>
         public const ushort RequestTutorialClientEvent = 0x03FF;
-        /// <summary>Client → zone: door/gate answer (Mobius castle door handler).</summary>
+        /// <summary>Client → zone: clan hall / castle gate confirm answer (<c>DoorGateAnswerNetMsg.Response</c>: 1 yes, 0 no).</summary>
         public const ushort DoorGateAnswer = 0x0400;
         /// <summary>Client → zone: Mobius <c>RequestEvaluate</c> (retail wire <c>0xB9</c>). Body: int32 target object id.</summary>
         public const ushort EvaluateRequest = 0x0401;

@@ -425,6 +425,7 @@ public class NetWireContractTests
         Assert.Equal(0x035C, NetOpcode.ShortCutDelete);
         Assert.Equal(0x035D, NetOpcode.EtcStatusUpdate);
         Assert.Equal(0x03E1, NetOpcode.ClientSetTime);
+        Assert.Equal(0x0400, NetOpcode.DoorGateAnswer);
 
         // Lobby 0x02xx
         Assert.Equal(0x0207, NetOpcode.SelectCharacter);
