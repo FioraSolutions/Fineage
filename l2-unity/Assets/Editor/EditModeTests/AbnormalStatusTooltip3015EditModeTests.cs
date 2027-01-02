@@ -1,8 +1,10 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -14,6 +16,21 @@ public sealed class AbnormalStatusTooltip3015EditModeTests
 {
     const int BuffSlotPosition = 3;
     const int BuffSlotType = (int)SlotType.BuffPanel;
+
+    const string StyleSheetAssetPath = "Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss";
+
+    sealed class StubSkillNames : ISkillNameTable
+    {
+        readonly SkillNameData _row;
+
+        public StubSkillNames(string name, string desc) =>
+            _row = new SkillNameData { Name = name, Desc = desc };
+
+        public SkillNameData GetName(int id, int level) => _row;
+    }
+
+    IPanel _layoutPanel;
+    PanelSettings _layoutPanelSettings;
 
     sealed class StubBuffTray : BufferPanel
     {
@@ -97,6 +114,11 @@ public sealed class AbnormalStatusTooltip3015EditModeTests
     [TearDown]
     public void TearDown()
     {
+        if (_layoutPanelSettings != null)
+            UnityEngine.Object.DestroyImmediate(_layoutPanelSettings);
+        _layoutPanel = null;
+        _layoutPanelSettings = null;
+
         AuxiliaryGameUIPacketServices.Bind(buffer: null);
         ToolTipSimplePacketServices.Bind(window: null);
         HudCorePacketServices.Bind(toolTip: null);
@@ -273,11 +295,137 @@ public sealed class AbnormalStatusTooltip3015EditModeTests
     [Test]
     public void Long_buff_name_wraps_in_abnormal_template()
     {
+        string uss = ReadAssetsFile("Resources/Data/UI/_Elements/L2StyleSheet.uss");
+        StringAssert.Contains(".il-native-abnormal-tooltip-abnormalname {", uss);
+        StringAssert.Contains("max-width: 280px;", uss);
+        StringAssert.Contains("white-space: normal;", uss);
+
         var abnormal = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/ToolTips/ToolTipAbnormalStatus");
         var tree = abnormal.CloneTree();
         var name = tree.Q<Label>("abnormalName");
         Assert.NotNull(name);
         Assert.AreEqual(WhiteSpace.Normal, name.style.whiteSpace.value);
+    }
+
+    [Test]
+    public void Abnormal_tooltip_shell_layout_fits_bound_name_and_wrapped_description()
+    {
+        const string longName =
+            "Greater Battle Potion of Swift Attack Amplification Effect";
+        const string longDesc =
+            "Increases attack speed. This line is intentionally long so UI Toolkit must wrap "
+            + "description text inside the abnormal tooltip instead of clipping it at the shell edge.";
+
+        var shellAsset = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/ToolTips/ToolTipObject");
+        var abnormalAsset = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Game/ToolTips/ToolTipAbnormalStatus");
+        Assert.NotNull(shellAsset);
+        Assert.NotNull(abnormalAsset);
+
+        VisualElement shell = shellAsset.Instantiate();
+        VisualElement controlBox = shell.Q(className: "control-box");
+        Assert.NotNull(controlBox);
+        var tree = abnormalAsset.CloneTree();
+        controlBox.Add(tree);
+
+        AbnormalStatusTooltipBinder.Bind(
+            tree,
+            1068,
+            1,
+            240f,
+            id => TablePacketServices.SysStrings.Get(id),
+            new StubSkillNames(longName, longDesc),
+            BuffRemainingTimeFormatter.ResolveSecondsSuffix());
+
+        AttachToLayoutPanel(shell);
+
+        VisualElement root = tree.Q<VisualElement>(className: AbnormalStatusTooltipBinder.AbnormalTooltipClass);
+        Label name = tree.Q<Label>("abnormalName");
+        Label desc = tree.Q<Label>("abnormalDesc");
+        Assert.NotNull(root);
+        Assert.NotNull(name);
+        Assert.NotNull(desc);
+
+        Assert.AreEqual(longName, name.text);
+        Assert.AreEqual(longDesc, desc.text);
+        Assert.Greater(name.resolvedStyle.height, 0.5f, "skill name row must paint with non-zero height");
+        Assert.Greater(desc.resolvedStyle.height, 14f, "description must wrap to multiple lines");
+        Assert.LessOrEqual(name.worldBound.width, 281f);
+        Assert.LessOrEqual(desc.worldBound.width, 281f);
+
+        Rect box = root.worldBound;
+        Assert.Greater(box.height, name.resolvedStyle.height + desc.resolvedStyle.height);
+        AssertContainsVertically(box, name.worldBound, "abnormalName");
+        AssertContainsVertically(box, desc.worldBound, "abnormalDesc");
+        AssertContainsVertically(box, tree.Q<Label>("remainValue").worldBound, "remainValue");
+    }
+
+    [Test]
+    public void ResolveSecondsSuffix_matches_player_language_for_subminute_remain()
+    {
+        string saved = PlayerLanguage.Tag;
+        try
+        {
+            PlayerLanguage.SetTag("en");
+            Assert.AreEqual("s", BuffRemainingTimeFormatter.ResolveSecondsSuffix());
+            string enRemain = BuffRemainingTimeFormatter.Format(
+                12,
+                id => TablePacketServices.SysStrings.Get(id),
+                BuffRemainingTimeFormatter.ResolveSecondsSuffix());
+            Assert.IsFalse(Regex.IsMatch(enRemain, @"\p{IsCyrillic}"));
+        }
+        finally
+        {
+            PlayerLanguage.SetTag(saved);
+        }
+    }
+
+    static void AssertContainsVertically(Rect outer, Rect inner, string label)
+    {
+        Assert.Greater(inner.height, 0.01f, label + " must have height");
+        Assert.GreaterOrEqual(inner.yMin, outer.yMin - 0.5f, label + " must not clip above tooltip box");
+        Assert.LessOrEqual(inner.yMax, outer.yMax + 0.5f, label + " must not clip below tooltip box");
+    }
+
+    void AttachToLayoutPanel(VisualElement root)
+    {
+        if (_layoutPanel == null)
+        {
+            Type panelType = typeof(IPanel).Assembly.GetType("UnityEngine.UIElements.Panel");
+            Assert.IsNotNull(panelType, "UI Toolkit Panel type not found");
+            MethodInfo createEditorPanel = panelType.GetMethod(
+                "CreateEditorPanel",
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            Assert.IsNotNull(createEditorPanel, "Panel.CreateEditorPanel not found");
+            _layoutPanelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+            ThemeStyleSheet theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(
+                "Assets/Resources/Unity/UI Toolkit/UnityDefaultRuntimeTheme.tss");
+            Assert.IsNotNull(theme, "Unity default runtime theme");
+            _layoutPanelSettings.themeStyleSheet = theme;
+            _layoutPanel = (IPanel)createEditorPanel.Invoke(null, new object[] { _layoutPanelSettings });
+            _layoutPanel.visualTree.style.width = 640;
+            _layoutPanel.visualTree.style.height = 480;
+
+            StyleSheet sheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(StyleSheetAssetPath);
+            Assert.IsNotNull(sheet, "L2StyleSheet.uss");
+            if (!_layoutPanel.visualTree.styleSheets.Contains(sheet))
+                _layoutPanel.visualTree.styleSheets.Add(sheet);
+        }
+
+        _layoutPanel.visualTree.Clear();
+        _layoutPanel.visualTree.Add(root);
+        ForceLayout(root);
+    }
+
+    void ForceLayout(VisualElement root)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        MethodInfo applyStyles = _layoutPanel.GetType().GetMethod("ApplyStyles", flags);
+        MethodInfo validateLayout = _layoutPanel.GetType().GetMethod("ValidateLayout", flags);
+        Assert.IsNotNull(applyStyles, "panel ApplyStyles not found");
+        Assert.IsNotNull(validateLayout, "panel ValidateLayout not found");
+        applyStyles.Invoke(_layoutPanel, null);
+        validateLayout.Invoke(_layoutPanel, null);
+        Assert.IsNotNull(root.panel, "root must be attached to a panel");
     }
 
     [Test]

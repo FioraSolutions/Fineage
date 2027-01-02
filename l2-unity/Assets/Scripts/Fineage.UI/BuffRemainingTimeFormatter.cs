@@ -9,6 +9,17 @@ public static class BuffRemainingTimeFormatter
     public const int SysStringHours = 1110;
     public const int SysStringMinutes = 1111;
 
+    /// <summary>
+    /// Sub-minute suffix when Interlude has no dedicated sysstring (EN retail appends <c>s</c>).
+    /// Keeps abnormal tooltips aligned with active <see cref="PlayerLanguage"/> for hour/minute sysstrings.
+    /// </summary>
+    public static string ResolveSecondsSuffix()
+    {
+        return string.Equals(PlayerLanguage.Tag, "ru", StringComparison.Ordinal)
+            ? " сек."
+            : "s";
+    }
+
     /// <param name="remainingSeconds">Retail <c>item.Reserved</c> (whole seconds).</param>
     /// <param name="resolveSysString">Returns Interlude sysstring text (e.g. TablePacketServices.SysStrings.Get).</param>
     /// <param name="secondsSuffix">Appended for {@code &lt; 60s} (English retail tests use <c>s</c>).</param>
