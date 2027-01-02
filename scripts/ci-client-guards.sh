@@ -103,7 +103,7 @@ python3 tools/interlude-extract/lobby_mesh_resolve.py --check
 python3 tools/interlude-extract/check_lobby_camera_zone.py
 python3 tools/interlude-extract/build_lobby_cameras.py --check
 python3 tools/interlude-extract/terrain_map_ref.py check-manifest
-(cd tools/interlude-extract && python3 -m unittest -q test_terrain_map_ref test_repair_dump_arrays test_check_props_corpus test_import_ue2_props test_ue2_indexes test_music_bank_util test_staticmesh_props_from_meta)
+(cd tools/interlude-extract && python3 -m unittest -q test_terrain_map_ref test_repair_dump_arrays test_check_props_corpus test_import_ue2_props test_ue2_indexes test_music_bank_util test_staticmesh_props_from_meta test_build_staticmesh_material_shader_roles)
 python3 scripts/test_check_music_volume_bank_coverage.py
 python3 scripts/check-ue2-material-single-path.py --self-test
 python3 scripts/check-ue2-material-single-path.py
