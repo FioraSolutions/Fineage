@@ -149,6 +149,7 @@ public sealed class QuestTreeView : IDisposable
     void Rebuild()
     {
         HookInventory();
+        EnsureExpandedQuestForLocationIndicator();
         ReconcileExpansionOnJournalChange(QuestJournalState.Active);
         _tree.Clear();
         _itemCounts.Clear();
@@ -353,6 +354,33 @@ public sealed class QuestTreeView : IDisposable
         }
 
         Rebuild();
+    }
+
+    /// <summary>
+    /// Retail UpdateTargetInfo needs an expanded quest node; when Location is on but nothing is expanded yet,
+    /// expand the first incomplete active quest (common after the first real quest replaces a hidden tutorial).
+    /// </summary>
+    void EnsureExpandedQuestForLocationIndicator()
+    {
+        if (!_checked || FirstExpanded() != null)
+            return;
+
+        IReadOnlyList<QuestInstance> active = QuestJournalState.Active;
+        for (int i = 0; i < active.Count; i++)
+        {
+            QuestInstance quest = active[i];
+            if (quest == null || quest.IsComplete())
+                continue;
+
+            int questId = quest.QuestID;
+            if (_expandedQuests.Contains(questId))
+                return;
+
+            IReadOnlyList<int> steps = QuestTreeJournal.Steps(quest.StepProg, questId);
+            _expandedQuests.Add(questId);
+            QuestTreeJournal.SetActiveStepExpanded(questId, steps, _expandedQuests, _expandedSteps);
+            return;
+        }
     }
 
     /// <summary>First expanded quest in tree order (TreeCtrl GetExpandedNode("root") first entry).</summary>

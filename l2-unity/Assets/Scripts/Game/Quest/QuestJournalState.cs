@@ -89,6 +89,7 @@ public static class QuestJournalState
             }
         }
 
+        QuestTargetService.PurgeServerRadarForInactiveQuests();
         RaiseChanged();
     }
 
