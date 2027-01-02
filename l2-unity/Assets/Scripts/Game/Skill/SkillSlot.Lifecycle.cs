@@ -33,9 +33,18 @@ public partial class SkillSlot : L2DraggableSlot
 
     protected override void HandleLeftClick()
     {
+        if (_id <= 0)
+            return;
+
+        // Interlude MagicSkillWnd.uc OnClickItem: UseSkill for active and passive skill rows.
+        if (_slotType == SlotType.SkillWindow)
+        {
+            ShortcutPacketServices.Actions.UseSkill(_id);
+            return;
+        }
+
         if (!_isPassive)
         {
-            // Debug.Log("Handle Left Click");
             EventLeftClick?.Invoke(_position);
             ShortcutPacketServices.Actions.UseSkill(_id);
         }

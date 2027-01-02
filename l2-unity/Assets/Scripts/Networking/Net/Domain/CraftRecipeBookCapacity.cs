@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Mobius / Interlude recipe-book slot cap from Create Item (172 / 1320) plus Expand Craft (1368 / 1370).
+/// Mobius / Interlude recipe-book slot cap from Create Item (172 / 1320) plus Expand Craft (1368 / 1369).
 /// Server v2 <see cref="Fineage.Net.Contract.RecipeBookListNetMsg"/> does not repeat this; native client event 2070 does.
 /// </summary>
 public static class CraftRecipeBookCapacity
@@ -9,7 +9,7 @@ public static class CraftRecipeBookCapacity
     public const int DwarvenCreateSkillId = 172;
     public const int CommonCreateSkillId = 1320;
     public const int DwarvenExpandSkillId = 1368;
-    public const int CommonExpandSkillId = 1370;
+    public const int CommonExpandSkillId = 1369;
     public const int BaseSlots = 50;
     public const int ExpandSlotsPerLevel = 6;
 
