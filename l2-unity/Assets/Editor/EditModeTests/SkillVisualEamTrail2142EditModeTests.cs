@@ -149,5 +149,22 @@ public sealed class SkillVisualEamTrail2142EditModeTests
                 "shot",
                 SkillVisualAttachOnRules.RetailOverheadAggroPuffClass,
                 onTarget: true));
+        Assert.AreEqual(
+            EffectAttachmentPoint.TargetCenter,
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("casting", "ph_song_of_earth_ta", onTarget: true));
+        Assert.AreEqual(
+            EffectAttachmentPoint.TargetCenter,
+            SkillVisualAttachOnRules.ResolveAttachOnNineTrail("union_target", "su_acumen_ta", onTarget: true));
+    }
+
+    [Test]
+    public void Song_of_earth_casting_ta_maps_to_target_center_not_weapon_trail()
+    {
+        SkillVisualResolution r = LoadCatalog().Resolve(264, 1, Present);
+        SkillVisualAction ta = Find(r, "ph_song_of_earth_ta");
+        Assert.AreEqual(9, ta.AttachOn);
+        Assert.IsTrue(ta.OnTarget);
+        Assert.AreEqual(EffectAttachmentPoint.TargetCenter, ta.Attachment);
+        Assert.AreNotEqual(EffectAttachmentPoint.CasterTrail, ta.Attachment);
     }
 }
