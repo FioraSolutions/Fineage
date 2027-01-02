@@ -385,8 +385,9 @@ public static class L2Ue2MaterialApply
 
         if (!L2StaticMeshMaterialRole.TryGetRole(propsPackage, eval.MaterialName, out string role))
         {
-            throw new InvalidDataException("[Ue2Material] material " + propsPackage + "." + eval.MaterialName
+            Debug.LogError("[Ue2Material] material " + propsPackage + "." + eval.MaterialName
                 + " has no row in " + L2StaticMeshMaterialRole.IndexRelative);
+            return;
         }
         if (role == L2StaticMeshMaterialRole.RoleActor)
             return;
