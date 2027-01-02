@@ -148,13 +148,8 @@ phase_a() {
     exit 1
   fi
   local unr="$CLIENT/maps/${tile}.unr"
-  local utx="$CLIENT/textures/t_${tile}.utx"
   if [[ ! -f "$unr" ]]; then
     echo "Missing map: $unr" >&2
-    exit 1
-  fi
-  if [[ ! -f "$utx" ]]; then
-    echo "Missing terrain texture package: $utx" >&2
     exit 1
   fi
   if [[ ! -d "$EXTRACTOR" ]]; then
@@ -163,14 +158,20 @@ phase_a() {
   fi
   mkdir -p "$EXTRACT"
   echo "== Phase A ($tile): L2TerrainExtractor -> $EXTRACT/$tile"
-  local jar height_utx
-  height_utx="$(python3 "$REPO/tools/interlude/tile_terrain_official.py" "$tile" --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["height_utx"])')"
-  echo "== Phase A ($tile): official height package ${height_utx}.utx"
+  local jar height_utx height_source
+  height_utx="$(python3 "$REPO/tools/interlude/tile_terrain_official.py" "$tile" --json --client "$CLIENT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["height_utx"])')"
+  height_source="$(python3 "$REPO/tools/interlude/tile_terrain_official.py" "$tile" --json --client "$CLIENT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["height_source"])')"
+  echo "== Phase A ($tile): TerrainMap height package ${height_utx}.utx (source=${height_source})"
   jar="$(ls "$EXTRACTOR"/build/libs/*-all.jar 2>/dev/null | head -1 || true)"
   if [[ -f "$EXTRACT/$tile/${tile}_metadata.txt" && -f "$EXTRACT/$tile/staticmeshes.json" && -f "$EXTRACT/$tile/${tile}_heightmap.raw" ]]; then
     echo "extract cache hit: $EXTRACT/$tile"
   elif [[ -n "$jar" ]]; then
     (cd "$EXTRACTOR" && java -jar "$jar" "$CLIENT/textures" -p "${height_utx}.utx" --maps="$CLIENT/maps" --detail-maps="$CLIENT/textures" --static-meshes --terrain-textures -o "$EXTRACT")
+    if [[ "$height_source" != "client_utx" ]]; then
+      echo "== Phase A ($tile): retail client has no ${height_utx}.utx; height via tile_terrain_official (${height_source})"
+      python3 "$REPO/tools/interlude/tile_terrain_official.py" extract-level-height "$tile" \
+        --client "$CLIENT" --extract "$EXTRACT" --jar "$jar"
+    fi
     python3 -c "from pathlib import Path; import sys; sys.path.insert(0, '$REPO/tools/interlude'); from tile_terrain_official import stage_height_raw_for_tile; stage_height_raw_for_tile('$tile', Path('$EXTRACT'))"
   else
     (cd "$EXTRACTOR" && ./gradlew run --args="--client-root $CLIENT --map $tile --output $EXTRACT/$tile --static-meshes")
