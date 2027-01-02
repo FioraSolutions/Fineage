@@ -643,25 +643,44 @@ def _launch_defaults_on_target(phase: str, on_target_col: str) -> bool:
     return phase in ("ShotAction", "ExplosionAction")
 
 
+def _generator_attach_nine_mirror(phase: str, effect_class: str, on_target_eff: bool) -> str:
+    """Mirrors L2EffectSkillLaunchTable.ResolveAttachment attach_on=9 after explicit on_target checks."""
+    suffix = _effect_suffix(effect_class)
+    if _is_shot_phase(phase) and suffix == "_cs":
+        return "CasterTrail"
+    if suffix == "_ta":
+        if _is_shot_like_impact_phase(phase):
+            return "TargetCenter" if on_target_eff else "CasterCenter"
+        return "TargetCenter" if on_target_eff else "CasterCenter"
+    if _is_shot_like_impact_phase(phase):
+        return "TargetTrail"
+    if suffix == "_ca":
+        return "CasterRoot"
+    return "CasterTrail"
+
+
 def _generator_spawn_attachment(
     *,
     has_attach: bool,
     attach_on: int,
     phase: str,
     effect_class: str,
-    on_target: bool,
+    on_target_raw: str,
 ) -> str:
+    """Mirrors L2EffectSkillLaunchTable.ResolveAttachment (generator / prefab bake path)."""
+    on_eff = _launch_defaults_on_target(phase, on_target_raw)
+    explicit_off = (on_target_raw or "").strip() not in ("", "<empty>") and not on_eff
     suffix = _effect_suffix(effect_class)
-    if suffix == "_ta" and phase in ("ShotAction", "ExplosionAction"):
+    if not explicit_off and suffix == "_ta" and phase in ("ShotAction", "ExplosionAction"):
         return "TargetCenter"
-    if on_target:
+    if on_eff:
         return "TargetCenter"
     if not has_attach:
         attach_on = 0
     if attach_on == 9:
-        return "TrailRules"
+        return _generator_attach_nine_mirror(phase, effect_class, on_eff)
     if attach_on == 0:
-        return "TargetCenter" if on_target else "CasterRoot"
+        return "CasterRoot"
     if attach_on == 1:
         return "CasterPosition"
     if attach_on == 2:
@@ -741,14 +760,15 @@ def _launch_row_snapshot(cols: list[str], group: tuple[int, str, str]) -> dict:
     on_raw = (cols[7] if len(cols) > 7 else "").strip()
     on_eff = _launch_defaults_on_target(phase, on_raw)
     delay = cols[5].strip() if len(cols) > 5 else ""
+    on_raw_stored = on_raw or "<empty>"
     gen = _generator_spawn_attachment(
         has_attach=has_attach,
         attach_on=attach_on,
         phase=phase,
         effect_class=effect,
-        on_target=on_eff,
+        on_target_raw=on_raw,
     )
-    rt = _runtime_spawn_attachment(
+    catalog = _runtime_spawn_attachment(
         phase=phase,
         effect_class=effect,
         attach_on=attach_on,
@@ -758,11 +778,11 @@ def _launch_row_snapshot(cols: list[str], group: tuple[int, str, str]) -> dict:
     return {
         "attach_raw": attach_s or "<empty>",
         "bone": bone,
-        "on_target_raw": on_raw or "<empty>",
+        "on_target_raw": on_raw_stored,
         "on_target_eff": on_eff,
         "delay": delay or "0",
         "gen_anchor": gen,
-        "runtime_anchor": rt,
+        "catalog_attach": catalog,
         "sort": _launch_sort_key(cols),
     }
 
@@ -801,13 +821,17 @@ def _categorize_launch_row_change(before: dict, after: dict) -> str:
         tags.append("on_target_effective")
     if before["gen_anchor"] != after["gen_anchor"]:
         tags.append("generator_anchor")
-    if before["runtime_anchor"] != after["runtime_anchor"]:
-        tags.append("runtime_anchor")
+    if before["catalog_attach"] != after["catalog_attach"]:
+        tags.append("catalog_attach")
     if not tags:
         return "other"
     if before["gen_anchor"] != after["gen_anchor"] and before["attach_raw"] == after["attach_raw"]:
         return "anchor_shift_on_target"
-    if before["attach_raw"] != after["attach_raw"] and before["gen_anchor"] == after["gen_anchor"]:
+    if (
+        before["attach_raw"] != after["attach_raw"]
+        and before["gen_anchor"] == after["gen_anchor"]
+        and before["catalog_attach"] == after["catalog_attach"]
+    ):
         return "attach_documentation_only"
     return "+".join(tags)
 
@@ -856,7 +880,7 @@ def _compute_full_launch_sync_changes(
                 and before["bone"] == after["bone"]
                 and before["on_target_raw"] == after["on_target_raw"]
                 and before["gen_anchor"] == after["gen_anchor"]
-                and before["runtime_anchor"] == after["runtime_anchor"]
+                and before["catalog_attach"] == after["catalog_attach"]
             ):
                 continue
             cat = _categorize_launch_row_change(before, after)
@@ -873,8 +897,8 @@ def _compute_full_launch_sync_changes(
                     after["on_target_raw"],
                     before["gen_anchor"],
                     after["gen_anchor"],
-                    before["runtime_anchor"],
-                    after["runtime_anchor"],
+                    before["catalog_attach"],
+                    after["catalog_attach"],
                     cat,
                 )
             )
@@ -885,9 +909,9 @@ def _compute_full_launch_sync_changes(
 
             if (
                 _raw_attach(before["attach_raw"]) == 9 or _raw_attach(after["attach_raw"]) == 9
-            ) and before["runtime_anchor"] != after["runtime_anchor"]:
+            ) and before["catalog_attach"] != after["catalog_attach"]:
                 attach_nine_anchor_shifts.append(
-                    (group[0], group[1], short_effect(group[2]), before["runtime_anchor"], after["runtime_anchor"])
+                    (group[0], group[1], short_effect(group[2]), before["catalog_attach"], after["catalog_attach"])
                 )
     return changed, categories, attach_nine_anchor_shifts
 
@@ -1001,23 +1025,22 @@ def sync_launch_tsv_from_placement() -> int:
                 cols.append("")
             before_attach = cols[3]
             before_has = before_attach.strip() != ""
-            on_tgt = _launch_defaults_on_target(group[1], cols[7] if len(cols) > 7 else "")
+            ot_col = cols[7] if len(cols) > 7 else ""
             before_anchor = _generator_spawn_attachment(
                 has_attach=before_has,
                 attach_on=int(before_attach) if before_has else 0,
                 phase=group[1],
                 effect_class=group[2],
-                on_target=on_tgt,
+                on_target_raw=ot_col,
             )
             if before_attach != str(pf["attach"]):
                 synced += 1
-                after_on_tgt = _launch_defaults_on_target(group[1], pf["on_target"])
                 after_anchor = _generator_spawn_attachment(
                     has_attach=True,
                     attach_on=pf["attach"],
                     phase=group[1],
                     effect_class=group[2],
-                    on_target=after_on_tgt,
+                    on_target_raw=pf["on_target"],
                 )
                 changed_rows.append(
                     (
@@ -1113,7 +1136,7 @@ def write_phase2_attach_sync_report(
     extra_other = [g for g in extra if g not in h5_keys]
 
     gen_anchor_changed = sum(1 for row in changed_rows if row[8] != row[9])
-    rt_anchor_changed = sum(1 for row in changed_rows if row[10] != row[11])
+    catalog_anchor_changed = sum(1 for row in changed_rows if row[10] != row[11])
 
     lines = [
         "# Phase 2 attach sync report (#3569)",
@@ -1142,7 +1165,8 @@ def write_phase2_attach_sync_report(
         f"- Total launch rows with any column or resolved-anchor delta: **{len(changed_rows)}** "
         f"(matches `git diff {baseline_sha}` → current `skill-effects.tsv` interlude-matched rows).",
         f"- Generator resolved anchor changed: **{gen_anchor_changed}**",
-        f"- Runtime resolved anchor changed: **{rt_anchor_changed}**",
+        f"- Catalog-resolved attach changed (SkillVisualCatalog rules on launch-row fields; "
+        f"live casts read `skill-effect-placement.txt` directly): **{catalog_anchor_changed}**",
         "",
         "### By category",
         "",
@@ -1152,23 +1176,25 @@ def write_phase2_attach_sync_report(
     lines.extend(
         [
             "",
-            "### `attach_on=9` runtime anchor shifts",
+            "### `attach_on=9` catalog attach shifts (baseline launch TSV → current)",
             "",
         ]
     )
     if attach_nine_shifts:
-        lines.append("| skill_id | phase | effect | runtime before | runtime after |")
+        lines.append("| skill_id | phase | effect | catalog before (old launch row) | catalog after |")
         lines.append("|---:|---|---|---|---|")
         for row in attach_nine_shifts:
             lines.append(f"| {row[0]} | {row[1]} | `{row[2]}` | {row[3]} | {row[4]} |")
     else:
-        lines.append("**None.** All `attach_on=9` rows keep the same runtime attachment before vs after sync.")
+        lines.append("**None.** All `attach_on=9` rows keep the same catalog attachment before vs after sync.")
     lines.extend(
         [
             "",
             "## Full before/after table",
             "",
-            "| skill_id | phase | effect | spawn_delay | attach before | attach after | on_target before | on_target after | generator anchor before | generator anchor after | runtime anchor before | runtime anchor after | change |",
+            "| skill_id | phase | effect | spawn_delay | attach before | attach after | on_target before | on_target after | "
+            "generator before (old launch row) | generator after (current) | "
+            "catalog before (old launch row) | catalog after (current) | change |",
             "|---:|---|---|---:|---:|---:|---|---:|---|---:|---|---:|---|",
         ]
     )

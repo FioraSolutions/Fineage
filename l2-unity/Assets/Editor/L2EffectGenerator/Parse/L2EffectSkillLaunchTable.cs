@@ -907,18 +907,24 @@ public static class L2EffectSkillLaunchTable
             return EffectAttachmentPoint.TargetOverHead;
         }
 
+        // Retail b_spawn_on_target=0 must win over the _ta impact default (SkillVisualCatalog parity).
+        bool explicitSpawnOnCaster = row != null && row.HasOnTarget && !row.OnTarget;
+
         // _ta without a projectile collider: sit on the skill target (self-cast = caster).
         // WorldHitPoint is only valid after an actual hit event.
-        if (IsImpactSuffix(suffix) && spawnTiming != CompositePartSpawnTiming.OnAnimationShoot)
+        if (!explicitSpawnOnCaster)
         {
-            return spawnTiming == CompositePartSpawnTiming.OnHitCollider
-                ? EffectAttachmentPoint.WorldHitPoint
-                : EffectAttachmentPoint.TargetCenter;
-        }
+            if (IsImpactSuffix(suffix) && spawnTiming != CompositePartSpawnTiming.OnAnimationShoot)
+            {
+                return spawnTiming == CompositePartSpawnTiming.OnHitCollider
+                    ? EffectAttachmentPoint.WorldHitPoint
+                    : EffectAttachmentPoint.TargetCenter;
+            }
 
-        if (IsImpactSuffix(suffix) && spawnTiming == CompositePartSpawnTiming.OnAnimationShoot)
-        {
-            return EffectAttachmentPoint.TargetCenter;
+            if (IsImpactSuffix(suffix) && spawnTiming == CompositePartSpawnTiming.OnAnimationShoot)
+            {
+                return EffectAttachmentPoint.TargetCenter;
+            }
         }
 
         bool onTarget = ResolveEffectiveOnTarget(row, phase);
