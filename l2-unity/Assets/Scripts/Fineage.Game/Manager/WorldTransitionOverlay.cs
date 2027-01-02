@@ -137,6 +137,13 @@ public static class WorldTransitionOverlay
             }
 
             TemplateContainer tree = overlayUxml.Instantiate();
+            tree.style.position = Position.Absolute;
+            tree.style.left = 0f;
+            tree.style.right = 0f;
+            tree.style.top = 0f;
+            tree.style.bottom = 0f;
+            tree.style.width = Length.Percent(100f);
+            tree.style.height = Length.Percent(100f);
             VisualElement curtain = tree.Q<VisualElement>("WorldTransitionCurtain");
             if (curtain == null)
             {

@@ -5,7 +5,7 @@ public partial class PetWindow
 {
     static bool _localeHookInstalled;
 
-    static readonly (string control, int sysstring)[] DetailHeadsStatic = DetailHeads;
+    static (string control, int sysstring)[] DetailHeadsStatic => DetailHeads;
 
     void EnsurePetLocaleHook()
     {
