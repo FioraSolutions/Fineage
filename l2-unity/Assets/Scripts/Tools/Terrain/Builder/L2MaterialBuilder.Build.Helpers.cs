@@ -112,7 +112,15 @@ public partial class L2MaterialBuilder
                 material = BuildLitMaterial(specularMap, isDoubleFace);
             }
 
-            material.mainTexture = texture;
+            if (!isTransparent)
+            {
+                if (texture == null && !string.IsNullOrEmpty(textureName))
+                {
+                    throw new InvalidDataException("[MaterialBuilder] missing diffuse texture '" + textureName
+                        + "' for " + texturePackage + "." + materialName + " (" + propsPath + ")");
+                }
+                material.mainTexture = texture;
+            }
 
             if (!Directory.Exists(Path.GetDirectoryName(materialPath))) {
                 Directory.CreateDirectory(Path.GetDirectoryName(materialPath));

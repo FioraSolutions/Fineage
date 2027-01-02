@@ -516,6 +516,19 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
+    public void Texture_index_resolves_inner_utx_package_group_to_flat_import()
+    {
+        var names = new List<string> { "hope_gray09" };
+        var packages = new List<string> { "dion_punish_t" };
+        var paths = new List<string> { "Data/Textures/dion_punish_t/hope_gray09" };
+        var errors = new List<string>();
+        string picked = L2Ue2MaterialApply.PickTexturePath(
+            names, packages, paths, "dion_punish_t.execution_tx.hope_gray09", errors, "dion_punish_t");
+        Assert.AreEqual("Data/Textures/dion_punish_t/hope_gray09", picked);
+        Assert.AreEqual(0, errors.Count);
+    }
+
+    [Test]
     public void Chain_does_not_upgrade_sky_or_terrain_shaders()
     {
         Assert.IsFalse(L2Ue2MaterialChain.CanUpgradeShader("L2/Sky/Cloud"));
