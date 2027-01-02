@@ -1,12 +1,14 @@
-Materials[1] =
+Materials[2] =
 {
     Materials[0] =
     {
-        bNoDynamicShadowCast = false
-        EnableCollisionforShadow = false
+        Material = Texture'World_BulletinBoard_T.delf_Bulletin01'
+        EnableCollision = true
+    }
+    Materials[1] =
+    {
         Material = Texture'World_BulletinBoard_T.delf_Bulletin03'
         EnableCollision = true
-        
     }
 }
 UseSimpleLineCollision = false

@@ -1,12 +1,20 @@
 Materials[3] =
 {
-    Materials[0] = { Material=None, EnableCollision=true }
-    Materials[1] =
+    Materials[0] =
     {
-        Material = Texture'Ht_vi_deco_001'
+        Material = None'None'
         EnableCollision = true
     }
-    Materials[2] = { Material=None, EnableCollision=true }
+    Materials[1] =
+    {
+        Material = Texture'Hunter_Village_T.Ht_vi_deco_001'
+        EnableCollision = true
+    }
+    Materials[2] =
+    {
+        Material = None'None'
+        EnableCollision = true
+    }
 }
 UseSimpleLineCollision = false
 UseSimpleBoxCollision = false

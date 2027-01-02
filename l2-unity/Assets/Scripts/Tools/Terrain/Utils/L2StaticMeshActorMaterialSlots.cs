@@ -347,6 +347,15 @@ public static class L2StaticMeshActorMaterialSlots
                 return m;
         }
 
+        string bareContext = meshRef + " slot " + slot;
+        string fromUtilsBare = TextureUtils.GetMaterialPath(uePath);
+        if (!string.IsNullOrEmpty(fromUtilsBare))
+        {
+            Material bare = L2BareTextureMaterialBake.TryCreateOrLoad(uePath, fromUtilsBare, bareContext);
+            if (bare != null)
+                return bare;
+        }
+
         string wantName = shortName + ".mat";
         foreach (string guid in AssetDatabase.FindAssets(shortName + " t:Material", new[] { "Assets/Resources/Data/StaticMeshes" }))
         {

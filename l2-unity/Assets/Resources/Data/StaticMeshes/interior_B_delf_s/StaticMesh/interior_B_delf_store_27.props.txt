@@ -1,32 +1,29 @@
-Materials[4] =
+Materials[5] =
 {
     Materials[0] =
     {
-        EnableCollisionforShadow = false
         Material = Texture'interior_B_delf_t.interior_B_delf_displaystand_03'
         EnableCollision = true
-        
     }
     Materials[1] =
     {
-        EnableCollisionforShadow = false
-        Material = Texture'interior_B_delf_t.interior_B_delf_ceramic'
+        Material = Texture'interior_B_delf_t.interior_B_delf_table_02'
         EnableCollision = true
-        
     }
     Materials[2] =
     {
-        EnableCollisionforShadow = false
-        Material = Texture'interior_B_delf_t.interior_B_delf_floor'
+        Material = Texture'interior_B_delf_t.interior_B_delf_ceramic'
         EnableCollision = true
-        
     }
     Materials[3] =
     {
-        EnableCollisionforShadow = false
+        Material = Texture'interior_B_delf_t.interior_B_delf_floor'
+        EnableCollision = true
+    }
+    Materials[4] =
+    {
         Material = Texture'interior_B_delf_t.interior_B_delf_deco02'
         EnableCollision = true
-        
     }
 }
 UseSimpleLineCollision = false

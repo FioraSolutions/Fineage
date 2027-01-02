@@ -40,7 +40,11 @@ Materials[9] =
         Material = Texture'Old_War_T.Ulmahop_tigerskin002'
         EnableCollision = true
     }
-    Materials[8] = { Material=None, EnableCollision=true }
+    Materials[8] =
+    {
+        Material = None'None'
+        EnableCollision = true
+    }
 }
 UseSimpleLineCollision = false
 UseSimpleBoxCollision = false

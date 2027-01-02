@@ -25,7 +25,11 @@ Materials[7] =
         Material = Texture'cruma_tr_t.Cm_o_wall001'
         EnableCollision = true
     }
-    Materials[5] = { Material=None, EnableCollision=true }
+    Materials[5] =
+    {
+        Material = None'None'
+        EnableCollision = true
+    }
     Materials[6] =
     {
         Material = Texture'cruma_tr_t.Cm_deco6'

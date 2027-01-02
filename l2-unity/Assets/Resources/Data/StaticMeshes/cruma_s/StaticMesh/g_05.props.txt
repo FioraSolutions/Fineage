@@ -1,6 +1,10 @@
 Materials[1] =
 {
-    Materials[0] = { Material=Shader'cruma_tr_t.Cube', EnableCollision=true }
+    Materials[0] =
+    {
+        Material = Shader'cruma_tr_t.Cube'
+        EnableCollision = true
+    }
 }
 UseSimpleLineCollision = false
 UseSimpleBoxCollision = false

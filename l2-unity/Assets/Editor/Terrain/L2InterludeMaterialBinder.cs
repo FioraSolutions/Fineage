@@ -94,6 +94,8 @@ public static class L2InterludeMaterialBinder
 
                 if (!ShaderMaterialName(m, mp, out string shaderName))
                     continue;
+                if (L2StaticMeshCommittedMatBinding.ShouldSkipMatBinderUntexturedUrpFork(m, shaderName, props))
+                    continue;
                 if (L2StaticMeshCommittedMatBinding.IsUrpLitImporterPlaceholder(m)
                     && !string.Equals(m.name, shaderName, StringComparison.Ordinal))
                     m.name = shaderName;

@@ -10,7 +10,11 @@ Materials[3] =
         Material = Texture'gludio_wilderness_t.gludio_wilderness_t_003a'
         EnableCollision = true
     }
-    Materials[2] = { Material=None, EnableCollision=true }
+    Materials[2] =
+    {
+        Material = None'None'
+        EnableCollision = true
+    }
 }
 UseSimpleLineCollision = false
 UseSimpleBoxCollision = false

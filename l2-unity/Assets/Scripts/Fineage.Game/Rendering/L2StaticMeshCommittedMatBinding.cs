@@ -111,6 +111,30 @@ public static class L2StaticMeshCommittedMatBinding
         return role == L2StaticMeshMaterialRole.RoleStaticMesh;
     }
 
+    /// <summary>
+    /// FBX importer placeholders under <c>StaticMeshes/*/Materials/</c> (e.g. <c>material_4</c>) are
+    /// replaced during <see cref="L2StaticMeshActorMaterialSlots.AssignMissingSlots"/>; MatBinder must
+    /// not treat them as missing UE2 shader props.
+    /// </summary>
+    public static bool ShouldSkipMatBinderUntexturedUrpFork(
+        Material mat,
+        string shaderMaterialName,
+        System.Collections.Generic.IReadOnlyDictionary<string, string> propsByShaderName)
+    {
+        if (mat == null || string.IsNullOrEmpty(shaderMaterialName))
+            return false;
+        if (!IsStaticMeshesPackageUrpLitFork(mat))
+            return false;
+        if (IsBareCommittedWorldTextureSlot(shaderMaterialName))
+            return false;
+        if (propsByShaderName != null && propsByShaderName.ContainsKey(shaderMaterialName))
+            return false;
+        if (L2StaticMeshMaterialRole.TryGetUniquePackage(shaderMaterialName, out string package)
+            && L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(package, shaderMaterialName, out _))
+            return false;
+        return true;
+    }
+
 #if UNITY_EDITOR
     public static Material LoadCommittedMaterial(string ueMaterialRef, string meshPackageFolder = null)
     {
