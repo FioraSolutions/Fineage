@@ -25,7 +25,7 @@ public sealed class SongDanceCastVfx3057EditModeTests
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             Assert.IsNotNull(prefab, "skill " + skillId + " prefab at " + path);
             float presentation =
-                CastEmitterPlaybackWindow.MaxCastPresentationSeconds(RetailSongCastHitSeconds, prefab);
+                CastEmitterPlaybackWindow.MaxCastPresentationSeconds(RetailSongCastHitSeconds, prefab.transform);
             Assert.Greater(presentation, RetailSongCastHitSeconds + 1f,
                 "skill " + skillId + " must keep sword/ring VFX after cast ends");
         }

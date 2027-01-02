@@ -182,11 +182,11 @@ public class ExportStaticMeshCollisionIndex {
                     try (Package pkg = new Package(new PackageReader(tmp));
                          PackageReader r = new StaticMeshVerReader(tmp, pkg.version)) {
 
-                        // Completeness guard: every Model export in the package must be accounted for by a
-                        // StaticMesh marked hasCollisionModel. More Model exports than such meshes means the
-                        // hasCollisionModel rule missed a collision model, and the index must not be trusted.
-                        // Find any Model / KMeshProps child exports grouped under a StaticMesh export
+                        // Completeness guard: every UModel export that is a direct child of a StaticMesh must
+                        // be marked hasCollisionModel. Orphan package-level Models (editor debris) are ignored.
+                        // KMeshProps is default Karma mass data on many meshes — not a CollisionModel marker.
                         Set<Integer> meshesWithChildModel = new HashSet<>();
+                        int childModelExportsUnderStaticMeshes = 0;
                         for (int idx = 0; idx < pkg.objects.length; idx++) {
                             ExportedObject obj = pkg.objects[idx];
                             if (obj == null) continue;
@@ -197,10 +197,13 @@ public class ExportStaticMeshCollisionIndex {
                             if (obj == null) continue;
                             String cls = obj.classIndex.get().name().name;
                             exportClasses.merge(cls, 1, Integer::sum);
-                            if ("Model".equals(cls) || "KMeshProps".equals(cls)) {
-                                if (obj.groupIndex != null && obj.groupIndex.index > 0) {
-                                    meshesWithChildModel.add(obj.groupIndex.index);
-                                }
+                            if (!"Model".equals(cls)) continue;
+                            if (obj.groupIndex == null || obj.groupIndex.index <= 0) continue;
+                            int parentIdx = obj.groupIndex.index - 1;
+                            ExportedObject parent = pkg.objects[parentIdx];
+                            if (parent != null && "StaticMesh".equals(parent.classIndex.get().name().name)) {
+                                childModelExportsUnderStaticMeshes++;
+                                meshesWithChildModel.add(obj.groupIndex.index);
                             }
                         }
 
@@ -278,16 +281,17 @@ public class ExportStaticMeshCollisionIndex {
                                 System.err.printf("ERROR reading %s.%s: %s%n", pkgName, exp.name.name, e);
                             }
                         }
-                    }
-                        if (modelExports > meshesWithCollisionModel) {
+
+                        if (childModelExportsUnderStaticMeshes > meshesWithCollisionModel) {
                             errors++;
                             System.err.printf(
-                                "ERROR package %s: %d Model exports but only %d StaticMesh exports marked hasCollisionModel; "
+                                "ERROR package %s: %d Model exports parented under StaticMesh but only %d marked hasCollisionModel; "
                                 + "the collision index would miss collision models.%n",
-                                pkgName, modelExports, meshesWithCollisionModel);
+                                pkgName, childModelExportsUnderStaticMeshes, meshesWithCollisionModel);
                         }
-                        totalModelExports += modelExports;
-                        totalMeshesWithCollisionModel += meshesWithCollisionModel;
+                    }
+                    totalModelExports += modelExports;
+                    totalMeshesWithCollisionModel += meshesWithCollisionModel;
                 } catch (Exception e) {
                     errors++;
                     System.err.printf("ERROR opening package %s: %s%n", pkgName, e);

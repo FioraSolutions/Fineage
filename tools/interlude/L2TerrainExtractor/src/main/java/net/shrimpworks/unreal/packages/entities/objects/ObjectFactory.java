@@ -58,10 +58,10 @@ public enum ObjectFactory {
 			return constructor.newInstance(pkg, reader, export, header, properties, dataStart);
 		} catch (InvocationTargetException e) {
 			Throwable cause = e.getCause() == null ? e : e.getCause();
-			if ("Model".equals(type.name().name)) {
+			if ("Model".equals(type.name().name) || "Polys".equals(type.name().name)) {
 				throw new IllegalStateException(
-						"Model " + export.name.name + " failed to parse (package " + pkg.version + "/" + pkg.license + "): "
-						+ cause.getMessage(),
+						type.name().name + " " + export.name.name + " failed to parse (package " + pkg.version + "/"
+						+ pkg.license + "): " + cause.getMessage(),
 						cause);
 			}
 			return new Object(pkg, reader, export, header, properties, dataStart);
