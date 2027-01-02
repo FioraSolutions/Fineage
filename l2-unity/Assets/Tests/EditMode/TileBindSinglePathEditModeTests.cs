@@ -26,6 +26,9 @@ public sealed class TileBindSinglePathEditModeTests
         Assert.IsTrue(
             text.Contains("L2StaticMeshRenderFlagsSystem.BindTile(tile, go)"),
             Owner + " must bind StaticMesh render flags from staticmesh-actor-render.tsv (#1688)");
+        Assert.IsTrue(
+            text.Contains("L2StaticMeshLodCullSystem.BindTile(tile, go)"),
+            Owner + " must bind StaticMesh L2 LOD distance culling (#1692)");
     }
 
     [Test]
