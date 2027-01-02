@@ -1041,6 +1041,65 @@ public class L2Ue2MaterialChainEditModeTests
             "Opaque unblended materials must not have _ZWrite: 0:\n" + string.Join("\n", brokenMats));
     }
 
+    [Test]
+    public void Godad_dragoncave_committed_combiner_shaders_resolve_texcoord_vertexcolor_chains()
+    {
+        const string pkg = "godad_dragoncave_t";
+        Dictionary<string, string> props = LoadCommittedTexturePackageProps(pkg);
+        foreach (string shader in new[]
+                 {
+                     "Godad_DC_bool_M", "Godad_DC_bridge_M", "Godad_DC_lavawall_m", "Godad_Dc_lavawall_2_m",
+                     "Godad_DC_field_re_MM",
+                 })
+        {
+            L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(pkg, shader, props);
+            Assert.AreEqual(0, eval.Errors.Count, shader + ": " + string.Join("\n", eval.Errors));
+            Assert.GreaterOrEqual(eval.CombineOp, 0, shader);
+            Assert.IsTrue(eval.CombineMaskUsesVertexColor, shader);
+            Assert.IsFalse(string.IsNullOrEmpty(eval.DiffuseTexture), shader);
+            Assert.IsFalse(string.IsNullOrEmpty(eval.CombineTexture), shader);
+        }
+    }
+
+    [Test]
+    public void Godad_catacomb_GT_GODAD_FINAL_resolves_texcoord_vertexcolor_combiner()
+    {
+        const string pkg = "godad_catacomb_t";
+        Dictionary<string, string> props = LoadCommittedTexturePackageProps(pkg);
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(pkg, "GT_GODAD_FINAL", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.IsTrue(eval.CombineMaskUsesVertexColor);
+        Assert.AreEqual("godad_catacomb_t.GT_Godad_Cata_GOST001", eval.DiffuseTexture);
+        Assert.AreEqual("godad_catacomb_t.GT_Godad_Cata_GOST002", eval.CombineTexture);
+    }
+
+    static Dictionary<string, string> LoadCommittedTexturePackageProps(string packageFolder)
+    {
+        string root = Path.Combine(Application.dataPath, "Resources/Data/Textures", packageFolder);
+        Assume.That(Directory.Exists(root), "missing texture package " + packageFolder);
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string path in Directory.GetFiles(root, "*.props.txt", SearchOption.AllDirectories))
+        {
+            string rel = path.Substring(root.Length + 1).Replace('\\', '/');
+            string text = File.ReadAllText(path);
+            string stem = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(path));
+            map[stem] = text;
+            map[packageFolder + "." + stem] = text;
+            int slash = rel.IndexOf('/');
+            if (slash > 0)
+            {
+                string group = rel.Substring(0, slash);
+                int second = rel.IndexOf('/', slash + 1);
+                if (second > 0)
+                {
+                    string mid = rel.Substring(slash + 1, second - slash - 1);
+                    map[packageFolder + "." + mid + "." + stem] = text;
+                }
+            }
+        }
+        return map;
+    }
+
     static Dictionary<string, string> Props(params string[] pairs)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
