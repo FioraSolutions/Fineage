@@ -69,6 +69,9 @@ public sealed class Issue2801MaterialRebuildPerfEditModeTests
             AppendSource(samePkgSecond);
             Assert.IsFalse(L2TwoSidedMaterials.TryGetPropsIndexPackage(null, AmbiguousShaderName + "_samepkg", out _));
 
+            Assert.IsTrue(L2TwoSidedMaterials.TryGetPropsIndexPackage(null, "qa002_fb", out string fbPkg));
+            Assert.AreEqual("quest_worldcamp_t", fbPkg?.ToLowerInvariant());
+
             L2TwoSidedMaterials.EnsureLoaded();
             Assert.IsTrue(L2TwoSidedMaterials.TryGetPackageChainProps("FX_E_T", "de_fire_glow_shader",
                 out IReadOnlyDictionary<string, string> propsA));
