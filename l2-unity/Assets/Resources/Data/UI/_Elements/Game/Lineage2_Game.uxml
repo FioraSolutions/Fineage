@@ -6,7 +6,8 @@
     <ui:VisualElement name="UIContainerPopup" focusable="false" usage-hints="None" picking-mode="Ignore" class="il-native-lineage2-game-uicontainerpopup" />
     <ui:VisualElement name="UIContainerTooltip" focusable="false" usage-hints="None" picking-mode="Ignore" class="il-native-lineage2-game-uicontainertooltip" />
     <ui:VisualElement name="UIContainerSlot" focusable="false" usage-hints="None" picking-mode="Ignore" class="il-native-lineage2-game-uicontainerslot" />
-    <ui:VisualElement name="Loading" class="il-native-lineage2-game-loading il-native-ui-hidden">
-        <ui:Label tabindex="-1" text="Loading..." parse-escape-sequences="true" display-tooltip-when-elided="true" class="il-native-lineage2-game-loading-label" />
+    <ui:VisualElement name="Loading" class="il-native-zone-loading-root il-native-ui-hidden">
+        <ui:VisualElement name="BackTex" picking-mode="Ignore" class="il-native-zone-loading-back" />
+        <ui:Label name="LoadingLabel" tabindex="-1" text="Loading..." parse-escape-sequences="true" display-tooltip-when-elided="true" class="il-native-zone-loading-label" />
     </ui:VisualElement>
 </ui:UXML>

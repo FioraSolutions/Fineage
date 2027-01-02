@@ -1,9 +1,19 @@
 {
   "description": "Map of every Unreal texture referenced by l2-unity/docs/ui-original window layouts to the Unity asset path under l2-unity/Assets. MenuWnd/SystemMenuWnd imports in this change are cropped to the opaque widget: systemmenu_back is 172×275 (source canvas 256×512) and systemicon1–7 plus _over/_down are 36×36 (source canvas 256×64). Other newly imported textures (imported=true) are the exact USize×VSize of the Interlude .utx export, not cropped to a widget. Non-map UI uses point filter, no mipmaps, and the ImportPolicy 'ui' Standalone BC7 / mobile ASTC settings (same as Status/Interlude siblings). Assets under UI/Map use the 'ui-map' rule: bilinear, no mipmaps, uncompressed RGBA32 on Standalone.",
-  "count": 251,
-  "importedThisChange": 23,
+  "count": 252,
+  "importedThisChange": 24,
   "alreadyPresent": 30,
   "textures": [
+    {
+      "unreal": "L2Font.loading02-k",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Loading/loading02-k.png"
+      ],
+      "width": 1024,
+      "height": 1024,
+      "imported": true,
+      "importRule": "ui"
+    },
     {
       "unreal": "L2UI_CH3.LobbyWnd.lobby_menuback",
       "unityPaths": [
