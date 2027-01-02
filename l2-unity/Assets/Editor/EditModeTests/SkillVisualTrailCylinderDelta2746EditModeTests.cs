@@ -80,7 +80,7 @@ public sealed class SkillVisualTrailCylinderDelta2746EditModeTests
             float boneY = pawn.transform.position.y + 1.2f;
             Assert.AreEqual(centerY - boneY, delta.y, 0.02f,
                 "trail anchor is Weapon_R_Bone; delta must bridge socket to retail cylinder center");
-            Assert.AreNotEqual(0f, delta.sqrMagnitude, 0.0001f);
+            Assert.Greater(delta.sqrMagnitude, 0.0001f);
         }
         finally
         {

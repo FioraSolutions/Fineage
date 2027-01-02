@@ -33,6 +33,7 @@ from sma_collision_flags import (  # noqa: E402
 )
 MAPS = UNITY / "Assets/Resources/Data/Maps"
 TEXTURES = UNITY / "Assets/Resources/Data/Textures"
+QUAD_VIS_CATALOG = UNITY / "docs/interlude-ref/world/quadvisibility"
 
 def unreal_rotator(deg: float) -> int:
     return int(round(deg * 65536.0 / 360.0))
@@ -154,6 +155,77 @@ def load_quad_visibility(path: Path) -> list[int] | None:
             continue
         words.append(int(s))
     return words
+
+
+def load_quad_visibility_from_terrain_info0(path: Path) -> list[int] | None:
+    """Read the committed 2048-word bitmap from TerrainInfo0.txt (if complete)."""
+    if not path.is_file():
+        return None
+    words: dict[int, int] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"QuadVisibilityBitmap\((\d+)\)=(-?\d+)", line.strip())
+        if m:
+            words[int(m.group(1))] = int(m.group(2))
+    if len(words) != 2048:
+        return None
+    return [words[i] for i in range(2048)]
+
+
+def resolve_quad_visibility_words(tile_id: str, extract_src: Path) -> list[int]:
+    """Official 2048-word QuadVisibilityBitmap for Phase A meta / new TerrainInfo0.
+
+    L2TerrainExtractor does not emit quadvisibility.txt today. Falling back to all-visible on
+    Giran-scale town tiles cuts terrain in the wrong places (#2713). Order: extract sidecar,
+    interlude-ref catalog (Cruma dump), then the shipped TerrainInfo0.txt.
+    """
+    sidecar = extract_src / "quadvisibility.txt"
+    qwords = load_quad_visibility(sidecar)
+    if qwords is not None:
+        if len(qwords) != 2048:
+            raise SystemExit(
+                f"ERROR {tile_id}: {sidecar} must have 2048 words, got {len(qwords)}"
+            )
+        return qwords
+
+    catalog = QUAD_VIS_CATALOG / f"{tile_id}.quadvisibility.txt"
+    qwords = load_quad_visibility(catalog)
+    if qwords is not None:
+        if len(qwords) != 2048:
+            raise SystemExit(
+                f"ERROR {tile_id}: catalog {catalog} must have 2048 words, got {len(qwords)}"
+            )
+        print(
+            f"{tile_id}: QuadVisibilityBitmap from catalog "
+            f"{catalog.relative_to(REPO_ROOT)} ({_hidden_quad_count(qwords)} hidden quads)"
+        )
+        if not sidecar.is_file():
+            sidecar.write_text("\n".join(str(int(w)) for w in qwords) + "\n", encoding="utf-8")
+        return qwords
+
+    info0 = MAPS / tile_id / "Meta" / "TerrainInfo0.txt"
+    qwords = load_quad_visibility_from_terrain_info0(info0)
+    if qwords is not None:
+        print(
+            f"{tile_id}: QuadVisibilityBitmap from committed {info0.relative_to(REPO_ROOT)} "
+            f"({_hidden_quad_count(qwords)} hidden quads)"
+        )
+        return qwords
+
+    print(
+        f"WARN {tile_id}: no {sidecar} — writing 2048 all-visible words; "
+        "add docs/interlude-ref/world/quadvisibility/<tile>.quadvisibility.txt when the tile has holes"
+    )
+    return [-1] * 2048
+
+
+def _hidden_quad_count(words: list[int]) -> int:
+    hidden = 0
+    for qy in range(256):
+        for qx in range(256):
+            i = qy * 256 + qx
+            if ((words[i // 32] >> (i % 32)) & 1) == 0:
+                hidden += 1
+    return hidden
 
 def build_terrain_info0(
     tile_id: str, meta: dict, tile_tex_pkg: str, terrain_map_line: str
@@ -581,16 +653,7 @@ def main() -> None:
     if side * side * 2 != len(raw_bytes):
         raise SystemExit(f"ERROR {tile_id}: unexpected heightmap raw size {len(raw_bytes)}")
     meta["sectors"] = side
-    qpath = src / "quadvisibility.txt"
-    qwords = load_quad_visibility(qpath)
-    if qwords is None:
-        print(
-            f"WARN {tile_id}: no {qpath} — writing 2048 all-visible words; "
-            "provide official bits when the tile has hidden quads"
-        )
-        meta["quad_words"] = [-1] * 2048
-    else:
-        meta["quad_words"] = qwords
+    meta["quad_words"] = resolve_quad_visibility_words(tile_id, src)
     sm_data = json.loads(sm_path.read_text(encoding="utf-8"))
     static_meshes = sm_data["staticMeshes"]
 
