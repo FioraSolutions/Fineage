@@ -63,15 +63,30 @@ public static class SkillHitPresentationResolver
             return SkillHitPresentation.Spell;
         }
 
-        if (SkillExecutionPlanResolver.IsNoBodyAnimation(grp.Animation)
-            && SetupDurationHelper.ResolveMagicFlightTimeMs(skillId, skillLevel, selfCast: false) > 0f)
+        if (HasAuthoredProjectileFlight(skillId, skillLevel))
         {
-            reason = "no-body-projectile";
+            reason = "authored-projectile";
             return SkillHitPresentation.Spell;
         }
 
         reason = "physical-swing-combo";
         return SkillHitPresentation.WeaponStrike;
+    }
+
+    /// <summary>
+    /// Retail skill visual catalog: a flying shot (FlyingTime &gt; 0) or NSkillProjectile with Speed when FlyingTime is 0.
+    /// Used for hit-row presentation on physical skills (e.g. Sonic Rage 345), not plan kind.
+    /// </summary>
+    public static bool HasAuthoredProjectileFlight(int skillId, int skillLevel)
+    {
+        if (SetupDurationHelper.ResolveMagicFlightTimeMs(skillId, skillLevel, selfCast: false) > 0f)
+            return true;
+
+        SkillVisualResolution resolution = SkillVisualRuntime.Catalog().Resolve(skillId, skillLevel, _ => true);
+        if (resolution.Status == SkillVisualStatus.None || resolution.Status == SkillVisualStatus.Unresolved)
+            return false;
+
+        return SkillVisualRuntime.HasSpeedDerivedProjectileFlight(resolution);
     }
 
     /// <summary>
