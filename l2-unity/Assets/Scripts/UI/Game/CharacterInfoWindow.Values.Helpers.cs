@@ -21,9 +21,9 @@ public partial class CharacterInfoWindow
         if (_pvpLabel != null)
             _pvpLabel.text = $"{stats.PvpKills} / {stats.PkKills}";
         if (_recLabel != null)
-            _recLabel.text = "0";
+            _recLabel.text = stats.RecomHave.ToString();
         if (_recLeftLabel != null)
-            _recLeftLabel.text = "0";
+            _recLeftLabel.text = stats.RecomLeft.ToString();
     }
 
     void UpdateBarsInterlude(PlayerStatus status, PlayerStats stats)

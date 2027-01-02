@@ -6,6 +6,8 @@ public enum InterludeActionWireKind
     Social,
     PartyCommand,
     TradeOrStore,
+    /// <summary>Mobius <c>RequestEvaluate</c> (action 40).</summary>
+    RecommendTarget,
     PetSummonCommand,
     /// <summary>Known id but not implemented; use logs on click.</summary>
     NotImplemented,

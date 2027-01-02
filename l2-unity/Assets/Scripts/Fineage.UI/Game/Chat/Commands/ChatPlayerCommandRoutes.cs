@@ -24,7 +24,8 @@ public enum ChatPlayerCommandRouteKind
     AllBlock = 19,
     AllUnblock = 20,
     DwarvenManufacture = 21,
-    GeneralManufacture = 22
+    GeneralManufacture = 22,
+    Evaluate = 23
 }
 
 public readonly struct ChatPlayerCommandRoute
@@ -151,6 +152,8 @@ public static class ChatPlayerCommandRoutes
                 return new ChatPlayerCommandRoute(ChatPlayerCommandRouteKind.DwarvenManufacture, command.Id, arg);
             case PlayerCommand.GENERALMANUFACTURE:
                 return new ChatPlayerCommandRoute(ChatPlayerCommandRouteKind.GeneralManufacture, command.Id, arg);
+            case PlayerCommand.EVALUATE:
+                return new ChatPlayerCommandRoute(ChatPlayerCommandRouteKind.Evaluate, command.Id, arg);
             default:
                 return new ChatPlayerCommandRoute(ChatPlayerCommandRouteKind.UserCommand, command.Id, arg);
         }

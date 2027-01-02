@@ -34,6 +34,9 @@ public struct NetUserInfo
     public int MaxWeight;
     public int Karma;
     public byte PvpFlag;
+    public bool HasRecommendations;
+    public int RecomLeft;
+    public int RecomHave;
 }
 
 public struct NetMyTargetSelected
