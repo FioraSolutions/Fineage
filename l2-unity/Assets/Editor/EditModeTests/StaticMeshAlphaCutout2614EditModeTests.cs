@@ -84,7 +84,9 @@ public sealed class StaticMeshAlphaCutout2614EditModeTests
     [TestCase("Resources/Data/StaticMeshes/interior_A_s/Materials/z_A_furniture03.mat")]
     [TestCase("Resources/Data/StaticMeshes/interior_A_s/Materials/interior_A_carpet13-z.mat")]
     [TestCase("Resources/Data/StaticMeshes/interior_B_elf_s/Materials/interior_B_elf_deco_01-1_a.mat")]
+    [TestCase("Resources/Data/StaticMeshes/interior_B_elf_s/Materials/interior_B_elf_deco_02.mat")]
     [TestCase("Resources/Data/StaticMeshes/interior_B_elf_s/Materials/interior_B_elf_deco_02-01-1_a.mat")]
+    [TestCase("Resources/Data/StaticMeshes/interior_B_elf_s/Materials/interior_B_elf_deco_12.mat")]
     [TestCase("Resources/Data/Textures/interior_B_t/Materials/interior_B_fsign03.mat")]
     [TestCase("Resources/Data/StaticMeshes/V_Obj_S/Materials/StLight06_2sm.mat")]
     [TestCase("Resources/Data/StaticMeshes/interior_B_delf_s/Materials/interior_B_delf_doordeco-1.mat")]
@@ -177,6 +179,53 @@ public sealed class StaticMeshAlphaCutout2614EditModeTests
     {
         string err = CheckCutoutContract(label, text);
         Assert.IsNull(err, err);
+    }
+
+    [Test]
+    public void Interior_B_elf_deco_masked_static_mesh_materials_have_alpha_cutout()
+    {
+        string meshRoot = Path.Combine(Application.dataPath, "Resources/Data/StaticMeshes/interior_B_elf_s/Materials");
+        if (!Directory.Exists(meshRoot))
+        {
+            Assert.Fail("Missing static mesh materials folder: " + meshRoot);
+            return;
+        }
+
+        var failures = new List<string>();
+        foreach (string matFile in Directory.GetFiles(meshRoot, "interior_B_elf_deco*.mat"))
+        {
+            string stem = Path.GetFileNameWithoutExtension(matFile);
+            if (!IsMaskedElfDecoMaterial(stem))
+                continue;
+            string text = File.ReadAllText(matFile);
+            string err = CheckCutoutContract(stem, text);
+            if (err != null)
+                failures.Add(err);
+        }
+
+        Assert.IsEmpty(
+            failures,
+            "interior_B_elf_deco masked materials must use alpha cutout:\n"
+                + string.Join("\n", failures.GetRange(0, Math.Min(30, failures.Count))));
+    }
+
+    static bool IsMaskedElfDecoMaterial(string materialName)
+    {
+        if (string.IsNullOrEmpty(materialName)
+            || !materialName.StartsWith("interior_B_elf_deco", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (L2ActorMaterialSetup.IsOriginalMaskedTexture(materialName))
+            return true;
+        string propsRoot = Path.Combine(Application.dataPath, "Resources/Data/Textures");
+        foreach (string propFile in Directory.GetFiles(propsRoot, materialName + ".props.txt", SearchOption.AllDirectories))
+        {
+            if (propFile.IndexOf("/Shader/", StringComparison.Ordinal) < 0)
+                continue;
+            string body = File.ReadAllText(propFile);
+            if (body.Contains("OutputBlending = OB_Masked"))
+                return true;
+        }
+        return false;
     }
 
     static string CheckCutoutContract(string label, string text)

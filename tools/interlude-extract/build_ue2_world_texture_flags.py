@@ -70,6 +70,13 @@ def rows() -> list[str]:
         if key not in by_key:
             by_key[key] = (bm, False, two)
     lines = ["package\ttexture\tbMasked\tbAlphaTexture\tbTwoSided"]
+    for pkg_l, tex_l in masked:
+        key = (pkg_l, tex_l)
+        if key not in by_key:
+            by_key[key] = (True, False, False)
+        else:
+            _bm, ba, two = by_key[key]
+            by_key[key] = (True, ba, two)
     for (pkg, tex), (bm, ba, two) in sorted(by_key.items()):
         lines.append(
             f"{pkg}\t{tex}\t{1 if bm else 0}\t{1 if ba else 0}\t{1 if two else 0}"

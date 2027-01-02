@@ -241,6 +241,22 @@ public static class L2Ue2MaterialChain
         return new Eval { MaterialName = materialName ?? "", HasZWrite = true, ZWrite = true, IsBareTexture = true };
     }
 
+    /// <summary>
+    /// UE2 UTexture on a static-mesh role row (no Shader props). Retail <c>bMasked</c> textures use
+    /// D3D9 masked blending with AlphaRef 0x7F, same as <see cref="BareTexture"/> otherwise (#2605).
+    /// </summary>
+    public static Eval BareCommittedWorldTexture(string materialName)
+    {
+        Eval eval = BareTexture(materialName);
+        if (L2ActorMaterialSetup.IsOriginalMaskedTexture(materialName))
+        {
+            eval.AlphaTest = true;
+            eval.HasAlphaRef = true;
+            eval.AlphaRef = 127;
+        }
+        return eval;
+    }
+
     public static Eval Evaluate(string materialName, IReadOnlyDictionary<string, string> propsByName)
         => Evaluate(null, materialName, propsByName);
 
