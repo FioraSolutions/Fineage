@@ -1,0 +1,13 @@
+CombineOperation = CO_AlphaBlend_With_Mask (5)
+AlphaOperation = AO_Use_Mask (0)
+Material1 = TexCoordSource'godad_dragoncave_t.Godad_DC_basic_c_cs'
+Material2 = TexCoordSource'godad_dragoncave_t.Godad_Dc_basic_b_cs'
+Mask = VertexColor'godad_dragoncave_t.godad_vc'
+InvertMask = false
+Modulate2X = false
+Modulate4X = false
+FallbackMaterial = None
+DefaultMaterial = None
+SurfaceType = 0
+bUseTextureAsHeat = false
+HeatMaterial = None

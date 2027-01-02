@@ -68,6 +68,8 @@ Material:
     m_Floats:
     - _AlphaClip: 0
     - _AlphaOp: -1
+    - _CombineInvertMask: 0
+    - _CombineModulateScale: 1
     - _CombineOp: -1
     - _Cull: 0
     - _Cutoff: 0
@@ -76,6 +78,7 @@ Material:
     - _EnvMapType: -1
     - _HasCombine: 0
     - _HasCombineMask: 0
+    - _HasCombineMaterial2Color: 0
     - _HasDetail: 0
     - _HasEmit: 0
     - _HasEmitMask: 0
@@ -90,6 +93,7 @@ Material:
     - _ZWrite: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _CombineMaterial2Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &4905697405060110469
