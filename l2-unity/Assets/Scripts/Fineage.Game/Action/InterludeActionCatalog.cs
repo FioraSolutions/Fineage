@@ -226,8 +226,11 @@ public static class InterludeActionCatalog
             case 10:
             case 28:
             case 37:
+            case 40:
             case 51:
-                return InterludeActionWireKind.TradeOrStore;
+                return id == 40
+                    ? InterludeActionWireKind.RecommendTarget
+                    : InterludeActionWireKind.TradeOrStore;
             case 6:
             case 7:
             case 8:

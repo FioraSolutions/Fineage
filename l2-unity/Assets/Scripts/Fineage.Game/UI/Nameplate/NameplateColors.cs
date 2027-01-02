@@ -45,13 +45,37 @@ public static class NameplateColors
         return true;
     }
 
-    public static Color Resolve(Color defaultColor, int karma, long pvpFlag, double unscaledTimeSeconds)
+    /// <summary>
+    /// Interlude C6 overhead tint: <c>recomHave</c> 0 = default white, 255 = pure blue (R/G fade, B stays 255).
+    /// </summary>
+    public static bool TryResolveRecommendationRgb(int recomHave, out byte r, out byte g, out byte b)
+    {
+        int have = PlayerStats.ClampRecomByte(recomHave);
+        if (have <= 0)
+        {
+            r = 0;
+            g = 0;
+            b = 0;
+            return false;
+        }
+
+        r = (byte)(255 - have);
+        g = (byte)(255 - have);
+        b = 255;
+        return true;
+    }
+
+    public static Color Resolve(Color defaultColor, int karma, long pvpFlag, double unscaledTimeSeconds, int recomHave = 0)
     {
         if (karma > 0 && TryResolveKarmaRgb(karma, out byte r, out byte g, out byte b))
             return new Color32(r, g, b, 255);
 
         if (pvpFlag == PvpFlagOff)
+        {
+            if (TryResolveRecommendationRgb(recomHave, out byte rr, out byte gg, out byte bb))
+                return new Color32(rr, gg, bb, 255);
             return defaultColor;
+        }
         if (pvpFlag == PvpFlagSolid)
             return PurpleFlag;
         if (pvpFlag == PvpFlagBlink)

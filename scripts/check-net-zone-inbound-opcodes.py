@@ -86,6 +86,8 @@ OUTBOUND_EXPLICIT = frozenset(
         "TradeAnswerRequest",
         "TradeAddItemRequest",
         "TradeDoneRequest",
+        "DoorGateAnswer",
+        "EvaluateRequest",
         "ValidatePosition",
         "RequestActionUse",
         "RequestAutoSoulShot",
@@ -138,7 +140,6 @@ OUTBOUND_EXPLICIT = frozenset(
         "FriendDelete",
         "BlockRequest",
         "WeddingEngageAnswer",
-        "DoorGateAnswer",
         "PackageSendRequest",
         "PackageSendableListRequest",
         # Nested NetOpcode.ClientPackets — client → zone, same wire ids as some

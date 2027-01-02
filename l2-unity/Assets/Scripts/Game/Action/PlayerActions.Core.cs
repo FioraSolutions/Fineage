@@ -40,9 +40,10 @@ public partial class PlayerActions : MonoBehaviour
         RegisterStub(
             ActionType.Trade, ActionType.Pickup, ActionType.Assist,
             ActionType.PartyInvite, ActionType.PartyLeave, ActionType.PartyKick);
+        _actions.Add(ActionType.Recommend, new RecommendAction());
         RegisterNotImplemented(
             ActionType.PartyMatching, ActionType.PartyLeader,
-            ActionType.Mount, ActionType.Recommend);
+            ActionType.Mount);
         _actions.Add(ActionType.PrivateStoreSell, new PrivateStoreSellAction());
         _actions.Add(ActionType.PrivateStoreBuy, new PrivateStoreBuyAction());
         _actions.Add(ActionType.DwarvenManufacture, new DwarvenManufactureAction());

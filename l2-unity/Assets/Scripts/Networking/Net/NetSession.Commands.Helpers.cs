@@ -89,6 +89,9 @@ public sealed partial class NetSession
     public Task SendTradeRequest(int targetObjectId) =>
         _commandSender.SendTradeRequestAsync(targetObjectId);
 
+    public Task SendEvaluateRequest(int targetObjectId) =>
+        _commandSender.SendEvaluateRequestAsync(targetObjectId);
+
     public Task SendTradeAnswerRequest(int requestorObjectId, int response) =>
         _commandSender.SendTradeAnswerRequestAsync(requestorObjectId, response);
 

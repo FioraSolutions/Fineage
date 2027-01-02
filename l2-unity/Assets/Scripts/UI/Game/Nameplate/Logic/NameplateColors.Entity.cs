@@ -9,10 +9,14 @@ public static class NameplateColorsEntity
             return defaultColor;
         int karma = 0;
         long flag = 0;
+        int recomHave = 0;
         if (entity.Stats is PlayerStats ps)
+        {
             karma = ps.Karma;
+            recomHave = ps.RecomHave;
+        }
         if (entity.Status is PlayerStatus status)
             flag = status.PvpFlag;
-        return NameplateColors.Resolve(defaultColor, karma, flag, unscaledTimeSeconds);
+        return NameplateColors.Resolve(defaultColor, karma, flag, unscaledTimeSeconds, recomHave);
     }
 }
