@@ -36,6 +36,11 @@ class BuilderMatAssetPathTests(unittest.TestCase):
                 "Assets/Resources/Data/StaticMeshes/Giran_Village_S/Materials/z_ch13.mat",
             ),
             (
+                "interior_a_ch_t",
+                "interior_A_ch01-2",
+                "Assets/Resources/Data/StaticMeshes/Aden_Village_S/Materials/interior_A_ch01-2.mat",
+            ),
+            (
                 "azit_a_t",
                 "z_azit_A_shang02",
                 "Assets/Resources/Data/StaticMeshes/azit_A_s/Materials/z_azit_A_shang02.mat",
