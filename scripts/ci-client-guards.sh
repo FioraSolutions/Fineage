@@ -194,7 +194,7 @@ python3 -m unittest -q scripts/test_check_dion_20_22_city_wall_material_slots.py
 python3 scripts/check-dion-20-22-city-wall-material-slots.py
 python3 scripts/check-baked-staticmesh-material-submesh-parity.py --self-test
 python3 -m unittest -q scripts/test_check_baked_staticmesh_material_submesh_parity.py
-# Full prefab scan: run locally / nightly until shipped tiles are clean (62 mismatches on giran+dev merge 2027-01-02).
+python3 scripts/check-baked-staticmesh-material-submesh-parity.py
 python3 scripts/check-world-material-albedo.py --self-test
 python3 scripts/check-world-material-albedo.py
 python3 -m unittest -q scripts/test_committed_mat_albedo_guids.py

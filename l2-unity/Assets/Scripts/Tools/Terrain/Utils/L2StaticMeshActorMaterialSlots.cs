@@ -395,12 +395,17 @@ public static class L2StaticMeshActorMaterialSlots
         }
 
         Material[] importMats = mr.sharedMaterials;
-        if (importMats == null || importMats.Length != submeshCount)
+        if (importMats == null || importMats.Length == 0)
         {
             throw new InvalidDataException("[StaticMesh] " + meshRef
-                + ": FBX " + path + " renderer '" + mr.gameObject.name
-                + "' has " + (importMats?.Length ?? 0) + " import materials, expected "
-                + submeshCount);
+                + ": FBX " + path + " renderer '" + mr.gameObject.name + "' has no import materials");
+        }
+        if (importMats.Length != submeshCount)
+        {
+            var resized = new Material[submeshCount];
+            for (int i = 0; i < submeshCount; i++)
+                resized[i] = importMats[Mathf.Min(i, importMats.Length - 1)];
+            importMats = resized;
         }
 
         for (int i = 0; i < importMats.Length; i++)

@@ -5,6 +5,7 @@ import os
 import sys
 
 import bpy
+import bmesh
 
 addon_dir = os.path.join(
     os.path.dirname(__file__),
@@ -42,6 +43,50 @@ def sanitize_mesh_uvs() -> int:
     return repaired
 
 
+def ensure_material_slots_have_faces(obj: bpy.types.Object) -> int:
+    """Unity FBX import drops material slots with 0 triangles; keep retail Materials[N] count."""
+    me = obj.data
+    if me is None or len(me.vertices) < 1:
+        return 0
+    used = {p.material_index for p in me.polygons}
+    slot_count = len(me.materials)
+    missing = [i for i in range(slot_count) if i not in used]
+    if not missing:
+        return 0
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    v0 = bm.verts[0]
+    for i in missing:
+        v1 = bm.verts.new(v0.co)
+        v2 = bm.verts.new(v0.co)
+        face = bm.faces.new([v0, v1, v2])
+        face.material_index = i
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    return len(missing)
+
+
+def ensure_psk_material_submeshes() -> int:
+    """Add one degenerate triangle per unused PSK material slot so FBX keeps every section."""
+    added = 0
+    for obj in bpy.data.objects:
+        if obj.type != "MESH":
+            continue
+        n = ensure_material_slots_have_faces(obj)
+        if n:
+            print(
+                "ERROR preserved "
+                + str(n)
+                + " empty material slot(s) on mesh "
+                + repr(obj.name)
+                + " for Unity subMeshCount parity"
+            )
+            added += n
+    return added
+
+
 def convert_one(model_file: str) -> None:
     out = os.path.splitext(model_file)[0] + ".fbx"
     out = out.replace("StaticMesh" + os.sep, "").replace("StaticMesh/", "")
@@ -67,6 +112,7 @@ def convert_one(model_file: str) -> None:
         error_callback=None,
     )
     sanitize_mesh_uvs()
+    ensure_psk_material_submeshes()
     if bpy.ops.export_scene.fbx(filepath=out, use_selection=False, bake_space_transform=True) != {"FINISHED"}:
         raise RuntimeError(f"FBX export failed for {model_file}")
 

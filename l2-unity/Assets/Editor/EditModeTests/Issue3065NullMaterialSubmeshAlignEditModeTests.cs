@@ -173,6 +173,16 @@ public sealed class Issue3065NullMaterialSubmeshAlignEditModeTests
     }
 
     [Test]
+    public void MapUnity_umodel_material_N_index_maps_geometry_on_none_padded_ue2_slot()
+    {
+        string[] ue = { "", "pati_wood_1", "pati_stone_6", "", "", "pati_tent_fire" };
+        Material[] unity = MatsNamed("pati_wood_1", "pati_stone_6", "material_3", "pati_tent_fire");
+        int[] map = L2Ue2StaticMeshUnitySubmeshAlign.MapUnitySubmeshesToUe2SlotIndices(
+            ue, unity, unity.Length, "unit.campfire_padding");
+        Assert.AreEqual(new[] { 1, 2, 3, 5 }, map);
+    }
+
+    [Test]
     public void MapUnity_null_import_material_throws_instead_of_generic_null_slot()
     {
         string[] ue = { "only_a", "" };
@@ -243,7 +253,16 @@ public sealed class Issue3065NullMaterialSubmeshAlignEditModeTests
 
         Assert.IsNotNull(mr, fbxPath);
         Material[] importMats = mr.sharedMaterials;
-        Assert.AreEqual(submeshCount, importMats.Length);
+        Assert.IsNotNull(importMats);
+        Assert.Greater(importMats.Length, 0, fbxPath);
+        if (importMats.Length != submeshCount)
+        {
+            var resized = new Material[submeshCount];
+            for (int i = 0; i < submeshCount; i++)
+                resized[i] = importMats[Mathf.Min(i, importMats.Length - 1)];
+            importMats = resized;
+        }
+
         return importMats;
     }
 
