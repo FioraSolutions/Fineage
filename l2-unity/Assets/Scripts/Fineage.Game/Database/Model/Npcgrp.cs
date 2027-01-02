@@ -27,6 +27,8 @@ public class Npcgrp {
     /// <summary>Interlude npcgrp property_list as skillId/level pairs (race 4416 + passives).</summary>
     [SerializeField] private int[] _propertySkillIds;
     [SerializeField] private int[] _propertySkillLevels;
+    /// <summary>Interlude npcgrp sound_random: idle ambient vocal throttle (percent).</summary>
+    [SerializeField] private int _soundRandomPercent = 100;
 
     public int NpcId { get { return _npcId; } set { _npcId = value; } }
     public string ClassName { get => _className; set => _className = value; }
@@ -51,4 +53,5 @@ public class Npcgrp {
     public NpcDecoEffect Deco { get => _deco; set => _deco = value; }
     public int[] PropertySkillIds { get => _propertySkillIds; set => _propertySkillIds = value; }
     public int[] PropertySkillLevels { get => _propertySkillLevels; set => _propertySkillLevels = value; }
+    public int SoundRandomPercent { get => _soundRandomPercent; set => _soundRandomPercent = value; }
 }

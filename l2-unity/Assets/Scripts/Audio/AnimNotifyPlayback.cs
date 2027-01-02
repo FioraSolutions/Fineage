@@ -106,7 +106,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     {
         if (_animator == null)
             return;
-        if (!_animator.enabled)
+        if (!AnimatorLayerClipInfoScratch.IsReadyForLayerClipQueries(_animator))
         {
             _renderedLast = false;
             _renderEvalFrame = Time.frameCount;
@@ -419,6 +419,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         ref AnimNotifyBinding chosen,
         ref float chosenKey)
     {
+        Dictionary<long, List<AnimNotifyBinding>> idleVocalGroups = null;
         for (int i = 0; i < bindings.Count; i++)
         {
             AnimNotifyBinding n = bindings[i];
@@ -435,6 +436,21 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
                 continue;
             if (!_firedThisLoop.Add(n.Id))
                 continue;
+
+            if (AnimNotifyIdleVocalPlayback.ShouldCoalesceIdleVocal(n))
+            {
+                long timeKey = AnimNotifyIdleVocalPlayback.CoTimeKey(n.Time);
+                if (idleVocalGroups == null)
+                    idleVocalGroups = new Dictionary<long, List<AnimNotifyBinding>>();
+                if (!idleVocalGroups.TryGetValue(timeKey, out List<AnimNotifyBinding> group))
+                {
+                    group = new List<AnimNotifyBinding>(4);
+                    idleVocalGroups[timeKey] = group;
+                }
+                group.Add(n);
+                continue;
+            }
+
             // A hitch frame keeps only the latest wave, but never drops a swing cue: the pipeline plays each once per cycle.
             if (!latestOnly || IsSwingCue(n))
             {
@@ -452,6 +468,17 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
                 continue;
             chosenKey = key;
             chosen = n;
+        }
+
+        if (idleVocalGroups != null)
+        {
+            foreach (KeyValuePair<long, List<AnimNotifyBinding>> pair in idleVocalGroups)
+            {
+                AnimNotifyBinding pick = AnimNotifyIdleVocalPlayback.PickCoTimedIdleVocal(
+                    pair.Value, UnityEngine.Random.Range);
+                if (pick != null)
+                    Play(pick);
+            }
         }
     }
 
@@ -532,6 +559,11 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         // Engine.u AnimNotify_Sound / AnimNotify_AttackVoice `Random`: percent chance this crossing plays. One roll per
         // crossing, before any sound/voice dispatch, so idle chirps (gremlin Wait: 30) are as rare as the client authored.
         if (!AnimNotifyChance.ShouldFire(binding.Random, UnityEngine.Random.Range))
+            return;
+
+        if (AnimNotifyIdleVocalPlayback.AppliesNpcgrpSoundRandom(binding)
+            && !AnimNotifyIdleVocalPlayback.PassesNpcgrpSoundRandom(
+                ResolveNpcgrpSoundRandomPercent(), UnityEngine.Random.Range))
             return;
 
         // [agent 1] AnimNotify_AttackShot (Engine.u/AnimNotify_AttackShot.uc) is the hit / projectile
@@ -631,6 +663,20 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         if (_entity == null)
             _entity = GetComponentInParent<Entity>();
         return _entity;
+    }
+
+    int ResolveNpcgrpSoundRandomPercent()
+    {
+        Entity entity = ResolveEntity();
+        if (entity is MonsterEntity monster
+            && monster.NpcData != null
+            && monster.NpcData.Npcgrp != null)
+            return monster.NpcData.Npcgrp.SoundRandomPercent;
+        if (entity is NpcEntity npc
+            && npc.NpcData != null
+            && npc.NpcData.Npcgrp != null)
+            return npc.NpcData.Npcgrp.SoundRandomPercent;
+        return 100;
     }
 
     void PlaySound(AnimNotifyBinding binding)

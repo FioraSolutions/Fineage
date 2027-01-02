@@ -63,10 +63,7 @@ public static class L2NameplateOcclusionBatch
             if (!L2NameplateOcclusionRefresh.ShouldRaycastProbe(kv.Key, frameCount, anchor, forceProbe))
             {
                 if (L2NameplateOcclusionRefresh.TryGetCachedHeadVisible(kv.Key, out bool cachedVisible) && !cachedVisible)
-                {
-                    e.Visible = false;
-                    entries[kv.Key] = e;
-                }
+                    HideIds.Add(kv.Key);
 
                 continue;
             }

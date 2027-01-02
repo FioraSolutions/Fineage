@@ -13,6 +13,7 @@ META = os.path.join(REPO, "l2-unity/Assets/StreamingAssets/Data/Meta/")
 FOLDERS_TSV = os.path.join(META, "ImportedMeshFolders.tsv")
 NPCGRP_RUNTIME = os.path.join(META, "Npcgrp.txt")
 NPCGRP_TSV = os.path.join(REPO, "l2-unity/docs/interlude-ref/dats/npcgrp.tsv")
+ANIM_TWEEN_PATH = os.path.join(META, "AnimTween.txt")
 OUT_JSON = os.path.join(META, "NpcPrefabIndex.json")
 MISSING_ALLOWLIST = os.path.join(META, "NpcPrefabIndex.missingMeshes.allowlist.json")
 MONSTER_META = os.path.join(REPO, "l2-unity/Assets/Scripts/Game/Entity/MonsterEntity.cs.meta")
@@ -201,6 +202,68 @@ def find_asset_subdirectory_name(
     return matches[0]
 
 
+def index_of_mesh_lod_suffix(stem: str) -> int:
+    for i in range(len(stem) - 2):
+        if stem[i] != "_":
+            continue
+        if stem[i + 1] not in ("m", "M"):
+            continue
+        if stem[i + 2].isdigit():
+            return i
+    return -1
+
+
+def derive_mesh_anim_key(mesh_stem: str) -> str:
+    stem = mesh_stem
+    lod = index_of_mesh_lod_suffix(stem)
+    if lod > 0:
+        stem = stem[:lod]
+    return stem + "_anim"
+
+
+def load_anim_tween_mesh_to_package() -> dict[str, str]:
+    """Map MeshAnimation key (lowercase) to AnimTween ukx package folder (LineageNPCs4, …)."""
+    mapping: dict[str, str] = {}
+    if not os.path.isfile(ANIM_TWEEN_PATH):
+        return mapping
+    with open(ANIM_TWEEN_PATH, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            cols = line.split("\t")
+            if len(cols) < 2:
+                continue
+            pkg, mesh_anim = cols[0].strip(), cols[1].strip()
+            if not pkg or not mesh_anim:
+                continue
+            key = mesh_anim.lower()
+            prev = mapping.get(key)
+            if prev is None:
+                mapping[key] = pkg
+            elif prev != pkg:
+                # Classic C6 re-exports: prefer numbered successor (LineageNPCs4 over LineageNPCs).
+                prev_tail = prev.rstrip("0123456789")
+                pkg_tail = pkg.rstrip("0123456789")
+                if prev_tail.lower() == pkg_tail.lower() and pkg > prev:
+                    mapping[key] = pkg
+    return mapping
+
+
+def prefab_path_matches_anim_package(resources_path: str, anim_package: str | None) -> bool:
+    if not anim_package:
+        return False
+    needle = (ANIM_ROOT + anim_package + "/").lower()
+    return needle in resources_path.replace("\\", "/").lower()
+
+
+def score_prefab_resources_path(resources_path: str, asset: str) -> int:
+    abs_path = os.path.join(RES, resources_path + ".prefab")
+    if not os.path.isfile(abs_path):
+        return -1
+    return score_prefab_file(abs_path, asset)
+
+
 def best_in_folder(folder_rel: str, asset: str) -> tuple[str | None, bool]:
     best_path: str | None = None
     best_score = -1
@@ -250,7 +313,9 @@ def best_in_folder(folder_rel: str, asset: str) -> tuple[str | None, bool]:
 
 
 def resolve_mesh(
-    mesh: str, by_package: dict[str, list[tuple[str, str]]]
+    mesh: str,
+    by_package: dict[str, list[tuple[str, str]]],
+    anim_mesh_to_package: dict[str, str] | None = None,
 ) -> tuple[str | None, bool]:
     dot = mesh.find(".")
     if dot <= 0:
@@ -259,24 +324,36 @@ def resolve_mesh(
     entries = by_package.get(package.lower())
     if not entries:
         return None, False
+    if anim_mesh_to_package is None:
+        anim_mesh_to_package = load_anim_tween_mesh_to_package()
+    anim_package = anim_mesh_to_package.get(derive_mesh_anim_key(asset).lower())
+    candidates: list[tuple[str, int, bool]] = []
     for folder, res_root in entries:
         parent_disk = os.path.join(RES, res_root + folder)
         sub = find_asset_subdirectory_name(parent_disk, asset)
+        subdirs: list[str] = []
         if sub is not None:
-            folder_rel = res_root + folder + "/" + sub
+            subdirs.append(res_root + folder + "/" + sub)
+        subdirs.append(res_root + folder)
+        for folder_rel in subdirs:
             hit, collision = best_in_folder(folder_rel, asset)
-            if hit is not None:
-                return hit, collision
-        # Some packages store prefabs directly under the package folder (no per-asset subdir).
-        package_rel = res_root + folder
-        hit, collision = best_in_folder(package_rel, asset)
-        if hit is not None:
-            return hit, collision
-    return None, False
+            if hit is None:
+                continue
+            score = score_prefab_resources_path(hit, asset)
+            if score < 0:
+                continue
+            if prefab_path_matches_anim_package(hit, anim_package):
+                score += 100_000
+            candidates.append((hit, score, collision))
+    if not candidates:
+        return None, False
+    best_path, _, collision = max(candidates, key=lambda row: (row[1], row[0]))
+    return best_path, collision
 
 
 def build_index():
     by_package = load_folder_map()
+    anim_mesh_to_package = load_anim_tween_mesh_to_package()
     meshes = npcgrp_meshes()
     entries: dict[str, str] = {}
     missing_unmapped: list[str] = []
@@ -291,7 +368,7 @@ def build_index():
         if package.lower() not in by_package:
             missing_unmapped.append(mesh)
             continue
-        path, collision = resolve_mesh(mesh, by_package)
+        path, collision = resolve_mesh(mesh, by_package, anim_mesh_to_package)
         if path is None:
             missing_no_prefab.append(mesh)
             continue
@@ -361,8 +438,9 @@ def check_missing_allowlist(built: dict) -> None:
             print("  allowlisted but not in index missingNoPrefab:", only_allowed[:10])
         sys.exit(1)
     by_package = load_folder_map()
+    anim_mesh_to_package = load_anim_tween_mesh_to_package()
     for mesh in allowed:
-        path, _ = resolve_mesh(mesh, by_package)
+        path, _ = resolve_mesh(mesh, by_package, anim_mesh_to_package)
         if path is not None:
             print(
                 "allowlisted missing mesh now resolves to a prefab; shrink allowlist and regenerate: "
@@ -373,12 +451,13 @@ def check_missing_allowlist(built: dict) -> None:
 
 def check_resolvable_gaps(built: dict) -> None:
     by_package = load_folder_map()
+    anim_mesh_to_package = load_anim_tween_mesh_to_package()
     entries = {row["mesh"]: row["path"] for row in built["entries"]}
     gaps: list[str] = []
     for mesh in sorted(npcgrp_meshes(), key=str.lower):
         if mesh in entries:
             continue
-        path, _ = resolve_mesh(mesh, by_package)
+        path, _ = resolve_mesh(mesh, by_package, anim_mesh_to_package)
         if path is not None:
             gaps.append(mesh)
     if gaps:

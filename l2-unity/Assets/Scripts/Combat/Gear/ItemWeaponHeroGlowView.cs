@@ -79,6 +79,8 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
 
     void OnDisable() => Clear();
 
+    void OnDestroy() => Clear();
+
     void EnsureAnchor()
     {
         if (_anchor != null)

@@ -45,11 +45,7 @@ public partial class ProjectileManager
             {
                 Entity hit = ResolveProjectileTarget(projectile);
                 if (projectile.prefab != null)
-                {
-                    CompositeProjectileLaunchHelper.SetPartVisualsVisible(projectile.prefab.transform, false);
-                    if (projectile.impactType == ProjectileImpactType.EffectOnly)
-                        DestroyProjectileObject(projectile.prefab);
-                }
+                    ReleaseProjectilePrefab(projectile);
                 activeProjectiles.Remove(projectileId);
                 if (hit != null)
                     EntityActionPendingDeath.Flush(hit);

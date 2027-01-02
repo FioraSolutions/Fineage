@@ -117,6 +117,13 @@ public static class WorldGrounding
     /// </summary>
     const float ElevatedDeckServerSlackMeters = 0.5f;
 
+    /// <summary>
+    /// Thin walk decks at this separation and above are raised shop counters / head-height props (#2711),
+    /// not a plaza stone cap to step onto when geodata matches the floor layer within <see cref="surfaceEpsilon"/>.
+    /// Town square platforms (Dion plaza tile, #3547) are thinner and still use elevated-deck stepping.
+    /// </summary>
+    const float WalkDeckOverheadObstructionMinMeters = 0.4f;
+
     static bool TryPickElevatedWalkDeck(
         float serverY,
         IList<float> walkableYs,
@@ -139,10 +146,11 @@ public static class WorldGrounding
                 return;
             if (y - pickedY > MaxSolidDeckThicknessMeters)
                 return;
-            // #2711 / #3180: server height already on the picked walk surface — do not step onto a thin
-            // solid mesh (shop counter) directly overhead. Geodata-quantized plaza picks (|Δ| ≥ ε) still
-            // use elevated-deck stepping (#2529).
-            if (Mathf.Abs(serverY - pickedY) < surfaceEpsilon && y > pickedY + surfaceEpsilon)
+            // #2711 / #3180: server height already on the picked walk surface — do not step onto a raised
+            // shop counter directly overhead. Sub-epsilon geodata under a thin plaza cap still steps (#3547).
+            if (Mathf.Abs(serverY - pickedY) < surfaceEpsilon
+                && y > pickedY + surfaceEpsilon
+                && y - pickedY >= WalkDeckOverheadObstructionMinMeters)
                 return;
             if (!found || y > bestDeck)
             {

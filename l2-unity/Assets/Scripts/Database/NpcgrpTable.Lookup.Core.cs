@@ -99,6 +99,9 @@ public partial class NpcgrpTable
                             string type = DatUtils.CleanupString(value);
                             npcgrp.Type = type;
                             break;
+                        case "sound_random":
+                            npcgrp.SoundRandomPercent = int.Parse(value);
+                            break;
                         case "property_list":
                             ParsePropertyList(npcgrp, value);
                             break;
